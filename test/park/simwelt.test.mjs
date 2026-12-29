@@ -7,7 +7,7 @@ import { cleanStand, setWelt } from '../../js/ibiza/kern.js';
 import { uhr } from '../../js/ibiza/uhr.js';
 import { WELT } from '../../js/park/index.js';
 import { simulation, MODULE, REIHENFOLGE } from '../../js/park/sim/index.js';
-import { park, modus, vorfaelle, parkzeit, setSimulation, MODUS } from '../../js/park/simwelt.js';
+import { park, modus, vorfaelle, parkzeit, setSimulation, setScheibe, MODUS } from '../../js/park/simwelt.js';
 import { PARK } from '../../js/park/daten.gen.js';
 import * as probe from './probe/modul.mjs';
 import { setzeZusammen } from './probe/verbund.mjs';
@@ -83,7 +83,7 @@ test('Brücke: Ereignisse ab Stufe 3 stehen als Durchsage da, alle im Protokoll;
   T.vor(400); for (let i = 0; i < 10; i++) T.vor(0.1);
   assert.ok(!T.e.gesagt.includes('Das war nachts.'));
   assert.deepEqual(vorfaelle(k).map(e => [e.schwere, e.text, e.modul]), [[3, 'Die Bahn steht.', 'probe'], [2, 'Ein Schirm ist weg.', 'probe'], [4, 'Das war nachts.', 'probe']]);
-  assert.equal(P(T).luecke, undefined); assert.ok(P(T).takte < P(T).minuten, 'lange Strecken laufen in halben Stunden');
+  assert.equal(P(T).luecke, undefined); assert.ok(P(T).takte < P(T).minuten, 'lange Strecken laufen in groben Schritten');
 }));
 
 test('Brücke: Casual ist die Vorgabe, der Merker schaltet um; das Wetter der Welt kommt an, und bei Gewitter bekommt die Zentrale ihren Ablauf', () => befristet(() => {
@@ -142,4 +142,33 @@ test('Schnittstelle: Gewittert es in der Welt, plant die Zentrale kein zweites; 
   assert.ok(S.befehl('gaeste', { art: 'tore', tor: [2], zu: true }).ok); assert.ok(S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'kind' }).ok);
   assert.deepEqual(kopie(z(T).stand), kopie(S.speichern()));
   T.e.save = kopie(T.e.save); const L = park(T.welt.kontext()); assert.notEqual(L, S); assert.deepEqual([L.lies('gaeste').tore[2].zu, L.lies('sicherheit').ablaeufe.some(a => a.art === 'kind')], [true, true]);
+});
+
+// Nachholen in Scheiben: je Bild wenige Takte, am Ende derselbe Stand wie auf einmal gerechnet
+for (const [was, vorher, sprung] of [['erster Besuch', 0, 1], ['ausgeschlafen', 300, 390], ['nach 25 Stunden', 300, 1500], ['nach drei Tagen', 300, 1410 * 3 + 1]]) test(`Nachholen in Scheiben, ${was}: kein Bild rechnet mehr als eine Scheibe, der Stand ist derselbe wie in einem Stück`, () => {
+  const lauf = scheibe => {
+    const jeBild = []; let n = 0;
+    setSimulation(ctx => { const S = simulation(ctx); return { ...S, tick(t) { n += t.dt > 1 ? 4 : 1; return S.tick(t); } }; }); setScheibe(scheibe);
+    const T = welt(), bild = fn => { n = 0; fn(); jeBild.push(n); };
+    if (vorher) { T.welt.stelle({ zeit: '09:00' }); setScheibe(); T.vor(1); for (let i = 0; i < vorher; i++) T.vor(1); setScheibe(scheibe); } else T.welt.stelle({ zeit: '16:00' });
+    T.e.t += sprung * 5000; bild(() => T.welt.takt(16)); let hinkt = 0;
+    while (z(T).bis <= parkzeitUm(T)) { hinkt++; assert.ok(hinkt < 600); const S = park(T.welt.kontext()), da = z(T).bis; assert.ok(S.lies('gaeste')); assert.equal(z(T).bis, da, 'fragen rechnet nicht'); bild(() => T.welt.takt(16)); }
+    assert.deepEqual(park(T.welt.kontext()).pruefe(), []);
+    return { stand: JSON.stringify(z(T)), jeBild, hinkt };
+  };
+  const parkzeitUm = T => { const p = parkzeit(T.welt.lage, z(T).tag0); return (p.tag - 1) * 1440 + p.minute; };
+  try {
+    const eins = lauf(Infinity), viele = lauf(4);
+    assert.equal(viele.stand, eins.stand); assert.equal(eins.hinkt, 0); assert.ok(viele.hinkt > 10, `${viele.hinkt} Bilder`); assert.ok(Math.max(...viele.jeBild) <= 7 /* drei einzelne Minuten und ein grober Takt */, `${Math.max(...viele.jeBild)} Takte in einem Bild`);
+  } finally { setSimulation(); setScheibe(); }
+});
+
+test('Vorlauf: Vor dem Betreten rechnet die Welt nach, bis nichts mehr fehlt; ein Modul, das wirft, hält sie nicht auf', t => {
+  t.mock.method(console, 'warn', () => {}); setScheibe(4);
+  try {
+    const T = testWelt({ wetter: 'schoen' }); let n = 1; while (T.welt.vorlauf()) assert.ok(n++ < 600); // noch keine Ansicht: die Ladetafel steht davor
+    assert.ok(n > 10); const bis = z(T).bis; T.welt.takt(16); assert.equal(z(T).bis, bis, 'das erste Bild rechnet nichts mehr nach'); assert.deepEqual(park(T.welt.kontext()).pruefe(), []); assert.equal(T.welt.vorlauf(), false);
+    setSimulation(ctx => ({ ...simulation(ctx), tick() { throw new Error('kaputt'); } }));
+    const K = testWelt({ wetter: 'schoen' }); n = 1; while (K.welt.vorlauf()) assert.ok(n++ < 900); assert.ok(console.warn.mock.callCount() > 0);
+  } finally { setSimulation(); setScheibe(); }
 });

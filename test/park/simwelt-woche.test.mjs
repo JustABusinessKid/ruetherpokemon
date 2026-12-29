@@ -36,7 +36,7 @@ for (const start of ['casual', 'simulation']) test(`Sieben Urlaubstage in der ec
     };
     const minuten = n => { for (let i = 0; i < n; i++) { T.vor(1); if (Math.floor(T.welt.lage.min) % 60 === 0) pruefe('Alltag'); } }, bis = uhr => { const ziel = uhr * 60, l = () => Math.floor(T.welt.lage.min); while (l() < ziel) minuten(1); };
     const laden = () => { const vorher = z(T).stand; T.e.save = cleanStand(kopie(T.e.save)); assert.deepEqual(z(T).stand, kopie(vorher)); }, gaeste = [];
-    T.vor(1); pruefe('erster Besuch'); assert.ok(takte < 330 && fern >= 8, 'der Morgen in halben Stunden');
+    T.vor(1); pruefe('erster Besuch'); assert.ok(takte < 330 && fern >= 8, 'der Morgen in groben Schritten');
     for (let tag = 1; tag <= 7; tag++) {
       bis(11); T.e.save.flags[MODUS] = tag % 2 ? andere : start; // jeden Tag einmal umschalten, zu wechselnder Stunde
       bis(12 + tag % 4); T.vor(0.4); laden(); minuten(1); pruefe('geladen'); gaeste.push(S().lies('gaeste').imPark);
@@ -48,11 +48,12 @@ for (const start of ['casual', 'simulation']) test(`Sieben Urlaubstage in der ec
     assert.ok(Math.min(...gaeste) > 1500, `mittags sind Gäste da: ${gaeste}`);
     // Eine Woche Pause: der angefangene Tag zu Ende, dann der heutige ab 0 Uhr
     bis(14); laden(); const vor = takte, tagVor = parkzeit(T.welt.lage, z(T).tag0).tag; T.vor(1410 * 7); pruefe('eine Woche weg'); assert.ok(parkzeit(T.welt.lage, z(T).tag0).tag >= tagVor + 5, 'der Vorsprung aus den Nächten verfällt in der Pause');
-    assert.ok(takte - vor < 260, `${takte - vor} Takte für die Rückkehr`); minuten(120);
+    assert.ok(takte - vor < 520, `${takte - vor} Takte für die Rückkehr`); minuten(120);
     // Uhr zurück: drei Tage, dann zehn Minuten
     ende = null; const n = S().lies('leitung').tag; T.e.t -= 3 * 1410 * 5000; T.vor(1); T.vor(1); pruefe('drei Tage zurück'); assert.ok(S().lies('leitung').tag >= n, 'der Park läuft vorwärts'); minuten(120);
     const da = z(T).bis; T.e.t -= 10 * 5000; T.vor(2); assert.equal(z(T).bis, da, 'zehn Minuten zurück: er wartet'); minuten(12); pruefe('eingeholt');
     laden(); minuten(3); pruefe('am Ende');
-    t.diagnostic(`${takte} Takte, davon ${fern} in halben Stunden; Gäste mittags ${gaeste.join(', ')}; Spielstand ${(JSON.stringify(z(T)).length / 1000).toFixed(0)} kB`);
+    const kB = JSON.stringify(z(T)).length / 1000; assert.ok(kB < 200, `${kB} kB`); // docs/park/welt.md, „Kosten am Handy“
+    t.diagnostic(`${takte} Takte, davon ${fern} grobe; Gäste mittags ${gaeste.join(', ')}; Spielstand ${kB.toFixed(0)} kB`);
   } finally { setSimulation(); }
 });

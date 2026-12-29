@@ -45,8 +45,9 @@ Es gelten alle Regeln aus `docs/ibiza-welt.md` („Regeln“). Dazu:
 **Zwei Füllungen, ein Prozess: nie.** `js/ibiza/index.js` und `js/park/index.js` hängen beide `basis` ein, das zweite Laden wirft. Eine Testdatei lädt genau eine
 Welt. Die Geschichte wechselt die Welt über einen Neustart der Seite (`js/app.js`).
 
-**Zwei Dinge gehen im Park-Paket anders als auf Ibiza:**
+**Drei Dinge gehen im Park-Paket anders als auf Ibiza:**
 
+- **Vorlauf:** `vorlauf: k => true, solange noch etwas fehlt` rechnet ein Stück, bevor eine Karte erscheint (`js/app.js` `ibizaAn`, hinter der Ladetafel). Nur `sim` hat einen.
 - **Bildschichten** stehen im Paket: `schichten: [{ … }]` in der Form aus `js/ibiza/bild/index.js` (`takt`, `figuren`, `kronen`, `blick`). `js/park/index.js` hängt sie in
   Paketreihenfolge ein.
 - `quest` (eigene Missionen) und `online` (geteilte Arten) sind noch nicht angeschlossen. `js/park/index.js` wirft, wenn ein Paket sie mitbringt, damit sie nicht still fehlen.
@@ -240,18 +241,37 @@ vorfaelle(k)                                       // die letzten 60 Ereignisse 
 - **Die Lücke von 05:00 bis 05:30** gibt es auf der Weltuhr nicht (04:59 → 05:30). Beim Tageswechsel rechnet die Brücke die 30 Minuten auf einmal nach. Jeder Parktag hat damit 1.440 Minuten, und die
   Anlieferung um 5 Uhr findet statt. Zu sehen ist sie nicht: Sie steht im Protokoll.
 - **Tag 1 ist ein Montag** wie im Vertrag. `tag0` ist der Montag der Woche, in der die Gruppe den Park zum ersten Mal betritt. Der Wochentag der Simulation ist immer der der Welt.
-- **Wie weit nachgerechnet wird.** Alltag und die letzte Stunde Minute für Minute, längere Strecken (Schlaf, erster Besuch) in halben Stunden. Wer länger als einen Parktag weg war, bekommt den angefangenen
-  Tag zu Ende gerechnet, die Tage dazwischen fallen weg, und es geht mit dem heutigen ab 0 Uhr weiter.
+- **Wie weit nachgerechnet wird.** Alltag und die letzte Stunde Minute für Minute, längere Strecken (Schlaf, erster Besuch) in Schritten von fünf Minuten. Wer länger als einen Parktag weg war, bekommt den
+  angefangenen Tag zu Ende gerechnet, die Tage dazwischen fallen weg, und es geht mit dem heutigen ab 0 Uhr weiter.
+- **Nachholen in Scheiben.** Je Bild höchstens vier Minuten oder ein Fünf-Minuten-Schritt (`scheibe`). Vor dem Betreten rechnet `vorlauf` hinter der Ladetafel, in der Welt die Bildschicht `sim`. Solange etwas fehlt,
+  gibt `park(k)` den letzten Stand zurück und rechnet nichts; nach einer Nacht dauert das am Handy zwei bis vier Sekunden. In Node (Tests) läuft alles auf einmal, `setScheibe(n)` stellt es um; der Stand
+  ist in beiden Fällen derselbe.
 - **Der Park rechnet nur vorwärts.** Wird die Uhr zurückgestellt (Event-Datum im Debug-Menü), rückt `tag0` um ganze Wochen: Der angefangene Parktag läuft zu Ende, dann folgt der nächste mit dem Wochentag der
   Welt. Die Tagesnummer springt dabei um bis zu sieben, kein Tag wird zweimal gerechnet, der Stand bleibt. Steht die Uhr höchstens eine Stunde zurück, wartet der Park, bis sie ihn einholt. Jeder Takt
   hält sich an `docs/park/sim.md`: `tag` ab 1, `minute` 0 bis 1439.
 - **Wetter.** Die Module lesen `lies('wetter')` = `{ sorte: 'sonne' | 'regen' | 'gewitter', gewitterKm }` aus der Welt, auch wenn es mitten am Tag umschlägt. Beginnt dort ein Gewitter, bekommt die
   Zentrale einmal den Befehl `{ art: 'ausloesen', ablauf: 'gewitter' }`. Eigene Gewittertage plant sie dann nicht: Kein Ablauf „Gewitter“ ohne Gewitter im Bild.
 - **Durchsagen.** Ereignisse ab Stufe 3 sagt die Welt an, sofern sie höchstens eine Stunde her sind; mit den sechs echten Modulen sind das rund zehn am Parktag. Alles steht im Protokoll (`vorfaelle`).
-- **Stand.** `s.pakete.sim = { v, tag0, bis, blitz, stand, log }`, `stand` ist das JSON der Module (mit allen sechs bis 168 kB). Passt er nach einer Änderung an einem Modul nicht mehr, beginnt die Simulation neu,
+- **Stand.** `s.pakete.sim = { v, tag0, bis, blitz, stand, log }`, `stand` ist das JSON der Module (mit allen sechs 125 bis 190 kB, je nach Uhrzeit). Passt er nach einer Änderung an einem Modul nicht mehr, beginnt die Simulation neu,
   der Rest des Spielstands bleibt.
 - **Module.** `js/park/sim/index.js` reicht den Verbund der sechs Rechenkerne durch (`js/park/sim/bund.js`, `docs/park/sim-bund.md`); einen anderen Weg gibt es nicht. Ein Befehl zwischen zwei Minuten steht
   sofort im Spielstand.
+
+### Kosten am Handy
+
+Gemessen am 29.12.2026 im Spiel, Karte `park`, 412 x 780. Firefox hat keine Bremse, dort gilt der Wert mal vier; Chromium lief mit vierfach gebremster CPU.
+
+| Was | Firefox | Firefox mal 4 | Chromium, CPU 4-fach gebremst |
+|---|---|---|---|
+| Eine Parkminute (alle 5 s eine), im Mittel über einen Tag | 0,24 ms | 1 ms | 1,2 ms |
+| Bild, in dem im laufenden Spiel eine Minute gerechnet wird: Simulation / ganzes Bild, höchstens | 4 / 9 ms | 16 / 36 ms | 11 / 19 ms |
+| Betreten zum ersten Mal um 11 Uhr: ganze Rechenzeit, verteilt hinter der Ladetafel / längster einzelner Takt | 239 / 20 ms | 1,0 s / 80 ms | 0,8 s / 90 ms |
+| Nachholen im Spiel (5 Stunden, Nacht): Simulation je Bild / ganzes Bild, höchstens | 8 / 13 ms | 32 / 52 ms | 30 / 41 ms |
+| Sichern alle 10 s: packen, `JSON.stringify`, `setItem` | 3 ms | 12 ms | 5 bis 8 ms |
+
+**Platz im Speicher des Browsers.** Der Stand der Simulation hat 125 bis 190 kB, der Rest der Park-Welt wie die Ibiza-Welt höchstens 90 kB (Test im Langlauf). Mit beiden Welten sind das rund 400 kB; die App legt
+bis zu vier Fassungen ab (Stand, Tagessicherung, Sicherung, nicht lesbarer Stand), zusammen 1,6 Millionen Zeichen. Browser erlauben 5 Millionen, Safari auf dem iPhone 2,5. Tests halten den Stand der Simulation
+unter 200 kB (sieben Tage in der Welt, 28 Tage im Verbund); die Tageszahlen der Leitung reichen 62 Tage zurück, alles andere wächst nicht mit der Zeit.
 
 ## Übergabe
 
