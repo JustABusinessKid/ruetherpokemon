@@ -948,6 +948,7 @@ Der Rahmen zählt `erwischt` und `wache:<id>` (nicht bei `nebenbei: true`). Vers
 die Stellen ab (immer zur nächsten) und wieder hinaus; `besuch: { figur, ruft, rede }` = sie kommt zur Gruppe und spricht. So arbeitet der Nachtwächter (`weltlauf/schluss.js`): Wer in ein
 geschlossenes Haus einsteigt, bleibt drin, bis ihn jemand vom Haus wirklich sieht (Wache `weltlauf-eingestiegen`). Erste Runde nach acht Minuten, dann alle zwanzig; im Versteck (`VERSTECK`)
 findet er einen selten. Niemand wird ohne sichtbare Figur hinausgeworfen (Sebi, 28.12.2026). Der Lichtkegel ist `bild/nachtwache.js`. Tests: `schluss.test.mjs`.
+`besuch: { …, frei: true }` kommt nur, wenn gerade nichts läuft und nichts offen ist (der Rufer versucht es später wieder). Führt keine Tür der Karte nach `out` (Park), nimmt sie die nächste.
 
 ### (18) Bildschirme
 
@@ -1433,7 +1434,7 @@ diesem Abschnitt widersprechen, gilt dieser.
 
 - Bedingung `gestern` (auch in Tagesabläufen): Ereignis oder Themenabend lief am Vortag. `weltlauf/danach.js` nutzt sie für den Morgen
   nach Stromausfall, Streik, Magenverstimmung und Fluglotsenstreik.
-- Karte mit `zettel` und `nurEuro: true`: unter dem Europreis steht der Name des Zettels statt der Sats (Park: „auf den Zettel“). `zu` und `sonst` in `orte` dürfen `k => Text` sein (Zeiten, die sich ändern).
+- Karte mit `zettel` und `nurEuro: true`: unter dem Europreis steht der Name des Zettels statt der Sats (Park: „auf den Zettel“). `zu` und `sonst` in `orte` dürfen `k => Text` sein (Zeiten, die sich ändern). `isst: { ort, platz: 'sitz' }` an der Karte: Die Gruppe setzt sich an diese Plätze, wenn einer näher als fünf Felder ist (die Karte selbst gehört zur Theke).
 - Posten: `rechnung: <Sats>` = geht auf die Zimmerrechnung und zeigt seinen Preis (Minibar), statt „inklusive“. Hat die Karte einen `zettel`, gilt das auch für
   Posten mit `euro`: Nichts wird beim Servieren abgebucht, das Paket schreibt selbst an (Strandclubs).
 - Wachen: `nebenbei: true` = will nur etwas fragen (Besitzer, Porträt, Moshe), seit dem 23.12.2026 per Sprechblase statt Blatt (Baustein 17). Ernste Wachen gehen vor, und angesprochen zählt nicht als

@@ -467,8 +467,8 @@ export function createWelt(env0) {
   // Jemand kommt sichtbar durch die Tür dieser Karte herein, auch wenn sein Plan ihn woanders hätte: geht eine Runde und wieder hinaus, oder kommt zur Gruppe
   let gast = null;
   function besuch(x) {
-    const u = fuehrer(), fig = u && W ? F.figur(W, x.figur) : null, l = W?.N.kanten[karteId] || [], t = l.find(q => q.zu === 'out') || l[0];
-    if (!fig || !t) return;
+    const u = fuehrer(), fig = u && W ? F.figur(W, x.figur) : null, l = W?.N.kanten[karteId] || [], t = l.find(q => q.zu === 'out') || l.reduce((b, q) => (!b || Math.hypot(q.x - u.x, q.y - u.y) < Math.hypot(b.x - u.x, b.y - u.y) ? q : b), null); // die Tür ins Freie, sonst die nächste
+    if (!fig || !t || (x.frei && (akt || blatt || reise || hinten))) return; // frei: nur, wenn gerade nichts läuft (der Rufer versucht es in der nächsten Minute wieder)
     if (F.stand(W, fig, L)?.karte !== karteId) F.setze(fig, karteId, t.x + 0.5, t.y + 0.5, { tut: x.tut || '', als: x.als });
     geholt = geholt.filter(q => q.fig !== fig); gast = null;
     if (!x.rede) { geholt.push({ fig, bis: Infinity }); gast = { fig, wege: [...(x.runde || [])], tuer: [t.x, t.y], danach: x.danach }; return gastSchritt(); }
@@ -881,7 +881,9 @@ export function createWelt(env0) {
     const m = K.karte(id, kx());
     if (!m) return;
     if (!m.ok) return m.zugang?.art ? tuerZu(m.K.ort, m.zugang) : sag(m.grund);
-    if ((m.K.platz || m.K.haltung) && !(pose?.fuer === 'blatt')) poseAus(m.K, um, 'blatt'); // am Tresen, am Tisch: Die Gruppe sitzt (an den freien Plätzen neben der Stelle), solange die Karte offen ist
+    const an = m.K.isst, u0 = um || fuehrer(); // isst: { ort, platz } = Die Karte gehört zur Theke, gegessen wird an diesen Plätzen, sobald einer in der Nähe ist
+    if (an) { if (u0 && pose?.fuer !== 'blatt' && K.stellen(an.ort, an.platz).some(p => Math.hypot(p[0] - u0.x, p[1] - u0.y) < 5)) poseAus({ haltung: 'sitzt', ...an }, um, 'blatt'); }
+    else if ((m.K.platz || m.K.haltung) && !(pose?.fuer === 'blatt')) poseAus(m.K, um, 'blatt'); // am Tresen, am Tisch: Die Gruppe sitzt (an den freien Plätzen neben der Stelle), solange die Karte offen ist
     blatt = { art: 'karte', id, name: m.K.name, text: sagt || m.K.text || '', ruf: m.ruf, trinkgeld: !!m.K.ruf, posten: m.posten.map(q => ({ id: q.p.id, name: q.p.name, text: q.p.text || '', bild: q.p.bild || null, sats: q.sats, euro: q.euro, nimmt: q.nimmt, rechnung: q.rechnung, aus: q.aus, grund: q.grund, neu: q.neu })) };
     ui?.blatt(blatt);
   }
