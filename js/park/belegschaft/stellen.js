@@ -130,11 +130,12 @@ export function aufstellung(karte, leute, um) {
     for (const p of l) if (holt.has(p)) dazu(p, A[i][0], A[i++][1], { rolle: 'ansteht', tut: 'holt sich etwas' }); else for (let d = 0, ab = platz(p) ?? hashStr(p.id) % sitze.length; d < sitze.length; d++) { const j = (ab + d) % sitze.length; if (!leer[j]) continue; leer[j] = false; alt.set(`k:${p.id}`, j); dazu(p, sitze[j][0], sitze[j][1], { rolle: 'isst', haltung: 'sitzt', fest: true, tut: 'isst' }); break; }
   }
   if (karte === 'park-gaenge') {
-    const raum = umkleide(N), je = new Map(); let u = 0, a = 0, s = 0;
-    for (const p of leute) {
-      if (p.status === 'umkleide' && u < raum.length) { const spind = u < U.spots.spind.length, q = spind ? raum[u] : schief(raum[u], p); u++; dazu(p, q[0], q[1], { rolle: 'zieht sich um', haltung: raum[u - 1][2] || 'steht', fest: spind, tut: 'zieht sich um' }); }
+    const raum = umkleide(N), je = new Map(); let a = 0, s = 0;
+    const spind = p => alt.get(`u:${p.id}`), am = new Set(), um3 = leute.filter(q => q.status === 'umkleide').sort((p, q) => (spind(q) != null) - (spind(p) != null)); // wer schon an einem Spind steht, bleibt dort; die Bänke gehören zuerst denen am Spind
+    for (const p of [...um3, ...leute.filter(q => q.status !== 'umkleide')]) {
+      if (p.status === 'umkleide' && am.size < raum.length) { let n = spind(p); if (n == null || am.has(n)) for (n = 0; am.has(n);) n++; am.add(n); alt.set(`u:${p.id}`, n); const fest = n < U.spots.spind.length, q = fest ? raum[n] : schief(raum[n], p); dazu(p, q[0], q[1], { rolle: 'zieht sich um', haltung: raum[n][2] || 'steht', fest, tut: 'zieht sich um' }); }
       else if ((p.status === 'ausgabe' || p.status === 'rueckgabe') && a < ANSTEHEN.length + raum.length) { const q = a < ANSTEHEN.length ? ANSTEHEN[a] : schief(raum[a - ANSTEHEN.length], p); a++; dazu(p, q[0], q[1], { rolle: `kleider-${p.status}`, tut: p.status === 'ausgabe' ? 'holt die Arbeitskleidung' : 'gibt die Arbeitskleidung zurück' }); }
-      else if (p.status === 'pause' && p.ort.karte === karte && s < U.spots.sitz.length && Math.hypot(p.ort.x - 357, p.ort.y - 380) < 12) { const q = U.spots.sitz[s++]; if (!voll(q[0], q[1], 0.45)) dazu(p, q[0], q[1], { rolle: 'isst', haltung: 'sitzt', fest: true, tut: 'macht Pause' }); }
+      else if (p.status === 'pause' && p.ort.karte === karte && s < U.spots.sitz.length && Math.hypot(p.ort.x - 357, p.ort.y - 380) < 12) { const q = U.spots.sitz[s++]; if (!voll(q[0], q[1], 0.45) && !aus.some(a => a.x === q[0] && a.y === q[1])) dazu(p, q[0], q[1], { rolle: 'isst', haltung: 'sitzt', fest: true, tut: 'macht Pause' }); }
       else if (p.status === 'pause' && p.ort.karte === karte) dazu(p, p.ort.x, p.ort.y, { rolle: 'isst', tut: 'macht Pause' }); // nachts in den kleinen Pausenräumen
       else if (p.status === 'zugang' && p.ort.karte === karte) { const z = `${Math.round(p.ort.x)}:${Math.round(p.ort.y)}`, n = je.get(z) || 0; if (n < 8) { je.set(z, n + 1); dazu(p, p.ort.x + [0, 1, -1, 0, 1, -1, 0, 1][n], p.ort.y + Math.floor(n / 3) * 0.9, { rolle: 'wartet', tut: 'wartet auf den Aufzug' }); } }
     }

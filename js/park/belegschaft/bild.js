@@ -83,7 +83,7 @@ function verteile(M, c, jetzt) {
       if (weit) { const p = F.stand(W, a.fig, L); if (p && Math.hypot(p.x - q.x, p.y - q.y) < 45) gehe(a, c, q.x, q.y); else stelle(a, W, karte); } else if (anders && !a.da) stelle(a, W, karte);
       continue;
     }
-    const fig = M.frei.pop(); if (!fig) break;
+    const fig = M.frei.pop(); if (!fig) continue; // alle neunzig sind vergeben; wer schon da ist, bekommt trotzdem seinen neuen Platz
     a = { fig, q, e: eintrag(q), da: 0, p: null }; M.an.set(id, a); WER.set(fig.def.id, { ...q.p, rolle: q.rolle, tut: q.tut, ganz: nameVon(q.p.id) });
     fig.def.name = nameVon(q.p.id); fig.look = fig.vorrat = null;
     const T = jetzt && M.vorher && !M.vorher.has(id) && imBild(q, 0) ? tuer(karte, q.x, q.y) : null; // eben erst zum Dienst gekommen: durch die Tür herein

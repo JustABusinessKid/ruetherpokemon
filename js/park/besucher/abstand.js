@@ -12,7 +12,7 @@ export function eng(x, y, r = ENG, nurFig = false) {
   for (let j = Y - 1; j <= Y + 1; j++) for (let i = X - 1; i <= X + 1; i++) { const l = zellen.get((i << 12) | j); if (l) for (let q = 0; q < l.length; q += 3) if ((!nurFig || l[q + 2]) && Math.abs(l[q] - x) < r && Math.hypot(l[q] - x, l[q + 1] - y) < r) return true; }
   return false;
 }
-const passt = (g, mx, my, frei) => g.koepfe.every((k, i) => { const [x, y] = kreis(g, i, mx, my); return !eng(x, y) && (!frei || frei(x, y)); });
+const passt = (g, mx, my, frei) => g.koepfe.every((k, i) => !eng(...kreis(g, i, mx, my, frei)));
 const legeGruppe = g => { for (const k of g.koepfe) lege(k.x, k.y); };
 
 /**
@@ -32,8 +32,8 @@ export function ordne(M, figuren, einheiten, frei, sofort, raus) {
   }
   steht.sort((a, b) => !!b.fest - !!a.fest || a.nr - b.nr);
   for (const g of steht) {
-    if (!passt(g, g.mx, g.my)) {
-      let neu = null; for (const hart of [true, false]) for (let r = 0.7; r < 4.3 && !neu; r += 0.7) for (let i = 0; i < 8 && !neu; i++) { const a = g.nr + i * 0.785, x = g.mx + Math.cos(a) * r, y = g.my + Math.sin(a) * r; if (frei(x, y) && frei((x + g.mx) / 2, (y + g.my) / 2) && passt(g, x, y, hart && frei)) neu = [x, y]; }
+    if (!passt(g, g.mx, g.my, frei)) {
+      let neu = null; for (let r = 0.7; r < 4.3 && !neu; r += 0.7) for (let i = 0; i < 8 && !neu; i++) { const a = g.nr + i * 0.785, x = g.mx + Math.cos(a) * r, y = g.my + Math.sin(a) * r; if (frei(x, y) && frei((x + g.mx) / 2, (y + g.my) / 2) && passt(g, x, y, frei)) neu = [x, y]; }
       if (neu) { [g.mx, g.my] = neu; if (sofort) g.koepfe.forEach((k, i) => { [k.x, k.y] = kreis(g, i, g.mx, g.my, frei); }); } else if (!g.fest) { raus(g); continue; }
     }
     g.koepfe.forEach((k, i) => lege(...kreis(g, i, g.mx, g.my, frei)));
