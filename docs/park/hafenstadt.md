@@ -45,5 +45,5 @@ Tag am Kai: Mitte 17 ms je Bild, 95 von 100 unter 19 ms. Abendshow: 17 und 25 ms
 ## Fehlt
 
 - Der Leitstand (`pk-x-leitstand`, Seite „Umbauten“) hält den fehlenden Merker für Wintertraum und löscht ihn, statt `winter` zu setzen. Von dort lässt sich der Wintertraum deshalb nicht einschalten, nur bei Frau Petersen.
-- Boote fahren im Kanal der Hafenstadt und im Becken. Die Rundfahrt mit Einstieg gehört `bahnen`.
+- Boote fahren im Kanal der Hafenstadt und im Becken. Die Rundfahrt mit Einstieg gehört `bahnen`; ihre Barkassen haben im Becken Vorfahrt (`hatVorfahrt` in `js/park/bild/hafenstadt.js`) und zählen beim Hafenmeister mit.
 - Am echten Handy hat es noch niemand gespielt.

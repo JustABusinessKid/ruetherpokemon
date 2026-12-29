@@ -16,6 +16,8 @@ import { BUDEN, BAUM, PILZE, DACH, unterm } from '../../js/park/hafenstadt/winte
 import { ZUSATZ_ORTE as ORTE } from '../../js/park/orte/index.js';
 import { MOTIVE } from '../../js/park/hafenstadt/motive.js';
 import { FAHREN } from '../../js/park/bild/hafenstadt.js';
+import { BAHNEN } from '../../js/park/bahnen/plan.js';
+import * as Lauf from '../../js/park/bahnen/lauf.js';
 import { spiel, H } from './hafenstadt-hilfe.mjs';
 
 setSimulation(null);
@@ -176,13 +178,14 @@ test('Nichts lässt sich melken: Dieselbe Antwort bringt am selben Tag kein zwei
 
 test('Hafenmeister: drei verschiedene Zahlen, eine stimmt, auch wenn keins oder nur eins fährt', () => {
   const schicht = paket.schichten.find(q => q.id === 'hafenstadt'), T = spiel({ zeit: '11:30' }), zahlen = () => { T.s().einmal[H('boote')] = null; T.sprich('hafenmeister'); return T.welt.blatt.wahl.map(o => +o.text); };
-  const c = (min, wetter = {}) => ({ L: { min, tag: T.welt.lage.tag, ereignisse: [], wetter }, echt: 5e6 });
+  const c = (min, wetter = {}) => ({ L: { min, tag: T.welt.lage.tag, ereignisse: [], wetter }, echt: 5e6 }); Lauf.vergiss(); // erst ohne die Rundfahrt
   for (const [min, wetter, erwartet] of [[422, {}, null], [780, {}, null], [780, { gewitter: true }, 0], [1500, {}, 0]]) {
     for (let i = 0; i < 60; i++) schicht.takt(c(min, wetter), 100); if (erwartet != null) assert.equal(FAHREN.n, erwartet, `${min}: gezeichnet wird keins`); const richtig = FAHREN.n, z = zahlen();
     assert.equal(new Set(z).size, 3, z.join(' / ')); assert.ok(z.includes(richtig) && z.every(q => q >= 0), `${z.join(' / ')}, es sind ${richtig}`);
     FAHREN.n = 99; /* während der Frage fährt noch eins los */ const vorher = T.s().zaehler[H('boote-richtig')] || 0; assert.match(T.wahl(new RegExp(`^${richtig}$`)), /Stimmt/); assert.equal(T.s().zaehler[H('boote-richtig')], vorher + 1);
     FAHREN.n = richtig; const y = zahlen(); assert.match(T.wahl(new RegExp(`^${y.find(q => q !== richtig)}$`)), new RegExp(`„${richtig}\\.“`));
   }
+  Lauf.stelleUhr(BAHNEN.rundfahrt, 'faehrt'); schicht.takt(c(1500), 100); assert.ok(FAHREN.n >= 2, 'die Barkassen der Rundfahrt zählen mit'); Lauf.vergiss();
 });
 
 test('Information Hafen nach dem Detailbuch: zwei Leute, Pflaster, Sonnencreme, Poncho, Ladekabel, Auskunft; alle in Hafenkleidung', () => {

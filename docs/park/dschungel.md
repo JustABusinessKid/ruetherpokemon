@@ -29,7 +29,7 @@ Die Welt draußen, dazu die Information Dschungel und Vorhalle und Galerie der P
 - Merker: `dschungel-schritt` (6 = Idol war wach), `dschungel-nebel`, `dschungel-antrag` (`ja`, `nein`).
 - Dinge: `dschungel-hut`, `dschungel-forscherbuch`, `dschungel-poncho`.
 - Gelesen: `eigentuemer-jahreszeit` (beginnt mit „frueh“ oder „früh“ = Blüten), `generalschluessel`, `dosenbier`; aus der Simulation `offen` und `schlange` von `bahnen-wildwasser`, `-inka`, `-schweber`. Ohne Simulation gilt die Uhr (9 bis 20, kein Gewitter).
-- Das Bild des Sturzes: `sturz(L)` → `{ s, … }`, `STURZ.kippt`, `faehrt(k)`, `bogen(L)`; `AUSBLICK` ist das Geländer am See.
+- Der Sturz: `sturz(L, k)` → `{ nr, s }` aus dem wirklichen Boot der Bahn (`vorbei` in `js/park/bahnen/lauf.js`; k stellt die Uhr nach dem Stand der Bahn), `STURZ.kippt`, `faehrt(k)`, `bogen(L)`; `AUSBLICK` ist das Geländer am See.
 
 ## Rahmen
 
@@ -44,6 +44,7 @@ Die Welt draußen, dazu die Information Dschungel und Vorhalle und Galerie der P
 ## Fehlt
 
 - Zoom der Kamera am See: `blick()` gibt `zoom` zurück, wirksam erst mit einer Ansicht, die es liest (Strang `bahnen`).
-- `bahnen` (Strang `pk-x-bahnen`, `js/park/bild/bahnen.js`) lässt eigene Boote über die Fassade fahren: Nach dem Zusammenführen sind zwei zu sehen, und ihr Takt passt nicht zu Gischt, Schrei und Foto. Das Boot hier zeichnet die eine Zeile `if (Z.faehrt) malBoot(…)` in `boden()`; der Takt steckt in `sturz(L)`.
+- Das Boot der Wildwasserbahn zeichnet nur `bahnen`; hier entstehen Gischt, Ringe, Donner, Regenbogen, aufgescheuchte Vögel und die Fotomotive dazu. Ein Boot je Minute am Bildschirm (zwölf Parkminuten), wie in der Simulation.
+
 - Forscherlager und Krokodilboote sind auf der Karte nicht begehbar; die Punkte dort werden vom Weg aus bedient.
 - Fahrten, Küche und Läden der Dschungelhäuser kommen aus den genannten Paketen.

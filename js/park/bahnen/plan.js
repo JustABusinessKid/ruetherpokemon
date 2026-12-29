@@ -37,6 +37,7 @@ const LISTE = [
     linie: { bis: Infinity, weg: [[10.5, 30.5], [6.95, 30.5], [6.5, 30.05], [6.5, 25.95], [6.95, 25.5], [43.05, 25.5], [43.5, 25.95], [43.5, 30.05], [43.05, 30.5], [10.5, 30.5]], anker: [[0, 0], [17.88, 16], [33.52, 26], [49.16, 37], [64.8, 47.6], [80.44, 57.4], [96.08, 69.9], [111.73, 82.9]] } }),
   B('wildwasser', 'pyramide-wildwasser', ['park-pyramide', [329, 122]], { ein: ['park-pyramide.grabkanal-einstieg'], aus: ['park-pyramide.grabkanal-ausstieg'], reihe: ['park-pyramide.grabkanal-einstieg', [36.5, 39.5], [-1, 0]], drin: [74, 172], tuer: [328, 165], foto: [98, 60], druck: true,
     form: 'einbaum', wagen: [1, 5.5], zoom: 0.8, raffer: 1.4, wasser: true,
+    draussen: { weg: [[354.3, 145.2], [354.3, 185.6], [353.5, 188.2], [351.6, 188.8], [349.8, 187.2], [348.7, 184.4], [348.4, 181], [349, 176], [349.2, 170.4]], anker: [[74, 0], [81, 2], [117, 28], [134, 38.5], [172, 64.5]] }, // auf der gemalten Rutsche und durch den gemalten See
     linie: { bis: 74, weg: [[38.5, 42], [45, 42], [45, 37], [26, 37]], anker: [[0, 0], [51.5, 30.5], [74, 30.5]], heim: { ab: 172, weg: [[31, 48.5], [31, 42], [38.5, 42]], anker: [[172, 0], [186.44, 14]] } } }),
   B('nordlicht', 'nordlicht', ['park-polarhalle', [363, 258]], { ein: ['park-polarhalle.legende-einstieg'], aus: ['park-polarhalle.legende-einstieg', 'ausstieg'], reihe: ['park-polarhalle.legende-warte', [50.5, 23.5], [-1, 0]], drin: [Infinity, Infinity], tuer: [406, 257], foto: [110], druck: true, form: 'schlitten', wagen: [1, 3], zoom: 0.95, raffer: 2.6,
     linie: { bis: Infinity, weg: [[43.5, 25.5], [62.5, 25.5], [62.5, 30.5], [21.5, 30.5], [21.5, 25.5], [39.5, 25.5]], anker: [[0, 0], [14, 15], [33, 30.5], [52, 43], [71, 57], [90, 71], [109, 84], [118.9, 88]] } }),
@@ -65,10 +66,10 @@ function schiene(b) {
 }
 export const karteBei = (b, meter) => (meter < b.drin[0] || meter >= b.drin[1] ? b.halle : 'park');
 export function lage(b, { meter, ort, richtung }) {
-  const karte = karteBei(b, meter), h = ort[2], l = karte === 'park' ? b.schiene && meter > b.schiene[0] && meter < b.schiene[1] && schiene(b) : b.linie && (meter < b.linie.bis ? b.linie : b.linie.heim);
+  const karte = karteBei(b, meter), h = ort[2], l = karte === 'park' ? b.draussen || b.schiene && meter > b.schiene[0] && meter < b.schiene[1] && schiene(b) : b.linie && (meter < b.linie.bis ? b.linie : b.linie.heim);
   if (l) { // ein Boot dreht sich über seine Länge um die Ecke, nicht auf der Stelle: Mittel über zwei Felder, damit laufen auch die Stufen der Grotte glatt
     const s = stufe(l.anker, meter), q = [-0.75, -0.25, 0.25, 0.75].map(d => aufWeg(l.weg, s + d)), x = q.reduce((n, p) => n + p[0], 0) / 4, y = q.reduce((n, p) => n + p[1], 0) / 4, v = aufWeg(l.weg, s + 1.4), r = aufWeg(l.weg, s - 1.4), d = Math.hypot(v[0] - r[0], v[1] - r[1]) || 1;
-    if (karte === 'park') { const k = Math.min(1, (meter - b.schiene[0]) / 8, (b.schiene[1] - meter) / 8), X = ort[0] / FELD, Y = ort[1] / FELD; return { karte, x: X + (x - X) * k, y: Y + (y - Y) * k, h, rx: (v[0] - r[0]) / d, ry: (v[1] - r[1]) / d, eng: Math.min(1, d / 2.8) }; } // an beiden Enden weich hinüber
+    if (karte === 'park' && !b.draussen) { const k = Math.min(1, (meter - b.schiene[0]) / 8, (b.schiene[1] - meter) / 8), X = ort[0] / FELD, Y = ort[1] / FELD; return { karte, x: X + (x - X) * k, y: Y + (y - Y) * k, h, rx: (v[0] - r[0]) / d, ry: (v[1] - r[1]) / d, eng: Math.min(1, d / 2.8) }; } // an beiden Enden weich hinüber
     return { karte, x, y, h, rx: (v[0] - r[0]) / d, ry: (v[1] - r[1]) / d };
   }
   const [ex, ey] = karte === 'park' ? [0, 0] : b.ecke;

@@ -95,7 +95,7 @@ function takt(c, dt) {
   for (const b of da) {
     if (!Lauf.uhr(b)) { if (!frisch) Lauf.stelleUhr(b, Lauf.artVon(c.kx(), b)); }
     if (!Lauf.uhr(b)) continue;
-    if (F?.b === b) { const d = F.sek - (F.uhr ?? 0); F.uhr = F.sek; Lauf.laufe(b, F.stand === 'faehrt' && !F.not ? d : dt / 1000); } else Lauf.laufe(b, dt / 1000);
+    if (F?.b === b) { const d = F.sek - (F.uhr ?? 0); F.uhr = F.sek; Lauf.takte(b, F.stand === 'faehrt' && !F.not ? d : dt / 1000, c.L.ms); } else Lauf.takte(b, dt / 1000, c.L.ms);
     const U = Lauf.uhr(b);
     for (const z of Lauf.einheiten(b)) {
       if (F?.b === b && F.nr === z.nr) continue;
@@ -103,12 +103,12 @@ function takt(c, dt) {
       const W = wagenLage(b, z).filter(w => w.karte === c.karte), key = `${b.x}|${z.nr}`, m0 = vorher.get(key); vorher.set(key, z.meter);
       if (!W.length) continue;
       const w = W[Math.floor(W.length / 2)]; w.nr = z.nr; if (m0 != null && z.faehrt) strecke(c, b, m0, z.meter, w, false);
-      if (b.art === 'turm' || W.some(q => nahBei(view, q.x, q.y, 5))) Z.push({ b, z, W, saat: ALLE.indexOf(b) * 40 + z.nr, leer: U.art === 'leer' || U.art === 'heim', arme: b.art === 'schiene' && z.tempo > 38 });
+      if (b.art === 'turm' || W.some(q => nahBei(view, q.x, q.y, 5))) Z.push({ b, z, W, saat: ALLE.indexOf(b) * 40 + z.nr, leer: U.art === 'leer' || U.art === 'heim', arme: (b.art === 'schiene' || b.x === 'wildwasser') && z.tempo > 38 });
     }
   }
   if (F && !F.fertig) {
     const { b } = F, W = wagenBei(b, F.sek), m = b.art === 'turm' ? F.sek : F.z.meter, w = W[Math.floor(W.length / 2)]; if (F.m0 != null) strecke(c, b, F.m0, m, w, true); F.m0 = m;
-    if (F.karte === c.karte) Z.push({ b, z: { nr: F.nr, tempo: F.tempo, meter: m, faehrt: F.stand === 'faehrt' }, W, saat: 7000 + F.saat, eigen: F, arme: b.art === 'schiene' && F.tempo > 38 });
+    if (F.karte === c.karte) Z.push({ b, z: { nr: F.nr, tempo: F.tempo, meter: m, faehrt: F.stand === 'faehrt' }, W, saat: 7000 + F.saat, eigen: F, arme: (b.art === 'schiene' || b.x === 'wildwasser') && F.tempo > 38 });
     kamera = blickpunkt(c, F, W);
   } else kamera = null;
   for (let i = spaeter.length - 1; i >= 0; i--) if (spaeter[i].ab <= jetzt) spaeter.splice(i, 1)[0].f();

@@ -38,7 +38,17 @@ export function stelleUhr(b, art) { // einmal je Weltminute mit dem Stand der Ba
   U.art = art; return U;
 }
 export function laufe(b, sek) { const U = uhren.get(b.x); if (!U) return; if (U.heim !== null) U.heim += sek; else if (U.steht) { U.halte.at(-1)[1] += sek; if (U.art === 'raeumt') U.raeumt += sek; } else U.e += sek; }
-export function einheiten(b) { const U = uhren.get(b.x); return U ? zuegeBei(b.sim, U.e, { halte: U.halte, steht: U.steht, heim: U.heim, raeumt: U.raeumt }) : []; }
+// Die Schicht „bahnen“ lässt die Uhren der Bahnen laufen, die sie zeichnet. Wer woanders wissen will, wo ein Boot ist (Donner des Sturzes im ganzen Dschungel, Fotomotiv am See, Vorfahrt im Hafenbecken), holt die
+// Uhr bis zur Weltzeit ms nach; was so schon vergangen ist, rechnet die Schicht im nächsten Bild nicht noch einmal
+export function bis(b, ms, k = null /* Kontext: stellt die Uhr nach dem Stand der Bahn */) { if (k) stelleUhr(b, artVon(k, b)); const U = uhren.get(b.x); if (!U) return; const d = Math.max(0, Math.min(600, (ms - (U.ms ?? ms)) / 1000)); U.ms = ms; if (d) { U.vor = (U.vor || 0) + d; laufe(b, d); } }
+export function takte(b, sek, ms) { const U = uhren.get(b.x); if (!U) return; const d = Math.max(0, sek - (U.vor || 0)); U.vor = 0; U.ms = ms; laufe(b, d); }
+/** Die Einheit, die als letzte an Meter m vorbei ist oder in weniger als `gleich` Sekunden dort ankommt → { nr der Abfahrt, s: Sekunden seither, vorher negativ } oder null */
+export function vorbei(b, m, gleich = 0) {
+  const U = uhren.get(b.x); if (!U) return null; const sm = sekBeiMeterFest(b, m); let r = null;
+  for (const z of einheiten(b)) { if (z.meter < 1) continue; const sek = sekBeiMeter(b, z.meter), s = sek - sm; if (s >= -gleich && (!r || s < r.s)) r = { nr: Math.round((U.e - sek) / b.takt), s }; }
+  return r;
+}
+export function einheiten(b, spaeter = 0) { const U = uhren.get(b.x); return U ? zuegeBei(b.sim, U.e + spaeter, { halte: U.halte, steht: U.steht, heim: U.heim, raeumt: U.raeumt }) : []; }
 // Die Uhr auf die nächste Abfahrt stellen (unter der Blende beim Einsteigen) → Nummer der Einheit, die dann abfährt: Sie wird zur eigenen
 export function naechsteAbfahrt(b) {
   const U = stelleUhr(b, 'faehrt'), an = () => zuegeBei(b.sim, U.e, { halte: U.halte }), spaet = z => z.meter < 3 || b.art === 'turm';

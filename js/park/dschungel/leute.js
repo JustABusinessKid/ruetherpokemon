@@ -116,7 +116,7 @@ export const LEUTE = [
     rede: [
       GEWITTER('Der Tunnel ist aus Wurzeln und innen aus Stahl. Ich warte trotzdem lieber hier.'), WACH('Man sieht es bis hierher! Geradeaus, immer dem Gold nach!'),
       { sagt: 'Hafen hinter euch, Dschungel vor euch. Wo soll es hingehen?',
-        wahl: [['Zum Forscherlager', LAGER, 'Beim Café links den Berg hoch. Fragt nach der Professorin. Sie fragt sonst nach euch.'], ['Dahin, wo man den Sturz sieht', 'park.weg-tempelring-3', 'Unten am See am Geländer stehen bleiben. Alle vier Minuten fällt ein Boot.'], ['Zur Pyramide', 'park.pyramide', 'Kann man nicht verfehlen. Man hört sie ja.'], ['Zu den Trommlern', 'park.inka-station', 'Immer dem Bauchgefühl nach. Das ist die Trommel.']]
+        wahl: [['Zum Forscherlager', LAGER, 'Beim Café links den Berg hoch. Fragt nach der Professorin. Sie fragt sonst nach euch.'], ['Dahin, wo man den Sturz sieht', 'park.weg-tempelring-3', 'Unten am See am Geländer stehen bleiben. Alle zwölf Minuten fällt ein Boot.'], ['Zur Pyramide', 'park.pyramide', 'Kann man nicht verfehlen. Man hört sie ja.'], ['Zu den Trommlern', 'park.inka-station', 'Immer dem Bauchgefühl nach. Das ist die Trommel.']]
           .map(([text, ort, sagt]) => ({ text, sagt, wirkung: { flag: { 'ziel-ort': ort }, ...(/^park\.(?!weg-)/.test(ort) && { kennt: ort }) } })).concat({ text: 'Nur mal gucken', sagt: 'Die beste Art.' }) }] },
 
   { id: 'dschungel-knut', name: 'Knut, Klimaschleuse', zeigName: true, tags: ['personal'], look: { haut: '#F6D3B4', haar: '#D9B45A', hemd: '#4FA3C7', hose: '#28405A', hut: 'kappe', hand: 'klemmbrett' }, tag: beiGewitter('09:00', '20:10', 'park.weg-eisspalte', 'treff'),
