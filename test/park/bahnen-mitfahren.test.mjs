@@ -9,7 +9,7 @@ import { park } from '../../js/park/simwelt.js';
 import { ALLE, BAHNEN } from '../../js/park/bahnen/plan.js';
 import { clean } from '../../js/park/bahnen/index.js';
 import { zustand } from '../../js/park/bild/bahnen.js';
-import { leute, maleWartende, projektion, warteplaetze } from '../../js/park/bahnen/kulisse.js';
+import { leute, maleBuehne, maleWartende, projektion, warteplaetze } from '../../js/park/bahnen/kulisse.js';
 
 const T0 = Date.UTC(2027, 1, 3, 9, 0);
 // Welt um 11 Uhr an der Station von b; folge() stellt die Ansicht auf die Karte, die die Welt verlangt
@@ -86,5 +86,6 @@ test('Bildschicht: malt auf jeder Karte ohne DOM, Züge fahren vor den Augen wei
 test('Schlange im Bild: so viele wie in der Simulation, keine zwei auf einem Feld, bei leerer Schlange keiner', () => {
   for (const b of ALLE) { const l = warteplaetze(ORTE, b.x), g = fakeG(), v = { x0: 0, y0: 0, x1: 400, y1: 400 }, auf = l.filter(p => p.karte === l[0].karte).length; assert.ok(l.length >= 8, b.x); assert.equal(maleWartende(g, ORTE, b.x, l[0].karte, v, 0, 700, [], 0, {}), 0); assert.equal(maleWartende(g, ORTE, b.x, l[0].karte, v, 5, 700.5, [], 0, {}), Math.min(5, auf)); assert.ok(maleWartende(g, ORTE, b.x, l[0].karte, v, 9999, 700.5, [[l[0].x, l[0].y]], 0, {}) < auf, 'wo schon wer steht, steht kein Zweiter'); }
   for (const [karte, w, h] of [['park', 560, 560], ['park-schmugglergrotte', 60, 50]]) for (const q of leute(karte)) assert.ok(q.x > 0 && q.x < w && q.y > 0 && q.y < h);
+  const alles = { x0: 0, y0: 0, x1: 90, y1: 90 }, buehne = (karte, boote, F) => maleBuehne(fakeG(), karte, alles, 500, boote, F); assert.equal(buehne('park-pyramide', []).waechter, 0, 'der Wächter schläft, bis einer kommt'); assert.equal(buehne('park-pyramide', [{ x: 41, y: 30.5 }]).waechter, 1); assert.equal(buehne('park-pyramide', [{ x: 19.5, y: 30.5 }]).sonne, 1); assert.equal(buehne('park-polarhalle', [], { b: BAHNEN.nordlicht, stand: 'faehrt', sek: 160 }).vorhang, 1);
   assert.deepEqual([projektion(0).a, projektion(40).a, projektion(143).a], [0, 1, 0], 'die Halle verschwindet erst, wenn die Sitze kippen'); assert.ok(projektion(72).bruch > 0 && projektion(95).nacht === 1 && projektion(122).nordlicht === 1);
 });

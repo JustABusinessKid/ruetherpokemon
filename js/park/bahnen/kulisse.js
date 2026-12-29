@@ -96,6 +96,11 @@ function scholle(i) { // drei Größen, vier Formen; auf manchen steht ein Eisb�
   if (i % 3 === 2 || i % 4 === 1) for (const [bx, by] of [[-6, -4], [12, 6]]) { g.fillStyle = '#C9B98E'; g.fillRect(n / 2 + bx - 1, n / 2 + by - 1, 14, 9); g.fillStyle = '#FBF3DC'; g.fillRect(n / 2 + bx, n / 2 + by, 12, 7); g.fillRect(n / 2 + bx + 11, n / 2 + by + 1, 5, 5); g.fillStyle = INK; g.fillRect(n / 2 + bx + 15, n / 2 + by + 3, 2, 2); }
   BILD.set(i, c); return c;
 }
+function vorhang(g, view, t, a) { // Nordlicht: vier Bänder aus Licht, die durcheinander wehen
+  const X0 = view.x0 * T, Y0 = view.y0 * T, W = (view.x1 - view.x0) * T, H = (view.y1 - view.y0) * T, F = ['#2FE08A', '#3FC9C0', '#8A5CF0', '#E05CB0']; g.save(); g.globalCompositeOperation = 'lighter';
+  for (let b = 0; b < 4; b++) for (let x = 0; x < W; x += 6) { const s = Math.sin(x / 90 + t / 1500 + b * 1.9) + Math.sin(x / 37 - t / 1100 + b), y = H * (0.16 + b * 0.22) + s * 34, h = 90 + 50 * Math.sin(x / 23 + t / 600 + b * 2); g.globalAlpha = a * (0.16 + 0.12 * Math.sin(x / 17 + t / 400 + b)); R(g, F[b], X0 + x, Y0 + y - h, 6, h); g.globalAlpha *= 1.5; R(g, F[b], X0 + x, Y0 + y - h * 0.3, 6, h * 0.3); }
+  g.restore();
+}
 const BIS = [27, 48, 67, 80, 115, 130]; // Sekunden, zu denen im Rechenkern Packeis, Eisbären, Gletscher, Polarnacht, Nordlicht und Landeanflug beginnen
 export function projektion(sek) { // wie deckend das Bild steht und welche Szene es zeigt; ohne DOM
   const auf = klemm((sek - 6) / 3), zu = klemm((133 - sek) / 4), nacht = klemm((sek - BIS[3] + 2) / 9);
@@ -114,7 +119,7 @@ export function maleProjektion(g, F, view, t) {
     if (k > 0.45) for (let i = 0; i < 14; i++) { const q = klemm((k - 0.45 - rnd(i, 1) * 0.16) * 3.2); if (q <= 0) continue; const s = 16 + rnd(i, 2) * 34, x = rand + 20 - q * (60 + rnd(i, 3) * 130), y = Y0 + H * (0.08 + 0.84 * rnd(i, 4)); R(g, '#0F4A68', x + 4, y + 6, s, s * 0.7); R(g, '#8FD3E8', x, y, s, s * 0.7); R(g, '#F4FBFE', x, y, s, s * 0.42); g.globalAlpha = p.a * (1 - q); for (let j = 0; j < 8; j++) R(g, '#FFFFFF', x + s / 2 + Math.cos(j * 0.8 + i) * q * 60, y + s / 2 + Math.sin(j * 0.8 + i) * q * 44, 6, 6); g.globalAlpha = p.a; }
   }
   if (p.nacht > 0) { g.globalAlpha = p.a * p.nacht; R(g, '#0A1030', X0, Y0, W + 1, H + 1); const sx = X0 * 0.5, sy = Y0 * 0.5; for (let i = 0; i < 120; i++) { const x = ((rnd(i, 1) * 900 - sx) % W + W) % W, y = ((rnd(i, 2) * 1500 - sy) % H + H) % H, f = 0.4 + 0.6 * Math.abs(Math.sin(t / 700 + i)); g.globalAlpha = p.a * p.nacht * f; R(g, i % 7 ? '#FFFFFF' : '#BFD8FF', X0 + x, Y0 + y, i % 9 ? 2 : 4, i % 9 ? 2 : 4); } }
-  if (p.nordlicht > 0) { g.save(); g.globalCompositeOperation = 'lighter'; const F2 = ['#2FE08A', '#3FC9C0', '#8A5CF0', '#E05CB0']; for (let b = 0; b < 4; b++) for (let x = 0; x < W; x += 6) { const s = Math.sin(x / 90 + t / 1500 + b * 1.9) + Math.sin(x / 37 - t / 1100 + b), y = H * (0.16 + b * 0.22) + s * 34, h = 90 + 50 * Math.sin(x / 23 + t / 600 + b * 2); g.globalAlpha = p.a * p.nordlicht * (0.16 + 0.12 * Math.sin(x / 17 + t / 400 + b)); R(g, F2[b], X0 + x, Y0 + y - h, 6, h); g.globalAlpha *= 1.5; R(g, F2[b], X0 + x, Y0 + y - h * 0.3, 6, h * 0.3); } g.restore(); }
+  if (p.nordlicht > 0) vorhang(g, view, t, p.a * p.nordlicht);
   g.globalAlpha = 1; return true;
 }
 export function maleSchiene(g, b, F, W) { // was von der Bahn noch zu sehen ist: ein Stück Schiene vor und hinter dem Zug
@@ -136,4 +141,21 @@ export function maleAdern(g, b, F, t) {
   const an = klemm((F.sek - 20) / 3) * klemm((44 - F.sek) / 2); if (an <= 0) return 0; let alt = null, n = 0;
   for (let i = 2; i <= 16; i++) { const p = lage(b, fahrt(b.sim, F.sek + i * 0.13)), x = p.x * T, y = p.y * T, k = an * (1 - i / 18) * (0.7 + 0.3 * Math.sin(t / 90 - i)); if (alt) for (const s of [-1, 1]) { const zack = (rnd(Math.round(p.x * 2), Math.round(p.y * 2), s + 2) - 0.5) * 16, ox = -p.ry * (40 + zack) * s, oy = p.rx * (40 + zack) * s; for (const [f, l, a] of [['#2FA8E0', 11, 0.3], ['#7FE0FF', 5, 0.75], ['#F2FDFF', 2, 1]]) { g.globalAlpha = k * a; g.strokeStyle = f; g.lineWidth = l; g.beginPath(); g.moveTo(alt[s][0], alt[s][1]); g.lineTo(x + ox, y + oy); g.stroke(); } alt[s] = [x + ox, y + oy]; n++; } else alt = { [-1]: [x + p.ry * 40, y - p.rx * 40], 1: [x - p.ry * 40, y + p.rx * 40] }; }
   g.globalAlpha = 1; return n;
+}
+
+// ---------- Gemalte Bühnen, die sich rühren, wenn ein Wagen kommt ----------
+// boote wie bei maleLeute → was gerade lebt: { waechter, sonne, waage, vorhang } je 0..1 (Tests)
+export function maleBuehne(g, karte, view, t, boote, F) {
+  const nah = (x, y, r) => klemm((r - boote.reduce((a, b) => Math.min(a, Math.hypot(b.x - x, b.y - y)), 1e9)) / 2), im = (x, y, r = 5) => x > view.x0 - r && x < view.x1 + r && y > view.y0 - r && y < view.y1 + r, an = {};
+  if (karte === 'park-pyramide') {
+    for (const [x0, x1, y] of [[6.1, 13.8, 22.35], [7.1, 14.5, 28.2]]) if (im((x0 + x1) / 2, y, 6)) for (let i = 0; i < 6; i++) { // Fackelgang: Aus der Reihe der Zeichen laufen kleine Leute los
+      const k = (t / 26000 + i / 6) % 1, x = (x0 + (x1 - x0) * k) * T, Y = y * T, s = Math.floor(t / 260 + i) % 2, f = i % 2 ? '#8E2F22' : '#2A4A86'; g.globalAlpha = klemm(k * 8) * klemm((1 - k) * 8); R(g, f, x - 2, Y - 13, 4, 4); R(g, f, x - 3, Y - 9, 6, 5); R(g, f, x + 3, Y - 9 - s, 3, 2); R(g, f, x - 3 + s, Y - 4, 2, 4); R(g, f, x + 1 - s, Y - 4, 2, 4); } g.globalAlpha = 1;
+    an.waage = nah(29.5, 25.5, 6); if (im(29.5, 23)) { const s = Math.sin(t / 420), h = Math.max(0, Math.sin(t / 260)); g.globalAlpha = 0.25 + 0.55 * an.waage * h; R(g, '#FF6A5A', 30.62 * T - 8, 23.6 * T - 8, 15, 14); g.globalAlpha = 0.3 + 0.6 * an.waage; for (let i = 0; i < 5; i++) R(g, '#FFFFFF', 28.38 * T + Math.sin(t / 300 + i * 1.3) * 11, 23.3 * T - i * 5 + s * 3, 2, 2); g.globalAlpha = 1; }
+    an.waechter = nah(41, 30.5, 5.5); if (im(41, 31)) for (const x of [40.84, 41.09]) { const X = x * T, Y = 31.02 * T; if (an.waechter <= 0) R(g, '#C99A3A', X - 1, Y - 1, 8, 7); else { g.globalAlpha = an.waechter * (0.35 + 0.2 * Math.sin(t / 70)); R(g, '#FF3A1E', X - 7, Y - 5, 19, 15); g.globalAlpha = an.waechter; R(g, '#FF4A2A', X - 1, Y - 1, 7, 6); R(g, '#FFF0B0', X + 1, Y + 1, 3, 2); } } g.globalAlpha = 1; // Lider zu, bis einer kommt
+    an.sonne = nah(19.5, 30, 6.5); if (an.sonne > 0) { const x = 19.5 * T, y = 28.65 * T; g.save(); g.globalCompositeOperation = 'lighter'; for (let i = 0; i < 13; i++) { const a = Math.PI + (i + 0.5) / 13 * Math.PI + Math.sin(t / 2600) * 0.1, l = (70 + 26 * Math.sin(t / 340 + i * 2)) * an.sonne; g.globalAlpha = 0.4 * an.sonne; g.strokeStyle = i % 2 ? '#FFD35A' : '#FFF0B0'; g.lineWidth = 5; g.beginPath(); g.moveTo(x + Math.cos(a) * 24, y + Math.sin(a) * 24); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); } g.restore(); }
+  } else if (karte === 'park-polarhalle') {
+    if (im(30, 28, 8)) for (const [i, [x, y, f]] of [[25.3, 28, '#8FF0C0'], [28.4, 28.4, '#C79CF0'], [31.4, 27.9, '#8FD8F0'], [34.4, 28.4, '#8FF0C0']].entries()) for (let j = 0; j < 9; j++) { const k = (t / 1500 + j / 9 + i * 0.2) % 1; g.globalAlpha = 0.5 * (1 - k); R(g, f, x * T - 8 - k * 62, y * T + Math.sin(k * 7 + t / 300 + i) * 5, 9 - k * 5, 3); } g.globalAlpha = 1; // die Reiter ziehen Licht hinter sich her
+    an.vorhang = F?.b.x === 'nordlicht' && F.stand !== 'steg' ? klemm((F.sek - 141) / 5) * klemm((178 - F.sek) / 4) : 0; if (an.vorhang > 0) vorhang(g, view, t, an.vorhang * 0.8);
+  }
+  return an;
 }

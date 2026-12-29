@@ -29,7 +29,7 @@ const boden0 = new Map(), sockel = b => { if (!boden0.has(b.x)) boden0.set(b.x, 
 const hoch = (b, w) => (w.karte === 'park' ? w.h : w.h - sockel(b));
 
 // ---------- Die eigene Fahrt ----------
-export const eigene = c => c.kx().gerade?.().map(t => t.akt?.fahrt).find(Boolean) || null;
+export const eigene = c => c.kx()?.gerade?.().map(t => t.akt?.fahrt).find(Boolean) || null;
 const wirk = (c, w) => { const k = c.kx(); wirke(w, k); c.fertig(k); };
 const ton = (c, t) => wirk(c, { ton: t });
 const SITZ = (b, F, j, gr = 27) => { // Platz des j-ten Mitfahrers: [Wagen, längs, quer] in Punkten; gr: wie groß die Gesichter gerade sind, damit keins das andere verdeckt
@@ -162,7 +162,7 @@ let wartend = []; // [{ x, n }] je Bahn dieser Karte, einmal je Parkminute aus d
 function zaehleWartende(c) { const kk = c.kx(); wartend = ALLE.filter(b => K.aufKarte(c.ORTE, b.x, c.karte)).map(b => ({ b, n: schlange(kk, b.id)?.wartende ?? 0 })).filter(q => q.n > 0); }
 function maleVolk(g, c) {
   const api = { img: c.v.img, faceFrame: c.v.faceFrame }, F = eigene(c), boote = Z.filter(q => q.b.boot && q.W[0]).map(q => ({ x: q.W[0].x, y: q.W[0].y, eigen: !!q.eigen }));
-  K.maleLeute(g, c.karte, c.view, jetzt, boote, api, (x, y, text) => c.v.label(x, y, text, '#F4E8C8', 12));
+  K.maleBuehne(g, c.karte, c.view, jetzt, boote, F); K.maleLeute(g, c.karte, c.view, jetzt, boote, api, (x, y, text) => c.v.label(x, y, text, '#F4E8C8', 12));
   if (!wartend.length) return; const belegt = F && F.karte === c.karte ? [] : c.v.st.units.map(u => [u.x, u.y]);
   for (const { b, n } of wartend) K.maleWartende(g, c.ORTE, b.x, c.karte, c.view, n, c.L.min, b.halle === c.karte ? [...belegt, ...(c.W?.schlangen.get(b.id)?.slots.slice(0, 6) || [])] : belegt, jetzt, api);
 }
