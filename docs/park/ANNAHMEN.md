@@ -274,6 +274,7 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | pk-z-jahr 1 | Es gibt einen Parkschluss für alles: `schluss(s)` in `js/park/simwelt.js` (Leitung, sonst Zeit der Jahreszeit). Laternen, Feuer, Wasser, Schwungrad, Dampfpfeife und Nachtschicht richten sich danach; Feuer brennen immer bis mindestens 18:30 Uhr, auch wenn der Park um 17 Uhr schließt | `js/park/bild/licht.js`, `js/park/maschinen/takt.js`, `js/park/nacht/nacht.js` |
 | pk-z-jahr 2 | Der Merker `eigentuemer-jahreszeit` wird nur über `jahr(s)` gelesen (`js/park/jahreszeit/jahr.js`); fehlt er, ist Februar, nicht Wintertraum. Der Leitstand bietet alle fünf Zustände an | `js/park/leitstand/seiten.js` |
 | pk-z-jahr 3 | Der Laternenwart der Nacht heißt Wilko, Ole ist der Feuermann im Polardorf (Ole, der Page im Hafenhotel, bleibt) | `js/park/nacht/schicht.js` |
+| pk-z-jahr 4 | Jeder Ort draußen hat genau einen Klangbesitzer. Kühlhaustor: Rauschen von `maschinen`, Stampfen von `polar`; Klimaschleuse: `polar`; Hafen und Becken: `hafenstadt`, das nach Süden in das Grollen der Maschine übergeht; Eisbar: `kueche` | `test/park/jahr-naht.test.mjs` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
