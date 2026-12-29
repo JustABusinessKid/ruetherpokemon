@@ -21,6 +21,12 @@ Bausteinen `k_*.py` zusammen, wie `tools/stadt/` die Stadt. Jeder Bereich hat **
 - **Nur im eigenen Bereich.** `DINGE` mit Fußpunkt außerhalb entfallen mit einer Meldung. Überhängen (Kronen, Leinen, Rohre) ist erlaubt.
 - Menschenleer, keine Schrift mit Namen, keine Marken. Schilder zeigen Zeichen. Züge, Boote der Bahnen und Gondeln zeichnet das Spiel zur Laufzeit.
 
+## Schnee, Umland, Nachtlicht: `wetterkarte.py`
+
+Backt aus dem fertigen Bild der Karte in eigene Ordner (`art/park/karte-lage-schnee`, `-rand`, `-nacht`) und schreibt `js/park/bild/karten.gen.js`; die Bildstücke der Karte fasst es nicht an. **Nach jedem `bake.py all` oder `teil`**
+neu laufen lassen: `schnee 3` (rund vier Minuten), `nacht 3`, `stuetzen`, bei Änderungen am Kartenrand auch `umland 3` (rund neun Minuten). Ansehen: `probe X Y W H datei.png`, `umlandprobe X Y W H zoom datei.png`.
+Wo Dächer, Schornsteine und Ventile sind, erfährt es aus den Zeichnern selbst (`_haken()`): Ein neuer Schornstein aus `k_*.py` raucht damit von allein. Danach `test/park/bild-licht.test.mjs`.
+
 ## Befehle (aus dem Projektordner; vorher `export PYTHONIOENCODING=utf-8`)
 
 ```

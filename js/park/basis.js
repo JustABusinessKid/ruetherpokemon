@@ -5,6 +5,7 @@
 import ibiza from '../ibiza/basis.js';
 import { ZUSATZ_ORTE } from './orte/index.js';
 import { figuren, wachen } from './personal.js'; // Posten in den Personalbereichen
+import bild from './bild/index.js'; // Licht, Umland, Schnee, Rauch, Wasser und Wetter der Außenkarte
 
 const nimm = (von, ...ids) => Object.fromEntries(ids.map(id => [id, von[id]]));
 const G = ibiza.groessen, Z = ibiza.zustaende;
@@ -54,7 +55,7 @@ export default {
     { wenn: { draussen: true, schatten: false, wetter: 'regen' }, wirkt: { nass: 300 } },
   ],
   nacht: ibiza.nacht, // der Kater
-  figuren, wachen, schichten: [wcSchild, verstecke, fuge],
+  figuren, wachen, schichten: [...bild, wcSchild, verstecke, fuge],
   dinge: {
     generalschluessel: { name: 'Generalschlüssel', text: 'Öffnet jede Tür im Park. Auch die, die wie Felsen aussehen.', stapel: 1, zeichen: 'karte' },
     dosenbier: { ...ibiza.dinge.dosenbier, text: 'Kalt. Der Februar kann auch etwas.' },

@@ -54,7 +54,8 @@ export function forceFix(name) { fix = FIX[name] || null; }
 // eigene Blitze (ohneBlitz). Es wird in jedem Bild neu gesetzt und verfällt von selbst, wenn die Welt nicht mehr da ist. uhr.js fragt wetterPlan, sonst läse sie ihr eigenes Bild
 let himmel = null; // { w, ms }
 export function setHimmel(w, ms) { himmel = w ? { w, ms } : null; }
-export function weatherAt(ms) { return himmel && Math.abs(ms - himmel.ms) < 1500 ? himmel.w : wetterPlan(ms); }
+export const himmelJetzt = ms => (himmel && Math.abs(ms - himmel.ms) < 1500 ? himmel.w : null);
+export function weatherAt(ms) { return himmelJetzt(ms) || wetterPlan(ms); }
 // Der Schauer nach Plan zur echten Zeit ms: { s, t (ms seit Beginn), i, tag } | null
 export function schauerBei(ms) {
   const off = ms - new Date(ms).getTimezoneOffset() * MIN, tag = Math.floor(off / DAY), l = showers(tag);
@@ -306,9 +307,9 @@ export function rainDraw(g, v, s, t, wx, isWater, q = 2) {
 }
 
 // ---------- 3c. Himmel (Bildschirm): Wolkenschatten, Dämmerung, drei Regenschichten, Blitz, Regenbogen ----------
-const SLANT = 0.22;
+export const SLANT = 0.22;
 let rainTex = null, gussTex = null, cloudTex = null, lastFlash = -1, ema = 16, qAt = 0;
-function buildRain(g, dpr, viel = 1) { // viel: Wolkenbruch = dichtere Strähnen im selben Bild, kostet je Bild nichts zusätzlich
+export function buildRain(g, dpr, viel = 1) { // viel: Wolkenbruch = dichtere Strähnen im selben Bild, kostet je Bild nichts zusätzlich
   const k = Math.max(1, dpr / 2);
   const mk = (n, len, wid, alpha, vy, seed) => {
     const cv = document.createElement('canvas'), w = cv.width = 256, h = cv.height = 512, x = cv.getContext('2d');
@@ -321,7 +322,7 @@ function buildRain(g, dpr, viel = 1) { // viel: Wolkenbruch = dichtere Strähnen
   };
   return { dpr, layers: [mk(280 * viel, 14, Math.max(1, Math.round(k * 0.6)), 0.36, 0.9, 71), mk(170 * viel, 25, Math.max(1, Math.round(k)), 0.5, 1.35, 72), mk(60 * viel, 46, Math.max(2, Math.round(k * 1.5)), 0.64, 1.95, 73)] };
 }
-function buildCloud(g) {
+export function buildCloud(g) {
   const cv = document.createElement('canvas'), w = cv.width = cv.height = 256, x = cv.getContext('2d');
   for (let i = 0; i < 30; i++) {
     const cx = rnd(i, 1, 81) * w, cy = rnd(i, 2, 81) * w, r = 26 + rnd(i, 3, 81) * 44;
@@ -366,7 +367,7 @@ export function skyDraw(g, o) {
   if (ema > 25 && q > 0 && t - qAt > 1200) { q--; qAt = t; ema = 19; } // v30: schon unter 40 Bildern je Sekunde eine Stufe herunter
   const dk = wx.dark * (o.indoor ? 0.45 : 1), s = dpr * o.zoom;
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
-  if (!o.indoor && q > 1 && dk > 0.02) { // Wolkenschatten ziehen über das Gelände (an der Welt verankert)
+  if (!o.indoor && q > 1 && dk > 0.02 && !wx.ohneRegen) { // Wolkenschatten ziehen über das Gelände (an der Welt verankert)
     cloudTex ||= buildCloud(g);
     const sc = 9 * s, ox = W / 2 - o.cam.x * s + t * 0.04 * s, oy = H / 2 - o.cam.y * s + t * 0.015 * s;
     g.globalAlpha = 0.4 * dk; g.imageSmoothingEnabled = true; g.fillStyle = cloudTex.pat;
@@ -375,13 +376,13 @@ export function skyDraw(g, o) {
   }
   if (dk > 0.005) { // Gewitterlicht: abdunkeln und ins Blaugraue ziehen
     g.fillStyle = `rgba(22,34,62,${(0.3 * dk).toFixed(3)})`; g.fillRect(0, 0, W, H); // v30: einfache Abdunklung statt multiply (auf dem Handy teuer)
-    if (q > 1 && !o.indoor) {
+    if (q > 1 && !o.indoor && !wx.ohneRegen) {
       const gr = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.hypot(W, H) * 0.56);
       gr.addColorStop(0, 'rgba(6,12,28,0)'); gr.addColorStop(1, `rgba(6,12,28,${(0.24 * dk).toFixed(3)})`);
       g.fillStyle = gr; g.fillRect(0, 0, W, H);
     }
   }
-  if (!o.indoor && wx.rain > 0.01) {
+  if (!o.indoor && wx.rain > 0.01 && !wx.ohneRegen) { // ohneRegen: Eine zweite Welt legt Strähnen und Wolkenschatten selbst über das Bild (js/park/bild/wetter.js)
     if (rainTex?.dpr !== dpr) rainTex = buildRain(g, dpr);
     const gust = 0.82 + 0.18 * Math.sin(t / 1700) * Math.sin(t / 610 + 1), yw = wx.wand == null ? 0 : clamp((wx.wand - o.cam.y) * s + H / 2, 0, H); // yw: Bildzeile, über der es noch trocken ist
     if (yw > 0) { g.save(); g.beginPath(); g.rect(0, yw, W, H - yw); g.clip(); }

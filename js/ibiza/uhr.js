@@ -9,7 +9,8 @@
 import { REG, TAG0, TAG1, MIN_MS, WT, rnd, hashStr, minuten, hhmm, gilt, weltDef } from './kern.js';
 import { wetterPlan as weatherAt, showers, forceFix } from '../quest/ibiza-weather.js';
 import { windVon } from './wind.js';
-import { himmelIm } from './chaos/gewitter.js';
+import { himmelIm, imPlan, blitze } from './chaos/gewitter.js';
+export { himmelIm, imPlan, blitze }; // für den Wetterplan und die Blitzortung einer zweiten Welt
 
 export const TAG_MS = (TAG1 - TAG0) * MIN_MS;
 // Urlaubstag 0 beginnt hier und ist ein „Montag“ der Welt (eigene Wochentage: 12 Urlaubstage je echtem Tag). So gelegt, dass die Tagesnummern bis August 2027
@@ -57,13 +58,16 @@ const form = (phase, rain, level, nach, storm = 0) => {
 const FEST = { schoen: () => form('clear', 0, 0, 0), regen: () => form('pour', 0.9, 0.1, 0, 0.5), flut: () => form('pour', 1, 0.6, 0, 1), nachflut: () => form('clear', 0, 0, 0.8), aufzug: () => form('build', 0.1, 0, 0) };
 // Tests und Vorschau: Wetter der Welt festhalten ('schoen' | 'regen' | 'flut' | 'nachflut' | 'aufzug'), null = wieder nach Plan.
 // Das Bild der Ansicht geht mit (Regen, Flut, klarer Himmel: forceFix in js/quest/ibiza-weather.js); 'nachflut' zeigt klaren Himmel.
-export function setWetter(name) { zwang = FEST[name] ? name : null; forceFix(zwang); }
-export function wetter(real = Date.now()) {
-  if (zwang) return FEST[zwang]();
-  // Zweite Welt: eigener Wetterplan statt Ibizas Unwetter. weltDef().wetter(real) → { phase, rain, level, storm } wie weatherAt.
+// Eine zweite Welt kann weitere kennen (weltDef().festwetter = ['schnee', …]): Dann rechnet ihr Plan alle Lagen von Hand, er fragt festWetter()
+export function setWetter(name) { zwang = FEST[name] || weltDef().festwetter?.includes(name) ? name : null; forceFix(zwang); }
+export const festWetter = () => zwang;
+export function wetter(real = Date.now(), u) { // u: die Uhr der Lage, nur für den Plan einer zweiten Welt (wer geschlafen hat, ist der echten Zeit voraus)
+  if (FEST[zwang] && !weltDef().festwetter) return FEST[zwang](); // eine zweite Welt mit eigenem Festwetter rechnet auch „regen“ selbst: Ihr Pflaster wird nass
+  // Zweite Welt: eigener Wetterplan statt Ibizas Unwetter. weltDef().wetter(real, uhr) → { phase, rain, level, storm } wie weatherAt,
+  // dazu mehr: { … } = eigene Felder für L.wetter (Schnee, Nebel, …; key hängt sich an die Kennung der Lage).
   // „Nach der Flut“ gibt es dort nicht: Ohne Regen, Hochwasser und Aufzug ist es schön, auch wenn der Plan noch „ease“ oder „drain“ meldet
   const plan = weltDef().wetter;
-  if (plan) { const p = plan(real) || {}, als = phase => form(phase, p.rain || 0, p.level || 0, 0, p.storm || 0), w = als(p.phase || 'clear'); return w.regen || w.flut || w.aufzug ? w : als('clear'); }
+  if (plan) { const p = plan(real, u) || {}, als = phase => form(phase, p.rain || 0, p.level || 0, 0, p.storm || 0), q = als(p.phase || 'clear'), w = q.regen || q.flut || q.aufzug ? q : als('clear'); return p.mehr ? { ...w, ...p.mehr, key: w.key + (p.mehr.key || '') } : w; }
   const w = weatherAt(real), off = real - new Date(real).getTimezoneOffset() * 60_000, day = Math.floor(off / DAY), t = off - day * DAY;
   let nach = 0;
   for (const s of showers(day)) { const ende = s.at + s.build + s.pour + s.ease + s.drain; if (s.peak >= FLUT_AB && t >= ende && t < ende + NACHFLUT_MS) nach = Math.max(nach, 1 - (t - ende) / NACHFLUT_MS); }
@@ -175,7 +179,7 @@ export function ausfaelle(l) {
 // echten voraus (Schlafen, Test): Was zwei Spieler teilen, rechnet in echter Zeit (ms - vor).
 let gesternFach = { tag: null, stand: -1, nr: 0, ids: [] };
 export function lage(ms = Date.now(), real = Date.now(), vor = 0) {
-  const L = { ...uhr(ms + vor), wetter: wetter(real), wind: null, thema: null, ereignisse: [], gestern: null, vor: vor + versatz, fest: !!zwang }, G = !zwang && !weltDef().wetter && !L.wetter.flut && himmelIm(L.tag, L.min); // fest: Wetter von Hand gestellt (setWetter); eine zweite Welt hat ihren eigenen Himmel
+  const u = uhr(ms + vor), L = { ...u, wetter: wetter(real, u), wind: null, thema: null, ereignisse: [], gestern: null, vor: vor + versatz, fest: !!zwang }, G = !zwang && !weltDef().wetter && !L.wetter.flut && himmelIm(L.tag, L.min); // fest: Wetter von Hand gestellt (setWetter); eine zweite Welt hat ihren eigenen Himmel
   if (G) L.wetter = !G.phase ? { ...L.wetter, boe: G.boe } : { ...form(G.phase, Math.max(G.rain, L.wetter.staerke), L.wetter.pegel, 0, G.storm), boe: G.boe }; // das geplante Gewitter bringt sein Wetter mit (chaos/gewitter.js)
   L.wind = windVon(L.tag, L.min, L.wetter);
   if (gesternFach.tag !== L.tag || gesternFach.stand !== REG.stand || gesternFach.nr !== eigenNr) gesternFach = { tag: L.tag, stand: REG.stand, nr: eigenNr, ids: gesternAm(L.tag) };

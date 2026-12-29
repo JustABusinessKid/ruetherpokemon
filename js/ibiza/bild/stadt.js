@@ -68,12 +68,10 @@ function sicht(c) {
 }
 const imBild = (v, x, y, r = 3) => x >= (v.x0 - r) * T && x <= (v.x1 + r) * T && y >= (v.y0 - r) * T && y <= (v.y1 + r + 2) * T;
 
-export default {
-  id: 'stadt', karten: ['stadt'],
-  boden(g, c) { // Schimmer auf dem Wasser und Glanz an den Booten; unter den Figuren
-    const st = c.v?.st, v = c.view;
-    if (!st?.tiles || fern(g, 0.45)) return;
-    const d = c.hell.dunkel || 0, a0 = g.globalAlpha, hell = d > 0.5 ? '#9FB8E8' : '#EAF8FF';
+export function schimmer(g, c) { // Schimmer auf dem Wasser im Ausschnitt (auch der Park, js/park/bild/leben.js) → false, wenn es dafür zu weit weg ist
+  const st = c.v?.st, v = c.view;
+  if (!st?.tiles || fern(g, 0.45)) return false;
+  const d = c.hell.dunkel || 0, a0 = g.globalAlpha, hell = d > 0.5 ? '#9FB8E8' : '#EAF8FF';
     g.fillStyle = hell;
     for (let y = Math.floor(v.y0 / 2) * 2; y <= v.y1; y += 2) for (let x = Math.floor(v.x0 / 2) * 2; x <= v.x1; x += 2) {
       const fx = x + Math.floor(rnd(x, y, SALZ) * 2), fy = y + Math.floor(rnd(x, y, SALZ + 1) * 2);
@@ -84,6 +82,15 @@ export default {
       const px = Math.round((fx + rnd(x, y, 9)) * T + Math.sin(c.t / 2600 + ph) * 5), py = Math.round((fy + rnd(x, y, 11)) * T);
       g.fillRect(px, py, 7, 1); g.fillRect(px + 3, py + 2, 4, 1);
     }
+  g.globalAlpha = a0;
+  return true;
+}
+
+export default {
+  id: 'stadt', karten: ['stadt'],
+  boden(g, c) { // Schimmer auf dem Wasser und Glanz an den Booten; unter den Figuren
+    if (!schimmer(g, c)) return;
+    const v = c.view, d = c.hell.dunkel || 0, a0 = g.globalAlpha;
     for (const [x, y, lang, lage] of sicht(c).boote) { // lage 0 Bug rechts, 1 unten, 2 links, 3 oben; (x, y) = Heck
       if (!imBild(v, x, y, 12)) continue;
       const quer = lage % 2 === 0, vor = lage === 0 || lage === 1 ? 1 : -1, halb = Math.max(8, Math.round(lang / 8));

@@ -69,7 +69,6 @@ const EINZELHEITEN = {
   kind: { sektor: WELT },
   bahn: { bahn: [(P, v) => bahnNach(P, v)?.name, 'Name oder Kennung eines Fahrgeschäfts'] },
   medizin: { ort: [ortAus, '{ x, y } in Metern auf begehbarem Gelände'], sektor: WELT, befund: [(P, v) => (Object.hasOwn(BEFUND, v) ? v : undefined), 'leicht, ernst, kritisch'] },
-  gewitter: {},
   strom: { ausMin: spanne(GRENZEN.ausMin) },
   rohrbruch: { stueck: [(P, v) => wasserStuecke(P).find((e) => e.i === v)?.i, 'Nummer eines Gangstücks mit Wasserleitung'] },
   kaelte: { zweite: JANEIN },

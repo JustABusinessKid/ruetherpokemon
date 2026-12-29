@@ -10,6 +10,7 @@ import { PARK } from './daten.gen.js';
 import { simulation } from './sim/index.js';
 import { ORTE, sichtbar } from './sim/gaeste/index.js';
 import { STATIONEN, personal as leute } from './sim/betrieb/index.js';
+import { GEWITTER_KM } from './sim/sicherheit/regeln.js';
 
 const TAG = 1440, SEED = 2027, STUNDE = 60, GROB = 5, MELDE_AB = 3, MERKT = 60;
 export const MODUS = 'sim-modus';
@@ -19,7 +20,7 @@ export const modus = k => (k.s.flags[MODUS] === 'simulation' ? 'simulation' : 'c
 // Tag 1 der Simulation ist ein Montag wie dort (1.2.2027): tag0 ist der Montag der Woche, in der die Gruppe zum ersten Mal da ist. Die halbe Stunde von 05:00 bis
 // 05:30, in der die Anlieferung kommt, gibt es auf der Weltuhr nicht; beim Tageswechsel (04:59 → 05:30) rechnet schritt() sie mit.
 export const parkzeit = (l, tag0) => { const m = Math.floor(l.min); return { tag: l.tag - tag0 + 1 + Math.floor(m / TAG), minute: m % TAG }; };
-const wetterVon = ({ regen, gewitter }) => ({ sorte: gewitter ? 'gewitter' : regen ? 'regen' : 'sonne', gewitterKm: gewitter ? 3 : null }); // es gilt das Wetter der Welt (WELT.wetter)
+const wetterVon = ({ regen, gewitter, schnee, gewitterKm }) => ({ sorte: gewitter ? 'gewitter' : regen ? 'regen' : schnee ? 'schnee' : 'sonne', gewitterKm: gewitterKm != null ? Math.round(gewitterKm) : gewitter ? 3 : null }); // es gilt das Wetter der Welt (WELT.wetter)
 
 let bauer = simulation;
 export const setSimulation = (f = simulation) => { bauer = f; lebt = null; }; // Tests: eine andere Simulation (ctx => { z, tick, lies, befehl, pruefe, speichern }), null: keine
@@ -67,9 +68,12 @@ function schritt(k, frei = scheibe) { // bis: die nächste Parkminute, die noch 
     lebt.S.tick({ tag: Math.floor(ab / TAG) + 1, minute: ab % TAG, dt });
   } };
   if (jetzt - z.bis > TAG) { if (z.stand) rechne(Math.ceil(z.bis / TAG) * TAG); if (!z.stand || z.bis % TAG === 0) z.bis = jetzt - jetzt % TAG; } // länger als einen Tag weg: den angefangenen Tag zu Ende, dann mit dem heutigen um 0 Uhr weiter
+  rechne(jetzt); // erst alles Versäumte: Der Ablauf gehört in diese Minute, nicht in die Nacht davor
+  // Blitzt es in der Welt, läuft auch der Ablauf der Zentrale; wie lange, sagt ihr die Blitzortung (gewitterKm). Dieselbe Grenze wie bei den Bahnen: Sie sperren, und die Zentrale warnt in derselben Minute
+  const km = wetterVon(l.wetter).gewitterKm, blitzt = km != null && km < GEWITTER_KM;
+  if (z.bis === jetzt && blitzt !== z.blitz) { z.blitz = blitzt; if (blitzt) lebt.S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'gewitter' }); }
   rechne(jetzt + 1);
   z.stand = lebt.S.speichern(); lebt.hinten = z.bis <= jetzt; lebt.dran = true; sageAn();
-  if (!lebt.hinten && !!l.wetter.gewitter !== z.blitz) { z.blitz = !z.blitz; if (z.blitz) lebt.S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'gewitter' }); } // blitzt es in der Welt, läuft auch der Ablauf der Zentrale; wie lange, sagt ihr die Blitzortung (gewitterKm)
   return lebt.S;
 }
 export const park = k => (!bauer ? null : lebt?.hinten && lebt.z === k.s.pakete.sim ? lebt.S : schritt(k)); // holt sie gerade nach, gilt der letzte Stand

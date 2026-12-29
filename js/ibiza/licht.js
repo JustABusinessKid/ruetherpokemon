@@ -70,6 +70,7 @@ export function lichtquellen(karte, w, h, feld, orte = ORTE) { // feld(x, y) →
     for (let n = 0; n < l.length; n++) { const x = l[n] % w, y = (l[n] / w) | 0; if (!x || !y || x === w - 1 || y === h - 1) rand = true; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy, j = Y * w + X; if (X >= 0 && Y >= 0 && X < w && Y < h && !da[j] && feld(X, Y) === 'W') { da[j] = 1; l.push(j); } } }
     const Z = mitBecken && !rand && l.length < 1500 ? becken : meer; for (const j of l) Z.add(j);
   }
+  if (weltDef().licht?.fest?.(karte)) return { lampen, koepfe, ketten, becken, meer }; // die Welt bringt für diese Karte eigene Lichtkarten mit
   for (const [id, O] of Object.entries(orte)) if (O.map === karte) {
     const S = O.spots || {}, [x0, y0, x1, y1] = O.rect;
     for (const [x, y] of S.gecko || []) { L(x + 0.3, y - 0.3, 4.6); koepfe.push([x + 0.27, y - 1.15]); }
@@ -119,7 +120,9 @@ export function createLicht(karte, w, h, feld, el, orte = ORTE) {
       const v = gl.createLinearGradient(l.morgen ? cw : 0, 0, l.morgen ? 0 : cw, ch * 0.35); v.addColorStop(0, rgb(l.sonne)); v.addColorStop(1, rgb(l.schatten));
       gl.fillStyle = v; gl.fillRect(0, 0, cw, ch);
       gl.globalCompositeOperation = 'lighter'; gl.imageSmoothingEnabled = true;
-      if (l.lampen > 0.02 && aussen(karte)) { if (!fest) baueFest(); gl.globalAlpha = l.lampen; gl.drawImage(fest, x0 * F, y0 * F, cw / s * F, ch / s * F, 0, 0, cw, ch); }
+      const eigen = weltDef().licht?.fest?.(karte, l); // zweite Welt: [[Bild mit F Punkten je Feld oder null, Stärke], …] statt der Lampen aus den Orten
+      if (eigen) { for (const [b, k] of eigen) if (b && k > 0.02) { gl.globalAlpha = klemm(k); gl.drawImage(b, x0 * F, y0 * F, cw / s * F, ch / s * F, 0, 0, cw, ch); } }
+      else if (l.lampen > 0.02 && aussen(karte)) { if (!fest) baueFest(); gl.globalAlpha = l.lampen; gl.drawImage(fest, x0 * F, y0 * F, cw / s * F, ch / s * F, 0, 0, cw, ch); }
       if (l.dunkel > 0.02) for (const [x, y, r, f, st] of o.extra || []) { gl.globalAlpha = klemm(st * l.dunkel); gl.drawImage(F1(f), (x - r - x0) * s, (y - r - y0) * s, 2 * r * s, 2 * r * s); }
       gl.globalAlpha = 1;
     }
@@ -128,7 +131,7 @@ export function createLicht(karte, w, h, feld, el, orte = ORTE) {
     if (him > 0 && (t - himmelAb > 160 || t < himmelAb)) {
       himmelAb = t; const cw = Math.ceil(vw / 3), ch = 62; if (el.himmel.width !== cw || el.himmel.height !== ch) { el.himmel.width = cw; el.himmel.height = ch; }
       maleHimmel(gh, cw, ch, l, t, { schnuppen: o.schnuppen, sonneX });
-      const hoch = Math.round(Math.max(78 * (1 - Math.max(l.glut, o.immer ? 1 : 0)), 186 - vh * 0.3)); rand = him > 0.5 ? 149 - hoch : 0; el.himmel.style.transform = `translateY(${-hoch}px)`; // höchstens 30 % des Bilds (Querformat); nachts und lange davor schaut nur der untere Teil hinter der Uhr hervor
+      const hoch = Math.round(Math.max(78 * (1 - Math.max(l.glut, o.immer ? 1 : 0)), 186 - vh * 0.3)); rand = him > 0.5 ? (weltDef().licht?.kante ?? 149) - hoch : 0; el.himmel.style.transform = `translateY(${-hoch}px)`; // höchstens 30 % des Bilds (Querformat); nachts und lange davor schaut nur der untere Teil hinter der Uhr hervor
     }
   }
   // die hellen Punkte selbst, in Weltpixeln über den Kronen. sicht: { x0, y0, x1, y1 } in Feldern
@@ -179,6 +182,7 @@ export function maleHimmel(g, w, h, l, t, { schnuppen = false, sonneX = SONNE_X 
   for (let i = 0; i < 6; i++) { const b = w * (0.14 + zuf(i, 3) * 0.2), x = ((zuf(i, 4) * w * 1.4 + t / 900 * (0.5 + zuf(i, 5))) % (w * 1.4)) - w * 0.2, y = hor * (0.42 + zuf(i, 6) * 0.42), hellk = misch(misch(l.horizont, W, 0.25 + 0.3 * l.hell), l.oben, 0.15); g.globalAlpha = 0.35 + 0.35 * l.hell + 0.2 * glut; R(rgb(misch(hellk, l.oben, 0.45)), x + 3, y - 1, b * 0.6, 1); R(rgb(hellk), x, y, b, 1); R(rgb(misch(hellk, [1, 0.75, 0.5], glut * 0.7)), x + b * 0.12, y + 1, b * 0.7, 1); }
   g.globalAlpha = 1;
   if (schnuppen && klar) { const n = Math.floor(t / 2600), k = (t % 2600) / 520; if (k < 1) { const x = w * (0.25 + zuf(n, 7) * 0.7), y = hor * (0.54 + zuf(n, 8) * 0.2); /* weiter oben liegt der Streifen nachts außerhalb des Bilds */ for (let i = 0; i < 9; i++) { g.globalAlpha = (1 - i / 9) * (1 - k); R('#FFFFFF', x - k * 26 + i * 1.6, y + k * 12 - i * 0.8, 1, 1); } g.globalAlpha = 1; } }
+  if (weltDef().licht?.horizont) return weltDef().licht.horizont(g, w, hor, h, l, t); // zweite Welt: Wald statt Meer
   // Horizont: morgens das Meer mit der Lichtstraße, abends die Hügel hinter dem Salzsee; nach unten läuft das Bild aus
   const dunkel = misch(misch(l.oben, l.horizont, 0.35), [0, 0, 0.05], 0.45), wasser = misch(l.oben, l.horizont, 0.45);
   if (!l.morgen) for (let x = 0; x < w; x++) { const z = 3 + 3 * Math.sin(x / 17 + 1) + 2 * Math.sin(x / 7.3) + (x % 5 === 0 ? 1 : 0); R(rgb(dunkel), x, hor - z, 1, z); }

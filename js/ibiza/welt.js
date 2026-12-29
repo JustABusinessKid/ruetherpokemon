@@ -23,6 +23,7 @@ import * as Rez from './entdecken/rezeption.js';
 import { maleBlick } from './bild/blick.js';
 import { schattenVon, sonnig, maleHaut, hautFarbe } from './strand/haut.js';
 import { RUETHER_BY_ID } from '../data.js';
+import { himmelJetzt } from '../quest/ibiza-weather.js';
 import { RUFT } from './redner.js';
 import { maleSchlaf, schlafBlatt, streiche, wache } from './zimmer/schlaf.js';
 
@@ -36,7 +37,7 @@ const INK = '#1E2A22', GOLD = '#F2C94C', PAPER = '#F4E8C8', TEAL = '#3FC1B0';
 // Zweite Welt: Schatten, Sonne und Haut gehören dem Paket strand. Ohne das Paket ruft die Laufzeit nichts davon (sonst entstünde sein Fach im fremden Spielstand)
 const strandDa = () => K.REG.pakete.has('strand');
 export const karteVon = mission => (mission?.id === 'ibiza-preview' ? 'out' : mission?.id?.startsWith('ibiza-') ? mission.id.slice(6) : null);
-const WETTER_NAME = ({ wetter: w, wind }) => (w.flut ? 'Land unter' : w.gewitter ? 'Gewitter' : w.regen ? 'Regen' : w.aufzug ? 'Es zieht zu' : w.nachflut ? 'Nach der Flut' : wind?.st > 2 ? 'Sturm' : wind?.st > 1 ? 'Windig' : 'Sonne');
+const WETTER_NAME = ({ wetter: w, wind }) => (w.name ? w.name /* eine zweite Welt nennt ihr Wetter selbst */ : w.flut ? 'Land unter' : w.gewitter ? 'Gewitter' : w.regen ? 'Regen' : w.aufzug ? 'Es zieht zu' : w.nachflut ? 'Nach der Flut' : wind?.st > 2 ? 'Sturm' : wind?.st > 1 ? 'Windig' : 'Sonne');
 const ZUHAUSE = 'wing-3000.zimmer-3102'; // das eigene Zimmer (tools/ibiza/NOTES.md v31), steht im Merker zimmer
 const arr = v => (v == null ? [] : Array.isArray(v) ? v : [v]);
 // Effekte im Bild (Wirkung effekt): Vorgaben je Art. Stelle: ort (+ platz, i) | at (+ karte) | bei: '<figur>' | gruppe: true; ohne Angabe dort,
@@ -1667,7 +1668,7 @@ export function createWelt(env0) {
     if (reise && !akt) { blatt = { art: 'reise', name: reise.name, zug: reise.art === 'zug' }; ui?.blatt(blatt); }
     if (vorhin) sag(vorhin.t, vorhin.ms);
     vorhin = null; sichern(); // gleich gespeichert: Wer durch eine Tür geht und neu lädt, steht hinter der Tür
-    return { takt, male, schirm, licht, lichtJetzt, blick, tipp, waehleWer, haltung, gaeste, anFigur, umschauen, marken, wort: K.weltWort /* festes Wort der Ansicht: wort(schlüssel, heutiger Text) */, himmel: K.weltDef().wetter && (() => { const { rain = 0, dark = 0, sun = 0, storm = 0 } = K.weltDef().wetter(env.now()) || {}; return { rain, dark, sun, storm }; }) /* zweite Welt: ihr Wetter im Bild (view.js wxFrame), ohne Phase und Pegel: Die lösen Ibizas Ansagen und die Flut aus */, wer: () => ich.ids, frei: () => !!env.karten[karteId]?.welt?.frei || K.regelnFuer(karteId, false).some(R => R.frei), verlaesst() { sichern(); loesePose(); ui?.aus(); env.klang?.({ dumpf: 0 }); env.kulisse?.(null); kulKey = null; if (v === view) v = null; } };
+    return { takt, male, schirm, licht, lichtJetzt, blick, tipp, waehleWer, haltung, gaeste, anFigur, umschauen, marken, wort: K.weltWort /* festes Wort der Ansicht: wort(schlüssel, heutiger Text) */, himmel: K.weltDef().wetter && (() => { const { rain = 0, dark = 0, sun = 0, storm = 0, ohneRegen } = K.weltDef().wetter(env.now(), L) || {}, { phase, level, ...G } = himmelJetzt(env.now()) || {} /* das laufende Gewitter malt sein eigenes */; return { rain, dark, sun, storm, ...(ohneRegen && { ohneRegen }), ...G }; }) /* zweite Welt: ihr Wetter im Bild (view.js wxFrame), ohne Phase und Pegel: Die lösen Ibizas Ansagen und die Flut aus */, wer: () => ich.ids, frei: () => !!env.karten[karteId]?.welt?.frei || K.regelnFuer(karteId, false).some(R => R.frei), verlaesst() { sichern(); loesePose(); ui?.aus(); env.klang?.({ dumpf: 0 }); env.kulisse?.(null); kulKey = null; if (v === view) v = null; } };
   }
   // Tür: darf die Reisegruppe in diesen Raum? (Öffnungszeiten, Bändchen, Dresscode, Zustand)
   // wer: diese Figur steht an der Tür · nochmal(): derselbe Schritt noch einmal, wenn vorher einer gefragt oder geholt werden muss
