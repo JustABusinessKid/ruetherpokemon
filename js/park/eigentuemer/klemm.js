@@ -96,17 +96,18 @@ export const folge = {
     const k = c.kx(), will = DRAUSSEN.test(c.karte) || c.s.in ? null : anlass(k);
     if (!will) { if (meiner && fig.lokal) F.lasse(c.W, fig, c.L); meiner = false; return; }
     if (c.echt - sitz.seit < 2200) return;
-    let p = F.stand(c.W, fig, c.L), d = p?.karte === c.karte ? Math.hypot(p.x - u.x, p.y - u.y) : Infinity;
-    const v = c.view, daneben = () => frei(G, u.x - 1.4, u.y + 0.4, 3) || frei(G, u.x, u.y, 4);
+    const alle = [u, ...(c.v?.st?.units ?? [])], x0 = Math.min(...alle.map(q => q.x)), x1 = Math.max(...alle.map(q => q.x)); // die Gruppe steht nebeneinander: Er bleibt links oder rechts davon, nie mittendrin
+    const nah = p => Math.min(...alle.map(q => Math.hypot(p.x - q.x, p.y - q.y))), v = c.view; let p = F.stand(c.W, fig, c.L), d = p?.karte === c.karte ? nah(p) : Infinity;
+    const neben = p => { const l = [[x0 - 1.7, u.y + 0.1], [x1 + 1.7, u.y + 0.1], [u.x, u.y + 1.8], [u.x, u.y - 1.8]].map(([x, y]) => frei(G, x, y, 2)).filter(z => z && nah({ x: z[0], y: z[1] }) > 1.2); return (p ? l.sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y))[0] : l[0]) || frei(G, u.x, u.y, 4); }, daneben = () => neben(null);
     if (d > 26 || !p) { // er war woanders: kommt vom Bildrand (draußen) oder durch die Tür (drinnen)
       const rand = [[v.x0 - 1.5, u.y], [v.x1 + 1.5, u.y], [u.x, v.y1 + 1.5], [u.x, v.y0 - 1.5]].map(([x, y]) => frei(G, x, y, 4)).filter(z => z && Math.hypot(z[0] - u.x, z[1] - u.y) < 26);
       const z = c.karte === 'park' || c.karte === 'park-gaenge' ? rand[0] || daneben() : frei(G, sitz.x, sitz.y, 4) || daneben();
-      if (!z) return; F.setze(fig, c.karte, z[0], z[1], { tut: 'läuft mit' }); meiner = true; seit = c.echt; p = fig.lokal.p; d = Math.hypot(p.x - u.x, p.y - u.y);
+      if (!z) return; F.setze(fig, c.karte, z[0], z[1], { tut: 'läuft mit' }); meiner = true; seit = c.echt; p = fig.lokal.p; d = nah(p);
     }
     const ziel = fig.lokal?.leg && c.L.ms < fig.lokal.start + fig.lokal.leg.ms ? fig.lokal.ziel : p;
-    if (Math.hypot(ziel.x - u.x, ziel.y - u.y) > 2.7) {
+    const eng = nah(ziel); if (eng > 2.7 || eng < 1) {
       if (d > 6 && meiner && c.echt - seit > 9000) { const z = daneben(); if (z) { F.setze(fig, c.karte, z[0], z[1], { tut: 'läuft mit' }); seit = c.echt; return; } } // kein Weg herüber: Er kennt eine Abkürzung
-      const l = F.hole(c.W, fig, c.L, u.x - 1.4 * (Math.sign(u.x - p.x) || 1), u.y + 0.35, u); if (!l) return;
+      const z = neben(p), l = z && F.hole(c.W, fig, c.L, z[0], z[1]); if (!l) return;
       if (l.leg) l.leg.ms *= d > 5 ? 0.45 : 0.8; if (!meiner) seit = c.echt; meiner = true; if (d <= 6) seit = c.echt;
     } else seit = c.echt;
     if (d > 5) return;
