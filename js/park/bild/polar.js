@@ -23,50 +23,57 @@ const VERLAUF = {
 };
 const SCHEIN = { gruen: [0.34, 1, 0.68], blau: [0.36, 0.66, 1], violett: [0.74, 0.46, 1] }, NEBEN = { gruen: 'violett', blau: 'gruen', violett: 'blau' };
 const strahl = f => hol(`s-${f}`, () => { const c = flaeche(1, 64), g = c.getContext('2d'), v = g.createLinearGradient(0, 64, 0, 0); for (const [k, x] of VERLAUF[f]) v.addColorStop(k, `rgba(${x})`); g.fillStyle = v; g.fillRect(0, 0, 1, 64); return c; });
-// ---------- Vorhänge: ein Band je zehn Felder, x in Feldern der Decke ----------
-const ABSTAND = 10, WIE = { ruhig: { hub: 1.1, hoch: 6.5, strich: 0.35, tempo: 0.55 }, vorhang: { hub: 1.7, hoch: 9.5, strich: 0.95, tempo: 1 }, welle: { hub: 3.4, hoch: 6.5, strich: 0.3, tempo: 1.9 } };
-export const fuss = (form, i, x, t) => { const w = WIE[form] || WIE.ruhig, s = t / 1000 * w.tempo; return i * ABSTAND + 5 + w.hub * (Math.sin(x / 7.3 + s / 5.2 + i * 1.9) + 0.55 * Math.sin(x / 3.1 - s / 3.7 + i * 4.3)) + (form === 'welle' ? 1.6 * Math.sin(x / 11 + s / 2.6 + i) : 0); };
-const kraft = (form, i, x, t) => klemm(0.62 + 0.5 * Math.sin(x / 9.7 - t / 1000 * 0.09 * (WIE[form]?.tempo || 1) + i * 2.6)); // Lücken, die wandern
+// ---------- Vorhänge: ein Band je dreizehn Felder, x in Feldern der Decke. Jedes Band ist eine Linie mit Falten: Wo sie auf sich selbst zurückläuft, liegen die Strahlen dicht und es wird hell ----------
+const ABSTAND = 13, WIE = { ruhig: { hub: 1.3, hoch: 9.5, falte: 0.55, strahl: 0.5, tempo: 0.6 }, vorhang: { hub: 1.9, hoch: 12.5, falte: 1.05, strahl: 0.8, tempo: 1 }, welle: { hub: 3.6, hoch: 8.5, falte: 0.8, strahl: 0.45, tempo: 1.9 } };
+export const fuss = (form, i, x, t) => { const w = WIE[form] || WIE.ruhig, s = t / 1000 * w.tempo; return i * ABSTAND + 7 + w.hub * (Math.sin(x / 7.3 + s / 5.2 + i * 1.9) + 0.55 * Math.sin(x / 3.1 - s / 3.7 + i * 4.3)) + (form === 'welle' ? 1.6 * Math.sin(x / 11 + s / 2.6 + i) : 0); };
+const kraft = (form, i, x, t) => klemm(0.66 + 0.46 * Math.sin(x / 9.7 - t / 1000 * 0.09 * (WIE[form]?.tempo || 1) + i * 2.6)); // Lücken, die wandern
 export const BAND = 1.22; // so viel schneller zieht die Decke vorbei
-function vorhaenge(g, w, h, c, D, form, farbe, a, t) {
+function vorhaenge(g, w, h, c, form, farbe, a, t) {
   const W = WIE[form]; if (!W || a < 0.02) return;
-  const je = 5 / (c.v.zoom * T), fx0 = c.v.cam.x / T * BAND - w / 2 * je, fy0 = c.v.cam.y / T * BAND - h / 2 * je, f0 = strahl(farbe), f1 = strahl(NEBEN[farbe]);
-  for (let i = Math.floor((fy0 - 4) / ABSTAND) - 1; i * ABSTAND < fy0 + h * je + 12; i++) {
-    const bild = (i % 3 + 3) % 3 === 1 ? f1 : f0;
-    for (let x = 0; x < w; x++) {
-      const fx = fx0 + x * je, k0 = kraft(form, i, fx, t); if (k0 < 0.05) continue;
-      const s = t / 1000 * W.tempo, strich = 1 - W.strich * (0.5 + 0.5 * Math.sin(fx * 5.1 + Math.sin(fx * 1.7 + s / 1.9) * 2.6 + s * 0.5)) * 0.8, lang = W.hoch * (0.62 + 0.38 * Math.sin(fx * 0.9 + s / 4 + i * 2)) * (0.75 + 0.25 * strich);
-      g.globalAlpha = a * k0 * strich; g.drawImage(bild, x, (fuss(form, i, fx, t) - lang - fy0) / je, 1, lang / je);
+  const je = 5 / (c.v.zoom * T), fx0 = c.v.cam.x / T * BAND - w / 2 * je, fy0 = c.v.cam.y / T * BAND - h / 2 * je, s = t / 1000 * W.tempo, dx = Math.max(0.09, je * 0.62);
+  for (let i = Math.floor((fy0 - 6) / ABSTAND) - 1; i * ABSTAND < fy0 + h * je + 16; i++) {
+    const neben = (i % 3 + 3) % 3 === 1, bild = strahl(neben ? NEBEN[farbe] : farbe), stark = neben ? 0.62 : 1;
+    for (let n = Math.floor((fx0 - 5) / dx); n * dx < fx0 + w * je + 5; n++) { // n hängt an der Decke: Beim Gehen wandern die Strahlen nicht
+      const q = n * dx, k0 = kraft(form, i, q, t); if (k0 < 0.05) continue;
+      const f1 = q * 0.86 + s * 0.13 + i * 2.2, f2 = q * 2.05 - s * 0.19 + i * 3.1, fx = q + W.falte * (Math.sin(f1) + 0.45 * Math.sin(f2)), X = (fx - fx0) / je; if (X < -8 || X > w + 8) continue;
+      const y = fuss(form, i, q, t) + W.falte * (0.75 * Math.cos(f1) + 0.3 * Math.cos(f2)), r = 0.5 + 0.5 * Math.sin(q * 4.3 + Math.sin(q * 1.7 + s / 2.3) * 2.4 + s * 0.42), lang = W.hoch * (0.55 + 0.3 * Math.sin(q * 0.7 + s / 4 + i * 2) + 0.25 * r) / je;
+      g.globalAlpha = Math.min(1, a * k0 * stark * (1 - W.strahl * (1 - r * r)) * 0.4); g.setTransform(1, 0, (X / w - 0.5) * 0.36, 1, X, (y - fy0) / je); g.drawImage(bild, -0.7, -lang, 1.4, lang); // die Strahlen laufen nach oben zusammen
+      if (n % 5 === 0) { g.globalAlpha *= 0.3; g.drawImage(bild, -7, -lang * 1.25, 14, lang * 1.32); } // weicher Schein dahinter
     }
   }
+  g.setTransform(1, 0, 0, 1, 0, 0);
 }
 function krone(g, w, h, c, a, t) { // Strahlen aus einem Punkt über dem Ring
   if (a < 0.02) return;
-  const je = 5 / (c.v.zoom * T), x = ((71 - c.v.cam.x / T) * 0.5) / je + w / 2, y = ((68 - c.v.cam.y / T) * 0.5) / je + h * 0.36, F3 = ['gruen', 'blau', 'violett'], n = 54;
+  const je = 5 / (c.v.zoom * T), x = ((71 - c.v.cam.x / T) * 0.5) / je + w / 2, y = ((68 - c.v.cam.y / T) * 0.5) / je + h * 0.4, F3 = ['gruen', 'blau', 'violett'], n = 117;
   for (let i = 0; i < n; i++) {
-    const s = t / 1000, l = (0.55 + 0.45 * Math.sin(i * 2.4 + s * 0.6)) * Math.hypot(w, h) * 0.62, k = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(i * 5.3 + s * 0.9));
-    g.save(); g.translate(x, y); g.rotate(i / n * Math.PI * 2 + Math.sin(s / 6 + i) * 0.05); g.globalAlpha = a * k * 0.85; g.drawImage(strahl(F3[(i + Math.floor(i / 5)) % 3]), -2.4, 5, 4.8, l); g.restore();
+    const s = t / 1000, l = (0.45 + 0.4 * Math.sin(i * 2.4 + s * 0.35) + 0.25 * Math.sin(i * 0.37 - s * 0.2)) * Math.hypot(w, h) * 0.5, k = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(i * 5.3 + s * 0.6)); if (l < 6) continue;
+    g.save(); g.translate(x, y); g.rotate(i / n * Math.PI * 2 + Math.sin(s / 6 + i) * 0.03); g.scale(1, -1); g.globalAlpha = a * k * 0.42; const b = strahl(F3[Math.floor(i / 9 + s / 14) % 3]), r = 11 + 3.5 * Math.sin(i / n * Math.PI * 6 + s / 5) + 2 * Math.sin(i * 0.9 + s / 3); g.drawImage(b, -0.9, -r - l, 1.8, l); g.globalAlpha *= 0.28; g.drawImage(b, -3.5, -r * 0.8 - l, 7, l); g.restore(); // hell in der Mitte, nach außen läuft es aus
   }
 }
 const DACH = [[2, 20, 17, 40, 0.9], [41, 19, 52, 24, 0.9], [2, 80, 22, 87, 0.9], [80, 0, 85, 13, 0.95], [68, 18, 84, 35, 0.45], [75, 56, 81, 60, 0.85]]; // Räume mit eigener Decke in der Halle: Dort steht das Licht nicht
 function maleDecke(c) {
   const eltern = c.v?.lichtEl?.himmel?.parentNode; if (!DOM || !eltern) return;
   if (S.el?.parentNode !== eltern) { S.el?.remove(); S.el = document.createElement('canvas'); S.el.className = 'q-himmel pw-polar-decke'; S.el.setAttribute('aria-hidden', 'true'); eltern.insertBefore(S.el, c.v.lichtEl.himmel); S.ab = -1e9; }
-  if (c.echt - S.ab < (S.ruhig ? 1500 : 88) && c.echt >= S.ab && !(S.ruhig && S.sig !== `${Math.round(c.v.cam.x)},${Math.round(c.v.cam.y)}`)) return;
+  if (c.echt - S.ab < (S.ruhig ? 1500 : 88 * Math.max(1, 0.5 / c.v.zoom)) && /* weit herausgezoomt sind es viel mehr Strahlen: seltener */ c.echt >= S.ab && !(S.ruhig && S.sig !== `${Math.round(c.v.cam.x)},${Math.round(c.v.cam.y)}`)) return;
   S.ab = c.echt; S.sig = `${Math.round(c.v.cam.x)},${Math.round(c.v.cam.y)}`;
   const vw = eltern.clientWidth, vh = eltern.clientHeight, w = Math.max(1, Math.ceil(vw / 5)), h = Math.max(1, Math.ceil(vh / 5)), D = S.D; if (!D) return;
   if (S.el.width !== w || S.el.height !== h) { S.el.width = w; S.el.height = h; }
   const g = S.el.getContext('2d'), t = S.ruhig ? 60_000 : c.L.ms % 1e8; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, w, h);
-  S.el.style.opacity = (0.78 * D.an).toFixed(2); if (D.an < 0.02) return;
+  S.el.style.opacity = (0.85 * D.an).toFixed(2); if (D.an < 0.02) return;
   g.globalCompositeOperation = 'lighter';
-  for (const [q, a] of [[D.vorher, 1 - D.k], [D, D.k]]) q.form === 'krone' ? krone(g, w, h, c, a, t) : vorhaenge(g, w, h, c, D, q.form, q.farbe, a, t);
+  for (const [q, a] of [[D.vorher, 1 - D.k], [D, D.k]]) q.form === 'krone' ? krone(g, w, h, c, a, t) : vorhaenge(g, w, h, c, q.form, q.farbe, a, t);
   g.globalCompositeOperation = 'destination-out'; const je = c.v.zoom * T / 5;
-  for (const [x0, y0, x1, y1, a] of DACH) { const X = (x0 - c.v.cam.x / T) * je + w / 2, Y = (y0 - c.v.cam.y / T) * je + h / 2; if (X > w || Y > h || X + (x1 - x0) * je < 0 || Y + (y1 - y0) * je < 0) continue; g.globalAlpha = a; g.fillStyle = '#000'; g.fillRect(X, Y, (x1 - x0) * je, (y1 - y0) * je); }
+  const W = c.v.st.w || 85, HO = c.v.st.h || 88;
+  for (const [x0, y0, x1, y1, a] of [...DACH, [-200, -200, W + 200, 0, 1], [-200, HO, W + 200, HO + 200, 1], [-200, 0, 0, HO, 1], [W, 0, W + 200, HO, 1]]) { const X = (x0 - c.v.cam.x / T) * je + w / 2, Y = (y0 - c.v.cam.y / T) * je + h / 2; if (X > w || Y > h || X + (x1 - x0) * je < 0 || Y + (y1 - y0) * je < 0) continue; g.globalAlpha = a; g.fillStyle = '#000'; g.fillRect(X, Y, (x1 - x0) * je, (y1 - y0) * je); }
+  const u = c.u; if (u) { const X = (u.x - c.v.cam.x / T) * je + w / 2, Y = (u.y - c.v.cam.y / T) * je + h / 2, r = 3.4 * je; g.globalAlpha = 0.6; g.drawImage(loch(), X - r, Y - r, 2 * r, 2 * r); } // vor den Gesichtern tritt es zurück
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
 }
+const rund = (key, stufen) => hol(key, () => { const c = flaeche(64, 64), g = c.getContext('2d'), v = g.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [k, x] of stufen) v.addColorStop(k, `rgba(${x})`); g.fillStyle = v; g.fillRect(0, 0, 64, 64); return c; });
+const loch = () => rund('loch', [[0, '0,0,0,1'], [0.4, '0,0,0,.85'], [1, '0,0,0,0']]);
 // Schein auf dem Boden: Flecken unter den Vorhängen, dazu warme Lampen in den beheizten Räumen
 const LAMPEN = [[4, 24], [13, 24], [8, 30], [4, 35], [13, 36], [46, 21.5], [50, 21.5], [42.5, 20.5], [6, 83], [12, 83], [18, 83], [82, 3], [82, 7.5], [82, 11.5]].map(([x, y]) => [x, y, 6.5, [1, 0.82, 0.56], 0.95]);
-const LAGER = [[74.4, 64.4, 5.5, [1, 0.72, 0.42], 0.8], [70, 64, 3.2, [1, 0.72, 0.42], 0.7], [79, 64, 3.2, [1, 0.72, 0.42], 0.7], [77.5, 58, 3.6, [0.5, 1, 0.7], 0.6], [77.5, 68.5, 3, [1, 0.96, 0.86], 0.6], [55.5, 71, 7, [0.8, 0.9, 1], 0.55], [55.5, 58, 6, [0.8, 0.9, 1], 0.45], [62.5, 72.5, 2.6, [1, 0.82, 0.56], 0.8], [49.5, 73, 2.6, [1, 0.82, 0.56], 0.8], [45, 12, 7, [0.8, 0.9, 1], 0.4], [43.5, 2, 4, [1, 0.9, 0.7], 0.8], [77, 26, 8, [0.5, 0.8, 1], 0.7], [71, 28, 6, [0.5, 0.8, 1], 0.6]];
+const LAGER = [[74.4, 64.6, 6, [1, 0.6, 0.18], 0.95], [70, 64.6, 3.2, [1, 0.66, 0.26], 0.85], [79, 64.6, 3.2, [1, 0.66, 0.26], 0.85], [77.5, 58, 3.6, [0.5, 1, 0.7], 0.6], [77.5, 68.5, 3, [1, 0.96, 0.86], 0.6], [55.5, 71, 7, [0.8, 0.9, 1], 0.55], [55.5, 58, 6, [0.8, 0.9, 1], 0.45], [62.5, 72.5, 2.6, [1, 0.82, 0.56], 0.8], [49.5, 73, 2.6, [1, 0.82, 0.56], 0.8], [45, 12, 7, [0.8, 0.9, 1], 0.4], [43.5, 2, 4, [1, 0.9, 0.7], 0.8], [77, 26, 8, [0.5, 0.8, 1], 0.7], [71, 28, 6, [0.5, 0.8, 1], 0.6]];
 const drin = (v, x, y, r) => x > v.x0 - r && x < v.x1 + r && y > v.y0 - r && y < v.y1 + r;
 function lichter(c) {
   const v = c.view, D = S.D, out = [];
@@ -87,7 +94,8 @@ function sterne(g, c) {
   for (let y = Math.floor((v.y0 + oy) / 3); y * 3 < v.y1 + oy; y++) for (let x = Math.floor((v.x0 + ox) / 3); x * 3 < v.x1 + ox; x++) {
     const z = rnd(x, y, N); if (z > 0.62) continue;
     g.globalAlpha = 0.35 + 0.4 * Math.sin(t / 1900 + z * 60); if (g.globalAlpha < 0.12) continue; g.fillStyle = z < 0.08 ? '#BFF7DC' : z < 0.16 ? '#D9C8FF' : '#EAF4FF';
-    const X = Math.round((x * 3 + rnd(x, y, N + 1) * 3 - ox) * T), Y = Math.round((y * 3 + rnd(x, y, N + 2) * 3 - oy) * T), s = z < 0.1 ? 3 : 2; g.fillRect(X, Y, s, s); if (s === 3) { g.globalAlpha *= 0.4; g.fillRect(X - 3, Y + 1, 9, 1); g.fillRect(X + 1, Y - 3, 1, 9); }
+    const fx = x * 3 + rnd(x, y, N + 1) * 3 - ox, fy = y * 3 + rnd(x, y, N + 2) * 3 - oy; if (DACH.some(q => q[4] > 0.8 && fx > q[0] && fx < q[2] && fy > q[1] && fy < q[3])) continue;
+    const X = Math.round(fx * T), Y = Math.round(fy * T), s = z < 0.1 ? 3 : 2; g.fillRect(X, Y, s, s); if (s === 3) { g.globalAlpha *= 0.4; g.fillRect(X - 3, Y + 1, 9, 1); g.fillRect(X + 1, Y - 3, 1, 9); }
   }
   g.globalAlpha = 1;
 }
@@ -119,12 +127,14 @@ function atem(g, c) {
 
 // ---------- Klimaschleuse: Lianen und Glühwürmchen → Luftschleier → Schneegriesel, dazu Schilder mit den Graden ----------
 const RIPPEN = [198.5, 201.6, 204.7, 207.8, 210.9, 214, 217.1, 220.2, 223.3], mitte = y => 402.7 + Math.sin((y - 196) / 9) * 0.6;
+function gang(g, c) { // Licht im Gang, unter den Figuren: von Bernstein nach tiefem Blau, Feld für Feld
+  const v = c.view; if (v.y1 < SCHLEUSE[0] - 1 || v.y0 > SCHLEUSE[1] + 1 || v.x1 < 395 || v.x0 > 410) return;
+  for (let y = Math.max(Math.floor(SCHLEUSE[0]), Math.floor(v.y0)); y < Math.min(SCHLEUSE[1] + 1, v.y1); y++) { const p = anteil(y + 0.5); g.globalAlpha = p < 0.35 ? 0.16 * (1 - p / 0.35) : 0.34 * klemm((p - 0.3) / 0.5); g.fillStyle = p < 0.35 ? '#FFB84A' : '#0C2450'; g.fillRect((mitte(y) - 6) * T, y * T, 12 * T, T); }
+  g.globalAlpha = 1;
+}
 function schleuse(g, c) {
   const v = c.view; if (v.y1 < SCHLEUSE[0] - 3 || v.y0 > SCHLEUSE[1] + 3 || v.x1 < 394 || v.x0 > 411) return;
   const t = S.ruhig ? 0 : c.t;
-  for (let y = Math.floor(SCHLEUSE[0]); y < SCHLEUSE[1] + 1; y++) if (y > v.y0 - 1 && y < v.y1 + 1) { // Licht im Gang: von Bernstein nach tiefem Blau, Feld für Feld
-    const p = anteil(y + 0.5); g.globalAlpha = p < 0.35 ? 0.14 * (1 - p / 0.35) : 0.34 * klemm((p - 0.3) / 0.5); g.fillStyle = p < 0.35 ? '#FFB84A' : '#0C2450'; g.fillRect((mitte(y) - 6) * T, y * T, 12 * T, T);
-  }
   for (const [i, y] of RIPPEN.entries()) if (y > v.y0 - 2 && y < v.y1 + 2) { // je Rippe ein Schleier aus Luft
     const p = anteil(y); g.fillStyle = p < 0.4 ? '#FFF1D8' : '#DDF1FF';
     for (let k = 0; k < 14; k++) { const z = (t / (2600 - 700 * p) + rnd(i, k, N)) % 1; g.globalAlpha = (0.12 + 0.3 * p) * Math.sin(Math.PI * z); g.fillRect(Math.round((mitte(y) - 5 + k * 0.76 + Math.sin(t / 900 + k) * 0.1) * T), Math.round((y - 0.7 + z * 1.6) * T), 3, 9); }
@@ -141,16 +151,20 @@ function schilder(g, c) {
   const v = c.view; if (v.y1 < SCHLEUSE[0] || v.y0 > SCHLEUSE[1] + 1 || v.x1 < 395 || v.x0 > 411) return;
   const aussen = aussenGrad(c.L);
   for (const y of SCHILDER) { const p = anteil(y), x = mitte(y) + 4.3, X = Math.round(x * T), Y = Math.round(y * T), n = gradSchleuse(p, aussen), farbe = p < 0.35 ? '#E0633A' : p < 0.7 ? '#4FB0C8' : '#3F7FE0';
-    g.fillStyle = '#16302A'; g.fillRect(X - 27, Y - 11, 54, 22); g.fillStyle = '#F4EFD8'; g.fillRect(X - 25, Y - 9, 50, 18); g.fillStyle = '#C9C4B0'; g.fillRect(X - 21, Y - 6, 5, 12); g.fillStyle = farbe; const h = Math.round(2 + 10 * klemm((n + 6) / 30)); g.fillRect(X - 21, Y + 6 - h, 5, h);
-    c.v?.label?.(X + 5, Y + 5, `${n}°`, '#1E2A22', 13);
+    g.fillStyle = '#0E1F1B'; g.fillRect(X - 27, Y - 11, 54, 22); g.fillStyle = '#24463C'; g.fillRect(X - 25, Y - 9, 50, 18); g.fillStyle = '#0E1F1B'; g.fillRect(X - 21, Y - 6, 5, 12); g.fillStyle = farbe; const h = Math.round(2 + 10 * klemm((n + 6) / 30)); g.fillRect(X - 21, Y + 6 - h, 5, h);
+    c.v?.label?.(X + 5, Y + 6, `${n}°`, '#FFF6DC', 13);
   }
 }
 // ---------- Kühlhaustor: Dampf von Südwesten, Reif von Nordosten, Glut hinter der Mauer ----------
 const dampf = () => hol('dampf', () => { const c = flaeche(48, 48), g = c.getContext('2d'); for (const [x, y, r] of [[18, 26, 14], [30, 22, 13], [24, 32, 12]]) { const v = g.createRadialGradient(x, y, 1, x, y, r); v.addColorStop(0, 'rgba(255,252,246,.8)'); v.addColorStop(0.55, 'rgba(246,240,232,.42)'); v.addColorStop(1, 'rgba(240,232,224,0)'); g.fillStyle = v; g.fillRect(0, 0, 48, 48); } return c; });
+function toroeffnung(g, c) { // Glut von drüben und Kälte von hier laufen am Boden ineinander, unter den Figuren
+  if (!DOM || c.view.x1 < 316 || c.view.x0 > 356 || c.view.y1 < 268 || c.view.y0 > 307) return;
+  for (let i = 0; i < 8; i++) { const a = i / 7, x = 345 - 19 * a, y = 279 + 18 * a, p = glut(x, y), warm = p > 0.45, r = 4.6 * T; if (!drin(c.view, x, y, 5)) continue; g.globalAlpha = warm ? 0.42 * (p - 0.45) / 0.55 : 0.3 * (0.45 - p) / 0.45; g.drawImage(warm ? rund('glut', [[0, '255,150,60,.9'], [0.45, '255,110,40,.5'], [1, '255,90,30,0']]) : rund('frost', [[0, '200,232,255,.9'], [0.45, '170,212,255,.5'], [1, '150,200,255,0']]), x * T - r, y * T - r * 0.8, 2 * r, 1.6 * r); }
+  g.globalAlpha = 1;
+}
 function kuehlhaus(g, c) {
   const v = c.view; if (v.x1 < 318 || v.x0 > 354 || v.y1 < 270 || v.y0 > 305) return;
   const t = S.ruhig ? 5200 : c.t;
-  for (let i = 0; i < 9; i++) { const a = i / 8, x = 345 - 19 * a, y = 279 + 18 * a; if (!drin(v, x, y, 5)) continue; const p = glut(x, y); g.globalAlpha = p > 0.45 ? 0.16 * (p - 0.45) / 0.55 : 0.13 * (0.45 - p) / 0.45; g.fillStyle = p > 0.45 ? '#FF7A2A' : '#BFE4FF'; g.fillRect((x - 3.4) * T, (y - 2.6) * T, 7 * T, 5 * T); } // ein Streifen je zweieinhalb Felder: warm und kalt laufen ineinander
   if (DOM) for (let i = 0; i < 11; i++) { // Dampf steigt auf, je näher an der Glut, desto dichter
     const z = (t / 5200 + rnd(i, 7, N)) % 1, a = 0.35 + 0.65 * rnd(i, 8, N), x = 345 - 19 * a + (rnd(i, 9, N) - 0.5) * 5 + z * 1.6, y = 279 + 18 * a + 1.5 - z * 4.2; if (!drin(v, x, y, 2)) continue;
     const w = 34 + 70 * z; g.globalAlpha = Math.sin(Math.PI * z) * 0.55 * a; g.drawImage(dampf(), Math.round(x * T - w / 2), Math.round(y * T - w / 2), w, w);
@@ -202,14 +216,14 @@ export default {
     if (karte === H) { // immer dunkel: das blaue Grundlicht der Halle, nachts eine Stufe tiefer. Farbe und Helligkeit kommen von der Decke
       if (l.ohneStrom) return l;
       const n = 0.72 + 0.28 * klemm(((S.D?.an ?? 1) - 0.35) / 0.65);
-      return { ...l, sonne: [0.66 * n, 0.72 * n, 0.88 * n], schatten: [0.52 * n, 0.58 * n, 0.8 * n], lampen: 0, dunkel: 0.9, drin: true };
+      return { ...l, sonne: [0.46 * n, 0.53 * n, 0.76 * n], schatten: [0.33 * n, 0.4 * n, 0.64 * n], lampen: 0, dunkel: 0.9, drin: true };
     }
     if (karte !== 'park' || (S.dunkel < 0.01 && S.glut < 0.01)) return l;
     const d = S.dunkel * 0.5, w = S.glut * 0.16, f = c => [c[0] * (1 - d) * (1 - w * 0.1), c[1] * (1 - d * 0.86) * (1 - w * 0.7), c[2] * (1 - d * 0.62) * (1 - w * 1.5)];
     return { ...l, sonne: f(l.sonne), schatten: f(l.schatten) };
   },
   licht: c => (c.karte === H ? lichter(c) : []),
-  boden(g, c) { if (c.karte === H) { glitzern(g, c); lagerBoden(g, c); maleDecke(c); } },
+  boden(g, c) { if (c.karte === H) { glitzern(g, c); lagerBoden(g, c); maleDecke(c); } else { gang(g, c); toroeffnung(g, c); } },
   figuren(g, c) { if (c.karte === H) { lager(g, c); glocke(g, c); } },
   kronen(g, c) { if (c.karte === H) sterne(g, c); else { schleuse(g, c); schilder(g, c); kuehlhaus(g, c); } atem(g, c); },
   geht() { S.el?.remove(); S.el = null; S.D = null; S.koepfe = []; S.dunkel = 0; S.glut = 0; zeig.geste = null; zeig.bohrt = 0; },

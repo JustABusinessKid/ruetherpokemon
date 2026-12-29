@@ -106,7 +106,9 @@ export const kletterer = L => (L.min < 545 || L.min > 1185 ? [] : GAESTE.map(G =
 const seil = (g, x, y, ax, ay, farbe = '#E6C45A') => { g.strokeStyle = farbe; g.lineWidth = 1.5; g.beginPath(); g.moveTo(ax * T, ay * T); g.lineTo(x * T, y * T); g.stroke(); };
 const ANKER = { blau: [51.6, 65.9], violett: [60.6, 65.9], weiss: [55.6, 60.8] };
 export default {
-  id: P('wand'), karten: [H], takt: schritt, geht() { if (S.fig) S.fig.lokal = null; S.fig = null; lauf = null; },
+  id: P('wand'), karten: [H], takt: schritt,
+  blick: (karte, wer) => (lauf?.jetzt && lauf.art !== 'hin' && karte === H && wer === lauf.wer ? { x: lauf.jetzt.x, y: lauf.jetzt.y + (lauf.art === 'haengt' ? 4 : 1) } : null), // die Kamera klettert mit; hängt der Lauf an einer Stelle, liegt unten das Blatt
+  geht() { if (S.fig) S.fig.lokal = null; S.fig = null; lauf = null; },
   boden(g, c) { // Farbpunkte zeigen, wo welche Route beginnt
     if (c.view.x1 < 46 || c.view.x0 > 65 || c.view.y1 < 53 || c.view.y0 > 78) return;
     for (const R of Object.values(ROUTEN)) { const [x, y] = R.w[0]; g.globalAlpha = 0.85; g.fillStyle = R.farbe; g.fillRect((x - 0.55) * T, (y + 0.55) * T, 35, 4); g.fillRect((x - 0.25) * T, (y + 0.68) * T, 16, 3); g.globalAlpha = 1; }

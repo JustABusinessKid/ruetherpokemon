@@ -74,12 +74,12 @@ const KLICK = [{ f: 1900, t: 0.03, g: 0.12, type: 'square' }, { f: 1200, t: 0.05
 const REIHE = { christian: 'Christian: „Behalten. Bilder steigen im Wert.“', hildegard: 'Hildegard: „Ich hab die Augen zu. Noch mal.“ Es gibt kein Nochmal.', viktor: 'Viktor steht im Bild wie ein Denkmal: beleidigt und standfest.', ramona: 'Ramona schaut nach, ob es ihre gute Seite ist. Sie hat zwei.', micha: 'Micha hält sein Handy vor die Kamera, damit man sieht, dass er auch eins macht.' };
 const wer = k => (k.team.length ? k.team[k.l.tag % k.team.length] : 'christian');
 const motiv = (id, wo, wenn = null) => { const m = M.find(x => x[0] === id), eintrag = { [MOTIVE]: P(`m-${id}`) }, da = { gesammelt: { [MOTIVE]: P(`m-${id}`) } };
-  return { id: P(`motiv-${id}`), ...wo, name: `Motiv: ${m[1]}`, zeichen: 'ansehen', bild: BILD(`foto-${id}`), ohneMerk: true, wenn: { alle: [{ nicht: da }, wenn].filter(Boolean) }, rede: [{ sagt: `${m[2]} Genau jetzt stimmt alles.`, wahl: [
+  return { id: P(`motiv-${id}`), ...wo, name: `Motiv: ${m[1]}`, zeichen: 'ansehen', wenn: { alle: [{ nicht: da }, wenn].filter(Boolean) }, tun: { wirkung: { tun: { frei: true, rede: { id: P(`motiv-${id}`), name: m[1], bild: BILD(`foto-${id}`), ohneMerk: true, rede: [{ sagt: `${m[2]} Genau jetzt stimmt alles.`, wahl: [
     { text: 'Abdrücken', wirkung: { sammle: eintrag, effekt: { art: 'blitzt' }, ton: KLICK, laune: 2, zaehle: P('foto') }, sagt: `Klick. ${m[1]}.` },
     { text: 'Alle stellen sich davor', wirkung: { sammle: eintrag, effekt: { art: 'blitzt' }, ton: KLICK, laune: 4, dauert: 2, zaehle: P('foto') }, sagt: k => `Klick. ${REIHE[wer(k)] || 'Alle drauf, alle scharf.'}` },
-    { text: 'Noch warten' }] }] }; };
+    { text: 'Noch warten' }] }] } } } } }; };
 const farbe = f => k => { const d = decke(k.l, st(k).decke); return d.form !== 'krone' && d.farbe === f && d.k >= 0.6; };
-const AUS = { ort: H, platz: 'aussicht', i: 0 };
+const AUS = { karte: H, at: [63, 40] };
 const motive = [
   motiv('feuer', { karte: 'park', at: [388, 232] }, k => brennt(k.l)), motiv('kompass', { karte: 'park', at: [398, 240] }), motiv('cafe', { karte: 'park', at: [382, 232] }, { eins: [{ zeit: ['16:45', '21:00'] }, { zeit: ['06:45', '08:15'] }] }),
   motiv('schleuse', { karte: 'park', at: [401, 210] }), motiv('spalte', { karte: 'park', at: [403, 254] }), motiv('schneefall', { karte: 'park', at: [400, 230] }, { wetter: 'schnee' }), motiv('kohle', { karte: 'park', at: [338, 287] }),

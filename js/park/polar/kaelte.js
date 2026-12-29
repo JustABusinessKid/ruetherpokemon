@@ -56,8 +56,8 @@ export const karten = {
   [P('schokolade')]: { name: 'Brunas Schokoladenwagen', text: 'Alles heiß, nichts sofort zu zahlen: Bruna macht einen Strich auf den Deckel.', zettel: true, warte: 1.5, art: 'cafe',
     posten: [
       po('schoko', 'Heiße Schokolade', 'Mit Sahne. Die Tasse wärmt die Finger, der Rest den Rest.', 4.5, { satt: 6, laune: 5, [KALT]: -45, ...HEISS }, { fund: 'schokolade', sagt: 'Bruna macht einen Strich auf den Deckel. „Beide Hände an die Tasse. Das ist die halbe Wirkung.“' }),
-      po('schoko-gross', 'Große Schokolade', 'Dieselbe in groß. Die Sahne steht über den Rand.', 6.5, { satt: 12, laune: 7, [KALT]: -70, ...HEISS }, { sagt: 'Bruna füllt nach, bis es sich wölbt. „Die erste Hälfte ist gegen die Kälte. Die zweite ist für Sie.“' }),
-      po('schoko-schuss', 'Schokolade mit Schuss', 'Rum. Bruna sagt, es seien zwei Zentiliter. Bruna hat große Zentiliter.', 7.5, { satt: 6, pegel: 12, laune: 8, [KALT]: -60, ...HEISS }, { wenn: { ohne: 'voll' }, sperre: 'Für Sie heute nur noch ohne Schuss.', sagt: 'Der Dampf allein macht schon rote Backen.' }),
+      po('schoko-gross', 'Große Schokolade', 'Dieselbe in groß. Die Sahne steht über den Rand.', 6.5, { satt: 12, laune: 7, [KALT]: -70, ...HEISS }, { fund: 'schokolade', sagt: 'Bruna füllt nach, bis es sich wölbt. „Die erste Hälfte ist gegen die Kälte. Die zweite ist für Sie.“' }),
+      po('schoko-schuss', 'Schokolade mit Schuss', 'Rum. Bruna sagt, es seien zwei Zentiliter. Bruna hat große Zentiliter.', 7.5, { satt: 6, pegel: 12, laune: 8, [KALT]: -60, ...HEISS }, { fund: 'schokolade', wenn: { ohne: 'voll' }, sperre: 'Für Sie heute nur noch ohne Schuss.', sagt: 'Der Dampf allein macht schon rote Backen.' }),
       po('punsch', 'Beerenpunsch', 'Ohne Alkohol, aus Beeren, die auch im Schnee wachsen. Behauptet Bruna.', 4.9, { satt: 3, laune: 4, [KALT]: -45, ...HEISS }, { sagt: 'Die Zunge ist jetzt blau. Diesmal nicht von der Kälte.' }),
       po('waffel', 'Herzwaffel mit Preiselbeeren', 'Fünf Herzen. Das Teilen klappt nie.', 5.5, { satt: 16, laune: 6, [KALT]: -15 }, { sagt: 'Fünf Herzen, und am Ende ist immer eins zu wenig da.' }),
     ] },
