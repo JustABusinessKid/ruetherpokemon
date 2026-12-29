@@ -16,10 +16,11 @@ Die Welt draußen, dazu die Information Dschungel und Vorhalle und Galerie der P
 
 ## Abläufe
 
-- **Forscherbuch:** Prof. Morgenthau im Lager gibt es aus. Sonne (Scheibe zum Teich drehen), Frosch (Kalebasse füllen, hineinleeren; bei Nässe reichen die Ärmel), Katze (anstarren statt anfassen), Trommel (kurz, kurz, lang an die Wurzeltür), Idol (Hand auf die Stirn). Merker `dschungel-schritt` 1 bis 6. Danach Hut und Antrag; das Idol lässt sich einmal am Tag wecken.
-- **Tagesplan:** Zeremonie 11:30, 14:30, 17:30 (Anmarsch der Trommler 20 Minuten vorher), Lagerfeuer 18:30 bis 20:15 mit einer Geschichte je Abend, Nachtschicht der Figurentechnik ab 21:30. Bei Gewitter sitzen alle im Expeditionscafé, die Tiere bleiben.
-- **Folgen am nächsten Tag:** Papagei (Satz), Tukan (geölt), Faultier (weiter), Affe (Dose beim Koch), Opferschale, Herr Pohl (wieder weg).
-- **Nebelmeister Tau** stellt den Nebel für den Träger des Generalschlüssels: `dschungel-nebel` 0, 1, 2; „alle Düsen“ holt den Frosch heraus.
+- **Forscherbuch:** Prof. Morgenthau im Lager gibt es aus. Sonne (Scheibe zum Teich drehen), Frosch (Kalebasse am Teich füllen, hineinleeren; bei Nässe reichen die Ärmel), Katze (die steinerne an der Caféwand anstarren statt anfassen), Trommel (kurz, kurz, lang an die Wurzeltür), Idol (Hand auf die Stirn). Merker `dschungel-schritt` 1 bis 6. Danach Hut und Antrag; das Idol lässt sich einmal am Tag wecken, von 9:00 bis 19:45 (`weckbar`), solange die Trommler da sind.
+- **Wo es weitergeht:** `naechstes(s)` in der Bildschicht nennt die Stelle für Goldstaub und Plan, `spurZu(k)` in `gemein.js` legt die goldene Spur zum selben Punkt. Im zweiten Schritt ist das ohne Wasser die Kalebasse, danach der Frosch. Auch die Spuren zu den versteckten Stellen enden vor dem Punkt, nicht am Rand eines Wegstücks.
+- **Tagesplan:** Zeremonie 11:30, 14:30, 17:30 (Anmarsch der Trommler 20 Minuten vorher), Lagerfeuer 18:30 bis 20:15 mit einer Geschichte je Abend (nach vier von vorn, leicht übertrieben), Nachtschicht der Figurentechnik ab 20:30. Bei Gewitter sitzen alle im Expeditionscafé, die Tiere bleiben.
+- **Folgen am nächsten Tag:** Papagei (Satz), Tukan (geölt), Faultier (weiter), Affe (volle Dose beim Koch; misslingt das Zurückholen, ist sie leer), Opferschale, Herr Pohl (wieder weg).
+- **Nebelmeister Tau** stellt den Nebel für den Träger des Generalschlüssels: `dschungel-nebel` 0, 1, 2; „alle Düsen“ macht für zwölf Minuten dicht, egal welche Stufe steht, und holt den Frosch heraus.
 - **Alben:** Tiere 13, Bilder 12, Funde 14, Stimmen der Pyramide 5, Geschichten 4 (48 ohne Frühling), Blüten 4.
 
 ## Feste Kennungen für andere
@@ -32,11 +33,13 @@ Die Welt draußen, dazu die Information Dschungel und Vorhalle und Galerie der P
 
 ## Rahmen
 
-`js/park/bild/leben.js`: `ballen` und `heller` sind exportiert, sonst unverändert.
+- `js/park/bild/leben.js`: `ballen` und `heller` sind exportiert, sonst unverändert.
+- `js/ibiza/kern.js`, `welt.js`: `ziel-ort` nimmt auch die Kennung eines Punkts mit `karte` und `at`; die Spur führt bis vor ihn (`vor`, sonst `at`) und erlischt dort.
+- `js/ibiza/welt.js`: `plausch: [{ mit: '<figur>', zeilen }]` nennt, wer antwortet; ohne `mit` wie bisher der Nächste. Tests zu beidem: `test/park/dschungel-rahmen.test.mjs`.
 
 ## Tests
 
-`test/park/dschungel-bild.test.mjs` (12), `dschungel-welt.test.mjs` (20, gespielt durch die Laufzeit), `dschungel-stub.test.mjs`.
+`test/park/dschungel-bild.test.mjs` (12), `dschungel-welt.test.mjs` (24, gespielt durch die Laufzeit), `dschungel-rahmen.test.mjs` (2), `dschungel-stub.test.mjs`.
 
 ## Fehlt
 

@@ -64,6 +64,8 @@ test('Nebel: am Morgen dicht, der Merker des Nebelmeisters stellt ihn; im Bild s
   assert.ok(B.nebel(frueh, {}) > B.nebel(L, {}) && B.nebel(L, s(0)) < B.nebel(L, {}) && B.nebel(L, {}) < B.nebel(L, s(2)) && B.nebel(lage({ ereignisse: ['dschungel-nebelstoss'] }), {}) > B.nebel(L, {}));
   const dichte = n => { B.probe(); return male(c(300, 142, { s: s(n) })).oben.filter(r => r[0] === 'drawImage' && r[6] === 288).reduce((q, r) => q + r[1], 0); };
   assert.ok(dichte(2) > dichte(0) * 1.5);
+  const schleier = (n, ereignisse) => { B.probe(); return male(c(275, 115, { s: s(n), L: { ereignisse } })).oben.filter(r => r[0] === 'fillRect' && r[2] === '#E6EFEC').reduce((q, r) => q + r[1], 0); };
+  for (const n of [0, 1, 2]) assert.ok(schleier(n, ['dschungel-nebelstoss']) > 0.3, `alle Düsen auf einmal: dicht, auch nach Stufe ${n}`); assert.equal(schleier(0, []), 0);
 });
 
 test('Frühling: Blüten auf den Kronen, Blätter am Boden, mehr Falter; ohne den Merker keine', () => {

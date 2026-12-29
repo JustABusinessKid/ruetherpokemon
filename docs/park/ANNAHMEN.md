@@ -94,6 +94,8 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | dschungel 4 | `dschungel`: Zeremonie am Tempelplatz um 11:30, 14:30 und 17:30 Uhr, zwölf Minuten; Lagerfeuer 18:30 bis 20:15 Uhr, nicht bei Regen | `js/park/dschungel/index.js` |
 | dschungel 5 | `dschungel`: In der Information Dschungel sucht ein Kind den Vater, nicht umgekehrt: Der Suchfall mit verlorenem Kind gehört `sicherheit`, und ausgerufen wird auch hier keiner | `js/park/dschungel/haeuser.js` |
 | dschungel 6 | `dschungel`: Die Klimaschleuse beschlägt die Linse, wenn man aus der Kälte kommt: fünf Parkminuten lang gelingt kein Foto | `js/park/dschungel/index.js`, `on.ort` |
+| dschungel 7 | `dschungel`: Das Idol wacht nur zwischen 9:00 und 19:45 auf, weil die Trommler um 20:15 Feierabend haben und der goldene Dschungel eine halbe Stunde dauert; sonst sagen Idol, Buch und Professorin, ab wann | `js/park/dschungel/gemein.js`, `weckbar` |
+| dschungel 8 | `dschungel`: Das dritte Zeichen ist die steinerne Katze an der Wand des Expeditionscafés, wenige Schritte vom Frosch; der schwarze Schakal gegenüber ist Kulisse | `js/park/bild/dschungel.js`, `ZIELE` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

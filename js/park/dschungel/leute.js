@@ -1,6 +1,6 @@
 // Park-Welt, Paket „dschungel“: die Leute. Expedition im Forscherlager (Professorin, Kartograf, Koch, Trägerin), die Trommler, der Nebelmeister, die Figurentechnikerin der
 // Nachtschicht, die beiden an den Toren, die Vogelbeobachterin und ein Kind, das den blauen Frosch sucht. Wo sie stehen: ORTE_DER_LEUTE (Anhang ohne von, siehe gemein.js)
-import { SEITEN, schritt, chef, hatte, zahl, gestern, tagZu, parkName, zeigSchritt, weiterZu, ziel, steht, DA, TROCKEN, rhythmus } from './gemein.js';
+import { SEITEN, schritt, chef, hatte, zahl, gestern, tagZu, parkName, zeigSchritt, spurZu, weckbar, weiterZu, ziel, steht, DA, TROCKEN, ZEREMONIE, LAGER, rhythmus } from './gemein.js';
 import { FUNDE } from './funde.js';
 
 const LEINEN = { hemd: '#D8C49A', hose: '#8A7448', kurz: false, hut: 'stroh' }, CAFE = { ort: 'park-expeditionscafe.gastraum', platz: 'sitz' };
@@ -13,15 +13,17 @@ const spur = n => ({ text: 'Wo war das noch mal?', wenn: k => schritt(k) === n, 
 export const naechsterFund = k => FUNDE.find(f => !hatte(k, 'dschungel-funde', f.id)) || null;
 export const fundTipp = { wirkung: k => { const f = naechsterFund(k); if (f) { k.s.flags['ziel-ort'] = f.weg; } }, sagt: k => { const f = naechsterFund(k); return f ? `${f.hinweis} Folgt den Punkten.` : 'Nichts mehr. Meine Karte ist fertig. Ich weiß gar nicht, was ich morgen mache.'; } };
 
+export const naechsteZeremonie = k => { const z = ZEREMONIE.find(([min]) => k.l.min < min); return z ? `Um ${z[1]} wieder am Tempelplatz.` : `Morgen um ${ZEREMONIE[0][1]} wieder am Tempelplatz.`; };
+
 export const LEUTE = [
   { id: 'dschungel-amalia', name: 'Prof. Morgenthau', zeigName: true, tags: ['expedition'], look: { ...LEINEN, haut: '#E8BE96', haar: '#B9B4AA', brille: true, hand: 'klemmbrett' }, tag: beiGewitter('08:30', '20:30', 'park.tempelpfad', 'treff'),
     nah: [
       { wenn: k => !schritt(k), r: 5, sagt: 'Sie da! Können Sie lesen? Dann brauche ich Sie.', einmal: 'tag' },
-      { wenn: k => schritt(k) === 5, r: 5, sagt: 'Vier Zeichen! Vier! Zum Idol, schnell!', einmal: 'tag' },
+      { wenn: k => schritt(k) === 5 && weckbar(k), r: 5, sagt: 'Vier Zeichen! Vier! Zum Idol, schnell!', einmal: 'tag' },
       { wenn: { ereignis: 'dschungel-erwacht' }, r: 6, sagt: 'Es ist wach. Notieren! Wer hat einen Stift?', einmal: 'tag' },
       { wenn: { zustand: 'betrunken' }, r: 4, sagt: 'Tropenfieber. Ganz klarer Fall.', einmal: 'tag' },
       { r: 3, sagt: ['Nicht auf die Karte treten.', 'Das ist kein Zelt. Das ist ein Institut.', 'Haben Sie das gehört? Eben. Nichts.'], einmal: 'tag' }],
-    plausch: [['Ottokar, was gibt es heute?', 'Linsen.', 'Und gestern?', 'Auch.'], ['Der Antrag ist noch nicht zurück.', 'Welcher?', 'Alle.'], { wenn: { wetter: 'regen' }, zeilen: ['Regenzeit. Endlich echte Bedingungen.', 'Mein Zelt ist undicht.', 'Eben.'] }],
+    plausch: [{ mit: 'dschungel-ottokar', zeilen: ['Ottokar, was gibt es heute?', 'Linsen.', 'Und gestern?', 'Auch.'] }, { mit: 'dschungel-ottokar', zeilen: ['Der Antrag ist noch nicht zurück.', 'Welcher?', 'Alle.'] }, { mit: 'dschungel-ottokar', wenn: { wetter: 'regen' }, zeilen: ['Regenzeit. Endlich echte Bedingungen.', 'Mein Zelt ist undicht.', 'Eben.'] }],
     rede: [
       GEWITTER('Ein Forscher fürchtet kein Gewitter. Ein Forscher sitzt nur gern im Café.'),
       WACH('Sehen Sie das Gold? Das ist kein Scheinwerfer. Also doch. Aber was für einer!'),
@@ -36,7 +38,8 @@ export const LEUTE = [
       { id: 'buch2', nur: true, sagt: 'Ich habe das Buch, den Koch und ein kaputtes Knie. Mir fehlt nur jemand, der hingeht.',
         wahl: [{ text: 'Wir machen das', sagt: k => `Vorbildlich. Hier, das Forscherbuch, es liegt in eurer Tasche. ${zeigSchritt(k)} Folgt den goldenen Punkten.`, wirkung: { gib: { 'dschungel-forscherbuch': 1 }, ...weiterZu(1), ton: 'quest', tagebuch: 'Wir gehören jetzt zu einer Expedition. Keiner weiß, wie das passiert ist.' } }, { text: 'Lieber nicht', sagt: 'Dann gehen Sie. Aber leise.' }] },
       { wenn: k => schritt(k) >= 1 && schritt(k) <= 4, sagt: k => `${['', 'Noch kein Zeichen? Gut Ding.', 'Die Sonne steht richtig, ich sehe das Licht bis hierher.', 'Der Frosch spuckt! Man hört es am Lager.', 'Die Katze hat geblinzelt. Haben Sie sie angefasst? Nein? Vorbildlich.'][schritt(k)]} ${zeigSchritt(k)}`,
-        wahl: [{ text: 'Wie geht das?', sagt: k => SEITEN[schritt(k)]?.hilfe || '', wirkung: k => { const S = SEITEN[schritt(k)]; if (S) k.s.flags['ziel-ort'] = S.ort; } }, { text: 'Was, wenn es aufwacht?', sagt: 'Dann läuft der Dschungel golden an, und die Trommler verlieren die Beherrschung. So steht es im Prospekt. In der Inschrift, meine ich.' }, { text: 'Bis später' }] },
+        wahl: [{ text: 'Wie geht das?', sagt: k => SEITEN[schritt(k)]?.hilfe || '', wirkung: spurZu }, { text: 'Was, wenn es aufwacht?', sagt: 'Dann läuft der Dschungel golden an, und die Trommler verlieren die Beherrschung. So steht es im Prospekt. In der Inschrift, meine ich.' }, { text: 'Bis später' }] },
+      { wenn: k => schritt(k) === 5 && !weckbar(k), sagt: 'Alle vier Zeichen! Aber ohne Trommeln wacht es nicht auf. Ab neun sind die Trommler da, dann in die Nische da drüben. Ich kann warten. Ich bin Forscherin.', wahl: [{ text: 'Bis dann' }] },
       { wenn: k => schritt(k) === 5, sagt: 'Alle vier Zeichen. Jetzt nur noch die Hand auf die Stirn. Ich darf nicht, Kreislauf. Es steht da drüben in der Nische.', wahl: [spur(5), { text: 'Bis gleich' }] },
       { id: 'antrag', wenn: k => schritt(k) > 5 && !k.s.flags['dschungel-antrag'], sagt: k => `Ich habe Verlängerung beantragt. Bei der Leitung von ${parkName(k)}. Der Antrag liegt seit Montag in der Verwaltung.`,
         wahl: [
@@ -47,7 +50,7 @@ export const LEUTE = [
       { wenn: k => hatte(k, 'dschungel-funde', 'dschungel-f-zelt') && !k.s.flags['dschungel-konkurrenz'], sagt: 'Sie waren am zweiten Zelt? Das ist meine Schwester. Prof. Dr. Edelgard Morgenthau. Sie gräbt da seit März und findet nichts. Haben Sie ihr Buch gelesen?',
         wahl: [{ text: '„Konkurrenz führt“, steht drin', sagt: 'Mit wie viel?', wirkung: { flag: { 'dschungel-konkurrenz': 'wahr' }, effekt: { art: 'steigt', was: 'rauch', n: 5 } } }, { text: 'Kein Wort verstanden', sagt: 'Ihre Handschrift. Schon als Kind.', wirkung: { flag: { 'dschungel-konkurrenz': 'gelogen' }, laune: 2 } }] },
       { sagt: k => (k.s.flags['dschungel-antrag'] === 'ja' ? 'Zwei Jahre! Ich habe gleich ein zweites Zelt bestellt. Für die Akten.' : k.s.flags['dschungel-antrag'] === 'nein' ? 'Wir sind offiziell nicht hier. Sie haben mich nie gesehen. Grüßen Sie die Verwaltung.' : 'Das Idol schläft wieder. Einmal am Tag lässt es sich wecken.'),
-        wahl: [{ text: 'Noch einmal wecken', wenn: k => k.s.flags['dschungel-wach'] !== k.l.tag, wirkung: ziel(5), sagt: 'Hand auf die Stirn. Sie kennen das.' }, { text: 'Was wir gefunden haben', tun: { album: 'dschungel-funde' } }, { text: 'Bis später' }] }] },
+        wahl: [{ text: 'Noch einmal wecken', wenn: k => weckbar(k) && k.s.flags['dschungel-wach'] !== k.l.tag, wirkung: ziel(5), sagt: 'Hand auf die Stirn. Sie kennen das.' }, { text: 'Was wir gefunden haben', tun: { album: 'dschungel-funde' } }, { text: 'Bis später' }] }] },
 
   { id: 'dschungel-ruprecht', name: 'Lindwurm, Kartograf', zeigName: true, tags: ['expedition'], look: { ...LEINEN, hemd: '#B8A07A', haut: '#D9A478', haar: '#7A4A24', hand: 'buch' }, tag: beiGewitter('09:00', '20:30', 'park.tempelplatz', 'sitz'),
     nah: [{ wenn: k => k.s.flags['dschungel-nebel'] === 2, r: 4, sagt: 'Wer ist da? Wo ist da?', einmal: 'tag' }, { wenn: k => zahl(k, 'dschungel-funde') >= FUNDE.length, r: 4, sagt: 'Die Kollegen! Meine Karte ist fertig. Dank euch.', einmal: 'tag' }, { r: 3.5, sagt: ['Halt. Ihr steht auf meinem Maßstab.', 'Norden ist da, wo ich hinzeige.', 'Drei Arme. Ich zähle seit Dienstag.'], einmal: 'tag' }],
@@ -62,6 +65,7 @@ export const LEUTE = [
     rede: [
       GEWITTER('Der Topf ist draußen. Der bekommt jetzt endlich Brühe.'), WACH('Der Löffel ist golden! Ach so. Nur das Licht.'),
       { wenn: k => gestern(k, 'dschungel-dose'), sagt: 'Der Affe hat gestern eine Dose gebracht. Leer war sie nicht, warm schon. Ist das eure?', wahl: [{ text: 'Ja, danke', wirkung: { gib: { dosenbier: 1 }, flagWeg: 'dschungel-dose', laune: 3 }, sagt: 'Er klaut nur, was kalt ist. Merkt euch das.' }, { text: 'Behalt sie', wirkung: { flagWeg: 'dschungel-dose', merke: { bier: '+1' } }, sagt: 'Kommt in die Linsen. Danke.' }] },
+      { wenn: k => gestern(k, 'dschungel-dose-leer'), sagt: 'Der Affe hat gestern eine Dose gebracht. Leer. Er wollte trotzdem Finderlohn.', wirkung: { flagWeg: 'dschungel-dose-leer' }, wahl: [{ text: 'Den Rest hatten wir', sagt: 'Auf dem Hemd. Ich rieche es.' }, { text: 'Kennen wir nicht' }] },
       { wenn: { ereignis: 'dschungel-lagerfeuer' }, sagt: 'Setzt euch. Am Feuer erzählt jeden Abend einer. Meistens dasselbe, aber jeden Abend besser.', wahl: [{ text: 'Ans Feuer setzen', tun: { aktivitaet: 'dschungel-feuer' } }, { text: 'Später' }] },
       { sagt: 'Kein Restaurant. Versorgung. Bezahlt wird mit Umrühren.',
         wahl: [
@@ -78,8 +82,8 @@ export const LEUTE = [
       { sagt: 'Die hier muss zum Tempelplatz. Ich habe zwei Arme und drei Kisten.', wahl: [{ text: 'Eine Kiste tragen', tun: { aktivitaet: 'dschungel-tragen' }, wenn: { nicht: { wetter: 'gewitter' } }, sagt: 'Zum Tempelplatz, neben den Sonnenstein. Nicht schütteln.' }, { text: 'Was ist da drin?', sagt: 'Ein Klapptisch. Wofür, sagt mir keiner.' }, { text: 'Viel Kraft' }] }] },
 
   { id: 'dschungel-trommler', n: 3, versatz: 0, name: 'Trommler', tags: ['personal', 'trommler'], look: { haut: '#8C5A3A', hemd: '#D8362B', hose: '#F4E8C8' }, tag: beiGewitter('09:00', '20:15', 'park.inka-station', 'treff'),
-    nah: [{ wenn: { ereignis: 'dschungel-trommeln' }, r: 7, sagt: 'Hände her! Mitmachen!', einmal: 'tag' }, { r: 3, sagt: ['Kurz, kurz, lang.', 'Wir sind zu dritt. Klingt nach zwölf.', 'Um halb drei wieder am Tempelplatz.'], einmal: 'besuch' }],
-    plausch: [['Du warst zu früh.', 'Du warst zu spät.', 'Dann war einer richtig.'], ['Dienstag ist Elternsprechtag.', 'Dann trommelt der Referendar.']],
+    nah: [{ wenn: { ereignis: 'dschungel-trommeln' }, r: 7, sagt: 'Hände her! Mitmachen!', einmal: 'tag' }, { wenn: { wetter: 'gewitter' }, r: 3, sagt: 'Bei Donner trommeln wir nicht. Zu viel Konkurrenz.', einmal: 'besuch' }, { r: 3, sagt: ['Kurz, kurz, lang.', 'Wir sind zu dritt. Klingt nach zwölf.', naechsteZeremonie], einmal: 'besuch' }],
+    plausch: [{ mit: 'dschungel-trommler', zeilen: ['Du warst zu früh.', 'Du warst zu spät.', 'Dann war einer richtig.'] }, { mit: 'dschungel-trommler', zeilen: ['Dienstag ist Elternsprechtag.', 'Dann trommelt der Referendar.'] }],
     rede: [
       GEWITTER('Der Donner kommt immer eine Achtel zu spät. Unprofessionell.'), WACH('Wir hören erst auf, wenn es wieder einschläft!'),
       { wenn: { ereignis: 'dschungel-trommeln' }, sagt: 'Nicht reden. Trommeln. Da steht noch eine.', wahl: [{ text: 'Mittrommeln', tun: { aktivitaet: 'dschungel-kreis' } }, { text: 'Nur zuhören', sagt: 'Mit dem Fuß geht auch.', wirkung: { laune: 3 } }] },
@@ -108,12 +112,12 @@ export const LEUTE = [
         { text: 'Wie bewegt sich das Faultier?', sagt: 'Gar nicht. Ich hänge es jede Nacht einen Meter weiter. Es hat schon einen Fanclub.' }, { text: 'Gute Nacht' }] }] },
 
   { id: 'dschungel-runa', name: 'Runa, Wegbegleitung', zeigName: true, tags: ['personal'], look: { ...LEINEN, hemd: '#3F7F5F', haut: '#F2C79E', haar: '#5B3524', hand: 'schild' }, tag: beiGewitter('09:00', '20:10', 'park.tor-dschungel', 'treff'),
-    nah: [{ wenn: { nie: 'dschungel-runa-da' }, r: 5, sagt: 'Dreht euch noch mal um: Der Leuchtturm. Den seht ihr ab hier nicht mehr.', einmal: 'immer', wirkung: { nie: 'dschungel-runa-da' } }, { wenn: { wetter: 'schnee' }, r: 5, sagt: 'Drüben schneit es. Bei uns tropft es. Schuhe bitte abklopfen.', einmal: 'tag' }, { r: 4, sagt: ['Ab hier wird es feucht.', 'Willkommen im Dschungel. Kopf einziehen, Wurzel.', 'Der Weg ist rechts. Links ist auch der Weg.'], einmal: 'tag' }],
+    nah: [{ wenn: { nie: 'dschungel-runa-da' }, r: 5, sagt: 'Dreht euch um! Das ist der letzte Blick auf den Leuchtturm.', einmal: 'immer', wirkung: { nie: 'dschungel-runa-da' } }, { wenn: { wetter: 'schnee' }, r: 5, sagt: 'Schnee im Dschungel. Die Palmen sind auch überrascht.', einmal: 'tag' }, { r: 4, sagt: ['Ab hier wird es feucht.', 'Willkommen im Dschungel. Kopf einziehen, Wurzel.', 'Der Weg ist rechts. Links ist auch der Weg.'], einmal: 'tag' }],
     rede: [
       GEWITTER('Der Tunnel ist aus Wurzeln und innen aus Stahl. Ich warte trotzdem lieber hier.'), WACH('Man sieht es bis hierher! Geradeaus, immer dem Gold nach!'),
       { sagt: 'Hafen hinter euch, Dschungel vor euch. Wo soll es hingehen?',
-        wahl: [['Zum Forscherlager', 'park.weg-der-vergessene-tempel-3', 'Beim Café links den Berg hoch. Fragt nach der Professorin. Sie fragt sonst nach euch.'], ['Dahin, wo man den Sturz sieht', 'park.weg-tempelring-3', 'Unten am See am Geländer stehen bleiben. Alle vier Minuten fällt ein Boot.'], ['Zur Pyramide', 'park.pyramide', 'Kann man nicht verfehlen. Man hört sie ja.'], ['Zu den Trommlern', 'park.inka-station', 'Immer dem Bauchgefühl nach. Das ist die Trommel.']]
-          .map(([text, ort, sagt]) => ({ text, sagt, wirkung: { flag: { 'ziel-ort': ort }, ...(!/\.weg-/.test(ort) && { kennt: ort }) } })).concat({ text: 'Nur mal gucken', sagt: 'Die beste Art.' }) }] },
+        wahl: [['Zum Forscherlager', LAGER, 'Beim Café links den Berg hoch. Fragt nach der Professorin. Sie fragt sonst nach euch.'], ['Dahin, wo man den Sturz sieht', 'park.weg-tempelring-3', 'Unten am See am Geländer stehen bleiben. Alle vier Minuten fällt ein Boot.'], ['Zur Pyramide', 'park.pyramide', 'Kann man nicht verfehlen. Man hört sie ja.'], ['Zu den Trommlern', 'park.inka-station', 'Immer dem Bauchgefühl nach. Das ist die Trommel.']]
+          .map(([text, ort, sagt]) => ({ text, sagt, wirkung: { flag: { 'ziel-ort': ort }, ...(/^park\.(?!weg-)/.test(ort) && { kennt: ort }) } })).concat({ text: 'Nur mal gucken', sagt: 'Die beste Art.' }) }] },
 
   { id: 'dschungel-knut', name: 'Knut, Klimaschleuse', zeigName: true, tags: ['personal'], look: { haut: '#F6D3B4', haar: '#D9B45A', hemd: '#4FA3C7', hose: '#28405A', hut: 'kappe', hand: 'klemmbrett' }, tag: beiGewitter('09:00', '20:10', 'park.weg-eisspalte', 'treff'),
     nah: [{ wenn: { traegt: { tag: 'warm' } }, r: 5, sagt: 'Vorbildlich angezogen. Durchgehen.', einmal: 'tag' }, { wenn: { zustand: 'nass' }, r: 5, sagt: 'Nass in die Polarwelt? Mutig. Ihr werdet knistern.', einmal: 'tag' }, { r: 4, sagt: ['Dreißig Meter. Danach ist Winter.', 'Oben schwitzt die Palme, unten friert das Geländer.', 'Jacke zu. Danke. Weiter.'], einmal: 'tag' }],
@@ -126,7 +130,7 @@ export const LEUTE = [
           { text: 'Und die Kamera?', sagt: 'Beschlägt, wenn ihr aus der Kälte zurückkommt. Fünf Minuten warten, dann seht ihr wieder was.' }, { text: 'Weiter' }] }] },
 
   { id: 'dschungel-elster', name: 'Frau Elster', zeigName: true, tags: ['gast'], look: { haut: '#F2C79E', haar: '#EDEDED', hemd: '#9A6B4B', hose: '#4A5A3E', brille: true, hut: 'stroh', hand: 'kamera' }, tag: beiGewitter('09:30', '19:30', 'park.info-ds', 'treff'),
-    nah: [{ wenn: k => k.s.flags['dschungel-nebel'] === 2, r: 4, sagt: 'Bei dem Nebel zähle ich nach Gehör. Null.', einmal: 'tag' }, { wenn: k => hatte(k, 'dschungel-tiere', 'dschungel-t-spatz'), r: 4, sagt: 'Die mit dem Spatz! Setzt euch. Leise.', einmal: 'tag' }, { r: 4, sagt: ['Psst. Ein Tukan. Aus Blech, aber schön.', 'Fünf Papageien. Alle verschraubt.', 'Nicht so stampfen.'], einmal: 'tag' }],
+    nah: [{ wenn: k => k.s.flags['dschungel-nebel'] === 2, r: 4, sagt: 'Bei dem Nebel zähle ich nach Gehör. Null.', einmal: 'tag' }, { wenn: k => hatte(k, 'dschungel-tiere', 'dschungel-t-spatz'), r: 4, sagt: 'Die mit dem Spatz! Setzt euch. Leise.', einmal: 'tag' }, { r: 4, sagt: ['Psst. Ein Tukan. Aus Blech, aber schön.', 'Zwanzig Papageien. Alle verschraubt.', 'Nicht so stampfen.'], einmal: 'tag' }],
     rede: [
       GEWITTER('Drinnen sitzt auch einer. Unter Tisch drei. Nicht hinsehen!'), WACH('Alle Vögel gleichzeitig! Sogar die, die aus sind!'),
       { sagt: k => { const n = zahl(k, 'dschungel-tiere'); return hatte(k, 'dschungel-tiere', 'dschungel-t-spatz') ? `Ihr habt ihn auch gesehen. Den Spatz. Dann sind wir jetzt vier, die Bescheid wissen. ${n} von 13 Tieren, nicht schlecht.` : `Elster. Wie der Vogel, den es hier auch nicht gibt. Meine Liste von heute: Tukane drei, Papageien zwanzig, echte Vögel eins. ${n ? `Ihr habt ${n} von 13 Tieren.` : ''}`; },
@@ -136,10 +140,10 @@ export const LEUTE = [
 
   { id: 'dschungel-holger', name: 'Holger', tags: ['gast'], look: { haut: '#F2C79E', haar: '#6B4A2B', hemd: '#C25B3F', hose: '#3B4A63', kurz: true, hand: 'tasche' }, tag: beiGewitter('10:00', '18:30', 'park.weg-pfad-der-ahnen', 'treff'),
     nah: [{ r: 3, sagt: ['Nein, Mats, der ist aus Stein. Der auch.', 'Zwei Stunden. Für einen Frosch.', 'Wir hätten auch ins Karussell gekonnt.'], einmal: 'besuch' }],
-    plausch: [['Papa, da!', 'Das ist ein Gast mit grünem Pulli.'], ['Ist er bei Regen da?', 'Hier regnet es nicht nach Wunsch, Mats.', 'Der Mann mit dem Eimer kann das.']],
-    rede: [GEWITTER('Er wollte draußen bleiben. Wegen des Froschs.'), { wenn: k => k.s.merk['dschungel-mats']?.frosch, sagt: 'Ihr habt ihm den Frosch gezeigt. Er hat seitdem zweihundert Fotos gemacht. Von einem Frosch. Danke, glaube ich.' }, { sagt: 'Mein Sohn sucht den blauen Frosch. Der steht im Prospekt. Im Prospekt steht nicht, dass er nur bei Nässe kommt.', wahl: [{ text: 'Wir halten die Augen auf', sagt: 'Haltet sie für mich mit auf. Meine sind müde.' }, { text: 'Nebelmeister Tau kann nachhelfen', wenn: { flag: 'dschungel-nebel' }, sagt: 'Das sage ich Mats lieber nicht. Dann wohnen wir da.' }, { text: 'Viel Glück' }] }] },
+    rede: [GEWITTER('Er wollte draußen bleiben. Wegen des Froschs.'), { wenn: k => k.s.merk['dschungel-mats']?.frosch, sagt: 'Ihr habt ihm den Frosch gezeigt. Er hat seitdem zweihundert Fotos gemacht. Von einem Frosch. Danke, glaube ich.' }, { sagt: 'Mein Sohn sucht den blauen Frosch. Der steht im Prospekt. Im Prospekt steht nicht, dass er nur bei Nässe kommt.', wahl: [{ text: 'Wir halten die Augen auf', sagt: 'Haltet sie für mich mit auf. Meine sind müde.' }, { text: 'Nebelmeister Tau kann nachhelfen', sagt: 'Mats hat ihn schon elfmal gefragt. Er hört nur auf den Chef. Wer immer das ist.' }, { text: 'Viel Glück' }] }] },
   { id: 'dschungel-mats', name: 'Mats, 8', zeigName: true, tags: ['gast', 'kind'], bild: 'park/dschungel/kind', tag: beiGewitter('10:00', '18:30', 'park.weg-pfad-der-ahnen', 'treff'),
     nah: [{ wenn: k => hatte(k, 'dschungel-tiere', 'dschungel-t-frosch') && !k.s.merk['dschungel-mats']?.frosch, r: 4, sagt: 'Habt ihr ihn gesehen? HABT IHR IHN GESEHEN?', einmal: 'tag' }, { r: 3, sagt: ['Er ist blau. Mit Punkten.', 'Papa hat keine Geduld.', 'Pst, ich bin ein Farn.'], einmal: 'besuch' }],
+    plausch: [{ mit: 'dschungel-holger', wenn: { nicht: { wetter: 'gewitter' } }, zeilen: ['Papa, da!', 'Das ist ein Gast mit grünem Pulli.'] }, { mit: 'dschungel-holger', wenn: k => !k.l.wetter.nass && !k.s.merk['dschungel-mats']?.frosch, zeilen: ['Kann es nicht mal regnen?', 'Es regnet nicht nach Wunsch, Mats.', 'Der Mann mit dem Eimer kann das.'] }],
     rede: [
       GEWITTER('Jetzt ist er bestimmt draußen. JETZT. Und wir sitzen hier.'), WACH('Alles ist golden! Sogar Papa!'),
       { wenn: k => k.s.merk['dschungel-mats']?.frosch, sagt: ['Guck! Zweihundertzwölf Bilder. Auf dem hier zwinkert er.', 'Papa schuldet mir ein Eis. Und euch ein halbes.'] },

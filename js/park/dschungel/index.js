@@ -1,7 +1,7 @@
 // Park-Welt, Paket „dschungel“: Dschungelabenteuer lebt. Arbeitsanweisung: docs/park/welt.md, Übergabe: docs/park/dschungel.md
 // leute.js (Figuren), tiere.js (Figurentechnik), pfad.js (Forscherbuch, Fotos, Lagerfeuer), funde.js (versteckte Szenen), haeuser.js (Information, Galerie der Pyramide); das Bild macht js/park/bild/dschungel.js
-import bild, { fruehling, ZIELE } from '../bild/dschungel.js';
-import { schritt, zeigSchritt, hatte, SEITEN } from './gemein.js';
+import bild, { fruehling } from '../bild/dschungel.js';
+import { schritt, zeigSchritt, spurZu, naechstes, hatte, SEITEN } from './gemein.js';
 import { LEUTE, ORTE_DER_LEUTE } from './leute.js';
 import { TIERE, PLAETZE } from './tiere.js';
 import { FUNDE } from './funde.js';
@@ -25,7 +25,7 @@ export default {
   id: 'dschungel',
   figuren: [...LEUTE, ...HAUSLEUTE, ...TIERE], anhang: [...ORTE_DER_LEUTE, ...HAUSPLAETZE, ...PLAETZE], punkte: [...PUNKTE, ...HAUSPUNKTE], aktivitaeten: AKTIVITAETEN,
   dinge: {
-    'dschungel-forscherbuch': { name: 'Forscherbuch', text: 'Fünf Seiten, fünf Zeichen. Ein Eselsohr.', bild: 'park/dschungel/buch', stapel: 1, benutzen: { bleibt: true, sagt: zeigSchritt, wirkung: k => { const S = SEITEN[schritt(k)]; if (S) k.s.flags['ziel-ort'] = S.ort; } } },
+    'dschungel-forscherbuch': { name: 'Forscherbuch', text: 'Fünf Seiten, fünf Zeichen. Ein Eselsohr.', bild: 'park/dschungel/buch', stapel: 1, benutzen: { bleibt: true, sagt: zeigSchritt, wirkung: spurZu } },
     'dschungel-wasser': { name: 'Volle Kalebasse', text: 'Teichwasser. Nicht für euch.', platz: 'hand', stapel: 1, bild: 'park/dschungel/kalebasse-voll', zeichne: { form: 'krug', farbe: '#C9843A' } },
     'dschungel-poncho': { name: 'Regenponcho', text: 'Mit Blattmuster, gratis. Von der Information Dschungel.', platz: 'oben', stapel: 5, zeichne: { form: 'hemd', farbe: '#7FB069' }, schutz: { nass: 0.25 } },
     'dschungel-hut': { name: 'Forscherhut', text: 'Ehrenmitglied der Expedition Morgenthau.', platz: 'kopf', stapel: 1, tags: ['sonnenschutz', 'expedition'], zeichne: { form: 'strohhut', farbe: '#D8B878' } },
@@ -74,7 +74,7 @@ export default {
     ...SEITEN.slice(1).map((S, i) => ({ wenn: k => schritt(k) === i + 1 && k.orte?.has?.('park.dschungel'), wer: ['christian', 'viktor', 'hildegard', 'micha', 'christian'][i], sagt: `Im Buch steht: „${S.vers}“` })),
   ],
   planEbenen: (karte, k) => (karte !== 'park' ? [] : [
-    ...(ZIELE[schritt(k)] ? [{ id: 'dschungel-plan-buch', name: 'Forscherbuch: nächstes Zeichen', farbe: '#FFD75E', punkte: [ZIELE[schritt(k)]] }] : []),
+    ...(naechstes(k.s) ? [{ id: 'dschungel-plan-buch', name: 'Forscherbuch: nächstes Zeichen', farbe: '#FFD75E', punkte: [naechstes(k.s)] }] : []),
     ...(FUNDE.some(f => hatte(k, 'dschungel-funde', f.id)) ? [{ id: 'dschungel-plan-funde', name: 'Dschungel: gefunden', farbe: '#3FC1B0', punkte: FUNDE.filter(f => hatte(k, 'dschungel-funde', f.id)).map(f => f.at) }] : [])]),
   on: {
     ort(k, ort) {

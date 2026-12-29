@@ -38,7 +38,7 @@ export const HAUSLEUTE = [
       { wenn: k => gefunden(k), sagt: 'Heute lass ich ihn nicht mehr los.' },
       { wenn: k => sucht(k), sagt: k => `Papa ist ganz in Gelb, mit Kappe, und hält den Plan falsch rum. ${wohin(k).tipp}`, wahl: [{ text: 'Wir suchen weiter', wirkung: k => { k.s.flags['ziel-ort'] = wohin(k).weg; }, sagt: 'Nicht rufen. Dann versteckt er sich.' }] },
       { sagt: k => (gestern(k, 'dschungel-papa') ? 'Er ist wieder weg. Ich hab nur kurz aufs Klo gemusst.' : 'Ich hab meinen Papa verloren. Er wollte nur kurz auf den Plan gucken.'), wahl: [
-        { text: 'Wir finden ihn', sagt: k => `Er ist ganz in Gelb, mit Kappe, und hält den Plan falsch rum. ${wohin(k).tipp}`, wirkung: k => { k.s.flags['dschungel-suche'] = k.l.tag; k.s.flags['ziel-ort'] = wohin(k).weg; } }, { text: 'Er kommt bestimmt', sagt: 'Letztes Mal hat das bis zum Feuerwerk gedauert.' }] }] },
+        { text: 'Wir finden ihn', sagt: k => `Er ist ganz in Gelb, mit Kappe, und hält den Plan falsch rum. ${wohin(k).tipp}`, wirkung: k => { k.s.flags['dschungel-suche'] = k.l.tag; k.s.flags['ziel-ort'] = wohin(k).weg; } }, { text: 'Er kommt bestimmt', sagt: 'Letztes Mal waren da schon die Laternen an.' }] }] },
   { id: 'dschungel-pohl', name: 'Herr Pohl', tags: ['gast'], look: { haut: '#E8BE96', haar: '#5B4632', hemd: '#F2C94C', hut: 'kappe', hand: 'zeitung' }, tag: DA('09:30', '18:30', 'park.weg-tempelring', 'treff'),
     nah: [{ wenn: k => gefunden(k), r: 4, sagt: 'Ich war nie weg.', einmal: 'tag' }, { r: 4.5, sagt: ['Der Plan stimmt nicht.', 'Hier müsste ein Leuchtturm sein.', 'Norden ist oben. Wo ist oben?'], einmal: 'besuch' }],
     rede: [
@@ -47,7 +47,7 @@ export const HAUSLEUTE = [
         { text: 'Juna wartet auf Sie', wenn: k => sucht(k), sagt: 'Juna! Die ist mir weggelaufen! Also, ich ihr. Wo? In der Information? Bin schon unterwegs.', wirkung: [{ wirkung: tagZu('dschungel-papa') }, { wirkung: { loese: { 'dschungel-papa-da': 600 }, zaehle: 'dschungel-vaeter', laune: 3, flag: { 'ziel-ort': I } } }] },
         { text: 'Den Plan umdrehen', sagt: 'Ach. Na, das ändert alles. Dann bin ich jetzt … woanders falsch.', wirkung: { laune: 2 } }, { text: 'Suchen Sie jemanden?', wenn: k => !sucht(k), sagt: 'Ich? Nein. Meine Tochter ist gleich hier. War sie. Eben noch. Wenn ihr sie seht: Sie sitzt immer in der Information.', wirkung: { flag: { 'ziel-ort': I }, kennt: I } }] }] },
   { id: 'dschungel-quast', name: 'Herr Quast, Aufseher', zeigName: true, tags: ['personal'], look: { haut: '#E8BE96', haar: '#B9B4AA', hemd: '#5B4632', hose: '#3A3048', hut: 'kappe', brille: true }, tag: DA('09:00', '20:00', G, 'sitz'),
-    nah: [{ r: 4.5, sagt: ['Nicht anlehnen. Die Wand ist viertausend Jahre alt. Also seit März.', 'Hören Sie das Rumpeln? Das ist das Boot über Ihnen.', 'Ich habe nichts gesehen. Ich habe Rücken.'], einmal: 'tag' }],
+    nah: [{ r: 4.5, sagt: ['Nicht anlehnen. Viertausend Jahre alt. Also seit März.', 'Hören Sie das Rumpeln? Das ist das Boot über Ihnen.', 'Ich habe nichts gesehen. Ich habe Rücken.'], einmal: 'tag' }],
     rede: [
       { wenn: k => k.s.flags['dschungel-ahne'] === k.l.tag, sagt: k => (n(k, 'ahnen') >= 3 ? 'Ich weiß es jetzt. Ilse, unsere Reinigung. Sie staubt jede Nacht eine ab und dreht ihr dabei den Kopf, damit sie auch mal was anderes sieht. Sagen Sie es keinem.' : 'Für heute ist das geklärt. Morgen dreht sich die nächste.') },
       { sagt: 'Vier Ahnen stehen in dieser Galerie. Eine Statue dreht nachts den Kopf, jede Nacht eine andere. Ich kann mich nicht bücken. Welche war es?', wahl: [
@@ -63,7 +63,7 @@ export const HAUSPLAETZE = [
   steht('dschungel-pohl', { ort: `${I}.kinderwarteraum`, at: [[4, 5]], wenn: { ereignis: 'dschungel-papa-da' }, tut: 'baut einen Turm' }, ...WO.map((w, i) => ({ ort: 'park.weg-tempelring', at: [w.at], wenn: { tag: WOCHE.filter((_, t) => t % 4 === i) }, tut: 'liest den Plan falsch herum' }))),
 ];
 export const HAUSPUNKTE = [
-  ...AHNEN.map(a => ({ id: `dschungel-ahne-${a.id}`, karte: 'park-pyramide', at: a.at, name: a.name, zeichen: 'lupe', rede: [{ sagt: k => `${a.name}. ${dran(k) === a.i ? 'Der Staub auf dem Sockel ist verwischt, und ein Kratzer ist frisch.' : 'Auf dem Sockel liegt gleichmäßig Staub.'}`, wahl: [
+  ...AHNEN.map(a => ({ id: `dschungel-ahne-${a.id}`, karte: 'park-pyramide', at: a.at, name: a.name, zeichen: 'lupe', rede: [{ sagt: k => `${a.name}. ${a.i < 2 ? 'Mit Schakalkopf, das trug man damals im Amt. ' : ''}${dran(k) === a.i ? 'Der Staub auf dem Sockel ist verwischt, und ein Kratzer ist frisch.' : 'Auf dem Sockel liegt gleichmäßig Staub.'}`, wahl: [
     { text: 'Zuhören', sagt: a.sagt, wirkung: { sammle: da(a.id), ton: [{ f: 70, f2: 58, type: 'sine', t: 0.9, g: 0.2 }] } }, { text: 'Weitergehen' }] }] })),
   { id: 'dschungel-sphinx', karte: 'park-pyramide', at: [18, 40], name: 'Sphinx', zeichen: 'frage', rede: [
     { wenn: k => k.s.flags['dschungel-raetsel'] === k.l.tag, sagt: 'Die Sphinx schweigt. Eine Frage am Tag, mehr war im Vertrag nicht drin.' },

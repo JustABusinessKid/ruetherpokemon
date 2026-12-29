@@ -1,6 +1,6 @@
 // Park-Welt, Paket „dschungel“: die Tiere. Zwölf sind Figurentechnik (Bilder art/park/dschungel/*.png aus tiere.py), einer ist echt. Bemerkt werden sie von selbst (nah),
 // ins Album kommen sie erst, wenn man sich mit ihnen einlässt. Jedes hat seine Zeit, sein Wetter oder einen Haken
-import { gestern, tagZu, schritt, steht, DA } from './gemein.js';
+import { gestern, heute, tagZu, schritt, steht, DA } from './gemein.js';
 import { fundTipp } from './leute.js';
 
 const A = 'dschungel-tiere', da = id => ({ [A]: `dschungel-t-${id}` }), P = 'park.weg-pfad-der-ahnen', T = 'park.tempelpfad';
@@ -17,8 +17,9 @@ export const TIERE = [
     { wenn: { hat: 'dosenbier' }, r: 4.5, kommt: true, bleibt: 6, sagt: 'Uh-uh!', einmal: 'tag', wirkung: [{ wirkung: tagZu('dschungel-dose') }, { wirkung: { nimm: { dosenbier: 1 }, loese: { 'dschungel-beute': 240 }, sagt: 'Der Affe hat euer Dosenbier.', ton: 'steal', tagebuch: 'Ein mechanischer Affe hat uns ein Dosenbier gestohlen. Er hat vorher gelächelt.' } }] },
     { r: 4, sagt: ['Uh?', 'Uh-uh-uh.'], einmal: 'besuch' }], [
     { wenn: k => k.s.flags['dschungel-dose'] === k.l.tag, sagt: 'Er hält die Dose hoch und sieht euch dabei zu, wie ihr zuseht.', wahl: [
-      { text: 'Zurückholen', wenn: { einmal: 'dschungel-dose-versuch' }, zeige: 'immer', sperre: 'Noch einmal fällt er nicht darauf herein.', chance: { basis: 0.45, zustand: { betrunken: -0.3 } }, wirkung: { einmal: 'dschungel-dose-versuch' }, gut: { sagt: 'Ihr zeigt auf den Tukan. Der Affe guckt. Dose zurück.', wirkung: { gib: { dosenbier: 1 }, flagWeg: 'dschungel-dose', loeseAus: 'dschungel-beute', sammle: da('affe'), laune: 6, ton: 'win' } }, schlecht: { sagt: 'Er macht sie auf. Das meiste landet auf euch.', wirkung: { sammle: da('affe'), nass: 25, laune: -2, effekt: { art: 'spritzt', farbe: '#F2C94C', n: 12 } } } },
+      { text: 'Zurückholen', chance: { basis: 0.45, zustand: { betrunken: -0.3 } }, gut: { sagt: 'Ihr zeigt auf den Tukan. Der Affe guckt. Dose zurück.', wirkung: { gib: { dosenbier: 1 }, flagWeg: 'dschungel-dose', loeseAus: 'dschungel-beute', sammle: da('affe'), laune: 6, ton: 'win' } }, schlecht: { sagt: 'Er macht sie auf. Das meiste landet auf euch, der Rest auf seinem Motor. Es zischt.', wirkung: [{ wirkung: tagZu('dschungel-dose-leer') }, { wirkung: { flagWeg: 'dschungel-dose', loeseAus: 'dschungel-beute', sammle: da('affe'), nass: 25, laune: -2, effekt: { art: 'spritzt', farbe: '#F2C94C', n: 12 } } }] } },
       { text: 'Gut, behalt sie', sagt: 'Er bringt sie nachher ins Lager. Dem Koch. Sie haben eine Abmachung.', wirkung: { sammle: da('affe') } }] },
+    { wenn: heute('dschungel-dose-leer'), sagt: 'Er sitzt da und riecht nach Bier. Ihr auch. Man versteht sich.' },
     { sagt: 'Ein Kapuzineraffe. Er durchsucht mit den Augen eure Taschen.', wahl: [
       { text: 'Taschen umdrehen', sagt: 'Nichts Kaltes dabei. Er verliert sofort das Interesse und winkt euch weiter.', wirkung: { sammle: da('affe') } }, { text: 'Grimasse schneiden', sagt: 'Seine ist besser. Er hat dafür einen eigenen Motor.', wirkung: { sammle: da('affe'), laune: 3 } }] }], { bilder: { dose: 'park/dschungel/affe-dose' } }),
   tier('katze', 'Schwarze Katze', TAG('park.weg-schlucht'), [{ wenn: k => schritt(k) === 3, r: 5, sagt: 'Sie starrt. Meine Schwester starrt länger.', einmal: 'tag' }, { r: 4, sagt: '…', einmal: 'besuch' }], [

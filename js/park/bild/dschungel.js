@@ -47,7 +47,8 @@ export function faehrt(k) { const o = offen(k, 'bahnen-wildwasser'); return o ? 
 export const NEBEL = 'dschungel-nebel'; // Merker: 0 dünn, 1 wie immer, 2 dicht (Nebelmeister Tau stellt ihn für den Chef)
 export function nebel(L, s) {
   const stufe = [0.4, 1, 1.75][s?.flags?.[NEBEL] ?? 1] ?? 1, frueh = L.min < 780 ? 1 - rampe(L.min, 480, 620) : 0;
-  return Math.min(0.95, (0.42 + 0.42 * frueh + 0.2 * (L.wetter.naesse || 0)) * stufe + 0.35 * (L.wetter.nebel || 0) + (L.ereignisse.includes('dschungel-nebelstoss') ? 0.5 : 0));
+  if (L.ereignisse.includes('dschungel-nebelstoss')) return 0.95; // alle Düsen auf einmal: Da zählt nicht, wie sie vorher standen
+  return Math.min(0.95, (0.42 + 0.42 * frueh + 0.2 * (L.wetter.naesse || 0)) * stufe + 0.35 * (L.wetter.nebel || 0));
 }
 export const fruehling = s => /^fr(ue|ü)h/i.test(String(s?.flags?.['eigentuemer-jahreszeit'] ?? '')); // „fruehling“, „fruehlingserwachen“
 const wach = L => L.ereignisse.includes('dschungel-erwacht'), IDOL = [294.4, 106.6], SONNE = [315.7, 179.7];
@@ -173,11 +174,13 @@ const einwaerts = (v, R) => [Math.max(v.x0 + 1.6, Math.min(v.x1 - 1.6, R[0])), M
 export const AUSBLICK = [346, 192, 366, 200];
 
 // ---------- Forscherbuch: Über dem nächsten Zeichen steht Goldstaub, gelöste Zeichen glimmen weiter ----------
-export const SCHRITT = 'dschungel-schritt', ZIELE = [null, [266.4, 116.3], [266.6, 139.6], [277.8, 140.4], [292.3, 144], [294.4, 106.6]]; // Merker 1 bis 5: Sonne, Frosch, Katze, Trommel, Idol; 6 = es ist wach gewesen
+export const SCHRITT = 'dschungel-schritt', ZIELE = [null, [266.4, 116.3], [266.6, 139.6], [271.4, 133.8], [292.3, 144], [294.4, 106.6]]; // Merker 1 bis 5: Sonne, Frosch, Katze, Trommel, Idol; 6 = es ist wach gewesen
+export const KALEBASSE = [265.6, 103.2], schoepfen = s => s?.flags?.[SCHRITT] === 2 && !(s.tasche?.['dschungel-wasser'] > 0); // Schritt zwei beginnt am Teich: erst Wasser holen, dann zum Frosch
+export const naechstes = s => (schoepfen(s) ? KALEBASSE : ZIELE[s?.flags?.[SCHRITT]] || null); // die Stelle, an der es weitergeht: Goldstaub hier, Punkt auf dem Plan
 function zeichen(g, c) {
   const n = c.s?.flags?.[SCHRITT] || 0; if (!n) return;
   g.fillStyle = '#FFD75E';
-  for (let z = 1; z <= 5 && z <= n; z++) { const [x, y] = ZIELE[z], jetzt = z === n; if (!da(c.view, x, y, 3)) continue; for (let i = 0; i < (jetzt ? 26 : 5); i++) { const p = sanft() ? rnd(i, z, H + 111) : (c.t / (jetzt ? 2600 : 5200) + rnd(i, z, H + 111)) % 1, r = (jetzt ? 1.1 : 0.7) * (1 - p * 0.6), w = rnd(i, z, H + 112) * TAU + p * 5; g.globalAlpha = (jetzt ? 0.95 : 0.6) * Math.sin(Math.PI * p); g.fillRect(Math.round((x + Math.cos(w) * r) * T) - 2, Math.round((y + 0.6 - p * (jetzt ? 4.2 : 1.8)) * T), 4, 4); } }
+  for (let z = 1; z <= 5 && z <= n; z++) { const jetzt = z === n, [x, y] = jetzt ? naechstes(c.s) : ZIELE[z]; if (!da(c.view, x, y, 3)) continue; for (let i = 0; i < (jetzt ? 26 : 5); i++) { const p = sanft() ? rnd(i, z, H + 111) : (c.t / (jetzt ? 2600 : 5200) + rnd(i, z, H + 111)) % 1, r = (jetzt ? 1.1 : 0.7) * (1 - p * 0.6), w = rnd(i, z, H + 112) * TAU + p * 5; g.globalAlpha = (jetzt ? 0.95 : 0.6) * Math.sin(Math.PI * p); g.fillRect(Math.round((x + Math.cos(w) * r) * T) - 2, Math.round((y + 0.6 - p * (jetzt ? 4.2 : 1.8)) * T), 4, 4); } }
   if (n > 1 && c.L.min > 480 && c.L.min < 1040 && !c.L.wetter.nass && da(c.view, 264, 110, 9)) { g.globalCompositeOperation = 'lighter'; g.fillStyle = '#FFE9A0'; for (let i = 0; i < 60; i++) { const q = i / 60, x = 266.2 - 3.4 * q, y = 116 - 12.4 * q; g.globalAlpha = 0.16 * (0.7 + 0.3 * Math.sin(c.t / 700 + i)); g.fillRect(Math.round(x * T) - 9 - i / 6, Math.round(y * T) - 5, 18 + i / 3, 10); } g.globalCompositeOperation = 'source-over'; } // die Scheibe wirft die Sonne in den Teich
   if (n > 2 && da(c.view, 266.6, 139.6, 4)) { g.fillStyle = '#D8F6FF'; for (let i = 0; i < 22; i++) { const p = (c.t / 900 + i / 22) % 1; g.globalAlpha = 0.9 * (1 - p * 0.6); g.fillRect(Math.round((266.6 + p * 1.9 + rnd(i, 1, H) * 0.15) * T), Math.round((139 - 2.2 * p + 3.6 * p * p) * T), 4, 4); } } // der Frosch speit Wasser
 }
