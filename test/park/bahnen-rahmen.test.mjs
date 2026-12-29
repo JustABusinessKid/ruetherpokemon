@@ -35,7 +35,7 @@ test('quer: Die Fahrt geht auf der nächsten Karte weiter, alles andere endet do
 });
 test('eintrag.male: Das Album reicht den Maler nur für Eingeklebtes weiter', () => {
   const T = testWelt(); T.view('park', 280, 420, 1);
-  T.welt.tun({ wirkung: { sammle: 'bahnprobe-album/eins' } }); T.welt.album('bahnprobe-album');
+  T.welt.tun({ wirkung: { sammle: { 'bahnprobe-album': 'eins' } } }); T.welt.album('bahnprobe-album');
   const [a, b] = T.welt.blatt.eintraege, cv = {};
   assert.equal(b.male, null); a.male(cv); assert.deepEqual(cv.wer, ['eins']);
 });
