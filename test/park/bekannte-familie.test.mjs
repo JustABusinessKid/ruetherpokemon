@@ -9,7 +9,7 @@ import { TISCH, HI, CH, MI, RA, VI, PLATZ } from '../../js/park/bekannte/ruether
 const kurz = id => id.slice(9);
 const sim = (leitung, ablaeufe = []) => setSimulation(() => ({ tick() {}, lies: m => (m === 'leitung' ? leitung : m === 'sicherheit' ? { ablaeufe } : null), befehl: () => ({ ok: true }), speichern: () => ({}) }));
 
-test('Um Punkt sechs sitzt Hildegard am runden Tisch im Tempelsaal; Micha ist vorher am Serverraum, Christian im Büro, Ramona in vier Läden, Viktor nirgends am Wasser', () => {
+test('Um Punkt sechs sitzt Hildegard am langen Tisch im Tempelsaal; Micha ist vorher am Serverraum, Christian im Büro, Ramona in vier Läden, Viktor nirgends am Wasser', () => {
   const T = spiel({ zeit: '14:50' }), wo = id => K.REG.figuren.get(id).tag.filter(e => !e.weg).map(e => e.ort);
   assert.equal(T.fig('christian').e.ort, 'park-gaenge.buero'); assert.equal(T.fig('micha').e.ort, 'park-gaenge.serverraum');
   T.zeit('18:02'); const p = T.fig('hildegard'); assert.equal(p.karte, 'park-pyramide'); assert.equal(p.haltung, 'sitzt'); assert.ok(Math.hypot(p.x - TISCH.x, p.y - TISCH.y) < 1.7);

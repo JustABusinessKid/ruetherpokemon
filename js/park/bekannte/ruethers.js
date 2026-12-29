@@ -1,10 +1,10 @@
-// Park-Welt, Paket „bekannte“: Die fünf Rüthers haben einen Park gewonnen, und jeder macht daraus seinen eigenen Tag. Um Punkt sechs sitzt die Familie am runden Tisch im Tempelsaal;
+// Park-Welt, Paket „bekannte“: Die fünf Rüthers haben einen Park gewonnen, und jeder macht daraus seinen eigenen Tag. Um Punkt sechs sitzt die Familie am langen Tisch im Tempelsaal;
 // Christian vergisst es, wenn ihm keiner Bescheid sagt (Hildegards Auftrag, die Schicht in leute.js setzt ihn dann dazu).
 import { plan, figur, SCHOEN, REGEN, WEISS, merkTag, war, TSCHUESS, leitung, imPark, zahl, teurer, billiger, stoert } from './hilfe.js';
 import { stoerfaelle } from '../simwelt.js';
 
 export const HI = 'bekannte-hildegard', CH = 'bekannte-christian', MI = 'bekannte-micha', RA = 'bekannte-ramona', VI = 'bekannte-viktor';
-// Der runde Tisch in der Mitte des Tempelsaals hat acht Stühle: fünf für die Familie, drei für euch
+// Der lange Tisch links im Tempelsaal: fünf Stühle für die Familie, die anderen neun für euch
 export const TISCH = { karte: 'park-pyramide', ort: 'park-pyramide.tempelsaal', x: 6.5, y: 9.5 }, PLATZ = { [HI]: 86, [CH]: 88, [MI]: 85, [RA]: 87, [VI]: 90 };
 const name = k => (k.s.flags['eigentuemer-umbenannt'] ? 'Rütherland' : 'Imaginelane');
 // Der Weg quer durch den Park dauert eine halbe Stunde: Wer von weit kommt, geht früher los
@@ -34,7 +34,7 @@ const hildegard = figur({
     ['14:45', { ort: 'park-premium-lounge.kamin', platz: 'sitz', nr: 2, tut: 'macht am Kamin die Augen zu', spruch: ['Ich schlafe nicht. Ich höre zu. Der Herr hinten links kauft ein Boot.', 'Hier drin ist es warm, und keiner schreit. Dafür zahlen die Leute extra.'] }],
     ['16:30', [{ ort: 'park.tempelplatz', platz: 'sitz', nr: 0, wenn: SCHOEN, als: { hand: 'tasche' }, tut: 'wartet am Tempelplatz auf sechs Uhr', spruch: ['Um sechs ist Essen. Es ist noch nicht sechs. Also warte ich hier.', 'Die Pyramide ist innen hohl. Das hätte man früher vollgestellt.'] },
       { ort: 'park-pyramide.vorhalle', platz: 'sitz', nr: 1, als: { hand: 'tasche' }, tut: 'wartet in der Vorhalle auf sechs Uhr', spruch: ['Drinnen ist es trocken. Und man hat die Tür im Blick.', 'Um sechs ist Essen. Um fünf vor sechs steh ich auf.'] }]],
-    ['17:45', { ort: 'park-pyramide.empfang', platz: 'theke', nr: 1, tut: 'steht am Empfang vom Tempelsaal', spruch: ['Fünf Rüthers und wer noch kommt. Der runde Tisch. Wie gestern.', 'Der Herr fragt, ob ich reserviert habe. Ich habe das Haus.'] }],
+    ['17:45', { ort: 'park-pyramide.empfang', platz: 'theke', nr: 1, tut: 'steht am Empfang vom Tempelsaal', spruch: ['Fünf Rüthers und wer noch kommt. Der lange Tisch. Wie gestern.', 'Der Herr fragt, ob ich reserviert habe. Ich habe das Haus.'] }],
     ['18:00', essen(HI, 'sitzt am Tisch und wartet', ['Sechs Uhr. Ich sitze. Alle anderen sind zu spät.', 'Es gibt, was es gibt. Und dazu das, was ich mitgebracht habe.', 'Ellenbogen vom Tisch. Das ist ein Tempel.'], { hand: 'teller' })],
     ['19:20', [{ ort: SHOW, platz: 'aussicht', nr: 1, wenn: SCHOEN, tut: 'sieht sich die Abendshow an', spruch: ['Das Wasser tanzt. Unser Wasser. Was das kostet, frag ich lieber nicht.', 'Früher hat der Bürgermeister geredet. Das hier ist besser.'] },
       { ort: 'park-hafenhotel.lobby', platz: 'sitz', nr: 5, als: { hand: 'tasche' }, tut: 'sieht sich das Wetter von drinnen an', spruch: ['Die Show läuft auch ohne mich. Meine Füße laufen nicht mehr.', 'Hier drin ist auch Programm. Die Drehtür zum Beispiel.'] }]],

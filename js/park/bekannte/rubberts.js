@@ -26,7 +26,7 @@ const stefan = figur({
   id: ST, name: 'Stefan', bild: bild('stefan'), bilder: bilder('stefan-sitzt', 'stefan-buegel', 'stefan-kaffee'), zeigName: true, tags: ['stefan'], wahl: stefanWahl, sonst: 'Haltung. Im Februar erst recht.',
   tag: plan([
     ['05:30', { weg: true }],
-    ['08:00', { ort: 'park.tor', als: { ansicht: 'kaffee' }, tut: VORN[0], spruch: ['Um neun macht das Tor auf. Um acht steh ich. Der frühe Vogel kriegt den kalten Bügel.', 'Jahreskarte, Butterkaffee, erste Reihe. Mehr braucht der Mensch nicht. Mehr hat er meistens auch nicht.'] }],
+    ['08:00', { ort: 'park.tor', platz: 'treff', als: { ansicht: 'kaffee' }, tut: VORN[0], spruch: ['Um neun macht das Tor auf. Um acht steh ich. Der frühe Vogel kriegt den kalten Bügel.', 'Jahreskarte, Butterkaffee, erste Reihe. Mehr braucht der Mensch nicht. Mehr hat er meistens auch nicht.'] }],
     ['08:50', { ort: 'park.warte-dive', platz: 'schlange', nr: 0, tut: VORN[1], spruch: ['Hinter mir sind vierzig Leute. Vor mir ist ein Bügel. Ich hab mich entschieden.', 'Siebenundneunzig Grad geht der runter. Ich geh ja nur zum Drücken hin.'] }],
     ['09:45', { ort: 'park-giesshalle.einstieg', platz: 'einstieg', nr: 0, als: buegel, tut: AM_BUEGEL[0], spruch: ['Neunzig Sekunden gegen den Bügel. Hydraulik. Die gibt nicht nach. Endlich ein ehrlicher Gegner.', 'Die Dame sagt, ich soll loslassen. Ich sage: noch elf Sekunden.', 'Kieser mit Aussicht. Und die Maschine gehört sogar der Familie. Also fast dem Volk.'] }],
     ['11:45', { ort: 'park.warte-mlc', platz: 'schlange', nr: 0, tut: VORN[2], spruch: ['Papa hat seit neun hier gestanden. Jetzt steh ich. Das nennt man Schichtarbeit.', 'Der Schornstein qualmt, die Kolben laufen. Hier wird noch gearbeitet. Schöne Kulisse.'] }],
@@ -81,7 +81,7 @@ const vater = figur({
   nah: [{ r: 2.5, sagt: ['Hinten ist hinten!', 'Wir waren zuerst da. Immer.'] }],
   plausch: [['Seit wann stehen Sie hier?', 'Seit wann haben Sie auf?'], ['Ist das hier das Ende der Schlange?', 'Nein. Der Anfang.', 'Und wo ist das Ende?', 'Das interessiert uns nicht.']],
 });
-const KISSEN = { form: 'tasche', farbe: '#B03B2B', name: 'Sitzkissen der Rubberts', nimm: { knopf: 'Einstecken', sagt: 'Rot-weiß kariert. Auf der Rückseite steht: RUBBERT, PLATZ 1.', wirkung: { gib: { 'bekannte-kissen': 1 }, merkeBei: { [MU]: { weg: 1 } }, ruf: { gaeste: -1 }, tagebuch: 'Das Sitzkissen der Rubberts eingesteckt. Es war noch warm.' } } };
+const KISSEN = { form: 'handtuch', farbe: '#B03B2B', name: 'Sitzkissen der Rubberts', nimm: { knopf: 'Einstecken', sagt: 'Rot-weiß kariert. Auf der Rückseite steht: RUBBERT, PLATZ 1.', wirkung: { gib: { 'bekannte-kissen': 1 }, merkeBei: { [MU]: { weg: 1 } }, ruf: { gaeste: -1 }, tagebuch: 'Das Sitzkissen der Rubberts eingesteckt. Es war noch warm.' } } };
 const mutterWahl = [
   { text: 'Ist das Ihr Kissen?', wenn: { hat: 'bekannte-kissen' }, kostet: { 'bekannte-kissen': 1 }, sagt: 'Mein Kissen! Seit 1998 liegt das vorn. Einmal hat es allein eine ganze Seebrücke freigehalten. Hier, eine Stulle. Mit Belag. Den kriegt sonst nur Stefan.', wirkung: { merke: { weg: 0, zurueck: '+1' }, gib: { 'bekannte-stulle': 1 }, ruf: { gaeste: 2, familie: 1 }, laune: 3 } },
   { text: 'Wie schaffen Sie das, immer vorn?', sagt: ['Kissen hinlegen, freundlich gucken, nicht bewegen. Mehr ist es nicht.', 'Eine Frau mit Kissen fragt keiner. Eine Frau ohne Kissen hat Pech.'] },

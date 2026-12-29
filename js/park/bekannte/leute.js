@@ -8,7 +8,7 @@ import { war } from './hilfe.js';
 import { stellen } from '../../ibiza/kern.js';
 
 const KAUFT = [[267.3, 363.9], [268.4, 363.4], [269.5, 363.9], [270.6, 363.4]], FELSEN = [[287.6, 191.4], [286.4, 192.4], [285.2, 191.3], [288.3, 190.4]], INFO_PL = [[335.6, 193.4], [336.7, 193.7]]; // Felder
-const ABSTAND = 0.95, IDS = FIGUREN.map(f => f.id), beschied = war(CH, 'bescheid'), eingeladen = war(JO, 'besuch');
+const ABSTAND = 0.95, IDS = FIGUREN.map(f => f.id), beschied = war(CH, 'bescheid'), eingeladen = war(JO, 'besuch'), platzFrei = war(MA, 'platz');
 let spur = [], spurKarte = null, redeAb = 0;
 
 const stell = (fig, karte, [x, y], e, dx = 1) => { const p = fig.lokal?.p; if (p?.bekannte && p.karte === karte && p.x === x && p.y === y && !fig.lokal.leg) return; F.setze(fig, karte, x, y, e); Object.assign(fig.lokal.p, { bekannte: true, dx }); };
@@ -42,10 +42,10 @@ const stuhl = i => [REIHE.x + i, REIHE.y];
 
 export const schicht = {
   id: 'bekannte',
-  // Maitas Reihe: Stühle mit dem Rücken zum Platz, auf den letzten beiden die Taschen
+  // Maitas Reihe: Stühle mit dem Rücken zum Platz, auf den letzten beiden die Taschen, bis sie jemandem Platz macht
   boden(g, c) {
-    const n = c.karte === 'park' ? stuehle({ s: c.s, l: c.L }) : 0, T = c.TILE; if (!n) return;
-    for (let i = 0; i < n; i++) { const [x, y] = stuhl(i); F.maleDing(g, 'stuhl', '#F4F1E4', x * T, y * T - 4, 3.2); if (i > 3) F.maleDing(g, i % 2 ? 'koffer' : 'tasche', i % 2 ? '#8A5D36' : '#C2456E', x * T, y * T - 10, 2.2); }
+    const k = { s: c.s, l: c.L }, n = c.karte === 'park' ? stuehle(k) : 0, T = c.TILE; if (!n) return;
+    for (let i = 0; i < n; i++) { const [x, y] = stuhl(i); F.maleDing(g, 'stuhl', '#F4F1E4', x * T, y * T - 4, 3.2); if (i > 3 && !(i < 6 && platzFrei(k))) F.maleDing(g, i % 2 ? 'koffer' : 'tasche', i % 2 ? '#8A5D36' : '#C2456E', x * T, y * T - 10, 2.2); }
     F.maleDing(g, 'schild', '#F2C94C', (REIHE.x - 0.9) * T, REIHE.y * T - 8, 2.6);
   },
   takt(c) {
@@ -59,9 +59,9 @@ export const schicht = {
       else if (klagt(k) && z.kommen.length) z.kommen.forEach((id, i) => { const f = F.figur(c.W, id); if (f) stell(f, 'park', INFO_PL[i], { ort: INFO, tut: 'beschwert sich am Informationspunkt' }); });
       else for (const id of IDS) { const f = F.figur(c.W, id), p = f?.lokal?.p; if (p?.bekannte && !(c.u && p.karte === c.karte && Math.hypot(p.x - c.u.x, p.y - c.u.y) < 14)) frei(f); } // sie gehen erst, wenn keiner mehr hinsieht
     }
-    // Christian: um sechs am runden Tisch, wenn er Bescheid weiß; er geht los, während keiner zusieht
+    // Christian: um sechs am langen Tisch, wenn er Bescheid weiß; er geht los, während keiner zusieht
     const m = k.l.min; auswaerts(c, CH, beschied(k) && m >= 1080 && m < 1165, TISCH.karte, stellen(TISCH.ort, 'sitz')[PLATZ[CH]], { ort: TISCH.ort, tut: 'sitzt pünktlich am Tisch', als: { hand: 'krug' }, sitzt: true });
-    auswaerts(c, JO, eingeladen(k) && m >= SUITE.ab && m < SUITE.bis, SUITE.ort.split('.')[0], stellen(SUITE.ort, 'treff')[0], { ort: SUITE.ort, tut: 'misst die Suite aus', als: { hand: 'klemmbrett' } });
+    auswaerts(c, JO, eingeladen(k) && m >= SUITE.ab && m < SUITE.bis, SUITE.ort.split('.')[0], [6.6, 137.7], { ort: SUITE.ort, tut: 'misst die Suite aus', als: { hand: 'klemmbrett' } });
     // Krämers: Wer am Kai angekommen ist, setzt sich auf seinen Stuhl; danach stehen sie auf und gehen
     const sitzen = m >= 1125 && stuehle(k) > 0;
     for (const [i, id] of SITZEN.entries()) { const f = F.figur(c.W, id), q = f?.lokal?.p; if (!f || f.lokal?.zu) continue;

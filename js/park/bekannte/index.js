@@ -19,9 +19,9 @@ const dinge = {
 const aktivitaeten = {
   ...rubbertAkt, ...kraemerAkt,
   // Hildegard bezahlt im eigenen Restaurant nichts und bestellt auch nichts: Es gibt, was in der Tasche ist. Darum keine Rechnung
-  'bekannte-abendessen': { form: 'dauer', name: 'Abendessen mit der Familie', text: 'Punkt sechs, der runde Tisch im Tempelsaal. Hildegard teilt aus.', knopf: 'Dazusetzen', ort: TISCH.ort, platz: 'sitz', min: 35, sek: 8,
+  'bekannte-abendessen': { form: 'dauer', name: 'Abendessen mit der Familie', text: 'Punkt sechs, der lange Tisch im Tempelsaal. Hildegard teilt aus.', knopf: 'Dazusetzen', ort: TISCH.ort, platz: 'sitz', min: 35, sek: 8,
     wenn: { zeit: ['17:55', '19:10'], einmal: 'bekannte-tisch' }, sperre: 'Gegessen wird um sechs. Einmal am Tag.', wirkt: { satt: 105, laune: 14, erholung: 20 } /* je Stunde */,
-    ende: [{ wirkung: { einmal: 'bekannte-tisch', ruf: { familie: 2 }, zaehle: 'bekannte-tisch', tagebuch: 'Um sechs mit der Familie am runden Tisch gesessen. Es gab, was in Hildegards Tasche war.' } }, { wenn: k => war(CH, 'bescheid')(k), wirkung: { ruf: { familie: 1 }, tagebuch: 'Alle fünf saßen da. Christian hat nur zweimal auf den Kurs gesehen.' } },
+    ende: [{ wirkung: { einmal: 'bekannte-tisch', ruf: { familie: 2 }, zaehle: 'bekannte-tisch', tagebuch: 'Um sechs mit der Familie am langen Tisch gesessen. Es gab, was in Hildegards Tasche war.' } }, { wenn: k => war(CH, 'bescheid')(k), wirkung: { ruf: { familie: 1 }, tagebuch: 'Alle fünf saßen da. Christian hat nur zweimal auf den Kurs gesehen.' } },
       { wenn: { zaehler: { 'bekannte-tisch': 3 } }, wirkung: { sammle: { 'bekannte-album': 'bekannte-a-tisch' } } }] },
 };
 
@@ -29,7 +29,7 @@ const E = (id, name, text, hinweis, b, geheim) => ({ id: `bekannte-a-${id}`, nam
 const sammlungen = {
   'bekannte-album': { name: 'Bekannte im Park', text: 'Was man nur erlebt, wenn man die Leute kennt.', eintraege: [
     E('sechs', 'Punkt sechs', 'Christian saß pünktlich am Tisch. Es gibt keinen Zeugen außer allen.', 'Hildegard fragen, ob sie etwas zu tun hat.', 'ibiza-welt/familie/stulle'),
-    E('tisch', 'Stammplatz', 'Dreimal pünktlich am runden Tisch. Der Stuhl gehört jetzt dir.', 'Um sechs in den Tempelsaal. Mehr als einmal.', 'ibiza-welt/familie/stulle'),
+    E('tisch', 'Stammplatz', 'Dreimal pünktlich am langen Tisch. Der Stuhl gehört jetzt dir.', 'Um sechs in den Tempelsaal. Mehr als einmal.', 'ibiza-welt/familie/stulle'),
     E('viktor', 'Bis zum Ende', 'Viktor dreimal ausreden lassen.', 'Viktor fragen, warum er nicht auf die Wasserbahn geht.', 'ibiza-welt/familie/mms'),
     E('fuehrung', 'Diamant', 'Eine Führung gegeben, die es nicht gibt. Alle vier waren begeistert.', 'Moshes Käufer durch die Gänge führen. Und zwar gut.', bild('vip-paket')),
     E('ehrlich', 'Nicht laminiert', 'Moshes Käufern gesagt, dass es das Paket nicht gibt.', 'Man kann es den Leuten auch einfach sagen.', bild('kaeufer-1')),
