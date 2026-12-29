@@ -30,7 +30,7 @@ function flach(rede) {
 export const merkTag = (id, key) => k => { (k.s.merk[id] ||= {})[key] = k.l.tag; };
 export const war = (id, key, vor = 0) => k => k.s.merk[id]?.[key] === k.l.tag - vor;
 // Was gilt nach dem Tagesplan gerade für diese Figur? Ihr Planeintrag ({ ort, tut, … }) oder null (nicht im Park). Texte sagen damit, wo einer wirklich ist
-export const jetzt = (k, id) => { let b = null; for (const e of REG.figuren.get(id)?.tag || []) if (minuten(e.von) <= k.l.min && (!b || minuten(e.von) > minuten(b.von)) && gilt(e.wenn, { l: k.l })) b = e; return b?.weg ? null : b; };
+export const jetzt = (k, id) => { let b = null; for (const e of REG.figuren.get(id)?.tag || []) if (minuten(e.von) <= k.l.min && (!b || e.vorrang || !b.vorrang && minuten(e.von) > minuten(b.von)) && gilt(e.wenn, { l: k.l })) b = e; return b?.weg ? null : b; };
 /** Ist sie wirklich hier, höchstens r Felder weg (oder geht sie in der Gruppe mit)? */
 export const dabei = (k, id, r = 8) => k.team.includes(id.slice(9)) || !!k.nahe?.([id], r);
 export const TSCHUESS = { text: 'Bis später.' };

@@ -514,9 +514,18 @@ export function createWelt(env0) {
 
   // ---------- Lage, Ort des Spielers ----------
   const jeOrt = new Map(), auf = karte => jeOrt.get(karte) || jeOrt.set(karte, Object.entries(ORTE).filter(([, O]) => O.map === karte)).get(karte); // Orte einer Karte (ortNeu fragt je Trupp und Bild)
+  // Steht ein Flügel schräg (Hafenhotel), ragt das Rechteck eines Zimmers in den Flur. Platz „zimmertuer“ sagt, wo die Tür ist: Was davor liegt und aus dem Rechteck hinausführt, gehört nicht zum Zimmer
+  const flure = new Map(), imFlur = (id, O, u) => {
+    const g = O.kind === 'zimmer' && O.spots.zimmertuer && G(); if (!g) return false;
+    if (!flure.has(id)) { const [x0, y0, x1, y1] = O.rect, drin = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1, flur = new Set(O.spots.zimmertuer.map(q => `${Math.floor(q[0])},${Math.floor(q[1])}`)), da = new Set(flur);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (da.has(`${x},${y}`) || !g.frei(x, y)) continue; const l = [[x, y]]; let raus = false; da.add(`${x},${y}`);
+        for (const [a, b] of l) for (const [c, d] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) if (!drin(c, d)) raus ||= g.frei(c, d) && !flur.has(`${c},${d}`); else if (!da.has(`${c},${d}`) && g.frei(c, d)) { da.add(`${c},${d}`); l.push([c, d]); }
+        if (raus) for (const q of l) flur.add(q.join()); }
+      flure.set(id, flur); }
+    return flure.get(id).has(`${Math.floor(u.x)},${Math.floor(u.y)}`); };
   function ortNeu() {
     const u = fuehrer(), neu = new Set();
-    if (u) for (const [id, O] of auf(karteId)) if ((id === karteId || (u.x >= O.rect[0] && u.x < O.rect[2] + 1 && u.y >= O.rect[1] && u.y < O.rect[3] + 1))) neu.add(id);
+    if (u) for (const [id, O] of auf(karteId)) if ((id === karteId || (u.x >= O.rect[0] && u.x < O.rect[2] + 1 && u.y >= O.rect[1] && u.y < O.rect[3] + 1 && !imFlur(id, O, u)))) neu.add(id);
     // Wer für eine Aktivität auf einer Stelle des Orts sitzt oder liegt, ist an diesem Ort, auch wenn sie ein Stück über seinen Rand ragt (184 Stellen tun
     // das): Dort brach das Sonnen sonst sofort mit „Abgebrochen“ ab
     const A = akt && pose?.fuer === 'akt' && (akt.ort || K.REG.aktivitaeten.get(akt.id)?.ort), hier = A && K.ortRef(A, { s: S() });
@@ -1212,7 +1221,7 @@ export function createWelt(env0) {
     if (t.fahrzeug) return fahrzeugBlatt(t.fahrzeug);
     if (t.heute) return heute();
     if (t.album) return album(t.album === true ? null : t.album);
-    if (t.rede) return oeffneRede({ id: quelle?.id, name: quelle?.name, gesicht: quelle?.gesicht, bild: quelle?.bild, ...(Array.isArray(t.rede) ? { rede: t.rede } : t.rede) });
+    if (t.rede) { const R = Array.isArray(t.rede) ? { rede: t.rede } : t.rede, selbst = !R.name || R.name === quelle?.name; return oeffneRede({ id: quelle?.id, ...(selbst && { name: quelle?.name, gesicht: quelle?.gesicht, bild: quelle?.bild }) /* wer unter eigenem Namen spricht, bekommt nicht das Gesicht des anderen */, ...R }); }
     if (t.nimm) { // etwas nehmen, das eine Figur hingelegt hat: heute ist es weg, die Folgen stehen an ihrem Planeintrag (legt.nimm)
       const a = t.nimm, k = kx({ f: a.fig.def });
       S().einmal[`ab:${a.id}`] = L.tag; sichtAb = 0;
@@ -1666,7 +1675,7 @@ export function createWelt(env0) {
       return { i: u.i, id: u.id, name: nameVon(u), an: vorn, fort: !!T.fort, not: T.fort ? null : Kleider.drang(s, u.id, K.aussen(karteId)), ruf: !vorn && (!!T.fort || !!T.tuer || (!!T.blatt && !['akt', 'warte', 'reise'].includes(T.blatt.art))), schl: K.aktivVon(s, u.id).includes('zimmer-eingenickt'), geht: !vorn && !T.pose && !!(T.reise || T.ziel || u.path?.length), k: T.akt ? Math.round((T.akt.fig ? 1 - aktStand(T.akt) : aktStand(T.akt)) * 10) * 10 /* aufgehalten: läuft ab */ : T.warte ? Math.round((L.ms - T.warte.von) / (T.warte.bis - T.warte.von) * 10) * 10 : null }; });
     for (const l of leute) { const T = trupps.find(t => t.ids.includes(l.i)); l.bleib = !!T?.bleib; l.tut = l.an || !T ? null : leben.zeichen(T); } // Eigenleben: das Zeichen unten links am Gesicht
     return { leute, zeit: L.zeit, tag: WT_NAME[K.WT[L.wt]], phase: los?.name || Wege.phaseWort(L.phase, karteId) /* in der Stadt die Tageszeit statt „Poolzeit“, kein Alarm und kein Themenabend der Anlage */, los: !!los, thema: stadt ? '' : Object.values(K.REG.themen).find(t => t.id === L.thema)?.name || '', wetter: karteId === 'out' && strandDa() && sonnig(L) && kx().schatten(s.wer) ? 'Schatten' : WETTER_NAME(L), ort: ortName,
-      zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z && zielHier(K.ortRef(z, kx())) ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '', jagd: Vf.jagt(ich.ids) ? Vf.hud() : null, knoepfe: api.knoepfe().map(x => x.name).join() /* ändert sich nur ein Knopf, baut ui.js ihn trotzdem gleich neu */ };
+      zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z && !K.REG.knoepfe?.some(x => x.ort?.(kx()) === z && K.gilt(x.wenn, kx())) /* Knopf mit ort: Er führt schon dorthin */ && zielHier(K.ortRef(z, kx())) ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '', jagd: Vf.jagt(ich.ids) ? Vf.hud() : null, knoepfe: api.knoepfe().map(x => x.name).join() /* ändert sich nur ein Knopf, baut ui.js ihn trotzdem gleich neu */ };
   }
   // Die Ansicht meldet eine Ibiza-Karte: Weltebene für diese Karte (null = keine Ibiza-Karte)
   function betritt(st, view) {

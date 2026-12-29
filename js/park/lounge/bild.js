@@ -13,7 +13,7 @@ function bus(g, c) {
   for (let i = 0; i < 4; i++) { const q = (c.echt / 1600 + i / 4) % 1; g.globalAlpha = (1 - q) * 0.4; R(g, '#E8E8E8', x - 2 - q * 26, y + im.height - 16 - q * 12, 4 + q * 9, 4 + q * 9); }
   g.globalAlpha = 1;
 }
-const da = c => c.view.x1 > BUS[0] - 4 && c.view.x0 < BUS[0] + 4 && c.view.y1 > BUS[1] - 4 && c.view.y0 < BUS[1] + 1;
+const da = c => c.s?.flags?.['eigentuemer-lounge'] !== 'zu' /* Lounge zu: Der Bus steht in der Halle (index.js) */ && c.view.x1 > BUS[0] - 4 && c.view.x0 < BUS[0] + 4 && c.view.y1 > BUS[1] - 4 && c.view.y0 < BUS[1] + 1;
 const davor = c => (c.u?.y ?? 1e9) >= BUS[1] - 0.2; // steht die Gruppe vor dem Bus, liegt er unter ihr, sonst verdeckt er sie
 export default {
   id: 'lounge-bild', karten: ['park', 'park-lounge'],

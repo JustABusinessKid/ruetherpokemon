@@ -62,6 +62,7 @@ Der Stand liegt in `save.park`, in derselben Form wie `save.ibiza` (`neuerStand(
 | Feld | Wert im Park |
 |---|---|
 | `phasen` | Namen zu den Kennungen: `frueh` Früher Morgen, `fruehstueck` Morgen, `pool` Vormittag, `mittag` Mittag, `siesta` Nachmittag, `nachmittag` Später Nachmittag, `abendessen` Abend, `show` Feierabend, `nacht` Nacht, `tief` Tiefe Nacht. In Bedingungen stehen die **Kennungen** (`phase: 'pool'`) |
+| `fern` | `park-lounge` (Frankfurt): Durchsagen des Parks hört man dort nicht |
 | `mahlzeiten`, `themenOrt` | keine: Restaurants kommen mit `karten` und Öffnungszeiten aus dem Paket `kueche` |
 | `wetter` | Eigener Februar-Plan nach der Urlaubsuhr (`js/park/wetter.js`), für beide Spieler gleich: je Woche ein Gewittertag, drei schöne Tage, dazu Regen und Schnee. Nie Hochwasser. Bedingungen: `schoen`, `klar`, `regen`, `nass`, `gewitter`, dazu `schnee` (es fällt) und `frost` (Nebel am Morgen); bei beiden bleibt `schoen` wahr. `flut` und `nachflut` treten nie ein. In `l.wetter` stehen außerdem `faellt`, `decke`, `nebel` (0 bis 1), `gewitterKm` und `name` |
 | `festwetter` | Von Hand zu stellen: `schnee`, `frost`, `gewitter`, zusätzlich zu den Lagen von Ibiza |

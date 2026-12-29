@@ -1445,7 +1445,7 @@ diesem Abschnitt widersprechen, gilt dieser.
 - Bedingung `gestern` (auch in Tagesabläufen): Ereignis oder Themenabend lief am Vortag. `weltlauf/danach.js` nutzt sie für den Morgen
   nach Stromausfall, Streik, Magenverstimmung und Fluglotsenstreik.
 - Figur hinter einem Tresen: `vor: [x, y]` an der Figur = dorthin läuft, wer sie antippt (höchstens zwei Felder von ihr weg), statt zu ihr hinter die Theke.
-- Knöpfe im Kopf (`knoepfe`): `name` darf `k => Text` sein („Weiter: Check-in“).
+- Knöpfe im Kopf (`knoepfe`): `name` darf `k => Text` sein („Weiter: Check-in“). `ort: k => Kennung`: Dahin führt der Knopf; solange er dasteht, entfällt „Weg: … ×“ für dasselbe Ziel.
 - Karte mit `zettel` und `nurEuro: true`: unter dem Europreis steht der Name des Zettels statt der Sats (Park: „auf den Zettel“). `zu` und `sonst` in `orte` dürfen `k => Text` sein (Zeiten, die sich ändern). `isst: { ort, platz: 'sitz' }` an der Karte: Die Gruppe setzt sich an diese Plätze, wenn einer näher als fünf Felder ist (die Karte selbst gehört zur Theke).
 - Posten: `rechnung: <Sats>` = geht auf die Zimmerrechnung und zeigt seinen Preis (Minibar), statt „inklusive“. Hat die Karte einen `zettel`, gilt das auch für
   Posten mit `euro`: Nichts wird beim Servieren abgebucht, das Paket schreibt selbst an (Strandclubs).
@@ -1713,6 +1713,7 @@ dieser Haken: Ohne sie gilt an jeder Stelle, was bisher galt. Je Haken stehen zw
 | `phasen: { pool: 'Vormittag' }` | `uhr.js` `phaseName`, darüber `wege.js` `phaseWort` (Kopfzeile, Warten, Test-Blatt) | Namen aus `PHASEN`; die Kennungen bleiben |
 | `mahlzeiten: [[von, bis, Name, Ort]]` | `wege.js` `programm` | drei im La Sal; `[]` = keine, ohne Ort steht der Eintrag ohne „Hin“ im Programm |
 | `themenOrt: [trocken, nass]` | `wege.js` `programm` | `['the-stage', 'lobby-palace.salinas']` |
+| `fern: [Karte …]` | `kern.js` `fern` (Durchsagen, „Man hört“) | nur `stadt` und `stadt-…`; dort hört man die Anlage nicht |
 | `wetter(real, uhr)` → `{ phase, rain, level, storm, mehr }` | `uhr.js` `wetter` | Ibizas Unwetterplan (`weatherAt`). `setWetter` geht weiter vor; „nach der Flut“ gibt es mit eigenem Plan nicht: Ohne Regen (`rain` bis 0,15), Hochwasser (`level` bis 0,25) und Aufzug (`build`) ist es schön, auch bei `ease` und `drain`. `flut` gilt nur, wenn der Plan selbst `level` über 0,25 nennt. Das Bild geht mit: Die Weltebene hat dann `himmel()` → `{ rain, dark, sun, storm }`, `view.js` `wxFrame` legt es über das `wetter` der Karte (ohne Phase und Pegel, sie lösten Ibizas Ansagen und die Flut aus) |
 | `wetter().mehr` | `uhr.js` `wetter` | nichts. Eigene Felder der Welt, danach in `L.wetter` (`name` ersetzt das Wort in der Anzeige, `key` geht in die Kennung der Lage ein) |
 | `festwetter: ['<name>', …]` | `uhr.js` `setWetter`, `festWetter()` | nur Ibizas Lagen lassen sich von Hand stellen |

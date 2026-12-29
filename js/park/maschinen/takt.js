@@ -117,3 +117,7 @@ export const BUCHT_FREI = BUCHTEN[0];
 
 // ---------- Stahltor: morgens auf, abends zu; vor den Rüthers öffnet es immer ----------
 export const TOR = { x: 279.5, y: 387, sek: 6 };
+/** Stahltor. Vor der Übergabe (Paket einzug: ankunft-schritt) bleibt es zu, auch wenn die Gruppe davorsteht, bis jemand den Hebel umlegt (einzug-tor, Weltzeit in ms). Danach steht es zur Parkzeit offen und geht nachts auf, wenn einer kommt */
+export const torHaelt = s => !!s.flags['ankunft-schritt'] && s.flags['einzug-tor'] == null;
+export const torSoll = (s, auf, nah) => (!torHaelt(s) && (auf || nah) ? 1 : 0);
+export const torHebel = (s, ms) => { const d = ms - (s.flags['einzug-tor'] ?? Infinity); return d >= 0 && d < TOR.sek * 1000; }; // Hebel umgelegt: Die sieben Räder laufen, auch am 28.2., wenn das Tor schon offen steht

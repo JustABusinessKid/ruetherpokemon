@@ -1,6 +1,7 @@
 // Park-Welt, Paket „einzug“: vom Gewinnlos bis zum Festakt. Die Gespräche der Schritte 1, 2, 7 und 8 (3 bis 6 führt das Paket lounge) und wer dabei zu sehen ist.
 import { gib, nimm, wirke } from '../../ibiza/kern.js';
-import { ALT, AN, ST, LETZTER, MIT, PERSONEN, SZENEN, aktuell, geh, oeffne, parkName, redeZu, schritt, szeneAn, taufe, weiter } from './schritt.js';
+import { MODUS } from '../simwelt.js';
+import { ALT, AN, ANKUNFT, ST, LETZTER, FAMILIE, MIT, PERSONEN, SZENEN, aktuell, geh, oeffne, parkName, redeZu, schritt, szeneAn, taufe, weiter } from './schritt.js';
 
 const B = n => `park/einzug/${n}`, vor = von => k => { weiter(k, von); };
 export const PFIFF = [{ f: 880, t: 0.12, type: 'sine' }, { f: 1175, f2: 1100, t: 0.6, type: 'sine' }], RATTERN = Array.from({ length: 8 }, (_, i) => ({ f: 95 + (i % 2) * 40, t: 0.09, type: 'square', g: 0.12 }));
@@ -10,7 +11,7 @@ const zeile = (k, l) => l[Math.floor(k.l.min / 7) % l.length];
 const zumTor = k => (k.karte === 'park-lounge' || !k.karte ? wirke({ versetze: { karte: 'park', at: [280, 392] } }, k) : k);
 export const ueberspringen = { text: 'Ankunft überspringen', wirkung: k => {
   if (!schritt(k)) return;
-  gib(k.s, 'generalschluessel', 1); gib(k.s, 'einzug-urkunde', 1); gib(k.s, 'einzug-mappe', 1); nimm(k.s, 'einzug-los', 1);
+  gib(k.s, 'generalschluessel', 1); gib(k.s, 'einzug-urkunde', 1); nimm(k.s, 'einzug-los', 1);
   const alt = aktuell(k); delete k.s.flags[AN]; delete k.s.flags['ziel-ort'];
   k.s.flags['eigentuemer-umbenannt'] = true; k.s.flags['einzug-schild'] = 1; k.s.flags[ST] = 1; taufe(k);
   wirke({ kennt: ['park.tor', 'park.kesselplatz', '@zimmer'], tagebuch: 'Einen Freizeitpark gewonnen, umgetauft und eröffnet. Ging schnell.', ...(alt?.szene && { loese: { [alt.szene]: 3 } }) }, k); zumTor(k);
@@ -86,13 +87,13 @@ export const ruft = (id, sagt, r = 4) => [{ r, einmal: 'besuch', wenn: k => aktu
 // Eberhard von Rost, je Auftritt eine Figur: So steht er da, bevor man selbst da ist
 export const rost = (id, szene, ort, at, tut, schrittId, sagt, r, rede) => ({ id, name: 'Eberhard von Rost', zeigName: true, nachts: true, bild: B('rost'), tag: auftritt(szene, ort, at, tut), nah: ruft(schrittId, sagt, r),
   rede: [{ wenn: k => aktuell(k)?.id === schrittId, sagt: 'Von Rost räuspert sich.', wahl: [{ text: 'Es kann losgehen.', tun: { rede } }, { text: 'Gleich' }] }, { sagt: '„Gehen Sie nur. Ich schaue noch einen Moment.“' }] });
-const LEUTE = [['kessel', 'Hedwig Kessel, Direktion', [282, 390], [258, 295], [282, 390]], ['kolben', 'Anton Kolben, Direktion', [278, 390], [252, 295], [278, 390]]]; // je Auftritt ihr Feld: Übergabe, Festakt, Finale
+const LEUTE = [['kessel', 'Hedwig Kessel, Direktion', [282, 390], [258, 295], [282, 390]], ['kolben', 'Anton Kolben, Direktion', [284, 390], [252, 295], [284, 390]]]; // vor dem Tor links steht Herr Dornbusch vom Einlass (Paket besucher); je Auftritt ihr Feld: Übergabe, Festakt, Finale
 const SAETZE = {
   kessel: ['„Der Park läuft wie ein Uhrwerk. Sie dürfen ihn nur nicht aufziehen.“', '„Ich habe den Namen damals ausgesucht. Niemand konnte ihn aussprechen. Niemand hat etwas gesagt.“'],
   kolben: ['„28 Tage Wartung. Jedes Jahr. Seit 41 Jahren.“ Er streichelt das Buch.', '„Achten Sie auf Ventil neun. Mehr sage ich nicht. Achten Sie einfach drauf.“'],
 };
 const rnd = (i, n) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % n; // fester Platz und Kittel je Zuschauer
-const GAESTE = Array.from({ length: 16 }, (_, i) => [(i % 2 ? 258 : 246) + (i >> 1) % 4 * 1.5 + rnd(i, 0.6), 299.4 + (i >> 3) * 1.3 + rnd(i + 40, 0.5)]).map((at, i) => ({ /* zwei Blöcke, dazwischen steht die Familie */ id: `einzug-personal-${i + 1}`, name: 'Personal', nachts: true, tags: ['einzug-fest'],
+const GAESTE = Array.from({ length: 16 }, (_, i) => [(i % 2 ? 260.6 : 245) + (i >> 1) % 4 * 1.4 + rnd(i, 0.6), 299.4 + (i >> 3) * 1.3 + rnd(i + 40, 0.5)]).map((at, i) => ({ /* zwei Blöcke, dazwischen steht die Familie */ id: `einzug-personal-${i + 1}`, name: 'Personal', nachts: true, tags: ['einzug-fest'],
   look: { hemd: ['#6B4A2A', '#2F6B4F', '#3F8EF5', '#B03B2B', '#28282F', '#F2C94C'][i % 6], hose: '#28282F', kurz: false, aermel: true, hut: i % 5 === 0 ? 'kappe' : null }, tag: auftritt('einzug-festakt', PLATZ, at, 'steht beim Festakt', i % 4 === 1 ? { als: { bewegt: 'winkt' } } : {}),
   rede: [{ sagt: ['„Der alte Chef hat nie geredet. Der neue nur kurz. Ich mag beide.“', '„Februar. Offen. Meine Frau glaubt mir das nicht.“', '„Rütherland. Passt auf die Jacke, haben sie gesagt. Es passt nicht auf die Jacke.“', '„Ich mache hier die Ventile. Neun ist beleidigt.“'][i % 4], wahl: [{ text: 'Auf gute Zusammenarbeit', wirkung: { laune: 1, effekt: { art: 'steigt', was: 'herz' } }, sagt: 'Er nickt. Jemand vom Personal hat gerade zum ersten Mal genickt.' }, { text: 'Weitermachen' }] }] }));
 export const figuren = [
@@ -107,10 +108,14 @@ export const figuren = [
 ];
 // Ramonas Packung liegt auf dem Couchtisch, bis das Los gefunden ist
 export const punkte = [{ id: 'einzug-packung', karte: 'park-lounge', at: [3, 10], name: 'Ramonas M&M-Packung', art: 'ansehen', zeichen: 'lupe', wenn: k => schritt(k) === 1, rede: LOS.rede }];
-export const ereignisse = [...SZENEN, ...PERSONEN.map(MIT)].map(id => ({ id, name: 'Auftritt', chance: 0, still: true, dauer: 900 }));
+export const ereignisse = [...SZENEN, ANKUNFT, FAMILIE, ...PERSONEN.map(MIT)].map(id => ({ id, name: 'Auftritt', chance: 0, still: true, dauer: 900 }));
 export const anreise = { zeit: '10:00', ort: { karte: 'park-lounge', x: 4, y: 9 }, wirkung: k => { nimm(k.s, 'generalschluessel', k.s.tasche.generalschluessel || 0); k.s.flags[AN] = 1; wirke({ nie: 'ankunft-da', kennt: 'park-lounge' }, k); szeneAn(k); } };
 /** Ein Stand, der schon im Park war, bevor es diesen Auftakt gab: anreise() (js/ibiza/welt.js) fragt nur den ersten Besuch. Er fängt genauso an; pflege (schritt.js) bringt die Gruppe in die Lounge */
-export function nachholen(k) { if (k.s.ort && k.s.einmal['ankunft-da'] == null) { anreise.wirkung(k); k.s.flags[ALT] = true; } }
+export function nachholen(k) {
+  if (!k.s.ort || k.s.einmal['ankunft-da'] != null) return;
+  for (const f of ['eigentuemer-umbenannt', 'eigentuemer-da', 'eigentuemer-folgt', 'eigentuemer-lounge', MODUS]) delete k.s.flags[f]; nimm(k.s, 'leitstand-tafel', k.s.tasche['leitstand-tafel'] || 0); taufe(k); // getauft, vorgestellt und gefragt wird in diesem Auftakt, genau einmal
+  anreise.wirkung(k); k.s.flags[ALT] = true;
+}
 export const dinge = {
   'einzug-los': { name: 'Los Nummer 274', text: 'Klebt noch. Riecht nach Schokolade.', stapel: 1, bild: B('los') },
   'einzug-mms': { name: 'M&Ms, einmal ausgekippt', text: 'Nach Farben sortiert. Und nach Teppich.', stapel: 1, bild: B('mms'), benutzen: { wirkung: { satt: 14, laune: 4 }, sagt: 'Die blauen waren unter dem Couchtisch. Schmecken auch so.' } },

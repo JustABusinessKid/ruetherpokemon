@@ -64,14 +64,14 @@ const vater = figur({
   id: VA, name: 'Vater Rubbert', bild: bild('vater'), bilder: bilder('vater-sitzt'), zeigName: true, tags: ['rubbert'], wahl: vaterWahl, sonst: 'Hinten anstellen, bitte. Hinter uns.',
   tag: plan([
     ['05:30', { weg: true }],
-    ['08:00', { ort: 'park.kassen', platz: 'schlange', nr: 0, tut: 'steht vor der Kasse, obwohl er eine Jahreskarte hat', spruch: ['Ich brauch keine Karte. Ich steh hier, weil hier eine Schlange ist.', 'Vorn ist vorn. Wofür, sieht man dann.'] }],
+    ['08:00', { ort: 'park.kassen', at: [253, 395], tut: 'steht vor der Kasse, obwohl er eine Jahreskarte hat', spruch: ['Ich brauch keine Karte. Ich steh hier, weil hier eine Schlange ist.', 'Vorn ist vorn. Wofür, sieht man dann.'] }],
     ['09:00', { ort: 'park.warte-mlc', platz: 'schlange', nr: 0, tut: 'hält bei „Volldampf“ den Platz für Stefan', spruch: ['Der Junge kommt um zwölf. Bis dahin bin ich er.', 'In der Kanne ist Kaffee. Butter ist auch drin. Frag nicht. Es ist sein Wunsch.'] }],
     ['11:45', { ort: 'park.rafting-station', platz: 'schlange', nr: 0, tut: 'steht bei „Sturmbucht“ vorn und will nicht nass werden', spruch: ['Da wird man nass. Im Februar. Ich steh hier nur, damit sonst keiner vorn steht.', 'Fünfzehn Grad hat das Wasser. Sagt die Tafel. Ich hab den Finger reingehalten. Der sagt was anderes.', 'Ich fahr das nicht. Mir wird schon beim Parken schlecht.'] }],
     ['14:15', { ort: 'park-kesselhaus.gastraum', platz: 'sitz', nr: 32, als: { ansicht: 'sitzt' }, tut: 'isst im Kesselhaus das Brot von allen dreien', spruch: ['Stefan isst den Belag. Ich ess, was übrig ist. Das nennt man Ehe. Und Kind.', 'Wir haben den Mann gefragt, ob man hier eigene Stullen essen darf. Er sagt, so was hat ihn noch keiner gefragt. Die anderen machen es einfach nicht.'] }],
     ['15:20', { ort: 'park.polarhalle', platz: 'schlange', nr: 0, tut: 'steht ganz vorn vor der Polarhalle', spruch: ['Drinnen ist Winter. Draußen auch. Aber drinnen ist er überdacht.', 'Hinter mir hat einer gefragt, ob ich vorgehe. Ich hab gesagt: Ich bin schon vorn.'] }],
     ['17:10', { ort: 'park-hafenkneipe.gastraum', platz: 'sitz', nr: 0, als: { ansicht: 'sitzt' }, tut: 'packt in der Hafenkneipe seine Stulle aus', spruch: ['Wir haben ein Wasser bestellt. Drei Strohhalme. Die Stullen sind von zu Hause.', 'Seit 1998 essen wir überall unsere eigenen Stullen. Hinausgeworfen hat uns noch keiner. Zweimal gebeten.'] }],
     ['18:40', { ort: 'park.hafenbecken', at: [185, 173], wenn: SCHOEN, tut: 'steht am Hafen für die Abendshow an', spruch: ['Es gibt gar keine Schlange. Noch nicht. Jetzt gibt es eine.', 'Gleich geht das Licht aus. Dann gibt es Kaffee.'] }],
-    ['19:50', { ort: 'park.kassen', als: { ansicht: 'sitzt' }, platz: 'schlange', nr: 0, tut: 'steht schon für morgen an', spruch: ['Morgen um neun. Ich steh nur mal Probe.', 'Der Weg nach Hause ist zwölf Minuten. Dafür stell ich mich nicht extra um.'] }],
+    ['19:50', { ort: 'park.kassen', als: { ansicht: 'sitzt' }, at: [253, 395], tut: 'steht schon für morgen an', spruch: ['Morgen um neun. Ich steh nur mal Probe.', 'Der Weg nach Hause ist zwölf Minuten. Dafür stell ich mich nicht extra um.'] }],
     ['20:45', { weg: true }],
   ]),
   vorweg: [
@@ -91,14 +91,14 @@ const mutter = figur({
   id: MU, name: 'Mutter Rubbert', bild: bild('mutter'), bilder: bilder('mutter-sitzt'), zeigName: true, tags: ['rubbert'], wahl: mutterWahl, sonst: 'Da liegt schon was. Von uns.',
   tag: plan([
     ['05:30', { weg: true }],
-    ['08:00', { ort: 'park.kassen', platz: 'schlange', nr: 1, tut: 'legt vor der Kasse ein Kissen hin', spruch: ['Falls einer fragt: Da sitzt schon jemand. Ich. Gleich.', 'Vater steht, ich lege. So kommt jeder zu seinem Recht.'] }],
+    ['08:00', { ort: 'park.kassen', at: [253, 394], tut: 'legt vor der Kasse ein Kissen hin', spruch: ['Falls einer fragt: Da sitzt schon jemand. Ich. Gleich.', 'Vater steht, ich lege. So kommt jeder zu seinem Recht.'] }],
     ['09:00', { ort: 'park.inka-station', platz: 'schlange', nr: 0, tut: 'hat bei „Die Rache der Inka“ schon das Kissen liegen', spruch: ['Der Junge fährt hier erst um vier. Das Kissen weiß das.', 'Ich strick solange. Der wievielte Schal das ist, sag ich nicht.'], legt: { ...KISSEN, bis: '15:20' } }],
     ['11:40', { ort: 'park.schweber-station', platz: 'schlange', nr: 0, tut: 'steht beim „Dschungel-Schweber“ vor allen Kindern', spruch: ['Hinter mir ist eine Schulklasse. Die sind klein. Die sehen auch von hinten.', 'Der Schwebesitz ist weich. Endlich mal ein Fahrgeschäft mit Verstand.'] }],
     ['14:15', { ort: 'park-kesselhaus.gastraum', platz: 'sitz', nr: 31, als: { ansicht: 'sitzt' }, tut: 'schmiert im Kesselhaus Stullen für drei', spruch: ['Die Teller hier sind gut. Da passen unsere Stullen drauf.', 'Stefan isst nur die Eier. Vater isst nur das Brot. Ich ess die Gurke.'] }],
     ['15:25', { ort: 'park.familien-station', platz: 'schlange', nr: 0, tut: 'steht bei der Familienachterbahn ganz vorn', spruch: ['Familienachterbahn. Wir sind eine Familie. Also ist das unsere.', 'Einmal bin ich gefahren. Ich hab die ganze Zeit an die Herdplatte gedacht.'] }],
     ['17:10', { ort: 'park-hafenkneipe.gastraum', platz: 'sitz', nr: 1, als: { ansicht: 'sitzt' }, tut: 'hält in der Hafenkneipe drei Stühle frei', spruch: ['Der hier ist für Stefan. Der da ist für die Kanne. Und der ist, damit keiner fragt.', 'Fensterplatz. Seit fünf Uhr. Die Show ist um halb acht. Man muss planen.'] }],
     ['18:40', { ort: 'park.hafenbecken', at: [182, 173], haltung: 'sitzt', wenn: SCHOEN, als: { ansicht: 'sitzt' }, tut: 'sitzt am Hafen in der Reihe hinter Maita', spruch: ['Die Dame da vorn hat eine ganze Reihe Stühle. Eine REIHE! Ich hab heute was gelernt.', 'Erste Reihe war weg. Um halb sechs! Mit wem haben wir es hier zu tun?'] }],
-    ['19:50', { ort: 'park.kassen', platz: 'schlange', nr: 1, tut: 'legt das Kissen für morgen hin', spruch: ['Das bleibt liegen. Über Nacht. Es kennt das.', 'Bis morgen. Wir sind die Ersten. Das ist keine Drohung.'] }],
+    ['19:50', { ort: 'park.kassen', at: [253, 394], tut: 'legt das Kissen für morgen hin', spruch: ['Das bleibt liegen. Über Nacht. Es kennt das.', 'Bis morgen. Wir sind die Ersten. Das ist keine Drohung.'] }],
     ['20:45', { weg: true }],
   ]),
   vorweg: [

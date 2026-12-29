@@ -2,7 +2,7 @@
 // Je nach Bilanz andere Sätze, nie ein Scheitern; danach läuft der Park weiter.
 import { wirke } from '../../ibiza/kern.js';
 import { park } from '../simwelt.js';
-import { finaleAn, finaleAus, geh, redeZu, schritt, FIN } from './schritt.js';
+import { aktuell, finaleAn, finaleAus, geh, redeZu, schritt, FIN } from './schritt.js';
 import { PFIFF, rost } from './auftakt.js';
 
 const zahl = n => Math.round(n).toLocaleString('de-DE'), mio = n => (n >= 1e6 ? `${(n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Millionen Euro` : `${zahl(n)} Euro`);
@@ -11,15 +11,15 @@ const STUFEN = ['Parkleiter mit Auszeichnung', 'Solide geführt', 'Der Park lief
  *  zählt der laufende). Sie hängt also nie daran, wie spät es heute gerade ist. Ohne Simulation null */
 export function bilanz(k) {
   const S = park(k), L = S?.lies('leitung'); if (!L) return null;
-  const b = L.bilanz; if (b) return { tage: b.tage, umsatz: b.umsatz, gaeste: b.gaeste, zuf: b.zufriedenheit, stufe: Math.max(0, STUFEN.indexOf(b.wertung.titel)), faelle: b.stoerfaelle, selbst: b.entscheidungen.selbst, vertreter: b.entscheidungen.stellvertreter };
+  const b = L.bilanz; if (b) return { tage: b.tage, umsatz: b.umsatz, gaeste: b.gaeste, zuf: b.zufriedenheit, stufe: Math.max(0, STUFEN.indexOf(b.wertung.titel)), faelle: b.stoerfaelle, selbst: b.entscheidungen.selbst, klemm: b.entscheidungen.automatik + b.entscheidungen.stellvertreter };
   const fertig = S.z?.m?.leitung?.tage, T = fertig?.length ? fertig : [{ gaeste: L.gaeste.heute, umsatz: L.umsatz.heute, zufriedenheit: L.zufriedenheit.heute, stoerfaelle: L.stoerfaelle, selbst: 0, automatik: 0, stellvertreter: L.stellvertreter?.heute || 0 }];
   const sum = f => T.reduce((a, t) => a + f(t), 0), gaeste = sum(t => t.gaeste), zuf = gaeste ? sum(t => t.zufriedenheit * t.gaeste) / gaeste : 100, selbst = sum(t => t.selbst), vertreter = sum(t => t.stellvertreter);
   const hoechstens = vertreter <= T.length ? 0 : vertreter <= selbst + sum(t => t.automatik) ? 1 : 2; // sprang der Stellvertreter zu oft ein, gibt es wie dort keine Auszeichnung
-  return { tage: T.length, umsatz: sum(t => t.umsatz), gaeste, zuf, stufe: Math.max(hoechstens, AB_ZUF.findIndex(ab => zuf >= ab)), faelle: sum(t => t.stoerfaelle), selbst, vertreter };
+  return { tage: T.length, umsatz: sum(t => t.umsatz), gaeste, zuf, stufe: Math.max(hoechstens, AB_ZUF.findIndex(ab => zuf >= ab)), faelle: sum(t => t.stoerfaelle), selbst, klemm: vertreter + sum(t => t.automatik) };
 }
 const stufe = k => bilanz(k)?.stufe ?? 2;
 const ZAHLEN = k => { const b = bilanz(k); if (!b) return 'Frau Kessel schlägt die Bücher auf. Alle Seiten sind voll. „Es war jeden Tag jemand da“, sagt sie. „Im Februar.“';
-  return `Frau Kessel liest vor. „${zahl(b.gaeste)} Gäste ${b.tage === 1 ? 'an einem Tag' : `in ${b.tage} Tagen`}. Umsatz ${mio(b.umsatz)}. Zufriedenheit ${zahl(b.zuf)} von 100. ${b.faelle === 1 ? 'Ein Störfall, überstanden' : b.faelle ? `${zahl(b.faelle)} Störfälle, alle überstanden` : 'Kein Störfall. Sie blättert noch mal zurück. Keiner'}.“${b.selbst ? ` ${b.selbst === 1 ? 'Eine Entscheidung' : `${zahl(b.selbst)} Entscheidungen`} hat Christian selbst getroffen${b.vertreter ? `, ${zahl(b.vertreter)} der Stellvertreter` : ''}.` : b.vertreter ? ` ${b.vertreter === 1 ? 'Eine Entscheidung' : `${zahl(b.vertreter)} Entscheidungen`} hat der Stellvertreter getroffen. Christian nennt das Delegieren.` : ''} Unten steht: „${STUFEN[b.stufe]}.“`; };
+  return `Frau Kessel liest vor. „${zahl(b.gaeste)} Gäste ${b.tage === 1 ? 'an einem Tag' : b.tage === 28 ? 'in den 28 Tagen, die ausgemacht waren' /* wer mehr Parktage hat, sieht die übrigen im Februar-Bildschirm (js/jahr/park.js) */ : `in ${b.tage} Tagen`}. Umsatz ${mio(b.umsatz)}. Zufriedenheit ${zahl(b.zuf)} von 100. ${b.faelle === 1 ? 'Ein Störfall, überstanden' : b.faelle ? `${zahl(b.faelle)} Störfälle, alle überstanden` : 'Kein Störfall. Sie blättert noch mal zurück. Keiner'}.“${b.selbst ? ` ${b.selbst === 1 ? 'Eine Entscheidung' : `${zahl(b.selbst)} Entscheidungen`} hat Christian selbst getroffen${b.klemm ? `, ${zahl(b.klemm)} Herr Klemm` : ''}.` : b.klemm ? ` ${b.klemm === 1 ? 'Eine Entscheidung' : `${zahl(b.klemm)} Entscheidungen`} hat Herr Klemm getroffen. Christian nennt das Delegieren.` : ''} Unten steht: „${STUFEN[b.stufe]}.“`; };
 const URTEIL = [
   'Von Rost liest die Zeile zweimal. „Das hatten wir einmal fast. 1994. Da hatte es drei Wochen geregnet, und keiner wollte heim.“ Er gibt Christian die Hand und lässt sie nicht mehr los.',
   '„Solide“, sagt von Rost. Bei ihm ist das ein Wort für Feiertage. „Ich hatte mir Notizen gemacht, was schiefgeht. Ich brauche den Zettel nicht.“ Micha nimmt ihn trotzdem mit.',
@@ -48,8 +48,9 @@ export const figuren = [rost('einzug-rost-schluss', 'einzug-schluss', 'park.tor'
 export const AB = new Date(2027, 1, 28).getTime(); // 28.2.2027, 0 Uhr (Ortszeit)
 const jetzt = k => k.env?.now?.() ?? 0, fertig = k => k.s.einmal['einzug-finale-fertig'] != null, VORHER = 2 * 864e5;
 export const reif = k => jetzt(k) >= AB && !fertig(k);
-export const bald = k => jetzt(k) >= AB - VORHER && jetzt(k) < AB && !fertig(k); // ab dem 26.2. steht es unter „Heute“, und wer am 28. keine Zeit hat, bestellt die Direktion früher (Mappe, Leitstand)
+export const bald = k => jetzt(k) >= AB - VORHER && jetzt(k) < AB && !fertig(k); // ab dem 26.2. steht es unter „Heute“, und wer am 28. keine Zeit hat, bestellt die Direktion früher (Herr Klemm, Leitstand unter „Park und Tag“)
 const datum = k => (jetzt(k) < AB ? `${new Date(jetzt(k)).getDate()}. Februar` : '28. Februar');
+export const bestellbar = k => !aktuell(k) && bald(k);
 export const bestellen = k => { finaleAn(k); wirke({ kennt: 'park.tor', sagt: 'Christian ruft an. Es klingelt einmal. „Wir stehen schon am Stahltor“, sagt von Rost. Die Familie ist auch da.' }, k); geh(k); };
 export function minute(k) { // am 28.2. zu jeder Parkstunde, sobald die Ankunft vorbei ist: Wer nur kurz hereinschaut, verpasst es sonst
   if (k.s.flags[FIN] || schritt(k) || !reif(k)) return;

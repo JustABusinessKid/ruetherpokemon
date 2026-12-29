@@ -40,7 +40,7 @@ export const WELT = {
   id: 'park', stand: 'park', haupt: 'park', // stand: Schlüssel im Spielstand (save.park), haupt: Kennung der Hauptkarte (js/app.js)
   // Die Kennungen bleiben (phase: 'pool' in Bedingungen); hier heißen sie nach der Tageszeit. Der Park öffnet um 9 und schließt um 20 Uhr
   phasen: { frueh: 'Früher Morgen', fruehstueck: 'Morgen', pool: 'Vormittag', mittag: 'Mittag', siesta: 'Nachmittag', nachmittag: 'Später Nachmittag', abendessen: 'Abend', show: 'Feierabend', nacht: 'Nacht', tief: 'Tiefe Nacht' },
-  mahlzeiten: [], themenOrt: [null, null],
+  mahlzeiten: [], themenOrt: [null, null], fern: ['park-lounge'] /* Frankfurt: Was der Park durchsagt, hört man dort nicht */,
   netz: { nieDurch: ['park-gaenge', 'park-wc', ...Object.keys(ZUSATZKARTEN).filter(k => k.startsWith('park-u-'))] }, // Türnetz (figuren.js baueNetz): die nächste Tür statt der ersten; durch Servicegänge, Toiletten und Unterkünfte führt kein Weg anderswohin
   deckungsgleich: { 'park-gaenge': 'park' }, // die Servicegänge liegen in denselben Feldern unter dem Park: Der Plan zeigt, wo man wirklich ist
   // Februar nach eigenem Plan (./wetter.js): Schauer, Schnee, Frostnebel, einmal die Woche das große Gewitter, nie Hochwasser. Das Bild geht mit (welt.js himmel)

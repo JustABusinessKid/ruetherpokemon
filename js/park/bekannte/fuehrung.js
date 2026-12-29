@@ -4,6 +4,7 @@
 // mit den Gästen und mit Moshe. Holt sie bis 17 Uhr keiner oder geht es schief, stehen sie am nächsten Tag am Informationspunkt. Stand: s.pakete.bekannte (clean unten).
 import { wirke } from '../../ibiza/kern.js';
 import { park } from '../simwelt.js';
+import { schritt } from '../einzug/schritt.js';
 import { bild, dabei, TSCHUESS } from './hilfe.js';
 
 export const MO = 'bekannte-moshe', KASSE = 'park.verteilerplatz', TREFF = 'park.dschungelcamp', INFO = 'park.info-ds', ENDE = 'park.tempelplatz';
@@ -64,7 +65,9 @@ const KAEUFER_VON = Object.fromEntries(KAEUFER.map(q => [q.id, q]));
 
 // ---------- Ein Tag ----------
 export function neuerTag(k) {
-  const z = Z(k), t = k.l.tag; if (z.tag === t) return z;
+  const z = Z(k), t = k.l.tag;
+  if (schritt(k)) { if (z.phase) k.s.flags['bekannte-fuehrung'] = false; Object.assign(z, { tag: t, phase: '', klage: 0, kommen: [], fuehrt: '', naechste: Math.max(z.naechste, t + 1) }); return z; } // bis zum Festakt verkauft er nichts; am Tag danach geht es los
+  if (z.tag === t) return z;
   const offen = ['kauft', 'wartet', 'laeuft'].includes(z.phase); // der Tag ging vorbei, ohne dass sie einer geführt hat (verschlafen)
   z.klage = offen || z.phase === 'verpasst' || (z.phase === 'fertig' && z.stimmung < 40) ? t : 0;
   z.kommen = z.klage ? z.wer.filter(id => KAEUFER.some(q => q.id !== id && q.will === KAEUFER_VON[id].will)).slice(0, 2) : []; // nur wer einen Vertreter hat: So steht keiner am Informationspunkt und zugleich in der neuen Gruppe
