@@ -5,18 +5,18 @@ import { rnd, wirke, traeger } from '../../ibiza/kern.js';
 import { stoerfaelle, parkuhr } from '../simwelt.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { weg, stelle, amGang, TORE, KANTEN, ZUGAENGE, kmh, feld, VOLL } from './netz.js';
-import { schritt, bremsweg, ARTEN, RECHTS } from './fahren.js';
+import { schritt, bremsweg, neu as wagen, ARTEN, RECHTS } from './fahren.js';
 import { verkehr } from './verkehr.js';
-import { fach, jetzt, torGrund, gesperrt } from './stand.js';
+import { fach, jetzt, torGrund, gesperrt, lies, stelleVon } from './stand.js';
 
 export const UNTEN = 'park-gaenge', HUB = 8, TOR_S = 8; // Sekunden: Hub eines Lifts (Legende hub), Laufzeit eines Brandtors
-ARTEN.gruppe = { l: 3.1, b: 1.25, v: VOLL }; ARTEN.kehrgross = { l: 3, b: 1.3, v: feld(12) };
+ARTEN.gruppe = { l: 2.5, b: 1.5, v: VOLL }; ARTEN.kehrgross = { l: 3, b: 1.3, v: feld(12) };
 const JE_FELD = 1 / 30, LAEDT = 1.5, MATT = 10; // Ladung: Prozent je Feld (3,8 km mit einer Ladung), je Urlaubsminute an der Säule; darunter kriecht es
-// Sechssitzer: Kennung, Name, Farbe, Platz [x, y] in Feldern, Blickrichtung
+// Viersitzer: Kennung, Name, Farbe, Platz [x, y] in Feldern, Blickrichtung
 export const KARTS = {
-  'gaenge-kart-1': { name: 'Sechssitzer 1 · Depot', farbe: '#C8432F', platz: [373.7, 366.9], w: 0 }, 'gaenge-kart-2': { name: 'Sechssitzer 2 · Depot', farbe: '#2F6FB4', platz: [377.6, 366.9], w: 0 },
-  'gaenge-kart-maschinen': { name: 'Sechssitzer Maschinen', farbe: '#CE6830', platz: [207, 322.2], w: 0 }, 'gaenge-kart-hafen': { name: 'Sechssitzer Hafen', farbe: '#3474B8', platz: [143.6, 191.2], w: 0 },
-  'gaenge-kart-dschungel': { name: 'Sechssitzer Dschungel', farbe: '#3E8E4E', platz: [307.6, 136.4], w: 0 }, 'gaenge-kart-polar': { name: 'Sechssitzer Polar', farbe: '#70B0D6', platz: [395.4, 232.2], w: 0 },
+  'gaenge-kart-1': { name: 'Viersitzer 1 · Depot', farbe: '#C8432F', platz: [373.7, 366.9], w: 0 }, 'gaenge-kart-2': { name: 'Viersitzer 2 · Depot', farbe: '#2F6FB4', platz: [377.6, 366.9], w: 0 },
+  'gaenge-kart-maschinen': { name: 'Viersitzer Maschinen', farbe: '#CE6830', platz: [207, 322.2], w: 0 }, 'gaenge-kart-hafen': { name: 'Viersitzer Hafen', farbe: '#3474B8', platz: [144.4, 191.2], w: 0 },
+  'gaenge-kart-dschungel': { name: 'Viersitzer Dschungel', farbe: '#3E8E4E', platz: [307.1, 136.2], w: 0 }, 'gaenge-kart-polar': { name: 'Viersitzer Polar', farbe: '#70B0D6', platz: [395.4, 232.2], w: 0 },
   'gaenge-kehrmaschine': { name: 'Aufsitz-Reinigungsmaschine', farbe: '#2E9E93', platz: [381.9, 366.9], w: 0, art: 'kehrgross' },
 };
 export const IDS = Object.keys(KARTS);
@@ -29,7 +29,7 @@ export const LIFTE = Object.entries(ORTE).filter(([, o]) => o.kind === 'fahrzeug
 
 let salz = 0; const wuerfel = () => rnd(++salz, 4711);
 export const R = neu();
-function neu() { return { V: verkehr(wuerfel), eigen: null, id: '', gas: false, bremse: false, ziel: null, spuren: [], tor: TORE.map(() => 0), zu: TORE.map(() => ''), sperren: [], hub: null, mit: null, durch: null, weiter: null, u: null, lageAb: 0, einsatz: false, tore: false, min: 600, gemeldet: {}, t: 0, naechste: null, akku: 100 }; }
+function neu() { return { V: verkehr(wuerfel), eigen: null, id: '', gas: false, bremse: false, ziel: null, spuren: [], tor: TORE.map(() => 0), zu: TORE.map(() => ''), sperren: [], lecks: [], hub: null, mit: null, durch: null, weiter: null, u: null, lageAb: 0, einsatz: false, tore: false, min: 600, gemeldet: {}, t: 0, naechste: null, akku: 100 }; }
 export const zuruecksetzen = () => { salz = 0; Object.assign(R, neu()); }; // Tests
 
 // ---------- Ladung ----------
@@ -50,12 +50,11 @@ export function fahreNach(p, name = '', park = null) {
   R.ziel = { p, name, umweg: w.len > (weg([f.x, f.y], p)?.len ?? 0) + 5 }; return true;
 }
 const mischt = (d, l) => { const u = Math.max(0, Math.min(1, d / l)); return u * u * (3 - 2 * u); };
-function platziere(f, dt) { // Stelle im Bild: Spur, dazu am Anfang der Rest des Wegs aus der Bucht, am Ende der in den Stellplatz
-  const q = stelle(f.weg, f.s, f.quer), la = Math.hypot(...f.ab) * 1.4 + 0.01, a = 1 - mischt(f.s, la), lh = f.hin ? Math.hypot(...f.hin) * 1.4 + 0.01 : 1, h = f.hin ? mischt(f.s - (f.weg.len - lh), lh) : 0;
-  const x = q.x + f.ab[0] * a + (f.hin ? f.hin[0] * h : 0), y = q.y + f.ab[1] * a + (f.hin ? f.hin[1] * h : 0), dx = x - f.x, dy = y - f.y;
-  const soll = Math.hypot(dx, dy) > 0.004 ? Math.atan2(dy, dx) : f.w, d = Math.atan2(Math.sin(soll - f.wBild), Math.cos(soll - f.wBild));
-  f.wBild += Math.max(-5 * dt, Math.min(5 * dt, d)); f.x = x; f.y = y;
+function lage(s) { // this: das Kart. Stelle im Bild bei s: Spur, dazu am Anfang der Rest des Wegs aus der Bucht, am Ende der in den Stellplatz
+  const f = this, wo = t => { const q = stelle(f.weg, t, f.quer), la = Math.hypot(...f.ab) * 1.4 + 0.01, a = 1 - mischt(t, la), lh = f.hin ? Math.hypot(...f.hin) * 1.4 + 0.01 : 1, h = f.hin ? mischt(t - (f.weg.len - lh), lh) : 0; return { x: q.x + f.ab[0] * a + (f.hin ? f.hin[0] * h : 0), y: q.y + f.ab[1] * a + (f.hin ? f.hin[1] * h : 0), w: q.w }; };
+  const p = wo(s), v = wo(Math.min(f.weg.len, s + 0.15)), dx = v.x - p.x, dy = v.y - p.y; return Math.hypot(dx, dy) > 0.004 ? { ...p, w: Math.atan2(dy, dx) } : p;
 }
+const lenkt = (f, dt) => { const d = Math.atan2(Math.sin(f.w - f.wBild), Math.cos(f.w - f.wBild)); if (f.v > 0.05) f.wBild += Math.max(-9 * dt, Math.min(9 * dt, d)); f.w = f.wBild; };
 
 // ---------- Was unterwegs geschieht ----------
 const sagGleich = (c, k, w) => { wirke(w, k); c.fertig(k); };
@@ -68,18 +67,27 @@ function geschah(c, k, f, l) {
     else if (was.schritt && R.t > (R.gemeldet.schritt || 0)) { R.gemeldet.schritt = R.t + 4; z.schnell++; const Z = ZUGAENGE.find(q => q.name === was.schritt); sagGleich(c, k, { effekt: ruft(Z.at, ['Schritttempo!', 'He! Hier kommen Leute raus!', 'Neun km/h! Neun!'][z.schnell % 3]) }); }
     else if (was.tor != null && R.t > (R.gemeldet.tor || 0)) { R.gemeldet.tor = R.t + 12; c.sag(`Brandtor zu: ${R.zu[was.tor]}. Fahrzeuge bleiben davor, zu Fuß geht es durch die Schlupftür.`, 3600); }
     else if (was === 'rempelt') rempler(c, k, f);
+    else if (was === 'gestreift' && R.t > (R.gemeldet.gestreift || 0)) { R.gemeldet.gestreift = R.t + 3; const o = naechster(f); if (o) sagGleich(c, k, { effekt: ruft([o.x, o.y], 'Mein Fehler! Fahrt ihr zuerst.') }); }
     else if (was === 'da') { f.faehrt = false; R.gas = false; const n = R.ziel?.name; R.ziel = null; if (n) c.sag(`${n}. Ihr seid da.`, 2200); }
   }
 }
-// Zusammenstoß: Es bebt, der Fahrer steigt aus dem Wagen und will etwas dazu hören. Beim dritten am selben Tag nimmt der Fuhrpark die Karts weg
-const FAHRER = ['Herr Pohlmann', 'Frau Sievers', 'Herr Okafor', 'Frau Lindner', 'Herr Tarnow', 'Frau Marquardt'];
+// Zusammenstoß: Es bebt, der Fahrer steigt aus dem Wagen und will etwas dazu hören. Beim dritten am selben Tag steigt die Gruppe aus, und der Fuhrpark hat die Schlüssel
+export const FAHRER = ['Herr Rabe', 'Frau Sievers', 'Herr Okafor', 'Frau Tietz', 'Herr Tarnow', 'Frau Marquardt'];
+const naechster = f => R.V.autos.filter(q => Math.hypot(q.x - f.x, q.y - f.y) < 6).sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0];
 function rempler(c, k, f) {
-  const z = fach(c.s), o = R.V.autos.filter(q => Math.hypot(q.x - f.x, q.y - f.y) < 6).sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0];
-  if (z.rempler.tag !== c.L.tag) z.rempler = { tag: c.L.tag, n: 0 }; z.rempler.n++; R.gas = false; f.v = 0; if (z.rempler.n >= 3) z.sperre = true;
+  const z = fach(c.s), o = naechster(f), id = R.id;
+  if (z.rempler.tag !== c.L.tag) z.rempler = { tag: c.L.tag, n: 0 }; const n = ++z.rempler.n; R.gas = false; f.v = 0; z.sperre = n >= 3;
   const wer = o ? FAHRER[o.fahrer % FAHRER.length] : 'Jemand', was = { transporter: 'Transporter', kehr: 'Reinigungsmaschine', rettung: 'Rettungswagen' }[o?.art] || 'Kart'; if (o) { o.raus = 20; o.v = 0; }
-  sagGleich(c, k, { ton: 'hit', laune: -4, effekt: [{ art: 'bebt', gruppe: true }, { art: 'fliegt', gruppe: true, was: 'schild', n: 3, r: 2 }], zaehle: 'gaenge-rempler', tun: { frei: true, rede: { id: 'gaenge-fahrer', name: `${wer} · ${was}`, ohneMerk: true, rede: [{ sagt: z.sperre ? 'Das war heute der dritte. Ich habe den Fuhrpark angerufen. Die Schlüssel gebt ihr Herrn Radtke, sofort.' : [`Rechts fahren! ${was}, vier Meter lang, den übersieht man nicht.`, 'Habt ihr einen Schein? Nein? Man merkt es.', 'Blech. Nur Blech. Aber ich schreibe es auf.'][z.rempler.n % 3],
-    wahl: [{ text: 'Unsere Schuld. Geht es Ihnen gut?', wirkung: { ruf: { personal: 1 } }, sagt: 'Mir ja. Ihm nicht. Weiterfahren, rechts bleiben.' }, { text: 'Ich bin der Eigentümer.', wirkung: { ruf: { personal: -2 } }, sagt: 'Dann gehört Ihnen die Beule.' }] }] } } });
-  if (z.sperre) { f.faehrt = false; R.ziel = null; }
+  if (z.sperre) nimmWeg(c, k, id);
+  sagGleich(c, k, { ton: 'hit', laune: -4, effekt: [{ art: 'bebt', gruppe: true }, { art: 'fliegt', gruppe: true, was: 'schild', n: 3, r: 2 }], zaehle: 'gaenge-rempler', tun: { frei: true, rede: { id: 'gaenge-fahrer', name: `${wer} · ${was}`, ohneMerk: true, rede: [z.sperre
+    ? { sagt: 'Das war heute der dritte. Danke, aussteigen. Mein Kollege fährt euer Kart zurück, den Schlüssel bekommt Herr Radtke im Kart-Depot.', wahl: [{ text: 'Zu Herrn Radtke.', wirkung: { reise: `${UNTEN}.kart-depot` } }, { text: 'Ich bin der Eigentümer.', wirkung: { ruf: { personal: -2 } }, sagt: 'Dann gehört Ihnen die Beule. Der Schlüssel liegt trotzdem bei Herrn Radtke.' }, { text: 'Dann gehen wir zu Fuß.', wirkung: { ruf: { personal: 1 } }, sagt: 'Links halten. Da kommt immer einer.' }] }
+    : { sagt: [`Rechts fahren! ${was}, vier Meter lang, den übersieht man nicht.`, 'Das war heute schon der zweite. Beim dritten sind die Schlüssel weg.'][n - 1],
+      wahl: [{ text: 'Unsere Schuld. Geht es Ihnen gut?', wirkung: { ruf: { personal: 1 } }, sagt: 'Mir ja. Ihm nicht. Weiterfahren, rechts bleiben.' }, { text: 'Ich bin der Eigentümer.', wirkung: { ruf: { personal: -2 } }, sagt: 'Dann gehört Ihnen die Beule.' }] }] } } });
+}
+// Kein Schlüssel, kein Kart: Die Gruppe steigt aus, ein Kollege fährt es heim auf seinen Platz
+function nimmWeg(c, k, id) {
+  const f = R.eigen, heim = f && weg([f.x, f.y], KARTS[id].platz, R.sperren); sagGleich(c, k, { steig: false }); delete c.s.fzg[id];
+  if (heim) R.V.autos.push(wagen(f.art, 'technik', heim, { nr: ++R.V.nr, farbe: 0, fahrer: R.V.nr, lack: KARTS[id].farbe, raus: 4, ohneMann: true }));
 }
 export const inKart = s => (KARTS[s.in] ? s.in : '');
 /** An welchem Lift steht die Gruppe (mit oder ohne Kart)? */
@@ -90,7 +98,7 @@ export function hebe(lift, hinauf, dann) { if (R.hub || !R.u) return false; cons
 // ---------- Ein Bild ----------
 const RETTUNG = new Set(['sicherheit-notfall', 'sicherheit-kind', 'sicherheit-gedraenge']);
 export function lageNeu(k) { // zweimal je Sekunde: Tore, Sperren, Störfälle
-  TORE.forEach(t => { R.zu[t.nr] = torGrund(k, t.nr); }); R.sperren = gesperrt(k); R.einsatz = stoerfaelle(k).some(a => RETTUNG.has(a.ereignis)); R.tore = R.zu.some(Boolean); R.min = parkuhr(k)?.minute ?? k.l.min % 1440;
+  TORE.forEach(t => { R.zu[t.nr] = torGrund(k, t.nr); }); R.sperren = gesperrt(k); R.lecks = (lies(k, 'netze')?.wartung?.schaeden || []).filter(s => s.art === 'Rohrbruch' && !s.dicht).map(s => stelleVon(s.kante).at); R.einsatz = stoerfaelle(k).some(a => RETTUNG.has(a.ereignis)); R.tore = R.zu.some(Boolean); R.min = parkuhr(k)?.minute ?? k.l.min % 1440;
 }
 const still = c => { for (const u of c.v.st.units) { u.path = []; u.goal = null; u.intent = null; } c.v.st.speedMult = 0; };
 export function takt(c, dt) {
@@ -106,12 +114,13 @@ export function takt(c, dt) {
   if (R.mit && R.mit.karte === c.karte) { // das Kart ist mit durch den Lift gekommen: Die Gruppe sitzt schon wieder darin
     const { id, w } = R.mit; R.mit = null; s.fzg[id] = { tag: c.L.tag, karte: c.karte, x: c.u.x, y: c.u.y, w }; const k = c.kx(); wirke({ steig: id }, k); c.fertig(k);
   }
+  if (inKart(s) && fach(s).sperre) nimmWeg(c, c.kx(), inKart(s)); // so geladen oder hineingesetzt: ohne Schlüssel fährt keiner
   const id = inKart(s);
   if (id !== R.id) { if (R.eigen) { if (s.fzg[R.id]) s.fzg[R.id].w = R.eigen.wBild; if (Math.hypot(R.eigen.x - KARTS[R.id].platz[0], R.eigen.y - KARTS[R.id].platz[1]) < 5) anSaeule(s, c.L, R.id); /* nah am Platz stellt der Rahmen es zurück */ } R.id = id; R.eigen = null; R.ziel = null; R.gas = R.bremse = false; }
   if (!unten) { if (id) { c.v.st.speedMult = 1.1; obenFahren(c, id); } return; }
   fach(s).unten = true;
   const p = c.u ? [c.u.x, c.u.y] : null; if (!p) return;
-  if (id && !R.eigen) { const q = stehtBei(s, c.L, id), nah = Math.hypot(q.x - p[0], q.y - p[1]) < 8, x = nah ? q.x : p[0], y = nah ? q.y : p[1]; R.eigen = { eigen: true, art: KARTS[id].art || 'gruppe', klasse: 'technik', x, y, w: q.w, wBild: q.w, v: 0, s: 0, quer: RECHTS, weg: null, faehrt: false, ab: [0, 0] }; for (const a of [fach(s).akku[id] ||= { p: 100, ab: 0 }]) { a.p = ladung(s, c.L, id); a.ab = 0; } }
+  if (id && !R.eigen) { const q = stehtBei(s, c.L, id), nah = Math.hypot(q.x - p[0], q.y - p[1]) < 8, x = nah ? q.x : p[0], y = nah ? q.y : p[1]; R.eigen = { eigen: true, art: KARTS[id].art || 'gruppe', klasse: 'technik', x, y, w: q.w, wBild: q.w, v: 0, s: 0, quer: RECHTS, weg: null, faehrt: false, ab: [0, 0], lage }; for (const a of [fach(s).akku[id] ||= { p: 100, ab: 0 }]) { a.p = ladung(s, c.L, id); a.ab = 0; } if (!fach(s).fahrschule) { fach(s).fahrschule = true; c.sag('Ziel antippen, das Kart hält die Spur. Gas drückt durch, Bremse steht.', 7000); } }
   const f = R.eigen, z = fach(s), n = Math.max(1, Math.ceil(dt / 0.034)), h = dt / n;
   if (f) {
     const u = c.u, ziel = u.goal || (u.path?.length ? { x: u.path.at(-1)[0] ?? u.path.at(-1).x, y: u.path.at(-1)[1] ?? u.path.at(-1).y } : null); // Tipp auf den Boden: Dorthin geht es, auf der richtigen Spur
@@ -119,24 +128,25 @@ export function takt(c, dt) {
     still(c); R.akku = z.akku[id].p;
   }
   const leute = f ? [] : c.v.st.units.map(u => [u.x, u.y]), weste = !f && traeger(s, 'gaenge-warnweste').length > 0;
+  const steht = geparkt(s, c.L, UNTEN).filter(q => amGang([q.x, q.y]).d < 1.6).map(q => ({ ...q, art: KARTS[q.id].art || 'gruppe', klasse: 'technik', eigen: true, v: 0, still: 99 })); // auf der Fahrbahn abgestellt: Die anderen fahren links vorbei
   for (let i = 0; i < n; i++) {
-    for (const e of R.V.takt(h, { p, min: R.min, eigen: f?.weg ? f : null, leute, weste, zu: nr => R.tor[nr] > 0.25, gesperrt: R.sperren, einsatz: R.einsatz, tore: R.tore })) andere(c, e);
+    for (const e of R.V.takt(h, { p, min: R.min, eigen: f?.weg ? f : null, steht, leute, weste, zu: nr => R.tor[nr] > 0.25, gesperrt: R.sperren, einsatz: R.einsatz, tore: R.tore })) andere(c, e);
+    if (f && !f.faehrt) { f.hat = []; f.still = (f.still || 0) + h; } // steht: hält keine Kreuzung mehr frei
     if (!f?.faehrt) continue;
     f.gas = R.gas; f.bremse = R.bremse; f.vmax = z.akku[id].p < MATT ? feld(10) : undefined; const s0 = f.s;
-    const l = schritt(f, h, { andere: R.V.autos.filter(o => !(o.raus > 0 && Math.hypot(o.x - f.x, o.y - f.y) < 6)), zu: nr => R.tor[nr] > 0.25 }), alt = { x: f.xBild ?? f.x, y: f.yBild ?? f.y };
-    // schritt rechnet auf der Spur; im Bild gilt die gemischte Stelle (platziere), gerechnet wird von dort weiter
-    f.x = alt.x; f.y = alt.y; platziere(f, h); f.xBild = f.x; f.yBild = f.y; f.w = f.wBild;
+    const l = schritt(f, h, { andere: [...R.V.autos, ...steht].filter(o => !(o.raus > 0 && Math.hypot(o.x - f.x, o.y - f.y) < 6)), zu: nr => R.tor[nr] > 0.25 }); lenkt(f, h);
     z.akku[id].p = Math.max(0, z.akku[id].p - (f.s - s0) * JE_FELD); f.quietscht = Math.max(0, (f.quietscht || 0) - h); if (f.quietscht > 0 && R.spuren.length) { const q = R.spuren.at(-1); q.l = Math.hypot(f.x - q.x, f.y - q.y); }
     if (R.spuren.length && f.quietscht > 0 && R.spuren.at(-1).l > bremsweg(VOLL) + 1) f.quietscht = 0;
     geschah(c, c.kx(), f, l);
   }
-  if (f) { // die Gruppe sitzt hintereinander: vorn, wer steuert
+  if (f && inKart(s) === id) { // vorn links sitzt, wer steuert
     setzHin(c, f);
     s.fzg[id] = { tag: c.L.tag, karte: UNTEN, x: f.x, y: f.y, w: f.wBild };
     const m = f.faehrt && f.weg.marken.find(q => q.s > f.s + 0.5 && (q.art !== 'tor' || R.zu[q.nr])); R.naechste = m ? { ...m, d: (m.s - f.s) * 1.28 } : null;
   }
 }
-function setzHin(c, f) { const l = [c.u, ...c.v.st.units.filter(u => u !== c.u)], dx = Math.cos(f.wBild), dy = Math.sin(f.wBild); l.forEach((u, i) => { const a = 0.95 - i * 1.02; u.x = f.x + dx * a; u.y = f.y + dy * a - 0.25; }); }
+export const SITZE = [[0.32, -0.38], [0.32, 0.38], [-0.68, -0.38], [-0.68, 0.38]]; // vier Plätze: Felder nach vorn, nach rechts
+function setzHin(c, f) { const l = [c.u, ...c.v.st.units.filter(u => u !== c.u)], dx = Math.cos(f.wBild), dy = Math.sin(f.wBild); l.forEach((u, i) => { const a = SITZE[i % 4][0], q = SITZE[i % 4][1]; u.x = f.x + dx * a - dy * q; u.y = f.y + dy * a + dx * q - 0.25; }); }
 function obenFahren(c, id) { const u = c.u, m = c.s.fzg[id] ||= { tag: c.L.tag, karte: c.karte, x: u.x, y: u.y, w: 0 }, d = Math.hypot(u.x - m.x, u.y - m.y); if (d > 0.02) m.w = Math.atan2(u.y - m.y, u.x - m.x); Object.assign(m, { tag: c.L.tag, karte: c.karte, x: u.x, y: u.y }); }
 function andere(c, { auto: o, was }) { // was die anderen Fahrer tun, sieht und hört man in der Nähe
   const d = Math.hypot(o.x - c.u.x, o.y - c.u.y); if (d > 12) return;

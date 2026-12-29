@@ -29,7 +29,7 @@ export function verkehr(zufall) { // zufall() → 0 bis 1
     }
     return null;
   }
-  /** Ein Bild weiter. um: { p: [x, y], min, eigen (das Kart der Gruppe), leute, zu(nr), gesperrt: [Gangstücke], einsatz: Rettung fährt } → was die anderen dabei taten: [{ auto, was }] */
+  /** Ein Bild weiter. um: { p: [x, y], min, eigen (das Kart der Gruppe), steht: [abgestellte], leute, zu(nr), gesperrt: [Gangstücke], einsatz: Rettung fährt } → was die anderen dabei taten: [{ auto, was }] */
   V.takt = (dt, um) => {
     V.autos = V.autos.filter(f => !f.da && Math.hypot(f.x - um.p[0], f.y - um.p[1]) < WEIT);
     V.ab -= dt;
@@ -38,7 +38,7 @@ export function verkehr(zufall) { // zufall() → 0 bis 1
       const f = V.autos.length < menge(um.min) || (um.einsatz && !rettung) || V.ruf ? fahrt(um.p, um.gesperrt || [], um.einsatz && !rettung ? 'rettung' : V.ruf || zieh(mischung(um.min, um.tore), zufall())) : null;
       if (f) { V.autos.push(f); if (f.klasse === V.ruf) V.ruf = null; } V.ab = f ? 2 + zufall() * 4 : 0.7;
     }
-    const alle = um.eigen ? [...V.autos, um.eigen] : V.autos, aus = [];
+    const alle = [...V.autos, ...(um.eigen ? [um.eigen] : []), ...(um.steht || [])], aus = [];
     for (const f of V.autos) if (f.raus > 0) { f.raus -= dt; f.v = 0; } /* ausgestiegen, besieht den Schaden */ else for (const was of schritt(f, dt, { andere: alle, zu: um.zu, leute: um.leute, weste: um.weste })) { if (was === 'da') f.da = true; aus.push({ auto: f, was }); }
     for (const f of V.autos) if (f.still > 25 && Math.hypot(f.x - um.p[0], f.y - um.p[1]) > 24) f.da = true; // steht außer Sicht fest: vergessen
     return aus;

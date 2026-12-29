@@ -1,5 +1,5 @@
 # Paket betriebshof: Teile, die sich bewegen, aus den gebackenen Karten schneiden (js/park/bild/betriebshof.js legt sie an derselben Stelle wieder hin).
-# Aufruf: python tools/park/betriebshof_teile.py   -> art/park/betriebshof/{puppe-leer,puppe-kopf,puppe-arm,ost-leer}.png
+# Aufruf: python art/park/betriebshof/teile.py   -> art/park/betriebshof/{puppe-leer,puppe-kopf,puppe-arm,ost-leer}.png
 # Nach einem neuen Backen der Karten park-werkstatt oder park noch einmal laufen lassen.
 import glob, os
 from PIL import Image

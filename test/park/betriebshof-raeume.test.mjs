@@ -45,9 +45,14 @@ test('Kantine: Ausgabe, Tisch, Rückgabe; satt wird man erst am Tisch, es kostet
 });
 
 test('Lagerunde: um elf sitzen alle am Tisch, vier Welten berichten, danach gilt die Anweisung im Rechenkern', () => {
-  const T = hin(gang('11:00'), 'park-zentrale-og1', 4, 4); zu(T, 'betriebshof-tisch'); T.wahl('Dazusetzen'); assert.equal(T.welt.blatt.art, 'akt'); const texte = new Set(), A = REG.aktivitaeten.get('betriebshof-lagerunde'); bis(T, () => { const t = T.welt.blatt?.art === 'akt' ? A.stand(T.k()) : ''; for (const w of ['Reich der Maschinen:', 'Hafenstadt:', 'Dschungelwelt:', 'Polarwelt:']) if (t.includes(w)) texte.add(w); return T.welt.blatt?.art === 'rede'; });
+  const T = hin(gang('11:00'), 'park-zentrale-og1', 4, 4); zu(T, 'betriebshof-tisch'); T.wahl('Dazusetzen'); assert.equal(T.welt.blatt.art, 'akt'); const texte = new Set(), A = REG.aktivitaeten.get('betriebshof-lagerunde'); bis(T, () => { const t = T.welt.blatt?.art === 'akt' ? A.stand(T.k()) : ''; for (const w of ['Reich der Maschinen:', 'Hafenstadt:', 'Dschungelabenteuer:', 'Polarlichterwelt:']) if (t.includes(w)) texte.add(w); return T.welt.blatt?.art === 'rede'; });
   assert.equal(texte.size, 4, [...texte].join()); assert.match(T.welt.blatt.text, /Eine Anweisung/); T.wahl('Wasser und Snacks'); assert.ok(T.welt.blatt?.text || T.e.gesagt.length); assert.equal(T.s().einmal['betriebshof-lagerunde'], T.k().l.tag);
-  const U = gang('09:00'); zu(U, 'betriebshof-tisch'); assert.match(U.welt.blatt.text, /Um elf/); const sitzt = P.figuren.filter(f => f.tag.some(e => e.tut === 'sitzt in der Lagerunde')); assert.equal(sitzt.length, 6); assert.equal(new Set(sitzt.map(f => f.tag.find(e => e.tut === 'sitzt in der Lagerunde').i)).size, 6, 'jeder auf seinem Stuhl');
+  const U = gang('09:00'); zu(U, 'betriebshof-tisch'); assert.match(U.welt.blatt.text, /Um elf/); const sitzt = P.figuren.filter(f => f.tag.some(e => e.tut === 'sitzt in der Lagerunde')); assert.equal(sitzt.length, 6); assert.deepEqual([...new Set(Object.values(ORTE).filter(o => o.kind === 'welt').map(o => o.name))].filter(n => /Dschungelwelt|Polarwelt/.test(n)), []); assert.equal(new Set(sitzt.map(f => f.tag.find(e => e.tut === 'sitzt in der Lagerunde').i)).size, 6, 'jeder auf seinem Stuhl');
+});
+
+test('Lagerunde: Jede Anweisung, die dasteht, nimmt der Rechenkern an, zehn Tage lang; Springer schickt man nur, solange einer frei ist', () => {
+  let mal = 0; for (let v = 0; v < 10; v++) for (let i = 0; i < 3; i++) { const T = hin(gang('10:50'), 'park-zentrale-og1', 4, 4); T.vor(v * 7 % 50 + 5); T.welt.stelle({ zeit: '11:00' }); T.sek(0.2); zu(T, 'betriebshof-tisch'); T.wahl('Dazusetzen'); assert.ok(bis(T, () => T.welt.blatt?.art === 'rede')); const w = T.welt.blatt.wahl[i].text; if (/^Weiter so/.test(w)) continue; T.welt.waehle(i); const t = T.welt.blatt?.text || T.e.gesagt.at(-1) || ''; assert.ok(!/Springer schicken:|Niemand ist frei|angeben|gibt es nicht|undefined/.test(t) && t.length > 10, `Tag ${v}, „${w}“: ${t}`); if (/^Springer/.test(w)) { mal++; assert.match(t, /Springer unterwegs/); } }
+  assert.ok(mal > 0, 'nie einer frei');
 });
 
 test('Drohne: startet zum Ziel, sieht Gäste der Simulation und Störfälle, landet wieder; bei Gewitter nicht', () => {
@@ -69,6 +74,7 @@ test('Energie: Probelauf des Generators, Lastabwurf und zurück, bei Netzausfall
 test('Anlieferung: Kennzeichen vergleichen, drei Paletten prüfen; wer nichts tut, dem nimmt die Pforte es ab', () => {
   const T = gang('05:33'), W = wagen(T.k()); assert.ok(W && !W.wahl && W.stimmt === (W.nr === W.liste)); zu(T, 'betriebshof-pforte'); assert.ok(T.welt.blatt.text.includes(W.nr) && T.welt.blatt.text.includes(W.liste)); const ruf = T.s().ruf?.personal || 0; T.wahl(W.stimmt ? 'Stimmt. ' : 'Stimmt nicht'); assert.ok((T.s().ruf?.personal || 0) >= ruf + 2); assert.equal(wagen(T.k()).wahl, W.stimmt ? 'frei' : 'weg');
   const tag = T.k().l.tag; zu(T, 'betriebshof-pruefplatz'); for (let i = 0; i < 3; i++) { const p = posten(tag, i); assert.equal(p.gut, p.einheit === 'Grad' ? p.wert <= p.grenze : p.wert >= p.grenze, `Palette ${i}`); assert.ok(T.welt.blatt.text.includes(p.name), T.welt.blatt.text); T.wahl(p.gut ? 'Annehmen' : 'Ablehnen'); if (T.welt.blatt.wahl?.length === 1) T.welt.waehle(0); if (!T.welt.blatt) T.welt.punkt('betriebshof-pruefplatz'); } assert.equal(fach(T.s()).liefer.gut, 3); assert.equal(T.s().einmal['betriebshof-pruefung'], tag);
+  T.welt.zu(); T.welt.punkt('betriebshof-pruefplatz'); assert.match(T.welt.blatt.text, /Drei von drei/); assert.ok(!(T.welt.blatt.wahl || []).some(w => /Annehmen|Ablehnen/.test(w.text)), 'mehr Paletten stehen nicht da'); const R3 = gang('05:33'), alt = wagen(R3.k()); zu(R3, 'betriebshof-pforte'); R3.wahl(alt.stimmt ? 'Stimmt. ' : 'Stimmt nicht'); zu(R3, 'betriebshof-pruefplatz'); let taps = 0; for (; taps < 12 && R3.welt.blatt?.wahl?.some(w => /^Annehmen/.test(w.text)); taps++) R3.wahl('Annehmen'); assert.equal(taps, 3, 'nach drei Paletten ist Schluss'); const r3 = R3.s().ruf.personal; assert.equal(fach(R3.s()).liefer.ware, 3); T.welt.zu(); assert.equal(R3.s().ruf.personal, r3);
   const U = gang('05:53'); assert.equal(wagen(U.k()).wahl, 'frei'); assert.equal(wagen(gang('07:00').k()), null); let falsch = 0; for (let d = 0; d < 60; d++) { const q = wagen({ l: { min: 335, tag: d }, s: { pakete: { betriebshof: leer() } } }); if (!q.stimmt) { falsch++; assert.notEqual(q.nr, q.liste); } } assert.ok(falsch > 8 && falsch < 30, `${falsch} falsche in 60 Tagen`);
 });
 
@@ -83,8 +89,10 @@ test('Landeplatz: Übung einmal am Tag, der Anflug endet auf dem H, wer im Kreis
   const U = gang('19:00'); zu(U, 'betriebshof-heli'); assert.ok(!U.welt.blatt.wahl.some(w => /anfordern/.test(w.text)), 'nicht im Dunkeln');
 });
 
-test('Rettungsflug der Simulation: landet zur gemeldeten Minute', () => {
-  const T = gang('11:00', 430, 390, 3, 'park'); const S = lage(T, 'sicherheit'); assert.equal(S.luftrettung, null); const k = T.k(); S.luftrettung = { ablauf: 'medizin-1', angefordert: 660, landung: (T.k().l.min | 0) + 4 }; const L = landung(k); if (L) { assert.equal(L.echt, true); assert.ok(Math.abs(L.um - jetzt(k.l) - 4) < 2, `${L.um - jetzt(k.l)}`); }
+test('Rettungsflug der Simulation: Der echte Ablauf „medizin“ fordert ihn an, er landet zur gemeldeten Minute, steht und fliegt ab', () => {
+  const T = gang('11:00', 430, 390, 3, 'park'); assert.equal(lage(T, 'sicherheit').luftrettung, null); assert.equal(landung(T.k()), null); assert.ok(park(T.k()).befehl('sicherheit', { art: 'ausloesen', ablauf: 'medizin' }).ok); let L = null, m = 0;
+  for (; m < 60 && !L; m++) { T.vor(1); park(T.k()).befehl('sicherheit', { art: 'luftrettung' }); L = landung(T.k()); } assert.ok(L, 'nach einer Stunde kein Flug'); assert.equal(L.echt, true);
+  const S = lage(T, 'sicherheit').luftrettung; assert.ok(Number.isFinite(S.landung)); const rest = L.um - jetzt(T.k().l); assert.ok(rest > 0 && rest < 30, `${rest} Minuten bis zur Landung`); T.vor(Math.ceil(rest) + 1); const t = jetzt(T.k().l) - landung(T.k()).um; assert.ok(t >= 0 && t < STEHT, `${t}`); assert.equal(flug(t).h, 0); T.vor(STEHT + ABFLUG + 1); assert.equal(landung(T.k()), null);
 });
 
 test('Löschübung: Die Gruppe steht am Übungsplatz, die Übung läuft und zählt einmal am Tag', () => {

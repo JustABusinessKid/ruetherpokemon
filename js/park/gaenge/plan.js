@@ -5,7 +5,7 @@ import { hat } from '../../ibiza/kern.js';
 import { linien } from '../sim/netze/index.js';
 import { park, stoerfaelle } from '../simwelt.js';
 import { KNOTEN, KANTEN, ZUGAENGE, TORE, FELD } from './netz.js';
-import { gesperrt, torGrund } from './stand.js';
+import { gesperrt, torGrund, lies, stelleVon } from './stand.js';
 
 const f = p => [p[0] / FELD, p[1] / FELD], mitte = o => [(o.rect[0] + o.rect[2]) / 2, (o.rect[1] + o.rect[3]) / 2];
 const raeume = art => Object.entries(ORTE).filter(([id, o]) => id.startsWith('park-gaenge.') && o.kind === art).map(([, o]) => mitte(o));
@@ -20,5 +20,7 @@ export function planEbenen(karte, k) {
   E.push({ id: 'gaenge-sicherheit', name: 'Sicherheit', farbe: '#6fb1ff', linien: zu.map(i => [KNOTEN[KANTEN[i].a], KNOTEN[KANTEN[i].b]]), punkte: [...PARK.sicherheit.sektortore.map(t => f(t.at)), ...TORE.filter(t => torGrund(k, t.nr)).map(t => t.at), ...raeume('zentrale'), ...raeume('bereitschaft')] });
   E.push({ id: 'gaenge-rettung', name: 'Rettung', farbe: '#ff5a5a', linien: PARK.sicherheit.notausgaenge.map(p => { const q = f(p), z = ZUGAENGE.reduce((a, b) => (Math.hypot(b.at[0] - q[0], b.at[1] - q[1]) < Math.hypot(a.at[0] - q[0], a.at[1] - q[1]) ? b : a)); return [q, z.at]; }).filter(([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 60),
     punkte: [...PARK.sicherheit.notausgaenge.map(f), ...PARK.sicherheit.sammelplaetze.map(p => f(p.at)), ...PARK.sicherheit.defibrillatoren.map(f), mitte(ORTE['park.heli']), ...['park.medizin-1', 'park.medizin-2', 'park.sanitaet'].filter(id => ORTE[id]).map(id => mitte(ORTE[id])), ...fall.map(a => [a.ort.x, a.ort.y])] });
+  const kaputt = (lies(k, 'netze')?.wartung?.schaeden || []).map(s => ({ at: stelleVon(s.kante).at, l: s.kante.split('-').map(p => f(p.split('/').map(Number))) })); // eigene Ebene in Rot, zuletzt und damit obenauf: In der Farbe der Leitung fiele der Punkt nicht auf
+  if (kaputt.length) E.push({ id: 'gaenge-schaden', name: `Schaden (${kaputt.length})`, farbe: '#ff2a1f', linien: kaputt.map(q => q.l), punkte: kaputt.map(q => q.at) });
   return E;
 }

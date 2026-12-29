@@ -16,6 +16,8 @@ export function amGang(p) { let best = null; KANTEN.forEach((k, i) => { const q 
 export const TORE = KARTE.netz.tore.map((t, i) => ({ nr: i, id: t.id, at: t.at, dir: t.dir, ...(({ kante, s }) => ({ kante, s }))(amGang(t.at)) }));
 // Kreuzungen: Knoten, an denen sich drei oder mehr Gänge treffen
 export const KREUZUNGEN = KNOTEN.map((p, i) => ({ nr: i, at: p })).filter(q => GRAD[q.nr] > 2);
+// Haltlinie: so viele Felder vor der Mitte eines Knotens ist man aus allem heraus. Je spitzer zwei Gänge aufeinandertreffen, desto weiter vorn laufen ihre Spuren zusammen
+export const HALT = KNOTEN.map((p, i) => { const r = KANTEN.flatMap(k => (k.a === i ? [KNOTEN[k.b]] : k.b === i ? [KNOTEN[k.a]] : [])).map(q => Math.atan2(q[1] - p[1], q[0] - p[0])); let eng = Math.PI; for (const a of r) for (const b of r) if (a !== b) eng = Math.min(eng, Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)))); return Math.max(2, Math.min(5, 1.5 / Math.tan(eng / 2) + 0.9)); });
 
 const NACHBARN = KNOTEN.map((_, i) => KANTEN.flatMap((k, e) => (k.a === i ? [[k.b, e]] : k.b === i ? [[k.a, e]] : [])));
 // kürzester Weg von Knoten zu Knoten ohne die gesperrten Stücke. → { l, kanten: [[Stück, Zielknoten], …] } | null
@@ -34,7 +36,8 @@ const winkel = (a, b, c) => { const u = Math.atan2(b[1] - a[1], b[0] - a[0]), w 
 const ZUGANG_AN = new Map(ZUGAENGE.map(z => [z.knoten, z]));
 export const LANGSAM = feld(20), SCHRITT = feld(9), VOLL = feld(45); // Kreuzung und Knick, Zugang, Gerade (docs/park/sim-sicherheit.md S1; Schritttempo hier 9 km/h)
 /**
- * Der Weg eines Fahrzeugs von Punkt zu Punkt über die Gangmitte: { pts: [[x, y, s], …], len, marken: [{ s, art: 'kreuzung' | 'knick' | 'zugang' | 'tor', v, knoten | nr, name }] } oder null.
+ * Der Weg eines Fahrzeugs von Punkt zu Punkt über die Gangmitte: { pts: [[x, y, s], …], len, marken: [{ s, art: 'kreuzung' | 'knick' | 'zugang' | 'tor', v, knoten | nr, name }],
+ * eng: [{ s, knoten, von, nach (Gangstücke), gerade }] Stellen, durch die nur einer passt: Kreuzungen und Knicke, an denen sich die Spuren schneiden } oder null.
  * gesperrt: Nummern der Gangstücke, die kein Fahrzeug befährt
  */
 export function weg(von, nach, gesperrt = []) {
@@ -46,17 +49,21 @@ export function weg(von, nach, gesperrt = []) {
   }
   if (!best) return null;
   const kn = best.start == null ? [] : [best.start, ...best.kanten.map(k => k[1])], stuecke = best.start == null ? [A.kante] : [A.kante, ...best.kanten.map(k => k[0]), B.kante];
-  const roh = [[A.x, A.y], ...kn.map(i => KNOTEN[i]), [B.x, B.y]], pts = [], marken = []; let s = 0;
+  const roh = [[A.x, A.y], ...kn.map(i => KNOTEN[i]), [B.x, B.y]], pts = [], marken = [], eng = []; let s = 0;
   roh.forEach((p, i) => {
     if (i) { const q = roh[i - 1], l = Math.hypot(p[0] - q[0], p[1] - q[1]); for (const T of TORE) if (T.kante === stuecke[i - 1]) { const d = Math.hypot(T.at[0] - q[0], T.at[1] - q[1]); if (d < l && Math.hypot(T.at[0] - p[0], T.at[1] - p[1]) < l) marken.push({ s: s + d, art: 'tor', nr: T.nr, v: VOLL }); } s += l; }
     if (!pts.length || s > pts.at(-1)[2] + 1e-6) pts.push([p[0], p[1], s]);
     if (i && i < roh.length - 1) {
       const n = kn[i - 1], Z = ZUGANG_AN.get(n);
+      const g = winkel(roh[i - 1], p, roh[i + 1]);
       if (Z) marken.push({ s, art: 'zugang', knoten: n, name: Z.name, v: SCHRITT });
-      if (GRAD[n] > 2) marken.push({ s, art: 'kreuzung', knoten: n, v: Z ? SCHRITT : LANGSAM }); else if (!Z && winkel(roh[i - 1], p, roh[i + 1]) > 15) marken.push({ s, art: 'knick', knoten: n, v: LANGSAM });
+      if (GRAD[n] > 2) marken.push({ s, art: 'kreuzung', knoten: n, v: Z ? SCHRITT : LANGSAM }); else if (!Z && g > 15) marken.push({ s, art: 'knick', knoten: n, v: LANGSAM });
+      if (GRAD[n] > 2 || g > 30) eng.push({ s, knoten: n, gerade: g < 30, von: stuecke[i - 1], nach: stuecke[i] });
     }
   });
-  return { pts, len: s, marken: marken.sort((x, y) => x.s - y.s), stuecke };
+  // Anfang oder Ende liegt schon in einer Kreuzung, ohne über ihre Mitte zu führen
+  for (const [P, k, ende] of [[A, a, 0], [B, b, 1]]) for (const [n, d] of [[k.a, P.s], [k.b, k.l - P.s]]) if (GRAD[n] > 2 && d < HALT[n] && !kn.includes(n)) eng.push(ende ? { s: s + d, knoten: n, von: B.kante } : { s: -d, knoten: n, nach: A.kante });
+  return { pts, len: s, marken: marken.sort((x, y) => x.s - y.s), eng: eng.sort((x, y) => x.s - y.s), stuecke };
 }
 /** Punkt auf der Gangmitte bei s Feldern */
 export function punkt(w, s) {

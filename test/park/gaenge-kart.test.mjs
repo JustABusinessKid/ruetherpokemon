@@ -2,10 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gang, ohneSim, R, park } from './gaenge-hilfe.mjs';
-import { ZIELE, LIFTE, HUB, TOR_S, KARTS, fahreNach, ladung, stehtBei } from '../../js/park/gaenge/kart.js';
-import { TORE, KANTEN, KNOTEN, kmh, weg, stelle } from '../../js/park/gaenge/netz.js';
+import { ZIELE, LIFTE, HUB, TOR_S, KARTS, IDS, SITZE, FAHRER, fahreNach, ladung, stehtBei, geparkt } from '../../js/park/gaenge/kart.js';
+import { TORE, kmh, weg, stelle, amGang } from '../../js/park/gaenge/netz.js';
 import { neu, schritt, ARTEN, RECHTS } from '../../js/park/gaenge/fahren.js';
-import { torGrund } from '../../js/park/gaenge/stand.js';
+import { torGrund, stelleVon } from '../../js/park/gaenge/stand.js';
+import { naheFrei } from '../../js/ibiza/figuren.js';
+import { REG } from '../../js/ibiza/kern.js';
 
 const rein = (T, id = 'gaenge-kart-1') => { T.welt.tun({ wirkung: { steig: id } }); T.sek(0.2); T.welt.zu(); assert.equal(T.s().in, id); };
 const ruhig = () => { R.V.takt = () => []; R.V.autos = []; }; // ohne andere Fahrzeuge
@@ -20,6 +22,28 @@ test('Ziel aus dem Blatt „Wohin?“: Die Fahrt hält sich rechts, kommt an, ve
   assert.ok(Math.hypot(R.eigen.x - WERKSTATT.p[0], R.eigen.y - WERKSTATT.p[1]) < 16, 'vor der Werkstatt'); assert.ok(T.e.gesagt.some(x => String(x).includes('Ihr seid da')));
   assert.ok(ladung(T.s(), T.k().l, 'gaenge-kart-1') < 95); T.welt.steigAus(); T.sek(0.2); assert.ok(!T.s().in);
   const q = stehtBei(T.s(), T.k().l, 'gaenge-kart-1'); assert.ok(Math.hypot(q.x - WERKSTATT.p[0], q.y - WERKSTATT.p[1]) < 16);
+});
+
+test('Jedes der sieben Fahrzeuge ist anzutippen: von dem Feld, auf das der Tipp die Gruppe schickt, geht sein Blatt auf, allein und zu dritt, und man sitzt darin', () => {
+  for (const id of IDS) for (const n of [1, 3]) {
+    const [x, y] = KARTS[id].platz, T = gang(), [a, b] = naheFrei(T.welt.figuren.N.G['park-gaenge'], x, y); T.v = T.view('park-gaenge', a, b, n); T.v.st.units[0].x += 0.5; T.v.st.units[0].y += 0.5; T.v.geh = () => {}; T.sek(1.2); T.welt.tipp(x, y); T.sek(0.1);
+    assert.equal(T.welt.blatt?.name, KARTS[id].name, `${id} zu ${n}`); T.wahl('Einsteigen'); T.sek(0.2); assert.equal(T.s().in, id);
+  }
+});
+
+test('Vier Sitze: zwei Reihen zu zweit, alle im Umriss des Karts; im Blatt steht dieselbe Zahl', () => {
+  assert.equal(SITZE.length, 4); assert.equal(new Set(SITZE.map(s => s[0])).size, 2); for (const [vor, quer] of SITZE) assert.ok(Math.abs(vor) + 0.3 < ARTEN.gruppe.l / 2 && Math.abs(quer) + 0.3 < ARTEN.gruppe.b / 2, `${vor}/${quer}`);
+  assert.ok(IDS.filter(id => !KARTS[id].art).every(id => /^Viersitzer/.test(KARTS[id].name)));
+});
+
+test('Hinweis beim ersten Einsteigen: sagt, wie es geht, genau einmal', () => {
+  const T = gang(), mal = () => T.e.gesagt.filter(x => /Ziel antippen/.test(x)).length; rein(T); assert.equal(mal(), 1); T.welt.steigAus(); T.sek(0.3); rein(T); assert.equal(mal(), 1);
+});
+
+test('Ohne Gas kommt keiner zu Schaden: 40 Fahrten quer durch das Netz im Verkehr, kein Rempler', () => {
+  let z = 7919, km = 0; const w = () => (z = (z * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, T = gang(); rein(T);
+  for (let i = 0; i < 40; i++) { T.fach().akku['gaenge-kart-1'] = { p: 100, ab: 0 }; los(ZIELE[Math.floor(w() * ZIELE.length)]); for (let n = 0; n < 4000 && R.eigen.faehrt; n++) T.sek(0.1); assert.ok(!R.eigen.faehrt, `Fahrt ${i} kommt an`); km += R.eigen.s * 1.28 / 1000; }
+  assert.equal(T.fach().rempler.n, 0); assert.ok(km > 6, `${km} km`);
 });
 
 test('Tipp auf den Boden: Das Kart fährt dorthin; heim auf den Stellplatz, dort lädt es', () => {
@@ -37,10 +61,13 @@ test('Gas überfährt die Schilder und jemand ruft; Bremse steht auf wenigen Met
 test('Rempler: Der Fahrer steigt aus und redet; beim dritten am selben Tag sind die Schlüssel weg, die Unterweisung bringt sie zurück', () => {
   const T = gang(); rein(T); ruhig();
   for (let i = 1; i <= 3; i++) {
-    los(); R.gas = true; for (let n = 0; n < 300 && T.fach().rempler.n < i; n++) { const f = R.eigen; if (!R.V.autos.length && f.v > 5) R.V.autos = [{ ...neu('transporter', 'ware', f.weg, { s: Math.min(f.weg.len - 1, f.s + 4.5), nr: 9, farbe: 0, fahrer: i }), v: 0 }]; T.sek(0.1); }
+    los(); R.gas = true; for (let n = 0; n < 300 && T.fach().rempler.n < i; n++) { const f = R.eigen; if (!R.V.autos.length && f.v > 5) R.V.autos = [{ ...neu('transporter', 'ware', f.weg, { s: Math.min(f.weg.len - 1, f.s + 3.4), nr: 9, farbe: 0, fahrer: i }), v: 0 }]; T.sek(0.1); }
     assert.equal(T.fach().rempler.n, i); R.V.autos = []; assert.match(T.welt.blatt?.name || '', /Transporter/, 'ein Mensch, kein Satz'); T.welt.zu(); T.sek(0.2);
   }
-  assert.ok(T.fach().sperre); T.welt.steigAus(); T.sek(0.3); T.welt.sprich('gaenge-fuhrpark'); T.wahl('Unterweisung'); assert.equal(T.fach().sperre, false);
+  assert.ok(T.fach().sperre); assert.ok(!T.s().in, 'ausgestiegen'); assert.ok(!R.eigen); assert.ok(!T.welt.knoepfe().some(k => k.id === 'gaenge-wohin'), 'kein „Wohin?“ mehr'); assert.equal(fahreNach(WERKSTATT.p, ''), false);
+  const heim = KARTS['gaenge-kart-1'].platz; assert.deepEqual([stehtBei(T.s(), T.k().l, 'gaenge-kart-1')].map(q => [q.x, q.y])[0], heim, 'das Kart ist auf dem Weg an seinen Platz');
+  const S = gang(); S.fach().sperre = true; S.s().in = 'gaenge-kart-1'; S.sek(0.3); assert.ok(!S.s().in, 'auch aus einem alten Stand heraus fährt keiner ohne Schlüssel');
+  T.sek(0.3); T.welt.sprich('gaenge-fuhrpark'); T.wahl('Unterweisung'); assert.equal(T.fach().sperre, false);
 });
 
 test('Brandtor: Die Handprobe schließt es in acht Sekunden, nach sechs Parkminuten ist es wieder offen; geprüfte Tore werden gesammelt', () => {
@@ -56,9 +83,12 @@ test('Brandtore und die Simulation: Alarmstufe Rot schließt alle 17, das Kart b
   ohneSim(() => { const U = gang(); U.sek(1); assert.ok(R.zu.every(x => !x)); assert.deepEqual(R.sperren, []); });
 });
 
-test('Rohrbruch in der Simulation sperrt das Gangstück, das Kart nimmt den Umweg', () => {
-  const T = gang(); rein(T); ruhig(); const a = [...KNOTEN[KANTEN[0].a]], frei = weg([373, 366], WERKSTATT.p); assert.ok(a && frei); const nr = frei.stuecke[Math.floor(frei.stuecke.length / 2)]; T.s().pakete.gaenge; R.lageAb = 1e9; R.sperren = [nr];
-  assert.ok(fahreNach(WERKSTATT.p, '')); const um = weg([373, 366], WERKSTATT.p, [nr]); if (um) { assert.ok(!R.eigen.weg.stuecke.includes(nr)); assert.ok(R.eigen.weg.len > frei.len); }
+test('Rohrbruch in der Simulation: Erst wenn die Ventile zu sind, ist das Gangstück gesperrt; dann nimmt das Kart den Umweg', () => {
+  const T = gang(); T.s().flags['sim-modus'] = 'simulation'; T.vor(1); rein(T); ruhig(); const N = () => park(T.k()).lies('netze').wartung.schaeden, q = [R.eigen.x, R.eigen.y];
+  assert.ok(park(T.k()).befehl('netze', { art: 'stoerung', was: 'rohrbruch', netz: 'kaelte' }).ok); T.vor(1); T.sek(1); const s = N().find(x => x.netz === 'kaelte'), nr = amGang(stelleVon(s.kante).at).kante; assert.deepEqual(R.sperren, [], 'offenes Leck: nass, aber frei'); assert.equal(R.lecks.length, 1);
+  const Z = ZIELE.find(z => weg(q, z.p)?.stuecke.includes(nr) && weg(q, z.p, [nr])?.stuecke.includes(nr) === false); assert.ok(Z, 'ein Ziel hinter dem Leck'); los(Z); assert.ok(R.eigen.weg.stuecke.includes(nr)); const frei = R.eigen.weg.len; R.eigen.faehrt = false;
+  assert.ok(park(T.k()).befehl('netze', { art: 'ventil', netz: 'kaelte', kante: s.kante, zu: true }).ok); T.vor(1); T.sek(1); assert.ok(N().find(x => x.kante === s.kante).dicht); assert.deepEqual(R.sperren, [nr]); assert.deepEqual(R.lecks, []);
+  los(Z); assert.ok(!R.eigen.weg.stuecke.includes(nr)); assert.ok(R.eigen.weg.len > frei + 5); assert.ok(R.ziel.umweg);
 });
 
 test('Fahrzeuglift: zu Fuß geht die Tür erst nach acht Sekunden Hub auf; mit dem Kart nur, wenn oben keine Gäste sind, und oben sitzt man noch darin', () => {

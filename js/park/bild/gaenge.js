@@ -4,9 +4,10 @@ import { PARK } from '../daten.gen.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { linien } from '../sim/netze/index.js';
 import { park } from '../simwelt.js';
-import { KNOTEN, KANTEN, TORE, ZUGAENGE, FELD, stelle, kmh } from '../gaenge/netz.js';
+import { KNOTEN, KANTEN, TORE, ZUGAENGE, FELD, stelle, kmh, amGang } from '../gaenge/netz.js';
 import { ARTEN, RECHTS } from '../gaenge/fahren.js';
-import { R, takt, geparkt, KARTS, UNTEN, HUB, inKart, ZIELE } from '../gaenge/kart.js';
+import { male } from '../../ibiza/figuren.js';
+import { R, takt, geparkt, KARTS, UNTEN, HUB, inKart, ZIELE, SITZE } from '../gaenge/kart.js';
 
 const INK = '#1F2A33', T = 32, HAUT = ['#F0C8A0', '#C98F62', '#8A5A3C', '#E2B08A'];
 // ---------- Körper ----------
@@ -33,7 +34,7 @@ export function maleAuto(g, art, x, y, w, { farbe = '#E2B636', klasse = 'technik
   // Aufbauten von hinten nach vorn malen: Was weiter oben im Bild steht, zuerst
   const reihe = teile => teile.map(q => [an(px, py, w, q[0], q[1])[1], q]).sort((a, c) => a[0] - c[0]).forEach(([, q]) => q[2](q[0], q[1]));
   if (art === 'gruppe' || art === 'kart') {
-    const f = farbe, d = hell(f, -45), sitze = art === 'gruppe' ? [0.95, -0.07, -1.09] : [-0.05];
+    const f = farbe, d = hell(f, -45), sitze = art === 'gruppe' ? [SITZE[0][0], SITZE[2][0]] : [-0.05];
     K(0, 0, l, b * 0.94, 4, 11, f, d); K(-l * 0.07, 0, l * 0.8, b * 0.76, 11, 11, '#4A5258', '#4A5258'); K(l * 0.42, 0, l * 0.14, b * 0.8, 11, 15, hell(f, 25), d); for (const q of [-1, 1]) K(l * 0.47, q * b * 0.28, 4, 6, 8, 13, '#FFF3B8', '#FFE27A');
     reihe([...sitze.flatMap(p => [[p * T - 13, 0, (a, q) => K(a, q, 5, b * 0.7, 11, 24, '#E9DFC4', '#BFB28C')], [p * T - 4, 0, (a, q) => K(a, q, 13, b * 0.7, 11, 16, '#E9DFC4', '#BFB28C')]]), [l * 0.35, 0, (a, q) => K(a, q, 2.5, b * 0.8, 13, 27, 'rgba(190,225,240,0.75)', 'rgba(190,225,240,0.45)')]]);
     if (mit) { const e = P(0, 0, 19); kiste(g, e[0], e[1] + 7, w, 8, 11, 0, 8, KLASSE[klasse], hell(KLASSE[klasse], -50)); kopf(g, e[0], e[1] - 6, fahrer, KLASSE[klasse]); }
@@ -69,6 +70,10 @@ const lampe = (g, [x, y], t) => { const an1 = Math.floor(t / 300) % 2, px = x * 
 function maleSperre(g, nr, v, t) {
   const K = KANTEN[nr], a = KNOTEN[K.a], b = KNOTEN[K.b], w = Math.atan2(b[1] - a[1], b[0] - a[0]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
   for (const [q, s] of [[a, 1], [b, -1]]) { const x = q[0] + Math.cos(w) * 4 * s, y = q[1] + Math.sin(w) * 4 * s; if (!im(v, x, y)) continue; for (let i = -3; i < 3; i++) { const e = an(x * T, y * T, w + Math.PI / 2, (i + 0.5) * 17, 0); kiste(g, e[0], e[1], w + Math.PI / 2, 17, 5, 12, 21, i % 2 ? '#D0342C' : '#F4F4F0', i % 2 ? '#A3271F' : '#D5D5CC'); } for (const s2 of [-1, 1]) { const e = an(x * T, y * T, w + Math.PI / 2, s2 * 50, 0); rund(g, e[0], e[1] - 28, 5, Math.floor(t / 350) % 2 === (s2 > 0 ? 0 : 1) ? '#FFB020' : '#7A5410'); } }
+  maleWasser(g, m, w, v, t);
+}
+// Wasser aus einem geplatzten Rohr: eine Lache, darüber Spritzer
+function maleWasser(g, m, w, v, t) {
   if (!im(v, ...m, 9)) return;
   g.fillStyle = 'rgba(67,150,205,0.55)'; for (let i = -4; i <= 4; i++) { const e = [m[0] + Math.cos(w) * i * 1.6, m[1] + Math.sin(w) * i * 1.6]; g.beginPath(); g.ellipse(e[0] * T, e[1] * T, 42 - Math.abs(i) * 4, 26 - Math.abs(i) * 2, w, 0, 7); g.fill(); }
   g.fillStyle = 'rgba(225,245,255,0.8)'; for (let i = 0; i < 18; i++) { const p = (t / 700 + i / 18) % 1, r = (i % 6 - 2.5) * 9; g.fillRect(m[0] * T + r * p * 1.6, m[1] * T - 46 * (1 - (2 * p - 1) ** 2) * 0.9 - 6 + 20 * p, 3, 4); }
@@ -101,10 +106,15 @@ export const unten = {
     for (const o of R.V.autos) if (o.art === 'kehr' && im(v, o.x, o.y, 8)) { g.strokeStyle = 'rgba(190,225,240,0.22)'; g.lineWidth = 34; const a = stelle(o.weg, Math.max(0, o.s - 6), o.quer); g.beginPath(); g.moveTo(a.x * T, a.y * T); g.lineTo(o.x * T, o.y * T); g.stroke(); } // nasser Streifen
     if (f?.faehrt) for (let i = 0; i < 9; i++) { const s = Math.ceil(f.s / 2.4) * 2.4 + 1.2 + i * 2.4; if (s > f.weg.len - 0.5) break; const p = stelle(f.weg, s, RECHTS), a = 0.85 - i * 0.08; g.strokeStyle = `rgba(255,205,60,${a})`; g.lineWidth = 4; g.beginPath(); g.moveTo(...an(p.x * T, p.y * T, p.w, -5, -9)); g.lineTo(...an(p.x * T, p.y * T, p.w, 5, 0)); g.lineTo(...an(p.x * T, p.y * T, p.w, -5, 9)); g.stroke(); }
     for (const nr of R.sperren) maleSperre(g, nr, v, c.t);
+    for (const m of R.lecks) { const k = KANTEN[amGang(m).kante], [a, b] = [KNOTEN[k.a], KNOTEN[k.b]]; maleWasser(g, m, Math.atan2(b[1] - a[1], b[0] - a[0]), v, c.t); }
   },
   figuren(g, c) {
     const v = c.view, l = [], f = R.eigen;
-    for (const o of R.V.autos) if (im(v, o.x, o.y)) l.push([o.y, h => { if (o.art !== 'kehr') kegel(h, o.x, o.y, o.w, ARTEN[o.art].l * T); maleAuto(h, o.art, o.x, o.y, o.w, { farbe: KLASSE[o.klasse], klasse: o.klasse, nr: o.farbe, fahrer: o.fahrer, t: c.t, faehrt: o.v > 0.2 }); }]);
+    for (const o of R.V.autos) if (im(v, o.x, o.y)) l.push([o.y, h => { if (o.art !== 'kehr') kegel(h, o.x, o.y, o.w, ARTEN[o.art].l * T); maleAuto(h, o.art, o.x, o.y, o.w, { farbe: o.lack || KLASSE[o.klasse], klasse: o.klasse, nr: o.farbe, fahrer: o.raus > 0 ? null : o.fahrer, t: c.t, faehrt: o.v > 0.2 }); }]);
+    for (const o of R.V.autos) if (o.raus > 0 && !o.ohneMann && im(v, o.x, o.y)) { // ausgestiegen: Er steht neben seinem Wagen, auf der Seite der Gruppe
+      const u = c.u || o, q = -Math.sin(o.w) * (u.x - o.x) + Math.cos(o.w) * (u.y - o.y) < 0 ? -1 : 1, [x, y] = an(o.x, o.y, o.w, ARTEN[o.art].l * 0.2, q * (ARTEN[o.art].b / 2 + 0.5));
+      l.push([y + 0.2, h => male(h, o.mann ||= { seed: o.fahrer, def: { look: { hemd: KLASSE[o.klasse], hut: 'kappe' } } }, { haltung: 'steht', dx: u.x - x, dy: u.y - y }, x * T, y * T, c.t)]);
+    }
     for (const q of geparkt(c.s, c.L, UNTEN)) if (im(v, q.x, q.y)) l.push([q.y, h => maleAuto(h, KARTS[q.id].art || 'gruppe', q.x, q.y, q.w, { farbe: KARTS[q.id].farbe, t: c.t })]);
     for (const t0 of TORE) if ((R.tor[t0.nr] > 0 || R.zu[t0.nr]) && im(v, ...t0.at)) l.push([t0.at[1], h => maleTor(h, t0, R.tor[t0.nr])]);
     if (f && !f.weg?.x) l.push([f.y - 0.4, h => { kegel(h, f.x, f.y, f.wBild, 3 * T); maleAuto(h, f.art, f.x, f.y, f.wBild, { farbe: KARTS[R.id]?.farbe, t: c.t, faehrt: f.v > 0.2 }); }]);

@@ -5,7 +5,9 @@ import { gang, ohneSim, R, park } from './gaenge-hilfe.mjs';
 import { KARTEN, ORTE, fakeG } from './hilfe.mjs';
 import { REG, wirke, nimm } from '../../js/ibiza/kern.js';
 import G from '../../js/park/gaenge/index.js';
-import { clean, lies, torGrund, fach } from '../../js/park/gaenge/stand.js';
+import B from '../../js/park/betriebshof/index.js';
+import { FAHRER } from '../../js/park/gaenge/kart.js';
+import { clean, lies, torGrund, fach, stelleVon } from '../../js/park/gaenge/stand.js';
 import { TORE } from '../../js/park/gaenge/netz.js';
 
 const zu = (T, p) => { T.welt.zu(); T.welt.punkt(p); assert.equal(T.welt.blatt?.art, 'rede', p); return T.welt.blatt; };
@@ -15,6 +17,18 @@ const lage = (T, m) => lies(T.k(), m);
 test('Jeder Punkt lässt sich öffnen und liest seine Werte; ohne Simulation steht da, dass nichts kommt, und nichts wirft', () => {
   const lauf = T => { const r = {}; for (const p of G.punkte) { T.welt.zu(); if (p.wenn) continue; T.welt.punkt(p.id); const b = T.welt.blatt; assert.ok(b, `${p.id} öffnet nichts`); r[p.id] = b.text || ''; if (b.art === 'rede') { assert.ok(b.text && !/undefined|NaN|null/.test(b.text), `${p.id}: ${b.text}`); for (const w of b.wahl || []) assert.ok(w.text && !/undefined|NaN/.test(w.text), `${p.id}: ${w.text}`); } } return r; };
   const mit = lauf(gang()), ohne = ohneSim(() => lauf(gang())); let schwarz = 0; for (const [id, t] of Object.entries(ohne)) if (/schwarz/.test(t)) { schwarz++; assert.ok(!/schwarz/.test(mit[id]), `${id} liest nichts`); } assert.ok(schwarz >= 18, `${schwarz} lesen die Simulation`);
+});
+
+test('Texte in jeder Lage: Kein Leitungsstück steht als Zahlenreihe da, eins ist nie viele, keine Auswahl steht doppelt', () => {
+  const alles = T => { const t = []; for (const f of [...G.figuren, ...B.figuren, ...G.punkte, ...B.punkte]) for (const e of f.rede || []) { const k = T.k(); if (typeof f.wenn === 'function' && !f.wenn(k)) continue; if (e.wenn && typeof e.wenn === 'function' && !e.wenn(k)) continue; for (const s of [e.sagt].flat()) t.push([f.id, typeof s === 'function' ? s(k) : s]); const w = (e.wahl || []).filter(o => typeof o.wenn !== 'function' || o.wenn(k)).map(o => (typeof o.text === 'function' ? o.text(k) : o.text)); assert.equal(new Set(w).size, w.length, `${f.id}: ${w}`); for (const s of w) t.push([f.id, s]); } return t; };
+  const pruef = T => { for (const [id, t] of alles(T)) { assert.ok(!/\d+\/\d+-\d+/.test(t), `${id}: ${t}`); assert.ok(!/(^|[^\d.,])1 (Lieferungen|Tagen|Betriebe|Entscheidungen|Sachen|Krankmeldungen|Artikel gehen|Wartungen|Minuten)\b/.test(t), `${id}: ${t}`); } };
+  const T = gang('09:00'); T.s().flags['sim-modus'] = 'simulation'; T.vor(1); for (let i = 0; i < 12; i++) { pruef(T); T.vor(240); }
+  for (const netz of ['wasser', 'trinkwasser', 'waerme', 'kaelte']) befehl(T, 'netze', { art: 'stoerung', was: 'rohrbruch', netz }); for (const netz of ['strom', 'daten']) befehl(T, 'netze', { art: 'stoerung', was: 'schnitt', netz }); T.vor(1); pruef(T); ohneSim(() => pruef(gang()));
+});
+
+test('Namen: Kein Mensch in Gängen und Betriebshof heißt wie ein anderer im Park, auch kein Fahrer', () => {
+  const wer = new Map(); for (const f of REG.figuren.values()) if (/^(Herr|Frau) /.test(f.name || '')) wer.set(f.name, [...(wer.get(f.name) || []), f.id]); const unsere = l => l.some(id => /^(gaenge|betriebshof)-/.test(id));
+  assert.deepEqual([...wer].filter(([, l]) => l.length > 1 && unsere(l)), []); assert.equal(new Set(FAHRER).size, FAHRER.length); for (const n of FAHRER) { assert.ok(!wer.has(n), n); assert.ok(![...wer.keys()].some(m => m.split(' ').at(-1) === n.split(' ').at(-1)), `Nachname ${n}`); }
 });
 
 test('Serverraum: Das Zweitsystem übernimmt auf Befehl und gibt zurück; Löschgas schließt die Tür-Tafel und vier Brandtore', () => {
@@ -28,7 +42,7 @@ test('Kälte: Fällt Anlage A aus, steht es da; die Reparatur ist ein Auftrag im
 });
 
 test('Wasser: Rohrbruch, Ventile zu, Reparatur; die Laborprobe geht einmal am Tag und kostet zehn Minuten', () => {
-  const T = gang(); wirke({ flag: { 'sim-modus': 'simulation' } }, T.k()); T.vor(1); befehl(T, 'netze', { art: 'stoerung', was: 'rohrbruch', netz: 'wasser' }); T.vor(1); const s = lage(T, 'netze').wartung.schaeden.find(x => x.netz === 'wasser'); assert.ok(s, 'es gibt einen Schaden'); zu(T, 'gaenge-messwerte'); assert.match(T.welt.blatt.text, /Rohrbruch/); T.wahl('Ventile zu'); T.vor(1); assert.ok(lage(T, 'netze').wartung.schaeden.find(x => x.kante === s.kante).dicht); zu(T, 'gaenge-messwerte'); T.wahl('Reparatur beauftragen'); assert.ok(lage(T, 'netze').wartung.schaeden.find(x => x.kante === s.kante).auftrag);
+  const T = gang(); wirke({ flag: { 'sim-modus': 'simulation' } }, T.k()); T.vor(1); befehl(T, 'netze', { art: 'stoerung', was: 'rohrbruch', netz: 'wasser' }); T.vor(1); const s = lage(T, 'netze').wartung.schaeden.find(x => x.netz === 'wasser'); assert.ok(s, 'es gibt einen Schaden'); zu(T, 'gaenge-messwerte'); assert.match(T.welt.blatt.text, /Rohrbruch/); assert.ok(!/grünen Bereich/.test(T.welt.blatt.text), T.welt.blatt.text); const wo = stelleVon(s.kante); assert.ok(T.welt.blatt.text.includes(wo.name) && ORTE[wo.id].name === wo.name, 'der Gang steht dabei'); T.wahl('Hingehen'); assert.equal(T.welt.blatt?.art, 'reise', JSON.stringify(T.welt.blatt)); T.welt.reiseAus(); zu(T, 'gaenge-messwerte'); T.wahl('Ventile zu'); assert.ok(!/\d+\/\d+-/.test(T.welt.blatt?.text || ''), T.welt.blatt?.text); T.vor(1); assert.ok(lage(T, 'netze').wartung.schaeden.find(x => x.kante === s.kante).dicht); zu(T, 'gaenge-messwerte'); T.wahl('Reparatur beauftragen'); assert.ok(lage(T, 'netze').wartung.schaeden.find(x => x.kante === s.kante).auftrag);
   const U = gang('10:00', 176, 241); zu(U, 'gaenge-probe'); U.wahl('Probe ziehen'); const m = U.k().l.min; for (let i = 0; i < 200 && U.s().einmal['gaenge-probe'] == null; i++) U.sek(0.1, 100); assert.equal(U.s().einmal['gaenge-probe'], U.k().l.tag); assert.ok(U.k().l.min - m >= 9);
   zu(U, 'gaenge-probe'); assert.ok(U.welt.blatt.wahl[0].aus || U.welt.blatt.wahl[0].sperre || U.welt.blatt.wahl[0].zu, JSON.stringify(U.welt.blatt.wahl[0]));
 });
@@ -37,9 +51,11 @@ test('Bahnwerkstatt: Der Wagen mit dem meisten Verschleiß hängt oben, die Wart
   const T = gang(); zu(T, 'gaenge-hebebuehne'); const name = T.welt.blatt.text.match(/„([^“]+)“/)[1], b = Object.values(lage(T, 'bahnen').fahrgeschaefte); assert.equal(name, b.reduce((x, y) => (y.sensoren.verschleiss > x.sensoren.verschleiss ? y : x)).name); T.wahl('Wartung heute Nacht'); assert.match(T.welt.blatt?.text || T.e.gesagt.join(), /Wartung|Nacht/);
 });
 
-test('Lager: Bestellen legt eine Bestellung an, der gerufene Transporter kommt den Gang herunter', () => {
-  const T = gang(); const vor = lage(T, 'betrieb').bestellungen.length; zu(T, 'gaenge-lager-tk'); const w = T.welt.blatt.wahl.find(x => /bestellen/.test(x.text)); if (w) { T.wahl('Was knapp ist'); assert.ok(lage(T, 'betrieb').bestellungen.length > vor); }
-  T.welt.sprich('gaenge-lager'); if (T.welt.blatt.wahl.some(x => /Alles Knappe/.test(x.text))) { T.wahl('Alles Knappe'); assert.ok(lage(T, 'betrieb').bestellungen.length > vor); } T.welt.zu(); zu(T, 'gaenge-teillager-polar'); T.wahl('Transporter'); assert.equal(R.V.ruf, 'ware'); T.welt.zu(); T.sek(20); assert.equal(R.V.ruf, null); assert.ok(R.V.autos.some(a => a.klasse === 'ware'));
+test('Lager: Was abends knapp ist, lässt sich am Regal und bei der Annahme bestellen; danach ist nichts mehr offen. Der gerufene Transporter kommt den Gang herunter', () => {
+  const abend = () => { const T = gang(); T.s().flags['sim-modus'] = 'simulation'; for (let i = 0; i < 12; i++) T.vor(60); T.welt.zu(); assert.ok(lage(T, 'betrieb').vorschlaege.length > 5, 'abends fehlt Frisches'); return T; }; // in der Simulation bestellt nur der Parkleiter
+  const T = abend(), vor = lage(T, 'betrieb').bestellungen.length; zu(T, 'gaenge-lager-kuehl'); T.wahl('Was knapp ist'); assert.ok(lage(T, 'betrieb').bestellungen.length > vor + 5); zu(T, 'gaenge-lager-kuehl'); assert.ok(!T.welt.blatt.wahl.some(w => /Was knapp ist/.test(w.text)), 'zweimal bestellt keiner'); assert.match(T.welt.blatt.text, /Angemeldet für die nächste Nacht: \d+ Lieferungen/);
+  const U = abend(), n = lage(U, 'betrieb').bestellungen.length; U.welt.sprich('gaenge-lager-nacht'); assert.match(U.welt.blatt.text, /gehen zur Neige/); U.wahl('Alles Knappe'); assert.ok(lage(U, 'betrieb').bestellungen.length > n + 5); assert.equal(lage(U, 'betrieb').vorschlaege.length, 0);
+  U.welt.zu(); zu(U, 'gaenge-teillager-polar'); U.wahl('Transporter'); assert.equal(R.V.ruf, 'ware'); U.welt.zu(); U.sek(20); assert.equal(R.V.ruf, null); assert.ok(R.V.autos.some(a => a.klasse === 'ware'));
 });
 
 test('Zutritt: Ohne Generalschlüssel öffnet keine der 27 Türen; wer ohne ihn unten erwischt wird, steht danach oben', () => {
@@ -59,13 +75,14 @@ test('Leute: Tag und Nacht ist jeder Platz mit Personal besetzt, jeder redet; di
   const T = gang(), sats = T.e.sats; T.welt.oeffneKarte('gaenge-kaffee'); T.welt.bestelle('gaenge-kaffee-schwarz'); T.sek(1); assert.equal(T.e.sats, sats);
 });
 
-test('Kostüm und Weste: Jeder bekommt eins, ausgezogen hängt es wieder da', () => {
-  const T = gang(); zu(T, 'gaenge-stange-hafen'); T.wahl('Anziehen'); assert.ok(T.s().tasche['gaenge-kostuem-hafen'] >= 3); assert.ok(JSON.stringify(T.s().alben['gaenge-kostueme']).includes('gaenge-kostuem-hafen')); zu(T, 'gaenge-stange-hafen'); T.wahl('Ausziehen'); assert.ok(!T.s().tasche['gaenge-kostuem-hafen']);
+test('Kostüm und Weste: Jeder bekommt eins, ausgezogen hängt es wieder da; das Tagebuch behauptet keinen Tag', () => {
+  const T = gang(); zu(T, 'gaenge-stange-hafen'); T.wahl('Anziehen'); assert.ok(T.s().tasche['gaenge-kostuem-hafen'] >= 3); assert.ok(JSON.stringify(T.s().alben['gaenge-kostueme']).includes('gaenge-kostuem-hafen')); zu(T, 'gaenge-stange-hafen'); T.wahl('Ausziehen'); assert.ok(!T.s().tasche['gaenge-kostuem-hafen']); assert.ok(!/an einem Tag/.test(JSON.stringify(G.sammlungen['gaenge-kostueme'])));
+  T.welt.zu(); T.welt.sprich('gaenge-fuhrpark'); assert.equal(T.welt.blatt.wahl.filter(w => /weste/i.test(w.text)).length, 1, 'eine Weste, eine Frage');
 });
 
 test('Plan-Ebenen: sieben Ebenen mit Linien; ein Rohrbruch steht als Punkt; ohne Schlüssel keine, ohne Simulation nur die aus dem Plan', () => {
   const T = gang(), E = G.planEbenen('park', T.k()); assert.deepEqual(E.map(e => e.name), ['Gänge', 'Strom', 'Wasser', 'Wärme', 'Daten', 'Sicherheit', 'Rettung']); for (const e of E) assert.ok((e.linien.length || e.name === 'Sicherheit') && e.punkte.length + e.linien.length > 3, e.name); for (const e of E) for (const l of e.linien) for (const p of l) assert.ok(p.every(Number.isFinite), e.name);
-  const vor = E[2].punkte.length; befehl(T, 'netze', { art: 'stoerung', was: 'rohrbruch', netz: 'wasser' }); T.vor(1); assert.ok(G.planEbenen('park', T.k())[2].punkte.length > vor); assert.deepEqual(G.planEbenen('out', T.k()), []);
+  const vor = E[2].punkte.length; befehl(T, 'netze', { art: 'stoerung', was: 'rohrbruch', netz: 'wasser' }); T.vor(1); const F = G.planEbenen('park', T.k()), rot = F.at(-1); assert.ok(F[2].punkte.length > vor); assert.equal(rot.name, 'Schaden (1)'); assert.equal(rot.punkte.length, 1); assert.ok(rot.linien[0].flat().every(Number.isFinite)); assert.equal(F.length, 8); assert.deepEqual(G.planEbenen('out', T.k()), []);
   ohneSim(() => assert.deepEqual(G.planEbenen('park', gang().k()).map(e => e.name), ['Gänge', 'Sicherheit', 'Rettung'])); nimm(T.s(), 'generalschluessel', 1); assert.deepEqual(G.planEbenen('park', T.k()), []);
 });
 

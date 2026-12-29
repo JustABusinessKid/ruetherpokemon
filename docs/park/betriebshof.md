@@ -19,7 +19,7 @@ eine Wache, sieben Bildschichten. Quelle: Auftrag Kapitel 11 und 12, Detailbuch 
 | Bild | `js/park/bild/betriebshof.js`, `css/park/betriebshof.css`, `art/park/betriebshof/` |
 | Spielstand, Zeitpläne von Wagen und Hubschrauber | `stand.js` |
 
-Die vier Bilder schneidet `tools/park/betriebshof_teile.py` aus den gebackenen Karten `park` und `park-werkstatt`; nach einem neuen Backen noch einmal laufen lassen.
+Die vier Bilder schneidet `art/park/betriebshof/teile.py` aus den gebackenen Karten `park` und `park-werkstatt`; nach einem neuen Backen noch einmal laufen lassen.
 Über den Baumkronen liegt das Nachtlicht der Welt nicht mehr: `imDunkeln` in der Bildschicht dunkelt Wagen, Schranke und Hubschrauber selbst ab.
 
 ## Kennungen für andere
