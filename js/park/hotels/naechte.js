@@ -11,7 +11,7 @@ const SACK = 'hotels-waesche', DREIZEHNER = 'hotels-dreizehner', ABEND = uhr('17
 // ---------- Die Tür ----------
 // Zu ist sie nur für den, der davorsteht: Von weit weg darf man loslaufen, und der Fluchtweg aus den Gängen führt hintenherum hinein. Offen ist sie, wenn man ihren
 // Handgriff kennt, dort schon geschlafen hat oder die Bedingung von selbst passt
-const DAVOR = Object.fromEntries(IDS.map(id => { const [x, y, map, tx, ty] = ORTE[`${karte(id)}.zugang`].spots.zugang[0]; return [id, new Set(Object.keys(ORTE).filter(o => { const { map: m, rect: r } = ORTE[o]; return m === map && o !== m && r[2] - r[0] < 40 && r[3] - r[1] < 40 && r[0] - 6 <= tx && tx <= r[2] + 6 && r[1] - 6 <= ty && ty <= r[3] + 6; }))]; }));
+const DAVOR = Object.fromEntries(IDS.map(id => { const [x, y, map, tx, ty] = ORTE[`${karte(id)}.zugang`].spots.zugang[0]; return [id, new Set(Object.keys(ORTE).filter(o => { const { map: m, rect: r } = ORTE[o]; return m === map && o !== m && r[2] - r[0] < 99 && r[3] - r[1] < 99 && r[0] - 6 <= tx && tx <= r[2] + 6 && r[1] - 6 <= ty && ty <= r[3] + 6; }))]; }));
 const davor = (k, id) => [...k.orte].some(o => DAVOR[id].has(o));
 export function offenFuer(k, id) {
   const p = P(k), d = p.durch, V = VERSTECK[id];
