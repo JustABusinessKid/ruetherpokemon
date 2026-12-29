@@ -11,18 +11,18 @@ import { R, takt, geparkt, KARTS, UNTEN, HUB, inKart, ZIELE } from '../gaenge/ka
 const INK = '#1F2A33', T = 32, HAUT = ['#F0C8A0', '#C98F62', '#8A5A3C', '#E2B08A'];
 // ---------- Körper ----------
 // Eine Kiste am Boden (Mitte x, y in Pixeln, Winkel w, Länge l, Breite b), von z0 bis z1 Pixel hoch. Die Welt schaut schräg von oben: Höhe geht im Bild nach oben, man sieht Deckel und die Seiten, die zu uns zeigen
-function kiste(g, x, y, w, l, b, z0, z1, oben, seite, rand = INK) {
+export function kiste(g, x, y, w, l, b, z0, z1, oben, seite, rand = INK) {
   const c = Math.cos(w), s = Math.sin(w), e = [[l / 2, -b / 2], [l / 2, b / 2], [-l / 2, b / 2], [-l / 2, -b / 2]].map(([p, q]) => [x + p * c - q * s, y + p * s + q * c]);
   g.strokeStyle = rand; g.lineWidth = 1.5; g.lineJoin = 'round';
   for (let i = 0; i < 4; i++) { const a = e[i], d = e[(i + 1) % 4]; if (d[0] - a[0] >= 0) continue; /* zeigt von uns weg */ g.fillStyle = typeof seite === 'function' ? seite(i) : seite; g.beginPath(); g.moveTo(a[0], a[1] - z0); g.lineTo(d[0], d[1] - z0); g.lineTo(d[0], d[1] - z1); g.lineTo(a[0], a[1] - z1); g.closePath(); g.fill(); g.stroke(); }
   g.fillStyle = oben; g.beginPath(); e.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1] - z1)); g.closePath(); g.fill(); g.stroke();
 }
-const an = (x, y, w, p, q) => [x + p * Math.cos(w) - q * Math.sin(w), y + p * Math.sin(w) + q * Math.cos(w)]; // Punkt am Fahrzeug: p nach vorn, q nach rechts
+export const an = (x, y, w, p, q) => [x + p * Math.cos(w) - q * Math.sin(w), y + p * Math.sin(w) + q * Math.cos(w)]; // Punkt am Fahrzeug: p nach vorn, q nach rechts
 const rund = (g, x, y, r, f, rand = true) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); if (rand) { g.strokeStyle = INK; g.lineWidth = 1.5; g.stroke(); } };
-function raeder(g, x, y, w, l, b) { for (const [p, q] of [[l * 0.32, -b / 2], [-l * 0.32, -b / 2], [l * 0.32, b / 2], [-l * 0.32, b / 2]]) { const e = an(x, y, w, p, q); kiste(g, e[0], e[1], w, 9, 4, 0, 8, '#2A2F33', '#17191B'); } }
+export function raeder(g, x, y, w, l, b) { for (const [p, q] of [[l * 0.32, -b / 2], [-l * 0.32, -b / 2], [l * 0.32, b / 2], [-l * 0.32, b / 2]]) { const e = an(x, y, w, p, q); kiste(g, e[0], e[1], w, 9, 4, 0, 8, '#2A2F33', '#17191B'); } }
 function kopf(g, x, y, i, kappe) { rund(g, x, y, 5.5, HAUT[i % 4]); g.fillStyle = kappe; g.beginPath(); g.arc(x, y - 1, 5.5, Math.PI, 0); g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke(); }
-const schatten = (g, x, y, w, l, b) => { const e = [[l / 2, -b / 2], [l / 2, b / 2], [-l / 2, b / 2], [-l / 2, -b / 2]].map(([p, q]) => an(x + 4, y + 5, w, p, q)); g.fillStyle = 'rgba(0,0,0,0.32)'; g.beginPath(); e.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.closePath(); g.fill(); };
-const hell = (f, d) => { const n = parseInt(f.slice(1), 16), k = v => Math.max(0, Math.min(255, v + d)); return `rgb(${k(n >> 16)},${k((n >> 8) & 255)},${k(n & 255)})`; };
+export const schatten = (g, x, y, w, l, b) => { const e = [[l / 2, -b / 2], [l / 2, b / 2], [-l / 2, b / 2], [-l / 2, -b / 2]].map(([p, q]) => an(x + 4, y + 5, w, p, q)); g.fillStyle = 'rgba(0,0,0,0.32)'; g.beginPath(); e.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](p[0], p[1])); g.closePath(); g.fill(); };
+export const hell = (f, d) => { const n = parseInt(f.slice(1), 16), k = v => Math.max(0, Math.min(255, v + d)); return `rgb(${k(n >> 16)},${k((n >> 8) & 255)},${k(n & 255)})`; };
 const KLASSE = { technik: '#E2B636', sicherheit: '#3474B8', ware: '#F2F2EC', reinigung: '#2E9E93', rettung: '#F4F4F0' }, LADUNG = [['#B98A54', '#8E6A40'], ['#C8452F', '#8F2F20'], ['#4C86C0', '#335E8A'], ['#7FA35A', '#5A7740']];
 
 /** Ein Fahrzeug an x, y (Felder), Blick w. fahrer: Nummer oder null (leer) */
