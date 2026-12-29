@@ -90,4 +90,5 @@ test('Die Kantine: Tagesgericht je Wochentag, Currywurst nur freitags nach der E
 test('Betriebsfest: am nächsten Montag um halb neun geht in der Kantine die Musik an', () => {
   const T = welt('12:00'); sag(T, 'klaas', /Nächsten Montag/); const tag = T.welt.stand.flags[id('fest-tag')]; assert.ok(tag >= T.welt.lage.tag && tag <= T.welt.lage.tag + 7);
   while (T.welt.lage.tag < tag) tagWeiter(T); assert.equal(T.welt.lage.wt, 0); T.welt.stelle({ zeit: '20:29' }); T.vor(0); for (let i = 0; i < 5; i++) T.vor(1); assert.ok(T.welt.lage.ereignisse.includes(id('fest')), T.welt.lage.zeit);
+  T.vor(20); const l = da(T).filter(o => o.p.karte === 'park-kantine' && o.p.e?.tut === 'feiert'); assert.ok(l.length >= 20, `${l.length} feiern`); l.forEach((a, i) => l.slice(i + 1).forEach(b => assert.ok(Math.hypot(a.p.x - b.p.x, a.p.y - b.p.y) > 0.9)));
 });

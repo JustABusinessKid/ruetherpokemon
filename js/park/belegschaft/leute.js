@@ -20,6 +20,11 @@ const text = (t, k) => (typeof t === 'function' ? t(k) : t);
 export const FORT = new Map();
 export const fort = (kurz, k, minuten) => FORT.set(id(kurz), k.l.ms + minuten * 5000);
 
+// Beim Betriebsfest ist jeder in der Kantine, die Hälfte tanzt; nur wer nachts arbeitet, arbeitet. Feste Felder, jeder nimmt das nächste (figuren.js vorrang + at); vorrang gilt nur für die, die nach ihrem Plan da sind, darum der erste Eintrag
+const TANZ = [[15, 3], [13, 3], [15, 5], [15, 7], [15, 9], [14, 10], [12, 10], [10, 10], [11, 3], [11, 8], [9, 8]], TISCH = [[16, 2], [18, 2], [20, 2], [17, 4], [19, 4], [21, 4], [16, 7], [18, 7], [20, 7], [17, 10], [19, 10]];
+let gast = 0;
+const fest = look => { const tanzt = gast++ % 2 === 0; const da = { von: '20:15', wenn: { ereignis: id('fest') }, ort: 'park-kantine.gastraum' }; return [da, { ...da, vorrang: true, at: tanzt ? TANZ : TISCH, haltung: tanzt ? 'steht' : 'sitzt', tut: 'feiert', als: { ...look, hand: tanzt ? null : 'krug', handFarbe: '#E0A030', ...(tanzt && { bewegt: 'tanzt' }) } }]; };
+
 /**
  * m: { id, name, station (zählt dort mit), kleid, rolle, look, tag (Tagesplan, Einträge ohne als), satz: [Alltag …], ueber: [Leben, der Reihe nach …], gruss,
  *   anliegen: { kurz (steht am Schwarzen Brett), wenn, sagt, wahl: [{ text, was, sagt, ruf, wirkung, wenn, zeige, sperre }] },
@@ -41,7 +46,7 @@ export function mensch(m) {
   const wieder = k => { const x = merk(k, m.id); return !x.n ? m.gruss || `${m.name}.` : x.tag === k.l.tag ? '' : x.lobe && rnd(k.l.tag, hashStr(F), 3) < 0.4 ? 'Ah. Einer, der Danke sagen kann.' : ''; };
   return {
     id: F, name: m.name, kurz: m.id, station: m.station, tags: ['personal', 'belegschaft', ...(m.tags || [])], nachts: true, zeigName: true, look,
-    tag: m.tag.map(e => (e.kleid ? (({ kleid, ...r }) => ({ ...r, als: anzug(kleid, F, m.rolle) }))(e) : e)),
+    tag: [...m.tag, ...(m.tags?.includes('nachtschicht') ? [] : fest(look))],
     rede: [...(m.extra || []).map(e => ({ ...e, wirkung: [da, e.wirkung].flat().filter(Boolean) })), ...treffer,
       ...(A ? [{ id: 'anliegen', wenn: k => offen(k) && !spaeter(k), sagt: k => [wieder(k), text(A.sagt, k)].filter(Boolean).join(' '), wirkung: da,
         wahl: [...A.wahl.map(o => ({ ...o, wirkung: [k => entscheide(k, m.id, o.was, o.ruf ?? 3), o.wirkung].flat().filter(Boolean) })), { text: 'Darüber muss ich nachdenken.', sagt: 'Tun Sie das. Ich bin ja hier.', wirkung: k => { merk(k, m.id).spaeter = k.l.tag; } }] }] : []),

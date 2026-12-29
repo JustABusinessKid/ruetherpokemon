@@ -96,7 +96,7 @@ export const zustaende = { [id('knapp')]: { name: 'Zu wenig Personal', art: 'sch
 
 // ---------- Der Tag ----------
 const E = (n, name, um, dauer, mehr = {}) => ({ id: id(n), name, um, dauer, ...mehr });
-export const ereignisse = [E('anlieferung', 'Anlieferung an der Rampe', '05:30', 30), E('frueh', 'Frühschicht in den Umkleiden', '06:30', 15), E('pruefung', 'Jede Bahn wird geprüft, dann Leerfahrt', '07:00', 60), E('rundgang', 'Rundgang mit Herrn Kallmeyer, Start am Stahltor', '08:30', 115), E('spaet', 'Schichtwechsel, die Spätschicht kommt', '12:35', 20), E('nachtschicht', 'Schichtwechsel zur Nacht', '21:35', 20),
+export const ereignisse = [E('anlieferung', 'Anlieferung an der Rampe', '05:30', 30), E('frueh', 'Frühschicht in den Umkleiden', '06:30', 15), E('pruefung', 'Jede Bahn wird geprüft, dann Leerfahrt', '07:00', 60), E('rundgang', 'Rundgang mit Herrn Kallmeyer, Start am Stahltor', '08:30', 115), E('spaet', 'Schichtwechsel, die Spätschicht kommt', '13:00', 20), E('nachtschicht', 'Schichtwechsel zur Nacht', '22:00', 20),
   E('fest', 'Betriebsfest in der Kantine', '20:30', 150, { tage: [], text: 'In der Kantine geht die Musik an. Betriebsfest.', wirkung: { ton: 'win' }, darin: [{ id: id('fest-rede'), name: 'Dr. Krug singt', ab: 60, dauer: 5, text: 'Dr. Krug singt. Es ist verschlüsselt.' }] })];
 
 // Wo Gäste bedient werden: Bereich → Station, dazu das ganze Haus, wenn nur eine Station darin arbeitet. Steht die Gruppe dort und fehlt jemand, dauert alles länger (Zustand knapp)
