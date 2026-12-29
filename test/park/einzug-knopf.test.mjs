@@ -2,6 +2,7 @@
 // ein Planeintrag darf sein Feld nennen (at: [x, y])
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { testWelt, fakeG } from './hilfe.mjs';
 import { F } from './einzug-spiel.mjs';
 import { REG } from '../../js/park/index.js';
@@ -23,4 +24,10 @@ test('Figur hinter dem Tresen: vor: [x, y] schickt die Kunden davor, und dort ge
   const T = testWelt(), v = T.view('park-lounge', 9, 9); T.vor(1); T.vor(1); T.welt.zu(); v.ging.length = 0; v.ebene.male('figuren', fakeG(), { x0: 0, y0: 0, x1: 21, y1: 13 }, T.e.t); // antippbar ist, was gezeichnet wurde
   v.ebene.tipp(3.5, 5.2); for (let i = 0; i < 10 && !T.welt.blatt; i++) T.welt.takt(100);
   assert.deepEqual(v.ging.at(-1), [3.5, 7.5]); assert.match(T.welt.blatt?.name ?? '', /Sommer/);
+});
+test('Namen und Sprechblasen: Ein Name, der über die Gesichter der Gruppe nach oben rutscht, fällt weg, wenn dort jemand redet; ohne Blase steht er über den Gesichtern', () => {
+  const quelle = readFileSync(new URL('../../js/quest/view.js', import.meta.url), 'utf8'), m = /const namen = [\s\S]*?pixelText\(l\.t[^\n]*\n    \}/.exec(quelle); assert.ok(m, 'js/quest/view.js: Namen zeichnen');
+  const male = (welt, weltBlasen) => { const da = []; new Function('welt', 'weltBlasen', 'labels', 'toScreen', 'vis', 'faces', 'pixelText', m[0])(welt, weltBlasen, [{ wx: 100, wy: 200, t: 'Gerlinde Ordner', size: 11 }], (x, y) => ({ x, y }), () => true, [180, 146, 112].map(y => ({ x: 85, y, w: 34, h: 34 })), (t, x, y) => da.push([t, x, y])); return da; };
+  const oben = male({}, []); assert.equal(oben.length, 1); assert.ok(oben[0][2] < 112, 'über dem obersten Gesicht');
+  assert.deepEqual(male({}, [{ x: 20, y: 88, w: 180, h: 18 }]), [], 'dort steht die Blase'); assert.equal(male({}, [{ x: 20, y: 20, w: 180, h: 18 }]).length, 1, 'eine Blase weiter oben stört nicht'); assert.equal(male(null, []).length, 1, 'alte Missionen: wie bisher');
 });
