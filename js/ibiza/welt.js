@@ -72,6 +72,7 @@ export function createWelt(env0) {
   const faecher = new Map(), env = { ...env0, online: env0.online && { ...env0.online, fach(art) { const f = faecher.get(art); if (f && echt - f.t < 2000) return f.v; const v = env0.online.fach(art); faecher.set(art, { t: echt, v }); return v; } } };
   const ORTE = env.orte, sauber = new WeakSet(), rng = env.rng || Math.random;
   K.setOrte(ORTE); K.setKarten(env.karten); for (const [id, m] of Object.entries(env.karten)) Wege.planDazu(id, m.welt?.plan); // Zusatzkarten (js/quest/karten/index.js) bringen ihre Eigenschaften mit: welt.frei, massstab, name, hin, zurueck, tuer
+  K.weltDef().mitStand?.(env.stand.get); // zweite Welt: Ihre festen Wörter dürfen vom laufenden Spielstand abhängen (Name des Parks)
   let W = null, L = lage(env.now()), v = null, ui = null, karteId = 'out', orte = new Set(), ortName = '';
   let jeKarte = new Map(), bildRect = null; // Punkte je Karte · Ausschnitt des letzten Bilds (Felder)
   let Licht = null; // Tag und Nacht dieser Karte (licht.js), nur mit Ansicht

@@ -415,7 +415,7 @@ export function lineMix(t = now()) {
 export function look(t = now()) {
   const ms = aktive(t), mix = lineMix(t);
   setLineMix(mix);
-  return { ids: ms.filter(m => !m.intern).map(m => m.id), looks: ms.map(m => hook(m, 'look')).filter(Boolean), news: ms.flatMap(m => hook(m, 'news') || []) };
+  return { ids: ms.filter(m => !m.intern).map(m => m.id), looks: ms.map(m => hook(m, 'look')).filter(Boolean), news: ms.flatMap(m => hook(m, 'news', apiFor(m)) || []) };
 }
 export const stopRules = () => firstOf('stops');
 // deco im Fenster; dekoBleibt(z, pos, api) auch nach dem Fenster (z. B. das geschmückte Haus, wenn der Monat es dauerhaft macht)
@@ -453,9 +453,11 @@ const ctxOf = (save, m, t = now()) => ({ z: zeit(m, t), done: id => doneQ(save, 
 
 // ---------- Erfolge (welt.js achievements: { id, name, desc, icon, when(save, ctx) }) ----------
 // Geprüft, sobald der Monat begonnen hat (auch nach seinem Fenster: dauerhafte Arenen); vorher sind sie nirgends sichtbar.
+// from/to: eigenes Fenster eines Erfolgs. Davor und danach steht er nicht in der Liste und wird nicht vergeben; wer ihn hat, behält ihn.
+const erfolge = (m, t = now()) => (m.b?.achievements || []).filter(a => imFenster([a.from, a.to], t));
 export function checkAchievements(save, stamp = Date.now(), t = now()) {
   const fresh = [];
-  for (const m of gestartete(t)) for (const a of m.b?.achievements || []) {
+  for (const m of gestartete(t)) for (const a of erfolge(m, t)) {
     if (save.achievements[a.id]) continue;
     if (safe(m, `Erfolg ${a.id}`, () => a.when?.(save, ctxOf(save, m, t)))) { save.achievements[a.id] = stamp; save.sats += CONST.ACHIEVEMENT_SATS; fresh.push(a); }
   }
@@ -789,7 +791,7 @@ Object.assign(EXT, {
   shop: () => shopItems().map(({ buy, ...i }) => i),
   price: () => aktive().reduce((k, m) => { const p = hook(m, 'price'); return Number.isFinite(p) && p > 0 ? k * p : k; }, 1),
   band: () => firstOf('band'),
-  achievements: () => gestartete().flatMap(m => (m.b?.achievements || []).map(({ when, ...a }) => a)),
+  achievements: () => gestartete().flatMap(m => erfolge(m).map(({ when, from, to, ...a }) => a)),
   // Zusatz je Ranglisten-Zeile; an einem Geburtstag dazu der Partyhut des Geburtstagskinds (sync-Feld hut)
   board: () => [...aktive().flatMap(m => hook(m, 'board') || []), ...(gestartete().some(m => m.b?.geburtstag?.tag === mmtt(now())) ? [row => (row.x?.hut ? 'hat heute Geburtstag' : '')] : [])],
   dexRows: save => Object.values(EXT.skins).map(k => ({ id: k.id, name: k.name, only: k.only || null, has: skinDex(save, k.id) })).filter(r => r.has.length || skinAktiv(EXT.skins[r.id])),

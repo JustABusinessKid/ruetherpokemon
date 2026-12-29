@@ -34,6 +34,7 @@ import bekannte from './bekannte/index.js';
 import nacht from './nacht/index.js';
 import lounge from './lounge/index.js';
 
+let stand = () => null; // liest den laufenden Spielstand (WELT.mitStand, js/ibiza/welt.js createWelt); vorher gibt es keinen, und er kann kaputt sein
 // Weltregeln (docs/ibiza-welt.md „Zweite Welt: Haken“): Was hier nicht steht, gilt wie auf Ibiza
 export const WELT = {
   id: 'park', stand: 'park', haupt: 'park', // stand: Schlüssel im Spielstand (save.park), haupt: Kennung der Hauptkarte (js/app.js)
@@ -44,11 +45,13 @@ export const WELT = {
   // Februar nach eigenem Plan (./wetter.js): Schauer, Schnee, Frostnebel, einmal die Woche das große Gewitter, nie Hochwasser. Das Bild geht mit (welt.js himmel)
   wetter, festwetter: FEST, gewitter: gewitter(gewitterZeiten),
   licht: { becken: false, tag: { auf: 465, unter: 1050 }, fest, horizont, kante: 166 }, // Februar: Aufgang 07:45, Untergang 17:30; der Kanal leuchtet nicht als Schwimmbecken; eigene Lichtkarten, Wald am Horizont
+  mitStand: lies => { stand = lies; },
   worte: {
     tasche: 'Tasche', band: 'Ausweis', tagebuch: 'Parkbuch', plan: 'Parkplan', neuerTag: 'Ein neuer Tag im Park.',
     'programm-leer': 'Für heute ist alles gelaufen. Der Park läuft trotzdem.', warteorte: 'Auf einer Bank, einem Stuhl oder am Tresen.', 'kein-warteort': 'Zum Warten fehlt ein Platz: Bank, Stuhl oder Tresen.',
     'abreisen-text': 'Der Park läuft ohne euch weiter. Beim nächsten Mal geht es an derselben Stelle weiter.',
-    ort: 'Imaginelane', gespeichert: 'Euer Stand ist gespeichert.',
+    get ort() { return stand()?.flags?.['eigentuemer-umbenannt'] ? 'Rütherland' : 'Imaginelane'; }, set ort(_) {}, // Ortszeile der Ladetafel für den, der ohne Charterflug kommt (Raumcode); gilt gleich, wenn Christian umtauft
+    gespeichert: 'Euer Stand ist gespeichert.',
   },
 };
 export const PAKETE = [basis, sim /* vor den anderen: Ihr on.minute liest die Simulation dieser Minute */, einzug, eigentuemer, bahnen, sicherheit, besucher, belegschaft, gaenge, maschinen, hafenstadt, dschungel, polar, betriebshof, kueche, shops, hotels, leitstand, parkapp, jahreszeit, phase2, lounge, bekannte, nacht];
