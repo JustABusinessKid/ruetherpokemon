@@ -239,7 +239,7 @@ def erdgeschoss():
     for i in range(4): r.spot("schlange", 8.5 * T, (15.5 + i) * T)
     for i in range(3): r.spot("schlange", (38.5 - i) * T, 29.5 * T)
     r.spot("treff", 11.5 * T, 16.5 * T); r.spot("treff", 20.5 * T, 17.5 * T)
-    for x, y, rolle in ((2.5, 5.5, "funker"), (4.5, 4.5, "stationsleitung"), (10.5, 27.5, "pause"), (2.5, 26.5, "waesche"), (25.5, 32.5, "technik"), (20.5, 31.5, "lager"), (33.5, 18.5, "gastgeber")):
+    for x, y, rolle in ((2.5, 5.5, "funker"), (4.5, 4.5, "stationsleitung"), (10.5, 27.5, "pause"), (2.5, 26.5, "waesche"), (25.5, 32.5, "technik"), (20.5, 31.5, "lager"), (9.5, 31.5, "posten"), (33.5, 18.5, "gastgeber")):
         r.spot("personal", x * T, y * T, rolle)
     notausgaenge(r, EIN, FLUCHT_O, FLUCHT_SO, FLUCHT_S, FLUCHT_G)
     r.spot("kulissentuer", 17.5 * T, 27.5 * T); r.spot("kulissentuer", 17.5 * T, 31.5 * T)

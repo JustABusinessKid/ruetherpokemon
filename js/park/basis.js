@@ -3,9 +3,27 @@
 // (nur Daten, die Datei hängt nichts ein). Hier steht, was im Park gilt, und die Texte, die sonst vom Hotelurlaub sprächen.
 // Nicht im Park: sonne und Sonnenbrand, fahndung mit Aufgefallen bis Versteckt, Handtuch, Zimmerkarte, Lichtregeln der Resort-Räume, Sonnen- und Flutregeln.
 import ibiza from '../ibiza/basis.js';
+import { ZUSATZ_ORTE } from './orte/index.js';
+import { figuren, wachen } from './personal.js'; // Posten in den Personalbereichen
 
 const nimm = (von, ...ids) => Object.fromEntries(ids.map(id => [id, von[id]]));
 const G = ibiza.groessen, Z = ibiza.zustaende;
+
+// Weltschild der Toiletten: ein Raum für 18 Anlagen; welche Scheibe im Leuchtkasten steckt, sagt die Tür, durch die man kam (Spielstand her). Ohne Tür: das Zahnrad (wc-ma)
+export const wcWelt = her => { const o = her?.karte === 'park' && Object.entries(ZUSATZ_ORTE).find(([k, { rect: r }]) => k.startsWith('park.wc-') && her.x >= r[0] && her.x < r[2] + 1 && her.y >= r[1] && her.y < r[3] + 1)?.[1];
+  return ['hafen', 'dschungel', 'polar'].find(w => o && o.tags.includes(w)) || 'maschinen'; };
+const wcSchild = { id: 'wc-schild', karten: ['park-wc'], boden(g, { s, v, TILE }) {
+  const src = `art/park/karte-park-wc/schild-${wcWelt(s.her)}.webp`, im = v.img?.(src), b = 39 / 32 * TILE; // 39 Pixel bei 32 je Feld, Mitte auf Feld 10; 5,84
+  if (im) g.drawImage(im, 10 * TILE - b / 2, 5.84 * TILE - b / 2, b, b); else v.loadImg?.(src);
+} };
+// Verborgene Türen (Legende getarnt): Wer bis auf drei Felder herankommt, sieht eine Fuge, durch die Licht fällt. Angetippt wird dann das Feld selbst
+const fuge = { id: 'fuge', boden(g, { u, v, t, TILE }) {
+  if (u) for (const o of v.st.objs) if (Math.hypot(o.x + 0.5 - u.x, o.y + 0.5 - u.y) <= 3 && v.st.legend[o.ch]?.getarnt) {
+    const x = o.x * TILE + 5, y = o.y * TILE + 3, b = TILE - 10, h = TILE - 6;
+    g.fillStyle = 'rgba(20,26,24,0.5)'; g.fillRect(x, y, b, 2); g.fillRect(x, y, 2, h); g.fillRect(x + b - 2, y, 2, h); g.fillRect(x, y + h - 2, b, 2);
+    g.fillStyle = `rgba(255,216,130,${0.55 + 0.25 * Math.sin(t / 500)})`; g.fillRect(x + 2, y + 2, 1, h - 4); g.fillRect(x + 2, y + h - 3, b - 4, 1);
+  }
+} };
 
 export default {
   id: 'basis',
@@ -30,6 +48,7 @@ export default {
     { wenn: { draussen: true, schatten: false, wetter: 'regen' }, wirkt: { nass: 300 } },
   ],
   nacht: ibiza.nacht, // der Kater
+  figuren, wachen, schichten: [wcSchild, fuge],
   dinge: {
     generalschluessel: { name: 'Generalschlüssel', text: 'Öffnet jede Tür im Park. Auch die, die wie Felsen aussehen.', stapel: 1, zeichen: 'karte' },
     dosenbier: { ...ibiza.dinge.dosenbier, text: 'Kalt. Der Februar kann auch etwas.' },

@@ -350,6 +350,10 @@ test('Ansicht: Tipp aufs Gebäude im Maßstab der Karte (45 Felder bei 2,5 m, im
   const w = 90, h = 5, rows = ['.'.repeat(w), `.${'#'.repeat(w - 2)}.`, `.${'#'.repeat(w - 2)}.`, '.'.repeat(w), '.'.repeat(w)], tiles = rows.join(''), tuer = { id: 1, x: 3, y: 3 };
   assert.deepEqual([buildingDoors(tiles, w, h, [tuer])(40, 1), buildingDoors(tiles, w, h, [tuer])(73, 1), buildingDoors(tiles, w, h, [tuer], tippWeite(1.28))(73, 1), buildingDoors(tiles, w, h, [tuer], tippWeite(1.28))(88, 1)], [tuer, null, tuer, tuer]);
   assert.equal(buildingDoors(tiles, w, 5, [tuer], tippWeite(2.5))(73, 1), null);
+  // getarnte Türen: Der Tipp aufs Gebäude findet sie nicht, und gemalt werden sie auch nicht; es zählt nur ihr eigenes Feld, und das fragt tap vor den Gebäuden
+  const V = new Function('wxOut', 'st', 'verschwunden', `${zeile('const tarnTuer = ', VIEW)}\n${zeile('const hiddenDoor = ', VIEW)}\nreturn { tarnTuer, unsichtbar, hiddenDoor };`)(true, { legend: { t: { enter: 'a' }, k: { enter: 'b', getarnt: true }, z: { art: 'z' } } }, () => false);
+  assert.deepEqual(['t', 'k', 'z'].map(ch => { const o = { kind: 'obj', ch }; return [V.hiddenDoor(o), V.tarnTuer(o), V.unsichtbar({}, o)]; }), [[true, false, false], [false, true, true], [false, false, false]]);
+  const tarn = VIEW.indexOf('const tarn = st.objs.find(o => tarnTuer(o)'); assert.ok(tarn > 0 && tarn < VIEW.indexOf('const o = bDoor(', tarn), 'erst das eigene Feld, dann das Gebäude');
   // „Abreisen?“: Die Weltebene darf Titel und Text stellen; ohne Eintrag bleibt der heutige
   assert.match(VIEW, /title: wort\('abreisen-titel', 'Abreisen\?'\), html: `<p>\$\{esc\(wort\('abreisen-text', 'Der Urlaub wartet hier auf euch\. Beim nächsten Mal geht es an derselben Stelle weiter\.'\)\)\}<\/p>`/);
   const text = welt => new Function('welt', `${zeile('const wort = (k, heute)', VIEW)}; return wort('abreisen-titel', 'Abreisen?');`)(welt); // die Weltebene hat wort immer (js/ibiza/welt.js betritt)

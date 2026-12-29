@@ -37,8 +37,8 @@ python tools/ibiza/zusatz.py park raum tools/park/innen_polarhotel.py park-polar
 | `ausruestung` | Ausgabe von Parkas, Stiefeln, Seilen, Schneeschuhen, Lampen, Helmen, Ski | personal, theke 3, schlange 3, regal 7, spind, notausgang |
 | `waeschelager`, `personalraum`, `personalflur`, `technik` | Personalbereich: Wäsche mit eigenen Wagen, Pause, Treppe und Lastenaufzug zum Servicegang, Fernwärme-Übergabe | personal je 1, aufzug last, geraet waermetauscher, pumpe |
 
-**Personalbereich ist ein Kennzeichen, keine Sperre.** `funkbuero`, `waeschelager`, `personalraum`, `personalflur`, `technik` und `etagenkammer` der Decks tragen `nur-personal` und `personal`. Kein Code
-wertet `nur-personal` aus: Gäste und die Gruppe kommen hinein. Eine Sperre setzt ein Paket über `orte: { '<ort>': { zugang: … } }` oder `dicht: true` (`js/ibiza/kern.js`).
+**Personalbereich.** `funkbuero`, `waeschelager`, `personalraum`, `personalflur`, `technik` und `etagenkammer` der Decks tragen `nur-personal` und `personal`.
+Dort steht rund um die Uhr jemand (`js/park/personal.js`, Stellen `personal`, dritter Wert `posten` für die Gänge): Wer keinen Generalschlüssel hat, wird angesprochen und zum Empfang gebracht.
 
 **Decks**, je Deck:
 
@@ -110,7 +110,6 @@ vorher gegen Raster und Notgasse 8. Im Norden steht Kulisse an der Wand, dort gi
   ersten Stand dieser Karten (`650fb42a`) waren „Urlaub 13“ und „Dabei hat jedes Ereignis stattgefunden“ rot, mit dem jetzigen sind alle vier Tests grün (zweimal gemessen am 29.12.2026). Die Ursache im Bot besteht weiter; `bot.mjs` gehört dem Rahmen.
 - **Tür zur Halle:** Das Hotel hat sie bei Außenfeld 445/251, die Halle (Branch `pk-in-polar`, `01d5e830`) ihre Hoteltür bei Feld 82/0 = 445/258. Beide liegen in derselben Spalte; dazwischen sind sechs Zeilen, darin
   Notgasse 8, die der Gang quert. Dieses Zwischenstück ist auf keiner Karte gebaut.
-- **Rahmen, Personal:** `nur-personal` hat keine Wirkung (siehe oben).
 - **Bewegung und Klang:** Polarlicht in Bullaugen, Schirmen und Glasdecken ist gebacken und steht still. Die Stellen für bewegtes Licht (`bullauge`, `glasdecke`) und Klang (`klang`: funk, ofen, wind, heizung, lueftung, pumpe) sind da, die Schicht dazu fehlt.
 - **Regeln:** Schließzeit der Tür zur Halle (23 Uhr), Einchecken, Ausrüstung leihen, Zimmerpreis als Buchung: Stellen sind da, Verhalten fehlt.
 - **Küche und Bar** gibt es nicht: Das Hotel hat laut Auftrag keine eigene Bar, die Gäste nutzen die Eisbar und das Arktische Café. Der Personalraum hat Spüle und Kühlschrank.

@@ -715,6 +715,8 @@ def erdgeschoss():
 
 def personaltrakt(h):
     R = h.bau.raeume; hoch = dict(hoch=True)
+    # posten: Von hier aus sieht jemand jedes Feld der Personalgänge (js/park/personal.js)
+    for x, y in ((75, 16), (60, 24), (90, 8), (67, 20), (13, 78), (30, 48), (6, 115), (9, 92), (7, 106), (10, 83), (34, 42)): P(h, "personal", x + 0.5, y + 0.5, "posten")
     tisch = lambda w=2, lampe=M.GRUEN: (M.schreibtisch(lampe), w, 1, "wand")
     teile = {
         "waeschelager": [(M.waescheregal(), 3, 1, "wand", hoch), (M.waescheregal(), 2, 1, "wand", hoch), (G.roomitem("mangle"), 2, 1, "wand"), (G.roomitem("linen"), 1, 1, "wand"), (G.roomitem("linen"), 1, 1, "wand"), (M.waescheregal(), 1, 1, "wand", hoch), (G.roomitem("linen"), 1, 1, "wand")],

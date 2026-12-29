@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as F from '../../js/ibiza/figuren.js';
 import { WELT } from '../../js/park/index.js';
+import { wcWelt } from '../../js/park/basis.js';
 import { KARTEN, ORTE, testWelt } from './hilfe.mjs';
 
 const app = readFileSync(new URL('../../js/app.js', import.meta.url), 'utf8').replace(/\r/g, '');
@@ -146,7 +147,7 @@ test('Türnetz: Von der Hauptkarte in jeden Raum geht es durch seine eigene Tür
 test('18 Toiletten, ein Raum: Die Gruppe kommt dort heraus, wo sie hineinging, auch nach dem Neuladen; der Weg anderswohin beginnt an derselben Tür', () => {
   for (const q of tueren('park').filter(q => q.D.enter === 'park-wc')) {
     const T = testWelt(); T.view('park', q.x, q.y); T.welt.kam('park-wc', { karte: 'park', x: q.x, y: q.y }); T.view('park-wc', ...KARTEN['park-wc'].layouts[0].gate);
-    assert.deepEqual(T.welt.heimTuer('park-wc'), { karte: 'park', x: q.x, y: q.y }, q.D.name);
+    assert.deepEqual(T.welt.heimTuer('park-wc'), { karte: 'park', x: q.x, y: q.y }, q.D.name); assert.equal(wcWelt(T.welt.stand.her), welt(q), `${q.D.name}: das Schild der Welt im Leuchtkasten`);
     const l = F.reiseweg(T.welt.figuren, { karte: 'park-wc', x: 3, y: 3, tuer: T.welt.heimTuer('park-wc') }, { karte: 'park', x: 280, y: 420 });
     assert.deepEqual([l[1].karte, Math.hypot(l[1].x0 - q.x, l[1].y0 - q.y) < 4], ['park', true], q.D.name);
   }
