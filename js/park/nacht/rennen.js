@@ -28,7 +28,7 @@ const TORE = [['Verteiler', 89], ['Kreuzung M4', 125], ['Sicherheitszentrale', 2
 // Schleifen und Pfützen dieser Nacht: Strecke in 24 Stücke, zwei von dreien haben etwas
 export const belag = tag => Array.from({ length: 24 }, (_, i) => ({ d: 30 + i * 23 + rnd(tag, S0 + i) * 9, seite: Math.floor(rnd(tag, S0 + i, 2) * 3) - 1, art: rnd(tag, S0 + i, 3) < 0.36 ? 'nass' : rnd(tag, S0 + i, 3) < 0.8 ? 'schub' : null })).filter(b => b.art).map(b => { const p = punkt(b.d), [v, z] = [punkt(b.d - 5).r, punkt(b.d + 5).r]; if (v[0] * z[0] + v[1] * z[1] < 0.995) b.seite = 0; /* in der Kurve liegt es in der Mitte, sonst läge es in der Wand */ return { ...b, x: p.x - p.r[1] * b.seite * 0.8, y: p.y + p.r[0] * b.seite * 0.8 }; });
 // Kalle: Felder nach t Sekunden. Stufe 0 bis 3; an den Kreuzungen geht er vom Gas, auf gerader Strecke zieht er an
-const KALLE = [8.0, 9.2, 10.3, 11.3];
+const KALLE = [7.2, 8.1, 8.9, 9.6];
 export const kalle = (t, stufe) => Math.min(RUNDE, Math.max(0, KALLE[stufe] * (t - 0.9 + Math.sin(t * 0.55) * 0.5)));
 export const stufe = s => Math.min(3, s.merk[DO]?.siege || 0);
 
@@ -75,7 +75,7 @@ export const schicht = {
       if (b.art === 'schub') { K('#0E2A22', -15, -13, 30, 26); for (const [x, y, w, h] of [[-13, -11, 26, 3], [-13, 8, 26, 3], [-13, -11, 3, 22], [10, -11, 3, 22]]) K(`rgba(80,255,170,${0.45 + p * 0.5})`, x, y, w, h); K(`rgba(80,255,170,${0.3 + p * 0.6})`, -4, -4, 8, 8); }
       else { K('rgba(150,205,235,.55)', -16, -9, 32, 18); K('rgba(150,205,235,.4)', -11, -14, 22, 28); K('rgba(255,255,255,.75)', -9, -6, 9, 2); K('rgba(255,255,255,.6)', 3, 4, 7, 2); } }
     if (imBild(V, 363, 371.5, 3)) for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) kasten(g, T, 363 + j * 0.25, 370 + i * 0.5)((i + j) % 2 ? '#F4EFE4' : '#1A1E22', 0, 0, 8, 16); // Start und Ziel, mit Kreide und Farbe
-    if (R) for (let d = Math.floor(R.d / 3) * 3 + 3; d < Math.min(RUNDE, R.d + 32); d += 3) { const p = punkt(d), a = 0.85 - (d - R.d) / 44; if (!imBild(V, p.x, p.y, 1)) continue; g.save(); g.translate(p.x * T, p.y * T); g.rotate(Math.atan2(p.r[1], p.r[0])); for (const [f, z] of [['rgba(20,22,26,.55)', 2], [`rgba(255,214,60,${Math.max(0.25, a * (0.75 + 0.25 * Math.sin(c.t / 120 - d)))})`, 0]]) { g.fillStyle = f; for (let i = 0; i < 5; i++) { g.fillRect(-10 + i * 5 - z, -20 + i * 4 - z, 8 + z * 2, 5 + z * 2); g.fillRect(-10 + i * 5 - z, 15 - i * 4 - z, 8 + z * 2, 5 + z * 2); } } g.restore(); }
+    if (R) for (let d = Math.floor(R.d / 3) * 3 + 3; d < Math.min(RUNDE, R.d + 32); d += 3) { const p = punkt(d), a = 0.85 - (d - R.d) / 44; if (!imBild(V, p.x, p.y, 1)) continue; g.save(); g.translate(p.x * T, p.y * T); g.rotate(Math.atan2(p.r[1], p.r[0])); for (const [f, z] of [['rgba(20,22,26,.55)', 2], [`rgba(255,214,60,${Math.max(0.55, 1.15 * a * (0.85 + 0.15 * Math.sin(c.t / 120 - d)))})`, 0]]) { g.fillStyle = f; for (let i = 0; i < 5; i++) { g.fillRect(-10 + i * 5 - z, -20 + i * 4 - z, 8 + z * 2, 5 + z * 2); g.fillRect(-10 + i * 5 - z, 15 - i * 4 - z, 8 + z * 2, 5 + z * 2); } } g.restore(); }
   },
   figuren(g, c) { // Kalle sitzt nachts immer in seinem Kart: am Start, oder er fährt gerade
     if (c.L.min < 1260 || c.L.min >= 1710) return;

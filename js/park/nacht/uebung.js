@@ -104,7 +104,7 @@ function drohnen(c) { // die Runde, die jeder sieht, der unten steht; die eigene
 }
 const enno = {
   id: N('enno'), name: 'Enno', zeigName: true, look: { hemd: '#4A6FB5', hose: '#28282F', haar: '#E2C27A', brille: true, hand: 'handy' }, tags: ['personal', 'nachtschicht'], nachts: true,
-  tag: [{ von: '05:30', weg: true }, { von: '22:00', ort: 'park-zentrale-og2.drohnenstation', platz: 'personal', tut: 'lädt Akkus' }, { von: '02:50', ort: 'park.verteilerplatz', platz: 'treff', tut: 'fliegt' }, { von: '04:05', ort: 'park-zentrale-og2.drohnenstation', platz: 'personal', tut: 'lädt Akkus' }, { von: '04:50', weg: true }],
+  tag: [{ von: '05:30', weg: true }, { von: '22:00', ort: 'park-zentrale-og2.drohnenstation', platz: 'personal', tut: 'lädt Akkus' }, { von: '02:50', ort: 'park.verteilerplatz', platz: 'sitz', i: 2, haltung: 'steht', tut: 'fliegt' }, { von: '04:05', ort: 'park-zentrale-og2.drohnenstation', platz: 'personal', tut: 'lädt Akkus' }, { von: '04:50', weg: true }],
   nah: [{ wenn: { tut: 'fliegt' }, r: 5, sagt: 'Nicht erschrecken. Die vier Lichter da oben sind meine.', einmal: 'tag' }],
   rede: [
     { wenn: { tut: 'fliegt' }, sagt: k => (k.l.min < 1650 ? 'Um halb vier geht es los. Vier Stück, zwei Runden. Sie gucken, ob jemand im Park schläft, der nicht hierhergehört.' : ['Alles ruhig. Eine meldet eine Katze. Es ist ein Hydrant.', 'Vier in der Luft, keine Meldung. Das ist mein Lieblingssatz.'][k.l.tag % 2]), wahl: [zurueck('enno'),

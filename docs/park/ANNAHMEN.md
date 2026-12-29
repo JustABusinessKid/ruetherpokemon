@@ -88,6 +88,11 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P58 | `pk-bau-bild`: Nach Parkschluss liegt das Wasser schwarz und still, ab 7 Uhr wird es wieder blau. Die beiden Wasserfälle bleiben hell | `js/park/bild/licht.js` `ZEITEN.ruhe` |
 | P59 | `pk-bau-bild`: Das Pflaster wird in einer Viertelstunde nass und trocknet in gut einer Stunde. Wo Schnee fällt, ist der Himmel zu: kein Mond, keine Sterne, kein Polarlicht | `js/park/wetter.js` `naesseAm`, `js/park/bild/licht.js` `hell` |
 | P60 | `pk-bau-bild`: Auf den beiden Dachkarten liegt ringsum die Stadt aus der Außenkarte, unscharf und dunkler, weil sie tiefer liegt | `tools/park/wetterkarte.py` `daecher()` |
+| N1 | `nacht`: Mitfahren nachts heißt Prüffahrt: Swantje fährt jede Nacht fünf Bahnen nacheinander ab, sonst sitzen Wasserkanister im Zug. Zeiten 20:15, 21:45, 23:15, 00:45, 02:15 | `js/park/nacht/fahrten.js` |
+| N2 | `nacht`: Das Kartrennen läuft in den Servicegängen (599 Felder über acht Kreuzungen) gegen Kalle aus der Nachtlogistik; Karts fahren Gäste nur von 21:00 bis 04:30 Uhr | `js/park/nacht/rennen.js` |
+| N3 | `nacht`: Die Übung um 2 Uhr läuft ohne Lautsprecher, wegen der Hotels. Vier Kollegen spielen Gäste, die nicht gehen wollen; Sammelplatz ist Süd | `js/park/nacht/uebung.js` |
+| N4 | `nacht`: Kein echtes Polarlicht über Ostwestfalen: Die Polarlichterhalle prüft um 23:30 Uhr ihre Projektoren bei offenem Dach | `js/park/nacht/nurnachts.js` |
+| N5 | `nacht`: Fledermäuse halten im Februar Winterschlaf, darum hängen sie und werden gezählt, statt zu fliegen | `js/park/nacht/nurnachts.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

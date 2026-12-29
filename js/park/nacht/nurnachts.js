@@ -89,7 +89,7 @@ const punkte = [
   punkt('echo', [280, 231], 'Tunnel', 'frage', NACHTS, [
     { wenn: heute('echo'), sagt: 'Der Tunnel schweigt. Er denkt über etwas nach.', wahl: [WEITER] },
     { sagt: 'Tagsüber hört man hier nur Leute. Jetzt hört man den Tunnel. Er klingt, als warte er.', wahl: [...SCHLUCHT.map(([text, sagt]) => ({ text: `${text} rufen`, sagt, wirkung: { einmal: N('echo'), laune: 5, ...nur('echo') } })), WEITER] }]),
-  punkt('himmel', [430, 377], 'Auf dem Landeplatz liegen', 'bett', [NACHTS, { wetter: 'schoen' }], [
+  punkt('himmel', [430, 377], 'Auf dem Landeplatz liegen', 'bett', [NACHTS, { wetter: 'schoen', nicht: { wetter: 'schnee' } }], [
     { wenn: heute('himmel'), sagt: 'Der Himmel ist noch da. Der Rücken möchte nicht noch einmal auf den Beton.', wahl: [WEITER] },
     { sagt: 'Mitten auf dem großen H. Kein Baum, kein Dach, keine Lampe. Nirgends im Park ist der Himmel so groß.', wahl: [{ text: 'Hinlegen', tun: { aktivitaet: N('himmel-a') } }, WEITER] }]),
 ];
@@ -142,7 +142,7 @@ const EINTRAEGE = [
   ['nordlicht', 'Grüner Himmel', 'Die Halle macht das Dach auf, und das Licht geht hinaus.', 'Dorfplatz, um halb zwölf.'], ['eisblume', 'Eisblumen', 'Der Frost malt, ihr malt daneben.', 'Am Eiskiosk, kurz vor dem Morgen.'],
   ['ventil', 'Der Kessel atmet aus', 'Eine weiße Säule um Mitternacht.', 'Kesselplatz, Punkt zwölf.'], ['fledermaus', 'Hängende Gäste', 'Bis März ausgebucht.', 'Unter dem Vordach vom Walzwerk.'],
   ['ballon', 'Der vergessene Ballon', 'Er wartet jede Nacht woanders.', 'Irgendein Platz. Er ist rot.'], ['tausch', 'Der Tauschzug', 'Etwas hinein, morgen etwas heraus.', 'Mini-Fabrik auf dem Fabrikhof, ab neun.'],
-  ['echo', 'Der Tunnel antwortet', 'Und nicht nur mit dem, was man ruft.', 'Im Tunnel zur Schlucht.'], ['schnuppe', 'Großer Himmel', 'Auf dem Rücken, auf dem H.', 'Hubschrauberlandeplatz, bei klarem Himmel.'],
+  ['echo', 'Der Tunnel antwortet', 'Und nicht nur mit dem, was man ruft.', 'Im Tunnel zur Schlucht.'], ['schnuppe', 'Großer Himmel', 'Auf dem Rücken, auf dem H.', 'Hubschrauberlandeplatz, wenn es weder regnet noch schneit.'],
 ];
 export default {
   figuren: [fuchs], punkte, schichten: [schicht],
