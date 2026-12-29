@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ORTE, testWelt, fakeG } from './hilfe.mjs';
 import { REG } from '../../js/park/index.js';
 import * as F from '../../js/ibiza/figuren.js';
+import { ortDaten } from '../../js/ibiza/kern.js';
 
 export const N = n => `nacht-${n}`;
 export function welt({ zeit = '20:30', wetter = 'schoen', karte = 'park', x = 253.5, y = 299.5, n = 2, tag, ...rest } = {}) {
@@ -20,5 +21,8 @@ export const punkt = (T, id, i = 0) => { const p = REG.punkte.get(id), at = p.or
 export const sprich = (T, id) => { const p = steht(T, id); assert.ok(p, `${id} ist da`); geh(T, p.karte, p.x + 1, p.y); T.welt.sprich(T.welt.figuren.figs.find(q => q.def.id === id).id); assert.ok(T.welt.blatt, id); return T.welt.blatt; };
 export const laufe = (T, sek, schritt = 100) => { for (let i = 0; i < sek * 1000 / schritt; i++) { T.e.t += schritt; T.welt.takt(schritt); } };
 export const fertig = T => { assert.ok(T.welt.akt, `es läuft etwas: ${T.e.gesagt.slice(-2)}`); for (let i = 0; i < 400 && T.welt.akt; i++) laufe(T, 0.5); assert.ok(!T.welt.akt); T.welt.zu(); };
+// Bild auf dem Telefon (412 x 780, Ausschnitt 1): sechs Felder nach links und rechts, acht nach oben (darüber liegt der Horizont) und nach unten
+export const imBlick = ([x, y], q) => Math.abs(q.x - x) <= 6 && q.y - y >= -8 && q.y - y <= 8;
+export const treff = ort => { const O = ortDaten(ort), l = O.spots.treff || [[(O.rect[0] + O.rect[2] + 1) / 2, (O.rect[1] + O.rect[3] + 1) / 2]]; return { karte: O.map, x: l[l.length >> 1][0], y: l[l.length >> 1][1] }; }; // dorthin läuft, wer „Hin“ antippt
 export const hatte = (T, sammlung, id) => !!T.S().alben[sammlung]?.[id];
 export const schicht = (paket, id) => REG.pakete.get(paket).schichten.find(s => s.id === id);

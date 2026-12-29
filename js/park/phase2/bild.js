@@ -3,7 +3,7 @@
 import { PARK } from '../daten.gen.js';
 import { wirke, rnd } from '../../ibiza/kern.js';
 import { kasten, imBild } from '../nacht/nacht.js';
-import { F, UMRISS, achterbahn, rechne, planVon, zahl, HOCH } from './flaeche.js';
+import { F, UMRISS, achterbahn, rechne, planVon, zahl, HOCH, KURZ } from './flaeche.js';
 
 export const Q = n => `phase2-${n}`, FLAGGE = 'eigentuemer-phase2';
 export const baut = s => { const w = s?.flags?.[FLAGGE]; return !!w && w !== 'aus'; };
@@ -30,12 +30,12 @@ const ANTEIL = [...Array(9)].map((_, i) => rnd(i, 9));
 // ---------- was gerade läuft ----------
 let Z = null; // { art, t (Sekunden), ids }
 export const DAUER = { schub: 16, lore: 13, schnur: 18, ausblick: 38 };
-export const los = art => k => { Z = { art, t: 0, ids: [...k.team] }; return 1; }, aus = () => { Z = null; }, laeuft = () => Z;
+export const los = art => k => { Z = { art, t: 0, ids: [...k.team], hoch: planVon(k.s.pakete.phase2).hoehe }; return 1; }, aus = () => { Z = null; }, laeuft = () => Z;
 const weich = q => { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); };
 const zwischen = (S, t) => { let i = 0; while (i < S.length - 2 && t > S[i + 1][0]) i++; const a = S[i], b = S[i + 1], q = weich((t - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, n) => v + (b[n + 1] - v) * q); };
 export const schubHoehe = t => zwischen([[0, 0], [6, 0], [6.9, 30], [9.4, 30], [10.2, 9], [11, 25], [11.8, 7], [12.5, 17], [13.3, 4], [14.5, 0], [30, 0]], t)[0];
 const loreX = t => zwischen([[0, 62], [1.5, 62], [6, 50], [7.5, 50], [12, 62], [30, 62]], t)[0];
-const schnurY = t => zwischen([[0, 0], [2, 0], [8, HOCH / F], [11.5, HOCH / F], [16.5, 0], [40, 0]], t)[0];
+const schnurY = (t, hoch) => zwischen([[0, 0], [2, 0], [8, hoch / F], [11.5, hoch / F], [16.5, 0], [40, 0]], t)[0]; // so hoch, wie die Bahn gerade geplant ist
 const KAMERA = [[0, 70, 279, 1], [2.5, 68, 290, 0.4], [6, 52, 322, 0.105], [21, 52, 322, 0.105], [25, 128, 312, 0.105], [31, 128, 312, 0.105], [37, 70, 280, 1], [60, 70, 280, 1]];
 const AB = { umriss: 5.5, bahn: 7.5, fels: 10, schlot: 11.5, boote: 13, hotel: 14.5, essen: 16, fehlt: 20 };
 // Grundflächen für den Ausblick, in Feldern: die Achterbahn mit ihrem Umriss, alles andere als Rechteck wahrer Größe
@@ -91,7 +91,7 @@ export const schicht = {
   blick(karte) {
     if (!Z || karte !== 'park') return null; const t = Z.t;
     if (Z.art === 'schub') { const h = schubHoehe(t); return { x: 59, y: 280 - h, zoom: 1 - 0.35 * h / 30 }; }
-    if (Z.art === 'schnur') { const h = schnurY(t); return { x: WINDE[0], y: WINDE[1] - h, zoom: 1 - 0.5 * weich(h / 12) }; }
+    if (Z.art === 'schnur') { const h = schnurY(t, Z.hoch); return { x: WINDE[0], y: WINDE[1] - h, zoom: 1 - 0.5 * weich(h / 12) }; }
     if (Z.art === 'ausblick') { const [x, y, zoom] = zwischen(KAMERA, t); return { x, y, zoom }; }
     return { x: loreX(t), y: 300.5 };
   },
@@ -138,16 +138,16 @@ export const schicht = {
   figuren(g, c) { if (Z?.art === 'lore') c.v.st.units.filter(u => Z.ids.includes(u.id)).forEach((u, i) => bild(g, c, 'lore', loreX(Z.t) + i * 2.1, 302, 64, 48)); },
   kronen(g, c) {
     const T = c.TILE, V = c.view, da = baut(c.s), im = (x, y, r = 6) => imBild(V, x, y, r), R = rechne(c.s?.pakete?.phase2);
-    if (im(...SCHILD, 5) && Z?.art !== 'ausblick') c.v.label?.(SCHILD[0] * T, (SCHILD[1] + 1.4) * T, da ? (R.fehlt > 0 ? `Fehlt noch: ${zahl(R.fehlt)} m²` : `Passt. ${R.hoehe} Meter hoch, nicht ${HOCH}`) : `Geplant. Es fehlen ${zahl(Math.max(0, R.fehlt))} m²`, R.fehlt > 0 ? '#FFD0C4' : '#CFF5D2', 15);
+    if (im(...SCHILD, 5) && SCHILD[1] > V.y0 + 6 /* sonst stünde die Zahl am Himmel */ && Z?.art !== 'ausblick') c.v.label?.(SCHILD[0] * T, (SCHILD[1] + 1.4) * T, da ? (R.fehlt > 0 ? `Fehlt noch: ${zahl(R.fehlt)} m²` : `Passt. ${R.hoehe} Meter hoch, nicht ${HOCH}`) : `Geplant. Es fehlen ${zahl(Math.max(0, R.fehlt))} m²`, R.fehlt > 0 ? '#FFD0C4' : '#CFF5D2', 15);
     if (!da) return;
     for (const [id, x, y, w, h] of STUECKE) if (im(x, y - h / T / 2, Math.max(w, h) / T) && (dahinter(c, y, h) || (id === 'spalt' && Z?.art === 'lore'))) { bild(g, c, id, x, y, w, h); if (id === 'wand') fall(g, c); }
     if (dahinter(c, BERG[1], 320) && im(BERG[0], BERG[1] - 4, 14)) berg(g, c, stufe(c.s, c.L));
     if (schicht0(c) && im(50.5, 295, 9)) { const h = 90 + Math.sin(c.t / 3100) * 40, x = 50.5 * T + 60 + Math.sin(c.t / 5200) * 22, k = kasten(g, 1, x, 300 * T - 222); k('#20262B', 0, 0, 2, h); k('#7C7E82', -14, h, 30, 20); k('#A09F9A', -14, h, 30, 5); }
     const sp = spritzt(c.t); if (sp && im(...GEYSIR, 10)) saeule(g, c, ...GEYSIR, 7 * sp, sp);
-    if (an(c, 'ballon') || Z?.art === 'schnur') { // 75 Meter Schnur in wahrer Länge, an jeder Höhe, die der Park schon hat, ein Fähnchen
-      const [x, y] = WINDE, h = HOCH / F; if (im(x, (y + y - h) / 2, h)) {
+    if (an(c, 'ballon') || Z?.art === 'schnur') { // eine Schnur, so lang wie die Bahn hoch wird; an jeder Höhe, die der Park schon hat, ein Fähnchen
+      const [x, y] = WINDE, hoch = R.hoehe, h = hoch / F; if (im(x, (y + y - h) / 2, h)) {
         const m = (V.x1 - V.x0) / 12.9; g.fillStyle = '#F4EFE4'; g.fillRect(x * T - m, (y - h) * T, 2 * m, h * T);
-        if (Z?.art === 'schnur') [...PARK.bahnen.filter(b => b.hoehe > 12 && !b.inHalle).map(b => [b.hoehe, b.name.replace(/.*„(.*)“/, '$1')]), [60, 'die gekürzte Fassung'], [HOCH, 'die Naturgewalt']].forEach(([q, n]) => { g.fillStyle = '#D8443A'; g.fillRect(x * T, (y - q / F) * T, 16 * m, 9 * m); c.v.label?.(x * T, (y - q / F) * T + 24 * m, `${q} m: ${n}`, '#FFFFFF', 13); });
+        if (Z?.art === 'schnur') [...PARK.bahnen.filter(b => b.hoehe > 12 && !b.inHalle).map(b => [b.hoehe, b.name.replace(/.*„(.*)“/, '$1')]), ...(hoch > KURZ ? [[KURZ, 'die gekürzte Fassung']] : []), [hoch, 'die Naturgewalt']].forEach(([q, n]) => { g.fillStyle = '#D8443A'; g.fillRect(x * T, (y - q / F) * T, 16 * m, 9 * m); c.v.label?.(x * T, (y - q / F) * T + 24 * m, `${q} m: ${n}`, '#FFFFFF', 13); });
         const k = kasten(g, T, x + Math.sin(c.t / 1500) * 0.3, y - h - 1.6); for (const [f, a, b, w, q] of [['#20262B', -30, -26, 60, 56], ['#20262B', -22, -34, 44, 72], ['#D8443A', -27, -23, 54, 50], ['#D8443A', -19, -31, 38, 66], ['#F4EFE4', -27, -6, 54, 14], ['#F08A7A', -18, -24, 12, 12]]) k(f, a, b, w, q); } }
     if (!Z) return;
     if (Z.art === 'schub') { const h = schubHoehe(Z.t), x = 59, y = 279.6 - h;

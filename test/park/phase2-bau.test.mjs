@@ -3,10 +3,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { REG } from '../../js/park/index.js';
 import { PARK } from '../../js/park/daten.gen.js';
+import { ortDaten } from '../../js/ibiza/kern.js';
+import { fakeG } from './hilfe.mjs';
 import { rechne, kurz, DA, TEILE, achterbahn, UMRISS, F } from '../../js/park/phase2/flaeche.js';
 import { Q, FLAGGE, baut, stufe, laeuft, schubHoehe, grundriss, TAFEL, DAUER, schicht as S } from '../../js/park/phase2/bild.js';
 import { setSimulation } from '../../js/park/simwelt.js';
-import { welt, um, naechste, bild, geh, waehle, kann, punkt, sprich, steht, laufe, fertig, hatte } from './nacht-hilfe.mjs';
+import { welt, um, naechste, bild, geh, waehle, kann, punkt, sprich, steht, laufe, fertig, hatte, imBlick, treff } from './nacht-hilfe.mjs';
 
 const PROBEN = Q('proben'), neu = (zeit = '09:00', o = {}) => welt({ zeit, x: 88.5, y: 268.5, ...o }), stich = T => { punkt(T, Q('schild')); waehle(T, /Spatenstich/); T.welt.zu(); T.vor(2); T.welt.takt(16); return T; };
 
@@ -36,6 +38,24 @@ test('Modell: im Büro und auf der Wiese dasselbe, jeder Griff ändert die Zahl,
   const T = neu(); punkt(T, Q('buero')); waehle(T, /wie viel/); assert.match(T.welt.blatt.text, /Hypercoaster: 20\.428/); T.welt.zu(); punkt(T, Q('buero')); waehle(T, /Hotel.*Berg legen/); T.welt.zu(); assert.deepEqual(T.S().pakete.phase2.berg, ['hotel']); punkt(T, Q('buero')); waehle(T, /auf 60 Meter/); T.welt.zu(); punkt(T, Q('schild')); assert.match(T.welt.blatt.text, /60 Meter/); T.welt.zu();
   punkt(T, Q('buero')); waehle(T, /Spatenstich/); T.welt.zu(); assert.ok(baut(T.S())); punkt(T, Q('modell')); waehle(T, /Hotel.*daneben/); T.welt.zu(); assert.deepEqual(T.S().pakete.phase2.berg, []); punkt(T, Q('modell')); waehle(T, /wieder auf 75/); T.welt.zu(); assert.equal(rechne(T.S().pakete.phase2).hoehe, 75);
   punkt(T, Q('buero')); waehle(T, /zumachen/); T.welt.zu(); assert.ok(!baut(T.S())); T.vor(1); assert.ok(!T.L().ereignisse.includes(Q('bau')));
+});
+test('Auf sechzig Meter gekürzt: Tafel, Schild, Bauleiterin, Berg und Ballon nennen alle die sechzig', () => {
+  const T = stich(neu()); punkt(T, Q('buero')); waehle(T, /auf 60 Meter/); T.welt.zu(); T.e.gesagt.length = 0; const alles = [], lies = () => { const b = T.welt.blatt; if (b?.text) alles.push(b.text); };
+  for (const id of ['schild', 'bahn', 'ausblick', 'modell', 'schlot']) { punkt(T, Q(id)); lies(); for (const w of T.welt.blatt.wahl.map(o => o.text).filter(t => /Zahl|kommt|wie viel/.test(t))) { punkt(T, Q(id)); waehle(T, new RegExp(w.replace(/[?.()]/g, '.'))); lies(); } T.welt.zu(); }
+  for (const w of ['Welche Zahl', 'Was soll das werden']) { sprich(T, Q('steinhauer')); lies(); if (kann(T, new RegExp(w))) { waehle(T, new RegExp(w)); lies(); } T.welt.zu(); }
+  for (let i = 0; i < 5; i++) { sprich(T, Q('steinhauer')); lies(); T.welt.zu(); naechste(T, '10:00'); T.vor(1); }
+  punkt(T, Q('bahn')); assert.match(T.welt.blatt.text, /„60 Meter\./); waehle(T, /Ballon/); laufe(T, 9); const hoch = S.blick('park').y; const schrift = []; S.kronen?.(new Proxy(fakeG(), { get: (o, k) => k === 'fillText' ? t => schrift.push(t) : o[k], set: (o, k, v) => { o[k] = v; return true; } }), { karte: 'park', s: T.S(), L: T.L(), t: T.e.t, u: T.v.u, TILE: 48, view: { x0: 50, x1: 72, y0: 255, y1: 315 }, v: { label: (x, y, t) => schrift.push(t) } });
+  fertig(T); alles.push(...T.e.gesagt); const text = alles.join(' ').replace(/Darunter steht 75\./g, '').replace(/ statt 75/g, ''); assert.doesNotMatch(text, /\b75\b|[Ff]ünfundsiebzig|[Ss]echsundsechzig/); assert.match(text, /60 Meter/); assert.match(text, /fehlen noch 51,5/);
+  const U = stich(neu()); punkt(U, Q('bahn')); assert.match(U.welt.blatt.text, /„75 Meter\./); assert.doesNotMatch(U.welt.blatt.text, /überklebt/); waehle(U, /Ballon/); laufe(U, 9); assert.ok(Math.abs(hoch - S.blick('park').y - 15 / F) < 1.5, `der Ballon bleibt fünfzehn Meter tiefer: ${hoch} gegen ${S.blick('park').y}`); fertig(U); assert.match(U.e.gesagt.join(' '), /75 Meter/);
+});
+test('Frau Steinhauer redet von sich in der ersten Person, das Schild schickt zu ihr', () => {
+  const T = neu(); sprich(T, Q('steinhauer')); const b = T.welt.blatt.text; waehle(T, /Spatenstich/); const t = `${b} ${T.welt.blatt?.text || ''} ${T.e.gesagt.join(' ')}`; assert.doesNotMatch(t, /Frau Steinhauer/); assert.notEqual(T.S().flags['ziel-ort'], 'park.sammelplatz-west'); assert.ok(baut(T.S())); T.welt.zu();
+  const U = stich(neu()); assert.match(U.e.gesagt.join(' '), /Frau Steinhauer am Sammelplatz West/); assert.equal(U.S().flags['ziel-ort'], 'park.sammelplatz-west');
+});
+test('„Man hört“: erst das Bauschild, dann ein Stück nach dem anderen, am Ende nichts mehr', () => {
+  const h = T => REG.pakete.get('phase2').gehoert(T.welt.kontext()), T = neu('07:00'); assert.equal(h(T)[0].jetzt, false); um(T, '09:00'); const [z] = h(T); assert.equal(z.jetzt, true); const v = treff(z.ort), p = steht(T, Q('steinhauer')); assert.ok(imBlick([v.x, v.y], p)); um(T, '18:00'); assert.deepEqual(h(T), []); um(T, '09:30'); stich(T);
+  const wege = []; for (let i = 0; i < 9 && h(T).length; i++) { const [q] = h(T); wege.push(q.ort); assert.ok(ortDaten(q.ort), q.ort); const id = q.ort.startsWith('phase2-') ? q.ort.slice(7) : 'hinter'; if (id === 'hinter' && q.ort === 'park.sammelplatz-west') T.S().tasche[Q('einladung')] = 1; T.S().alben[PROBEN] ||= {}; if (q.ort !== 'park.sammelplatz-west') T.S().alben[PROBEN][Q(`p-${id}`)] = 1; }
+  assert.deepEqual(h(T), []); assert.equal(new Set(wege).size, 9, wege.join(' ')); assert.equal(wege.at(-1), Q('hinter'));
 });
 test('Ausblick: Die Kamera geht so weit weg, dass Wiese und Lücke in wahrer Größe zu sehen sind, und kommt zurück', () => {
   const T = stich(neu()); punkt(T, Q('ausblick')); waehle(T, /Hochsteigen/); laufe(T, 10); assert.ok(S.blick('park').zoom < 0.2); bild(T); laufe(T, 18); assert.ok(S.blick('park').x > 100, 'über dem, was fehlt'); bild(T); laufe(T, 9.5); assert.ok(S.blick('park')?.zoom > 0.95); fertig(T); assert.match(T.e.gesagt.join(' '), /Es fehlen 11\./);

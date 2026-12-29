@@ -1,9 +1,9 @@
 // Park-Welt, Paket „nacht“: was es nur nachts gibt. Über den ganzen Park verteilt; was davon gelingt, sieht man auf der Karte (Ringe im Wasser, Riesenschatten,
 // Dampfsäule, grüner Himmel). Jede Nacht ist etwas anderes dran, manches hat einen Morgen danach.
 import { wirke, hat, rnd, hashStr, hhmm, minuten } from '../../ibiza/kern.js';
-import { N, NUR, nur, merk, jeNacht, heute, gestern, NACHTS, TROCKEN, KEIN_GEWITTER, kasten, imBild } from './nacht.js';
+import { N, NUR, nur, merk, jeNacht, heute, gestern, NACHTS, NOCH_NICHT, ZU, HELL, TROCKEN, KEIN_GEWITTER, kasten, imBild } from './nacht.js';
 import { BAHNEN } from './fahrten.js';
-import { STULLE, HELL } from './schicht.js';
+import { STULLE } from './schicht.js';
 
 const LAMPE = N('stirnlampe'), WEITER = { text: 'Weitergehen' }, B = n => `park/nacht/${n}`;
 const punkt = (id, at, name, zeichen, wenn, rede, mehr = {}) => ({ id: N(id), karte: 'park', at, name, zeichen, wenn, ohneMerk: true, rede: [rede].flat(), ...mehr });
@@ -18,10 +18,12 @@ const NACHT = (l, von, bis) => l.min >= von && l.min < bis && !l.wetter?.gewitte
 const FU = N('fuchs'), naehe = k => merk(k, 'fuchs').naehe || 0;
 const fuchsNaeher = (k, sagt) => {
   wirke({ einmal: FU, merkeBei: { [FU]: { naehe: '+1' } }, laune: 6, ...nur('fuchs') }, k); const n = naehe(k);
-  wirke(n === 3 ? { sats: 900, sagt: 'Er läuft los, bleibt stehen, schaut. Hinter der Bank scharrt er den Schnee weg: Münzen, ein ganzer Haufen, glatt geschleckt. Neunhundert Sats. Er hat die ganze Zeit gesammelt.', tagebuch: 'Der Fuchs vom Hansaplatz hat uns seinen Schatz gezeigt. Wir haben ihm versprochen, niemandem die Bank zu nennen.' } : { sagt }, k);
+  wirke(n === 3 ? { sats: 900, sagt: 'Er läuft los, bleibt stehen, schaut. Hinter der Bank scharrt er etwas frei: Münzen, ein ganzer Haufen, glatt geschleckt. Neunhundert Sats. Er hat die ganze Zeit gesammelt.', tagebuch: 'Der Fuchs vom Hansaplatz hat uns seinen Schatz gezeigt. Wir haben ihm versprochen, niemandem die Bank zu nennen.' } : { sagt }, k);
 };
+// Alle Viertelstunde eine andere Stelle auf dem Platz. Feste Felder: Wer nur einen Platz nimmt, geht jedes Mal an denselben zurück
+export const SCHNUERT = [[173, 105], [177, 108], [181, 111], [178, 115], [173, 117], [169, 114], [168, 109], [172, 108], [176, 113], [180, 107]];
 const fuchs = { id: FU, name: 'Fuchs', bild: B('fuchs'), tags: ['tier'], nachts: true,
-  tag: [{ von: '05:30', weg: true }, ...Array.from({ length: 28 }, (_, i) => ({ von: hhmm(1310 + i * 15), ort: 'park.hansaplatz', platz: i % 3 === 2 ? 'treff' : 'gecko', i: i % 4, wenn: [TROCKEN, { nicht: { ereignis: N('hell-hansaplatz') } }], tut: 'schnürt' })), { von: '21:50', weg: true, wenn: { nicht: TROCKEN } }, { von: '04:55', weg: true }],
+  tag: [{ von: '05:30', weg: true }, ...Array.from({ length: 28 }, (_, i) => ({ von: hhmm(1310 + i * 15), ort: 'park.hansaplatz', at: SCHNUERT[i % SCHNUERT.length], wenn: [TROCKEN, { nicht: { ereignis: N('hell-hansaplatz') } }], tut: 'schnürt' })), { von: '21:50', weg: true, wenn: { nicht: TROCKEN } }, { von: '04:55', weg: true }, NOCH_NICHT],
   nah: [{ wenn: k => naehe(k) >= 2, r: 5, sagt: 'Er bleibt stehen und wartet auf euch.', einmal: 'tag' }, { r: 2.4, sagt: '…', flieht: 5, einmal: 'besuch', wenn: k => naehe(k) < 1 }],
   rede: [
     { wenn: heute('fuchs'), sagt: k => (naehe(k) >= 3 ? 'Er sitzt neben euch, als hätte er Eintritt bezahlt.' : 'Er leckt sich die Schnauze. Für heute seid ihr quitt.'), wahl: [WEITER] },
@@ -54,9 +56,9 @@ const punkte = [
   punkt('eule', [318, 176], 'Eule', 'frage', NACHTS, [
     { wenn: heute('eule'), sagt: 'Sie dreht den Kopf einmal ganz herum. Das heißt: Ich habe zu tun.', wahl: [WEITER] },
     { sagt: k => `Auf einem Pfosten sitzt eine Eule. Sie sieht euch an und ruft. ${'Huu. '.repeat(rufe(k)).replace(/(Huu\. ){2}/, 'Huu, huu. ')}Dann wartet sie. Wie oft war das?`, wahl: [2, 3, 4, 5].map(n => ({ text: `${WORT[n]} Mal`, wirkung: k => { wirke({ einmal: N('eule'), ...nur('eule') }, k); wirke(n === rufe(k) ? { laune: 6, ...(hat(k.s, N('feder')) ? { sats: 300 } : { gib: { [N('feder')]: 1 } }), sagt: 'Sie nickt. Eulen nicken nicht, aber diese nickt. Eine Feder segelt herunter.' } : { laune: 1, sagt: `Sie schließt ein Auge. ${WORT[rufe(k)]} Mal war es. Morgen Nacht fragt sie wieder.` }, k); } })) }], { bild: B('eule') }),
-  punkt('stein', [181, 215], 'Flache Steine', 'hand', { zeit: ['20:00', '05:00'] }, { sagt: k => (heute('stein')(k) ? 'Es liegen noch Steine da. Das Wasser ist wieder glatt, als wäre nichts gewesen.' : 'Ab acht stehen die Pumpen. Das Hafenbecken ist schwarz und so glatt, dass der Leuchtturm zweimal da ist. Davor liegt ein Häufchen flacher Steine.'), wahl: [
+  punkt('stein', [181, 215], 'Flache Steine', 'hand', NACHTS, { sagt: k => (heute('stein')(k) ? 'Es liegen noch Steine da. Das Wasser ist wieder glatt, als wäre nichts gewesen.' : 'Nach Schluss stehen die Pumpen. Das Hafenbecken ist schwarz und so glatt, dass der Leuchtturm zweimal da ist. Davor liegt ein Häufchen flacher Steine.'), wahl: [
     { text: 'Einen flach werfen', chance: { basis: 0.6, zustand: { betrunken: -0.25 } }, gut: { sagt: 'Eins, zwei, drei, vier, fünf. Der Leuchtturm wackelt und setzt sich wieder zusammen.', wirkung: k => wirf(k, 5) }, schlecht: { sagt: 'Plumps. Ein einziger, sehr runder Ring. Auch schön.', wirkung: k => wirf(k, 1) } }, { text: 'Nur schauen', sagt: 'Unten im Wasser brennt noch Licht in den Speichern. Oben ist es schon aus.', wirkung: k => wirke({ ...nur('stein'), einmal: N('stein') }, k) }] }),
-  punkt('schatten', [181, 221], 'Im Lichtkegel', 'stern', NACHTS, { sagt: 'Alle zehn Sekunden kommt der Kegel vom Leuchtturm vorbei. Wer davorsteht, wird vierzig Meter groß.', wahl: [...Object.entries(FORM).map(([id, f]) => ({ text: f.name, sagt: f.sagt, wirkung: k => { los('schatten', { id, x: FX.u?.[0] ?? 181.5, y: FX.u?.[1] ?? 221.5 }); wirke([{ wenn: { einmal: N('schatten') }, wirkung: { einmal: N('schatten'), laune: 5 } }, { wirkung: nur('schatten') }], k); } })), WEITER] }),
+  punkt('schatten', [181, 221], 'Im Lichtkegel', 'stern', NACHTS, { sagt: 'Alle acht Sekunden kommt der Kegel vom Leuchtturm vorbei. Wer davorsteht, wird vierzig Meter groß.', wahl: [...Object.entries(FORM).map(([id, f]) => ({ text: f.name, sagt: f.sagt, wirkung: k => { los('schatten', { id, x: FX.u?.[0] ?? 181.5, y: FX.u?.[1] ?? 221.5 }); wirke([{ wenn: { einmal: N('schatten') }, wirkung: { einmal: N('schatten'), laune: 5 } }, { wirkung: nur('schatten') }], k); } })), WEITER] }),
   punkt('schiene', [172, 286], 'Schiene am Boden', 'lupe', NACHTS, { sagt: k => { const b = Object.values(BAHNEN).find(x => { const [v, z] = x.um.map(minuten); return k.l.min >= v && k.l.min < z; }); return b ? `Ihr legt das Ohr an die Schiene. Sie singt. Ganz hinten, ganz leise, wird gerade etwas geprüft: ${b.name}.` : 'Ihr legt das Ohr an die Schiene. Sie ist eiskalt und schläft.'; }, wirkung: nur('schiene'), wahl: [{ text: 'Wieder aufstehen', sagt: 'Einer hat jetzt ein kaltes Ohr und möchte darüber reden.' }] }),
   punkt('test', [196, 346], 'Schaltpult', 'stern', { ereignis: N('selbsttest') }, [
     { wenn: heute('test'), sagt: 'Die Maschinen sind mit sich zufrieden. Das Pult auch.', wahl: [WEITER] },
@@ -80,7 +82,7 @@ const punkte = [
     { sagt: 'Ein Ballon ist übrig geblieben. Er hängt an nichts und schaut in Richtung Ausgang. Am Band klebt ein Zettel: „Wer mich findet, darf entscheiden.“', wahl: [
       { text: 'Fliegen lassen', sagt: 'Er steigt, wird rot, wird klein, wird ein Stern. Einer sagt: „Den sieht morgen ein Pilot.“', wirkung: k => { los('ballon', { x: k.team && FX.u ? FX.u[0] : 0, y: FX.u ? FX.u[1] : 0 }); wirke({ einmal: N('ballon'), laune: 5, ...nur('ballon') }, k); } },
       { text: 'An die Bank binden', sagt: 'Doppelter Knoten. Morgen früh gehört er dem ersten Kind, das hinsieht.', wirkung: k => wirke({ einmal: N('ballon'), laune: 4, sats: 120, tagebuch: 'Einen vergessenen Ballon an eine Bank gebunden. Für wen auch immer.', ...nur('ballon') }, k) }] }], { bild: B('ballon'), wechselt: true }),
-  punkt('tausch', [198, 353], 'Kleiner Zug', 'hand', { zeit: ['21:00', '05:00'] }, [
+  punkt('tausch', [198, 353], 'Kleiner Zug', 'hand', { zeit: ['21:00', '05:00'], ...ZU }, [
     { wenn: k => (k.s.flags[TAUSCH] ?? 1e9) < k.l.tag, sagt: k => `Der kleine Zug der Mini-Fabrik fährt nachts allein seine Runde. Er hält vor euch. Im Wagen liegt ${gabe(k.s.flags[TAUSCH])[0]}`, wahl: [{ text: 'Nehmen', sagt: 'Der Zug pfeift, sehr klein, und fährt weiter.', wirkung: k => { const g = gabe(k.s.flags[TAUSCH])[1]; wirke({ flagWeg: TAUSCH, ...g, einmal: TAUSCH }, k); wirke(nur('tausch'), k); } }] },
     { wenn: k => k.s.flags[TAUSCH] === k.l.tag, sagt: 'Der Zug ist unterwegs. Man hört ihn hinter der Hecke. Morgen Nacht hält er wieder.', wahl: [WEITER] },
     { sagt: 'Der kleine Zug der Mini-Fabrik fährt nachts allein seine Runde. Er hält vor euch. Am leeren Wagen klebt ein Schild: „TAUSCHE“.', wahl: [
@@ -134,20 +136,20 @@ const MITTE = { 'park.kesselplatz': [253.5, 299], 'park.fabrikhof': [198.5, 345]
 const EINTRAEGE = [
   ['dunkel', 'Alles aus', 'Eine Fahrt ohne eine einzige Lampe im Park.', 'Swantje kann den Park ausschalten. Man muss nur fragen.'], ['kart', 'Gangmeister', 'Kalle geschlagen, im Gang, bei Nacht.', 'Unter dem Park, im Kart-Depot, ab neun.'],
   ['suppe', 'Dörtes Suppe', 'Linsen aus der Thermoskanne.', 'Dörte im Kart-Depot teilt. Einmal pro Nacht.'], ['uebung', 'Alle draußen', 'Vier Leute mit einem Satz bewegt.', 'Zwei Uhr, Kesselplatz.'],
-  ['drohne', 'Von oben', 'Der Park, wie ihn nur Enno sieht.', 'Halb vier, Verteilerplatz.'], ['fundkiste', 'Rosis Kiste', 'Jede Nacht etwas, das einem von uns gehört.', 'Rosis Kolonne schrubbt ab halb elf die Plätze.'],
-  ['laterne', 'Ein heller Platz', 'Der letzte Platz mit Licht. Den habt ihr ausgesucht.', 'Ole stellt ab fünf nach acht die Laternen klein.'], ['funk', 'Kapitel im Funk', 'Herr Lüttich liest, und der Park hält still.', 'Zwanzig vor drei am Stahltor.'],
+  ['drohne', 'Von oben', 'Der Park, wie ihn nur Enno sieht.', 'Halb vier, Verteilerplatz.'], ['fundkiste', 'Rosis Kiste', 'Jede Nacht etwas, das einem von uns gehört.', 'Rosis Kolonne schrubbt ab halb elf die Plätze, am Hansaplatz fängt sie an.'],
+  ['laterne', 'Ein heller Platz', 'Der letzte Platz mit Licht. Den habt ihr ausgesucht.', 'Ole stellt die Laternen klein, sobald der Park zu ist.'], ['funk', 'Kapitel im Funk', 'Herr Lüttich liest, und der Park hält still.', 'Zwanzig vor drei am Stahltor.'],
   ['fuchs', 'Der Rote', 'Er kommt, wenn die Leute gehen.', 'Hansaplatz, wenn es dort dunkel und trocken ist.'], ['eule', 'Die Eule', 'Sie prüft, ob ihr zählen könnt.', 'Auf einem Pfosten am Tempelplatz.'],
-  ['stein', 'Stilles Wasser', 'Fünf Ringe und ein doppelter Leuchtturm.', 'Auf dem Steg im Hafenbecken, ab acht.'], ['schatten', 'Vierzig Meter Hase', 'Im Kegel vom Leuchtturm ist jeder groß.', 'Auf dem Steg vor dem Leuchtturm.'],
+  ['stein', 'Stilles Wasser', 'Fünf Ringe und ein doppelter Leuchtturm.', 'Auf dem Steg im Hafenbecken, sobald der Park zu ist.'], ['schatten', 'Vierzig Meter Hase', 'Im Kegel vom Leuchtturm ist jeder groß.', 'Auf dem Steg vor dem Leuchtturm.'],
   ['schiene', 'Die singende Schiene', 'Man hört, was am anderen Ende fährt.', 'Vor der Gießhalle, Ohr nach unten.'], ['selbsttest', 'Selbsttest', 'Die Maschinen sehen nach, ob sie noch da sind.', 'Fabrikhof, um halb vier.'],
   ['nordlicht', 'Grüner Himmel', 'Die Halle macht das Dach auf, und das Licht geht hinaus.', 'Dorfplatz, um halb zwölf.'], ['eisblume', 'Eisblumen', 'Der Frost malt, ihr malt daneben.', 'Am Eiskiosk, kurz vor dem Morgen.'],
   ['ventil', 'Der Kessel atmet aus', 'Eine weiße Säule um Mitternacht.', 'Kesselplatz, Punkt zwölf.'], ['fledermaus', 'Hängende Gäste', 'Bis März ausgebucht.', 'Unter dem Vordach vom Walzwerk.'],
-  ['ballon', 'Der vergessene Ballon', 'Er wartet jede Nacht woanders.', 'Irgendein Platz. Er ist rot.'], ['tausch', 'Der Tauschzug', 'Etwas hinein, morgen etwas heraus.', 'Mini-Fabrik auf dem Fabrikhof, ab neun.'],
+  ['ballon', 'Der vergessene Ballon', 'Er wartet jede Nacht woanders.', 'Irgendein Platz. Er ist rot.'], ['tausch', 'Der Tauschzug', 'Etwas hinein, morgen etwas heraus.', 'Mini-Fabrik auf dem Fabrikhof, ab neun, wenn keiner mehr da ist.'],
   ['echo', 'Der Tunnel antwortet', 'Und nicht nur mit dem, was man ruft.', 'Im Tunnel zur Schlucht.'], ['schnuppe', 'Großer Himmel', 'Auf dem Rücken, auf dem H.', 'Hubschrauberlandeplatz, wenn es weder regnet noch schneit.'],
 ];
 export default {
   figuren: [fuchs], punkte, schichten: [schicht],
   aktivitaeten: {
-    [N('hochgucken')]: { form: 'dauer', name: 'Grüner Himmel', text: 'Niemand sagt etwas. Der Schnee hat die Farbe von Pfefferminz.', min: 3, sek: 15, ende: { laune: 10, erholung: 8, ...nur('nordlicht'), tagebuch: 'Um halb zwölf war das ganze Dorf grün. Die Halle prüft ihre Lampen. Es war trotzdem schön.', sagt: 'Dann fährt das Dach zu, und der Schnee ist wieder weiß.' } },
+    [N('hochgucken')]: { form: 'dauer', name: 'Grüner Himmel', text: 'Niemand sagt etwas. Die Dächer haben die Farbe von Pfefferminz, die Gesichter auch.', min: 3, sek: 15, ende: { laune: 10, erholung: 8, ...nur('nordlicht'), tagebuch: 'Um halb zwölf war das ganze Dorf grün. Die Halle prüft ihre Lampen. Es war trotzdem schön.', sagt: 'Dann fährt das Dach zu, und das Dorf ist wieder einfach dunkel.' } },
     [N('himmel-a')]: { form: 'dauer', name: 'Großer Himmel', ort: 'park.heli', platz: 'treff', haltung: 'liegt', text: 'Der Beton ist kalt, die Milchstraße nicht. Einer erklärt ein Sternbild, das es nicht gibt.', min: 4, sek: 20, ende: k => { const n = sterne(k); wirke({ einmal: N('himmel'), erholung: 12, laune: 5 + n * 3, sats: n * 77, ...nur('schnuppe'), tagebuch: n ? `Auf dem Landeplatz gelegen. ${n === 1 ? 'Eine Sternschnuppe' : `${n} Sternschnuppen`}. Wünsche bleiben geheim.` : 'Auf dem Landeplatz gelegen. Keine Sternschnuppe. Egal.', sagt: n ? `${['', 'Eine Sternschnuppe.', 'Zwei Sternschnuppen, die zweite mit Schweif.', 'Drei Sternschnuppen. Bei der dritten rufen alle gleichzeitig.'][n]} Jeder wünscht sich etwas, und keiner sagt es.` : 'Keine Sternschnuppe. Dafür ein Satellit. Er hat sich Mühe gegeben.' }, k); } },
   },
   ereignisse: [

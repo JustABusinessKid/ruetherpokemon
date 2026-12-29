@@ -1,6 +1,6 @@
 // Park-Welt, Paket „jahreszeit“: der Umschalter für die vier Jahreszeiten und was der ganze Park davon hat (Öffnungszeit, Schmuck am Verteilerplatz, Licht,
 // Mitmachen, Schulprogramme, Sommernacht). Was sich in einer Welt ändert, zeigt die Welt selbst: Merker eigentuemer-jahreszeit. Übergabe: docs/park/jahreszeit.md.
-import { wirke, gilt } from '../../ibiza/kern.js';
+import { wirke, gilt, minuten } from '../../ibiza/kern.js';
 import { park } from '../simwelt.js';
 import { J, FLAGGE, JAHR, jahr, HELFER, DABEI, dabei, werk, ereignis, NAECHSTE } from './jahr.js';
 import { schicht } from './bild.js';
@@ -30,7 +30,7 @@ const mach = z => z.mach && { wenn: { ereignis: ereignis(z.id) }, sagt: k => (we
     if (n === 3) wirke({ gib: { [J(`ding-${z.id}`)]: 1 }, tagebuch: z.mach.buch }, k); if (n === NAECHSTE) wirke({ sats: 2000, sagt: 'Voll. Frau Lohse macht ein Foto. Sie sagt, für die Versicherung. Es hängt morgen an ihrem Kühlschrank.' }, k); } })),
   { text: 'Was ist das hier?', sagt: z.erklaert }, { text: 'Weiter' }] };
 // Dasselbe am Stück selbst: Wer es antippt, muss Frau Lohse nicht suchen
-const platz = { id: J('platz'), name: 'Mitmachen', karte: 'park', at: [272.5, 376.5], zeichen: 'stern', klein: true, r: 3, wenn: { eins: HELFER.map(id => ({ ereignis: ereignis(id) })) }, ohneMerk: true, rede: JAHR.map(mach).filter(Boolean) };
+const platz = { id: J('platz'), name: 'Mitmachen am Verteilerplatz', karte: 'park', at: [272.5, 376.5], zeichen: 'stern', klein: true, r: 3, wenn: { eins: HELFER.map(id => ({ ereignis: ereignis(id) })) }, ohneMerk: true, rede: JAHR.map(mach).filter(Boolean) };
 const lohse = {
   id: J('lohse'), name: 'Frau Lohse', zeigName: true, look: { hemd: '#6B5BC2', hose: '#33405A', haar: '#D8C08A', brille: true, hand: 'schluessel', kurz: false }, tags: ['personal'],
   tag: [{ von: '05:30', weg: true }, { von: '09:00', ort: 'park.verteilerplatz', platz: 'sitz', haltung: 'steht', tut: 'hilft mit', wenn: { eins: HELFER.map(id => ({ ereignis: ereignis(id) })) } }, { von: '09:00', ort: 'park-gaenge.buero', platz: 'sitz', tut: 'wartet auf die nächste Jahreszeit' }, { von: '21:30', weg: true }],
@@ -57,12 +57,24 @@ const SPUK = { ereignis: ereignis('halloween') }, zusatz = [['kesselplatz', '#9F
   nah: [{ wenn: { tut: 'spukt' }, r: 3.5, sagt: ['Buh. Also: BUH.', 'Entschuldigung, wo ist hier die Horrorzone?', 'Ich bin tot. Seit sechs. Bis elf.'], einmal: 'besuch', wirkung: { effekt: { art: 'bebt', ms: 200 } } }, { wenn: { tut: 'ist in der Maske' }, r: 4, sagt: 'Nicht lachen, das reißt.', einmal: 'tag' }],
   rede: [{ wenn: { tut: 'ist in der Maske' }, sagt: 'Vierzig Leute, zwei Schminkkoffer. Wer zuletzt kommt, wird Geist, da reicht das Laken.', wahl: [{ text: 'Viel Spaß' }] }, { sagt: ['Vierzig Zusatzkräfte sind wir. Tagsüber mache ich Zahnreinigung. Das hier ist entspannter.', 'Ein Kind hat mich getröstet. Ich glaube, ich mache das falsch.', 'Um elf ist Feierabend. Dann fahren zehn Untote mit dem Bus.'], wahl: [{ text: 'Zurück erschrecken', wenn: { einmal: J('buh') }, zeige: 'immer', sperre: 'Für heute habt ihr genug erschreckt.', sagt: 'Er lässt den Eimer fallen. Dann schüttelt er euch die Hand. Mit der falschen, die echte steckt im Ärmel.', wirkung: { einmal: J('buh'), laune: 6, effekt: { art: 'jubelt', gruppe: true } } }, { text: 'Weiterspuken' }] }] }));
 
+// ---------- „Man hört“: wohin man heute gehen kann. Im Februar das Rad, bis einmal gekurbelt wurde; sonst, was die Jahreszeit gerade hat ----------
+export function gehoert(k) {
+  const z = jahr(k.s), da = id => !!k.s.alben[DABEI]?.[J(`e-${id}`)], frei = key => gilt({ einmal: J(key) }, k), l = [];
+  const neu = (id, von, bis, ort, text) => { if (k.l.min < minuten(bis)) l.push({ id: J(`h-${id}`), ort, wann: id === 'rad' ? '' : `${von} bis ${bis}`, von: minuten(von), jetzt: k.l.min >= minuten(von), text }); };
+  if (z.id === 'februar') { if (!HELFER.some(da)) neu('rad', '05:30', '04:55', 'park-gaenge.buero', 'Im Büro des Eigentümers, unter dem Park, steht ein Jahresrad. Wer kurbelt, stellt alles um: Frühling, Nachtpark, Halloween, Wintertraum.'); return l; }
+  if (frei('werk') && werk(k.s, z.id).length < NAECHSTE) neu('werk', '09:00', '21:30', J('platz'), z.mach.hoert);
+  if (z.id === 'fruehling') for (const [id, ...x] of klassen.gehoert) if (frei(id) && !da(id)) neu(id, ...x);
+  if (z.id === 'sommer') { neu('sammeln', '20:15', '20:45', 'park.verteilerplatz', 'Der Laternenzug sammelt sich.'); if (frei('wasser')) neu('zug', '20:45', '22:55', 'park.leuchtturm', 'Der Laternenzug ist am Leuchtturm. Ab neun kommen die Lichter aufs Wasser.'); }
+  if (z.id === 'halloween') { neu('maske', '16:45', '17:40', 'park.verteilerplatz', 'Vierzig Zusatzkräfte sitzen in der Maske.'); if (frei('buh')) neu('spuk', '17:40', '23:00', 'park.kesselplatz', 'Im Reich der Maschinen arbeiten vierzig Leute, die nicht auf dem Dienstplan stehen.'); }
+  return l;
+}
+
 export default {
-  id: 'jahreszeit',
+  id: 'jahreszeit', gehoert,
   figuren: [lohse, zug, ...zusatz, ...klassen.figuren], punkte: [rad, platz], schichten: [schicht],
   ereignisse: JAHR.slice(1).map(z => ({ id: ereignis(z.id), name: z.name, text: z.durchsage, still: true, chance: 0, dauer: 1410 })),
   dinge: Object.fromEntries(JAHR.filter(z => z.ding).map(z => [J(`ding-${z.id}`), { stapel: 1, ...z.ding }])),
-  sammlungen: { [DABEI]: { name: 'Vier Jahreszeiten', text: 'Einmal rund ums Jahr, ohne den Park zu verlassen.', eintraege: [...JAHR.filter(z => z.mach).map(z => ({ id: J(`e-${z.id}`), name: z.mach.name, text: z.mach.eintrag, hinweis: `Jahresrad auf „${z.name}“, dann zu Frau Lohse am Verteilerplatz.` })), { id: J('e-wasser'), name: 'Licht auf dem Wasser', text: 'Eine Laterne, die jede Sommernacht wiederkommt.', hinweis: 'Nachtpark, ab neun am Leuchtturm.' }, ...klassen.eintraege],
+  sammlungen: { [DABEI]: { name: 'Vier Jahreszeiten', text: 'Einmal rund ums Jahr, ohne den Park zu verlassen.', eintraege: [...JAHR.filter(z => z.mach).map(z => ({ id: J(`e-${z.id}`), name: z.mach.name, text: z.mach.eintrag, hinweis: `Das Jahresrad im Büro des Eigentümers auf „${z.name}“ stellen, dann zu Frau Lohse am Verteilerplatz.` })), { id: J('e-wasser'), name: 'Licht auf dem Wasser', text: 'Eine Laterne, die jede Sommernacht wiederkommt.', hinweis: 'Nachtpark, ab neun am Leuchtturm.' }, ...klassen.eintraege],
     belohnung: [{ ab: 4, text: 'Halbes Jahr', wirkung: { sats: 900, laune: 4 } }, { alle: true, text: 'Ganzes Jahr', wirkung: { sats: 3500, tagebuch: 'Alle vier Jahreszeiten in einem Februar geschafft. Frau Lohse nennt es Überstunden.' } }] } },
   daten: [...JAHR.filter(z => z.mach).flatMap(z => [dabei(z.id), { gib: { [J(`ding-${z.id}`)]: 1 } }]), dabei('wasser'), ...klassen.daten, { loese: Object.fromEntries(JAHR.slice(1).map(z => [ereignis(z.id), 1410])) }],
   on: { minute: folge },

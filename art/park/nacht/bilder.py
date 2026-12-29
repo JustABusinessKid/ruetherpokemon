@@ -57,6 +57,19 @@ def pult(d):
 
 
 ding("fuchs", fuchs); ding("eule", eule); ding("fleder", fleder); ding("ballon", ballon); ding("rad", rad); ding("scheibe", scheibe); ding("zug", zug); ding("pult", pult)
+
+
+def kegel(d):  # Übung: steht neben jedem, der einen Gast spielt
+    r(d, 5, 27, 26, 30, SW); p(d, [(9, 27), (22, 27), (18, 4), (13, 4)], ORANGE); p(d, [(11, 18), (20, 18), (19, 12), (12, 12)], WS); r(d, 14, 3, 17, 4, SW)
+
+
+def koffer(d):  # Ennos Drohnenkoffer: offener Deckel, zwei Akkus, einer lädt
+    r(d, 3, 6, 28, 16, (40, 44, 52)); r(d, 5, 8, 26, 15, (74, 84, 94)); r(d, 8, 10, 23, 13, SW); px(d, GRUEN, *[(x, 11) for x in range(9, 18)])
+    r(d, 2, 17, 29, 28, (50, 58, 66)); r(d, 4, 19, 27, 26, (28, 32, 38))
+    for x, f in ((6, GRUEN), (17, GOLD)): r(d, x, 20, x + 8, 25, (112, 122, 134)); r(d, x + 2, 21, x + 6, 22, f)
+
+
+ding("kegel", kegel); ding("koffer", koffer)
 ding("d-feder", lambda d: (p(d, [(6, 27), (12, 10), (24, 3), (25, 12), (14, 24)], (196, 168, 124)), l(d, [(5, 28), (22, 6)], WS), *[l(d, [(12 + i * 3, 21 - i * 4), (19 + i * 2, 17 - i * 4)], (126, 96, 66)) for i in range(3)]))
 ding("d-stirnlampe", lambda d: (r(d, 3, 14, 28, 18, (50, 58, 66)), e(d, 10, 9, 21, 22, HG), e(d, 12, 11, 19, 20, (255, 240, 180)), px(d, WS, (14, 13), (15, 13), (14, 14))))
 ding("d-schraube", lambda d: (p(d, [(9, 5), (16, 2), (23, 5), (23, 10), (16, 13), (9, 10)], GOLD), r(d, 14, 12, 18, 28, dunkler(GOLD, 0.85)), *[l(d, [(13, y), (19, y - 2)], dunkler(GOLD, 0.6)) for y in (17, 20, 23, 26)]))

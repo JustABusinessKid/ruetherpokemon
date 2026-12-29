@@ -100,6 +100,12 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | Q2 | Flächenbedarf von Phase 2 nach Vorbildern im Park: Hypercoaster = Umriss vom Sturz der Maschine mal (75/45)², Felsenbahn wie die Familienachterbahn, Höhlenfahrt wie die Schmugglergrotte, Hotel wie das Polarhotel, drei Restaurants wie Kesselhaus, Dschungelcamp, Forschungsstation. Frei angenommen: Launch Tower 30 × 30 m, 15 Prozent Wege. Ergebnis 35.484 m², es fehlen 11.174 m² | `js/park/phase2/flaeche.js` |
 | Q3 | Es passt nur, wenn Höhlenfahrt, Hotel und Restaurants in den Berg kommen und die Bahn auf 60 m sinkt; dann steht 60 auf dem Schild | `js/park/phase2/flaeche.js` |
 | Q4 | Bauer Brinkmeier (Nachbar, erfunden) gibt je Tag höchstens einen Quadratmeter dazu; die Zahl auf dem Schild zählt mit | `js/park/phase2/index.js` |
+| N6 | `nacht`: Die Nacht beginnt mit dem Schluss des Parks. Hat er länger auf, fallen Prüffahrten vor dem Schluss an dem Abend aus und rücken nicht nach; das Kartrennen unter dem Park beginnt trotzdem um 21 Uhr | `js/park/nacht/nacht.js` |
+| N7 | `nacht`: Die Übung lässt sich bis 02:20 beginnen und endet um 03:10. Wer nicht fertig wird, bekommt 100 Sats für jeden, der draußen ist; bis 25 Minuten gibt es 900, sonst 400 | `js/park/nacht/uebung.js` |
+| N8 | `nacht`: Zwei Drohnen, wie Auftrag und Rechenkern sagen, je Runde eine; geflogen wird um 03:30 (Betriebsplan), nicht um 2 | `js/park/nacht/uebung.js` |
+| J4 | `jahreszeit`: Eine Schulklasse sind sechs Kinder und ein Lehrer auf festen Feldern dicht beieinander | `js/park/jahreszeit/klassen.js` |
+| J5 | `jahreszeit`: „Man hört“ nennt das Jahresrad, solange Februar ist und noch nie bei einer Jahreszeit mitgemacht wurde | `js/park/jahreszeit/index.js` |
+| Q5 | `phase2`: Wird die Bahn auf 60 m gekürzt, nennen alle Tafeln und Leute die 60; auf der Tafel der Bahn steht, dass die Zahl überklebt ist | `js/park/phase2/index.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

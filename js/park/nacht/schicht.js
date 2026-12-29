@@ -1,8 +1,8 @@
 // Park-Welt, Paket „nacht“: die Nachtschicht zu Fuß. Herr Lüttich am Tor weiß, was los ist, und liest um 02:40 im Funk vor; Ole stellt die Laternen klein und lässt
 // einen Platz hell; Rosis Kolonne schrubbt und findet; Addi fährt den Müll. Swantje, Dörte, Kalle, Enno und Frau Brandmeier stehen bei ihrer Sache.
-import { wirke, hat, minuten } from '../../ibiza/kern.js';
-import { park } from '../simwelt.js';
-import { N, nur, merk, heuteNacht, satz, parkname, FUNDE, fundDing, zurueck, TSCHUESS, heute } from './nacht.js';
+import { wirke, hat } from '../../ibiza/kern.js';
+import { park, parkuhr } from '../simwelt.js';
+import { N, nur, merk, heuteNacht, satz, parkname, FUNDE, fundDing, zurueck, TSCHUESS, heute, HELL, oleDran, OFFEN, SPAET, ZU, NOCH_NICHT, schluss, uhr } from './nacht.js';
 
 export const STULLE = N('stulle'), JACKE = N('jacke');
 // ---------- Herr Lüttich, Tor ----------
@@ -10,37 +10,37 @@ export const STULLE = N('stulle'), JACKE = N('jacke');
 const ROMAN = [
   ['Kapitel 11. „Der Zug kam pünktlich, und das machte ihn verdächtig.“', 'Im Funk atmen vierzig Leute gleichzeitig ein.'],
   ['Kapitel 12. „Der Kommissar hatte zwei Leichen und einen Handschuh. Links.“', 'Addi meldet sich: Er sei es nicht gewesen.'],
-  ['Kapitel 13. „Niemand verlässt das Hotel“, sagte sie, und das Hotel hatte achtzig Zimmer.“', 'Rosi fragt, wer die putzt.'],
+  ['Kapitel 13. „Niemand verlässt das Hotel“, sagte sie, und das Hotel hatte achtzig Zimmer.', 'Rosi fragt, wer die putzt.'],
   ['Kapitel 14. „Es war nicht der Gärtner. Es gab keinen Gärtner. Das war der Fehler.“', 'Swantje hält eine Bahn an. Aus Rührung, schreibt sie.'],
   ['Letztes Kapitel. „Er machte das Licht aus, und zum ersten Mal war es im Haus wirklich still.“ Ende.', 'Eine Minute Funkstille. Dann sagt Enno: „Noch mal von vorn?“ Und alle sagen ja.'],
 ];
 const teil = k => Math.min(ROMAN.length - 1, k.s.zaehler[N('funk')] || 0);
+const LOS = { text: 'Was ist heute Nacht los?', sagt: k => heuteNacht(k).slice(0, 4).map(satz).join(' ') || 'Nichts mehr. Gleich kommen die Bäcker, dann ist es vorbei.', wirkung: k => wirke({ kennt: heuteNacht(k).map(z => z.ort) }, k) };
 const luettich = {
   id: N('luettich'), name: 'Herr Lüttich', zeigName: true, look: { hemd: '#33405A', hose: '#28282F', haar: '#DADDE2', brille: true, hut: 'kappe', hand: 'buch' }, tags: ['personal', 'nachtschicht'], nachts: true,
   // at: ein festes Feld in der Toröffnung; der Treff des Tors liegt unter dem großen Zahnrad, dort sieht man ihn nicht
   tag: [{ von: '05:30', weg: true }, ...[['20:00', 'wacht'], ['02:40', 'liest vor'], ['03:10', 'wacht']].map(([von, tut]) => ({ von, ort: 'park.tor', at: [281, 388], tut }))],
-  nah: [{ wenn: { tut: 'liest vor' }, r: 7, sagt: 'Achtung, an alle. Kapitel. Wer schrubbt, schrubbt leise.', einmal: 'tag' }, { r: 5, sagt: ['Draußen ist zu. Drinnen gehört es euch.', 'Guten Abend, Chef. Oder guten Morgen. Es ist beides.'], einmal: 'tag' }],
+  nah: [{ wenn: { tut: 'liest vor' }, r: 7, sagt: 'Achtung, an alle. Kapitel. Wer schrubbt, schrubbt leise.', einmal: 'tag' }, { wenn: { ereignis: OFFEN }, r: 5, sagt: 'Noch ist auf. Ich stehe nur schon mal hier.', einmal: 'tag' }, { wenn: ZU, r: 5, sagt: ['Draußen ist zu. Drinnen gehört es euch.', 'Guten Abend, Chef. Oder guten Morgen. Es ist beides.'], einmal: 'tag' }],
   rede: [
     { wenn: [{ tut: 'liest vor' }, { einmal: N('funk') }], sagt: 'Er drückt die Sprechtaste mit dem Daumen fest und blättert um. Im ganzen Park bleiben die Besen stehen.', wahl: [
       { text: 'Zuhören', sagt: k => ROMAN[teil(k)].join(' '), wirkung: k => { const t = teil(k); wirke({ einmal: N('funk'), zaehle: N('funk'), dauert: 8, erholung: 6, laune: 6, ...nur('funk'), ...(t === ROMAN.length - 1 && !merk(k, 'luettich').roman && { sats: 1200, merke: { roman: 1 }, tagebuch: 'Herr Lüttich hat den Roman zu Ende gelesen. Um kurz vor drei hat der ganze Park geschwiegen.' }) }, k); } },
       { text: 'Später' }] },
-    { sagt: k => [`Bis neun Uhr früh kommt hier keiner herein. ${parkname(k)} hat dann nur noch sechzig Leute, und die kenne ich alle an der Stimme.`, 'Der Zaun ist elfhundert Meter lang und an keiner Stelle interessant. Drinnen ist mehr los.', 'Tagsüber ist das ein Park. Nachts ist es ein Dorf, in dem alle arbeiten.'][k.l.tag % 3], wahl: [zurueck('luettich'),
-      { text: 'Was ist heute Nacht los?', sagt: k => heuteNacht(k).slice(0, 4).map(satz).join(' ') || 'Nichts mehr. Gleich kommen die Bäcker, dann ist es vorbei.', wirkung: k => wirke({ kennt: heuteNacht(k).map(z => z.ort) }, k) },
+    { wenn: { ereignis: OFFEN }, sagt: k => `Heute hat ${parkname(k)} bis ${uhr(schluss(k))} auf. Ich fange trotzdem um acht an. Einer muss die Leute sortieren, die nicht nach Hause wollen. Die Nacht beginnt, wenn der Letzte draußen ist.`, wahl: [zurueck('luettich'), LOS, TSCHUESS] },
+    { sagt: k => [`Bis ${uhr(parkuhr(k)?.auf ?? 540)} Uhr früh kommt hier keiner herein. ${parkname(k)} hat dann nur noch sechzig Leute, und die kenne ich alle an der Stimme.`, 'Der Zaun ist zwei Meter achtzig hoch und an keiner Stelle interessant. Drinnen ist mehr los.', 'Tagsüber ist das ein Park. Nachts ist es ein Dorf, in dem alle arbeiten.'][k.l.tag % 3], wahl: [zurueck('luettich'),
+      LOS,
       { text: 'Was liest du da?', sagt: 'Einen Krimi. Um zwanzig vor drei lese ich ein Stück in den Funk. Verboten ist das nicht, es hat nur nie einer gefragt.' }, TSCHUESS] }],
 };
 
 // ---------- Ole, Laternenwart ----------
-// Platz: [Name, dann geht Ole dorthin los]
-export const HELL = { 'park.kesselplatz': ['Kesselplatz', '20:05'], 'park.fabrikhof': ['Fabrikhof', '20:27'], 'park.hansaplatz': ['Hansaplatz', '21:00'], 'park.tempelplatz': ['Tempelplatz', '21:40'], 'park.dorfplatz': ['Dorfplatz', '22:10'] };
 export const hellId = ort => N(`hell-${ort.split('.')[1]}`);
-const dran = k => (HELL[k.bei] ? k.bei : Object.entries(HELL).filter(([, [, von]]) => minuten(von) <= k.l.min).at(-1)?.[0] || 'park.kesselplatz');
+const dran = k => (HELL[k.bei] ? k.bei : oleDran(k.l.min));
 const ole = {
   id: N('ole'), name: 'Ole', zeigName: true, look: { hemd: '#5E6B3A', hose: '#4A4038', haar: '#DADDE2', hut: 'kappe', hand: 'lampe' }, tags: ['personal', 'nachtschicht'], nachts: true,
-  tag: [{ von: '05:30', weg: true }, ...Object.entries(HELL).map(([ort, [, von]]) => ({ von, ort, platz: 'treff', tut: 'stellt klein' })), { von: '22:45', weg: true }],
+  tag: [{ von: '05:30', weg: true }, ...Object.entries(HELL).map(([ort, [, von]]) => ({ von, ort, platz: 'treff', tut: 'stellt klein' })), { von: '22:45', ort: 'park.kesselplatz', at: [251, 299], tut: 'stellt klein', wenn: { ereignis: SPAET } }, { von: '22:45', weg: true }, { von: '00:30', weg: true }, NOCH_NICHT],
   nah: [{ r: 5, sagt: ['Eine nach der anderen. Sonst erschrecken die Fledermäuse.', 'Klein, nicht aus. Aus ist für Leute, die nichts vorhaben.'], einmal: 'tag' }],
   rede: [
     { wenn: k => merk(k, 'ole').tag === k.l.tag, sagt: k => `Bestellt ist bestellt. Heute bleibt es hier hell: ${HELL[merk(k, 'ole').ort]?.[0]}. Der Rest gehört den Sternen.`, wahl: [zurueck('ole'), TSCHUESS] },
-    { sagt: k => `Vierhundertzwölf Laternen. Ab acht stelle ich sie klein, dann sieht man, wie schön es ist. Einen Platz im Park lasse ich hell, meistens den, den ich vergesse. Jetzt ist der ${HELL[dran(k)][0]} dran. Darf es heute der sein?`, wahl: [zurueck('ole'),
+    { sagt: k => `Vierhundertzwölf Laternen. Wenn die Gäste weg sind, stelle ich sie klein, dann sieht man, wie schön es ist. Einen Platz im Park lasse ich hell, meistens den, den ich vergesse. Jetzt ist der ${HELL[dran(k)][0]} dran. Darf es heute der sein?`, wahl: [zurueck('ole'),
       { text: 'Ja, den hell lassen', sagt: 'Dann kommt um eins die Kolonne zur Pause her. Die gehen immer dahin, wo es warm aussieht. Tiere gehen da nicht hin.', wirkung: k => { const ort = dran(k); wirke({ merkeBei: { [N('ole')]: { tag: k.l.tag, ort } }, loese: { [hellId(ort)]: 600 }, laune: 3, ...nur('laterne') }, k); } },
       { text: 'Lieber alles dunkel', sagt: 'Gute Leute. Dann sieht man heute alles, was sich sonst nicht hertraut.', wirkung: { laune: 1 } }, TSCHUESS] }],
 };
@@ -49,7 +49,7 @@ const ole = {
 const FOLGE = Object.keys(FUNDE), offen = k => FOLGE.filter(w => !merk(k, w).fund && !hat(k.s, fundDing(w)));
 const fundGib = k => { const l = offen(k), w = l[(k.l.tag * 5) % l.length]; if (!w) return; wirke({ gib: { [fundDing(w)]: 1 }, einmal: N('fund'), ...nur('fundkiste'), sagt: `Heute: ${FUNDE[w][0]}. ${FUNDE[w][1]} Das gehört einem von uns, von der Nachtschicht. Fragt herum, wem es fehlt.` }, k); };
 const pause = Object.keys(HELL).map(ort => ({ von: '01:00', ort, platz: 'sitz', tut: 'macht Pause', wenn: { ereignis: hellId(ort) }, als: { hand: 'glas' } }));
-const kolonne = [{ von: '05:30', weg: true }, { von: '22:30', ort: 'park.hansaplatz', platz: 'treff', tut: 'schrubbt' }, { von: '23:50', ort: 'park.dorfplatz', platz: 'treff', tut: 'schrubbt' }, ...pause, { von: '01:00', ort: 'park.kantine', platz: 'treff', tut: 'macht Pause' }, { von: '02:00', ort: 'park.tempelplatz', platz: 'treff', tut: 'schrubbt' }, { von: '03:10', ort: 'park.kesselplatz', platz: 'treff', tut: 'schrubbt' }, { von: '04:30', weg: true }];
+const kolonne = [{ von: '05:30', weg: true }, NOCH_NICHT, { von: '22:30', ort: 'park.hansaplatz', platz: 'treff', tut: 'schrubbt' }, { von: '23:50', ort: 'park.dorfplatz', platz: 'treff', tut: 'schrubbt' }, ...pause, { von: '01:00', ort: 'park.kantine', platz: 'treff', tut: 'macht Pause' }, { von: '02:00', ort: 'park.tempelplatz', platz: 'treff', tut: 'schrubbt' }, { von: '03:10', ort: 'park.kesselplatz', platz: 'treff', tut: 'schrubbt' }, { von: '04:30', weg: true }];
 const rosi = {
   id: N('rosi'), name: 'Rosi', zeigName: true, look: { hemd: '#3FC1B0', hose: '#33405A', haar: '#B5532E', hand: 'besen' }, tags: ['personal', 'nachtschicht'], nachts: true, tag: kolonne,
   nah: [{ wenn: { tut: 'schrubbt' }, r: 5, sagt: ['Vorsicht, nass. Also: gleich Eis.', 'Achttausend Leute, und jeder lässt etwas da.'], einmal: 'tag' }, { wenn: { tut: 'macht Pause' }, r: 5, sagt: 'Setzt euch. Der Kaffee ist von gestern, aber gestern war vor einer Stunde.', einmal: 'tag' }],

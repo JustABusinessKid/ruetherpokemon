@@ -1,10 +1,10 @@
 // Park-Welt, Paket „nacht“: Bahnen im Dunkeln fahren. Jede Bahn wird nachts einmal geprüft; Swantje zieht mit dem Prüfplan von Station zu Station und nimmt mit,
 // wer sich traut. Die Gruppe sitzt wirklich im Zug: Ort, Höhe, Tempo und g-Kräfte kommen aus dem Fahrgesetz der Simulation (js/park/sim/bahnen/ fahrt), der Zug
 // läuft über die gemalten Schienen, die Kamera folgt. „Alles aus“ schaltet für die Fahrt die Lampen des ganzen Parks ab.
-import { wirke } from '../../ibiza/kern.js';
+import { wirke, gilt, minuten } from '../../ibiza/kern.js';
 import { fahrt } from '../sim/bahnen/index.js';
 import { park } from '../simwelt.js';
-import { N, FAHRTEN, nur, merk, KEIN_GEWITTER, TSCHUESS, zurueck, imBild } from './nacht.js';
+import { N, FAHRTEN, nur, merk, spur, KEIN_GEWITTER, NOCH_NICHT, SPAET, TSCHUESS, zurueck, imBild } from './nacht.js';
 
 const FELD = 1.28, SW = N('swantje');
 // um: von bis an der Station · los: dann geht Swantje dorthin los · bahn: Kennung im Fahrgesetz · von, bis: Ausschnitt der Fahrt in Sekunden (Halle und Warten fehlen) · f: Zeitraffer · wagen: so viele hat der Zug
@@ -106,18 +106,18 @@ const wahl = b => { const B = BAHNEN[b], akt = { aktivitaet: N(`fahrt-${b}`) }, 
       { text: 'Mitfahren, und alles aus', wenn: geht, sperre, sagt: 'Sie spricht in den Funk. „Einmal dunkel, bitte.“ Der ganze Park geht aus. Bügel runter.', wirkung: { flag: N('alles-aus') }, tun: akt }]; };
 const swantje = {
   id: SW, name: 'Swantje', zeigName: true, look: { hemd: '#F2994A', hose: '#28282F', haar: '#C9A24A', hut: 'kappe', hand: 'lampe', kurz: false }, tags: ['personal', 'nachtschicht'], nachts: true,
-  tag: [{ von: '05:30', weg: true }, ...Object.entries(BAHNEN).flatMap(([b, B]) => [...(B.los ? [{ von: B.los, ort: B.ort, platz: 'treff', tut: 'unterwegs' }] : []), { von: B.um[0], ort: B.ort, platz: 'treff', tut: b }]), { von: '04:30', weg: true }],
+  tag: [{ von: '05:30', weg: true }, ...Object.entries(BAHNEN).flatMap(([b, B]) => [...(B.los ? [{ von: B.los, ort: B.ort, platz: 'treff', tut: 'unterwegs' }] : []), { von: B.um[0], ort: B.ort, platz: 'treff', tut: b }]), { von: '04:30', weg: true }, NOCH_NICHT],
   nah: [{ r: 4, sagt: ['Prüffahrt. Wer mit will, sagt es jetzt.', 'Vorsicht, nachts sind die Schienen kalt. Ich auch.'], einmal: 'tag' }],
   rede: [
     ...Object.entries(BAHNEN).map(([b, B]) => ({ wenn: { tut: b }, sagt: k => { const m = merk(k, 'swantje');
       return steht(k, b) ? `${B.name} steht. Die Technik hat etwas ausgebaut und schaut es an.` : m.zuletzt === b ? 'Noch einmal? Einmal ist Prüfung. Zweimal ist Vergnügen. Steht in keinem Plan, also geht es.' : (m.fahrten || 0) > 3 ? `Meine Freiwilligen. ${B.name} wartet. ${B.boot ? 'Die Kanister lasse ich hier.' : 'Ich habe zwei Kanister ausgeladen.'}`
         : B.boot ? 'Die letzte Runde ist immer der Kanal. Kein Lift, kein Geschrei. Ich brauche das.' : `Jede Bahn fährt nachts einmal leer. ${B.name} ist dran. Leer heißt: mit Wasserkanistern. Oder mit euch.`; },
-      wahl: [zurueck('swantje'), ...wahl(b), { text: 'Was kommt danach?', sagt: 'Halle, Turbine, Inka, Familie, Kanal. In der Reihenfolge, jede Nacht. Um halb fünf bin ich weg und die Bahnen sind heil.' }, TSCHUESS] })),
-    { sagt: k => { const B = Object.values(BAHNEN).find(x => x.ort === k.bei); return B ? `Die eine ist geprüft, die nächste wartet: ${B.name}, ab ${B.um[0]}. Ich gehe zu Fuß. Von oben kenne ich den Park ja.` : 'Sie schreibt etwas auf und sieht dabei nicht auf das Blatt.'; }, wahl: [zurueck('swantje'), { text: 'Wir kommen hin', wenn: k => !!k.bei, wirkung: k => wirke({ flag: { 'ziel-ort': k.bei } }, k), sagt: 'Dann bis gleich. Zieht euch etwas an die Ohren.' }, TSCHUESS] }],
+      wahl: [zurueck('swantje'), ...wahl(b), { text: 'Was kommt danach?', sagt: k => `Halle, Turbine, Inka, Familie, Kanal. In der Reihenfolge, jede Nacht. ${gilt({ ereignis: SPAET }, k) ? 'Heute war lange auf. Was vor dem Schluss dran gewesen wäre, prüft die Frühschicht.' : 'Um halb fünf bin ich weg und die Bahnen sind heil.'}` }, TSCHUESS] })),
+    { sagt: k => { const B = Object.values(BAHNEN).find(x => x.ort === k.bei); return B ? `Die eine ist geprüft, die nächste wartet: ${B.name}, ab ${B.um[0]}. Ich gehe zu Fuß. Von oben kenne ich den Park ja.` : 'Sie schreibt etwas auf und sieht dabei nicht auf das Blatt.'; }, wahl: [zurueck('swantje'), { text: 'Wir kommen hin', wenn: k => !!k.bei, wirkung: k => spur(k, k.bei), sagt: 'Dann bis gleich. Zieht euch etwas an die Ohren.' }, TSCHUESS] }],
 };
 export default {
   figuren: [swantje], aktivitaeten, schichten: [schicht],
   daten: [...Object.keys(BAHNEN).map(b => ({ sammle: { [FAHRTEN]: N(`f-${b}`) } })), nur('dunkel')],
-  sammlungen: { [FAHRTEN]: { name: 'Nachts gefahren', text: 'Fünf Bahnen, fünf Prüfstempel. Swantje stempelt sehr gerade.', eintraege: Object.entries(BAHNEN).map(([b, B]) => ({ id: N(`f-${b}`), name: B.name, text: B.text, hinweis: `${B.um[0]} bis ${B.um[1]} an der Station.` })),
+  sammlungen: { [FAHRTEN]: { name: 'Nachts gefahren', text: 'Fünf Bahnen, fünf Prüfstempel. Swantje stempelt sehr gerade.', eintraege: Object.entries(BAHNEN).map(([b, B]) => ({ id: N(`f-${b}`), name: B.name, text: B.text, hinweis: `${B.um[0]} bis ${B.um[1]} an der Station.${minuten(B.um[1]) <= 1380 ? ' Hat der Park dann noch auf, fällt die Prüfung aus.' : ''}` })),
     belohnung: [{ ab: 3, text: 'Prüffahrer', wirkung: { sats: 600, laune: 4 } }, { alle: true, text: 'Prüfplan voll', wirkung: { sats: 2000, gib: { [N('jacke')]: 1 }, tagebuch: 'Alle fünf Bahnen im Dunkeln gefahren. Swantje hat uns eine Jacke gegeben. Sie leuchtet.' } }] } },
 };
