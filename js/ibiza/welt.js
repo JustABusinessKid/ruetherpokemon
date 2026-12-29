@@ -474,7 +474,7 @@ export function createWelt(env0) {
     if (!x.rede) { geholt.push({ fig, bis: Infinity }); gast = { fig, wege: [...(x.runde || [])], tuer: [t.x, t.y], danach: x.danach }; return gastSchritt(); }
     F.hole(W, fig, L, daneben(u), u.y + 0.2, u); geholt.push({ fig, bis: echt + 60_000 }); blase(fig, text(x.ruft, kx()) || 'Halt!');
     if (akt) brichAb(); ziel = null; if (reise) reiseAus();
-    oeffneRede({ id: fig.def.id, name: fig.def.name, bild: fig.def.bild, rede: x.rede, ohneMerk: true }, {}, fig);
+    oeffneRede({ id: fig.def.id, name: fig.def.name, gesicht: fig.def.gesicht, bild: fig.def.bild, rede: x.rede, ohneMerk: true }, {}, fig);
   }
   function gastSchritt() {
     const l = gast?.fig.lokal;

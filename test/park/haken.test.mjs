@@ -379,3 +379,10 @@ test('Planeintrag at: genau dieses Feld der Karte, auch zu zweit und auch außer
   assert.deepEqual([a[0].x, a[0].y, a[0].haltung, a[0].karte], [82.5, 60.5, 'sitzt', 'out']); assert.deepEqual([b[0].x, b[0].y, b[0].haltung], [82.5, 60.5, 'steht']);
   assert.ok(c[0].x >= R[0] && c[0].x <= R[2] + 1 && c[0].y >= R[1] && c[0].y <= R[3] + 1); const v = d.find(E => E.vorrang); assert.deepEqual([v.x, v.y], [83.5, 60.5]);
 });
+
+// ---------- 14. besuch mit Gesicht ----------
+test('besuch: Wer herbeigerufen wird und ein Foto hat, zeigt es auch im Gesprächsfeld', () => {
+  K.installPaket({ id: 'besuchprobe', figuren: [{ id: 'besuchprobe-a', name: 'A', gesicht: 'moshe', tag: [{ von: '05:30', ort: 'rondell' }] }] });
+  const T = welt(); T.welt.takt(100); T.welt.tun({ wirkung: { besuch: { figur: 'besuchprobe-a', ruft: 'Hier!', rede: [{ sagt: 'Da bin ich.' }] } } });
+  assert.deepEqual([T.welt.blatt?.text, T.welt.blatt?.gesicht], ['Da bin ich.', 'moshe']);
+});
