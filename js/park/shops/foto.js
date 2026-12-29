@@ -43,7 +43,7 @@ function standVon(s) {
     { sagt: `Auf den Bildern seid ihr nicht. Fahrt heute eine Runde mit „${s.name}“, dann hängt ihr hier oben. Oder ihr setzt euch in den Pappwagen da drüben.`, wahl: [
       { text: `Im Pappwagen knipsen, ${EURO} € auf den Zettel`, wenn: k => !hatFoto(k, s.b, true), wirkung: kauf(s, true), sagt: 'Alle reißen die Arme hoch und schreien. Der Wagen ist aus Pappe und steht. Auf dem Bild sieht man es nur, wenn man es weiß.' },
       { text: 'Wer sind die da oben?', sagt: 'Reihe zwei hat die Augen zu, Reihe drei hat Reihe zwei zu. Gekauft haben sie es trotzdem.' }, { text: 'Weiter' }] }];
-  return { punkt: { id: `shops-foto-${s.b}`, name: `Fotodruck ${s.name}`, zeichen: 'kamera', ...s.stelle, ohneMerk: true, rede },
+  return { punkt: { id: `shops-foto-${s.b}`, name: 'Fotodruck', zeichen: 'kamera', art: 'kaufen', ...s.stelle, ohneMerk: true, rede },
     figur: { id: `shops-foto-${s.b}-wer`, name: s.wer, look: { hemd: '#3FC1B0', hose: '#28282F', haar: ['#1E1A18', '#7A4A2E', '#C98A3C'][s.b.length % 3], kurz: false, brille: s.b.length % 2 > 0 }, tags: ['personal', 'verkauf'], versatz: 0, zeigName: true,
       tag: dienst({ zeiten: ZEITEN }, { ...s.figur, tut: 'druckt Fotos', als: { hand: 'kamera', handFarbe: '#5A82A0' } }), nah: [{ r: 3, wenn: k => !!aufDemBild(k, s.b), sagt: 'Euch kenne ich. Von oben. Schaut mal auf den Schirm.' }], rede } };
 }

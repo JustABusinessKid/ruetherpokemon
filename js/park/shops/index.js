@@ -19,7 +19,7 @@ const FUNDE = [['scherbe', 'Scherbe mit Zickzack', 'Dreitausend Jahre alt, sagt 
 const GRABEN = 3, gegraben = k => (stand(k).grab.t === k.l.tag ? stand(k).grab.n : 0);
 let zuletzt = 0; // was der letzte Griff brachte, für den Satz danach
 const grabe = k => { const n = gegraben(k); stand(k).grab = { t: k.l.tag, n: n + 1 }; const fehlt = FUNDE.filter(f => !k.s.alben['shops-funde']?.[`shops-fund-${f[0]}`]), l = fehlt.length && rnd(k.l.tag, n, 5) < 0.7 ? fehlt : FUNDE; zuletzt = FUNDE.indexOf(l[Math.floor(rnd(k.l.tag, n, 6) * l.length)]); wirke({ laune: 3, dauert: 6, zaehle: 'shops-gegraben', ton: 'catch' }, k); sammle(k.s, 'shops-funde', `shops-fund-${FUNDE[zuletzt][0]}`, k); };
-const kiste = { id: 'shops-grabungskiste', name: 'Grabungskiste', ort: PYR, platz: 'geraet', was: 'grabungskiste', zeichen: 'hand', ohneMerk: true, rede: [
+const kiste = { id: 'shops-grabungskiste', name: 'Grabungskiste', ort: PYR, platz: 'geraet', was: 'grabungskiste', zeichen: 'hand', art: 'machen', ohneMerk: true, rede: [
   { wenn: { nicht: { hat: 'shops-grabungsset' } }, sagt: 'Eine Kiste Sand. Darin steckt etwas, man sieht eine Ecke. Mit bloßen Händen ist es verboten, ein Grabungsset gibt es vorn an der Kasse.', wahl: [{ text: 'An die Kasse', tun: { karte: 'shops-tempelwaechter' } }, { text: 'Ein andermal' }] },
   { wenn: k => gegraben(k) >= GRABEN, sagt: 'Für heute ist die Kiste durchwühlt. Amina vergräbt über Nacht Neues. Sie sagt, sie wisse nie, was.' },
   { sagt: k => `Sand, Kelle, Pinsel. Heute noch ${GRABEN - gegraben(k) === 1 ? 'ein Versuch' : `${GRABEN - gegraben(k)} Versuche`}.`, wahl: [{ text: 'Graben', wirkung: grabe, sagt: () => `${FUNDE[zuletzt][1]}. ${FUNDE[zuletzt][2]}` }, { text: 'Knieschoner schonen' }] }] };

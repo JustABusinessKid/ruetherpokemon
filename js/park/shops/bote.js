@@ -20,7 +20,7 @@ export function minute(k) {
   else if (hotel.length) k.meld.push({ art: 'text', text: `Der Bote war da. In der Diele der Suite: ${was(hotel)}.` });
   if (aus.length) k.meld.push({ art: 'text', text: `Im Schließfach 528 am Ausgang: ${was(aus)}.` });
 }
-const packen = (id, wo, ort, titel, leer) => ({ id, name: titel, ...ort, zeichen: 'ausruf', ohneMerk: true, wenn: k => stand(k).pakete.some(p => p.wo === wo), rede: [
+const packen = (id, wo, ort, titel, leer) => ({ id, name: titel, ...ort, zeichen: 'ausruf', art: 'nehmen', ohneMerk: true, wenn: k => stand(k).pakete.some(p => p.wo === wo), rede: [
   { wenn: k => da(k, wo).length > 0, sagt: k => `Mit Schleife und Lieferschein: ${was(da(k, wo))}.`, wahl: [{ text: 'Auspacken', wirkung: auspacken(wo), sagt: 'Papier überall. Hildegard faltet es zusammen, das kann man noch einmal nehmen.' }, { text: 'Später' }] }, { sagt: leer }] });
 export const punkte = [
   packen('shops-pakete-suite', 'hotel', { karte: 'park-hafenhotel-og5', at: [8.6, 132.6] }, 'Pakete vom Boten', 'Noch nichts da. Der Bote braucht eine Stunde, er trägt es ja.'),
