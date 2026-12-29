@@ -17,7 +17,7 @@ import * as Zei from './zeichen.js';
 import { hinweis, zeichenVon, nebenbei, sortiert, rang, heile } from './zustand.js';
 import * as Kleider from './kleider.js';
 import * as Wege from './wege.js';
-import { createEigenleben } from './eigenleben.js';
+import { createEigenleben, figVon } from './eigenleben.js';
 import { createVerfolgung } from './verfolgung.js';
 import * as Rez from './entdecken/rezeption.js';
 import { maleBlick } from './bild/blick.js';
@@ -243,7 +243,7 @@ export function createWelt(env0) {
     ich.bleib = !ich.bleib; const n = namen(ich), viele = ich.ids.length > 1; ui?.hud(hud());
     sag(ich.bleib ? `${n} ${viele ? 'bleiben' : 'bleibt'} genau hier, auch wenn du wechselst.` : `${n} ${viele ? 'dürfen' : 'darf'} sich wieder umsehen, wenn du wechselst.`, 3000);
   }
-  const anstehend = fig => trupps.some(T => (T === ich ? akt : T.akt)?.schlange && T.ids.some(i => fig.def.id === `familie-${v.st.units[i]?.id}`)); // zwei Hildegards in einer Schlange: Die eigene genügt
+  const anstehend = fig => trupps.some(T => (T === ich ? akt : T.akt)?.schlange && T.ids.some(i => fig.def.id === figVon(v.st.units[i]?.id))); // zwei Hildegards in einer Schlange: Die eigene genügt
   // >>> ibiza:entdecken (rezeption.js): Wer allein in einer verbotenen Ecke auffiel, sitzt an der Rezeption, bis man ihn holt. Der Spielstand sagt, wer das ist; hier
   // wird daraus ein eigener Trupp (fort): nicht zu steuern und nur in der Lobby zu sehen, auf allen anderen Karten steht er außerhalb des Bilds
   function fortNeu(geholt = false) {

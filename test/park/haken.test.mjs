@@ -13,6 +13,7 @@ import * as U from '../../js/ibiza/uhr.js';
 import * as Wege from '../../js/ibiza/wege.js';
 import * as Li from '../../js/ibiza/licht.js';
 import * as F from '../../js/ibiza/figuren.js';
+import { G, figVon } from '../../js/ibiza/eigenleben.js';
 import { ORTE } from '../../js/ibiza/orte.gen.js';
 import { schattenVon } from '../../js/ibiza/strand/haut.js';
 import { weatherAt } from '../../js/quest/ibiza-weather.js';
@@ -348,4 +349,17 @@ test('Stand einer laufenden Aktivität, gesetzt: aktivitaet.stand(k) ersetzt den
   if (!K.REG.pakete.has('hakenprobe')) K.installPaket(PROBE);
   const A = mitAnzeige(); A.W.starteAkt('hakenprobe-fahrt'); assert.equal(A.W.blatt?.art, 'akt'); A.lauf();
   assert.ok(A.e.stand.length > 0); for (const t of A.e.stand) assert.equal(t, '86 km/h · 31 m · 3,2 g · akt:hakenprobe-fahrt');
+});
+
+// ---------- 11. WELT.eigenleben ----------
+// Christian steht allein am Platz; was tut er nach einer Minute?
+const allein = () => { const T = testWelt({ team: ['christian', 'hildegard'] }); T.v = T.view('out', 60, 100, 2); T.welt.stelle({ zeit: '14:00', werte: { satt: 60, sonne: 10, erholung: 70 } }); T.welt.waehleWer(0); T.welt.waehleWer(1);
+  for (let i = 0; i < 260 && !T.welt.trupps.find(t => t.ids.includes(0)).leben; i++) { T.e.t += 500; T.welt.takt(500); } return T.welt.trupps.find(t => t.ids.includes(0)).leben?.H.id; };
+test('Eigenleben, Vorgabe: die Gewohnheiten des Resorts, der Doppelgänger heißt familie-<rüther>', () => {
+  assert.equal(figVon('micha'), 'familie-micha'); assert.ok(['theke', 'kurs', 'liege'].includes(allein()));
+});
+test('Eigenleben, gesetzt: Liste und Anfang der Figurenkennung kommen aus der Welt, die des Resorts gelten dann nicht', () => {
+  const H = G('hakenprobe', 'zum Haken', 'garten-palace:sitz garten-white-island:sitz rondell:sitz baumplatz:treff', { hin: ['Ich geh mal.'], da: ['Da.'], wirkt: { laune: 1 }, fakt: 'dort gewesen' });
+  mitWelt({ eigenleben: { gewohnheiten: { christian: [H] }, figur: 'hakenprobe-' } }, () => { assert.equal(figVon('micha'), 'hakenprobe-micha'); assert.equal(allein(), 'hakenprobe'); });
+  mitWelt({ eigenleben: { gewohnheiten: {} } }, () => { assert.equal(figVon('micha'), 'familie-micha'); assert.equal(allein(), undefined, 'ohne Liste bleibt er stehen'); });
 });
