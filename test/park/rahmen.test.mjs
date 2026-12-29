@@ -12,6 +12,7 @@ import * as U from '../../js/ibiza/uhr.js';
 import * as Wege from '../../js/ibiza/wege.js';
 import { SCHICHTEN } from '../../js/ibiza/bild/index.js';
 import { erklaert } from '../../js/ibiza/zustand.js';
+import { planVon, lerne } from '../../js/ibiza/wege.js';
 import { migrate, emptySaveV3 } from '../../js/progress.js';
 
 const root = new URL('../../', import.meta.url), lies = p => readFileSync(new URL(p, root), 'utf8');
@@ -100,6 +101,27 @@ test('Umtaufe: Ortsschild, Plan und Wegweiser nennen den neuen Namen, sobald der
   T.view('park', 280, 420); assert.equal(namen()[0], 'Imaginelane', 'zwischen den Orten steht der Name des Parks');
   T.e.save.flags['eigentuemer-umbenannt'] = true; assert.deepEqual(namen(), ['Rütherland', 'Rütherland', 'Rütherland']);
   T.view('park', x, y); assert.equal(namen()[0], ort === 'Imaginelane' ? 'Rütherland' : ort); assert.equal(Wege.nameVon('park.tor', T.e.save), ORTE['park.tor'].name);
+});
+
+test('Plan auf deckungsgleicher Karte: In den Servicegängen zeigt er, wo die Gruppe wirklich steht, und misst von dort', () => {
+  assert.equal(PARK.WELT.deckungsgleich['park-gaenge'], 'park'); const b = ([x, y], karte = 'park-gaenge') => { const T = testWelt(); T.view(karte, x, y, 3); lerne(T.welt.stand, planVon('park').map(p => p.ort)); T.welt.plan(); return T.welt.blatt; };
+  const a = b([208, 325]), c = b([392, 233]); for (const [p, x, y] of [[a, 208, 325], [c, 392, 233]]) { assert.ok(p.leute.length && p.leute.every(q => Math.hypot(q.x - x, q.y - y) < 4), JSON.stringify(p.leute)); }
+  const m = (p, ort) => p.orte.find(o => o.ort === ort)?.m, ort = a.orte.find(o => c.orte.some(q => q.ort === o.ort && Math.abs(q.m - o.m) > 100)); assert.ok(ort, 'die Entfernungen hängen vom Standort ab'); const o = b([208, 325], 'park'); assert.ok(Math.abs(m(o, ort.ort) - m(a, ort.ort)) <= 20, 'unten so weit wie oben');
+});
+
+test('Fahrzeug in einer Nische: Mit reich ist es von weiter weg zu erreichen, ohne bleibt es bei 2,3 Feldern', () => {
+  const T = testWelt(), v = T.view('park-gaenge', 300, 154, 1), u = v.st.units[0], auf = reich => { T.welt.zu(); const F = { id: 'probe-kart', name: 'Probe', karte: 'park-gaenge', at: [Math.floor(u.x) + 3, Math.floor(u.y)], auf: 'land', tempo: 1, zeichne: { form: 'keins' }, reich, tun: { rede: { id: 'probe', name: 'Probe', rede: [{ sagt: 'Da.' }] } } }; K.REG.fahrzeuge.set(F.id, F); K.REG.stand++; try { v.geh = () => {}; T.e.t += 1100; T.welt.takt(1100); T.welt.tipp(F.at[0] + 0.5, F.at[1] + 0.5); T.welt.takt(50); return T.welt.blatt?.name; } finally { K.REG.fahrzeuge.delete(F.id); K.REG.stand++; } };
+  assert.equal(auf(), undefined); assert.equal(auf(4), 'Probe');
+});
+
+test('Haken vorTuer: Ein Paket hält eine offene Tür auf und lässt sie später gehen; zu bleibt zu, ungefragt', () => {
+  const P = K.REG.pakete.get('kueche'), gefragt = [], T = testWelt(); T.view(); let durch = 0; const nochmal = () => { durch++; };
+  P.vorTuer = (k, x) => { gefragt.push([!!k.s, x.ziel, typeof x.nochmal]); return gefragt.length > 1; };
+  try {
+    assert.equal(T.welt.darfDurch('park-kantine', { nochmal }), false, 'aufgehalten'); assert.equal(durch, 0); assert.notEqual(T.welt.darfDurch('park-kantine', { nochmal }), false, 'beim zweiten Mal frei');
+    assert.deepEqual(gefragt, [[true, 'park-kantine', 'function'], [true, 'park-kantine', 'function']]);
+    delete T.welt.stand.tasche.generalschluessel; if (K.REG.orte.get('park-gaenge')?.zugang) { assert.equal(T.welt.darfDurch('park-gaenge', { nochmal }), false); assert.equal(gefragt.length, 2, 'verschlossene Türen fragen keinen'); }
+  } finally { delete P.vorTuer; }
 });
 
 test('Weltregeln: Phasen wie in uhr.js, keine Mahlzeiten, Wetter ohne Hochwasser an jedem Tag des Februars', () => {

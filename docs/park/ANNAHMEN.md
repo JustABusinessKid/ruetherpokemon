@@ -242,6 +242,23 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P-sicherheit 8 | `sicherheit`: „Wir kommen hin“ führt dorthin, wo etwas zu sehen ist, nicht dorthin, von wo aus gelenkt wird. Spielt es an vier Plätzen zugleich, gilt der nächste. Zum Kind geht man nur, wenn man es dort noch antrifft, sonst zum Infopunkt, dorthin kommt es | `js/park/sicherheit/szene.js` `schauplatz` |
 | P-sicherheit 9 | `sicherheit`: Drohnen melden je Störfall einmal, was das Wärmebild zeigt. Auf Kranke schauen sie nicht, nur auf den Weg für den Wagen. Ohne Strom auf dem Dach und sobald ein Gewitter gemeldet ist, stehen sie in der Station | `js/park/sicherheit/drohnen.js` |
 | P-sicherheit 10 | `sicherheit`: In den Servicegängen hat bei Stromausfall jeder Raum sein eigenes Licht nach der Simulation, der Flur seines. Wo ein schräger Gang durch das Rechteck eines Raums läuft, gehören gut zwei Felder neben der Gangmitte zum Flur | `js/park/sicherheit/bild.js` `raumBei` |
+| P90 | `gaenge`: Karts fahren nur vor 9 und nach 20 Uhr hinauf und dort im Schritt; tagsüber bleibt der Fahrzeuglift für Karts zu, zu Fuß geht er immer | `js/park/gaenge/kart.js` |
+| P91 | `gaenge`: Man wählt Ziel, Gas und Bremse, die Spur hält das Kart selbst. Drei Rempler an einem Tag kosten die Schlüssel, zwanzig Minuten Unterweisung bei Herrn Radtke bringen sie zurück | `js/park/gaenge/kart.js` |
+| P92 | `gaenge`: Brandtore halten nur Fahrzeuge auf, Fußgänger nehmen die Schlupftür. Alle 17 schließen bei Alarmstufe Rot, vier bei Löschgas im Serverraum, eines sechs Parkminuten lang nach der Handprobe | `js/park/gaenge/stand.js` |
+| P93 | `gaenge`: Der Röntgenblick kommt als Knopf, sobald man einmal unten war. Unten sieht man ihn nicht | `js/park/gaenge/index.js` |
+| P94 | `gaenge`: Der Verkehr unten entsteht rund um die Gruppe nach Tageszeit und ist nicht der gezählte Verkehr aus `betrieb` | `js/park/gaenge/verkehr.js` |
+| P95 | `betriebshof`: Der Welttag beginnt um 5:30, darum steht der Lieferwagen von 5:30 bis 6:30 da statt ab 5:00. Etwa jeder vierte hat das falsche Kennzeichen. Wer nicht entscheidet, dem nimmt es die Pforte um 5:52 ab | `js/park/betriebshof/stand.js` |
+| P96 | `betriebshof`: Der Park hat keinen eigenen Hubschrauber. Einmal am Tag landet die Luftrettung zur Übung, nur bei Tageslicht und gutem Wetter; ihre echten Einsätze malt das Paket `sicherheit` | `js/park/betriebshof/hof.js` |
+| P97 | `betriebshof`: Die beiden Drohnen gehören dem Dach der Verwaltung und fliegen für den Spieler nur als Livebild, zwei Minuten je Ladung. Sie melden, entscheiden tut die Zentrale | `js/park/betriebshof/drohne.js` |
+| P98 | `betriebshof`: In der Kantine trägt man selbst: Tablett, Tisch, Rückgabe. Satt wird man am Tisch. Quinoa steht freitags auf dem Plan, bis Christian dem Küchenchef etwas anderes sagt | `js/park/betriebshof/arbeit.js` |
+| P99 | `betriebshof`: Lagerunde täglich um 11 Uhr, danach genau eine Anweisung am Tag | `js/park/betriebshof/haus.js` |
+| P100 | `betriebshof`: Prüfwerte der Anlieferung: Fisch höchstens 7 Grad, Tiefkühl höchstens −18 Grad, Milch mindestens zwei Tage haltbar | `js/park/betriebshof/stand.js` |
+| P101 | `betriebshof`: Einen Druck auf die Blase gibt es im Park nicht. Die Toiletten bieten je Anlage einen Türspruch, den Reinigungsplan und einen Wischmopp | `js/park/betriebshof/wc.js` |
+| P102 | `gaenge`: Einen Rempler zählt nur, wer in den letzten anderthalb Sekunden Gas gegeben hat. Fährt ein anderer dem Kart der Gruppe hinein, entschuldigt er sich und es kostet nichts | `js/park/gaenge/fahren.js` |
+| P103 | `gaenge`: Karts haben vier Plätze in zwei Reihen; unten fährt nie mehr als eine Gruppe von drei | `js/park/gaenge/kart.js` |
+| P104 | `gaenge`: Beim dritten Rempler am Tag ist das Kart sofort weg: aussteigen, ein Kollege fährt es an seinen Platz. Zwanzig Minuten Unterweisung im Kart-Depot bringen den Schlüssel zurück | `js/park/gaenge/kart.js` |
+| P105 | `gaenge`: Ein Leitungsschaden heißt nach dem Gang, in dem er liegt, nie nach Koordinaten | `js/park/gaenge/stand.js` |
+| P106 | `betriebshof`: Sind die Springer der Fahrgeschäfte alle unterwegs, schickt die Lagerunde einen der Shops; ist auch dort keiner frei, steht die Anweisung nicht zur Wahl | `js/park/betriebshof/haus.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

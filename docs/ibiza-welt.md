@@ -928,7 +928,8 @@ aufs Land). **`auf: 'land'`**: fährt, wo man gehen kann. Beim Aussteigen bleibt
 nächsten Urlaubstag), und lässt sich dort wieder besteigen; nahe seiner Stelle abgegeben gilt `zurueck`. Wirkungen: `ein`, `aus`,
 `zurueck`. Formen: `tretboot`, `kajak`, `caddy`, `matratze`, `wagen`, oder `zeichne.bild`. Was an Bord gilt, sagen Bedingungen mit
 `fahrzeug` (Erholung über `umwelt`, Motive nur vom Wasser aus, Figuren, die einem zurufen). Durch Türen und in Missionen nimmt man es
-nicht mit.
+nicht mit. Steht das Fahrzeug in einer Nische, in die man nicht hineinlaufen kann, sagt `reich: 4`, von wie vielen Feldern aus man es
+erreicht (sonst 2,3).
 
 ### (17) Wachen: gesehen und erwischt, auch ohne Aktivität
 
@@ -1720,6 +1721,7 @@ dieser Haken: Ohne sie gilt an jeder Stelle, was bisher galt. Je Haken stehen zw
 | `licht.becken: false` | `licht.js` `lichtquellen` | kleines Wasser ohne Kartenrand leuchtet als Schwimmbecken |
 | `licht.tag: { auf, unter }` (Minuten) | `licht.js` `tageslicht` | 380 und 1212. Die Tabelle bleibt, Morgen und Abend verschieben sich; der Tag muss mindestens vier Stunden haben |
 | `netz: { nieDurch: ['<karte>', …] }` | `figuren.js` `baueNetz`, `naechste` | die Türfolge mit den wenigsten Türen, je Kartenpaar die erste. Gesetzt: der kürzeste Weg über alle Türen (eine Tür mehr zählt wie 30 Felder), durch die genannten Karten führt kein Weg anderswohin |
+| `deckungsgleich: { '<karte>': '<insel>' }` | `welt.js` `plan` | auf einer Karte ohne eigenen Plan zeigt das Blatt die Tür zu ihr. Gesetzt: Die Karte liegt in denselben Feldern unter der Insel, der Plan zeigt die Gruppe dort, wo sie steht, und misst von da |
 | `worte: { <schlüssel>: Text }` | `weltWort(schlüssel, heutiger Text)` | der heutige Text |
 | `heisst(id, s)` → Name | `heisst(id, Name aus den Daten, s)`: Ortsschild, Titel des Plans, `wege.js` `nameVon` | der Name aus den Daten. Für einen Ort oder eine Karte, die im Lauf der Geschichte umgetauft wird |
 
@@ -1757,6 +1759,8 @@ hinein. **Geführte Kamera:** `blick(karte)` einer Schicht darf neben `x`, `y` a
 - **Plan-Ebenen:** `paket.planEbenen(karte, k)` → `[{ id, name, farbe, linien: [[[x, y], …], …], punkte: [[x, y], …] }]` in Feldern der Karte des Plans
   (`'out'` oder die Karte mit eigenem Plan, in einer zweiten Welt `WELT.haupt`). `wege.js` `planEbenen` sammelt sie ein, das Blatt `plan` trägt `ebenen` (nur wenn es welche gibt), die
   Oberfläche stellt je Ebene einen Schalter unter den Plan (anfangs aus) und zeichnet sie (`ui.js` `maleEbenen`). Die Kennung beginnt mit `<paket>-`.
+- **Vor der Tür:** `paket.vorTuer(k, { ziel, nochmal })` wird gefragt, wenn eine Tür nach allen Regeln aufginge. `false` hält sie auf; das Paket ruft später `nochmal()` und lässt sie dann mit `true` gehen
+  (Aufzug: erst der Hub, dann der Kartenwechsel; `js/park/gaenge/index.js`).
 - **Stand einer Aktivität:** `stand: k => 'Text'` an einer Aktivität ersetzt die Zeile unter dem Balken („11:05 Uhr, noch 4 Min.“), in jedem Bild neu gefragt.
   Nicht bei Vorstellungen (`bis`): Dort steht die Nummer.
 

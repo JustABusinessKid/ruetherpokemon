@@ -41,6 +41,7 @@ export const WELT = {
   phasen: { frueh: 'Früher Morgen', fruehstueck: 'Morgen', pool: 'Vormittag', mittag: 'Mittag', siesta: 'Nachmittag', nachmittag: 'Später Nachmittag', abendessen: 'Abend', show: 'Feierabend', nacht: 'Nacht', tief: 'Tiefe Nacht' },
   mahlzeiten: [], themenOrt: [null, null],
   netz: { nieDurch: ['park-gaenge', 'park-wc', ...Object.keys(ZUSATZKARTEN).filter(k => k.startsWith('park-u-'))] }, // Türnetz (figuren.js baueNetz): die nächste Tür statt der ersten; durch Servicegänge, Toiletten und Unterkünfte führt kein Weg anderswohin
+  deckungsgleich: { 'park-gaenge': 'park' }, // die Servicegänge liegen in denselben Feldern unter dem Park: Der Plan zeigt, wo man wirklich ist
   // Februar nach eigenem Plan (./wetter.js): Schauer, Schnee, Frostnebel, einmal die Woche das große Gewitter, nie Hochwasser. Das Bild geht mit (welt.js himmel)
   wetter, festwetter: FEST, gewitter: gewitter(gewitterZeiten),
   licht: { becken: false, tag: { auf: 465, unter: 1050 }, fest, horizont, kante: 166 }, // Februar: Aufgang 07:45, Untergang 17:30; der Kanal leuchtet nicht als Schwimmbecken; eigene Lichtkarten, Wald am Horizont

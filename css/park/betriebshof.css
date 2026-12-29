@@ -1,1 +1,13 @@
-/* Park-Welt, Paket „betriebshof“: Betriebshof. Alle Klassen beginnen mit .pw-betriebshof- */
+/* Paket betriebshof: Livebild der Drohne (js/park/betriebshof/drohne.js) */
+.pw-betriebshof-drohne { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: auto; background: #10161c; touch-action: none; user-select: none; -webkit-user-select: none; color: #f6f3ea; }
+.pw-betriebshof-bild, .pw-betriebshof-drohne canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pw-betriebshof-drohne.waerme .pw-betriebshof-bild { filter: grayscale(1) brightness(0.42) contrast(1.35) sepia(1) hue-rotate(185deg) saturate(2.4); }
+.pw-betriebshof-kopf { position: absolute; left: 10px; right: 10px; top: calc(12px + env(safe-area-inset-top, 0px)); padding: 7px 12px; background: rgba(14, 20, 26, 0.82); border: 2px solid rgba(246, 243, 234, 0.35); border-radius: 10px; pointer-events: none; }
+.pw-betriebshof-kopf b { display: block; font-size: 17px; line-height: 1.2; }
+.pw-betriebshof-kopf span { font-size: 13px; font-variant-numeric: tabular-nums; opacity: 0.9; }
+.pw-betriebshof-drohne p { position: absolute; left: 10px; right: 10px; bottom: calc(76px + env(safe-area-inset-bottom, 0px)); margin: 0; padding: 7px 12px; font-size: 14px; line-height: 1.3; background: rgba(14, 20, 26, 0.82); border-radius: 10px; pointer-events: none; }
+.pw-betriebshof-fuss { position: absolute; left: 10px; right: 10px; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 8px; }
+.pw-betriebshof-fuss button { flex: 1; min-height: 52px; font: inherit; font-weight: 700; font-size: 15px; color: #1f2a33; background: #f6e7c4; border: 3px solid #1f2a33; border-radius: 12px; box-shadow: 0 3px 0 #1f2a33; }
+.pw-betriebshof-fuss button[hidden] { display: none; }
+.pw-betriebshof-fuss button[data-a='fall'] { background: #e2705c; }
+.pw-betriebshof-fuss button:active { transform: translateY(3px); box-shadow: none; }

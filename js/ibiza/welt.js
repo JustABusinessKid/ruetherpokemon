@@ -794,7 +794,7 @@ export function createWelt(env0) {
     for (const st of K.REG.starts.values()) { if (st.figur) continue; const s = stelleP(st); if (s) out.push({ id: `start:${st.id}`, start: st.id, name: st.name, zeichen: 'ausruf', wenn: [st.zeige, { nicht: { flag: 'ankunft-schritt' } }].filter(Boolean) /* erst ankommen: sonst öffnet sich an der Rezeption eine Mission statt des Eincheckens */, tun: { mission: st.id }, ...s }); }
     for (const A of K.REG.aktivitaeten.values()) if (A.form === 'platz' && ORTE[A.ort]) K.stellen(A.ort, A.platz).forEach((sp, i) => { out.push({ id: `platz:${A.id}:${i}`, paket: A.paket, name: A.name, zeichen: 'tuch', klein: true, wenn: A.zeige, tun: { platz: [A.id, i] }, karte: ORTE[A.ort].map, orte: [[sp[0], sp[1]]] }); });
     // >>> ibiza:fahrt  Warum: Ein geklauter Golfwagen braucht mehr als „Einsteigen“ (kurzschließen, hupen, zurückgeben) und muss in der Jagd erreichbar sein: Fahrzeuge dürfen tun (wie am Punkt; dann ist auch das eigene unter der Gruppe antippbar) und jagd: true haben. Gehört dazu, aber je in einer fremden Zeile: punktStelle und male (das eigene Fahrzeug), Vf.verdeckt, AUFTRAG.jagd (false)
-    for (const Fz of K.REG.fahrzeuge.values()) out.push({ id: `fzg:${Fz.id}`, name: Fz.name, fzg: Fz.id, ohneZeichen: true, wenn: Fz.zeige, tun: Fz.tun || { fahrzeug: Fz.id }, bord: !!Fz.tun, jagd: Fz.jagd, karte: null, orte: [[0, 0]] });
+    for (const Fz of K.REG.fahrzeuge.values()) out.push({ id: `fzg:${Fz.id}`, name: Fz.name, fzg: Fz.id, ohneZeichen: true, wenn: Fz.zeige, tun: Fz.tun || { fahrzeug: Fz.id }, bord: !!Fz.tun, jagd: Fz.jagd, reich: Fz.reich, karte: null, orte: [[0, 0]] });
     // <<<
     punkteStand = K.REG.stand; startFig = new Set([...K.REG.starts.values()].map(s => s.figur).filter(Boolean));
     jeKarte = new Map(); for (const p of out) { const key = p.fzg || p.lose ? '*' : p.karte; (jeKarte.get(key) || jeKarte.set(key, []).get(key)).push(p); }
@@ -1057,10 +1057,10 @@ export function createWelt(env0) {
     const k = kx(), s = S(), u = fuehrer(), hier = karteId === 'out' ? u : (() => { const d = tueren[karteId]; return d ? { x: d[0], y: d[1] } : tuerAuf('out', karteId); })();
     const R = inselId(karteId), eb = Wege.planEbenen(R || 'out', k), ebenen = eb.length ? { ebenen: eb } : null; // Ebenen der Pakete über dem Plan dieser Karte (wege.js planEbenen); ohne sie bleibt das Blatt, wie es war
     if (R) { // auf einer Karte ohne Tür nach draußen (Stadt, Dach, Tunnel, Meer) zeigt das Blatt deren eigenen Plan: ihre gebackene Karte und die Orte aus welt.plan
-      const M = env.karten[R], g = W?.N.G[R], da0 = karteId === R ? u : tuerAuf(R, karteId), alle = Wege.planVon(R).filter(p => ORTE[p.ort]), ms = K.massstab(R);
-      const stelle1 = O => (O.map === R ? { x: (O.rect[0] + O.rect[2] + 1) / 2, y: (O.rect[1] + O.rect[3] + 1) / 2 } : (t => t && { x: t.x + 0.5, y: t.y + 0.5 })(tuerAuf(R, O.map)));
+      const M = env.karten[R], g = W?.N.G[R], auf = m => m === R || K.weltDef().deckungsgleich?.[m] === R /* unter R in denselben Feldern: Dann gilt die eigene Stelle, nicht eine Tür */, da0 = auf(karteId) ? u : tuerAuf(R, karteId), alle = Wege.planVon(R).filter(p => ORTE[p.ort]), ms = K.massstab(R);
+      const stelle1 = O => (auf(O.map) ? { x: (O.rect[0] + O.rect[2] + 1) / 2, y: (O.rect[1] + O.rect[3] + 1) / 2 } : (t => t && { x: t.x + 0.5, y: t.y + 0.5 })(tuerAuf(R, O.map)));
       const da = alle.filter(p => Wege.kennt(s, p.ort)).map(p => { const z = stelle1(ORTE[p.ort]); return z && { ort: p.ort, name: K.REG.orte.get(p.ort)?.name || p.name, art: p.art, farbe: Wege.FARBE[p.art] || Wege.FARBE.weg, x: z.x, y: z.y, zeit: ['haus', 'essen', 'bar'].includes(p.art) ? Wege.zeitText(p.ort, k) : '', m: da0 ? Math.round(Math.hypot(z.x - da0.x, z.y - da0.y) * ms / 10) * 10 : 0, zug: null }; }).filter(Boolean).sort((a, b) => a.m - b.m);
-      return zeige({ art: 'plan', titel: K.heisst(R, M.welt?.name || M.name, s), ohneZug: true, orte: da, rest: alle.length - da.length, wahl, leute: karteId === R ? [...andere(), ich].map(T => { const q = v?.st.units[T.ids[0]]; return q && { x: q.x, y: q.y, id: q.id }; }).filter(Boolean) : da0 ? [{ x: da0.x, y: da0.y, id: u?.id || env.team()[0] }] : [], b: g?.w || 224, h: g?.h || 224, bilder: M.bake || {}, ...ebenen });
+      return zeige({ art: 'plan', titel: K.heisst(R, M.welt?.name || M.name, s), ohneZug: true, orte: da, rest: alle.length - da.length, wahl, leute: auf(karteId) ? [...andere(), ich].map(T => { const q = v?.st.units[T.ids[0]]; return q && { x: q.x, y: q.y, id: q.id }; }).filter(Boolean) : da0 ? [{ x: da0.x, y: da0.y, id: u?.id || env.team()[0] }] : [], b: g?.w || 224, h: g?.h || 224, bilder: M.bake || {}, ...ebenen });
     }
     const orte0 = Wege.PLAN.filter(p => p.ort === '@zimmer' ? Wege.kennt(s, '@zimmer') : ORTE[p.ort]), da = orte0.filter(p => Wege.kennt(s, p.ort)).map(p => { const z = Wege.planStelle(p.ort, s, tueren); return z && { ort: p.ort, name: p.name, art: p.art, farbe: Wege.FARBE[p.art], x: z.x, y: z.y, zeit: ['haus', 'essen', 'bar'].includes(p.art) && p.ort !== '@zimmer' ? Wege.zeitText(p.ort, k) : '', m: hier ? Math.round(Math.hypot(z.x - hier.x, z.y - hier.y) * 2.5 / 10) * 10 : 0, zug: Wege.HALTE.find(h => h.ort === p.ort)?.id || null }; }).filter(Boolean).sort((a, b) => a.m - b.m);
     zeige({ art: 'plan', orte: da, rest: orte0.length - da.length, wahl, leute: karteId === 'out' ? [...andere(), ich].map(T => { const u = v?.st.units[T.ids[0]]; return u && { x: u.x, y: u.y, id: u.id }; }).filter(Boolean) : hier ? [{ x: hier.x, y: hier.y, id: fuehrer()?.id || env.team()[0] }] : [], b: W?.N.G.out?.w || 224, bilder: env.karten.out?.bake || {}, ...ebenen });
@@ -1340,7 +1340,7 @@ export function createWelt(env0) {
     // Näher geht es nicht (Stuhl zwischen Stühlen, Regal hinter der Theke): Wer in Sichtweite steht und nicht mehr weiterkommt, ist angekommen
     if (ziel.ux == null || Math.hypot(ziel.ux - u.x, ziel.uy - u.y) > 0.15) { ziel.ux = u.x; ziel.uy = u.y; ziel.steht = echt; }
     const fest = echt - ziel.steht > 900 && Math.hypot(p.x - u.x, p.y - u.y) <= 4.2 && F.sieht(G(), u.x, u.y, p.x, p.y);
-    if (fest || Math.hypot(p.x - u.x, p.y - u.y) <= (S().in ? 3.4 : 2.3) || (ziel.p?.vor && Math.hypot(ziel.p.vor[0] - u.x, ziel.p.vor[1] - u.y) <= 2)) { const z = ziel; ziel = null; return z.fig ? oeffneFigur(z.fig) : z.auch ? welche([z, ...z.auch]) : oeffnePunkt(z.p, z.x, z.y); }
+    if (fest || Math.hypot(p.x - u.x, p.y - u.y) <= (S().in ? 3.4 : ziel.p?.reich || 2.3) || (ziel.p?.vor && Math.hypot(ziel.p.vor[0] - u.x, ziel.p.vor[1] - u.y) <= 2)) { const z = ziel; ziel = null; return z.fig ? oeffneFigur(z.fig) : z.auch ? welche([z, ...z.auch]) : oeffnePunkt(z.p, z.x, z.y); }
     if (echt >= zielAb) { zielAb = echt + 700; const g = W.N.G[karteId], x = Math.floor(p.x), y = Math.floor(p.y); const V = ziel.fig ? ziel.fig.def.vor : ziel.p?.vor && [ziel.zx, ziel.zy], vor = typeof V === 'function' ? V(p) : V; /* park: vor: [x, y] an der Figur = Kunden stehen vor dem Tresen, nicht dahinter; vor: p => [x, y] | null, wenn sie nicht immer dort steht */ v.geh(...(vor ? [vor[0] + 0.5, vor[1] + 0.5] : g.frei(x, y) ? [x + 0.5, y + 0.5] : [p.zx ?? x, p.zy ?? y].map(c => c + 0.5)), ich.ids); }
   }
 
@@ -1716,6 +1716,7 @@ export function createWelt(env0) {
     const z = K.zugang(target, kx());
     if (!z.ok) { ziel = null; reise = null; tuerZu(target, z); return false; }
     if (schlangeFragt(target)) { ziel = null; reise = null; return false; }
+    for (const P of K.REG.pakete.values()) if (P.vorTuer && !P.vorTuer(kx(), { ziel: ziel0, nochmal: dann })) return false; // ein Paket hält die Tür auf (Aufzug: erst der Hub) und ruft danach nochmal()
     return alleMit(dann);
   }
   // >>> ibiza:missionen  Warum: Startpunkte findet man an ihrem Ort. Marke: Ausruf = jetzt spielbar, Frage = gerade nicht (Antippen sagt, wann), Stern =
