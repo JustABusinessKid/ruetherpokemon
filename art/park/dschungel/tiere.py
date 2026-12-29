@@ -114,6 +114,9 @@ def spatz():
 def kind():
     s = B(); s.r(24, 50, 29, 60, '#3F6FB5').r(34, 50, 39, 60, '#3F6FB5').r(22, 59, 30, 62, '#D8362B').r(33, 59, 41, 62, '#D8362B').r(21, 36, 42, 51, '#F2994A').r(17, 37, 21, 48, '#F2C79E').r(42, 37, 46, 48, '#F2C79E').o(18, 14, 45, 40, '#F2C79E').p([(16, 24), (20, 11), (32, 7), (44, 11), (47, 24), (40, 19), (24, 19)], '#8A5A2B').o(12, 14, 51, 22, '#E9D09A').o(20, 6, 43, 19, '#E9D09A').r(20, 14, 43, 16, '#2F6B4F').schatten().r(25, 27, 27, 30, '#28282F').r(36, 27, 38, 30, '#28282F').l([(28, 34), (32, 36), (36, 34)], '#B4553F', 1).r(43, 42, 53, 50, '#4A4A50').o(46, 43, 51, 48, '#9ADBD0')
     return s.fertig('kind')
+def juna():
+    s = B(); s.r(25, 50, 30, 60, '#F2C79E').r(34, 50, 39, 60, '#F2C79E').r(23, 59, 31, 62, '#2F6B4F').r(33, 59, 41, 62, '#2F6B4F').p([(24, 36), (40, 36), (45, 53), (19, 53)], '#F2C94C').r(17, 37, 22, 47, '#F2C79E').r(42, 37, 47, 47, '#F2C79E').o(18, 12, 45, 39, '#F2C79E').p([(16, 26), (18, 13), (31, 7), (44, 12), (47, 26), (42, 19), (31, 17), (21, 20)], '#3A2418').r(12, 24, 17, 38, '#3A2418').r(46, 24, 51, 38, '#3A2418').schatten().r(12, 34, 17, 36, '#D8362B').r(46, 34, 51, 36, '#D8362B').r(25, 26, 27, 29, '#28282F').r(36, 26, 38, 29, '#28282F').l([(28, 33), (32, 35), (36, 33)], '#B4553F', 1).r(6, 41, 21, 53, '#FBF6E6').l([(9, 50), (12, 45), (15, 49), (18, 44)], '#3C78B4', 1).r(10, 43, 12, 45, '#D8362B')
+    return s.fertig('juna')
 def trommel():
     s = B(); s.p([(14, 14), (50, 14), (44, 44), (48, 60), (16, 60), (20, 44)], '#8A5D36').o(12, 6, 52, 22, '#F4E8C8').o(16, 9, 48, 19, '#E3CFA2').schatten()
     for i in range(6): s.l([(14 + i * 6, 20), (20 + i * 5, 42)], '#D8362B' if i % 2 else '#F2C94C', 2)
@@ -149,7 +152,7 @@ def nest():
     s.o(29, 25, 38, 34, '#F7F1DC').l([(33, 29), (33, 26)], '#28282F', 1).l([(33, 29), (36, 30)], '#28282F', 1)
     return s.fertig('nest')
 if __name__ == '__main__':
-    l = [tukan(), affe(), affe(True), katze(), katze(True), faultier(), python(), frosch(), ameisen(), leguan(), papagei(), flughund(), krokodil(), krokodil(True), kolibri(), spatz(), kind(), trommel(), buch(), kalebasse(), kalebasse(True), palme(), zahnrad(), nest()]
+    l = [tukan(), affe(), affe(True), katze(), katze(True), faultier(), python(), frosch(), ameisen(), leguan(), papagei(), flughund(), krokodil(), krokodil(True), kolibri(), spatz(), kind(), trommel(), buch(), kalebasse(), kalebasse(True), palme(), zahnrad(), nest(), juna()]
     if len(sys.argv) > 1:
         M = Image.new('RGBA', (7 * 200, math.ceil(len(l) / 7) * 200), (96, 128, 84, 255))
         for i, q in enumerate(l): q = q.resize((192, 192), Image.NEAREST); M.alpha_composite(q, ((i % 7) * 200 + 4, (i // 7) * 200 + 4))

@@ -148,7 +148,24 @@ test('Frühlingserwachen: Ohne den Merker keine Blüte und kein Album, mit ihm v
   for (const b of BLUETEN) assert.equal(da(b), null, `${b.id} blüht im Winter nicht`); T.welt.stelle({ flag: { 'eigentuemer-jahreszeit': 'fruehlingserwachen' } }); for (const [i, b] of BLUETEN.entries()) { assert.ok(da(b), b.id); waehle(T, i % 2 ? 'Daran riechen' : 'Ein Bild fürs Forscherbuch'); } assert.equal(alb(T, 'blueten').length, 4);
 });
 
+test('Information Dschungel: Juna sucht ihren Vater. Sie sagt, wo; dort steht er, geht zu Fuß zurück, und sie bedankt sich; am nächsten Tag ist er wieder weg, woanders', () => {
+  const T = start({ rng: () => 0.4 }), orte = []; let geld;
+  for (let tag = 0; tag < 2; tag++) { if (tag) morgen(T); T.view('park-info-ds', 9, 6, 3); T.vor(0.1); assert.match(rede(T, 'juna'), tag ? /wieder weg/ : /Papa verloren/); const tipp = waehle(T, 'Wir finden ihn'); const ziel = S(T).flags['ziel-ort']; assert.ok(ORTE[ziel]);
+    const p = wo(T, 'pohl'); assert.equal(p.karte, 'park'); orte.push(`${p.x}/${p.y}`); assert.ok(tipp.length > 60); const [a, b, c, d] = ORTE[ziel].rect; assert.ok(p.x >= a - 5 && p.x <= c + 5 && p.y >= b - 5 && p.y <= d + 5, `die Spur führt zu ihm: ${ziel}, er steht ${p.x}/${p.y}`);
+    hin(T, ...F.naheFrei(G, p.x, p.y, 6)); rede(T, 'pohl'); waehle(T, 'Juna wartet auf Sie'); assert.equal(S(T).flags['ziel-ort'], 'park-info-ds'); T.welt.zu(); lauf(T, 100, 500); const q = wo(T, 'pohl'); assert.equal(q.karte, 'park-info-ds', 'er ist da'); T.view('park-info-ds', 9, 6, 3); T.vor(0.1); geld = T.e.sats; assert.match(rede(T, 'juna'), tag ? /2\. Mal/ : /nie weg/); T.vor(0.1); assert.equal(T.e.sats, geld + 250); assert.match(rede(T, 'juna'), /nicht mehr los/); }
+  assert.notEqual(orte[0], orte[1], 'jeden Tag woanders');
+  rede(T, 'henni'); waehle(T, 'Regenponchos, bitte'); assert.equal(S(T).tasche['dschungel-poncho'], 5); rede(T, 'henni'); waehle(T, 'Wo ist es gerade leer?'); assert.ok(ORTE[S(T).flags['ziel-ort']]);
+});
+
+test('Pyramide: Eine der vier Statuen hat nachts den Kopf gedreht, der Aufseher will wissen welche; die Sphinx fragt einmal am Tag', () => {
+  const T = start(), gal = () => { T.welt.zu(); T.view('park-pyramide', 24, 20, 3); T.vor(0.1); }, ids = ['baumeister', 'schreiber', 'waechter', 'koch']; let geld;
+  for (let tag = 0; tag < 3; tag++) { if (tag) morgen(T); const auf = []; for (const id of ids) { T.welt.zu(); T.view('park-pyramide', ...{ baumeister: [9, 20], schreiber: [13, 20], waechter: [39, 20], koch: [43, 20] }[id], 3); T.vor(0.1); const b = punkt(T, `ahne-${id}`); if (/verwischt/.test(b.text)) auf.push(b.text.match(/Ahn\w+ \S+?(?=,)/)[0]); if (!tag) { waehle(T, 'Zuhören'); } }
+    assert.equal(auf.length, 1, 'genau eine'); gal(); geld = T.e.sats; rede(T, 'quast'); waehle(T, auf[0]); assert.equal(T.e.sats, geld + 150); assert.match(rede(T, 'quast'), tag === 2 ? /Ilse/ : /geklärt/); }
+  assert.equal(alb(T, 'ahnen').length, 4); T.welt.zu(); T.view('park-pyramide', 17, 41, 3); T.vor(0.1); punkt(T, 'sphinx'); const richtig = texte(T).find(t => ['Das Boot', 'Die Laterne', 'Ein Loch', 'Die Schlange'].includes(t)); waehle(T, richtig); assert.equal(alb(T, 'ahnen').length, 5); assert.match(punkt(T, 'sphinx').text, /schweigt/);
+  const U = start(); U.view('park-pyramide', 24, 20, 3); U.vor(0.1); rede(U, 'quast'); const falsch = texte(U)[(U.welt.lage.tag + 1) % 4]; waehle(U, falsch); rede(U, 'quast'); assert.ok(!texte(U).includes(falsch), 'ein Tipp am Tag');
+});
+
 test('Entdeckungen: mindestens 25 ohne den Frühling, jede mit Hinweis; das Album und die Plan-Ebenen zeigen den Stand', () => {
-  const n = ['tiere', 'fotos', 'funde', 'geschichten'].map(a => paket.sammlungen[D + a].eintraege); assert.ok(n.flat().length >= 25, `${n.flat().length}`); for (const e of n.flat()) assert.ok(e.name && e.text && e.hinweis?.length > 12, e.id);
+  const n = ['tiere', 'fotos', 'funde', 'geschichten', 'ahnen'].map(a => paket.sammlungen[D + a].eintraege); assert.ok(n.flat().length >= 25, `${n.flat().length}`); for (const e of n.flat()) assert.ok(e.name && e.text && e.hinweis?.length > 12, e.id);
   const T = start(), k = () => T.welt.kontext(); assert.deepEqual(paket.planEbenen('park', k()), []); T.welt.stelle({ flag: { [`${D}schritt`]: 2 } }); assert.deepEqual(paket.planEbenen('park', k())[0].punkte, [ZIELE[2]]); assert.deepEqual(paket.planEbenen('park-kantine', k()), []);
 });

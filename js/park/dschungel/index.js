@@ -1,10 +1,11 @@
 // Park-Welt, Paket „dschungel“: Dschungelabenteuer lebt. Arbeitsanweisung: docs/park/welt.md, Übergabe: docs/park/dschungel.md
-// leute.js (Figuren), tiere.js (Figurentechnik), pfad.js (Forscherbuch, Fotos, Lagerfeuer), funde.js (versteckte Szenen); das Bild macht js/park/bild/dschungel.js
+// leute.js (Figuren), tiere.js (Figurentechnik), pfad.js (Forscherbuch, Fotos, Lagerfeuer), funde.js (versteckte Szenen), haeuser.js (Information, Galerie der Pyramide); das Bild macht js/park/bild/dschungel.js
 import bild, { fruehling, ZIELE } from '../bild/dschungel.js';
 import { schritt, zeigSchritt, hatte, SEITEN } from './gemein.js';
 import { LEUTE, ORTE_DER_LEUTE } from './leute.js';
 import { TIERE, PLAETZE } from './tiere.js';
 import { FUNDE } from './funde.js';
+import { HAUSLEUTE, HAUSPLAETZE, HAUSPUNKTE, HAUSKLANG, AHNENALBUM } from './haeuser.js';
 import { PUNKTE, AKTIVITAETEN, FOTOS, FARN, BLUETEN, GESCHICHTEN } from './pfad.js';
 
 const eintrag = ({ id, name, text, hinweis, bild: b }) => ({ id, name, text, hinweis, ...(b && { bild: b }) });
@@ -19,10 +20,11 @@ const wald = (laut, x = {}) => ({ rauschen: { laut, hoch: 1800, tief: 6500, well
 
 export default {
   id: 'dschungel',
-  figuren: [...LEUTE, ...TIERE], anhang: [...ORTE_DER_LEUTE, ...PLAETZE], punkte: PUNKTE, aktivitaeten: AKTIVITAETEN,
+  figuren: [...LEUTE, ...HAUSLEUTE, ...TIERE], anhang: [...ORTE_DER_LEUTE, ...HAUSPLAETZE, ...PLAETZE], punkte: [...PUNKTE, ...HAUSPUNKTE], aktivitaeten: AKTIVITAETEN,
   dinge: {
     'dschungel-forscherbuch': { name: 'Forscherbuch', text: 'Fünf Seiten, fünf Zeichen. Ein Eselsohr.', bild: 'park/dschungel/buch', stapel: 1, benutzen: { bleibt: true, sagt: zeigSchritt, wirkung: k => { const S = SEITEN[schritt(k)]; if (S) k.s.flags['ziel-ort'] = S.ort; } } },
     'dschungel-wasser': { name: 'Volle Kalebasse', text: 'Teichwasser. Nicht für euch.', platz: 'hand', stapel: 1, bild: 'park/dschungel/kalebasse-voll', zeichne: { form: 'krug', farbe: '#C9843A' } },
+    'dschungel-poncho': { name: 'Regenponcho', text: 'Mit Blattmuster, gratis. Von der Information Dschungel.', platz: 'oben', stapel: 5, zeichne: { form: 'hemd', farbe: '#7FB069' }, schutz: { nass: 0.25 } },
     'dschungel-hut': { name: 'Forscherhut', text: 'Ehrenmitglied der Expedition Morgenthau.', platz: 'kopf', stapel: 1, tags: ['sonnenschutz', 'expedition'], zeichne: { form: 'strohhut', farbe: '#D8B878' } },
   },
   zustaende: {
@@ -33,6 +35,7 @@ export default {
     'dschungel-tiere': { name: 'Tiere im Dschungel', text: 'Dreizehn Stück. Zwölf haben einen Motor.', eintraege: Object.entries(TIERTEXT).map(([id, [name, text, hinweis]]) => ({ id: `dschungel-t-${id}`, name, text, hinweis, bild: `park/dschungel/${id}` })), belohnung: [{ ab: 6, text: 'Sechs Tiere', wirkung: { sats: 600 } }, { alle: true, text: 'Alle dreizehn. Frau Elster applaudiert, leise.', wirkung: { sats: 2000, laune: 8 } }] },
     'dschungel-fotos': { name: 'Dschungelbilder', text: 'Motive, die es nur zu ihrer Zeit gibt.', eintraege: [...FOTOS.map(eintrag), FARN], belohnung: [{ ab: 5, text: 'Fünf Bilder', wirkung: { sats: 600 } }, { alle: true, text: 'Ein ganzes Album Dschungel', wirkung: { sats: 2000, laune: 8 } }] },
     'dschungel-funde': { name: 'Versteckte Stellen', text: 'Lindwurms Karte, von euch vervollständigt.', eintraege: FUNDE.map(eintrag), belohnung: [{ ab: 7, text: 'Die halbe Karte', wirkung: { sats: 800 } }, { alle: true, text: 'Die Karte ist fertig. Lindwurm muss sich setzen.', wirkung: { sats: 2500, laune: 8 } }] },
+    'dschungel-ahnen': AHNENALBUM,
     'dschungel-geschichten': { name: 'Geschichten am Feuer', text: 'Jeden Abend eine.', eintraege: GESCHICHTEN, belohnung: [{ alle: true, text: 'Alle vier Geschichten. Ottokar schwört, sie sind wahr.', wirkung: { sats: 500 } }] },
     'dschungel-blueten': { name: 'Frühlingserwachen', text: 'Blüten, die nur kommen, wenn die Leitung den Frühling ausruft.', wenn: k => fruehling(k.s), eintraege: BLUETEN.map(eintrag), belohnung: [{ alle: true, text: 'Alle vier Blüten', wirkung: { sats: 800, laune: 6 } }] },
   },
@@ -42,9 +45,11 @@ export default {
     { id: 'dschungel-erwacht', name: 'Das Idol ist wach', text: 'Der Dschungel läuft golden an. Alle Trommeln zum Tempelplatz!', chance: 0, dauer: 20, ort: 'park.tempelplatz' },
     { id: 'dschungel-nebelstoss', name: 'Alle Düsen auf', text: 'Zweiundsechzig Düsen gleichzeitig. Man sieht die Hand vor Augen, mehr nicht.', chance: 0, dauer: 12, ort: 'park.tempelpfad' },
     { id: 'dschungel-beute', name: 'Der Affe hat eine Dose', chance: 0, still: true, dauer: 240 }, { id: 'dschungel-schnapp', name: 'Schnapp', chance: 0, still: true, dauer: 1 },
+    { id: 'dschungel-papa-da', name: 'Herr Pohl ist wieder da', chance: 0, still: true, dauer: 600 },
   ],
   // Klang je Gassenstück: Die Lautstärke wächst mit jedem Schritt hinein und fällt mit jedem hinaus; Trommeln, Rufe und den Sturz spielt die Bildschicht nach Entfernung
   orte: {
+    ...HAUSKLANG,
     'park.dschungel': { klang: [regen(0.5), { wenn: { zeit: ['19:00', '05:00'] }, ...wald(0.2, { hoch: 3600, tief: 7800, welle: 0.9 }) }, wald(0.26)] },
     'park.weg-netzmachergasse-4': { klang: [regen(0.34), wald(0.1)] }, 'park.tor-dschungel': { klang: [wald(0.16, { tief: 3000 })] }, 'park.weg-pfad-der-ahnen-1': { klang: [regen(0.45), wald(0.22)] },
     'park.weg-der-vergessene-tempel-1': { klang: [wasser(0.5)] }, 'park.weg-der-vergessene-tempel-2': { klang: [wasser(0.26, 2200)] }, 'park.weg-pfad-der-ahnen-2': { klang: [wasser(0.4)] },
