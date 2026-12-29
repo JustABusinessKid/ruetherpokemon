@@ -95,6 +95,7 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P65 | `polar`: Die Eiswand kostet nichts und ist von 9 bis 20 Uhr offen. Blau, Violett, Weiß sind leicht, mittel, schwer; wer abrutscht, hängt im Seil und steht wieder unten | `js/park/polar/wand.js` |
 | P66 | `polar`: Alle Mitmachstationen sind frei. Eine falsch gedeutete Schicht lässt sich am nächsten Tag neu bohren. Ausweis und Jacken gibt es nach allen vier Stationen | `js/park/polar/lager.js` |
 | P67 | `polar`: Nachts, wenn alle weg sind, läuft in der Halle ein echter Polarfuchs. Er steht auf keiner Liste | `js/park/polar/figuren.js` |
+| P68 | `polar`: Zum Wärmen gibt es am Dorfplatz vier Feuerschalen und unten am Steg das große Feuer. Die übrigen Feuer der Karte stehen im abgezäunten Schnee oder im Reich der Maschinen und gehören nicht dazu. Fotomotive haben je einen Moment (Tag, Dämmerung, Laternen, Farbe der Decke, jemand in der Wand), der Hinweis nennt ihn | `js/park/polar/grund.js` `SCHALEN`, `album.js` `motive` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

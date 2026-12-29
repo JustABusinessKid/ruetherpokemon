@@ -6,16 +6,16 @@ Schneedorf, Klimaschleuse, Kühlhaustor und die Halle, soweit kein anderes Paket
 
 | Funktion | Datei |
 |---|---|
-| **Kälte** je Person, 0 bis 100: Dorf, Halle (Grad aus der Simulation), Eisbar; „Fröstelt“ ab 35, „Durchgefroren“ ab 70 (Tempo 0,8, Bild blasser). Es wärmen Feuerschalen, Öfen, jedes Haus, Schokolade, Umhang | `js/park/polar/kaelte.js` |
+| **Kälte** je Person, 0 bis 100: Dorf, Halle (Grad aus der Simulation), Eisbar; „Fröstelt“ ab 35, „Durchgefroren“ ab 70 (Tempo 0,8, Bild blasser). Es wärmen vier Feuerschalen und das große Feuer am Steg (jedes ein eigener Punkt, `SCHALEN` in `grund.js`), Öfen, jedes Haus, Schokolade, Umhang. Im Reich der Maschinen ist es warm: Es zählt der Umriss (`beiMaschinen`), nicht das Rechteck von `park.polar` | `js/park/polar/kaelte.js` |
 | **Umhang** der Eisbar: Runa hängt ihn um und kommt damit an die Theke, wenn einer ohne sitzt; zurück an Runa oder Lauritz, sonst über Nacht | `kaelte.js`, `figuren.js` |
 | **Brunas Schokoladenwagen** auf dem Dorfplatz, 9:30 bis 21 Uhr: alles auf den Deckel, gezahlt in einem Betrag; wer nichts hat, spült | `kaelte.js`, Bild des Wagens in `js/park/bild/polar.js` |
 | **Klimaschleuse** in acht Schritten: Grad, Klang, Licht, Schilder, Glühwürmchen werden Schnee. **Kühlhaustor** in sechs: Frost und Stille werden Dampf, Glut und Stampfen | `klang.js`, `bild/polar.js` |
 | **Polarlicht** an der Hallendecke: vier Formen, drei Farben, wandert alle 20 Minuten, nachts gedimmt, bei Stromausfall dunkel (Notlicht: ein Rest), Abglanz auf dem Boden | `decke.js` (was), `bild/polar.js` (wie), `css/park/polar.css` |
-| **Eiswand**: drei Routen, wer gesteuert wird, klettert sichtbar am Seil, an jeder Schlüsselstelle eine Entscheidung; wer abrutscht, wird abgelassen. Vier Gäste klettern mit | `wand.js` (mit eigener Bildschicht) |
+| **Eiswand**: drei Routen, wer gesteuert wird, klettert sichtbar am Seil, an jeder der sechs Schlüsselstellen eine Entscheidung mit eigenen Sätzen; Steigeisen helfen, der Umhang stört; wer abrutscht, wird abgelassen. Vier Gäste klettern mit | `wand.js` (mit eigener Bildschicht) |
 | **Forschungslager**: Bohrkern bohren und deuten, Funk mit vier Kanälen (Kanal 1 liest die Simulation vor), Polarlicht mit den Händen, Spuren lesen. Danach Ausweis und Jacken von Dr. Edda Frost | `lager.js` |
 | 14 **Figuren** mit Tagesplan (Bruna, Ole, Hund Frost, Lauritz, Runa, Sturla, Ylva, Dr. Edda Frost, Nils, Juni, Frau mit Kamera, zwei Gäste in Sommerkleidung, Polarfuchs) | `figuren.js` |
-| **Polar-Tagebuch** (35 Entdeckungen) und **Bilder aus dem Eis** (14 Motive, nur im richtigen Moment: Feuer, Schneefall, Farbe der Decke, Krone) | `album.js` |
-| Klang je Ort, Atemwolken, Feuerschein, Schneeglitzern, Glocke, Bohrer | `klang.js`, `bild/polar.js` |
+| **Polar-Tagebuch** (35 Entdeckungen) und **Bilder aus dem Eis** (14 Motive, jedes nur in seinem Moment: Feuer, Schneefall, Tageslicht, Dämmerung, Laternen, jemand in der Wand, Farbe der Decke, Krone) | `album.js` |
+| Klang je Ort, Atemwolken, Feuerschein, Schneeglitzern, Glocke, Bohrer, der Fuchs (rennt weg oder bleibt sitzen, `zeig.fuchs`) | `klang.js`, `bild/polar.js` |
 | Alle Bilder des Pakets | `art/park/polar/bilder.py` (schreibt die PNG daneben) |
 
 ## Kennungen für andere Pakete
