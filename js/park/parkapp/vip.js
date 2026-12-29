@@ -1,6 +1,7 @@
-// Park-Welt, Paket „parkapp“: was Premium und VIP außer Zeitfenstern bringen. In der Premium-Lounge schenkt jemand ein, wer die Karte hat; am Stahltor wartet die
-// VIP-Begleitung und geht mit durch Servicegänge und Zentrale (Auftrag Kapitel 12). Sie ist an jeder Station als Figur dabei.
+// Park-Welt, Paket „parkapp“: was Premium und VIP außer Zeitfenstern bringen. In der Premium-Lounge bekommt etwas eingeschenkt, wer die Karte hat; am Verteilerplatz
+// wartet die VIP-Begleitung und geht mit durch Servicegänge und Zentrale (Auftrag Kapitel 12). Sie ist an jeder Station als Figur dabei.
 import { wirke } from '../../ibiza/kern.js';
+import { setze } from '../../ibiza/figuren.js';
 import { st, hatKarte, parkname } from './daten.js';
 
 const TOUR = [
@@ -10,14 +11,26 @@ const TOUR = [
   { ort: 'park-gaenge.serverraum', text: 'Der Serverraum. Hier wohnt die App. Bitte nicht den blauen Stecker ansehen, Micha war schon da.' },
   { ort: 'park-gaenge.sicherheitszentrale', text: 'Und die Zentrale. Jede Kamera, jedes Tor, jeder verlorene Handschuh. Ihr dürft einmal „Achtung“ ins Mikrofon sagen. Einmal.' },
 ];
-const treffen = n => ({ versetze: { ort: TOUR[n].ort }, tun: { rede: [{ sagt: TOUR[n].text, wahl: n < TOUR.length - 1 ? [{ text: 'Weiter', wirkung: k => { st(k).karte && (st(k).karte.tour = n + 1); wirke(treffen(n + 1), k); } }, { text: 'Hier aussteigen' }] : [{ text: '„Achtung“ sagen', wirkung: schluss, sagt: 'Der ganze Park hat kurz geschaut. Danke für den Besuch.' }] }] }, komm: ['parkapp-begleitung'] });
-function schluss(k) { if (st(k).karte) st(k).karte.tour = TOUR.length; wirke({ zaehle: 'parkapp-tour', laune: 12, tagebuch: 'VIP-Tour durch Servicegänge und Zentrale gemacht.', ton: 'alarm' }, k); }
+const ENDE = 9; // st.karte.tour: 0 noch nicht, 1 bis 5 diese Station, ENDE vorbei
+const nach = n => k => { if (st(k).karte) st(k).karte.tour = n; wirke({ versetze: { ort: TOUR[n - 1].ort } }, k); };
+const schluss = k => { if (st(k).karte) st(k).karte.tour = ENDE; };
+const rede = n => (n < TOUR.length ? [{ sagt: TOUR[n - 1].text, wahl: [{ text: 'Weiter', wirkung: nach(n + 1) }, { text: 'Hier aussteigen', wirkung: schluss, sagt: 'Gern. Hinaus kommt ihr an jeder Kulissentür, hinein nur mit mir.' }] }] : [
+  { sagt: TOUR[n - 1].text, wahl: [{ text: '„Achtung“ sagen', wirkung: k => { schluss(k); wirke({ zaehle: 'parkapp-tour', laune: 12, tagebuch: 'VIP-Tour durch Servicegänge und Zentrale gemacht.', ton: 'alarm' }, k); }, sagt: 'Der ganze Park hat kurz geschaut.', weiter: 'hoch' }] },
+  { id: 'hoch', nur: true, sagt: 'Der Lift bringt euch wieder ans Licht.', wahl: [{ text: 'Nach oben', wirkung: { versetze: { ort: 'park.verteilerplatz', platz: 'treff' } } }, { text: 'Wir bleiben noch unten' }] }]);
+let da = 0; // an dieser Station hat sie schon gesprochen
+/** Sie geht voraus: Kommt die Gruppe an einer Station an, steht die Begleitung schon da und erzählt */
+export const schicht = { id: 'parkapp-tour', takt(c) {
+  const n = c.s.pakete.parkapp?.karte?.tour ?? 0, u = c.u; if (!n || n > TOUR.length) { da = 0; return; }
+  if (da === n || c.karte !== 'park-gaenge' || !u || !c.W) return;
+  const f = c.W.figs.find(q => q.def.id === 'parkapp-begleitung'); if (!f) return;
+  da = n; setze(f, c.karte, u.x + 2.5, u.y, { tut: 'führt VIP-Gäste' }); const k = c.kx(); wirke({ besuch: { figur: 'parkapp-begleitung', ruft: 'Hier entlang.', rede: rede(n) } }, k); c.fertig(k);
+} };
 export const VIP = [
-  { id: 'parkapp-begleitung', name: 'Frau Kessler · VIP-Begleitung', zeigName: true, tags: ['personal', 'parkapp-begleitung'], look: { hemd: '#2A2A33', haar: '#8A5A2A', hand: 'klemmbrett' }, tag: [{ von: '05:30', weg: true }, { von: '08:50', ort: 'park.tor', platz: 'treff', tut: 'wartet auf VIP-Gäste' }, { von: '20:00', weg: true }],
+  { id: 'parkapp-begleitung', name: 'Frau Kessler · VIP-Begleitung', zeigName: true, tags: ['personal', 'parkapp-begleitung'], look: { hemd: '#2A2A33', haar: '#8A5A2A', hand: 'klemmbrett' }, tag: [{ von: '05:30', weg: true }, { von: '08:50', ort: 'park.verteilerplatz', platz: 'treff', tut: 'wartet auf VIP-Gäste' }, { von: '20:00', weg: true }],
     nah: [{ wenn: k => hatKarte(k, 'vip') && !st(k).karte.tour, r: 6, kommt: true, sagt: 'Da sind ja meine VIP-Gäste. Hier entlang.' }],
     rede: [
-      { wenn: k => hatKarte(k, 'vip') && !st(k).karte.tour, sagt: k => `Kessler, angenehm. Ich begleite heute genau fünf Gäste durch ${parkname(k)}, und keiner davon trägt seine Tasche selbst. Zur Tour hinunter?`, wahl: [{ text: 'Hinter die Kulissen', wirkung: k => { st(k).karte.tour = 1; wirke(treffen(0), k); } }, { text: 'Später' }] },
-      { wenn: k => hatKarte(k, 'vip'), sagt: 'Sofortzugang gilt noch den ganzen Tag: einfach beim App-Einlass die Karte zeigen. Noch eine Runde durch den Keller?', wahl: [{ text: 'Noch einmal', wirkung: k => wirke(treffen(0), k) }, { text: 'Danke' }] },
+      { wenn: k => hatKarte(k, 'vip') && !st(k).karte.tour, sagt: k => `Kessler, angenehm. Ich begleite heute genau fünf Gäste durch ${parkname(k)}, und keiner davon trägt seine Tasche selbst. Zur Tour hinunter?`, wahl: [{ text: 'Hinter die Kulissen', wirkung: nach(1) }, { text: 'Später' }] },
+      { wenn: k => hatKarte(k, 'vip'), sagt: 'Sofortzugang gilt noch den ganzen Tag: einfach beim App-Einlass die Karte zeigen. Noch eine Runde durch den Keller?', wahl: [{ text: 'Noch einmal', wirkung: nach(1) }, { text: 'Danke' }] },
       { sagt: 'Ich warte auf VIP-Gäste. Fünf am Tag, die Karte gibt es in der App.', wahl: [{ text: 'Tickets ansehen', wirkung: { blatt: { id: 'parkapp-app', seite: 'tickets' } } }, { text: 'Viel Erfolg' }] },
     ] },
   { id: 'parkapp-lounge', name: 'Jule · Premium-Lounge', zeigName: true, tags: ['personal'], look: { hemd: '#6B3A22', hand: 'tablett' }, tag: [{ von: '05:30', weg: true }, { von: '08:50', ort: 'park-premium-lounge.bar', platz: 'personal', was: 'staff', tut: 'poliert Gläser' }, { von: '20:15', weg: true }],

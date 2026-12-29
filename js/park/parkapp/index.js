@@ -1,7 +1,7 @@
 // Park-Welt, Paket „parkapp“: die Park-App in der Tasche, der Plan mit allen Orten, die Infokarte der Gebäude und die Kamerafahrt (docs/park/parkapp.md).
 import { wirke } from '../../ibiza/kern.js';
 import { KARTEN } from '../karten/index.js';
-import { clean, st, sag, hatKarte, euro } from './daten.js';
+import { clean, st, sag, euro } from './daten.js';
 import * as F from './fenster.js';
 import * as E from './essen.js';
 import * as S from './schatz.js';
@@ -10,7 +10,7 @@ import * as P from './fotos.js';
 import * as FL from './flug.js';
 import { haken } from './haus.js';
 import { BLAETTER } from './app.js';
-import { VIP } from './vip.js';
+import { VIP, schicht as tour } from './vip.js';
 
 const app = { blatt: 'parkapp-app' }, neues = k => st(k).neu > 0 && !FL.fliegt();
 const alleOrte = k => { const da = new Set(k.s.kennt); for (const [o] of KARTEN.park.welt.plan) if (!da.has(o)) k.s.kennt.push(o); }; // die App kennt jeden Ort, der auf dem Plan steht
@@ -19,7 +19,7 @@ export default {
   clean,
   blaetter: BLAETTER,
   haus: haken,
-  schichten: [FL.schicht],
+  schichten: [FL.schicht, tour],
   knoepfe: [{ id: 'parkapp-knopf', name: 'App', wenn: k => !neues(k) && !FL.fliegt(), wirkung: app }, { id: 'parkapp-neu', name: 'App: neue Nachricht', wenn: neues, wirkung: { blatt: { id: 'parkapp-app', seite: 'chat' } } }],
   figuren: [...F.EINLASS, ...E.ABHOLUNG, ...E.PLATZANWEISER, ...S.FIGUREN, ...VIP],
   punkte: S.PUNKTE,
@@ -32,9 +32,12 @@ export default {
     'parkapp-leihjacke': { name: 'Leihjacke', text: 'Gehört dem Tempelsaal. In der Innentasche steckt eine fremde Garderobenmarke.', platz: 'oben', tags: ['schick'], zeichne: { form: 'hemd', farbe: '#2A2A33' } },
     'parkapp-muetze': { name: 'Mütze des Kapitäns', text: 'Aus der Schatzkiste. Der Kapitän sucht sie noch.', platz: 'kopf', tags: ['schick'], zeichne: { form: 'kappe', farbe: '#1B2B4B' } },
   },
-  erstes: { gib: { 'parkapp-handy': 1 }, flag: { 'parkapp-plan': true } },
   on: {
-    minute(k) { if (st(k).tag !== k.l.tag) { alleOrte(k); st(k).tag = k.l.tag; } F.takt(k); E.takt(k); P.takt(k); C.takt(k); },
+    minute(k) {
+      if (st(k).tag !== k.l.tag) { alleOrte(k); st(k).tag = k.l.tag; }
+      if (!k.s.flags['parkapp-da']) { wirke({ flag: { 'parkapp-da': true }, gib: { 'parkapp-handy': 1 } }, k); sag(k, 'Die Park-App ist da. Oben links auf „App“ tippen, oder in der Tasche.'); }
+      F.takt(k); E.takt(k); P.takt(k); C.takt(k);
+    },
     tag(k) { // die Nacht räumt auf: Rechnung, abgelaufene Fenster, Bestellungen, Tisch, Tageskarte, Leihjacke
       const s = st(k), offen = E.offeneSumme(k); s.fenster = []; s.best = []; s.tisch = null; if (s.karte && s.karte.tag !== k.l.tag) s.karte = null;
       for (const e of Object.keys(k.s.einmal)) if (e.startsWith('parkapp-stoer-') && k.s.einmal[e] !== k.l.tag) delete k.s.einmal[e];
@@ -43,4 +46,3 @@ export default {
     },
   },
 };
-export { hatKarte };

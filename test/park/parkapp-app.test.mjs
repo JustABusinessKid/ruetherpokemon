@@ -23,7 +23,7 @@ test('Live-Wartezeiten: 14 Bahnen, Zahlen aus der Simulation, sortierbar', () =>
   const T = los({ zeit: '13:00' }); T.app('zeiten'); const z = T.welt.blatt.zeilen;
   assert.equal(z.length, 14); assert.ok(z.filter(q => q.offen && q.min != null).length >= 8, JSON.stringify(z.map(q => [q.id, q.offen, q.min])));
   T.tu('nach', 'kurz'); const s = T.welt.blatt.zeilen.filter(q => q.offen && q.min != null).map(q => q.min); assert.deepEqual(s, [...s].sort((a, b) => a - b)); T.bild();
-  T.tu('bahn', 'inka'); assert.equal(T.welt.blatt.titel, 'Die Rache der Inka'); assert.ok(T.welt.blatt.slots.length); T.bild();
+  T.tu('bahn', 'inka'); assert.equal(T.welt.blatt.titel, 'Die Rache der Inka'); assert.ok(T.welt.blatt.slots.length); assert.equal(T.welt.blatt.min, z.find(q => q.id === 'inka').min, 'dieselbe Zahl wie in der Liste'); T.bild();
 });
 test('Zeitfenster: buchen, Nachricht zehn Minuten vorher, goldene Spur, am App-Einlass einlösen', () => {
   const T = los(); T.app('bahn', { bahn: 'inka' }); const um = T.welt.blatt.slots[1].um; T.tu('fenster', um);
