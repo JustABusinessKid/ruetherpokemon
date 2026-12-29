@@ -130,6 +130,7 @@ const bootBild = nr => hol(`b${nr % 3}`, () => { // zehn Plätze in fünf Reihen
 });
 const BLUETEN = [['#F7B7D2', '#E86FA6'], ['#FFFFFF', '#F2C94C'], ['#FFD75E', '#E08A2A'], ['#C99BEF', '#7E48BF'], ['#FF8F70', '#D2402E']];
 const sorte = i => i % 5; // je Krone eine Farbe
+const glut = () => hol('glut', () => { const c = flaeche(96, 96), g = c.getContext('2d'); for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) { const a = 1 - Math.hypot(x - 11.5, y - 11.5) / 11.5; if (a > 0) { g.globalAlpha = Math.ceil(a * 6) / 6 * 0.75; g.fillStyle = '#FFB63C'; g.fillRect(x * 4, y * 4, 4, 4); } } return c; }); // Goldglut auf einer Krone
 const strauss = i => hol(`bl${i}`, () => { const c = flaeche(64, 56), g = c.getContext('2d'), [a, b] = BLUETEN[sorte(i)]; for (let n = 0; n < 24; n++) { const w = rnd(n, i, H + 41) * TAU, r = 27 * Math.sqrt(rnd(n, i, H + 42)), x = 32 + Math.cos(w) * r, y = 27 + Math.sin(w) * r * 0.85, R = (f, p, q, s, h) => { g.fillStyle = f; g.fillRect(Math.round(x) + p, Math.round(y) + q, s, h); }; R('rgba(20,40,24,.35)', -3, 0, 8, 6); R(a, -3, -1, 8, 4); R(a, -1, -3, 4, 8); R(b, 0, 0, 2, 2); } return c; });
 const falter = (i, f) => hol(`f${i}${f}`, () => muster(f ? ['a.a', 'aka', 'b.b'] : ['...', '.k.', '.b.'], { a: ['#F2C94C', '#4FB6E8', '#F28C28', '#F4E8C8'][i], b: ['#E08A2A', '#2C62C8', '#8A2E1E', '#C99BEF'][i], k: '#28282F' }));
 
@@ -284,8 +285,10 @@ export default {
     if (!weit) zeichen(g, c);
     // Nebel: Bänke zwischen den Bäumen und Dunst aus den Luftbefeuchtern an den Wegen
     if (!weit) g.imageSmoothingEnabled = false;
-    for (let y = Math.floor(v.y0 / 9) - 1; y <= Math.floor(v.y1 / 9); y++) for (let x = Math.floor((v.x0 - 8) / 11) - 1; x <= Math.floor(v.x1 / 11); x++) {
-      const z = rnd(x, y, H + 95), X = x * 11 + 6 * z + (still ? 0 : Math.sin(c.t / 14_000 + z * 20) * 4 * (0.4 + w.kraft)), Y = y * 9 + 5 * rnd(x, y, H + 96), n = tiefe(X + 4, Y + 1.6); if (n <= 0.02) continue;
+    const dicht = klemm((menge - 0.68) / 0.27) * tiefe((v.x0 + v.x1) / 2, (v.y0 + v.y1) / 2); // dichter Nebel: ein Schleier über allem und eine zweite Lage Bänke
+    if (dicht > 0.02) { g.globalAlpha = 0.42 * dicht; g.fillStyle = '#E6EFEC'; g.fillRect(Math.floor(v.x0 * T), Math.floor(v.y0 * T), Math.ceil((v.x1 - v.x0) * T), Math.ceil((v.y1 - v.y0) * T)); }
+    for (let lage = 0; lage < (dicht > 0.02 ? 3 : 1); lage++) for (let y = Math.floor(v.y0 / 9) - 1; y <= Math.floor(v.y1 / 9); y++) for (let x = Math.floor((v.x0 - 8) / 11) - 1; x <= Math.floor(v.x1 / 11); x++) {
+      const z = rnd(x, y, H + 95 + lage * 7), X = x * 11 + 6 * z + (still ? 0 : Math.sin(c.t / 14_000 + z * 20) * 4 * (0.4 + w.kraft)), Y = y * 9 + 5 * rnd(x, y, H + 96), n = tiefe(X + 4, Y + 1.6); if (n <= 0.02) continue;
       g.globalAlpha = Math.min(0.8, menge * n * (0.7 + 0.45 * Math.sin(c.t / 9000 + z * 30)) * (abend ? 0.7 : 1)); g.drawImage(wolke(Math.floor(z * 5)), Math.round(X * T), Math.round(Y * T), 288, 117);
     }
     g.imageSmoothingEnabled = true;
@@ -298,10 +301,15 @@ export default {
       for (let y = Math.floor(v.y0 / 4); y <= Math.floor(v.y1 / 4); y++) for (let x = Math.floor(v.x0 / 4); x <= Math.floor(v.x1 / 4); x++) if (rnd(x, y, H + 97) < 0.42 && tiefe(x * 4 + 2, y * 4 + 2) > 0.3) { const p = c.t / 1000 * (still ? 0 : 1) + 80 * rnd(x, y, H + 98), a = Math.max(0, Math.sin(p * 1.3)) ** 2, X = Math.round((x * 4 + 2 + Math.sin(p * 0.4) * 1.6) * T), Y = Math.round((y * 4 + 2 + Math.cos(p * 0.31) * 1.4) * T); g.fillStyle = '#C8FF6A'; g.globalAlpha = 0.25 * a; g.fillRect(X - 5, Y - 5, 13, 13); g.globalAlpha = a; g.fillRect(X, Y, 3, 3); }
       g.globalCompositeOperation = 'source-over';
     }
-    if (wach(L)) { // der Tempel erwacht: Vom Idol laufen goldene Ringe durch den Dschungel, überall steigt Goldstaub
-      g.globalCompositeOperation = 'lighter'; g.fillStyle = '#FFCF5A';
-      for (let r = 0; r < 3; r++) { const p = still ? 0.2 * r + 0.1 : (c.t / 7000 + r / 3) % 1, rad = 2 + 74 * p, n = Math.round(rad * 5); for (let i = 0; i < n; i++) { const a = i / n * TAU, x = IDOL[0] + Math.cos(a) * rad, y = IDOL[1] + Math.sin(a) * rad; if (da(v, x, y, 0)) { g.globalAlpha = 0.75 * (1 - p); g.fillRect(Math.round(x * T) - 3, Math.round(y * T) - 3, 8, 8); } } }
-      if (!still) for (let i = 0; i < 40; i++) { const p = (c.t / 3600 + rnd(i, 1, H + 99)) % 1; g.globalAlpha = Math.sin(Math.PI * p) * 0.9; g.fillRect(Math.round((v.x0 + (v.x1 - v.x0) * rnd(i, 2, H + 99)) * T), Math.round((v.y0 + (v.y1 - v.y0) * rnd(i, 3, H + 99) - p * 2) * T), 3, 3); }
+    if (wach(L)) { // der Tempel erwacht: Alles steht in Gold, vom Idol laufen Wellen über Boden und Kronen, aus dem Idol steigt ein Strahl
+      const mitte = tiefe((v.x0 + v.x1) / 2, (v.y0 + v.y1) / 2), welle = (x, y) => { const d = Math.hypot(x - IDOL[0], y - IDOL[1]), p = still ? 0.6 : ((c.t / 4200 - d / 30) % 1 + 1) % 1; return p ** 3; }; // läuft vom Idol weg, dreißig Felder je Welle
+      g.globalAlpha = (0.2 + (still ? 0 : 0.05 * Math.sin(c.t / 420))) * mitte; g.fillStyle = '#FFA81E'; g.fillRect(Math.floor(v.x0 * T), Math.floor(v.y0 * T), Math.ceil((v.x1 - v.x0) * T), Math.ceil((v.y1 - v.y0) * T));
+      g.globalCompositeOperation = 'lighter';
+      if (!fern(g)) for (const e of kronenIn(v)) { const a = welle(e.x, e.y); if (a > 0.08) { g.globalAlpha = 0.85 * a; g.drawImage(glut(), Math.round(e.x * T) - 48, Math.round(e.y * T) - 48); } }
+      g.fillStyle = '#FFCF5A';
+      for (let y = Math.floor(v.y0); y <= v.y1; y += weit ? 2 : 1) for (let x = Math.floor(v.x0) + (y & 1); x <= v.x1; x += 2) { const a = welle(x, y); if (a > 0.45 && rnd(x, y, H + 101) < 0.6 && tiefe(x, y) > 0.05) { g.globalAlpha = 0.8 * a; g.fillRect(Math.round((x + rnd(x, y, H + 102)) * T), Math.round((y + rnd(x, y, H + 103)) * T), 6, 6); } }
+      if (da(v, ...IDOL, 12)) for (let i = 0; i < 5; i++) { const b = (5 - i) * 7 + (still ? 0 : Math.round(3 * Math.sin(c.t / 300 + i))); g.globalAlpha = 0.16; g.fillRect(Math.round(IDOL[0] * T - b / 2), Math.round((IDOL[1] - 16) * T), b, 16 * T); }
+      if (!still) for (let i = 0; i < 70; i++) { const p = (c.t / 3600 + rnd(i, 1, H + 99)) % 1; g.globalAlpha = Math.sin(Math.PI * p) * 0.95 * mitte; g.fillRect(Math.round((v.x0 + (v.x1 - v.x0) * rnd(i, 2, H + 99)) * T), Math.round((v.y0 + (v.y1 - v.y0) * rnd(i, 3, H + 99) - p * 3) * T), 4, 4); }
       g.globalCompositeOperation = 'source-over';
     }
     g.globalAlpha = a0;
