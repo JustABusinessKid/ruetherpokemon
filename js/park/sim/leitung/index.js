@@ -8,6 +8,7 @@ import {
   LETZTER_EINLASS, GEDULD, FREIGABE, MAHL, clamp, cent, kenn, preisindex, andrang, absatz, treue, ankunft, ankunftVorbei, abgang, vorgabe, abzuege, ueberbuchung, umfrage, stufe,
   planzeit, offenzeit, ausgesperrt, betriebsgewicht,
 } from './modell.js';
+import { SPITZENTAG } from '../einlass.js';
 import { fuehle, AN } from './fuehler.js';
 import { SPRUECHE, NUMMERN, GEZAEHLT, WER } from './sprueche.js';
 
@@ -61,16 +62,16 @@ const tageswert = h => clamp((h.zg ? h.zs / h.zg : 100) - h.abzug, 0, 100);
 function wurf(h) { h.w = (h.w + 0x6D2B79F5) >>> 0; let t = Math.imul(h.w ^ (h.w >>> 15), h.w | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
 
 // Eichung: ein Standardtag (Hauptsaison, Sonne, Listenpreise, kein anderes Modul) durch dasselbe Rechenwerk. Daraus der Maßstab, mit dem
-// ein Gast an diesem Tag genau 24 Euro in der Gastronomie und 12 Euro in den Shops lässt, und der Andrang eines Spitzentags.
+// ein Gast an diesem Tag genau 24 Euro in der Gastronomie und 12 Euro in den Shops lässt.
 function eich(PARK) {
   const K = kenn(PARK);
   if (K.eich) return K;
-  K.eich = { gastro: 1, shops: 1, spitze: SAISON.hauptsaison };
+  K.eich = { gastro: 1, shops: 1 };
   const z = neu(PARK, 0), ctx = { modus: 'casual', rng: () => 0.5, lies: () => null, melde() {}, PARK };
   z.plan[1] = { saison: 'hauptsaison', wetter: 'sonne' };
   for (let m = 0; m < 1440; m += 60) tick(z, { tag: 1, minute: m, dt: 60 }, ctx);
   const h = z.heute;
-  K.eich = { gastro: AUSGABE.gastro * h.gaeste / h.u.gastro, shops: AUSGABE.shops * h.gaeste / h.u.shops, spitze: GLEICHZEITIG * h.gaeste / h.spitze };
+  K.eich = { gastro: AUSGABE.gastro * h.gaeste / h.u.gastro, shops: AUSGABE.shops * h.gaeste / h.u.shops };
   return K;
 }
 
@@ -82,7 +83,7 @@ function tagNeu(w) {
   return {
     saison: 'hauptsaison', wetter: 'sonne', basis: SAISON.hauptsaison, fz: 1, w,
     auf: null, da: 0, gekommen: 0,             // Minute des ersten Einlasses; Anteil der Tagesgäste, der schon da war; Gäste an den Kassen angekommen, auch wer umkehrte
-    kasse: 0, kasseMax: 0, imPark: 0, spitze: 0, gaeste: 0, abgewiesen: 0, abgaenge: 0, stopp: false, autos: 0,
+    kasse: 0, kasseMax: 0, halt: 0, imPark: 0, spitze: 0, gaeste: 0, abgewiesen: 0, abgaenge: 0, stopp: false, autos: 0,
     u: null0(SPARTEN), verkauft: { premium: 0, vip: 0 }, rest: { premium: 0, vip: 0 },
     hotel: { hafenhotel: 0, polarhotel: 0, unterkuenfte: [], umsatz: 0, gebucht: false },
     zg: 0, zs: 0, jetzt: 100, teile: null0(TEILE), teileJetzt: null0(TEILE),
@@ -192,8 +193,11 @@ function fuehlen(z, ctx, K, m) {
 }
 
 // ---------- Der Tag ----------
-const basis = (saison, K) => SAISON[saison] ?? K.eich.spitze;
-const faktor = (z, h) => h.fz * WETTER[h.wetter] * andrang(preisindex(z.preise)); // Gäste gegenüber der Vorgabe
+// Minuten am Tor: die Schlange durch den Einlass, im Einlassstopp dazu, wie lange er schon dauert
+const amTor = h => h.kasse / EINLASS_JE_MINUTE + h.halt;
+const basis = saison => SAISON[saison] ?? SPITZENTAG.karten;
+// Gäste gegenüber der Vorgabe. Am Spitzentag wollen mehr hinein, als es Karten gibt: Erst wenn Preis, Wetter und Ruf das aufbrauchen, kommen weniger
+function faktor(z, h) { const f = h.fz * WETTER[h.wetter] * andrang(preisindex(z.preise)); return h.saison === 'spitze' ? Math.min(1, SPITZENTAG.andrang * f) : f; }
 
 function beginne(z, tag, ctx, K) {
   const plan = z.plan[tag] || {};
@@ -203,7 +207,7 @@ function beginne(z, tag, ctx, K) {
   h.saison = plan.saison || ((tag - 1) % 7 >= 5 ? 'spitze' : 'hauptsaison'); // Tag 1 ist Montag, der 1.2.2027
   const los = wurf(h); let p = 0;
   h.wetter = plan.wetter || (WETTERLOS.find(([, anteil]) => (p += anteil) > los) || WETTERLOS[0])[0];
-  h.basis = basis(h.saison, K);
+  h.basis = basis(h.saison);
   const vor = z.tage.slice(-3);
   h.fz = vor.length ? treue(vor.reduce((a, t) => a + t.zufriedenheit, 0) / vor.length) : 1;
   const voll = BELEGUNG[h.saison] * h.fz, ho = h.hotel;
@@ -219,25 +223,27 @@ function minute(z, m, ctx, K) {
   if (z.offen.length && ctx.modus !== 'casual') for (const e of z.offen.filter(e => e.faellig <= t)) erledige(z, ctx, e, 'stellvertreter');
   if (h.fertig) return;
 
-  // Ankunft an den Kassen; wer zu lange stünde, kehrt um
-  const index = preisindex(z.preise), kasseMin = h.kasse / EINLASS_JE_MINUTE;
-  const teil = (1 - h.da) * ankunft(m, o);
+  // Ankunft an den Kassen; wer zu lange stünde, kehrt um. Dauert ein Einlassstopp doppelt so lange, geht auch, wer schon steht
+  const index = preisindex(z.preise), kasseMin = amTor(h);
+  const teil = (1 - h.da) * ankunft(m, o, h.saison === 'spitze');
   let an = h.basis * faktor(z, h) * teil;
   h.da += teil; h.gekommen += an;
   if (kasseMin > GEDULD) { const weg = an * Math.min(1, (kasseMin - GEDULD) / GEDULD); an -= weg; h.abgewiesen += weg; }
   h.kasse += an;
+  if (h.halt && kasseMin >= 2 * GEDULD) { h.abgewiesen += h.kasse; h.kasse = 0; }
 
-  // Einlass: höchstens 1.800 je Stunde; Stopp, wenn der Park an der Einlassgrenze ist und noch jemand ansteht, frei ab 200 freien Plätzen
+  // Einlass: höchstens EINLASS_JE_MINUTE; Stopp, wenn der Park an der Einlassgrenze ist und noch jemand ansteht, frei ab 200 freien Plätzen
   let ein = 0;
   if (m >= o.von && m < o.bis - LETZTER_EINLASS) {
     const frei = z.einlassgrenze - h.imPark;
-    if (h.stopp && frei >= FREIGABE) { h.stopp = false; ctx.melde({ art: 'leitung-einlass-frei', ort: 'tor', schwere: 2, text: 'Der Einlass ist wieder frei.' }); }
+    if (h.stopp && frei >= FREIGABE) { h.stopp = false; h.halt = 0; ctx.melde({ art: 'leitung-einlass-frei', ort: 'tor', schwere: 2, text: 'Der Einlass ist wieder frei.' }); }
     if (!h.stopp) {
       ein = Math.min(h.kasse, EINLASS_JE_MINUTE, Math.max(0, frei));
       if (frei - ein < 1 && h.kasse - ein >= 1) { h.stopp = true; ctx.melde({ art: 'leitung-einlassstopp', ort: 'tor', schwere: 2, text: `Einlassstopp: ${ganz(h.imPark + ein)} Gäste im Park, ${ganz(h.kasse - ein)} stehen an` }); }
     }
-    if (kasseMin > h.kasseMax) h.kasseMax = kasseMin;
-  } else if (m >= o.von) { h.abgewiesen += h.kasse; h.kasse = 0; h.stopp = false; }
+    if (h.stopp) h.halt++;
+    if (h.kasse >= 1 && kasseMin > h.kasseMax) h.kasseMax = kasseMin;
+  } else if (m >= o.von) { h.abgewiesen += h.kasse; h.kasse = 0; h.stopp = false; h.halt = 0; }
   if (ein > 0) {
     const p = z.preise, u = h.u;
     h.auf ??= m;
@@ -282,7 +288,7 @@ function minute(z, m, ctx, K) {
   if (m % 60 === 0 && m >= o.von && m < o.bis) {
     const anlass = [
       ['bahn-steht', x.ausfall > 0], ['essen-aus', hungrig > 0], ['toiletten', x.sauberkeit < 0.7],
-      ['schlange', h.kasse / EINLASS_JE_MINUTE > 20 || x.wartezeit > 40], ['preis-hoch', index > 1.3 || g.faktor > 1.3], ['preis-niedrig', index < 0.8],
+      ['schlange', h.kasse >= 1 && amTor(h) > 20 || x.wartezeit > 40], ['preis-hoch', index > 1.3 || g.faktor > 1.3], ['preis-niedrig', index < 0.8],
       ['leer', m >= auf + 180 && faktor(z, h) < 0.6],
     ].find(([a, gilt]) => gilt && !(h.zuletzt[a] > m - 180));
     if (anlass) spruch(z, ctx, anlass[0]);
@@ -472,11 +478,11 @@ const TUN = {
     return ja(`Weitergereicht an ${b.modul}: ${b.befehl.art}`);
   },
   besetzung: reiche, bestellung: reiche, wartung: reiche, stoerfall: reiche,
-  saison(z, b, ctx, K) {
+  saison(z, b) {
     const sorte = { haupt: 'hauptsaison', neben: 'nebensaison' }[b.sorte] ?? b.sorte; // die Kurzform kennt das Modul gaeste
     if (sorte !== 'spitze' && !hat(SAISON, sorte)) return nein('Vorgabe: hauptsaison, nebensaison, event oder spitze.');
     const tag = fuerTag(z, b, 'saison', sorte);
-    if (tag === z.tag) z.heute.basis = basis(sorte, K);
+    if (tag === z.tag) z.heute.basis = basis(sorte);
     return ja(`Tag ${tag}: ${sorte === 'spitze' ? 'Spitzentag' : gross(sorte)}`);
   },
   wetter(z, b) {
@@ -509,7 +515,7 @@ export function lage(z, ctx) {
     listenpreise: { ...LISTE, gastro: AUSGABE.gastro, shop: AUSGABE.shops }, preisnamen: PREISNAME, preisindex: rund(preisindex(z.preise), 3),
     betriebe: Object.fromEntries(K.betriebe.map(b => { const s = z.betriebe[b.id], { von, bis } = offenzeit(b, s, o); return [b.id, { name: b.name, art: b.art, ort: b.ort, stufe: stufe(s.f), faktor: s.f, von, bis, offen: m >= von && m < bis }]; })),
     kontingent: Object.fromEntries(Object.keys(K.kontingent).map(k => [k, { plaetze: z.kontingent[k], verkauft: h.verkauft[k] }])),
-    gaeste: { heute: Math.round(h.gaeste), erwartet: Math.round(h.gekommen + (ankunftVorbei(m, o) ? 0 : (1 - h.da) * h.basis * faktor(z, h))), imPark: Math.round(h.imPark), kasse: Math.round(h.kasse), kasseMinuten: Math.round(h.kasse / EINLASS_JE_MINUTE), abgewiesen: Math.round(h.abgewiesen) },
+    gaeste: { heute: Math.round(h.gaeste), erwartet: Math.round(h.gekommen + (ankunftVorbei(m, o, h.saison === 'spitze') ? 0 : (1 - h.da) * h.basis * faktor(z, h))), imPark: Math.round(h.imPark), kasse: Math.round(h.kasse), kasseMinuten: h.kasse >= 1 ? Math.round(amTor(h)) : 0, abgewiesen: Math.round(h.abgewiesen) },
     auslastung: rund(h.imPark / GLEICHZEITIG, 3), auslastungSpitze: rund(h.spitze / GLEICHZEITIG, 3),
     umsatz: { heute: cent(heute), heuteSats: sats(z, heute), monat: cent(monat), monatSats: sats(z, monat), sparten: Object.fromEntries(SPARTEN.map(k => [k, cent(h.u[k])])) },
     hotels: { hafenhotel: { zimmer: K.zimmer.hafenhotel, belegt: h.hotel.hafenhotel }, polarhotel: { zimmer: K.zimmer.polarhotel, belegt: h.hotel.polarhotel }, unterkuenfte: { anzahl: K.unterkuenfte.length, belegt: h.hotel.unterkuenfte.length } },

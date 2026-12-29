@@ -9,15 +9,17 @@ Abnahmepunkte 3 (Fläche und Breite), 4 (Gedränge), 19 (Räumung), 20 (Sektorto
 |---|---|
 | `js/park/sim/gaeste/index.js` | Schnittstelle: `MODUL`, `neu`, `tick`, `befehl`, `lage`, `pruefe`, `BEFEHLE`, dazu `sichtbar`, `verteilung`, `torPruefung`, `ANNAHMEN` |
 | `js/park/sim/gaeste/kern.js` | Rechenkern: Wege, Einlass, Zeitfenster, Schlangen, Entscheidungen, Gedränge, Räumung. Konstanten `AUFTRAG` (Zahlen des Auftrags) und `P` (Annahmen). `umfeld` ist die einzige Stelle mit Feldnamen anderer Module |
+| `js/park/sim/einlass.js` | gemeinsam mit `leitung`: Einlass je Stunde (`EINLASS_JE_STUNDE`), Karten, Andrang und Ankunftskurve des Spitzentags (`SPITZENTAG`) |
 | `js/park/sim/gaeste/orte.js` | 76 Orte: 14 Fahrgeschäfte, 2 Bereiche ohne Durchsatz, 16 Betriebe, 4 Shops, 18 Toiletten, 15 Stände, Lounge, 4 Infopunkte, 2 Hotels |
 | `js/park/sim/gaeste/netz.js` | Wegenetz als Graph, Wegtabellen, Gehtempo |
 | `js/park/sim/gaeste/netz.gen.js` | erzeugt (48 KB): 78 Abschnitte, 96 Kanten, 331 Laufwege, 55 Türen, 6 Tore, 11 Ausgänge, 4 Sammelplätze, Messung zu Abnahmepunkt 3 |
 | `tools/park/sim_gaeste.mjs` | Werkzeug: rechnet `netz.gen.js` aus dem Raster der Karten-JSON |
 | `tools/park/sim_gaeste_notgassen.json` | Mittellinien der Notgassen, Auszug aus `tools/park/data/notgassen.json` (Branch `pk-karte`). Liegt die ganze Datei vor, nimmt das Werkzeug sie; das Ergebnis ist mit beiden gleich (geprüft) |
 | `test/park/sim-gaeste.test.mjs`, `test/park/sim-gaeste-netz.test.mjs`, `test/park/sim-gaeste-nacharbeit.test.mjs` | 18, 5 und 14 Tests. Die dritte Datei hat je Fehler aus der Prüfung vom 28.12.2026 einen Test |
+| `test/park/sim-einlass.test.mjs` | 8 Tests: 10.000 um 12 Uhr in `gaeste`, `leitung` und beiden zusammen, Stopp und Freigabe, Wartezeit am Tor, Helfer am Tor |
 
     node tools/park/sim_gaeste.mjs                           # netz.gen.js neu erzeugen, nennt alle Messwerte
-    node --test "test/park/*.test.mjs"                       # 37 Tests, 37 bestanden
+    node --test "test/park/*.test.mjs"                       # 256 Tests, 256 bestanden (29.12.2026, alle Module)
     node -e "import('./js/park/sim/gaeste/index.js')"        # lädt
 
 Die gemeinsame `sim-hilfe.mjs` benutzt das Modul nicht: Auf den Zweigen liegen verschiedene Fassungen. Der kleine `ctx` steht in der Testdatei.
@@ -34,7 +36,7 @@ Die gemeinsame `sim-hilfe.mjs` benutzt das Modul nicht: Auf den Zweigen liegen v
 - Dichte ist Personen durch Fläche des ganzen Abschnitts. Ein Pulk vor einer Tür innerhalb eines Abschnitts ist nicht einzeln sichtbar.
 - Zufall: eine Zahl aus `ctx.rng` am Tagesbeginn, der Rest folgt aus dem Zustand. `lage` liest nur den eigenen Zustand (keine Rekursion, wenn sich Module gegenseitig lesen).
 
-**Vergröberung für die Rechenzeit:** 78 Abschnitte statt einzelner Felder, Kohorten zu 28 statt einzelner Gruppen (Spitzentag 459 Kohorten).
+**Vergröberung für die Rechenzeit:** 78 Abschnitte statt einzelner Felder, Kohorten zu 28 statt einzelner Gruppen (Spitzentag 426 Kohorten).
 Preis: Zahlen springen in Schritten von 28, kleine Orte (Hafenrundfahrt, Leuchtturm) füllen sich stufig. Teilstücke unter 150 m² gehen im
 Nachbarn auf, sonst füllte eine Kohorte einen Abschnitt allein.
 
@@ -121,16 +123,16 @@ Meldungen von `sicherheit` mit `ziel: 'gaeste'` wirken erst, wenn `js/park/sim/i
 | 3 | Gassen und Plätze in den vier Welten | 24.091 m² von 24.600 m² (97,9 %); nach den Umrissen des Auftrags 24.353 m² | **nicht erreicht**, es fehlen 509 m² |
 | 3 | engste Stelle aller Wege | 3,84 m (Zugang Pyramide, 421,8/211,8) | erreicht |
 | 3 | Durchgänge unter 3,5 m | 0; dazu 17 Nischen mit 53 Feldern (Sackfelder am Rand und vor Türen, kein Durchgang) | erreicht |
-| 4 | 10.000 Gäste (9.979), 60 Minuten, Höchstwert | 1,31 Personen pro m² (Nordlichtgasse 6); 30 Läufe: 1,0 bis 1,6 | erreicht, kein Abschnitt über 4 |
-| 4 | ganzer Spitzentag mit Abendshow | 1,84 (Netzmachergasse 3, 19:47); höchster Wert aus 90 Tagen 3,12 (Pfad der Ahnen 1) | kein Abschnitt über 4 |
-| 19 | Räumung mit 9.979 Gästen aus der Mittagslage | 12,8 Minuten, Ziel 25; letzter am Sammelplatz nach 13,7 Minuten (Luftlinie); 30 Läufe: 10,7 bis 12,8 | erreicht |
-| 19 | dasselbe, Notausgang 3 und 4 fallen während der Räumung aus | 13,7 Minuten | erreicht |
-| 19 | dasselbe, das Stahltor fällt aus | 15,2 Minuten | erreicht |
-| 19 | dasselbe, nur das Stahltor bleibt offen | 20,8 Minuten | erreicht |
+| 4 | 10.000 Gäste (9.979), 60 Minuten, Höchstwert | 1,19 Personen pro m² (Pfad der Ahnen 1); 30 Läufe: 1,1 bis 1,5 | erreicht, kein Abschnitt über 4 |
+| 4 | ganzer Spitzentag mit Abendshow | 1,69 (Pfad der Ahnen 4, 14:02); höchster Wert aus 90 Tagen 1,78 (Pfad der Ahnen 1). Mit 1.800 je Stunde waren es 3,57: Der Heimweg traf auf den späten Andrang | kein Abschnitt über 4 |
+| 19 | Räumung mit 9.979 Gästen aus der Mittagslage | 12,8 Minuten, Ziel 25; letzter am Sammelplatz nach 13,7 Minuten (Luftlinie); 30 Läufe: jeder 12,8 | erreicht |
+| 19 | dasselbe, Notausgang 3 und 4 fallen während der Räumung aus | 14,8 Minuten | erreicht |
+| 19 | dasselbe, das Stahltor fällt aus | 12,8 Minuten | erreicht |
+| 19 | dasselbe, nur das Stahltor bleibt offen | 21,0 Minuten | erreicht |
 | 20 | 78 Abschnitte bei geschlossenen Toren | 0 ohne Ausgang, auch ohne ein Tor zu durchqueren; Räumung bei geschlossenen Toren zwischen den Welten 12,8 Minuten | erreicht |
 
 Die Räumzeit bestimmt der Flug über die Arktis: Seine letzten Fahrgäste sind nach dem Zeitziel des Auftrags erst nach 12 Minuten von der Bahn.
-Auch die Annahme G10 zur Fluchttür der Halle bestimmt sie mit: Ohne diese Tür dauert dieselbe Räumung 13,8 Minuten.
+Auch die Annahme G10 zur Fluchttür der Halle bestimmt sie mit: Ohne diese Tür dauert dieselbe Räumung 13,7 Minuten.
 
 **Plätze, Pflaster im Umriss gegen die Tabelle:** Kesselplatz 1.091 von 1.488 m², Fabrikhof 1.260 von 1.266, Tempelplatz 996 von 1.012, Dorfplatz
 1.054 von 1.072, Hansaplatz 542 von 542, Verteilerplatz 2.541 von 3.027. Engste Stelle je Weg steht in der Testausgabe und in `NETZ.messung.wege`.
@@ -139,17 +141,17 @@ Auch die Annahme G10 zur Fluchttür der Halle bestimmt sie mit: Ohne diese Tür 
 
 | Ausgang | Personen | Minuten | Engstelle | davor |
 |---|---|---|---|---|
-| Stahltor | 2.860 | 10,5 | Tor 9 m | Verteilerplatz 0,47 |
-| Notausgang 1 | 0 | – | Notgasse 113 m lang, 3 m breit | Fabrikhof 0,32 |
-| Notausgang 2 | 84 | 3,8 | Notgasse 113 m | Schmugglertor 1 0,15 |
-| Notausgang 3 | 890 | 8,0 | Notgasse 53 m | Teergasse 1 0,39 |
-| Notausgang 4 | 1.140 | 8,7 | Notgasse 22 m | Hansaplatz 0,69 |
-| Notausgang 5 | 1.643 | 10,5 | Notgasse 79 m | Der vergessene Tempel 3 2,85 |
-| Notausgang 6 | 598 | 7,8 | Notgasse 60 m | Tempelring 9 0,54 |
-| Notausgang 7 | 588 | 8,0 | Notgasse 85 m | Tempelring 6 0,64 |
-| Notausgang 8 | 1.336 | 7,8 | Notgasse 87 m | Dorfplatz 0,61 |
-| Notausgang 9 | 840 | 12,7 | Notgasse 211 m | Verteilerplatz 0,47 |
-| Notausgang 10 | 0 | – | Notgasse 23 m | Verteilerplatz 0,47 |
+| Stahltor | 2.298 | 10,5 | Tor 9 m | Verteilerplatz 0,27 |
+| Notausgang 1 | 0 | – | Notgasse 113 m lang, 3 m breit | Fabrikhof 0,13 |
+| Notausgang 2 | 84 | 3,8 | Notgasse 113 m | Schmugglertor 1 0,30 |
+| Notausgang 3 | 808 | 8,0 | Notgasse 53 m | Teergasse 1 0,34 |
+| Notausgang 4 | 1.508 | 8,7 | Notgasse 22 m | Hansaplatz 1,28 |
+| Notausgang 5 | 1.802 | 10,7 | Notgasse 79 m | Der vergessene Tempel 3 3,44 |
+| Notausgang 6 | 392 | 7,8 | Notgasse 60 m | Tempelring 9 0,54 |
+| Notausgang 7 | 756 | 8,0 | Notgasse 85 m | Tempelring 6 1,28 |
+| Notausgang 8 | 1.723 | 9,8 | Notgasse 87 m | Dorfplatz 0,82 |
+| Notausgang 9 | 608 | 12,7 | Notgasse 211 m | Verteilerplatz 0,27 |
+| Notausgang 10 | 0 | – | Notgasse 23 m | Verteilerplatz 0,27 |
 
 ## Weitere Messwerte
 
@@ -158,46 +160,49 @@ Auch die Annahme G10 zur Fluchttür der Halle bestimmt sie mit: Ohne diese Tür 
 | | Gassen und Plätze | Wartebereiche | Fahrgeschäfte | Restaurants | Shops, Hotels, Service |
 |---|---|---|---|---|---|
 | Planungsannahme | 4.100 | 3.600 | 900 | 900 | 500 |
-| gemessen | 6.078 | 1.664 | 918 | 747 | 572 |
-| Mittel aus 10 Läufen | 6.034 | 1.543 | 1.039 | 771 | 593 |
+| gemessen | 6.146 | 1.606 | 1.002 | 740 | 485 |
+| Mittel aus 10 Läufen | 6.160 | 1.494 | 1.005 | 718 | 603 |
 
 - Wartebereiche: **nicht erreicht**. 3.600 Wartende sind bei 10.630 Gästen pro Stunde im Mittel 20 Minuten Anstehen. Mit der Zusage „höchstens 15
-  Minuten echtes Anstehen“ passen höchstens 2.658 hinein. Wer ein Zeitfenster hat, wartet stattdessen auf den Gassen (4.096 in der virtuellen Schlange).
-- 10.000 Gäste um 12 Uhr: **nicht erreicht**. 1.800 pro Stunde ergeben ab 9 Uhr bis 12 Uhr höchstens 5.400, mit Hotelgästen 5.906. Der Tageslauf
-  kommt am Spitzentag um 15:49 Uhr auf 9.995. Die Mittagslage der Abnahmepunkte 4 und 19 stellt deshalb der Regler her.
+  Minuten echtes Anstehen“ passen höchstens 2.658 hinein. Wer ein Zeitfenster hat, wartet stattdessen auf den Gassen (4.284 in der virtuellen Schlange).
+- 10.000 Gäste um 12 Uhr: **erreicht**, 9.979 im Park (die nächste Kohorte zu 28 passt nicht mehr hinein), in jedem Lauf der Module `gaeste` und `leitung`, bei jedem Wetter. Ausnahmen im Verbund aller Module: 9.643 an einem Samstag mit Gewitter und schlechtem Ruf, 2.410 nach einer Räumung am Vormittag. Grund: Einlass 3.600 statt 1.800 je Stunde
+  (Sebi, 29.12.2026). Mit 1.800 waren es höchstens 5.906. Voll ist der Park um 11:46 Uhr, dann hält das Tor bis gegen 15 Uhr. Die Mittagslage der Abnahmepunkte 4 und 19 stellt weiter der Regler her, er holt nur noch, was fehlt.
+- Um 12 Uhr an den anderen Tagen: Werktag mit 8.500 Besuchern 6.675 im Park (mit 1.800 je Stunde hielt das Tor sie bei 5.891 auf), Event 5.225, Nebensaison 3.027, je mit 506 Hotelgästen.
 - Anstehen bei gleichem Durchsatz: in 360 Tagen (vier Tagesarten, beide Modi) höchstens 15 Minuten für alle Gäste, auch Hotelgäste und Premium; VIP 0. Angestellt wird sich
-  frühestens 10, in der Mitte 10 und in neun von zehn Fällen spätestens 15 Minuten nach der Nachricht.
+  frühestens 10, in der Mitte 10 und in neun von zehn Fällen spätestens 16 Minuten nach der Nachricht.
 - **Die Zusage „höchstens 15 Minuten“ gilt nur, solange eine Bahn fährt und ihr Durchsatz nicht fällt.** Ein Stillstand kommt obendrauf; fällt der Durchsatz, dauert es länger
   (**nicht erreicht**, Tabelle). Außer dem Ersten in der Reihe hat dann kein Gast mehr als 15 Minuten Schlange vor sich: Der Rest geht mit einem neuen Zeitfenster hinaus und wird zuerst gerufen, seine
   Stehzeit zählt weiter. Premium bekommt so viele Plätze, wie die 15 Minuten verlangen, und hält sie, solange die Bahn fährt.
 
 | Störung (längstes Anstehen in Minuten) | alle Gäste | davon Bahn fährt | Premium | davon Bahn fährt |
 |---|---|---|---|---|
-| 15 Minuten Stillstand aller Bahnen | 26 | 14 | 25 | 15 |
-| 35 Minuten Stillstand aller Bahnen | 31 | 14 | 30 | 15 |
+| 15 Minuten Stillstand aller Bahnen | 27 | 14 | 27 | 15 |
+| 35 Minuten Stillstand aller Bahnen | 32 | 14 | 32 | 15 |
 | Durchsatz ab 12 Uhr halbiert | 20 | 20 | 15 | 15 |
 | Durchsatz ab 12 Uhr auf ein Drittel | 27 | 27 | 15 | 15 |
-| mit dem Modul `bahnen`, 8 Tage je Modus | 31 | 18 | 33 | 15 |
+| mit allen sechs Modulen, 28 Tage, zwei Seeds je Modus | 34 | 20 | 35 | 15 |
 
-- Einlass: höchstens 1.820 in einer Uhrstunde (1.800 und eine angefangene Kohorte). Längste Wartezeit vor dem Tor: Hauptsaison 46, Spitzentag 91 Minuten.
+- Einlass: höchstens 3.596 in einer Uhrstunde, 3.642 in beliebigen 60 Minuten (3.600 und angefangene Kohorten). Vor dem Tor am Spitzentag höchstens 728 Personen, die Wartezone für 800 läuft an keiner Minute über
+  (mit 1.800 je Stunde: 3.248 Personen, 314 Minuten am Tag über 800).
+- Längste Wartezeit vor dem Tor: Spitzentag 12 Minuten, solange eingelassen wird, 61 im Einlassstopp (dann gehen die Gäste); Hauptsaison 16, Event 11, Nebensaison 5 Minuten (je 90 Tage).
 
 | Tagesart | Besucher | höchster Stand | Zufriedenheit | Gastronomie | Shops |
 |---|---|---|---|---|---|
-| Spitzentag | 12.000 Andrang, 10.124 eingelassen | 9.995 | 89,0 | 20,84 € | 10,55 € |
-| Hauptsaison | 8.500 | 8.663 | 94,9 | 23,07 € | 10,67 € |
-| Event | 6.500 | 6.653 | 97,5 | 25,34 € | 10,54 € |
-| Nebensaison | 3.500 | 3.811 | 98,0 | 28,25 € | 11,97 € |
+| Spitzentag | 11.000 Andrang, 9.936 eingelassen | 9.979 | 91,2 | 19,35 € | 10,81 € |
+| Hauptsaison | 8.500 | 8.551 | 96,1 | 22,71 € | 11,60 € |
+| Event | 6.500 | 6.709 | 97,7 | 24,82 € | 10,34 € |
+| Nebensaison | 3.500 | 3.839 | 97,7 | 27,66 € | 10,77 € |
 
-- Ausgangswerte des Auftrags: 24 und 12 Euro. Am Spitzentag liegt die Gastronomie darunter, weil mittags die Plätze belegt sind.
-- Restaurants: mittags bis 918 Gäste, am Abend bis 1.122. Abendshow in der Hauptsaison: 2.558 Zuschauer am Hafenbecken.
-- Umleitung am Schmugglertor: im Mittel 122 statt 231 Personen dort (12 bis 14 Uhr).
+- Ausgangswerte des Auftrags: 24 und 12 Euro. Am Spitzentag liegt die Gastronomie darunter, weil mittags die Plätze belegt sind. Mit 10.000 statt 5.900 Gästen um 12 Uhr finden mehr keinen Platz: Abzug für Hunger 3,2 statt 1,4 Punkte, Gastronomie 19,41 statt 20,70 € je Gast (Mittel aus 90 Tagen). Die Zufriedenheit steigt trotzdem um 2 Punkte, weil am Tor kaum noch jemand wartet.
+- Restaurants in der Hauptsaison: mittags bis 916 Gäste, am Abend bis 1.122; am Spitzentag höchstens 1.252. Abendshow in der Hauptsaison: 1.715 Zuschauer am Hafenbecken.
+- Umleitung am Schmugglertor: im Mittel 127 statt 270 Personen dort (12 bis 14 Uhr).
 - Öffnungszeit am laufenden Tag geändert (acht Fälle zwischen 8 und 11 Uhr): in jedem 8.500 von 8.500 Besuchern.
-- Räumung mit Entwarnung: 506 von 506 Hotelgästen sind nach 6 bis 10 Minuten wieder im Hotel.
-- Figuren aus `sichtbar`: 6.617 gehende an zwei Tagen, 0 neben dem Pflaster, 0 Strecken bis zum nächsten Knick durch ein Haus.
-- Zufällige Befehle: 2.520 Tage mit 52.155 Befehlen (je drei Tage am Stück, sinnvolle und unsinnige Werte, Stillstände, Moduswechsel, wechselnde Öffnung), 0 Verstöße, 0 Ausnahmen, 0 eingeschlossene Tagesgäste.
+- Räumung mit Entwarnung: 506 von 506 Hotelgästen sind nach 6 bis 12 Minuten wieder im Hotel.
+- Figuren aus `sichtbar`: 6.677 gehende an zwei Tagen, 0 neben dem Pflaster, 0 Strecken bis zum nächsten Knick durch ein Haus.
+- Zufällige Befehle: 2.520 Tage mit 52.155 Befehlen (je drei Tage am Stück, sinnvolle und unsinnige Werte, Stillstände, Moduswechsel, wechselnde Öffnung), 0 Verstöße, 0 Ausnahmen, 0 eingeschlossene Tagesgäste (gemessen vor der Erhöhung des Einlasses). Danach 24 Tage mit 617 Befehlen: 0 Verstöße, höchste Dichte 3,8.
 - Rechenzeit je Tag auf dem geteilten Rechner (alle 32 Kerne ausgelastet): 36 bis 43 ms Prozessorzeit im Mittel aus 20 Tagen, nach der Uhr Mitte 40 bis 50 ms, einzelne Tage bis 184 ms.
   Der erste Tag nach dem Laden braucht 100 bis 350 ms (**nicht erreicht**, 50 ms). Der Test prüft das Mittel der Prozessorzeit aller Tage, nicht den schnellsten Lauf.
-- `lage` 0,7 bis 1,0 ms, `sichtbar` 0,2 bis 0,6 ms. Zustand als JSON: leer 6 KB, am Spitzentag 232 KB.
+- `lage` 0,7 bis 1,0 ms, `sichtbar` 0,2 bis 0,6 ms. Zustand als JSON: leer 6 KB, am Spitzentag 212 KB.
 
 ## Annahmen des Moduls
 
@@ -206,8 +211,8 @@ Auch die Annahme G10 zur Fluchttür der Halle bestimmt sie mit: Ohne diese Tür 
 | G1 | Notgassen: 1, 2, 5, 6, 7, 8 und 10 nach der Karte, 3 m breit. Für 3 und 4 hat die Karte keine innere Gasse (Außenwand des Hafenhotels): gerechneter Anschluss durch das Hotel. 9 endet auf der Karte im Betriebshof: ab dort gerechnet bis zum Verteilerplatz | `sim_gaeste.mjs`, Schritt 8 |
 | G2 | Der Verteilerplatz hat keinen Umriss in der Karte: Rechteck 239/352 bis 291/384 in Feldern | `sim_gaeste.mjs`, `PLAETZE` |
 | G3 | Kohorte 28; Familien 50, Paare 22, Gruppen 28 Prozent; Budget für Essen und Shops im Mittel 46, 58, 50 Euro; Aufenthalt im Mittel 400, 440, 470 Minuten | `P` |
-| G4 | Spitzentag: 12.000 wollen hinein, damit der Einlassstopp greift. Ankunft nach Kurve, bis 12 Uhr 72 Prozent. Letzter Einlass eine Stunde vor Schluss. Wer 90 Minuten vor dem Tor steht (60 bei Einlassstopp), geht | `P.spitze`, `P.kurve` |
-| G5 | Einlassachsen 1.200, 450 und 150 pro Stunde; freie Achsen helfen aus. Nach dem Einlassstopp geht es weiter, sobald 200 Plätze frei sind | `P.achsen` |
+| G4 | Spitzentag: 11.000 Tageskarten, 40 Prozent mehr Leute wollten eine: Der Tag bleibt auch bei Gewitter ausverkauft, erst ein deutlich höherer Eintritt senkt die Zahl. Man kommt früh, bis 12 Uhr 91,5 Prozent. An allen anderen Tagen Ankunft nach Kurve, bis 12 Uhr 72 Prozent. Letzter Einlass eine Stunde vor Schluss. Wer 90 Minuten vor dem Tor steht (60 bei Einlassstopp), geht | `einlass.js` `SPITZENTAG`, `P.kurve` |
+| G5 | Einlass 3.600 je Stunde (Sebi, 29.12.2026; der Auftrag nennt 1.800). Für 10.000 um 12 Uhr braucht es von 9 bis 12 Uhr rund 3.170 je Stunde; 3.600 ist das Doppelte des Auftrags und lässt Luft, weil der Andrang nicht gleichmäßig kommt. Die drei Achsen bleiben, jede hat doppelt so viele Spuren: 2.400, 900 und 300 je Stunde; freie Achsen helfen aus. Nach dem Einlassstopp geht es weiter, sobald 200 Plätze frei sind | `einlass.js` `EINLASS_JE_STUNDE`, `P.achsen` |
 | G6 | Gehtempo und Durchfluss nach üblichen Fußgängerwerten; im Stau schiebt die Menge mit 0,25 m/s nach | `netz.js` |
 | G7 | Fahrzeit mit Ein- und Aussteigen je Fahrgeschäft 2 bis 12 Minuten, Reiz je Art von Gästen; Eiswand 120, Forschungslager 80 Plätze | `orte.js` |
 | G8 | Sitzplätze ohne Angabe: 2,5 m² je Platz, Hotelbar 40; Shops 3 m² je Kunde; Toiletten 1,5 m² je Person; an einer Theke 3, an einem Stand 1,5 Gäste je Minute; Dauer, Preisanteil und Sättigung je Art der Gastronomie; eine Mahlzeit ist eine Portion | `orte.js`, `ANNAHMEN_ORTE`, `GASTRO_ART` |
@@ -229,7 +234,7 @@ Forschungsstation 11:00 bis 23:00 (ab 17:00 nur Hotelgäste), Eisbar 12:00 bis 2
 | Bereich | Konstanten |
 |---|---|
 | Gäste | `P.kohorte` 28, `P.gruppe` 4/2/7, `P.anteil` 50/22/28 %, `P.budget` 46/58/50 €, `P.bleibt` 400/440/470 min, `P.zimmer` 2,2, `P.jahreskarte` 15 % |
-| Ankunft | `P.spitze` 12.000, `P.kurve`, `P.achsen` 20/7,5/2,5 je Minute, `P.letzterEinlass` 60 min vor Schluss, `P.geduldVorTor` 60 min, `P.geduldSchlange` 90 min, `P.einlassWieder` 200 Plätze, `P.preisDehnung` 1,2 |
+| Ankunft | `P.kurve`, `P.achsen` 40/15/5 je Minute (Anteile 8/12, 3/12, 1/12 von `EINLASS_JE_STUNDE`), `P.letzterEinlass` 60 min vor Schluss, `P.geduldVorTor` 60 min, `P.geduldSchlange` 90 min, `P.einlassWieder` 200 Plätze, `P.preisDehnung` 1,2 |
 | Bedürfnisse | `P.hungerVoll` 300 min, `P.wcAlle` 150 min, `P.pauseAlle` 150/210/190 min, `P.shopAnteil` 70 %, `P.showLust` 60 %, `P.showUmkreis` 70 m, `P.fahrtLust` 0,12, `P.preisWeg` 300 m je Preisaufschlag von 100 %, `P.thekeGeduld` 20 min |
 | Schlangen | `P.premiumAnteil` 20 %, `P.rufTempo` 1,5-facher Durchsatz, `P.zusatz` 1,15, `P.zusatzDauer` 60 min, `P.stillWasser` 10 min, `P.stillGeduld` 20/40 min, `P.fensterNeu` 20 min, `P.fensterGeduld` 60 min |
 | Wege | `P.umleitung` 6-fache Länge, `P.sperre` 50-fache Länge (nur Heimweg und Räumung), `P.meiden` 20 min |

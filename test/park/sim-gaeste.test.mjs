@@ -15,7 +15,7 @@ const laufe = (modul, z, ctx, { tag = 1, von = 0, bis = 1440, dt = 1, jede } = {
 const uhrzeit = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 const tag = (tagart, { modus = 'simulation', seed = 7, lagen, dt = 1, bis = 1440, jede } = {}) => { const ctx = ctxNeu({ modus, seed, lagen }), z = G.neu(PARK, seed); G.befehl(z, { art: 'tagart', wert: tagart }, ctx); laufe(G, z, ctx, { dt, bis, jede: jede && (m => jede(m, z, ctx)) }); return { z, ctx }; };
 // Mittagslage: Spitzentag bis 12 Uhr gerechnet, dann stellt der Regler den Park auf 10.000 Gäste.
-const mittag = (modus = 'simulation', lagen) => { const s = tag('spitze', { modus, lagen, bis: 720 }); s.vorher = G.lage(s.z, s.ctx).imPark; G.befehl(s.z, { art: 'gaeste', wert: AUFTRAG.voll }, s.ctx); return s; };
+const mittag = (modus = 'simulation', lagen, art = 'spitze') => { const s = tag(art, { modus, lagen, bis: 720 }); s.vorher = G.lage(s.z, s.ctx).imPark; G.befehl(s.z, { art: 'gaeste', wert: AUFTRAG.voll }, s.ctx); return s; };
 const anteile = v => { const n = Object.values(v).reduce((s, x) => s + x, 0); return Object.entries(v).map(([k, x]) => `${k} ${x} (${(x / n * 100).toFixed(0)} %)`).join(', '); };
 const PLAN = { gassen: 4100, wartebereiche: 3600, fahrgeschaefte: 900, restaurants: 900, shopsHotelsService: 500 };
 
@@ -55,13 +55,14 @@ test('Gleichlauf: dt = 1 und dt = 30 führen zum selben Tagesergebnis', t => {
 test('Tagesarten: 8.500, 3.500 und 6.500 Besucher; am Spitzentag hält der Einlass bei 10.000', t => {
   for (const [art, soll] of Object.entries(AUFTRAG.besucher)) { const { z, ctx } = tag(art), l = G.lage(z, ctx); assert.ok(Math.abs(l.gekommen - soll) <= 1, `${art}: ${l.gekommen}`); assert.deepEqual(G.pruefe(z, ctx), []);
     t.diagnostic(`${art}: ${l.gekommen} Besucher, höchster Stand ${l.hoechststand} um ${uhrzeit(l.hoechststandUm)}, längste Wartezeit am Einlass ${l.einlass.laengsteWartezeit} Minuten, ohne Einlass gegangen ${l.abgewiesen}, Zufriedenheit ${l.zufriedenheit.gesamt}, Ausgaben je Gast ${l.ausgaben.gastro} Euro Gastronomie und ${l.ausgaben.shop} Euro Shops (Ausgangswerte ${AUFTRAG.gastro} und ${AUFTRAG.shop})`); }
-  let hoechst = 0, um = 0, eingelassenJeStunde = 0, vorher = 0;
-  const { z, ctx } = tag('spitze', { jede: (m, z, ctx) => { const n = z.n; if (n.drin > hoechst) { hoechst = n.drin; um = m; } assert.ok(n.drin <= AUFTRAG.voll, `${uhrzeit(m)}: ${n.drin}`); if (m % 60 === 0) { eingelassenJeStunde = Math.max(eingelassenJeStunde, n.eingelassen - vorher); vorher = n.eingelassen; } } });
+  let hoechst = 0, um = 0, eingelassenJeStunde = 0, vorher = 0, mittags = 0;
+  const { z, ctx } = tag('spitze', { jede: (m, z, ctx) => { const n = z.n; if (m === 720) mittags = n.drin; if (n.drin > hoechst) { hoechst = n.drin; um = m; } assert.ok(n.drin <= AUFTRAG.voll, `${uhrzeit(m)}: ${n.drin}`); if (m % 60 === 0) { eingelassenJeStunde = Math.max(eingelassenJeStunde, n.eingelassen - vorher); vorher = n.eingelassen; } } });
   const stopp = ctx.ereignisse.find(e => e.art === 'gaeste-einlassstopp'), l = G.lage(z, ctx);
   assert.ok(eingelassenJeStunde <= AUFTRAG.einlassProStunde + 3 * G.ANNAHMEN.kohorte, `Einlass höchstens ${AUFTRAG.einlassProStunde} je Stunde, gemessen ${eingelassenJeStunde}`);
   assert.ok(stopp, 'der Einlassstopp wird gemeldet');
   t.diagnostic(`Spitzentag: Andrang ${l.gekommen}, Einlass höchstens ${eingelassenJeStunde} in einer Stunde (Auftrag ${AUFTRAG.einlassProStunde}), höchster Stand ${hoechst} um ${uhrzeit(um)}, Einlassstopp gemeldet: „${stopp.text}“, längste Wartezeit am Einlass ${l.einlass.laengsteWartezeit} Minuten, ohne Einlass gegangen ${l.abgewiesen}`);
-  t.diagnostic(`10.000 Gäste zur Mittagsspitze um 12 Uhr: nicht erreicht. Drei Achsen mit zusammen 1.800 je Stunde lassen ab 9 Uhr bis 12 Uhr höchstens 5.400 ein, mit Hotelgästen ${5400 + l.hotelgaeste}.`);
+  assert.ok(mittags >= 9900 && mittags <= AUFTRAG.voll, `10.000 Gäste zur Mittagsspitze: um 12 Uhr ${mittags}`);
+  t.diagnostic(`10.000 Gäste zur Mittagsspitze um 12 Uhr: erreicht, ${mittags} im Park, davon ${l.hotelgaeste} Hotelgäste. Drei Achsen mit zusammen ${AUFTRAG.einlassProStunde} je Stunde; mit 1.800 waren es höchstens 5.906.`);
 });
 
 test('Verteilung zur Mittagsspitze (Messwert gegen die Planungsannahme 4.100 / 3.600 / 900 / 900 / 500)', t => {
@@ -240,7 +241,8 @@ test('Bahnstillstand und Zusatzabfertigung: Kapazität aus dem Modul bahnen, Was
 
 test('Simulation und Casual: bei rotem Gedränge lenkt in Casual das Personal um, in der Simulation nur der Parkleiter', t => {
   // Gestellte Lage: 48 stehende Kohorten ohne Zeitfenster werden auf einen Abschnitt gesetzt (Ankergasse 3), das sind über 4 Personen pro m².
-  const stelle = modus => { const s = mittag(modus), ziel = A.findIndex(a => a.n === 'Ankergasse 3'); let n = 0;
+  // Nebensaison, vom Regler auf 10.000 gestellt: Am Spitzentag ist der Park um 12 Uhr von selbst voll, dort steht niemand mehr ohne Zeitfenster.
+  const stelle = modus => { const s = mittag(modus, undefined, 'neben'), ziel = A.findIndex(a => a.n === 'Ankergasse 3'); let n = 0;
     for (const k of s.z.ko) if (k.s === 2 && n < 48 && k.vz < 0 && k.gr < 0 && A[k.ab].welt !== 'eingang') { s.z.pers[k.ab] -= k.n; k.ab = ziel; s.z.pers[ziel] += k.n; k.bis = 760; n++; }
     assert.deepEqual(G.pruefe(s.z, s.ctx), []); laufe(G, s.z, s.ctx, { von: 720, bis: 724 }); return { s, ziel, l: G.lage(s.z, s.ctx) }; };
   const sim = stelle('simulation'), cas = stelle('casual');

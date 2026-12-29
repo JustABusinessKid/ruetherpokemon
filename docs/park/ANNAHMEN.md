@@ -19,6 +19,7 @@ Stand der Arbeit: `docs/park/STAND.md`.
 - Name: Der Park heißt beim Gewinn „Imaginelane“; nach der Übernahme tauft Christian ihn um (Sebi wählte am 28.12.2026 „3“ aus: Imaginelane / Rüther-Name / erst Imaginelane, dann umbenannt). Der neue Name ist „Rütherland“ (von Sebi gewählt).
 - Jeder Spieler leitet seinen eigenen Park (Sebi wählte am 28.12.2026 „1“ aus: jeder seinen eigenen / ein gemeinsamer). Verglichen wird über die Rangliste (Umsatz, Bilanz).
 - Härte der Simulation: weich (Sebi wählte am 28.12.2026 „1“ aus weich / mittel / hart): Schlechtes Management kostet Zahlen und bringt Sprüche der Familie, der Park läuft aber immer weiter.
+- Einlass (Sebi entschied am 29.12.2026): Der Einlass wird erhöht, damit mittags wirklich 10.000 Gäste im Park sind. Der Auftrag nennt 1.800 je Stunde und 10.000 um 12 Uhr, beides zusammen ging nicht (höchstens 5.906).
 - Verbrauch: Der Park darf das Wochenlimit ganz ausschöpfen; lieber viele Läufe gleichzeitig als ein Rechner, der tagelang läuft.
 
 ## Abweichungen vom Auftrag
@@ -32,6 +33,7 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | A5 | Ansichten Drohne, Übersicht, Röntgenblick, Planmodus, Investorenflug | Plan mit Ebenen, Gang-Ebene über der Karte, Kamerafahrt (Tabelle in `STAND.md`) | Entsprechung in einer Welt von oben |
 | A6 | Hersteller als Bauart genannt | im Spiel steht kein Hersteller | Regel des Spiels: keine Marken |
 | A7 | Februar geschlossen: Wartungsmonat | der Park läuft im Februar | siehe Prämisse P1 |
+| A8 | drei Einlassachsen mit zusammen 1.800 Personen je Stunde | drei Einlassachsen mit doppelt so vielen Spuren, zusammen 3.600 je Stunde (`js/park/sim/einlass.js`) | Sebis Entscheidung vom 29.12.2026: 10.000 Gäste um 12 Uhr |
 
 ## Annahmen zur Welt
 
@@ -49,6 +51,8 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P10 | Auftrag, Detailbuch und Draufsicht liegen außerhalb des Repos (`D:/GPTDev/ruetherpokemon/park-quelle/`); im Repo stehen die Karten-JSON (`tools/park/data/`), die ausgelesenen Tabellen und daraus Gebautes | – |
 | P11 | Was die Welt an Figuren mit echten Gesichtern zeigt, sind wie überall nur die fünf Rüthers, Moshe und Maita; Personal, Gäste, Kapitän Sturmwind und alle anderen sind gezeichnet | Regel des Spiels |
 | P12 | Was der Auftrag mit **[V]** als Vorschlag kennzeichnet, wird so gebaut und hier nicht noch einmal aufgeführt | Detailbuch |
+| P13 | `pk-einlass`: Am Spitzentag (Samstag, Sonntag) gibt es 11.000 Tageskarten, 40 Prozent mehr Leute wollten eine; 91,5 Prozent kommen bis 12 Uhr. Ein Event bleibt bei 6.500 Besuchern am Tag (Detailbuch), 10.000 um 12 Uhr gehen damit nicht: Soll ein Event voll sein, bekommt der Tag die Vorgabe `spitze`. Dauert ein Einlassstopp, zählt seine Dauer in `leitung` zur Wartezeit, nach 90 Minuten geht, wer noch steht | `js/park/sim/einlass.js` |
+| P14 | `pk-einlass`: Morgens helfen 12 Leute am Stahltor, deren Station noch zu ist; um 11:50 Uhr sind alle zurück | `js/park/sim/betrieb/index.js` `TORHILFE` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

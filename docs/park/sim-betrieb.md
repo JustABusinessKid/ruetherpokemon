@@ -114,7 +114,8 @@ Gelesen aus anderen Modulen, jeweils mit Vorgabe, wenn das Feld fehlt: `gaeste.i
 | – | Kesselhaus: Köpfe Früh/Haupt/Spät und verkaufte Portionen | 6/5/6: 1.766; 4/4/4: 1.766; 3/2/3: 1.586; 1/0/1: 630 |
 | – | Alle 17 Betriebe mit einem Kopf je Schicht (46 Köpfe) | 141.317 statt 240.000 Euro |
 | – | Neuer Stand ab 6:40, 6:50 oder 10:00 Uhr; sechs Uhrsprünge von 8 Tagen zurück bis 18 Tage vor | Umsatz des Tages 240.000 Euro |
-| – | 9:00 Uhr, Ist und Soll | Einlass 6 und 6, je Infopunkt 1 und 1, je Shop 2 und 2; ab 9:15 Uhr 12, 2 und 3 |
+| – | 9:00 Uhr, Ist und Soll | Einlass 18 und 18 (6 eigene, 12 Helfer), je Infopunkt 1 und 1, je Shop 2 und 2; ab 9:15 Uhr 24, 2 und 3 |
+| – | Helfer am Stahltor, drei Seeds, beide Modi | 12 von 8:50 bis 11:50 Uhr, Ablösung um 10:50 und 11:20 Uhr ohne Lücke; ab 11:50 Uhr 0, von 12 bis 14 Uhr Soll 395 |
 | – | Zufallsbefehle, gültige und unsinnige, mit Uhrsprüngen und Moduswechseln | 7.039 Befehle, 13.920 Selbsttests: 0 Verstöße, 0 Abstürze |
 | – | Gleichlauf dt = 1, 7, 30, 60 über zwei Tage | 0 Bytes Abweichung im Zustand, Meldungen gleich (Casual 130, Simulation 125) |
 | – | Ein Tag mit dt = 1 | 20,3 bis 23,4 ms Prozessorzeit im Mittel aus 20 Tagen (Grenze 50 ms). Wanduhr bei 100 Prozent Fremdlast: Median 15,0 bis 22,3 ms, zwei Messreihen mit Median 77 und 165 ms bei schnellstem Lauf unter 15 ms; der Test fordert deshalb die Prozessorzeit |
@@ -145,6 +146,10 @@ Abnahmepunkt 15: erreicht. Abnahmepunkt 16: erreicht.
 9. Rampe: Die zwei Personen kommen nachts aus der Reinigung „Plätze und Eingang“, sonst aus dem Lager. Sie stehen vier Minuten nach der
    Ankunft des Wagens an der Rampe, bis die Ware eingelagert ist, und fehlen so lange an ihrer Station, ohne dass sie als unterbesetzt
    gilt. Ausweise prüft die Sicherheit am Zaun.
+9a. Stahltor am Morgen: Seit Sebis Entscheidung vom 29.12.2026 hat jede der drei Einlassachsen doppelt so viele Spuren (3.600 Gäste je Stunde,
+   `js/park/sim/einlass.js`). Zu den 12 eigenen Leuten kommen 12 Helfer, deren Station noch zu ist: ab 8:45 Uhr Frühschicht aus Kohlen-Lore, Dschungelcamp,
+   Kesselhaus und Dampfkessel, danach die Leute der mobilen Stände. Jeder ist 10 Minuten vor der eigenen Öffnung zurück, um 12 Uhr stehen alle 395 an ihrem
+   Platz. Ihr Platz im Soll wandert mit. Öffnet der Parkleiter eine dieser Küchen früher, gehen ihre Leute binnen fünf Minuten zurück (`torhilfe` in `index.js`).
 
 **Tagesablauf**
 10. Uhrzeiten der Nacht: 0:30 Wartung, 2:00 Evakuierungsübung, 3:30 Drohnenrunde, 20:15 Nachschub, 22:30 Reinigung, 23:30 Müll.
@@ -184,7 +189,7 @@ Abnahmepunkt 15: erreicht. Abnahmepunkt 16: erreicht.
 - Personen haben keine Namen, keinen Urlaub, keine Überstunden. Lohn und 50 Euro Restaurantguthaben gehören zu `leitung`.
 - Springer sind 11 Köpfe (Tabelle H), nachts keiner. Reichen sie im Modus Casual nicht, bleibt die Lücke: An 34 von 1.680 Tagen war um 9:00 Uhr eine
   Bahn nicht freigegeben, an 47 fiel die nächtliche Wartung aus.
-- Die Besetzung von Einlass, Shops, mobilen Ständen und Hotels ändert in diesem Modul nur Soll und Ist, keinen Umsatz.
+- Die Besetzung von Einlass, Shops, mobilen Ständen und Hotels ändert in diesem Modul nur Soll und Ist, keinen Umsatz. Fehlen Leute am Stahltor, lässt `gaeste` trotzdem 3.600 je Stunde ein.
 - Die Fahrten des Personals zum Schichtwechsel sind nicht als Fahrten mit Vorrang angemeldet. Stau im Gang wird nicht gerechnet.
 - Zahl und Ladestand der Karts und Transporter, Zutritt per Karte.
 - Umgelenkte Reinigungskräfte laufen in `personal` auf der Luftlinie zur neuen Welt oder zur Rampe.

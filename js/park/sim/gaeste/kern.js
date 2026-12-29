@@ -1,20 +1,20 @@
 // Park-Simulation, Modul gaeste: der Rechenkern. Gäste laufen als Kohorten (28 Personen gleicher Art) über das Wegenetz.
 // Jede Kohorte steht in genau einem Zustand; Personen entstehen nur am Einlass und verschwinden nur an einem Ausgang.
 // Gerechnet wird immer in ganzen Parkminuten (bei einer Räumung in sechs Schritten zu 10 Sekunden): dt = 1 und dt = 30 liefern dasselbe.
+import { EINLASS_JE_STUNDE, SPITZENTAG, anteilBis } from '../einlass.js';
 import { NETZ, A, K, NA, NK, WELT, WELTEN, VORP, bisMitte, quer, VT, IFL, KAP, FLUSS, V0, tabelle, BASIS, DIST } from './netz.js';
 import { ORTE, NO, STAND0, FAHRT, FREIE, ESSEN, LAEDEN, WCS, HOTELS, INFOS, LOUNGE, SCHLANGE, GASTRO_ART, bahnWert } from './orte.js';
 
 // Zahlen des Auftrags (Kapitel 2, 3, 11, 12, 13, 16; Detailbuch C17, I, J). Preise und Öffnung kommen sonst aus dem Modul leitung.
-export const AUFTRAG = { voll: 10000, einlassProStunde: 1800, wartezone: 800, eintritt: 59, gastro: 24, shop: 12, auf: 540, zu: 1200, show: 1170, showDauer: 15,
+export const AUFTRAG = { voll: 10000, einlassProStunde: EINLASS_JE_STUNDE, wartezone: 800, eintritt: 59, gastro: 24, shop: 12, auf: 540, zu: 1200, show: 1170, showDauer: 15,
   hotelBis: 1380, fenster: 15, vorlauf: 10, premium: 200, vip: 5, gelb: 2, rot: 4, raeumungZiel: 25, torSekunden: 8, staende: [720, 840], bahnRaeumung: { 'bahn-dive': 8, 'bahn-flug': 12, sonst: 6 },
   besucher: { haupt: 8500, neben: 3500, event: 6500 } };
 // Annahmen des Moduls (docs/park/sim-gaeste.md, G3 bis G15 und „Alle Konstanten“). Alles an dieser einen Stelle änderbar.
 export const P = {
   kohorte: 28, gruppe: [4, 2, 7], anteil: [0.5, 0.22, 0.28],          // Personen je Kohorte; Größe von Familie, Paar, Gruppe; Anteil der Kohorten
   budget: [46, 58, 50], bleibt: [400, 440, 470],                      // Euro je Person für Essen und Shops; Aufenthalt in Minuten
-  spitze: 12000,                                                      // Andrang am Spitzentag, damit der Einlassstopp bei 10.000 greift
-  achsen: [20, 7.5, 2.5],                                             // Einlass je Minute: Tagestickets, Jahreskarten und Hotel, VIP und Premium
-  kurve: [[510, 0], [540, .06], [600, .31], [660, .55], [720, .72], [780, .83], [840, .91], [900, .96], [960, .99], [1020, 1]],   // Anteil der Ankünfte bis zur Minute
+  achsen: [8 / 12, 3 / 12, 1 / 12].map(teil => teil * EINLASS_JE_STUNDE / 60),   // Einlass je Minute: Tagestickets, Jahreskarten und Hotel, VIP und Premium
+  kurve: [[510, 0], [540, .06], [600, .31], [660, .55], [720, .72], [780, .83], [840, .91], [900, .96], [960, .99], [1020, 1]],   // Anteil der Ankünfte bis zur Minute; am Spitzentag gilt SPITZENTAG.kurve (einlass.js)
   letzterEinlass: 60, geduldVorTor: 60, geduldSchlange: 90, jahreskarte: 0.15, preisDehnung: 1.2, zimmer: 2.2,
   hungerVoll: 300, wcAlle: 150, pauseAlle: [150, 210, 190], shopAnteil: 0.7, showLust: 0.6, fahrtLust: 0.12,
   zusatz: 1.15, zusatzDauer: 60, premiumAnteil: 0.2, rufTempo: 1.5, reaktion: [2, 3], preisWeg: 300, thekeGeduld: 20, stillWasser: 10, stillGeduld: [20, 40], fensterNeu: 20, fensterGeduld: 60,
@@ -142,10 +142,10 @@ export function tagBeginn(z, t, ctx, U) {
   const { sp, spa, spx, tore, rm } = z, offen = z.ein.offen;
   z.tag = t.tag; z.rz = (Math.imul(z.seed | 0, 2654435761) + Math.imul(t.tag, 40503) + Math.floor(ctx.rng() * 2147483647)) | 0; leeren(z);
   if (U.tagart) z.tagart = U.tagart;
-  const andrang = z.tagart === 'spitze' ? P.spitze : AUFTRAG.besucher[z.tagart] || AUFTRAG.besucher.haupt;
-  const soll = U.erwartet && U.leitungTag === t.tag ? Math.round(U.erwartet) : Math.round(andrang * Math.max(0.4, Math.min(1.3, 1 - P.preisDehnung * (U.eintritt / AUFTRAG.eintritt - 1))));      // die Leitung kennt Wetter, Ruf und Preise des Tages; fehlt sie, wirkt nur der Eintritt
+  const spitze = z.tagart === 'spitze', preis = Math.max(0.4, Math.min(1.3, 1 - P.preisDehnung * (U.eintritt / AUFTRAG.eintritt - 1)));
+  const soll = U.erwartet && U.leitungTag === t.tag ? Math.round(U.erwartet) : Math.round(spitze ? SPITZENTAG.karten * Math.min(1, SPITZENTAG.andrang * preis) : (AUFTRAG.besucher[z.tagart] || AUFTRAG.besucher.haupt) * preis);      // die Leitung kennt Wetter, Ruf und Preise des Tages; fehlt sie, wirkt nur der Eintritt
   const premium = Math.min(U.premium, Math.round(soll * U.premium / AUFTRAG.besucher.haupt / 10) * 10), vip = Math.min(U.vip, soll);
-  z.pl = { soll, rest: Math.max(0, soll - premium - vip) * (1 - anteilBis(t.minute, U.von - AUFTRAG.auf)), ank: 0, premium, vip };      // beginnt der Lauf mitten am Tag, fehlen die, die schon dagewesen wären
+  z.pl = { soll, rest: Math.max(0, soll - premium - vip) * (1 - anteilBis(kurve(spitze), t.minute - U.von + AUFTRAG.auf)), ank: 0, premium, vip, spitze };      // beginnt der Lauf mitten am Tag, fehlen die, die schon dagewesen wären
   HOTELS.forEach((h, hi) => { let rest = Math.round(h.zimmer * P.zimmer); while (rest > 0) { const n = Math.min(P.kohorte, rest), k = neueKohorte(z, rnd(z) < .6 ? 0 : 1, n, 0); rest -= n;
     k.s = S.HAUS; k.o = h.i; k.ab = h.ab; k.ho = hi + 1; k.tk = 1; k.we = h.welt; ausstatten(z, k, 0, U); k.zp = 0; k.en = 9999; k.bis = 420 + ((rnd(z) * 100) | 0); k.h0 = k.bis - 200; k.w0 = k.bis - 60; k.m0 = k.bis; k.bu *= 1.5; z.oin[h.i] += n; z.n.drin += n; z.n.hotel += n; z.ak.push(k.id); } });
   // Nichts regelt sich von selbst: Was der Parkleiter gesperrt, gestoppt oder geräumt hat, gilt am neuen Tag weiter. In Casual räumt das Personal auf und meldet es.
@@ -157,12 +157,12 @@ export function tagBeginn(z, t, ctx, U) {
     if (rm) { z.rm = rm; for (const k of z.ko) { summiere(z, k, 1); k.s = S.WEG; k.re = 5; z.oin[k.o] -= k.n; } z.ak = []; z.n.gegangen = z.n.drin; z.n.drin = 0; } }      // die Hotelgäste warten draußen auf die Entwarnung
   wegeKey(z);
 }
-const anteilBis = (m, schub) => { const c = P.kurve, x = m - schub; if (x <= c[0][0]) return 0; for (let i = 1; i < c.length; i++) if (x <= c[i][0]) return c[i - 1][1] + (c[i][1] - c[i - 1][1]) * (x - c[i - 1][0]) / (c[i][0] - c[i - 1][0]); return 1; };
+const kurve = spitze => spitze ? SPITZENTAG.kurve : P.kurve;
 function kommt(z, k, achse) { z.eq[achse].push(k.id); z.n.vor += k.n; z.n.gekommen += k.n; z.pers[VORP] += k.n; }
 function ankunft(z, m, U) {       // Gäste erscheinen vor dem Tor und stellen sich an ihre Einlassachse
   const pl = z.pl;
   // pl.rest: wer heute noch nicht gekommen ist. Er verteilt sich auf den Rest der Kurve; verschiebt die Leitung die Öffnung am laufenden Tag, bleibt die Besucherzahl gleich.
-  if (pl.rest > 0) { const schub = U.von - AUFTRAG.auf, f0 = anteilBis(m, schub), f1 = anteilBis(m + 1, schub), neu = f1 < 1 ? pl.rest * (f1 - f0) / (1 - f0) : pl.rest; pl.rest -= neu; if (!z.rm) pl.ank += neu; }      // wer während einer Räumung käme, kehrt um
+  if (pl.rest > 0) { const c = kurve(pl.spitze), x = m - U.von + AUFTRAG.auf, f0 = anteilBis(c, x), f1 = anteilBis(c, x + 1), neu = f1 < 1 ? pl.rest * (f1 - f0) / (1 - f0) : pl.rest; pl.rest -= neu; if (!z.rm) pl.ank += neu; }      // wer während einer Räumung käme, kehrt um
   if (z.rm) return;
   while (pl.ank >= P.kohorte || pl.rest <= 0 && pl.ank >= .5) { const n = Math.min(P.kohorte, Math.round(pl.ank)); pl.ank -= n; const r = rnd(z), k = neueKohorte(z, r < P.anteil[0] ? 0 : r < P.anteil[0] + P.anteil[1] ? 1 : 2, n, m); k.tk = rnd(z) < P.jahreskarte ? 1 : 0; kommt(z, k, k.tk); }
   if (pl.premium > 0 && m >= U.von - 20 && (m - U.von) % 5 === 0) { const n = Math.min(10, pl.premium); pl.premium -= n; const k = neueKohorte(z, 1, n, m); k.pr = 1; kommt(z, k, 2); }
@@ -177,7 +177,7 @@ function dien(z, a, m, U, ctx) {  // eine Einlassachse lässt ein, solange ihr D
     if (E.stopp || z.n.drin + z.n.rueck + k.n > U.voll) { if (!E.stopp) { E.stopp = 1; ctx.melde({ art: 'gaeste-einlassstopp', ort: 'Stahltor', schwere: 2, text: `Einlassstopp: ${z.n.drin} Gäste im Park, vor dem Tor warten ${z.n.vor}.` }); } break; }
     E.kr[a] -= k.n; q.shift(); z.n.vor -= k.n; z.n.drin += k.n; z.n.eingelassen += k.n; ausstatten(z, k, m, U); const w = m - Math.max(k.an, U.von); k.wm += Math.max(0, w); k.zw += Math.max(0, w - 10) * P.zTor; z.sum.tor += Math.max(0, w) * k.n; if (w > z.sum.torMax) z.sum.torMax = w; steh(k, m, 0); z.ak.push(k.id); }
 }
-function einlass(z, m, U, ctx) {  // drei Achsen, zusammen 1.800 Personen je Stunde; bei 10.000 im Park hält das Tor
+function einlass(z, m, U, ctx) {  // drei Achsen, zusammen EINLASS_JE_STUNDE; bei 10.000 im Park hält das Tor
   if (z.n.vor === 0 && !z.ein.stopp && !z.zone) return;
   const E = z.ein, ko = z.ko, g = einlassGrund(z), frei = g === null || g === 'voll';
   if (E.stopp && z.n.drin + z.n.rueck <= U.voll - P.einlassWieder) { E.stopp = 0; ctx.melde({ art: 'gaeste-einlass-offen', ort: 'Stahltor', schwere: 1, text: `Einlass wieder offen: ${z.n.drin} Gäste im Park.` }); }
@@ -285,8 +285,8 @@ function ankommen(z, k, m, U, ctx) {
     case 'fahrt':
       if (k.pr === 2) { z.oab[i] -= n; return einsteigen(z, k, o, m); }   // VIP: Sofortzugang, der Platz fehlt der Schlange
       if (k.pr) return anstellen(z, k, i, m, S.ANST);                 // Premium: eigener Zugang
-      if (k.gr === i) { if (m >= k.ff && z.oq[i] > 0 && z.oq[i] + n > GRENZE * proMinute(z, i)) k.ff = m + 2;      // die Schlange ist voll: zwei Minuten davor warten
-        if (m < k.ff) return steh(k, m, k.ff - m);                     // zu früh da: das Fenster beginnt erst
+      if (k.gr === i) { if (m < k.ff) return steh(k, m, k.ff - m);     // zu früh da: das Fenster beginnt erst
+        if (z.oq[i] > 0 && z.oq[i] + n > GRENZE * proMinute(z, i)) return steh(k, m, 2);      // die Schlange ist voll: zwei Minuten davor warten
         k.gr = -1; z.ount[i] -= n; return anstellen(z, k, i, m, S.ANST); }
       if (k.vz < 0 && k.gr < 0) buche(z, k, i);                       // ohne Zeitfenster vor der Bahn: buchen und weiter
       return steh(k, m, 2);

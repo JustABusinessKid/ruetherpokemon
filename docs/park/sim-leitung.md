@@ -9,6 +9,7 @@ mit Frist, Stellvertreter (Simulation) und Automatik (Casual); Sprüche der Fami
 |---|---|
 | `js/park/sim/leitung/index.js` | Schnittstelle: `MODUL`, `neu`, `tick`, `befehl`, `lage`, `pruefe`, `BEFEHLE`; Ablauf des Tages, Entscheidungen, Tagesbericht, Bilanz |
 | `js/park/sim/leitung/modell.js` | Zahlen (getrennt nach „Dokument“ und „Annahme“) und Formeln als reine Funktionen |
+| `js/park/sim/einlass.js` | gemeinsam mit `gaeste`: Einlass je Stunde, Karten, Andrang und Ankunftskurve des Spitzentags |
 | `js/park/sim/leitung/fuehler.js` | liest die Lagen der anderen Module und übersetzt Befehle in ihre Sprache; einzige Stelle mit fremden Feld- und Befehlsnamen |
 | `js/park/sim/leitung/sprueche.js` | 136 Sprüche nach Anlass, dazu neun mit Zähler |
 | `test/park/sim-leitung.test.mjs` | 38 Tests |
@@ -101,12 +102,12 @@ mit Frist, Stellvertreter (Simulation) und Automatik (Casual); Sprüche der Fami
 | Größe | Formel | Begründung |
 |---|---|---|
 | Preisindex `p` | (0,38 Erw. + 0,10 Kinder + 0,09 Familie + 0,219 Parken) geteilt durch dasselbe zu Listenpreisen | was ein Gast am Eingang im Mittel zahlt |
-| Gäste am Tag | Vorgabe × `clamp(1 − 0,55 (p − 1), 0,25, 1,3)` × Wetter × Treue | teurer heißt weniger Gäste; ein Viertel kommt immer, darum macht kein Preis den Park leer. Der Listenpreis bringt den höchsten Umsatz |
+| Gäste am Tag | Vorgabe × `clamp(1 − 0,55 (p − 1), 0,25, 1,3)` × Wetter × Treue; am Spitzentag Karten × `min(1, 1,4 × Preis × Wetter × Treue)` | teurer heißt weniger Gäste; ein Viertel kommt immer, darum macht kein Preis den Park leer. Der Listenpreis bringt den höchsten Umsatz. Am Spitzentag wollen 40 Prozent mehr hinein, als es Karten gibt: Ausverkauft bleibt ausverkauft, bis Preis, Wetter und Ruf den Überhang aufbrauchen |
 | Wetter | Sonne 1, Schnee 0,9, Regen 0,85, Gewitter 0,75 | Annahme |
 | Treue | `clamp(1 − 0,005 (100 − Z), 0,8, 1)`, Z: Mittel der letzten drei Tage | schlechte Tage wirken nach, höchstens ein Fünftel |
-| Vorgabe | Werktag 8.500, Samstag und Sonntag Spitzentag; Nebensaison 3.500, Event 6.500 über `saison` | „normal mit vollen Gästen“. Der Spitzentag ist so geeicht, dass 10.000 Gäste gleichzeitig im Park sind (11.921 am Tag) |
-| Ankunft | Dreieck von 30 min vor Öffnung bis 150 min vor Schluss, Spitze 75 min nach Öffnung; je Minute der Teil der noch Ausstehenden: `(D(m+1) − D(m)) / (1 − D(m))` | Morgenandrang. Eine geänderte Öffnungszeit verteilt nur, wer noch nicht da war: Kein Gast kommt zweimal, keiner geht verloren. Liegt das Ende der Ankunft schon zurück, bleibt der Rest zu Hause |
-| Kasse | Einlass höchstens 30 Gäste je Minute (1.800 je Stunde); ab 45 min Wartezeit kehren Ankommende um | Schlange an den Kassen als sichtbare Folge des Preises |
+| Vorgabe | Werktag 8.500, Samstag und Sonntag Spitzentag; Nebensaison 3.500, Event 6.500 über `saison` | „normal mit vollen Gästen“. Am Spitzentag gibt es 11.000 Karten: Um 12 Uhr sind 10.000 im Park, 65 stehen noch am Tor |
+| Ankunft | Dreieck von 30 min vor Öffnung bis 150 min vor Schluss, Spitze 75 min nach Öffnung; am Spitzentag die Kurve aus `einlass.js` (91,5 % in den ersten drei Stunden), mit der Öffnung verschoben; je Minute der Teil der noch Ausstehenden: `(D(m+1) − D(m)) / (1 − D(m))` | Morgenandrang. Eine geänderte Öffnungszeit verteilt nur, wer noch nicht da war: Kein Gast kommt zweimal, keiner geht verloren. Liegt das Ende der Ankunft schon zurück, bleibt der Rest zu Hause |
+| Kasse | Einlass höchstens 60 Gäste je Minute (3.600 je Stunde, `einlass.js`; Sebi, 29.12.2026). Wartezeit: Schlange durch Einlass, im Einlassstopp dazu dessen Dauer. Ab 45 min kehren Ankommende um, nach 90 min Stopp geht auch, wer schon steht | Schlange an den Kassen als sichtbare Folge des Preises. Ohne die Dauer des Stopps stünden am Spitzentag 11 min im Bericht, wo Gäste über eine Stunde warten |
 | Einlassstopp | Stopp an der Einlassgrenze, frei ab 200 freien Plätzen | Auftrag Kapitel 2 |
 | Abgang | ab 4,5 h nach dem ersten Einlass des Tages steigend auf 0,8 % je Minute, nach Schluss 5 % je Minute | ein Fünftel der Frühen bleibt bis zum Schluss |
 | Betriebszeiten | aus Detailbuch D gelesen („7 bis 11 Uhr“, „ab 7 Uhr“, „bis 2 Stunden nach Parkschluss“), sonst Annahme L4; ohne Angabe Öffnung und Schluss des Parks; nichts nach 23 Uhr | folgen dem Park, wenn Christian ihn länger oder kürzer öffnet |
@@ -142,19 +143,23 @@ mit Zähler (einer je Person, Nummer der Übernahme seit dem 1.2.), damit keine 
 | Lauf | Ergebnis |
 |---|---|
 | Standardtag | 8.500 Gäste, 7.131 gleichzeitig, 760.831 Euro (Eintritt 372.895, Gastronomie 204.000, Shops 102.000, Hotels 60.780, Parken 11.156, Premium 9.000, VIP 1.000) |
-| Spitzentag | 11.921 Gäste, 9.983 gleichzeitig, Kasse höchstens 41 min, Zufriedenheit 96,9 |
-| Eintritt × 0,5 / 1 / 1,3 / 1,7 / 3 | 10.769 / 8.500 / 7.139 / 5.324 / 2.125 Gäste; 697.035 / 760.831 / 743.025 / 663.634 / 420.933 Euro; Kasse 22 / 4 / 4 / 3 / 1 min |
-| alles auf Anschlag teuer (Nebensaison, Gewitter) | 656 Gäste, 140.640 Euro; alle 21 Betriebe öffnet der Stellvertreter |
-| alles auf Anschlag billig (Spitzentag) | 15.199 Gäste, höchstens 10.000 gleichzeitig, 5 Einlassstopps, 923.394 Euro |
-| Park 10–18 / 9–20 / 8–23 Uhr | je 8.500 Gäste; 701.292 / 760.831 / 774.698 Euro |
-| Öffnungszeit am laufenden Tag: 12 Uhr Öffnung auf 11 / 14 Uhr Schluss auf 23 / 12 Uhr von 8–17 auf 11–23 | je 8.500 Gäste; 760.428 / 812.031 / 836.610 Euro. Wer da ist, bleibt bei späterem Schluss länger |
-| 12 Uhr von 11–23 auf 8–17 | 6.564 Gäste, 1.936 abgewiesen: Die Kasse schafft 30 je Minute |
-| alle Betriebe nur 21 bis 23 Uhr, 28 Tage | Casual: kein Verlust, 21 Entscheide der Automatik; Simulation: 21 Übernahmen am ersten Tag, Gastronomie 5,76 statt 5,81 Mio. Euro |
-| 28 Tage, Christian spielt mit | 230.904 Gäste, 20,68 Mio. Euro, Zufriedenheit 95,6, Christian 41, Stellvertreter 42, „Der Park lief“ |
-| 28 Tage Casual | 234.046 Gäste, 20,95 Mio. Euro, Zufriedenheit 98,1, „Parkleiter mit Auszeichnung“ |
-| 28 Tage dreimal plus 70 Prozent, 11 Störfälle am Tag, nichts entschieden | 49.312 Gäste, 9,16 Mio. Euro, Zufriedenheit 55, jeder Tag offen, „Der Februar ist geschafft“ |
-| 23.478 zufällige Befehle an 75 Tagen | kein Verstoß in `pruefe`, schwächster Tag 1.059 Gäste |
+| Spitzentag | um 12 Uhr 10.000 im Park (vorher 5.230), 10.477 Gäste am Tag, 523 abgewiesen, Zufriedenheit 98,6; am Tor höchstens 11 min, im Einlassstopp (11:58 bis 14:15 Uhr) 89 min |
+| Mittag um 12 Uhr an anderen Tagen | Werktag 4.559, Event 3.487, Nebensaison 1.877 Gäste (ohne Hotelgäste), unverändert |
+| Einlassgrenze 5.000 am Werktag | 6.108 Gäste, 2.392 abgewiesen, 1 Stopp; `gaeste` kommt auf 5.308 (vorher hier 7.868 Gäste: Wer im Stopp stand, wartete ohne Ende) |
+| Eintritt × 0,5 / 1 / 1,3 / 1,7 / 3 | 10.769 / 8.500 / 7.139 / 5.324 / 2.125 Gäste; 708.227 / 760.831 / 742.995 / 663.609 / 420.922 Euro; Kasse 3 / 2 / 2 / 1 / 1 min |
+| alles auf Anschlag teuer (Nebensaison, Gewitter) | 656 Gäste, 140.639 Euro; alle 21 Betriebe öffnet der Stellvertreter |
+| alles auf Anschlag billig (Spitzentag) | 10.422 Gäste, höchstens 10.000 gleichzeitig, 1 Einlassstopp, 785.541 Euro: Billiger als ausverkauft geht nicht |
+| Park 10–18 / 9–20 / 8–23 Uhr | je 8.500 Gäste; 722.382 / 760.831 / 774.654 Euro |
+| Öffnungszeit am laufenden Tag: 12 Uhr Öffnung auf 11 / 14 Uhr Schluss auf 23 / 12 Uhr von 8–17 auf 11–23 | je 8.500 Gäste; 760.428 / 812.023 / 841.002 Euro. Wer da ist, bleibt bei späterem Schluss länger |
+| 12 Uhr von 11–23 auf 8–17 | 8.500 Gäste, keiner abgewiesen: Die Kasse schafft 60 je Minute (mit 30 waren es 6.564) |
+| alle Betriebe nur 21 bis 23 Uhr, 28 Tage | Casual: kein Verlust, 21 Entscheide der Automatik; Simulation: 21 Übernahmen am ersten Tag, Gastronomie 6,12 statt 6,17 Mio. Euro |
+| 28 Tage, Christian spielt mit | 229.568 Gäste, 21,26 Mio. Euro, Zufriedenheit 95,5 (mit 1.800 je Stunde 230.904 Gäste, 20,68 Mio., 95,6), Christian 41, Stellvertreter 42, „Der Park lief“ |
+| 28 Tage Casual | 231.517 Gäste, 21,45 Mio. Euro, Zufriedenheit 98,2 (mit 1.800 je Stunde 234.046 Gäste, 20,95 Mio., 98,1), „Parkleiter mit Auszeichnung“ |
+| 28 Tage dreimal plus 70 Prozent, 11 Störfälle am Tag, nichts entschieden | 54.428 Gäste, 10,06 Mio. Euro, Zufriedenheit 55, jeder Tag offen, „Der Februar ist geschafft“ |
+| 23.478 zufällige Befehle an 75 Tagen | kein Verstoß in `pruefe`, schwächster Tag 1.055 Gäste |
 | Rechenzeit je Tag | 4 bis 8 ms allein, 12 bis 21 ms mit Lagen in der Größe des fertigen Parks (Rechner von anderen Läufen belegt) |
+
+Weniger Gäste und mehr Umsatz im Monat: Am Spitzentag kommen 10.477 statt 11.921 hinein, sie sind aber zwei bis drei Stunden früher da. Und Regen, Schnee und Gewitter leeren den Samstag nicht mehr.
 
 Probelauf außerhalb des Repos mit dem Arbeitsstand von `gaeste`, `betrieb`, `netze` und `sicherheit` (28.12.2026, `bahnen` hatte noch keine
 Schnittstelle), 28 Tage, Schritt 5 Minuten, `leitung` zuerst, jede Lage gleich nach dem `tick` ihres Moduls neu:
@@ -170,6 +175,16 @@ Schnittstelle), 28 Tage, Schritt 5 Minuten, `leitung` zuerst, jede Lage gleich n
 Die Tagesgäste von `leitung` und `gaeste` stimmen darin an allen 28 Tagen auf höchstens einen Gast überein (Ankünfte an den
 Kassen). `leitung` brauchte dort bei voll ausgelastetem Rechner im Median 42 ms je Tag, im schnellsten 35, im langsamsten 94 (24 Tage, 18 davon unter 50 ms),
 einschließlich der Verzeichnisse, die `netze` erst beim Lesen berechnet. Unter 50 ms an jedem Tag ist im Verbund damit nicht nachgewiesen.
+
+Derselbe Probelauf am 29.12.2026 mit allen sechs Modulen, vor und nach der Erhöhung des Einlasses (Seed 1 und 2, 28 Tage, ohne die Verdrahtung aus `bund.js`):
+
+| | Simulation, nichts entschieden | Casual |
+|---|---|---|
+| Gäste vorher → nachher | 213.478 → 219.583 und 215.802 → 223.990 | 242.269 → 237.972 und 244.841 → 242.649 |
+| Umsatz in Mio. Euro | 19,39 → 20,73 und 19,55 → 21,05 | 21,88 → 22,51 und 22,12 → 22,85 |
+| Zufriedenheit (Bilanz der Leitung) | 73,7 → 74,0 und 73,8 → 73,9 | 97,8 → 98,6 und 98,2 → 98,7 |
+| Samstag und Sonntag, 12 Uhr, `gaeste` | 5.891 → 9.979; zwei Ausnahmen: 9.643 am Samstag mit Gewitter und schlechtem Ruf (Zufriedenheit der Vortage um 74), 2.410 am Sonntag mit Räumung | 5.891 → 9.979; Ausnahme: 3.334 am Sonntag mit Räumung |
+| `pruefe` | an jedem Tag leer | an jedem Tag leer |
 
 ## Annahmen
 

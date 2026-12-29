@@ -9,6 +9,8 @@ export const KRANKENQUOTE = 0.03;                 // Krankmeldung je Kopf und Ta
 export const LEIH_WEG = 5;                        // Minuten, bis ein Springer oder eine umgelenkte Kraft an der neuen Station steht (eigene Annahme)
 export const RUNDGANG_AB = 510, RUNDGANG_MIN = 30;// 8:30 Uhr, der Betriebsleiter geht den Park ab (Auftrag Kapitel 13)
 export const RAMPE = NR.rampe;                    // Einsatzort ohne eigene Köpfe: Wer dort prüft, ist von seiner Station abgeordnet
+const TOR = NR.einlass;
+export const hilftAmTor = l => l.nach === TOR && !STATIONEN[l.von].springer;   // Morgenhilfe am Stahltor (torhilfe in index.js): Ihr Platz wandert mit, ein Springer füllt dagegen eine Lücke
 const N = STATIONEN.length, UMK = RAEUME[RAUM('Umkleiden').name], UMK_AT = RAUM('Umkleiden').at, KANTINE_AT = STATIONEN[NR.kantine].at;
 const um = l => l.slice().reverse();
 // Ort einer Station für die Ansicht: Stationen im Freien stehen auf begehbaren Feldern (PLATZ), alle anderen im Haus oder im Raum unten.
@@ -106,19 +108,20 @@ export function besetzung(p, uhr, gesperrt = []) {
     if (tags) soll[si] = Math.min(soll[si], s.plaetze);   // solange Früh oder Haupt im Dienst sind, gelten die Plätze der Mittagsspitze: Die Spätschicht löst ab
     ist[si] += geliehen(p, si, 0, uhr, 'nach');
   }
+  for (const l of p.leihen) if (hilftAmTor(l) && uhr >= l.los && uhr < l.bis) { soll[l.von] = Math.max(0, soll[l.von] - l.zahl); if (uhr >= l.ab) soll[TOR] += l.zahl; }
   return { soll, ist, pause, krank, rampe, da };
 }
 // Köpfe, die einer Station fehlen: Pause und Abordnung an die Rampe gehören zum Dienst und zählen nicht als Lücke.
 export const luecke = (b, si) => Math.max(0, b.soll[si] - b.ist[si] - b.pause[si] - b.rampe[si]);
 
-// Leihe: Köpfe einer Station helfen bis zum Ende ihrer Schicht an einer anderen aus (Springer schicken, Reinigung umlenken, Rampe). los: Aufbruch, ab: Ankunft.
-export function leihe(p, uhr, von, nach, zahl, gesperrt, weg = LEIH_WEG) {
+// Leihe: Köpfe einer Station helfen bis zum Ende ihrer Schicht an einer anderen aus (Springer schicken, Reinigung umlenken, Rampe), am Stahltor nur bis zur Minute spaetestens. los: Aufbruch, ab: Ankunft.
+export function leihe(p, uhr, von, nach, zahl, gesperrt, weg = LEIH_WEG, spaetestens = Infinity) {
   const b = besetzung(p, uhr, gesperrt), minute = uhr % 1440;
   let rest = zahl, geschickt = 0;
   for (let x = 0; x < 4 && rest > 0; x++) {
     const n = Math.min(rest, b.da[von * 4 + x]);
     if (n <= 0) continue;
-    const ende = uhr - minute + SCHICHTEN[x].bis - (x === 3 && minute < 720 ? 1440 : 0);
+    const ende = Math.min(spaetestens, uhr - minute + SCHICHTEN[x].bis - (x === 3 && minute < 720 ? 1440 : 0));
     if (ende <= uhr + weg) continue;
     p.leihen.push({ von, nach, x, zahl: n, los: uhr, ab: uhr + weg, bis: ende });
     rest -= n; geschickt += n;
@@ -181,7 +184,7 @@ export function personal(p, uhr, gesperrt = []) {
           let rest = gesund - frei, l = leihen.find(q => (rest -= q.zahl) < 0) || leihen.at(-1);
           const z = STATIONEN[l.nach], a = Math.min(1, Math.max(0, (uhr - l.los) / (l.ab - l.los))), von = ortDer(si), nach = ortDer(l.nach), wz = wegZur(l.nach, gesperrt);
           e.station = z.id; e.name = z.name; e.welt = z.welt;
-          if (a >= 1) wo = { ort: amPlatz(l.nach, i + 7), ebene: z.raum ? 'gang' : 'oben', status: 'dienst' };
+          if (a >= 1) wo = { ort: amPlatz(l.nach, i + 7 + (l.nach === TOR ? l.von : 0)), ebene: z.raum ? 'gang' : 'oben', status: 'dienst' };
           else if (s.springer) wo = { ...ortAufWeg(wz, a * wz.fahrt, false), status: 'unterwegs' };          // Springer starten am Pausenraum und nehmen den Weg der Station
           else if (s.raum && wz.zugang >= 0) wo = { ort: ZUGAENGE[wz.zugang].at, ebene: 'gang', status: 'unterwegs' };   // aus einem Raum unten: mit dem Aufzug herauf
           else wo = { ort: [von[0] + (nach[0] - von[0]) * a, von[1] + (nach[1] - von[1]) * a], ebene: 'oben', status: 'unterwegs' };   // umgelenkte Reinigung: Luftlinie von Welt zu Welt

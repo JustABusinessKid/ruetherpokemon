@@ -5,7 +5,7 @@ import { PARK } from '../../daten.gen.js';
 import { STATIONEN, SCHICHTEN, SCHICHT_NR, NR, H, NACHT, KOEPFE, ARTIKEL, BETRIEBE, tabellenFehler, hole, mz, TOR_AUF, TOR_ZU } from './stationen.js';
 import { KANTEN, KNOTEN, ZUGAENGE, knotenBei } from './gaenge.js';
 import { RAEUME } from './wege.gen.js';
-import { neuPersonal, tagesbeginn as tagesbeginnPersonal, besetzung, luecke, leihe, kuerzeLeihen, unterwegsNach, wegZur, ortDer, personal as personalVon } from './personal.js';
+import { neuPersonal, tagesbeginn as tagesbeginnPersonal, besetzung, luecke, leihe, kuerzeLeihen, unterwegsNach, hilftAmTor, LEIH_WEG, wegZur, ortDer, personal as personalVon } from './personal.js';
 import { neuDienste, tagesbeginnDienste, minuteDienste, TOUR, fahre, angekommen, verkehrLage, reinigungLage, bahnLage, uhrzeit, PROGRAMM, VORRANG } from './dienste.js';
 import { neuWare, tagesbeginnWare, minuteWare, TOUR_WARE, BEFEHL_WARE, betriebOffen, zahlVon, wareLage } from './ware.js';
 
@@ -44,6 +44,20 @@ function rechenstand(z, uhr, ctx, gaeste) {
     melde: (art, schwere, text, mehr) => ctx.melde && ctx.melde({ art: 'betrieb-' + art, schwere, text, tag, minute, ...mehr }) };
 }
 
+// Am Morgen hat jede der drei Einlassachsen doppelt so viele Spuren (../einlass.js). Zu den 12 eigenen Leuten kommen ab 8:45 Uhr 12 Helfer, deren Station noch zu ist:
+// Küchen, die erst ab 11 Uhr öffnen, dann die mobilen Stände (Haupt). Jeder ist 10 Minuten vor der eigenen Öffnung zurück, um 12 Uhr stehen alle 395 an ihrem Platz (eigene Annahme).
+const TORHILFE = { zahl: 12, ab: 525, zurueck: 10 };
+const TORHELFER = STATIONEN.map((s, i) => { const b = BETRIEBE.find(x => x.id === s.betrieb); return { i, b, auf: s.stand ? 720 : b ? b.zeiten[0][0] : 0 }; }).filter(h => h.auf >= 660 && h.auf <= 720).sort((a, b) => b.auf - a.auf);
+function torhilfe(z, uhr) {
+  const p = z.p, minute = uhr % 1440, offen = h => h.b && betriebOffen(z.w, h.b, minute);
+  if (minute < TORHILFE.ab || minute >= 720 || minute % 5) return;
+  const n = p.leihen.length;
+  p.leihen = p.leihen.filter(l => !hilftAmTor(l) || !TORHELFER.some(h => h.i === l.von && offen(h)));      // früher von Hand geöffnet: Die Küche braucht ihre Leute
+  const fehlt = TORHILFE.zahl - p.leihen.reduce((a, l) => a + (hilftAmTor(l) && l.bis > uhr + LEIH_WEG ? l.zahl : 0), 0); let geschickt = 0;      // gezählt wird, wer in fünf Minuten dort steht: So löst einer den anderen ohne Lücke ab
+  for (const h of TORHELFER) if (fehlt > geschickt && h.auf - minute >= 30 && !offen(h)) geschickt += leihe(p, uhr, h.i, NR.einlass, fehlt - geschickt, z.v.gesperrt, LEIH_WEG, uhr - minute + h.auf - TORHILFE.zurueck);
+  if (geschickt || p.leihen.length !== n) z.rev++;
+}
+
 // Unterbesetzte Stationen melden; im Modus Casual schickt der Betriebsleiter vorher Springer: für jede Lücke an Fahrgeschäften und in Shops, sonst dorthin,
 // wo gar niemand steht (etwa im Zentrallager vor dem Nachschub). Ein geschlossener Betrieb braucht niemanden.
 function besetzungMelden(u) {
@@ -65,6 +79,7 @@ function besetzungMelden(u) {
 
 function minuteSchritt(z, uhr, ctx, gaeste) {
   const tag = Math.floor(uhr / 1440) + 1;
+  torhilfe(z, uhr);
   if (z.tag !== tag) {                                             // Tagesbeginn: Abschluss von gestern, Krankmeldungen von heute
     const erster = z.tag === 0;
     z.tag = tag; z.rev++;

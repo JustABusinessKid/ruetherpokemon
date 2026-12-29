@@ -9,7 +9,8 @@ Abgehakt wird nur, was gebaut **und** geprüft ist. Nach einer Unterbrechung zue
 
 - **Stand 28.12.2026, 23 Uhr:** Die sechs Rechenkerne der Simulation (`bahnen`, `gaeste`, `betrieb`, `netze`, `sicherheit`, `leitung`) sind gebaut, geprüft und hier zusammengeführt (`test/park/`: 248 bestanden). Zingst liegt im Mai, Karneval 2027 ist ausgebaut. Im Bau, je im eigenen Worktree: Karte (`pk-karte`), Servicegänge (`pk-gaenge`, fertig, noch nicht eingemischt), Innenräume (`pk-in-*`), Rahmen (`pk-r1` bis `pk-r5`).
 - **Nächster Schritt:** Rahmenpaket R4 (Füllung, Brücke zur Simulation), danach Karten umziehen (`tools/park/umzug.py`), Türen verbinden, Inhalts-Pakete.
-- **Bekannte Fehler:** Einlass laut Auftrag 1.800 je Stunde und 10.000 Gäste um 12 Uhr widersprechen sich (gerechnet höchstens 5.906); zweiter Launch von Volldampf beginnt mit 38,5 statt 45 km/h; Bereitschaftsteam unter 60 Sekunden und drei Zeitziele der Evakuierung nicht überall erreicht (`docs/park/sim-sicherheit.md`); `sicherheit` öffnet die Tore erst um 8:30 Uhr, die Cafés um 7 Uhr.
+- **Gelöst am 29.12.2026 (`pk-einlass`):** 10.000 Gäste um 12 Uhr. Einlass 3.600 statt 1.800 je Stunde (Sebis Entscheidung), am Spitzentag sind um 12 Uhr 9.979 (`gaeste`) und 10.000 (`leitung`) im Park; Stopp, Freigabe und Wartezeit am Tor in `test/park/sim-einlass.test.mjs` (`test/park/`: 256 bestanden).
+- **Bekannte Fehler:** zweiter Launch von Volldampf beginnt mit 38,5 statt 45 km/h; Bereitschaftsteam unter 60 Sekunden und drei Zeitziele der Evakuierung nicht überall erreicht (`docs/park/sim-sicherheit.md`); `sicherheit` öffnet die Tore erst um 8:30 Uhr, die Cafés um 7 Uhr.
 - **Wichtige Entscheidungen:** siehe `docs/park/ANNAHMEN.md`.
 - **Fehlt von außen:** nichts. Die JSON kam am 28.12.2026 um 19:11 Uhr nach.
 
@@ -286,7 +287,7 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 - [ ] Der Sturz der Maschine: acht Stationen der Fahrt (Wartebereich, Schmelzöfen, Presshammer, Lift durchs Dach, Halt, Sturz, Figuren, Einfahrt)
 - [ ] Volldampf: sieben Stationen der Fahrt (Turbinen, erster Launch im Dunkeln, Ausbruch, Schornsteine, zweiter Launch, Hügel, Korkenzieher)
 - [ ] Mini-Fabrik: Kletterfabrik, drei Rutschen, drehbare Zahnräder, Wasserspiel, Lorenkarussell, Sitzplätze für Eltern
-- [ ] Stahltor: zwei Backsteintürme, sieben Zahnräder, Flügel öffnen in 6 Sekunden mit Dampf; drei Einlassachsen, Wartezone für 800
+- [ ] Stahltor: zwei Backsteintürme, sieben Zahnräder, Flügel öffnen in 6 Sekunden mit Dampf; drei Einlassachsen mit doppelt so vielen Spuren (zusammen 3.600 je Stunde, 24 Leute am Morgen), Wartezone für 800
 - [ ] Die Kohlen-Lore: mobile Grubenwagen
 - [ ] Klang und Nachtlicht der Welt (orange-gelb, Feuerschalen, glühende Fenster)
 
@@ -509,7 +510,8 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 ## Stufe 10: Gäste, Personal, Tagesablauf, App
 
 - [ ] Gäste: Familien, Paare, Gruppen mit Zielen, Hunger, Müdigkeit, Budget; buchen Zeitfenster, warten, essen, kaufen, Toilette
-- [ ] Verteilung am Spitzentag: 4.100 Gassen und Plätze, 3.600 Wartebereiche, 900 Fahrgeschäfte, 900 Restaurants, 500 Shops, Hotels, Service; Einlassstopp bei 10.000
+- [ ] Verteilung am Spitzentag: 4.100 Gassen und Plätze, 3.600 Wartebereiche, 900 Fahrgeschäfte, 900 Restaurants, 500 Shops, Hotels, Service (gemessen 6.146, 1.606, 1.002, 740, 485; die Wartebereiche sind mit höchstens 15 Minuten Anstehen nicht zu füllen)
+- [x] 10.000 Gäste gleichzeitig um 12 Uhr am Spitzentag, Einlassstopp bei 10.000 und Freigabe ab 200 freien Plätzen (gerechnet, `docs/park/sim-gaeste.md`)
 - [ ] Gedränge: ab 2 Personen pro m² gelb, ab 4 rot, dann Umleitung
 
 **Personal zur Mittagsspitze (395, Detailbuch H)**
