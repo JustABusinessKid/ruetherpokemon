@@ -5,8 +5,8 @@ import { RUBBERTS, rubbertAkt, rubbertDinge, rubbertZustaende } from './rubberts
 import { KRAEMERS, kraemerAkt } from './kraemers.js';
 import { FIGUREN as KAEUFER, zustaende, clean, minute, neuerTag, ort } from './fuehrung.js';
 import { schicht } from './leute.js';
-import { ANKUNFT, ereignisse, zeichen } from './zeichen.js';
-import { FAMILIE } from '../einzug/schritt.js';
+import { ereignisse, zeichen } from './zeichen.js';
+import { ANKUNFT, FAMILIE } from '../einzug/schritt.js';
 import { bild, dabei } from './hilfe.js';
 
 const dinge = {

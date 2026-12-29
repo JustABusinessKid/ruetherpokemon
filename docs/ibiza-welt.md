@@ -1713,6 +1713,7 @@ dieser Haken: Ohne sie gilt an jeder Stelle, was bisher galt. Je Haken stehen zw
 | `phasen: { pool: 'Vormittag' }` | `uhr.js` `phaseName`, darüber `wege.js` `phaseWort` (Kopfzeile, Warten, Test-Blatt) | Namen aus `PHASEN`; die Kennungen bleiben |
 | `mahlzeiten: [[von, bis, Name, Ort]]` | `wege.js` `programm` | drei im La Sal; `[]` = keine, ohne Ort steht der Eintrag ohne „Hin“ im Programm |
 | `themenOrt: [trocken, nass]` | `wege.js` `programm` | `['the-stage', 'lobby-palace.salinas']` |
+| `fern: [Karte …]` | `kern.js` `fern` (Durchsagen, „Man hört“) | nur `stadt` und `stadt-…`; dort hört man die Anlage nicht |
 | `wetter(real, uhr)` → `{ phase, rain, level, storm, mehr }` | `uhr.js` `wetter` | Ibizas Unwetterplan (`weatherAt`). `setWetter` geht weiter vor; „nach der Flut“ gibt es mit eigenem Plan nicht: Ohne Regen (`rain` bis 0,15), Hochwasser (`level` bis 0,25) und Aufzug (`build`) ist es schön, auch bei `ease` und `drain`. `flut` gilt nur, wenn der Plan selbst `level` über 0,25 nennt. Das Bild geht mit: Die Weltebene hat dann `himmel()` → `{ rain, dark, sun, storm }`, `view.js` `wxFrame` legt es über das `wetter` der Karte (ohne Phase und Pegel, sie lösten Ibizas Ansagen und die Flut aus) |
 | `wetter().mehr` | `uhr.js` `wetter` | nichts. Eigene Felder der Welt, danach in `L.wetter` (`name` ersetzt das Wort in der Anzeige, `key` geht in die Kennung der Lage ein) |
 | `festwetter: ['<name>', …]` | `uhr.js` `setWetter`, `festWetter()` | nur Ibizas Lagen lassen sich von Hand stellen |

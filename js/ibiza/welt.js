@@ -514,9 +514,18 @@ export function createWelt(env0) {
 
   // ---------- Lage, Ort des Spielers ----------
   const jeOrt = new Map(), auf = karte => jeOrt.get(karte) || jeOrt.set(karte, Object.entries(ORTE).filter(([, O]) => O.map === karte)).get(karte); // Orte einer Karte (ortNeu fragt je Trupp und Bild)
+  // Steht ein Flügel schräg (Hafenhotel), ragt das Rechteck eines Zimmers in den Flur. Platz „zimmertuer“ sagt, wo die Tür ist: Was davor liegt und aus dem Rechteck hinausführt, gehört nicht zum Zimmer
+  const flure = new Map(), imFlur = (id, O, u) => {
+    const g = O.kind === 'zimmer' && O.spots.zimmertuer && G(); if (!g) return false;
+    if (!flure.has(id)) { const [x0, y0, x1, y1] = O.rect, drin = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1, flur = new Set(O.spots.zimmertuer.map(q => `${Math.floor(q[0])},${Math.floor(q[1])}`)), da = new Set(flur);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (da.has(`${x},${y}`) || !g.frei(x, y)) continue; const l = [[x, y]]; let raus = false; da.add(`${x},${y}`);
+        for (const [a, b] of l) for (const [c, d] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) if (!drin(c, d)) raus ||= g.frei(c, d) && !flur.has(`${c},${d}`); else if (!da.has(`${c},${d}`) && g.frei(c, d)) { da.add(`${c},${d}`); l.push([c, d]); }
+        if (raus) for (const q of l) flur.add(q.join()); }
+      flure.set(id, flur); }
+    return flure.get(id).has(`${Math.floor(u.x)},${Math.floor(u.y)}`); };
   function ortNeu() {
     const u = fuehrer(), neu = new Set();
-    if (u) for (const [id, O] of auf(karteId)) if ((id === karteId || (u.x >= O.rect[0] && u.x < O.rect[2] + 1 && u.y >= O.rect[1] && u.y < O.rect[3] + 1))) neu.add(id);
+    if (u) for (const [id, O] of auf(karteId)) if ((id === karteId || (u.x >= O.rect[0] && u.x < O.rect[2] + 1 && u.y >= O.rect[1] && u.y < O.rect[3] + 1 && !imFlur(id, O, u)))) neu.add(id);
     // Wer für eine Aktivität auf einer Stelle des Orts sitzt oder liegt, ist an diesem Ort, auch wenn sie ein Stück über seinen Rand ragt (184 Stellen tun
     // das): Dort brach das Sonnen sonst sofort mit „Abgebrochen“ ab
     const A = akt && pose?.fuer === 'akt' && (akt.ort || K.REG.aktivitaeten.get(akt.id)?.ort), hier = A && K.ortRef(A, { s: S() });

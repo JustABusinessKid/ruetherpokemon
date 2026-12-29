@@ -7,6 +7,7 @@ import { park, setSimulation } from '../../js/park/simwelt.js';
 import { bilanz, bald, AB } from '../../js/park/einzug/finale.js';
 import { FIN } from '../../js/park/einzug/schritt.js';
 import einzug from '../../js/park/einzug/index.js';
+import { aufSeite } from '../../js/park/leitstand/tafel.js';
 import tor, { DAUER } from '../../js/park/einzug/tor.js';
 import { torSoll, torHebel } from '../../js/park/maschinen/takt.js';
 
@@ -56,10 +57,12 @@ test('Bilanz vor dem 28. Tag: Mittel der abgeschlossenen Tage nach Gästen, dies
   assert.equal(mit([tag(100, 100), tag(300, 80)]).zuf, 85); assert.equal(mit([tag(100, 95), tag(100, 95)]).stufe, 0); assert.equal(mit([tag(100, 95, 2, 9), tag(100, 95, 2, 9)]).stufe, 1); assert.equal(mit([tag(100, 95, 5), tag(100, 95, 5)]).stufe, 2);
   const erster = mit([]); assert.deepEqual([erster.tage, erster.gaeste, erster.zuf], [1, 7, 70]);
 });
-test('Finale: am 28.2. zu jeder Parkstunde; ab dem 26.2. bestellt man die Direktion früher (Mappe), davor nicht', () => {
+test('Finale: am 28.2. zu jeder Parkstunde; ab dem 26.2. bestellt man die Direktion früher (Herr Klemm oder Leitstand), davor nicht', () => {
   for (const zeit of ['06:10', '23:40']) { const T = testWelt({ t: T28 }); T.view('park', 280, 400); T.welt.stand.flags['eigentuemer-umbenannt'] = true; T.welt.stelle({ zeit }); T.vor(1); T.vor(1); assert.equal(T.welt.stand.flags[FIN], true, zeit); }
-  const mappe = t => { const T = finale(t); T.welt.zu(); T.welt.stand.tasche['einzug-mappe'] = 1; T.welt.benutze('einzug-mappe'); return [T, T.welt.blatt.wahl.findIndex(o => /Direktion schon heute/.test(o.text))]; };
-  assert.equal(mappe(AB - 3 * 864e5 + 3600e3)[1], -1); const [T, i] = mappe(AB - 2 * 864e5 + 11 * 3600e3); assert.ok(i >= 0); assert.ok(bald(T.welt.kontext())); T.welt.waehle(i); assert.equal(T.welt.stand.flags[FIN], true);
+  const klemm = t => { const T = finale(t); T.welt.zu(); T.welt.stand.flags['eigentuemer-da'] = 'ja'; T.welt.sprich('eigentuemer-klemm'); return [T, T.welt.blatt.wahl.findIndex(o => /Direktion schon heute/.test(o.text))]; };
+  const tafel = t => { const T = finale(t); T.welt.zu(); T.welt.tun({ tafel: aufSeite('park') }); return [T, [...T.welt.blatt.html.matchAll(/data-id="(\d+)"[^>]*>([^<]*)</g)].find(m => /Direktion heute/.test(m[2]))?.[1]]; };
+  assert.equal(tafel(AB - 3 * 864e5 + 3600e3)[1], undefined); { const [T, id] = tafel(AB - 864e5); assert.ok(id != null); T.welt.tafel(id); assert.equal(T.welt.stand.flags[FIN], true); assert.notEqual(T.welt.blatt?.art, 'tafel'); assert.equal(tafel(T28)[1], undefined, 'am 28. ist sie schon da'); }
+  assert.equal(klemm(AB - 3 * 864e5 + 3600e3)[1], -1); const [T, i] = klemm(AB - 2 * 864e5 + 11 * 3600e3); assert.ok(i >= 0); assert.ok(bald(T.welt.kontext())); T.welt.waehle(i); assert.equal(T.welt.stand.flags[FIN], true);
   const l = durch(T).join('\n'); assert.match(l, /26\. Februar\./); assert.match(l, /Früher als ausgemacht/); assert.match(l, /so gut wie vorbei/); assert.equal(T.welt.stand.tasche['einzug-goldschluessel'], 1); assert.match(T.welt.stand.buch.map(x => x.text).join('\n'), /26\. Februar: Schlüssel/);
   assert.ok(!bald(T.welt.kontext())); assert.deepEqual(einzug.gehoert(T.welt.kontext()), []);
 });

@@ -2,7 +2,7 @@
 // Je nach Bilanz andere Sätze, nie ein Scheitern; danach läuft der Park weiter.
 import { wirke } from '../../ibiza/kern.js';
 import { park } from '../simwelt.js';
-import { finaleAn, finaleAus, geh, redeZu, schritt, FIN } from './schritt.js';
+import { aktuell, finaleAn, finaleAus, geh, redeZu, schritt, FIN } from './schritt.js';
 import { PFIFF, rost } from './auftakt.js';
 
 const zahl = n => Math.round(n).toLocaleString('de-DE'), mio = n => (n >= 1e6 ? `${(n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Millionen Euro` : `${zahl(n)} Euro`);
@@ -48,8 +48,9 @@ export const figuren = [rost('einzug-rost-schluss', 'einzug-schluss', 'park.tor'
 export const AB = new Date(2027, 1, 28).getTime(); // 28.2.2027, 0 Uhr (Ortszeit)
 const jetzt = k => k.env?.now?.() ?? 0, fertig = k => k.s.einmal['einzug-finale-fertig'] != null, VORHER = 2 * 864e5;
 export const reif = k => jetzt(k) >= AB && !fertig(k);
-export const bald = k => jetzt(k) >= AB - VORHER && jetzt(k) < AB && !fertig(k); // ab dem 26.2. steht es unter „Heute“, und wer am 28. keine Zeit hat, bestellt die Direktion früher (Mappe, Leitstand)
+export const bald = k => jetzt(k) >= AB - VORHER && jetzt(k) < AB && !fertig(k); // ab dem 26.2. steht es unter „Heute“, und wer am 28. keine Zeit hat, bestellt die Direktion früher (Herr Klemm, Leitstand unter „Park und Tag“)
 const datum = k => (jetzt(k) < AB ? `${new Date(jetzt(k)).getDate()}. Februar` : '28. Februar');
+export const bestellbar = k => !aktuell(k) && bald(k);
 export const bestellen = k => { finaleAn(k); wirke({ kennt: 'park.tor', sagt: 'Christian ruft an. Es klingelt einmal. „Wir stehen schon am Stahltor“, sagt von Rost. Die Familie ist auch da.' }, k); geh(k); };
 export function minute(k) { // am 28.2. zu jeder Parkstunde, sobald die Ankunft vorbei ist: Wer nur kurz hereinschaut, verpasst es sonst
   if (k.s.flags[FIN] || schritt(k) || !reif(k)) return;

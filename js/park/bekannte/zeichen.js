@@ -1,16 +1,13 @@
 // Park-Welt, Paket „bekannte“: Stille Ereignisse. Ein Tagesplan darf nur nach Wetter, Tag und Ereignis fragen (js/ibiza/kern.js); was heute mit den Leuten los ist, wird darum hier zu einem Ereignis,
 // das keiner angesagt bekommt. Die Figuren gehen daraufhin von selbst los. Jede Urlaubsminute wird nachgesehen, was gilt.
 import { wirke } from '../../ibiza/kern.js';
-import { schritt } from '../einzug/schritt.js';
 import { war } from './hilfe.js';
 import { Z, phase } from './fuehrung.js';
 import { CH } from './ruethers.js';
 import { JO } from './kraemers.js';
 
-export const ANKUNFT = 'bekannte-ankunft'; // bis zum Festakt (Paket einzug, ankunft-schritt) ist noch keiner von hier im Park
 const schluss = k => Z(k).anteil === 'schluss';
 const ZEICHEN = {
-  [ANKUNFT]: ['Die Ankunft läuft', k => schritt(k) > 0],
   'bekannte-um-sechs': ['Christian weiß Bescheid', war(CH, 'bescheid')],
   'bekannte-besuch': ['Jörg ist in die Suite eingeladen', war(JO, 'besuch')],
   'bekannte-tour': ['Moshes Führung läuft', phase('laeuft')],

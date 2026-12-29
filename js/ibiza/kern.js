@@ -55,7 +55,7 @@ export const REG = {
 };
 // ---------- Zweite Welt: Weltregeln als Daten (docs/ibiza-welt.md „Zweite Welt: Haken“) ----------
 // Dieselbe Laufzeit trägt eine zweite Füllung. Deren Einstiegsdatei ruft setWelt(def), die Ibiza-Welt ruft es nie. Jede Lesestelle fragt weltDef().<feld> und hält
-// als Vorgabe, was heute gilt: Ohne Aufruf ändert sich nichts. Felder: id, stand (für js/app.js), phasen: { <phase>: Name }, mahlzeiten: [[von, bis, Name, Ort]], themenOrt: [trocken, nass],
+// als Vorgabe, was heute gilt: Ohne Aufruf ändert sich nichts. Felder: id, stand (für js/app.js), phasen: { <phase>: Name }, mahlzeiten: [[von, bis, Name, Ort]], themenOrt: [trocken, nass], fern: [Karten, auf denen die Anlage nicht zu hören ist],
 // wetter(real) → { phase, rain, level, storm }, licht: { becken: false, tag: { auf, unter } }, worte: { <schlüssel>: Text }, heisst(id, s) → Name
 let WELTDEF = {};
 export function setWelt(def) { WELTDEF = plain(def) ? def : {}; }
@@ -79,7 +79,7 @@ export function setKarten(karten) { for (const [id, m] of Object.entries(karten 
 export const karteWelt = id => WELT[id] || null;
 export const aussen = id => id === 'out' || !!WELT[id]?.frei;                      // wie draußen: Tageslicht und Nacht, Regen, Wind, Sonne (die Flut gibt es nur auf 'out')
 export const massstab = id => WELT[id]?.massstab ?? (id === 'out' ? 2.5 : 1.2);    // Meter je Feld (Anzeigen)
-export const fern = id => /^stadt(-|$)/.test(id || '');                            // nicht auf der Anlage (Ibiza-Stadt und ihre Räume): Dort sagt das Hotel nichts durch
+export const fern = id => /^stadt(-|$)/.test(id || '') || !!WELTDEF.fern?.includes(id);                            // nicht auf der Anlage (Ibiza-Stadt und ihre Räume): Dort sagt das Hotel nichts durch
 export const kartenName = id => WELT[id]?.name ?? (id === 'out' ? 'Playa Rüther' : KARTE_HEISST[id] || ''); // ohne welt.name heißt eine Zusatzkarte wie ihre Karte (Souvenir Imperio) // Ortsname, wenn man in keinem Ort des Verzeichnisses steht
 export function stellen(id, art, was = null) {
   const key = `${id}|${art}|${was == null ? '' : arr(was).join(',')}`;

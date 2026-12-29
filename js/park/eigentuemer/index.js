@@ -2,12 +2,16 @@
 // draußen (folgen.js), und im Büro hängt die Urkunde. Getauft wird der Park beim Festakt (Paket einzug). Die Zahlen und Knöpfe dazu zeigt das Paket leitstand.
 import { wirke } from '../../ibiza/kern.js';
 import { park } from '../simwelt.js';
+import { ANKUNFT } from '../einzug/schritt.js';
+import { ruft } from '../einzug/auftakt.js';
 import { aufSeite } from '../leitstand/tafel.js';
 import { KLEMM, rede, folge, nachricht, parkname } from './klemm.js';
 import { folgen, eintritt, kreide, aufkleber, STAFFELEI, TEUER, BILLIG } from './folgen.js';
 import { euro } from '../leitstand/seiten.js';
 
 const RUNDGANG = ['park.tor', 'park.kesselplatz', 'park.hansaplatz', 'park.tempelplatz', 'park.dorfplatz'], im = id => ({ ereignis: `eigentuemer-${id}` });
+// Vor dem Festakt ist er nicht im Park; danach wartet er in der Suite am Leitstand, bis man ihn kennt (Paket einzug, erste Stunde), auch nachts
+const SUITE = { ort: 'park-hafenhotel-og5.suite-buero', at: [9, 146], tut: 'wartet am Leitstand', wenn: { ereignis: ['einzug-suite', 'einzug-leitstand'] } };
 const seite = (id, ort, was, name, tafel) => ({ id: `eigentuemer-${id}`, ort, platz: 'geraet', was, name, zeichen: 'lupe', tun: { tafel: aufSeite(tafel) } });
 // Leute an den Kassen: Zum Listenpreis stehen sie an, bei gesalzenen Preisen drehen die meisten um, zum Sparpreis kommen mehr
 const mantel = c => [[c, -5, -10, 1, 3], [c, 4, -10, 1, 3]]; // Ärmel (look.teile kommt mit dem Paket belegschaft; ohne den Rahmen dazu bleiben die Arme bloß)
@@ -20,11 +24,11 @@ const ZU_TEUER = k => { const p = park(k)?.lies('leitung')?.preise.erwachsene ??
 export default {
   id: 'eigentuemer',
   figuren: [
-    { id: KLEMM, name: 'Herr Klemm', zeigName: true, tags: ['personal', 'leitung'], look: { hemd: '#2F4858', hose: '#28282F', haar: '#8A8F94', brille: true, hand: 'klemmbrett', kurz: false, hut: false, teile: [...mantel('#2F4858'), ['#C0563B', -2.5, -11, 5, 1.2]] }, rede,
-      tag: [{ von: '05:30', weg: true }, { von: '06:30', ort: 'park-zentrale-og1.direktion', platz: 'personal', was: 'direktion', tut: 'liest, was die Nacht geschrieben hat' }, { von: '08:30', runde: RUNDGANG, takt: 20, tut: 'geht den Park ab' },
+    { id: KLEMM, name: 'Herr Klemm', zeigName: true, nachts: true, nah: ruft('st-2', 'Herr Rüther? Das hier blinkt für Sie.', 4), tags: ['personal', 'leitung'], look: { hemd: '#2F4858', hose: '#28282F', haar: '#8A8F94', brille: true, hand: 'klemmbrett', kurz: false, hut: false, teile: [...mantel('#2F4858'), ['#C0563B', -2.5, -11, 5, 1.2]] }, rede,
+      tag: [{ von: '05:30', weg: true, vorrang: true, wenn: { ereignis: ANKUNFT } }, { von: '05:30', vorrang: true, ...SUITE }, { von: '05:30', ...SUITE }, { von: '05:30', weg: true }, { von: '06:30', ort: 'park-zentrale-og1.direktion', platz: 'personal', was: 'direktion', tut: 'liest, was die Nacht geschrieben hat' }, { von: '08:30', runde: RUNDGANG, takt: 20, tut: 'geht den Park ab' },
         { von: '10:30', ort: 'park-zentrale-og1.direktion', platz: 'personal', was: 'direktion', tut: 'telefoniert mit dem Lager' }, { von: '13:00', ort: 'park-kantine.gastraum', platz: 'sitz', tut: 'isst, was auf dem Klemmbrett steht' },
         { von: '13:45', runde: [...RUNDGANG].reverse(), takt: 25, tut: 'geht den Park noch einmal ab' }, { von: '17:00', ort: 'park-zentrale-og1.direktion', platz: 'personal', was: 'direktion', tut: 'zählt zusammen' },
-        { von: '19:30', ort: 'park.tor', platz: 'treff', tut: 'verabschiedet die Letzten' }, { von: '20:45', ort: 'park-zentrale-og1.direktion', platz: 'personal', was: 'direktion', tut: 'schreibt den Tagesbericht' }, { von: '23:50', weg: true }] },
+        { von: '19:30', ort: 'park.tor', platz: 'treff', tut: 'verabschiedet die Letzten' }, { von: '20:45', ort: 'park-zentrale-og1.direktion', platz: 'personal', was: 'direktion', tut: 'schreibt den Tagesbericht' }, { von: '23:50', ...SUITE }, { von: '23:50', weg: true }] },
     kunde('kunde', 5, [umkehren('08:45'), kasse('08:45', 'kunde')], [{ wenn: { tut: 'geht wieder zum Auto' }, r: 4, sagt: ZU_TEUER, einmal: 'besuch' }, { r: 3, sagt: ['Zweimal Erwachsene, dreimal quengelig.', 'Ich steh hier schon seit dem Frühstück. Im Auto.', 'Die Jahreskarte lohnt sich ab dreimal. Haben wir ausgerechnet.'], einmal: 'tag' }], '#8A2B1F'),
     kunde('zahler', 2, [kasse('09:00', 'zahler')], [{ wenn: im('teuer'), r: 3, sagt: 'Ist mir egal. Ich habe den Kindern den Drachen versprochen. Gibt es hier einen Drachen?', einmal: 'tag' }, { r: 3, sagt: 'Einmal alles, bitte.', einmal: 'tag' }], '#E9DFC2'),
     kunde('sparer', 7, [{ von: '08:45', ort: 'park.kassen', platz: 'treff', wenn: im('billig'), tut: 'hat vom Sparpreis gehört' }, { von: '08:45', weg: true }], [{ r: 3, sagt: ['Bei dem Preis hab ich den Schwager mitgebracht.', 'Stimmt das Schild? Schnell, bevor es einer merkt.'], einmal: 'besuch' }], '#2B6E5E'),

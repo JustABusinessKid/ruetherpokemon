@@ -1,6 +1,7 @@
 // Park-Welt, Paket „einzug“: vom Gewinnlos bis zum Festakt. Die Gespräche der Schritte 1, 2, 7 und 8 (3 bis 6 führt das Paket lounge) und wer dabei zu sehen ist.
 import { gib, nimm, wirke } from '../../ibiza/kern.js';
-import { ALT, AN, ST, LETZTER, FAMILIE, MIT, PERSONEN, SZENEN, aktuell, geh, oeffne, parkName, redeZu, schritt, szeneAn, taufe, weiter } from './schritt.js';
+import { MODUS } from '../simwelt.js';
+import { ALT, AN, ANKUNFT, ST, LETZTER, FAMILIE, MIT, PERSONEN, SZENEN, aktuell, geh, oeffne, parkName, redeZu, schritt, szeneAn, taufe, weiter } from './schritt.js';
 
 const B = n => `park/einzug/${n}`, vor = von => k => { weiter(k, von); };
 export const PFIFF = [{ f: 880, t: 0.12, type: 'sine' }, { f: 1175, f2: 1100, t: 0.6, type: 'sine' }], RATTERN = Array.from({ length: 8 }, (_, i) => ({ f: 95 + (i % 2) * 40, t: 0.09, type: 'square', g: 0.12 }));
@@ -10,7 +11,7 @@ const zeile = (k, l) => l[Math.floor(k.l.min / 7) % l.length];
 const zumTor = k => (k.karte === 'park-lounge' || !k.karte ? wirke({ versetze: { karte: 'park', at: [280, 392] } }, k) : k);
 export const ueberspringen = { text: 'Ankunft überspringen', wirkung: k => {
   if (!schritt(k)) return;
-  gib(k.s, 'generalschluessel', 1); gib(k.s, 'einzug-urkunde', 1); gib(k.s, 'einzug-mappe', 1); nimm(k.s, 'einzug-los', 1);
+  gib(k.s, 'generalschluessel', 1); gib(k.s, 'einzug-urkunde', 1); nimm(k.s, 'einzug-los', 1);
   const alt = aktuell(k); delete k.s.flags[AN]; delete k.s.flags['ziel-ort'];
   k.s.flags['eigentuemer-umbenannt'] = true; k.s.flags['einzug-schild'] = 1; k.s.flags[ST] = 1; taufe(k);
   wirke({ kennt: ['park.tor', 'park.kesselplatz', '@zimmer'], tagebuch: 'Einen Freizeitpark gewonnen, umgetauft und eröffnet. Ging schnell.', ...(alt?.szene && { loese: { [alt.szene]: 3 } }) }, k); zumTor(k);
@@ -107,10 +108,14 @@ export const figuren = [
 ];
 // Ramonas Packung liegt auf dem Couchtisch, bis das Los gefunden ist
 export const punkte = [{ id: 'einzug-packung', karte: 'park-lounge', at: [3, 10], name: 'Ramonas M&M-Packung', art: 'ansehen', zeichen: 'lupe', wenn: k => schritt(k) === 1, rede: LOS.rede }];
-export const ereignisse = [...SZENEN, FAMILIE, ...PERSONEN.map(MIT)].map(id => ({ id, name: 'Auftritt', chance: 0, still: true, dauer: 900 }));
+export const ereignisse = [...SZENEN, ANKUNFT, FAMILIE, ...PERSONEN.map(MIT)].map(id => ({ id, name: 'Auftritt', chance: 0, still: true, dauer: 900 }));
 export const anreise = { zeit: '10:00', ort: { karte: 'park-lounge', x: 4, y: 9 }, wirkung: k => { nimm(k.s, 'generalschluessel', k.s.tasche.generalschluessel || 0); k.s.flags[AN] = 1; wirke({ nie: 'ankunft-da', kennt: 'park-lounge' }, k); szeneAn(k); } };
 /** Ein Stand, der schon im Park war, bevor es diesen Auftakt gab: anreise() (js/ibiza/welt.js) fragt nur den ersten Besuch. Er fängt genauso an; pflege (schritt.js) bringt die Gruppe in die Lounge */
-export function nachholen(k) { if (k.s.ort && k.s.einmal['ankunft-da'] == null) { anreise.wirkung(k); k.s.flags[ALT] = true; } }
+export function nachholen(k) {
+  if (!k.s.ort || k.s.einmal['ankunft-da'] != null) return;
+  for (const f of ['eigentuemer-umbenannt', 'eigentuemer-da', 'eigentuemer-folgt', MODUS]) delete k.s.flags[f]; nimm(k.s, 'leitstand-tafel', k.s.tasche['leitstand-tafel'] || 0); taufe(k); // getauft, vorgestellt und gefragt wird in diesem Auftakt, genau einmal
+  anreise.wirkung(k); k.s.flags[ALT] = true;
+}
 export const dinge = {
   'einzug-los': { name: 'Los Nummer 274', text: 'Klebt noch. Riecht nach Schokolade.', stapel: 1, bild: B('los') },
   'einzug-mms': { name: 'M&Ms, einmal ausgekippt', text: 'Nach Farben sortiert. Und nach Teppich.', stapel: 1, bild: B('mms'), benutzen: { wirkung: { satt: 14, laune: 4 }, sagt: 'Die blauen waren unter dem Couchtisch. Schmecken auch so.' } },

@@ -3,9 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testWelt } from './hilfe.mjs';
 import { REG, ortDaten, weltWort } from '../../js/park/index.js';
-import { spiel, F } from './einzug-spiel.mjs';
+import { spiel, F, folge } from './einzug-spiel.mjs';
 import { setSimulation, park } from '../../js/park/simwelt.js';
 import { WELTEN, schritt, stunde, aktuell } from '../../js/park/einzug/schritt.js';
+import { anlass } from '../../js/park/eigentuemer/klemm.js';
+import { vergiss } from '../../js/park/bahnen/lauf.js';
 
 test('Ankunft: vom Los bis zum Festakt, der nächste Schritt steht immer da, am Ende heißt der Park Rütherland', () => {
   const s = spiel(), T = s.T, tasche = () => T.welt.stand.tasche;
@@ -21,13 +23,15 @@ test('Erste Stunde: Suite, Leitstand, erste Fahrt in der gebuchten Welt, erste E
   const s = spiel(), T = s.T;
   assert.ok(s.bis(q => !schritt(q.k()), [/Dschungelabenteuer:/])); assert.equal(s.flags()['lounge-erste-welt'], 'dschungel');
   assert.ok(s.bis(q => stunde(q.k()) === 2, [/^Hildegard$/])); assert.equal(s.k().karte, 'park-hafenhotel-og5'); assert.equal(s.flags()['einzug-bett'], 'hildegard');
-  assert.ok(s.bis(q => stunde(q.k()) === 3, [/^Simulation:/])); assert.equal(s.flags()['sim-modus'], 'simulation'); assert.equal(T.welt.stand.tasche['einzug-mappe'], 1);
+  assert.ok(!s.flags()['eigentuemer-da'], 'Herr Klemm hat sich noch nicht vorgestellt'); assert.equal(anlass(s.k()), null, 'und läuft auch keinem hinterher'); assert.equal(F(T, 'eigentuemer-klemm')?.karte, 'park-hafenhotel-og5', 'Er wartet am Leitstand');
+  assert.ok(s.bis(q => stunde(q.k()) === 3, [/^Simulation:/])); assert.equal(s.flags()['sim-modus'], 'simulation'); assert.equal(s.flags()['eigentuemer-da'], 'ja'); assert.equal(T.welt.stand.tasche['leitstand-tafel'], 1); assert.equal(anlass(s.k()), null, 'die erste Stunde gehört der Gruppe');
   assert.match(aktuell(s.k()).name, /Familienachterbahn/);
-  assert.ok(s.bis(q => stunde(q.k()) === 4)); assert.equal(s.k().karte, 'park-familien-station');
+  assert.ok(s.bis(q => stunde(q.k()) === 4)); assert.equal(s.k().karte, 'park-familien-station'); assert.equal(T.welt.stand.zaehler['akt:bahnen-familie-fahrt'], 1, 'gefahren wird die echte Bahn, genau einmal');
   const preis = () => park(s.k()).lies('leitung').preise.erwachsene, vorher = preis();
   assert.ok(s.bis(q => !stunde(q.k()), [/Plus 70/])); assert.ok(Math.abs(preis() / vorher - 1.7) < 0.02, `${vorher} → ${preis()}`);
-  T.welt.zu(); s.takt(); assert.deepEqual(T.welt.knoepfe(), []); assert.equal(T.welt.stand.flags['ziel-ort'], undefined);
+  T.welt.zu(); s.takt(); assert.deepEqual(T.welt.knoepfe().filter(x => /^einzug/.test(x.id)), []); assert.equal(T.welt.stand.flags['ziel-ort'], undefined);
   const tag = T.welt.lage.tag; for (let i = 0; i < 60 && T.welt.lage.tag === tag; i++) { T.vor(30); T.welt.zu(); } T.vor(2);
+  assert.equal(s.texte.filter(t => /oder soll ich\?/.test(t)).length, 1, 'wer den Park führt, wird genau einmal gefragt'); assert.ok(['folgt', 'offen', 'bericht', null].includes(anlass(s.k()))); assert.notEqual(anlass(s.k()), 'gruss');
   const buch = T.welt.stand.buch.map(x => x.text).join('\n'); assert.match(buch, /Hildegard hat das große Bett gemacht/); assert.match(buch, /Plus 70 Prozent: weniger Gäste/);
 });
 test('Ankunft überspringen: an jeder Stelle, an der es dasteht, ist danach alles in der Tasche und der Park offen', () => {
@@ -35,7 +39,7 @@ test('Ankunft überspringen: an jeder Stelle, an der es dasteht, ist danach alle
     const s = spiel(), T = s.T; assert.ok(s.bis(q => schritt(q.k()) === ab)); assert.ok(s.bis(q => q.T.welt.blatt?.wahl?.some(o => o.text === 'Ankunft überspringen')), `Schritt ${ab} bietet es an`);
     s.antwort(/Ankunft überspringen/); s.takt(); T.welt.zu(); s.takt();
     assert.equal(schritt(s.k()), 0); assert.equal(s.k().karte, 'park'); assert.equal(s.flags()['eigentuemer-umbenannt'], true);
-    for (const d of ['generalschluessel', 'einzug-urkunde', 'einzug-mappe']) assert.equal(T.welt.stand.tasche[d], 1, d);
+    for (const d of ['generalschluessel', 'einzug-urkunde']) assert.equal(T.welt.stand.tasche[d], 1, d);
     assert.ok(!T.welt.stand.tasche['einzug-los']); assert.equal(stunde(s.k()), 1);
   }
 });
@@ -52,33 +56,43 @@ test('Ohne Simulation und bei stehender Bahn: Jede erste Bahn lässt sich abschl
   for (const [w, W] of Object.entries(WELTEN)) for (const lage of ['keine', 'steht']) {
     setSimulation(lage === 'keine' ? null : undefined);
     try {
-      const T = testWelt(); T.view(...W.at); Object.assign(T.welt.stand.flags, { 'lounge-erste-welt': w, 'einzug-schritt': 3, 'eigentuemer-umbenannt': true }); T.vor(1); T.vor(1);
-      if (lage === 'steht') T.welt.stelle({ zeit: '22:30' }); T.vor(1);
+      vergiss(); /* neue Welt, neue Fahrplanuhren der Züge und Boote */ const T = testWelt(); let v = T.view(...W.at); Object.assign(T.welt.stand.flags, { 'lounge-erste-welt': w, 'einzug-schritt': 3, 'eigentuemer-umbenannt': true }); T.vor(1); T.vor(1);
+      T.welt.stelle({ zeit: lage === 'steht' ? '22:30' : '11:00' }); T.vor(1);
       assert.ok(F(T, `einzug-chef-${w}`), `${w}: Der Fahrtleiter ist zu sehen`); T.welt.zu(); T.welt.knopf('einzug-weiter');
       for (let i = 0; i < 40 && T.welt.reise; i++) T.welt.takt(500);
       assert.equal(T.welt.blatt?.art, 'rede', `${w}, ${lage}`); const steht = T.welt.blatt.wahl.some(o => o.text === 'Probesitzen'); if (lage === 'steht') assert.ok(steht, `${w} steht nachts`);
-      for (let i = 0; i < 12 && stunde(T.welt.kontext()) === 3; i++) { const l = T.welt.blatt.wahl; T.welt.waehle(l.findIndex(o => !o.aus && o.text !== 'Gleich')); }
+      for (let i = 0; i < 4000 && stunde(T.welt.kontext()) === 3; i++) { const l = T.welt.blatt?.wahl; if (T.welt.blatt?.art === 'rede') T.welt.waehle(l.findIndex(o => !o.aus && !/^Gleich|^Hinten/.test(o.text))); T.welt.takt(500); v = folge(T, v); }
+      assert.equal(T.welt.stand.zaehler[`akt:${W.id}-fahrt`] || 0, lage === 'steht' ? 0 : 1, `${w}, ${lage}: fährt sie, wird gefahren`);
       assert.equal(stunde(T.welt.kontext()), 4, `${w}, ${lage}`);
     } finally { setSimulation(); }
   }
 });
-test('Umschalten jederzeit: am Pult in der Suite, im Büro und aus der Mappe', () => {
-  const T = testWelt(); T.view('park-hafenhotel-og5', 10, 144); T.welt.stand.tasche['einzug-mappe'] = 1; T.vor(1);
-  const um = (auf, zu) => { auf(); const i = T.welt.blatt.wahl.findIndex(o => zu.test(o.text)); assert.ok(i >= 0, `${zu}`); T.welt.waehle(i); T.welt.zu(); };
-  um(() => T.welt.punkt('einzug-pult-suite'), /Auf Simulation/); assert.equal(T.welt.stand.flags['sim-modus'], 'simulation');
-  um(() => T.welt.benutze('einzug-mappe'), /Auf Casual/); assert.equal(T.welt.stand.flags['sim-modus'], 'casual');
-  T.view('park-gaenge', 272, 196); T.vor(1); um(() => T.welt.punkt('einzug-pult-buero'), /Auf Simulation/); assert.equal(T.welt.stand.flags['sim-modus'], 'simulation');
+test('Etage 5: Der Flur führt an den Zimmern vorbei. Wer im Flur steht, ist in keinem Zimmer, auch wenn dessen Rechteck hineinragt; hinter der Tür bleibt es dabei: bitte nicht stören', () => {
+  const T = testWelt(); T.view('park-hafenhotel-og5', 30, 60); T.welt.stelle({ zeit: '11:00' }); T.vor(1); T.welt.zu(); // Zimmer 519: Rechteck 22/59 bis 29/62, Tür 29/59
+  const geh = (x, y) => { const v = T.view('park-hafenhotel-og5', 30.5, 60.5); T.welt.takt(16); v.u.x = x + 0.5; v.u.y = y + 0.5; for (let i = 0; i < 4; i++) T.welt.takt(300); const b = T.welt.blatt?.text || ''; T.welt.zu(); T.welt.takt(3000); return [v.u.x, v.u.y, b]; };
+  for (const [x, y] of [[29, 60], [29, 61], [28, 62], [28, 63]]) assert.deepEqual(geh(x, y), [x + 0.5, y + 0.5, ''], `${x}/${y}`);
+  const [x, , text] = geh(25, 60); assert.notEqual(x, 25.5); assert.match(text, /Bitte nicht stören/);
 });
-test('Hat das Paket bahnen die Fahrt gebaut, wird sie gefahren; nach dem Aussteigen führt die Fahrtleitung weiter', () => {
-  const id = 'bahnen-mlc-fahrt', alt = REG.aktivitaeten.get(id); if (!alt) REG.aktivitaeten.set(id, { id, paket: 'probe', form: 'dauer', name: 'Probefahrt', haltung: 'steht', min: 3, sek: 3, ende: { laune: 1 } });
-  try {
-    const T = testWelt(); T.view(...WELTEN.maschinen.at); Object.assign(T.welt.stand.flags, { 'lounge-erste-welt': 'maschinen', 'einzug-schritt': 3, 'eigentuemer-umbenannt': true }); T.welt.stelle({ zeit: '11:00' }); T.vor(1); T.vor(1); T.welt.zu(); T.welt.knopf('einzug-weiter');
-    for (let i = 0; i < 40 && T.welt.reise; i++) T.welt.takt(500);
-    const l = T.welt.blatt.wahl.filter(o => /Erste Reihe/.test(o.text)); assert.equal(l.length, 1); T.welt.waehle(T.welt.blatt.wahl.findIndex(o => /Erste Reihe/.test(o.text)));
-    assert.equal(T.welt.kontext().akt?.()?.id ?? id, id); assert.equal(stunde(T.welt.kontext()), 3);
-    for (let i = 0; i < 400 && !(T.welt.stand.zaehler[`akt:${id}`] > 0); i++) T.welt.takt(500); assert.ok(T.welt.stand.zaehler[`akt:${id}`] > 0, 'gefahren');
-    for (let i = 0; i < 60 && !/Zum Büro/.test(JSON.stringify(T.welt.blatt?.wahl ?? [])); i++) T.welt.takt(500); const w = T.welt.blatt.wahl; T.welt.waehle(w.findIndex(o => /Zum Büro/.test(o.text))); assert.equal(stunde(T.welt.kontext()), 4);
-  } finally { if (!alt) REG.aktivitaeten.delete(id); }
+test('Lounge und Übergabe: Vom Betrieb des Parks hört man in Frankfurt nichts, und vor dem Festakt sucht niemand einen Kinderwagen', () => {
+  const s = spiel(); assert.ok(s.bis(q => !schritt(q.k()))); assert.deepEqual(s.T.e.gesagt.filter(t => /Durchsage|Kinderwagen|Schichtwechsel|Herr Klemm/.test(t)), []);
+});
+test('Der Leitstand gehört Herrn Klemm: Das Pult der Suite führt zu ihm, danach zur Tafel; umgeschaltet wird bei ihm oder dort; der Rundgang lässt sich beenden', () => {
+  const T = testWelt(); T.view('park-hafenhotel-og5', 10, 144); Object.assign(T.welt.stand.flags, { 'einzug-schritt': 2, 'eigentuemer-umbenannt': true }); T.vor(1); T.vor(1); T.welt.zu();
+  const waehl = re => { const i = T.welt.blatt.wahl.findIndex(o => !o.aus && re.test(o.text)); assert.ok(i >= 0, `${re}: ${T.welt.blatt.wahl.map(o => o.text)}`); T.welt.waehle(i); };
+  assert.ok(!T.welt.punkt('leitstand-suite'), 'die Tafel erst, wenn er sie übergeben hat'); T.welt.punkt('einzug-pult-suite'); waehl(/Fragen/); waehl(/rote Knopf/); waehl(/^Casual:/); assert.equal(stunde(T.welt.kontext()), 3);
+  waehl(/allein weiter/); assert.equal(stunde(T.welt.kontext()), 0); assert.ok(T.welt.stand.einmal['einzug-fertig'] != null); T.welt.zu(); T.vor(1); assert.deepEqual(T.welt.knoepfe().filter(x => /^einzug/.test(x.id)), []);
+  assert.equal(T.welt.punkt('leitstand-suite')?.art, 'tafel'); T.welt.zu(); assert.ok(!T.welt.punkt('einzug-pult-suite'), 'ein Leitstand, nicht zwei'); T.welt.benutze('leitstand-tafel'); assert.equal(T.welt.blatt?.art, 'tafel'); T.welt.zu();
+  T.welt.stand.flags['sim-modus'] = 'simulation'; T.welt.stelle({ zeit: '12:40' }); T.vor(1); assert.ok(anlass(T.welt.kontext()), 'ohne Rundgang ist er gleich dabei');
+});
+test('Erste Fahrt: Es ist die echte. Nach vorn heißt: das Gespräch am Bügel; nach dem Aussteigen oder dem Notausstieg geht der Rundgang weiter, wer schon früher gefahren ist, fährt trotzdem', () => {
+  for (const abbruch of [false, true]) {
+    const id = 'bahnen-mlc-fahrt', T = testWelt(); let v = T.view(...WELTEN.maschinen.at); Object.assign(T.welt.stand.flags, { 'lounge-erste-welt': 'maschinen', 'einzug-schritt': 3, 'eigentuemer-umbenannt': true }); T.welt.stand.zaehler['akt:bahnen-mlc-fahrt'] = 2;
+    T.welt.stelle({ zeit: '11:00' }); for (let i = 0; i < 3; i++) T.vor(1); assert.equal(stunde(T.welt.kontext()), 3, 'alte Fahrten zählen nicht'); T.welt.zu(); T.welt.knopf('einzug-weiter'); for (let i = 0; i < 40 && T.welt.reise; i++) T.welt.takt(500);
+    const waehl = re => T.welt.waehle(T.welt.blatt.wahl.findIndex(o => !o.aus && re.test(o.text))); waehl(/^Nach vorn/); assert.match(T.welt.blatt.text, /Welche Reihe/); waehl(/Erste Reihe/);
+    const faehrt = () => T.welt.kontext().gerade().some(t => t.akt?.id === id); assert.ok(faehrt()); assert.equal(stunde(T.welt.kontext()), 3); T.vor(1); if (abbruch) T.welt.aktKnopf('ab'); for (let i = 0; i < 900 && faehrt(); i++) { T.welt.takt(500); v = folge(T, v); } assert.ok(!faehrt()); T.welt.zu(); for (let i = 0; i < 20 && stunde(T.welt.kontext()) === 3; i++) T.welt.takt(500);
+    assert.equal(stunde(T.welt.kontext()), 4, abbruch ? 'auch nach dem Notausstieg' : 'nach der Fahrt'); assert.equal(T.welt.stand.zaehler['akt:bahnen-mlc-fahrt'], abbruch ? 2 : 3); for (let i = 0; i < 60 && !/Zum Büro/.test(JSON.stringify(T.welt.blatt?.wahl ?? [])); i++) T.welt.takt(500);
+    assert.match(T.welt.blatt.text, /Bis morgen, Herr Direktor/); waehl(/Zum Büro/); assert.ok(T.welt.reise || T.welt.kontext().karte === 'park-gaenge');
+  }
 });
 test('Alter Stand: Wer schon im Park war, bevor es den Auftakt gab, bekommt ihn nach; ein fertiger Stand bleibt, wo er ist', () => {
   const s = spiel({ alt: true }), T = s.T; assert.equal(schritt(s.k()), 1); for (let i = 0; i < 20 && s.k().karte === 'park'; i++) s.takt(1000);
@@ -91,13 +105,10 @@ test('Stahltor: Wer vor der Übergabe hindurchläuft, wird zurückgepfiffen; ist
   assert.ok(s.v.u.y >= 388, 'wieder vor dem Tor'); assert.match(s.T.e.gesagt.join('\n'), /Hiergeblieben/);
   s.T.welt.zu(); s.flags()['einzug-tor'] = 1; s.v.u.y = 380; for (let i = 0; i < 10; i++) s.takt(1000); assert.equal(s.v.u.y, 380);
 });
-test('Zahlen und Worte: Bordkarten für alle, die mitkommen; auf der Sturmbucht keine Reihe, kein Bügel, ein eigenes Foto', () => {
+test('Zahlen und Worte: Bordkarten für alle, die mitkommen; auf der Sturmbucht keine Reihe, kein Bügel; Viktor steigt dort nicht freiwillig ein', () => {
   for (const [team, wort] of [[['christian', 'hildegard', 'viktor'], 'Fünf'], [['christian', 'moshe'], 'Sechs']]) { const s = spiel({ team }); assert.ok(s.bis(q => schritt(q.k()) === 6)); assert.ok(s.texte.some(t => t.includes(`${wort} Bordkarten`)), `${team}: ${wort}`); }
   for (const [w, reihe] of [['hafen', false], ['maschinen', true]]) {
-    setSimulation(null); try {
-      const s = spiel(); assert.ok(s.bis(q => stunde(q.k()) === 4, [new RegExp(`${WELTEN[w].name}:`), /^(Ins nächste Boot|Erste Reihe), sofort/, /Arme hoch/])); const l = s.texte.join('\n'), tasche = s.T.welt.stand.tasche;
-      if (reihe) assert.match(l, /erste Reihe/i); else assert.doesNotMatch(l, /erste Reihe|Bügel(?!eisen)|im Zug|Kette klackt/i);
-      assert.equal(tasche['einzug-foto-boot'] || 0, reihe ? 0 : 1); assert.equal(tasche['einzug-foto'] || 0, reihe ? 1 : 0);
-    } finally { setSimulation(); }
+    const s = spiel(); assert.ok(s.bis(q => stunde(q.k()) === 4, [new RegExp(`${WELTEN[w].name}:`)]), w); const l = s.texte.join('\n');
+    if (reihe) assert.match(l, /Welche Reihe/); else { assert.doesNotMatch(l, /Welche Reihe|Bügel(?!eisen)|im Zug/i); if (s.k().team.includes('viktor')) assert.match(l, /Viktor/); }
   }
 });

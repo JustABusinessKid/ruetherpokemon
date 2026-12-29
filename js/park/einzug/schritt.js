@@ -46,9 +46,9 @@ const FINALE = { name: 'Schlüsselübergabe am Stahltor', ort: 'park.tor', at: [
 export const LETZTER = AUFTAKT.length - 1;
 export const SZENEN = ['einzug-los', 'einzug-ziehung', 'einzug-nischen', 'einzug-buchung', 'einzug-checkin', 'einzug-transfer', 'einzug-uebergabe', 'einzug-festakt', 'einzug-suite', 'einzug-leitstand', ...Object.keys(WELTEN).map(w => `einzug-bahn-${w}`), 'einzug-buero', 'einzug-schluss'];
 export const PERSONEN = ['hildegard', 'christian', 'micha', 'viktor', 'ramona', 'moshe'];
-export const MIT = p => `einzug-mit-${p}`, FAMILIE = 'einzug-familie'; // MIT: steht als Figur in der Szene (wer in der Gruppe ist, nicht). FAMILIE: Alle sechs gehören gerade der Szene, auch die aus der Gruppe
+export const MIT = p => `einzug-mit-${p}`, FAMILIE = 'einzug-familie', ANKUNFT = 'einzug-ankunft'; // ANKUNFT: vom Los bis zum Festakt (wer dann noch nicht im Park sein soll, fragt danach). MIT: steht als Figur in der Szene (wer in der Gruppe ist, nicht). FAMILIE: Alle sechs gehören gerade der Szene, auch die aus der Gruppe
 const KARTE = Object.fromEntries([...SZENEN.map(s => [s, L]), ...[...AUFTAKT, ...STUNDE, FINALE].filter(q => Array.isArray(q?.at) && typeof q.szene === 'string').map(q => [q.szene, q.at[0]]), ...Object.entries(WELTEN).map(([w, W]) => [`einzug-bahn-${w}`, W.at[0]])]); // wo jede Szene spielt
-for (const id of [...SZENEN, FAMILIE, ...PERSONEN.map(MIT)]) NICHT_IM_PROGRAMM.add(id); // Auftritte, keine Programmpunkte
+for (const id of [...SZENEN, ANKUNFT, FAMILIE, ...PERSONEN.map(MIT)]) NICHT_IM_PROGRAMM.add(id); // Auftritte, keine Programmpunkte
 
 const REDEN = {};
 export const redeZu = (id, quelle) => { REDEN[id] = quelle; }; // die Gespräche hängen sich hier ein: 'an-1' … 'an-8', 'st-1' … 'st-4', 'finale'
@@ -74,7 +74,7 @@ function szenen(k, alt = null) {
   if (q) halte(q.szene, q.dauer);
   if (alt?.szene && alt.szene !== q?.szene && laeuft(k, alt.szene)) wirke({ loese: { [alt.szene]: alt.bleibt ?? 40 } }, k);
   const da = schritt(k) || k.s.flags[FIN] || SZENEN.some(s => KARTE[s] === k.karte && laeuft(k, s)), gruppe = (k.alle?.length ? k.alle : k.team).map(MIT);
-  for (const e of [FAMILIE, ...PERSONEN.map(MIT)]) if (da && !gruppe.includes(e)) halte(e); else if (laeuft(k, e)) wirke({ loeseAus: e }, k);
+  for (const e of [ANKUNFT, FAMILIE, ...PERSONEN.map(MIT)]) if (e === ANKUNFT ? schritt(k) : da && !gruppe.includes(e)) halte(e); else if (laeuft(k, e)) wirke({ loeseAus: e }, k);
 }
 function zeig(k, alt) { const q = aktuell(k); if (q) wirke({ flag: { 'ziel-ort': q.ort } }, k); else delete k.s.flags['ziel-ort']; szenen(k, alt); }
 /** Schritt von ist getan, der nächste ist dran. Doppelt gewählt (zwei Blätter offen) zählt nur einmal */

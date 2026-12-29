@@ -5,6 +5,9 @@ import { stand, figur } from '../../js/ibiza/figuren.js';
 // Steht diese Figur jetzt in der Welt? → { karte, x, y } | null
 export const F = (T, id) => { const W = T.welt.figuren, f = figur(W, id); if (!f) throw new Error(`Figur ${id} gibt es nicht`); return stand(W, f, T.welt.lage, { n: 0 }); };
 
+// Die Ansicht geht dorthin, wohin die Welt die Gruppe versetzt hat (Fahrten, Karten)
+export const folge = (T, v) => { for (const z of T.e.versetzt.splice(0)) { const x = z.x ?? z.at?.[0], y = z.y ?? z.at?.[1]; if (z.karte && z.karte !== T.welt.karte) v = T.view(z.karte, x, y); else if (x != null) { v.u.x = x; v.u.y = y; } } return v; };
+
 // alt: ein Stand, der schon im Park war, bevor es den Auftakt gab
 export function spiel({ alt = false, ...opt } = {}) {
   const T = testWelt(opt); if (alt) T.welt.stand.ort = { karte: 'park', x: 280, y: 420 }; T.welt.vorlauf();
