@@ -43,7 +43,7 @@ export const hier = { knapp: 0 }; // Station, in deren Räumen die Gruppe steht,
 let stehen = { minute: -1, karte: '', l: [] };
 export const schilder = { id: 'belegschaft-schilder', kronen(g, c) {
   const m = Math.floor(c.L.min), T = c.TILE; if (stehen.minute !== m || stehen.karte !== c.karte) { const k = c.kx(); stehen = { minute: m, karte: c.karte, l: HAEUSER.filter(s => luecke(s).karte === c.karte && fehlt(k, s) > 0).map(luecke) }; }
-  for (const { x, y } of stehen.l) if (x > c.view.x0 - 1 && x < c.view.x1 + 1 && y > c.view.y0 - 1 && y < c.view.y1 + 1) { const R = (f, a, b, w, h) => { g.fillStyle = f; g.fillRect(Math.round(x * T) + a, Math.round(y * T) + b, w, h); };
+  for (const { x, y } of stehen.l) if (x > c.view.x0 - 1 && x < c.view.x1 + 1 && y > c.view.y0 - 1 && y < c.view.y1 + 1) { const R = (f, a, b, w, h) => { g.fillStyle = f; g.fillRect(Math.round(x * T) - 13 + a, Math.round(y * T) + b, w, h); }; // links neben dem Punktzeichen, nicht darunter
     R('rgba(16,22,26,.3)', -12, 9, 26, 3); R('#1E2A22', -13, -8, 26, 18); R('#E4572E', -12, -7, 24, 16); R('#F7F3E8', -10, -4, 20, 9); R('#1E2A22', -8, -2, 16, 1); R('#1E2A22', -8, 1, 11, 1); R('#C9441F', -12, 7, 24, 2); }
 } };
 const EINSATZ = { koch: ['Ihr rührt, wendet und tragt. Einer von euch sagt „heiß“, der andere fasst trotzdem hin.', 'Dreißig Teller raus, einer zurück. Der war für Tisch neun, und Tisch neun sagt danke.'], bahn: ['Bügel zu, Daumen hoch, weg. Beim dritten Zug sitzt es.', 'Eine halbe Stunde lang fährt hier alles, weil ihr da seid.'], sonst: ['Ihr steht da, wo sonst einer steht, und tut, was er tut. Es ist mehr, als es aussieht.', 'Eine halbe Stunde. Der Rücken sagt: zwei.'] };
