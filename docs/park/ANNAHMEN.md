@@ -88,6 +88,15 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P58 | `pk-bau-bild`: Nach Parkschluss liegt das Wasser schwarz und still, ab 7 Uhr wird es wieder blau. Die beiden Wasserfälle bleiben hell | `js/park/bild/licht.js` `ZEITEN.ruhe` |
 | P59 | `pk-bau-bild`: Das Pflaster wird in einer Viertelstunde nass und trocknet in gut einer Stunde. Wo Schnee fällt, ist der Himmel zu: kein Mond, keine Sterne, kein Polarlicht | `js/park/wetter.js` `naesseAm`, `js/park/bild/licht.js` `hell` |
 | P60 | `pk-bau-bild`: Auf den beiden Dachkarten liegt ringsum die Stadt aus der Außenkarte, unscharf und dunkler, weil sie tiefer liegt | `tools/park/wetterkarte.py` `daecher()` |
+| bahnen-1 | Die eigene Fahrt bleibt im Mittel jedes zwölfte Mal stehen, nie die erste und nie im Leuchtturm. Schienenbahnen halten kurz vor einem Blockende, dort steht man, bis das Team da ist | `js/park/bahnen/index.js` `klemmt`, `haltBei` |
+| bahnen-2 | Das Team braucht 12 Sekunden bis zum Zug, der Weg über den Steg 14 Sekunden am Bildschirm | `js/park/bahnen/lauf.js` `RUFT`, `STEG` |
+| bahnen-3 | Boote, Gondeln und der Turm laufen zwischen den Szenen schneller: Eine Hafenrundfahrt von acht Minuten dauert am Bildschirm gut zwei. Schienenbahnen fahren in echter Zeit, nur das Ausrollen bis zum Bahnsteig ist gerafft | `js/park/bahnen/plan.js` `raffer` |
+| bahnen-4 | Vorgehen kostet 2 bis 4 Punkte Ansehen in der Schlange, ab −12 lässt sie keinen Eigentümer mehr durch. Kakao gibt 6 zurück, einmal am Tag | `js/park/bahnen/index.js` `vorbei`, `sperrt` |
+| bahnen-5 | Die Stationsleute haben erfundene Namen und Sätze. Regieangaben der Szenen aus der Simulation sind durch kurze Ansagen ersetzt | `js/park/bahnen/worte.js`, `szenen.js` `ANSAGE` |
+| bahnen-6 | In jeder Schlange stehen drei bis fünf Figuren zum Ansprechen, dahinter ist die Menge gemalt, so groß wie in der Simulation | `js/park/bahnen/index.js` `REIHE`, `kulisse.js` `warteplaetze` |
+| bahnen-7 | Jeder dritte Treffer mit der Wasserkanone am Ufer kommt zurück und macht nass | `js/park/bahnen/index.js` `punkte` |
+| bahnen-8 | Lage der Szenen, die der Auftrag nicht nennt: Fischmarkt, Werft, Fenster von Seemannsbraut und Kartograf, Kapelle und Wal am Ufer der Rundfahrt, Piraten auf den Dächern der Sturmbucht | `js/park/bahnen/kulisse.js` `leute`, `KANONEN` |
+| bahnen-9 | Der Leuchtturm fährt für Hotelgäste von 20:30 bis 23 Uhr außer der Reihe, bei Gewitter nicht. Die Rüthers zählen als Hotelgäste | `js/park/bahnen/index.js` `nachtfahrt` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
