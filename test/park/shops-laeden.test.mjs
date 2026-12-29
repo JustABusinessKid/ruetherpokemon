@@ -58,7 +58,8 @@ test('Kleidung wirkt: Weste in den Tempelsaal, Parka in die Eisbar, Ölzeug häl
   kleide(T, 'shops-weste'); const mitWeste = art()[0]; kleide(T, 'shops-parka'); const mitParka = art()[1];
   assert.notDeepEqual([mitWeste.ok && vorher[0].ok, mitParka.ok && vorher[1].ok], [true, true], 'ohne kommt man nicht hinein'); assert.ok(mitParka.ok, mitParka.grund);
   assert.ok(!/fein|Kleid|Sakko/i.test(mitWeste.grund || ''), mitWeste.grund);
-  const U = REG.umwelt?.filter?.(u => u.wirkt?.nass < 0 && JSON.stringify(u.wenn).includes('regenfest')) || []; assert.equal(U.length, 1);
+  const nass = d => { const R = testWelt({ wetter: 'regen' }); R.welt.stelle({ zeit: '12:00', wetter: 'regen' }); R.view('park', 280.5, 420.5); R.vor(1); if (d) kleide(R, d); for (let i = 0; i < 20; i++) R.vor(1); return R.welt.kontext().s.werte.nass; };
+  assert.ok(nass() > 60); assert.equal(nass('shops-oelzeug'), 0); assert.equal(nass('shops-parka'), 0);
 });
 
 test('Fotodruck: ohne Fahrt nur der Pappwagen, nach der Fahrt der Schirm mit den Mitfahrern, Abzug in Mappe, Sammlung und Rahmen', () => {
