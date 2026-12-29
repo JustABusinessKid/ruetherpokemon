@@ -39,3 +39,8 @@ test('Rahmen: Besuch mit frei kommt nur, wenn nichts offen ist, und im Freien au
   const l = T.welt.figuren.figs.find(f => f.id === 'kueche-quittek').lokal.leg, d = (x, y) => Math.hypot(x - v.u.x, y - v.u.y);
   assert.ok(d(l.x0, l.y0) <= Math.min(...T.welt.figuren.N.kanten.park.map(q => d(q.x, q.y))) + 3, 'aus der nächsten Tür');
 });
+
+test('Beschriftung der Figuren: „fi“ bleibt lesbar (der Abstand schaltet die Ligatur der Pixelschrift ab, bevor gemessen wird)', async () => {
+  const { readFile } = await import('node:fs/promises'), t = await readFile(new URL('../../js/quest/view.js', import.meta.url), 'utf8'), f = t.slice(t.indexOf('function pixelText('), t.indexOf('function pixelText(') + 900);
+  assert.ok(f.indexOf('g.letterSpacing') > 0 && f.indexOf('g.letterSpacing') < f.indexOf('measureText'));
+});
