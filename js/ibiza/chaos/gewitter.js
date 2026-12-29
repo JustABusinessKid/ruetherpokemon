@@ -12,15 +12,20 @@ const H = hashStr('gewitter'), MIN = 5000, SCHALL = 343, STAUCH = 2; // STAUCH: 
 export const PLAN = { aufzug: 0, front: 20, hoch: 28, abzug: 60, danach: 76, ende: 90 }, NACH = 45; // Urlaubsminuten nach Beginn; NACH: so lange dampft und tropft es hinterher
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a || 1)); return t * t * (3 - 2 * t); };
 
-// ---------- Wo es einschlägt: echte Stellen der Karte, je Gegend vier ----------
-// at = Fußpunkt in Feldern · hoch = so viele Felder darüber trifft der Blitz (Mastspitze, Krone)
-const palme = (x, y, r) => PALMEN.map(([a, b, R, art]) => ({ x: a / 32, y: b / 32, R, art, d: Math.hypot(a / 32 - x, b / 32 - y) })).filter(p => p.d < r && p.R > 33).sort((a, b) => a.d - b.d);
-const P = (id, name, x, y, r, i = 0) => { const p = palme(x, y, r)[i]; return { id, name, art: 'palme', at: [p.x, p.y + 0.8], hoch: 0.8, palme: p }; };
+// ---------- Wo es einschlägt: echte Stellen der Karte, um jeden Hauptplatz vier, dazu abgelegene ----------
+// at = Fußpunkt in Feldern · hoch = so viele Felder darüber trifft der Blitz (Mastspitze, Krone). Die vier eines Platzes liegen so, dass man sie von dort auf dem Handy
+// im Bild hat (fünf Felder zur Seite, sieben hinauf, zehn hinunter; weiter oben hängen Wolken und Anzeigen davor): Wer das Gewitter über an einem Hauptplatz steht, sieht drei Einschläge mit Bolzen
+const P = (id, name, x, y) => { const p = PALMEN.map(([a, b, R, art]) => ({ x: a / 32, y: b / 32, R, art, d: Math.hypot(a / 32 - x, b / 32 - y) })).sort((a, b) => a.d - b.d)[0]; return { id, name, art: 'palme', at: [p.x, p.y + 0.8], hoch: 0.8, palme: p }; };
+const Z = (id, name, art, x, y, hoch = 0) => ({ id, name, art, at: [x, y], hoch });
 export const ZIELE = {
-  nord: [{ id: 'ableiter', name: 'Blitzableiter der Lobby', art: 'dach', at: [74.5, 57.5], hoch: 1.6 }, { id: 'mast', name: 'Fahnenmast an der Vorfahrt', art: 'mast', at: [94.8, 54.4], hoch: 2.4 }, P('palme-vorfahrt', 'Palme an der Vorfahrt', 88, 60, 12), { id: 'tennis-nord', name: 'Tennisplatz', art: 'platz', at: [107, 27.5], hoch: 0 }],
-  mitte: [P('palme-pool', 'Palme am großen Pool', 60, 109, 12), { id: 'wing-3000', name: 'Dach von Flügel 3000', art: 'dach', at: [70, 107], hoch: 1.2 }, P('palme-oval', 'Palme am ovalen Pool', 73, 122, 12), P('palme-wiese', 'Palme hinter der Poolbar', 44, 121, 12)],
-  strand: [{ id: 'badeinsel', name: 'Badeinsel', art: 'insel', at: [86.5, 203.5], hoch: 0 }, { id: 'meer', name: 'Meer vor dem Strand', art: 'meer', at: [100, 198.5], hoch: 0 }, { id: 'turm', name: 'Rettungsturm', art: 'mast', at: [127, 181.5], hoch: 2 }, { id: 'meer-west', name: 'Meer vor dem Palace', art: 'meer', at: [66, 202], hoch: 0 }],
-  ost: [P('palme-wi', 'Palme am Pool White Island', 176, 138, 14), { id: 'tennis', name: 'Tennisplatz am Strandweg', art: 'platz', at: [116, 148.5], hoch: 0 }, P('palme-wi-west', 'Palme am Pool White Island', 156, 152, 14), { id: 'savina', name: 'Dach des White Island', art: 'dach', at: [166, 116], hoch: 1.2 }],
+  vorfahrt: [Z('schirm-vorfahrt', 'Sonnenschirm an der Vorfahrt', 'mast', 87.7, 66.3, 0.9), P('palme-lobby', 'Palme vor der Lobby', 83.8, 62.2), Z('bordstein', 'Bordstein an der Vorfahrt', 'platz', 84.8, 60.8), Z('vorplatz', 'Pflaster vor der Lobby', 'platz', 85.5, 65.5)],
+  pool: [P('palme-pool', 'Palme am großen Pool', 61.5, 110.8), Z('becken', 'Großer Pool', 'meer', 57.5, 100.8), Z('schirm-pool', 'Sonnenschirm in Reihe zwei', 'mast', 55.4, 106.8, 0.9), Z('pflaster', 'Pflaster am großen Pool', 'platz', 60.5, 104.5)],
+  oval: [P('palme-oval', 'Palme am ovalen Pool', 76, 117), Z('becken-oval', 'Ovaler Pool', 'meer', 81.5, 121.5), Z('schirm-oval', 'Sonnenschirm am ovalen Pool', 'mast', 78.3, 117.9, 0.9), Z('wiese-oval', 'Wiese am ovalen Pool', 'platz', 76.5, 128.5)],
+  insel: [P('palme-wi', 'Palme am Pool White Island', 175.5, 139.9), Z('becken-wi', 'Pool White Island', 'meer', 166, 144.5), P('palme-wi-sued', 'Palme hinter dem Pool White Island', 174.1, 145.9), Z('schirm-wi', 'Sonnenschirm am Pool White Island', 'mast', 169.2, 137.2, 0.9)],
+  turm: [Z('turm', 'Rettungsturm', 'mast', 127, 181.5, 2), Z('meer-turm', 'Meer vor dem Rettungsturm', 'meer', 121, 194.5), Z('sand-turm', 'Sand neben dem Rettungsturm', 'platz', 120.5, 184.5), Z('schirm-turm', 'Sonnenschirm am Wasser', 'mast', 125.1, 189, 0.9)],
+  strand: [Z('meer', 'Meer vor dem Strand', 'meer', 103, 194.8), Z('schirm-strand', 'Sonnenschirm am Strandclub', 'mast', 106.6, 187.6, 0.9), Z('ufer', 'Ufer mitten am Strand', 'platz', 101.5, 190.5), Z('sand', 'Sand mitten am Strand', 'platz', 109.5, 184.5)],
+  westen: [Z('meer-west', 'Meer vor dem Palace', 'meer', 53, 201.5), Z('schirm-west', 'Sonnenschirm am Strand Palace', 'mast', 51.1, 196.3, 0.9), Z('sand-west', 'Sand am Strand Palace', 'platz', 46.5, 187.5), Z('tuch-west', 'Vergessenes Handtuch am Strand Palace', 'platz', 54.2, 192.4)],
+  fern: [Z('mast', 'Fahnenmast an der Vorfahrt', 'mast', 94.8, 54.4, 2.4), Z('ableiter', 'Blitzableiter der Lobby', 'dach', 74.5, 57.5, 1.6), Z('tennis-nord', 'Tennisplatz', 'platz', 107, 27.5), Z('wing-3000', 'Dach von Flügel 3000', 'dach', 70, 107, 1.2), Z('savina', 'Dach des White Island', 'dach', 166, 116, 1.2), Z('badeinsel', 'Badeinsel', 'insel', 86.5, 203.5)],
 };
 const GEGEND = Object.keys(ZIELE);
 export const alleZiele = () => Object.values(ZIELE).flat();
@@ -100,10 +105,10 @@ export function blitze(G) {
   const streue = (a, b, von, bis, [nah, weit], art) => { for (let t = a + R(out.length, 7) * weit, i = 0; t < b && i < 300; i++) { const k = (t - a) / (b - a); dazu(t, art, (von + (bis - von) * k) * (0.75 + 0.5 * R(out.length, 8)), art === 'leuchten' ? { nach: 0 } : {}); t += nah + (weit - nah) * R(out.length, 9); } };
   streue(V.aufzug + (V.front - V.aufzug) * 0.3, V.front - 1500, 17_000, 9500, [5200, 9500], 'leuchten');  // Wetterleuchten: zu weit weg für Donner
   streue(V.front, V.hoch, 5200, 1400, [4200, 7000], 'himmel');
-  // Höhepunkt: Einschläge reihum durch die vier Gegenden, jede Stelle höchstens einmal, dazwischen zuckt der Himmel
-  const len = V.abzug - V.hoch, n = Math.max(12, Math.min(16, Math.round(len / 35_000))), ab = Math.floor(R(1, 2) * 4), je = GEGEND.map((g, j) => ZIELE[g].map((z, i) => [R(40 + j * 8 + i, 3), z]).sort((a, b) => a[0] - b[0]).map(z => z[1]));
+  // Höhepunkt: Einschläge reihum durch die acht Gegenden (24 im Plan, also drei an jedem Hauptplatz), jede Stelle höchstens einmal, dazwischen zuckt der Himmel
+  const len = V.abzug - V.hoch, J = GEGEND.length, n = clamp(Math.floor(len / 6600), J, 4 * J), ab = Math.floor(R(1, 2) * J), je = GEGEND.map((g, j) => ZIELE[g].map((z, i) => [R(40 + j * 8 + i, 3), z]).sort((a, b) => a[0] - b[0]).map(z => z[1]));
   let strom = R(1, 4) < 0.6;
-  for (let i = 0; i < n; i++) { const ziel = je[(i + ab) % 4][Math.floor(i / 4) % 4], s = strom && ziel.id === 'ableiter'; if (s) strom = false; dazu(V.hoch + (i + 0.25 + 0.5 * R(i, 11)) * len / n, 'einschlag', 0, { ziel, nach: 1 + Math.floor(R(i, 12) * 2), ...(s && { strom: true }) }); }
+  for (let i = 0; i < n; i++) { const ziel = je[(i + ab) % J][Math.floor(i / J)], s = strom && ziel.id === 'ableiter'; if (s) strom = false; dazu(V.hoch + (i + 0.25 + 0.5 * R(i, 11)) * len / n, 'einschlag', 0, { ziel, nach: 1 + Math.floor(R(i, 12) * 2), ...(s && { strom: true }) }); }
   streue(V.hoch, V.abzug, 1500, 900, [3600, 6400], 'himmel');
   streue(V.abzug, V.danach + (V.aus - V.danach) * 0.1, 1800, 11_000, [6500, 12_500], 'himmel');
   // Zu dicht beieinander: Der Einschlag bleibt, das Zucken am Himmel fällt weg

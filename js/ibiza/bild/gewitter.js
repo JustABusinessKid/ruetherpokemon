@@ -23,7 +23,7 @@ const ruhig = () => (sanft ??= !!globalThis.matchMedia?.('(prefers-reduced-motio
 // ---------- Was gerade zu sehen ist ----------
 // Z: örtlicher Stand der Schicht. vor: letzte Zeit (Donner), schnell: Die Uhr läuft im Zeitraffer (dann blitzt und kracht nichts), blitz: { b, ab, bild, schatten, leute, wo }
 let Z = null;
-const frisch = () => ({ key: '', t: -1, schnell: false, blitz: null, vorrat: null, letzter: -1e9, klima: '', klimaAb: 0, tonAb: 0, rot: -1e9, spur: { ab: -1, l: [] }, haar: { ab: 0, l: [] } });
+const frisch = () => ({ key: '', t: -1, schnell: false, blitz: null, vorrat: null, letzter: -1e9, klima: '', klimaAb: 0, tonAb: 0, rot: -1e9, zug: [0, 0], v: null, spur: { ab: -1, l: [] }, haar: { ab: 0, l: [] } });
 Z = frisch();
 const gleichjetzt = (G, echt) => { // → [Blitz, dt, Helligkeit] | null: was der Zeitplan jetzt zeigt; im Zeitraffer nichts
   if (!G || Z.schnell) return null;
@@ -46,7 +46,7 @@ function licht(l, L, karte, v) {
   const g = ss(0.55, 1, d), F = misch(misch([1, 1, 1], TAG1, clamp(d / 0.55)), TAG2, g), N = misch([1, 1, 1], NACHT, d), aus = (1 - augen);
   const male = (c, k) => misch(c.map((q, i) => q * (F[i] * (1 - nacht) + N[i] * nacht) * k * aus), [1, 1, 1], clamp(e * 1.15));
   if (drin) {
-    const strom = !L.ereignisse?.includes(STROM), flackert = strom && Z.blitz && Z.blitz.b.kraft > 0.8 && G.t - Z.blitz.b.t > 250 && G.t - Z.blitz.b.t < 1500 && !ruhig() ? 0.72 + 0.28 * (rnd(Z.blitz.b.n, H, Math.floor(G.t / 90)) > 0.45) : 1;
+    const strom = !L.ereignisse?.includes(STROM), dt = Z.blitz ? G.t - Z.blitz.b.t : 0, flackert = strom && Z.blitz?.b.kraft > 0.8 && !ruhig() ? 1 - 0.3 * ss(1150, 1230, dt) * (1 - ss(1400, 1950, dt)) : 1; // die Lampen sacken einmal ab, erst wenn der Blitz ausgezuckt hat: sonst mehr als drei Sprünge je Sekunde
     const D = misch([1, 1, 1], DRIN, d * (1 - nacht)), f = c => misch(misch(c.map((q, i) => q * D[i] * flackert), AUS, strom ? 0 : d * (1 - nacht) * 0.9), [0.94, 0.97, 1], clamp(e * (strom ? 0.55 : 0.8)));
     return merke({ ...l, sonne: f(l.sonne), schatten: f(l.schatten), dunkel: Math.max(l.dunkel, d * (1 - nacht) * (strom ? 0.6 : 0.9)), gewitter: G, blitz: e });
   }
@@ -89,18 +89,22 @@ function felder(G) {
 // ---------- Ein Blitz schlägt ein: vorbereiten, zünden ----------
 const neben = b => { const N = NEBEN.jetzt; return N && N.key === Z.key && N.n === b.n ? N : null; };
 const zielVon = (b, karte) => { const N = neben(b); return N ? (N.karte === karte ? N : null) : karte === 'out' && b.ziel ? { at: b.ziel.at, hoch: b.ziel.hoch, art: b.ziel.art, palme: b.ziel.palme } : null; };
-function lichtVon(b, wo) { if (wo) return { at: wo.at }; const dx = (b.x - 0.5) * 1.6, m = Math.hypot(dx, 1); return { dir: [dx / m, -1 / m], steil: 0.42 }; }
+function lichtVon(b, wo) { if (wo) return { at: wo.at, frei: wo.palme ? wo.palme.R / T * 1.1 + 0.6 : 0.4 }; const dx = (b.x - 0.5) * 1.6, m = Math.hypot(dx, 1); return { dir: [dx / m, -1 / m], steil: 0.42 }; }
+// Trifft es im Bild? Dann steht dort ein Bolzen vom oberen Bildrand bis auf die Stelle, vor der Wolkenbank; sonst zuckt er oben in der Bank (himmelsbild)
+export const trifft = (v, wo) => !!wo && drin(v, ...wo.at, 1) && wo.at[1] - (wo.hoch || 0) > v.y0 + 2.5;
+export const langeVon = (v, wo) => (trifft(v, wo) ? Math.round(clamp((wo.at[1] - (wo.hoch || 0) - v.y0) * T / M.BP + 6, 60, M.BH)) : M.BH);
+const male = (b, wo, v) => M.bolzen(b.n * 97 + (Z.saat % 1e6), langeVon(v, wo));
 function bereite(b, c) { // Bolzen und Schatten rechnen, bevor es kracht: verteilt auf die Bilder davor
   if (Z.vorrat?.b !== b) Z.vorrat = { b, wo: zielVon(b, c.karte), bild: null, schatten: null };
-  const q = Z.vorrat, G = c.karte === 'out' && c.W?.N?.G?.out;
-  if (!q.bild) { q.bild = M.bolzen(b.n * 97 + (Z.saat % 1e6)) || {}; return; }
+  const q = Z.vorrat, G0 = W.gewitterVon(c.L), G = c.karte === 'out' && c.W?.N?.G?.out;
+  if (!q.bild) { q.bild = male(b, q.wo, c.view) || {}; return; }
   if (!G || b.kraft < 0.3 || ruhig()) return;
-  if (!q.schatten) { q.schatten = M.schattenBild(c.view, lichtVon(b, q.wo)); M.hoehenkarte(G); return; }
+  if (!q.schatten) { q.schatten = M.schattenBild(M.ausblick(c.view, Z.zug, b.t - (G0?.t ?? b.t) + W.DAUER), lichtVon(b, q.wo)); M.hoehenkarte(G); return; }
   const ab = performance.now(); while (!M.schattenZeilen(q.schatten, M.hoehenkarte(G), q.schatten.zeile + 12) && performance.now() - ab < 2.5);
 }
 function zuende(b, c) {
   const q = Z.vorrat?.b === b ? Z.vorrat : null, wo = zielVon(b, c.karte), N = neben(b);
-  Z.blitz = { b, wo, bild: q?.bild || M.bolzen(b.n * 97 + (Z.saat % 1e6)), schatten: q?.schatten?.cv ? q.schatten : null, leute: [], echt: c.echt }; Z.letzter = c.echt;
+  Z.blitz = { b, wo, bild: q?.bild || male(b, wo, c.view), schatten: q?.schatten?.cv ? q.schatten : null, leute: [], echt: c.echt }; Z.letzter = c.echt;
   if (c.karte === 'out' && c.W && b.kraft > 0.3 && !ruhig()) { const v = c.view; let l = []; try { l = sichtbar(c.W, c.L, 'out', v, { n: 1 }).slice(0, 26).map(({ p }) => [p.x, p.y + 0.35]); } catch { /* ohne Leute */ } for (const u of c.v?.st?.units || []) l.push([u.x, u.y + 0.45]); for (const s of c.v?.leute?.()?.nahe?.((v.x0 + v.x1) / 2, (v.y0 + v.y1) / 2, 13).slice(0, 16) || []) l.push([s.x / T, s.y / T]); Z.blitz.leute = l; }
   if (N) { NEBEN.jetzt = null; const k = c.kx(); getroffen(k, N); c.fertig(k); }
 }
@@ -122,6 +126,8 @@ function takt(c) {
   Z.schnell = !neuKey && echt > 0 && (dt > echt * 3 + 40 || dt < -40); // Warten, Schlafen, gestellte Uhr
   const vor = neuKey || Z.schnell || dt > 3000 ? G.t : Z.t;
   Z.t = G.t; Z.echt = c.echt;
+  if (Z.v && echt > 0) { const k = Math.min(1, echt / 160), neu = [c.view.x0 - Z.v[0], c.view.y0 - Z.v[1]]; Z.zug = Math.hypot(...neu) > 3 ? [0, 0] : Z.zug.map((q, i) => q + (neu[i] / echt - q) * k); } // so zieht die Kamera gerade (Felder je ms); ein Sprung zählt nicht
+  if (c.view && (!Z.v || echt > 0)) Z.v = [c.view.x0, c.view.y0];
   if (!Z.schnell) {
     const J = gleichjetzt(G, c.echt);
     if (J && J[1] >= 0 && Z.blitz?.b !== J[0]) zuende(J[0], c);
@@ -163,8 +169,8 @@ function boden(g, c) {
     }
   }
   if (e > 0.12 && Z.blitz?.leute.length && !ruhig()) { // jeder wirft einen Schatten, so lang wie der Blitz flach steht
-    const l = lichtVon(Z.blitz.b, Z.blitz.wo); g.fillStyle = '#060A22';
-    for (const [x, y] of Z.blitz.leute) { let ux, uy, len; if (l.at) { const dx = x - l.at[0], dy = y - l.at[1], m = Math.hypot(dx, dy) || 1; ux = dx / m; uy = dy / m; len = clamp(m * 0.32, 0.8, 5.5); } else { ux = -l.dir[0]; uy = -l.dir[1]; len = 3.4; } g.save(); g.globalAlpha = 0.72 * clamp(e * 1.4); g.translate(x * T, y * T); g.rotate(Math.atan2(uy, ux)); g.fillRect(0, -6, len * T * 0.74, 12); g.fillRect(len * T * 0.72, -9, len * T * 0.28, 18); g.restore(); }
+    const l = lichtVon(Z.blitz.b, Z.blitz.wo), im = einmal('schattenfigur', M.schattenfigur);
+    for (const [x, y] of Z.blitz.leute) { let ux, uy, len; if (l.at) { const dx = x - l.at[0], dy = y - l.at[1], m = Math.hypot(dx, dy) || 1; ux = dx / m; uy = dy / m; len = clamp(m * 0.32, 0.8, 5.5); } else { ux = -l.dir[0]; uy = -l.dir[1]; len = 3.4; } g.save(); g.globalAlpha = 0.72 * clamp(e * 1.4); g.translate(x * T, y * T); g.rotate(Math.atan2(uy, ux)); g.imageSmoothingEnabled = false; if (im) g.drawImage(im, 0, -7 - len, len * T, 14 + 2 * len); g.restore(); }
     g.globalAlpha = 1;
   }
 }
@@ -182,10 +188,12 @@ function kronen(g, c) {
   const L = c.L, G = W.gewitterVon(L), v = c.view, t = c.t;
   if (c.karte === 'out') verbrannt(g, c);
   if (!G) { haare(g, c); return; }
-  if (c.karte !== 'out') { if (c.hell?.drin) fenster(g, c, G); else { einschlag(g, c, G); himmelsbild(g, c, G); } haare(g, c); return; }
+  if (c.karte !== 'out') { if (c.hell?.drin) fenster(g, c, G); else { einschlag(g, c, G); himmelsbild(g, c, G); strahl(g, c, G); } haare(g, c); return; }
   const K = c.W?.N?.G?.out, F = K && felder(K), A = imBild(v, F), weit = fern(g), wind = L.wind || { x: 0, y: -1, st: 0 }, kante = W.kanteY(G), wand = W.wandY(G);
-  if (G.akt === 'aufzug' && kante < v.y1) { // der Schatten der Wolke läuft über den Platz
-    g.fillStyle = '#0E1A34'; const y0 = Math.max(v.y0, kante); for (let i = 0; i < 7; i++) { const a = kante - 3.5 + i * 0.5; if (a > v.y0 - 1 && a < v.y1) { g.globalAlpha = 0.05 + i * 0.035; for (let x = Math.floor(v.x0); x < v.x1; x += 2) g.fillRect(x * T, Math.round((a + Math.sin(x * 0.7 + i) * 0.45) * T), 2 * T, T / 2 + 1); } } g.globalAlpha = 0.3 * (1 - ss(6, 22, c.v?.cam ? c.v.cam.y / T - kante : 0)); g.fillRect(v.x0 * T, y0 * T, (v.x1 - v.x0) * T, (v.y1 - y0) * T); g.globalAlpha = 1; }
+  if (G.akt === 'aufzug' && kante - M.KANTE.h * 3 / T < v.y1) { // der Schatten der Wolke läuft über den Platz
+    const im = einmal('kante', M.wolkenkante), B = M.KANTE.b * 3, h = M.KANTE.h * 3, y = Math.round(kante * T) - h, unten = Math.max(v.y0 * T, y + h); g.globalAlpha = 0.34 * (1 - ss(6, 22, c.v?.cam ? c.v.cam.y / T - kante : 0));
+    if (im && y + h > v.y0 * T) { g.imageSmoothingEnabled = false; for (let x = Math.floor(v.x0 * T / B) * B; x < v.x1 * T; x += B) g.drawImage(im, x, y, B, h); }
+    g.fillStyle = `rgb(${M.KANTE.farbe})`; g.fillRect(v.x0 * T, unten, (v.x1 - v.x0) * T, v.y1 * T - unten); g.globalAlpha = 1; }
   if (wind.st > 1 && G.akt !== 'aufzug') { for (const [px, py, R, art, i] of A.palmen) { if (!drin(v, px / T, py / T, 0.8) || py / T < v.y0 + 2.6) continue; /* oben steht die Wolkenbank */ const im = palmBild(art, R, wind, Math.floor(mod(t / (wind.st > 2 ? 70 : 120) + i * 2.7, M.PHASEN)), c.hell.grund ?? 1); if (im) g.drawImage(im, px - im.width / 2, py - im.height / 2); } }
   if (!weit) { const r = W.regenBei(G, (v.y0 + v.y1) / 2);
     if (r > 0.3 || G.akt === 'danach' && G.q < 0.25) { const s = G.akt === 'danach' ? 0.4 * (1 - G.q * 4) : Math.min(1, r); for (const [x, y, z] of A.rinnen) { if (!drin(v, x, y)) continue; const X = Math.round(x * T), Y = Math.round(y * T), w = Math.max(2, Math.round(5 * s)); g.fillStyle = '#6E98AC'; g.globalAlpha = 0.7; g.fillRect(X - (w >> 1), Y - 6, w, 28); g.fillStyle = '#F1FAFF'; g.globalAlpha = 0.95; for (let i = 0; i < 3; i++) g.fillRect(X - (w >> 1) + (i % 2), Y - 6 + mod(t / 9 + i * 10 + z * 40, 26), 2, 6); for (let i = 0; i < 3; i++) { const q = mod(t / 330 + i * 0.33 + z, 1); g.globalAlpha = 1 - q; g.fillRect(Math.round(X + (i - 1) * 11 * q), Math.round(Y + 22 - Math.sin(q * 3.1) * 8), 3, 3); } } g.globalAlpha = 1; }
@@ -195,7 +203,7 @@ function kronen(g, c) {
   const hagel = W.hagelt(G);
   if (hagel > 0.02) { g.fillStyle = '#FFFFFF'; const n = Math.round(54 * hagel), b = v.x1 - v.x0, h = v.y1 - v.y0; for (let i = 0; i < n; i++) { const len = 620, z = Math.floor(t / len + rnd(i, H, 70)), q = mod(t / len + rnd(i, H, 70), 1), x = (v.x0 + rnd(i, z, H + 71) * b) * T, y = (v.y0 + rnd(i, z, H + 72) * h) * T, s = weit ? 8 : 4 + (i % 3); if (q < 0.4) { const f = 1 - q / 0.4; g.globalAlpha = 0.9; g.fillRect(Math.round(x + f * 40), Math.round(y - f * 230), s, s + 7); } else { const f = (q - 0.4) / 0.6; g.globalAlpha = 1 - f * 0.4; g.fillRect(Math.round(x - f * 16 * (i % 2 ? 1 : -1)), Math.round(y - Math.abs(Math.sin(f * 6.28)) * 17 * (1 - f)), s, s); } } g.globalAlpha = 1; }
   if (G.akt === 'front' && wand > v.y0 - 4 && wand < v.y1 + 6) regenwand(g, c, wand, t);
-  einschlag(g, c, G); himmelsbild(g, c, G); haare(g, c);
+  einschlag(g, c, G); himmelsbild(g, c, G); strahl(g, c, G); haare(g, c);
 }
 function regenwand(g, c, wand, t) { // die Kante selbst: Gischt voran, dahinter Strähnen; davor jagt Staub her
   const v = c.view, im = einmal('wand', M.regenwand), y = Math.round(wand * T);
@@ -214,28 +222,45 @@ function verbrannt(g, c) { // getroffene Palme: Kohle statt Krone, erst glimmt s
     rauch(g, c.t, x, y - 10, clamp(1 - seit / 240_000), 7); }
 }
 function rauch(g, t, x, y, k, n) { const im = einmal('rauch', () => M.wolkchen('#4A4A50')); if (!im || k <= 0) return; for (let i = 0; i < n; i++) { const q = mod(t / 3600 + i / n, 1), s = 18 + q * 54; g.globalAlpha = 0.6 * k * (1 - q) * Math.min(1, q * 6); g.drawImage(im, Math.round(x + Math.sin(q * 4 + i * 2) * 14 - s / 2 + q * 18), Math.round(y - q * 120 - s / 2), s, s); } g.globalAlpha = 1; }
-function einschlag(g, c, G) { // Bolzen aus dem Himmel auf eine Stelle der Karte, der Platz taghell mit harten Schatten, Funken, Rauch oder Wasser
-  const B = Z.blitz, J = gleichjetzt(G, null), v = c.view, vor = Z.vorrat;
-  if (!Z.schnell && vor?.wo && G.t >= vor.b.t - W.LEIT && G.t < vor.b.t && vor.bild?.hell && !ruhig()) { const fuss = vor.wo.at[1] - (vor.wo.hoch || 0), k0 = clamp(1 - (fuss - v.y0 - 2) / (M.BH * M.BP / T)); bolzen(g, vor.bild.hell, vor.wo, 0.55, k0 + (1 - k0) * (G.t - vor.b.t + W.LEIT) / W.LEIT); } // der Leitblitz tastet sich herunter, vom oberen Bildrand bis zum Ziel
+function einschlag(g, c, G) { // der Platz taghell mit harten Schatten, Funken, Rauch oder Wasser; der Bolzen selbst: strahl
+  const B = Z.blitz, J = gleichjetzt(G, null), v = c.view;
   if (!B || Z.schnell) return;
   const dt = G.t - B.b.t, e = J && J[0] === B.b ? J[2] : 0;
   if (e > 0.02) {
-    if (B.schatten?.cv && !ruhig()) { const S = B.schatten; g.globalAlpha = clamp(e * 1.1); g.drawImage(S.cv, S.x0 * T, S.y0 * T, S.w / S.r * T, S.h / S.r * T); }
+    if (B.schatten?.cv && !ruhig()) { const S = B.schatten; g.globalAlpha = clamp(e * 1.1); g.drawImage(S.cv, S.x0 * T, S.y0 * T, S.w / S.r * T, S.h / S.r * T); rest(g, v, S); }
     else { g.globalAlpha = (ruhig() ? 0.5 : 0.42) * e; g.fillStyle = '#E4ECFF'; g.fillRect(v.x0 * T, v.y0 * T, (v.x1 - v.x0) * T, (v.y1 - v.y0) * T); }
     g.globalAlpha = 1;
   }
   if (!B.wo || dt < 0) return;
   const [x, y] = B.wo.at, X = x * T, Y = (y - (B.wo.hoch || 0)) * T, da = drin(v, x, y, 6);
-  if (dt < 1600) { if (e > 0.05 && B.bild?.hell && !ruhig()) bolzen(g, B.bild.hell, B.wo, clamp(e * 1.6), 1); if (B.bild?.nach && dt > 260 && !ruhig()) bolzen(g, B.bild.nach, B.wo, 0.55 * ss(260, 620, dt) * (1 - ss(700, 1600, dt)), 1); }
   if (!da) return;
   const hof = einmal('hof', () => M.fleck(214, 226, 255)), glut = einmal('feuer', () => M.fleck(255, 150, 50));
-  if (hof && dt < 1100 && !ruhig()) { const s = (5 + 5 * e) * T; g.globalAlpha = clamp(e * 1.3); g.drawImage(hof, X - s, Y - s, 2 * s, 2 * s); g.globalAlpha = 1; }
+  if (hof && dt < 1100 && !ruhig()) { const s = (3 + 3 * e) * T; g.globalAlpha = clamp(e * 0.8); g.drawImage(hof, X - s, Y - s, 2 * s, 2 * s); g.globalAlpha = 1; }
   if (B.wo.art === 'meer') { if (dt < 1500) { const q = dt / 1500; for (let i = 0; i < 34; i++) { const a = rnd(i, B.b.n, H + 100) * 6.283, r = q * (1 + 2.4 * rnd(i, B.b.n, H + 101)) * T, h = Math.sin(Math.PI * Math.min(1, q * 1.15)) * (40 + 120 * rnd(i, B.b.n, H + 102)); g.globalAlpha = 1 - q; g.fillStyle = i % 3 ? '#E9FBFF' : '#8FE4F2'; g.fillRect(Math.round(X + Math.cos(a) * r), Math.round(Y + Math.sin(a) * r * 0.5 - h), 6, 6); } for (let i = 0; i < 3; i++) { const r = (q * 5 + i * 0.7) * T, n = 26; g.globalAlpha = (1 - q) * 0.7; g.fillStyle = '#D9FAFF'; for (let j = 0; j < n; j++) g.fillRect(Math.round(X + Math.cos(j / n * 6.283) * r), Math.round(Y + Math.sin(j / n * 6.283) * r * 0.55), 9, 3); } g.globalAlpha = 1; } return; }
   if (dt < 1500) { const q = dt / 1500; for (let i = 0; i < 46; i++) { const a = rnd(i, B.b.n, H + 110) * 6.283, z = rnd(i, B.b.n, H + 111), r = Math.sqrt(q) * (0.8 + 4.2 * z) * T, h = Math.sin(Math.PI * Math.min(1, q * 1.3)) * (18 + 90 * rnd(i, B.b.n, H + 112)); if (q > 0.45 + 0.55 * z) continue; const s = q < 0.3 ? 5 : 3; g.fillStyle = q < 0.25 ? '#FFFFFF' : i % 3 ? '#FFD36A' : '#F2784A'; g.fillRect(Math.round(X + Math.cos(a) * r), Math.round(Y + Math.sin(a) * r * 0.6 - h + q * q * 60), s, s + 2); } }
   if (dt < 9000 && glut) { g.globalAlpha = 0.6 * (1 - dt / 9000) * (0.85 + 0.15 * Math.sin(c.t / 60)); g.drawImage(glut, X - 64, Y - 64, 128, 128); g.globalAlpha = 1; }
   if (!B.wo.palme && dt > 200) rauch(g, c.t, X, Y, clamp(1 - dt / 26_000), 6);
 }
-function bolzen(g, im, wo, a, k) { const w = M.BB * M.BP, h = M.BH * M.BP, x = Math.round(wo.at[0] * T - w / 2), y = Math.round((wo.at[1] - (wo.hoch || 0)) * T - h), z = Math.max(1, Math.round(M.BH * k)); g.globalAlpha = a; g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, M.BB, z, x, y, w, z * M.BP); g.globalAlpha = 1; }
+// Läuft die Gruppe los, während das Schattenbild schon rechnet, fehlt ihm am Rand ein Streifen: Der bekommt dasselbe Licht ohne Schatten
+function rest(g, v, S) {
+  const x1 = S.x0 + S.w / S.r, y1 = S.y0 + S.h / S.r;
+  for (const [a, b, c, d] of [[v.x0, v.y0, v.x1, S.y0], [v.x0, y1, v.x1, v.y1], [v.x0, Math.max(v.y0, S.y0), S.x0, Math.min(v.y1, y1)], [x1, Math.max(v.y0, S.y0), v.x1, Math.min(v.y1, y1)]]) if (c > a && d > b) { g.fillStyle = M.lichtBei(S.licht, (a + c) / 2, (b + d) / 2); g.fillRect(a * T, b * T, (c - a) * T, (d - b) * T); }
+}
+function strahl(g, c, G) { // der Bolzen, zuletzt gemalt: Vor der Wolkenbank und dem Lichthof, sonst ist bei einem Ziel oben im Bild nichts von ihm zu sehen
+  if (Z.schnell || ruhig()) return;
+  const B = Z.blitz, v = c.view, vor = Z.vorrat, J = gleichjetzt(G, null);
+  if (vor?.bild?.hell && G.t >= vor.b.t - W.LEIT && G.t < vor.b.t && trifft(v, vor.wo)) bolzen(g, vor.bild.hell, vor.wo, 0.55, (G.t - vor.b.t + W.LEIT) / W.LEIT, v); // der Leitblitz tastet sich herunter
+  if (!B || !trifft(v, B.wo)) return;
+  const dt = G.t - B.b.t, e = J && J[0] === B.b ? J[2] : 0;
+  if (dt < 0 || dt >= 1600) return;
+  if (e > 0.05 && B.bild?.hell) bolzen(g, B.bild.hell, B.wo, clamp(e * 1.6), 1, v);
+  if (B.bild?.nach && dt > 260) bolzen(g, B.bild.nach, B.wo, 0.55 * ss(260, 620, dt) * (1 - ss(700, 1600, dt)), 1, v);
+}
+function bolzen(g, im, wo, a, k, v) { // k: so weit ist er vom oberen Bildrand herunter. Reicht das Bild nicht bis zum Rand (weite Ansicht, die Gruppe läuft), wird es gestreckt
+  const [x, y, P] = platziert(im, wo, v), ab = clamp((v.y0 * T - y) / (im.height * P)), z = Math.max(1, Math.round(im.height * (ab + (1 - ab) * k)));
+  g.globalAlpha = a; g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, im.width, z, Math.round(x), Math.round(y), im.width * P, z * P); g.globalAlpha = 1;
+}
+export function platziert(im, wo, v) { const Y = (wo.at[1] - (wo.hoch || 0)) * T, P = M.BP * Math.max(1, (Y - v.y0 * T) / (im.height * M.BP)); return [wo.at[0] * T - im.width * P / 2, Y - im.height * P, P]; } // → links, oben (Weltpunkte), Punktgröße: Der Fuß steht auf der Stelle, das obere Ende nie unter dem Bildrand
 
 // ---------- Himmel am oberen Rand: die Wolkenbank, in ihr zuckt es (Bildschirmmaß) ----------
 const bank = G => (G.akt === 'aufzug' ? ss(0.05, 0.6, G.q) : G.akt === 'abzug' ? 1 - 0.55 * ss(0.4, 1, G.q) : G.akt === 'danach' ? 0.45 * (1 - ss(0, 0.14, G.q)) : 1); // so weit ist sie da
@@ -251,7 +276,7 @@ function himmelsbild(g, c, G) {
   if (e > 0.02 && b) { // von innen beleuchtet, am hellsten dort, wo es zuckt
     const f = c.karte === 'out' && b.ziel ? clamp((b.ziel.at[0] - v.x0) / (v.x1 - v.x0), 0.04, 0.96) : b.x, gl = einmal('hof', () => M.fleck(214, 226, 255)), s = (b.kraft > 0.6 ? 0.9 : 0.55) * vw;
     lege(wo.hell, clamp(e * (b.art === 'leuchten' ? 1.5 : 1)) * (b.kraft > 0.6 ? 0.95 : 0.55)); if (gl) { g.globalAlpha = clamp(e * 1.3); g.drawImage(gl, f * vw - s / 2, y0 + hoch * 0.45 - s * 0.32, s, s * 0.64); }
-    const im = Z.blitz?.b === b ? Z.blitz.bild?.hell : null; if (im && b.art !== 'leuchten' && !ruhig() && !(Z.blitz.wo && drin(v, ...Z.blitz.wo.at, 1))) { const h = hoch * (0.5 + 0.42 * b.kraft), w = h * M.BB / M.BH * 1.3; g.globalAlpha = clamp(e * 1.7); g.imageSmoothingEnabled = true; g.drawImage(im, f * vw - w / 2, y0 + hoch * 0.2, w, h); }
+    const im = Z.blitz?.b === b ? Z.blitz.bild?.hell : null; if (im && b.art !== 'leuchten' && !ruhig() && !trifft(v, Z.blitz.wo)) { const h = hoch * (0.5 + 0.42 * b.kraft), w = h * M.BB / M.BH * 1.3; g.globalAlpha = clamp(e * 1.7); g.imageSmoothingEnabled = true; g.drawImage(im, f * vw - w / 2, y0 + hoch * 0.2, w, h); }
   }
   g.restore(); g.globalAlpha = 1;
 }

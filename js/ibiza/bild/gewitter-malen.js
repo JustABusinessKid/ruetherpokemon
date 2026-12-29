@@ -1,32 +1,35 @@
 // Ibiza-Welt: Malwerkstatt des Gewitters (./gewitter.js). Alles hier entsteht einmal auf Vorrat und wird danach nur noch hingelegt: Bolzen, Wolkenbank, wehende Palmen,
 // Regenwand, Dampf und die harten Schatten eines Blitzes. Die Rechnungen (weg, hoehenkarte, schattenZeilen) kommen ohne DOM aus, die Bilder geben ohne DOM null zurück.
-import { rnd, hashStr } from '../kern.js';
+import { rnd, hashStr, REG } from '../kern.js';
+import { ORTE } from '../orte.gen.js';
 import { PALMEN, KRONEN } from './kronen.gen.js';
+import { SCHIRME } from './schirme.gen.js';
 
 const H = hashStr('gewitterbild'), DOM = typeof document !== 'undefined', clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 export const flaeche = (w, h) => (DOM ? Object.assign(document.createElement('canvas'), { width: w, height: h }) : null);
 
 // ---------- Bolzen: Hauptkanal und Äste, jeder anders ----------
 export const BB = 190, BH = 300, BP = 3; // Bild in Punkten, ein Punkt = drei Weltpunkte; der Fuß steht unten in der Mitte
-// → [{ dick, pts: [[x, y], …] }], der erste ist der Hauptkanal von oben nach unten
-export function weg(saat) {
-  const R = (a, b = 0) => rnd(saat, H + a, b), out = [];
+// hoch = Länge in Punkten: Liegt das Ziel weit oben im Bild, ist der Bolzen kürzer und hat trotzdem alle Äste → [{ dick, pts: [[x, y], …] }], der erste ist der Hauptkanal von oben nach unten
+export function weg(saat, hoch = BH) {
+  const R = (a, b = 0) => rnd(saat, H + a, b), out = [], f = Math.max(0.45, hoch / BH);
   const zacken = (x0, y0, x1, y1, weit, id) => { let l = [[x0, y0], [x1, y1]]; for (let e = 0, a = weit; Math.hypot(l[1][0] - l[0][0], l[1][1] - l[0][1]) > 7 && e < 8; e++, a *= 0.56) l = l.flatMap((p, i) => { if (!i) return [p]; const q = l[i - 1], dx = p[0] - q[0], dy = p[1] - q[1], n = Math.hypot(dx, dy) || 1, s = (R(id + e * 50, i) - 0.5) * 2 * a; return [[(p[0] + q[0]) / 2 - dy / n * s, (p[1] + q[1]) / 2 + dx / n * s * 0.6], p]; }); return l; };
-  const haupt = zacken(BB / 2 + (R(1) - 0.5) * 110, 0, BB / 2, BH - 1, 34, 100);
+  const haupt = zacken(BB / 2 + (R(1) - 0.5) * 110 * f, 0, BB / 2, hoch - 1, 34 * f, 100);
   out.push({ dick: 3, pts: haupt });
   const ast = (p, dir, len, dick, id, tiefe) => { const a = dir * (0.35 + 0.75 * R(id, 1)), l = zacken(p[0], p[1], p[0] + Math.sin(a) * len, p[1] + Math.cos(a) * len, len * 0.16, id + 400); out.push({ dick, pts: l }); if (tiefe) for (let i = 0, n = 1 + Math.floor(R(id, 2) * 3); i < n; i++) ast(l[Math.floor((0.2 + 0.6 * R(id, 3 + i)) * (l.length - 1))], R(id, 7 + i) < 0.3 ? -dir : dir, len * (0.35 + 0.3 * R(id, 11 + i)), 1, id * 3 + i + 900, tiefe - 1); };
-  for (let i = 0, n = 6 + Math.floor(R(2) * 5); i < n; i++) { const k = 0.06 + 0.76 * (i + R(3, i)) / n; ast(haupt[Math.floor(k * (haupt.length - 1))], R(4, i) < 0.5 ? -1 : 1, (0.25 + 0.75 * R(5, i)) * (1 - k * 0.6) * 125, R(6, i) < 0.35 ? 2 : 1, 20 + i, i % 2 ? 1 : 2); }
+  for (let i = 0, n = 6 + Math.floor(R(2) * 5); i < n; i++) { const k = 0.06 + 0.76 * (i + R(3, i)) / n; ast(haupt[Math.floor(k * (haupt.length - 1))], R(4, i) < 0.5 ? -1 : 1, (0.25 + 0.75 * R(5, i)) * (1 - k * 0.6) * 125 * f, R(6, i) < 0.35 ? 2 : 1, 20 + i, i % 2 ? 1 : 2); }
   return out;
 }
-const strich = (g, pts, d, farbe) => { g.fillStyle = farbe; const o = Math.floor(d / 2); for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let j = 0; j < n; j++) g.fillRect(Math.round(x0 + (x1 - x0) * j / n) - o, Math.round(y0 + (y1 - y0) * j / n) - o, d, d); } };
-export function bolzen(saat) { // → { hell, nach }: der Bolzen und sein dunkles Nachbild im Auge
+// fuss: Zum Einschlag hin wird der Strich schmal, sonst steht der Bolzen wie eine Säule da
+const strich = (g, pts, breit, farbe, fuss = 1e9) => { g.fillStyle = farbe; for (let i = 1; i < pts.length; i++) { const [x0, y0] = pts[i - 1], [x1, y1] = pts[i], n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))), d = Math.max(Math.min(breit, 2), Math.round(breit * clamp((fuss - y1) / 34 + 0.12))), o = Math.floor(d / 2); for (let j = 0; j < n; j++) g.fillRect(Math.round(x0 + (x1 - x0) * j / n) - o, Math.round(y0 + (y1 - y0) * j / n) - o, d, d); } };
+export function bolzen(saat, hoch = BH) { // → { hell, nach }: der Bolzen und sein dunkles Nachbild im Auge
   if (!DOM) return null;
-  const l = weg(saat), hell = flaeche(BB, BH), g = hell.getContext('2d'), nach = flaeche(BB, BH), n = nach.getContext('2d');
+  const l = weg(saat, hoch), hell = flaeche(BB, hoch), g = hell.getContext('2d'), nach = flaeche(BB, hoch), n = nach.getContext('2d');
   const dick = l.filter(a => a.dick > 1);
-  for (const a of dick) strich(g, a.pts, a.dick * 7, 'rgba(96,120,255,.035)');
-  for (const a of l) strich(g, a.pts, a.dick * 3 + 2, 'rgba(140,168,255,.13)');
-  for (const a of l) strich(g, a.pts, a.dick + 2, 'rgba(196,210,255,.42)');
-  for (const a of l) strich(g, a.pts, a.dick, a.dick > 1 ? '#FFFFFF' : '#EEF2FF');
+  for (const m of [9, 7, 5, 3]) for (const a of dick) strich(g, a.pts, a.dick * m, 'rgba(104,128,255,.016)', hoch); // der Schein läuft nach außen aus
+  for (const a of l) strich(g, a.pts, a.dick * 3, 'rgba(140,168,255,.12)', hoch);
+  for (const a of l) strich(g, a.pts, a.dick + 2, 'rgba(196,210,255,.42)', hoch);
+  for (const a of l) strich(g, a.pts, a.dick, a.dick > 1 ? '#FFFFFF' : '#EEF2FF', hoch);
   for (const a of l) if (a.dick > 1) strich(n, a.pts, a.dick + 1, '#2A1150');
   return { hell, nach };
 }
@@ -47,6 +50,17 @@ export function wolken() {
     }
     g.putImageData(I, 0, 0); return c; };
   return { dunkel: mk([[10, 16, 20], [17, 26, 31], [25, 37, 42], [36, 51, 55], [50, 68, 70], [70, 90, 88]]), hell: mk([[52, 62, 112], [86, 100, 160], [126, 144, 206], [172, 188, 238], [214, 224, 255], [250, 252, 255]]) };
+}
+
+// Vorderkante des Wolkenschattens: ausgefranst, von oben nichts bis unten ganz; kachelt. Darunter liegt eine glatte Fläche derselben Farbe
+export const KANTE = { b: 128, h: 80, farbe: [14, 26, 52] };
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+export const kantenDeckung = (x, y) => { const s = y - 26 * rausch(x / 32, 0, 21, KANTE.b / 32) - 9 * rausch(x / 8, y / 10, 22, KANTE.b / 8), a = clamp(s / (KANTE.h - 36)); return a * a * (3 - 2 * a); }; // 0..1, ohne Raster
+export function wolkenkante() {
+  if (!DOM) return null;
+  const { b, h, farbe } = KANTE, c = flaeche(b, h), g = c.getContext('2d'), I = g.createImageData(b, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < b; x++) I.data.set([...farbe, Math.round(255 * Math.min(1, Math.floor(kantenDeckung(x, y) * 8 + (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16) / 8))], (y * b + x) * 4);
+  g.putImageData(I, 0, 0); return c;
 }
 
 // ---------- Palme im Wind: Wedel, die sich nach Lee legen ----------
@@ -89,6 +103,13 @@ export function regenwand() { // Kante der Regenwand: oben Gischt, darunter dich
   return c;
 }
 
+export function schattenfigur() { // Schatten eines Menschen im Blitzlicht, von den Füßen (links) bis zum Kopf (rechts)
+  if (!DOM) return null;
+  const c = flaeche(30, 14), g = c.getContext('2d'); g.fillStyle = '#060A22';
+  for (const [x, y, b, h] of [[0, 2, 7, 3], [0, 9, 7, 3], [6, 3, 6, 3], [6, 8, 6, 3], [11, 3, 11, 8], [12, 1, 8, 2], [12, 11, 8, 2], [22, 5, 1, 4], [23, 4, 1, 6], [24, 3, 5, 8], [29, 4, 1, 6]]) g.fillRect(x, y, b, h);
+  return c;
+}
+
 // ---------- Harte Schatten: Höhenkarte (vier Punkte je Feld) und je Blitz ein Bild ----------
 export const HK = 4; // Punkte je Feld
 let karteH = null;
@@ -111,8 +132,35 @@ export function hoehenkarte(G) { // G = Gitter der Außenkarte → Uint8Array in
   for (const [x, y, R] of KRONEN) rund(x, y + 8, R, 24, 0);
   return (karteH = { G, w, h, d });
 }
-// Schattenbild für ein Licht: { at: [x, y], hoch } (Einschlag: die Schatten laufen von ihm weg) oder { dir: [x, y], steil } (Blitz am Himmel in Richtung dir).
+// Was herumsteht, ist kleiner als ein Punkt der Höhenkarte und bekommt seinen Schatten als Form: Höhe in Feldern, Abstand vom Mittelpunkt, halbe Breite je Stelle vom Fuß (0) zur Spitze (1)
+const FORM = {
+  schirm: [1.7, 0, t => (t < 0.24 ? 0.07 : 0.17 * Math.min(1, (1 - t) * 3 + 0.25))], // bei Gewitter zugebunden
+  liege: [0.45, 0.3, t => 0.28 * Math.sqrt(1 - t * t)], tagesbett: [1.1, 0.55, () => 0.5], schild: [1.5, 0, t => (t < 0.45 ? 0.07 : 0.34)],
+};
+let dinge = null;
+const allerlei = () => (dinge ||= [...SCHIRME.map(([x, y]) => ['schirm', x / 32, y / 32]),
+  ...Object.values(ORTE).filter(O => O.map === 'out').flatMap(O => ['liege', 'tagesbett'].flatMap(a => (O.spots?.[a] || []).map(([x, y]) => [a, x, y]))),
+  ...[...REG.punkte.values()].filter(p => p.karte === 'out' && Array.isArray(p.at) && p.zeichne?.form === 'schild').map(p => ['schild', p.at[0], p.at[1]])]);
+const flach = m => clamp(7 / m, 0.16, 6); // so steil fällt das Licht eines Einschlags in m Feldern Entfernung
+function glatt(B) { // Die Höhenkarte ist grob: Einzelne Klötze fallen weg, Ecken runden sich (Mehrheit von neun Punkten)
+  const { px, w, h } = B, q = px.slice(), N = [-w - 1, -w, -w + 1, -1, 0, 1, w - 1, w, w + 1];
+  for (let y = 1; y < h - 1; y++) for (let i = y * w + 1, e = i + w - 2; i < e; i++) { let n = 0, hell = 0; for (const a of N) { const p = q[i + a]; if (p === SCHWARZ) n++; else hell = p; } if (n > 4) px[i] = SCHWARZ; else if (q[i] === SCHWARZ) px[i] = hell; }
+}
+function kleines(B) {
+  const { licht: L, r } = B;
+  for (const [art, X, Y] of allerlei()) {
+    if (X < B.x0 - 9 || Y < B.y0 - 9 || X > B.x0 + B.w / r + 9 || Y > B.y0 + B.h / r + 9) continue;
+    const dx = L.at ? X - L.at[0] : -L.dir[0], dy = L.at ? Y - L.at[1] : -L.dir[1], m = Math.hypot(dx, dy); if (L.at && m < (L.frei || 0.4)) continue;
+    const ux = dx / m, uy = dy / m, [hoch, ab, breit] = FORM[art], len = Math.min(8, hoch / (L.at ? flach(m) : L.steil)), n = Math.ceil(len * r);
+    for (let i = 0; i <= n; i++) { const b = breit(i / n), q = Math.ceil(b * r * 1.5); for (let j = -q; j <= q; j++) { const c = j / r / 1.5; if (Math.abs(c) > b) continue; const x = Math.floor((X + ux * (ab + i / r) - uy * c - B.x0) * r), y = Math.floor((Y + uy * (ab + i / r) + ux * c - B.y0) * r); if (x >= 0 && y >= 0 && x < B.w && y < B.h) B.px[y * B.w + x] = SCHWARZ; } }
+  }
+}
+// Schattenbild für ein Licht: { at: [x, y], frei } (Einschlag: die Schatten laufen von ihm weg; frei = so viele Felder um ihn wirft nichts Schatten, sonst zerhackt die getroffene Krone ihr eigenes Licht) oder { dir: [x, y], steil } (Blitz am Himmel in Richtung dir).
 // B = { x0, y0, w, h, r (Punkte je Feld), px: Uint32Array | null, zeile }. Rechnet die Zeilen von B.zeile bis bis; licht[] zählt mit, was im Schatten liegt
+const naehe = (L, weit) => (L.at ? clamp(1.15 - weit / 34, 0.32, 1) : 0.42);
+export const lichtBei = (L, x, y) => { const k = naehe(L, L.at ? Math.hypot(L.at[0] - x, L.at[1] - y) : 99); return `rgba(${Math.round(214 + 34 * k)},${Math.round(232 + 14 * k)},255,${(88 * k / 255).toFixed(3)})`; }; // dasselbe Licht auf freiem Boden, für Streifen neben dem Bild
+// Der Ausschnitt, den die Kamera bis zum Ende des Blitzes noch zeigt, wenn sie weiterzieht wie jetzt. zug = [x, y] in Feldern je ms
+export const ausblick = (v, zug, ms) => { const [x, y] = zug.map(q => clamp(q * ms, -10, 10)); return { x0: v.x0 + Math.min(0, x), y0: v.y0 + Math.min(0, y), x1: v.x1 + Math.max(0, x), y1: v.y1 + Math.max(0, y) }; };
 export function schattenBild(view, licht) {
   const x0 = Math.floor(view.x0) - 1, y0 = Math.floor(view.y0) - 1, b = Math.ceil(view.x1) + 1 - x0, h = Math.ceil(view.y1) + 1 - y0, r = clamp(Math.floor(170 / b), 1, 8);
   return { x0, y0, r, w: b * r, h: h * r, licht, px: new Uint32Array(b * r * h * r), zeile: 0, cv: null };
@@ -122,12 +170,13 @@ export function schattenZeilen(B, K, bis = B.h) {
   const { d, w: W, h: Hh } = K, { licht: L, r } = B, S = 0.25 * HK, HOCH = 42;
   for (; B.zeile < Math.min(bis, B.h); B.zeile++) for (let i = 0, y = B.y0 + (B.zeile + 0.5) / r; i < B.w; i++) {
     const x = B.x0 + (i + 0.5) / r; let ux, uy, steil, weit;
-    if (L.at) { const dx = L.at[0] - x, dy = L.at[1] - y, m = Math.hypot(dx, dy) || 0.01; ux = dx / m; uy = dy / m; steil = clamp(7 / m, 0.16, 6); weit = m; } else { [ux, uy] = L.dir; steil = L.steil; weit = 99; }
-    let X = x * HK, Y = y * HK; const z = d[(clamp(Y | 0, 0, Hh - 1)) * W + clamp(X | 0, 0, W - 1)], n = Math.min(44, Math.ceil((HOCH - z) / (steil * 2.5)), Math.floor(weit * 4) - 1); let dunkel = false;
+    if (L.at) { const dx = L.at[0] - x, dy = L.at[1] - y, m = Math.hypot(dx, dy) || 0.01; ux = dx / m; uy = dy / m; steil = flach(m); weit = m; } else { [ux, uy] = L.dir; steil = L.steil; weit = 99; }
+    let X = x * HK, Y = y * HK; const z = d[(clamp(Y | 0, 0, Hh - 1)) * W + clamp(X | 0, 0, W - 1)], n = Math.min(44, Math.ceil((HOCH - z) / (steil * 2.5)), Math.floor((weit - (L.frei || 0)) * 4) - 1); let dunkel = false;
     for (let s = 1; s <= n; s++) { X += ux * S; Y += uy * S; if (X < 0 || Y < 0 || X >= W || Y >= Hh) break; if (d[(Y | 0) * W + (X | 0)] > z + s * steil * 2.5 + (z > 20 && z < 40 ? 8 : 1)) { dunkel = true; break; } }
-    const nah = L.at ? clamp(1.15 - weit / 34, 0.32, 1) : 0.42;
+    const nah = naehe(L, weit);
     B.px[B.zeile * B.w + i] = dunkel ? SCHWARZ : HELL(Math.round((z > 35 ? 118 : 88) * nah + (L.at ? 96 * clamp(1 - weit / 4.5) : 0)), nah);
   }
+  if (B.zeile >= B.h && !B.fertig) { B.fertig = true; glatt(B); kleines(B); }
   if (B.zeile >= B.h && !B.cv && DOM) { B.cv = flaeche(B.w, B.h); const g = B.cv.getContext('2d'), I = g.createImageData(B.w, B.h); new Uint32Array(I.data.buffer).set(B.px); g.putImageData(I, 0, 0); }
   return B.zeile >= B.h;
 }

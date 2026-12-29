@@ -76,7 +76,7 @@ const kaufe = k => { const [i, f] = abkauf(k) || []; if (!f) return; teil(k).gut
 const tausch = [
   { text: k => `${abkauf(k)?.[1].name || 'Fund'} abkaufen (150 Sats)`, wenn: k => !!abkauf(k), kostet: { sats: 150 }, sagt: 'Er wischt es ab, bevor er es hergibt. „Pflegen Sie es.“', wirkung: kaufe },
   { text: k => `Gegen ein Dosenbier tauschen: ${abkauf(k)?.[1].name || 'Fund'}`, wenn: k => !!abkauf(k) && hat(k.s, 'dosenbier') > 0, kostet: { dosenbier: 1 }, sagt: '„Ein fairer Kurs.“ Christian würde widersprechen.', wirkung: kaufe }];
-const SUCHE = { ereignis: 'chaos-strandgut' };
+const SUCHE = { ereignis: 'chaos-strandgut', nicht: { ereignis: 'chaos-g-raeumung' } }; // zieht das nächste Gewitter auf, gehen auch die Sammler hinein
 const figuren = [
   { id: 'chaos-sonntag', name: 'Herr Sonntag', zeigName: true, tags: ['gast', 'chaos-sammler'], look: { haar: '#C9C9C9', hemd: '#F0D48A', hose: '#8A5D36', hut: 'stroh', brille: true, hand: 'besen' }, tag: auftritt({ ort: 'strand-palace', wenn: SUCHE, tut: 'sucht mit dem Detektor' }),
     nah: [{ r: 4, sagt: ['Piep. … Piep. … PIEEEP. Kronkorken.', 'Ich war zuerst hier. Also gleich.'], einmal: 'besuch' }],

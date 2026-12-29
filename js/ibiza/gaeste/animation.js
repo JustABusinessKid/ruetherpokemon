@@ -178,7 +178,8 @@ export const ereignisse = PROGRAMM.map(p => ({ id: p.id, name: p.name, text: p.t
   wirkung: [{ wenn: { ort: p.stelle.ort.split('.')[0] }, wirkung: { ton: 'pfeifen', laune: 1 } }] }));
 export const ansagen = [
   { phase: 'fruehstueck', text: k => { const p = naechstes(k); return p ? `Guten Morgen, Playa Rüther! Heute zuerst: ${p.name}, ${p.um} Uhr.` : 'Guten Morgen, Playa Rüther!'; } },
-  { phase: 'mittag', wenn: { ort: ['pool-palace', 'pool-ovalada', 'pool-white-island'] }, text: k => { const p = naechstes(k); return p ? `Durchsage am Pool: ${p.um} Uhr ${p.name}. Wer jetzt weghört, wird persönlich geholt.` : 'Durchsage am Pool: Für heute war es das. Bitte weiterliegen.'; } },
+  { phase: 'mittag', wenn: { ort: ['pool-palace', 'pool-ovalada', 'pool-white-island'], wetter: ['regen', 'flut', 'aufzug'] }, text: 'Durchsage am Pool: „Hier ist jetzt zu. Gehen Sie hinein. Das ist das Programm.“' },
+  { phase: 'mittag', wenn: { ort: ['pool-palace', 'pool-ovalada', 'pool-white-island'], wetter: 'klar' }, text: k => { const p = naechstes(k); return p ? `Durchsage am Pool: ${p.um} Uhr ${p.name}. Wer jetzt weghört, wird persönlich geholt.` : 'Durchsage am Pool: Für heute war es das. Bitte weiterliegen.'; } },
 ];
 
 // ---------- Stempelkarte, Chips, Gewinne ----------

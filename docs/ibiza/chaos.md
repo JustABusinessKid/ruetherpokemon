@@ -82,7 +82,7 @@ Der angesagte Sturm (`chaos-sturm`, Donnerstag und Sonntag) ist seit dem 28.12.2
 |---|---|---|
 | `chaos-g-aufzug` | 0 bis 20 | Windstille, die Wolkenkante läuft vom Meer über die Karte, Wetterleuchten ohne Ton, ab Minute 8 Pfiff und Räumung (`chaos-g-raeumung`, bis 76), erste Tropfen |
 | `chaos-g-front` | 20 bis 28 | Böenwalze, die Regenwand läuft von Süden nach Norden (`wandY`), Donner nach 2 bis 8 Sekunden |
-| `chaos-g-hoch` | 28 bis 60 | zwölf Einschläge reihum in vier Gegenden (`ZIELE`), dazwischen alle vier bis sechs Sekunden ein Blitz am Himmel, an zwei von drei Tagen Hagel |
+| `chaos-g-hoch` | 28 bis 60 | 24 Einschläge reihum in acht Gegenden (`ZIELE`: sieben Plätze und `fern`), also drei an jedem Hauptplatz, alle so nah, dass sie dort auf dem Handy im Bild stehen; dazwischen Blitze am Himmel, an zwei von drei Tagen Hagel |
 | `chaos-g-abzug` | 60 bis 76 | der Donner kommt später und tiefer, Regen dünn, Dachrinnen laufen |
 | `chaos-g-danach` | 76 bis 90 | Pfützen spiegeln den Himmel, Dampf, tropfende Bäume, Regenbogen oder Sterne; im Bild noch 45 Minuten länger |
 
@@ -91,9 +91,16 @@ Der angesagte Sturm (`chaos-sturm`, Donnerstag und Sonntag) ist seit dem 28.12.2
 - **Echtes Unwetter:** `gewitterVon(L)` erkennt auch die Schauer aus `showers()` und verteilt dieselben Akte auf ihre Länge.
 - **Blitz:** `{ n, t, art: leuchten | himmel | einschlag, m, ziel, nach, kraft }`, `t` in ms seit Beginn. Mindestens 2,6 Sekunden Abstand, höchstens zweimal Nachzucken: nie mehr als
   drei Helligkeitssprünge je Sekunde. Bei `prefers-reduced-motion` ein weiches Aufhellen.
+- **Bild des Einschlags** (`bild/gewitter.js`): erst Licht mit harten Schatten und Lichthof, dann die Wolkenbank, zuletzt der Bolzen, der immer vom oberen Bildrand bis auf die Stelle
+  reicht (`platziert`). Liegt die Stelle außerhalb oder zu dicht unter dem Rand (`trifft`), zuckt es stattdessen in der Wolke. Das Schattenbild rechnet in den 900 ms davor für den
+  Ausschnitt, den eine laufende Gruppe bis zum Ende noch sieht (`ausblick`). Palmen, Bäume, Häuser stehen in der Höhenkarte; Schirme, Liegen und Schilder bekommen ihren Schatten als
+  Form (`FORM`). Drinnen sacken die Lampen je Blitz einmal ab, erst wenn er ausgezuckt hat.
+- **Räumung:** Ab Minute 8 sind die Statisten fort. `REGEN` (gaeste/bau.js) gilt dann nicht, benannte Gäste nehmen also ihren Eintrag für drinnen statt eines Sonnenschirms; das Personal
+  an Becken und Strand geht nach dem Aufzug unter ein Dach (`LEER` in gewitter-welt.js). Wer neu an Pool oder Strand arbeitet, braucht dort einen Eintrag.
+- **Sätze:** `kommentar` sagt im selben Gewitter nichts zweimal; der Topf `dunkel` gilt nur bei Stromausfall.
 - **Donner:** `donnerNach(m)` = m / 343 / 2 Sekunden. `env.ton({ donner: { art, kraft, drin } })` und `env.ton({ klima: { dach, hagel, wand } })` (js/audio.js).
-- **Warnung:** Wer auf dem Höhepunkt im Wasser, am offenen Strand, unter einer Krone oder auf dem Dach steht, wird gewarnt, nach zehn Sekunden knistert es, der nächste Himmelsblitz
-  trifft zwei Felder neben ihm (`NEBEN`, nur bei diesem Spieler). Folge: Zustand `chaos-geblitzt`, 40 Minuten. `uhr: 47` an einem Zustand verstellt die angezeigte Uhr.
+- **Warnung:** Wer auf dem Höhepunkt im Wasser, am offenen Strand, unter einer Krone oder auf dem Dach steht, wird gewarnt, nach zehn Sekunden knistert es, der nächste Blitz, der sonst am
+  Himmel zuckte oder weit weg einschlug, trifft zwei Felder neben ihm (`NEBEN`, nur bei diesem Spieler). Folge: Zustand `chaos-geblitzt`, 40 Minuten. `uhr: 47` an einem Zustand verstellt die angezeigte Uhr.
 - **Spuren:** `spuren(L)` rechnet aus Tag und Uhr, was heute getroffen wurde; am nächsten Urlaubstag ist nichts mehr da. Nichts davon steht im Spielstand.
 - **Strom:** Trifft es den Blitzableiter, fällt in drei von fünf Fällen für 12 Minuten der Strom aus (`weltlauf-stromausfall`); die Küche bleibt dabei an.
 

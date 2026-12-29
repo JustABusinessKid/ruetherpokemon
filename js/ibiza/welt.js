@@ -73,7 +73,7 @@ export function createWelt(env0) {
   let jeKarte = new Map(), bildRect = null; // Punkte je Karte · Ausschnitt des letzten Bilds (Felder)
   let Licht = null; // Tag und Nacht dieser Karte (licht.js), nur mit Ansicht
   let blatt = null, ziel = null, akt = null, warte = null, wahr = null, gezeigt = [], punkte = null, punkteStand = -1, sichtP = [], sichtAb = 0;
-  let spruchAb = 30_000, sichernAb = 0, zielAb = 0, hudAb = 0, echt = 0, startFig = new Set();
+  let spruchAb = 30_000, zuletzt = [], sichernAb = 0, zielAb = 0, hudAb = 0, echt = 0, startFig = new Set();
   // örtlich, nicht im Spielstand: Effekte, Sprechblasen, Haltung der Gruppe, gehaltene und gerufene Figuren, Wachen, Kulisse
   let fx = [], blasen = [], pose = null, gehalten = null, geholt = [], letztOk = null, dichtAb = 0, umAb = 0, plauschAb = 9000, walk0 = null, kulKey = null, meine = new Set(), landung = null;
   // Komfort: unterwegs zu einem Ziel (reise), Zeit vergeht schneller (warten), Zeichen im Bild, zuletzt gesehene Zustände, Wegweiser
@@ -1271,7 +1271,8 @@ export function createWelt(env0) {
     if (v && echt >= spruchAb) { // ein eigener Rüther sagt, wie es ihm geht
       spruchAb = echt + 45_000 + rng() * 40_000;
       const sp = (!blatt || unterwegs() || (akt?.bis && blatt.art === 'akt')) && K.spruch(s, kx());
-      if (sp) { const i = v.st.units.findIndex(u => u.id === sp.wer); v.sagt(i >= 0 ? i : 0, sp.text, 3200); }
+      if (sp && !zuletzt.includes(sp.text)) { zuletzt = [sp.text, ...zuletzt].slice(0, 6); // derselbe Satz nicht gleich noch einmal
+        const i = v.st.units.findIndex(u => u.id === sp.wer); v.sagt(i >= 0 ? i : 0, sp.text, 3200); }
     }
     if (echt >= sichernAb) sichern();
   }

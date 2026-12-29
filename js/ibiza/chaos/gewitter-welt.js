@@ -9,6 +9,8 @@ import { an, sag, starte, uhr, GAESTE } from './stand.js';
 const H = hashStr('gewitterwelt'), STROM = 'weltlauf-stromausfall', KORN = 'chaos-hagelkorn', KERZE = 'chaos-kerze';
 const A = a => `chaos-g-${a}`, AUFZUG = { wetter: 'aufzug' }, DA = { wetter: 'gewitter' }, NASS = { wetter: ['gewitter', 'regen'] }, NACH = { ereignis: A('danach') };
 export const GERAEUMT = { eins: [{ ereignis: A('raeumung') }, DA] };
+const HALLE = GAESTE.filter(t => t !== 'rentner'); // die Rentner schlafen um die Zeit, bei jedem Wetter
+const LEER = { alle: [GERAEUMT, { nicht: AUFZUG }] }; // Der Aufzug ist vorbei: Jetzt ist auch das Personal unter Dach
 const PFIFF = [{ f: 2500, f2: 2900, type: 'square', t: 0.16, g: 0.09 }, { f: 2900, f2: 2500, type: 'square', t: 0.5, g: 0.11 }], PIEP = [{ f: 3850, type: 'sine', t: 3.4, g: 0.06 }];
 
 // ---------- Das Ereignis (sturm.js hängt es ein) ----------
@@ -27,7 +29,7 @@ const SAGT = {
   abzug: { text: 'Der Donner braucht jetzt länger. Er hat noch andere Termine.' },
   danach: { text: 'Es tropft, es dampft, die Luft ist wie gewaschen. In den Pfützen liegt der Himmel.', laune: 6, erholung: 4 },
 };
-const RAUS = { wasser: 'Der Rettungsschwimmer pfeift. Er meint euch: „RAUS AUS DEM WASSER! JETZT!“', strand: '„Weg vom offenen Strand! Ihr seid hier das Höchste!“ Es ist kein Kompliment.', palme: '„Nicht unter die Palme! Die Palme ist ein Mast mit Haaren!“', dach: '„RUNTER VOM DACH!“ Von unten winken sechs Leute. Keiner winkt freundlich.' };
+const RAUS = { wasser: 'Der Rettungsschwimmer pfeift aus der Tür. Er meint euch: „RAUS AUS DEM WASSER! JETZT!“', strand: '„Weg vom offenen Strand! Ihr seid hier das Höchste!“ Es ist kein Kompliment.', palme: '„Nicht unter die Palme! Die Palme ist ein Mast mit Haaren!“', dach: '„RUNTER VOM DACH!“ Von unten winken sechs Leute. Keiner winkt freundlich.' };
 const TREFFER = { wasser: 'Es kracht ins Wasser, gleich nebenan.', strand: 'Es schlägt neben euch in den Sand. Der Sand ist jetzt Glas.', palme: 'Der Blitz nimmt die Palme. Ihr standet daneben, nicht darunter. Knapp.', dach: 'Der Blitzableiter tut, was er soll. Ihr steht nur zu nah an seiner Arbeit.' };
 
 // ---------- In Gefahr? ----------
@@ -61,7 +63,7 @@ export function minute(k) {
   if (!D) { mitte.warn = 0; if (NEBEN.jetzt && !NEBEN.jetzt.sicher) NEBEN.jetzt = null; return; } // in Sicherheit: Er schlägt am Himmel ein
   if (!mitte.warn || mitte.art !== D.art) { mitte.warn = k.l.ms; mitte.art = D.art; sag(k, RAUS[D.art]); wirke({ ton: PFIFF }, k); return; }
   if (mitte.getroffen || NEBEN.jetzt || G.akt !== 'hoch' || k.l.ms - mitte.warn < 9000) return;
-  const b = blitze(G).find(q => q.art === 'himmel' && q.t > G.t + 1600 && q.t < G.von.abzug); if (!b) return;
+  const hier = k.karte === 'out' ? [D.x, D.y] : [76, 55], b = blitze(G).find(q => q.t > G.t + 1600 && q.t < G.von.abzug && !q.strom && (q.art === 'himmel' || q.ziel && Math.hypot(q.ziel.at[0] - hier[0], q.ziel.at[1] - hier[1]) > 40)); if (!b) return; // einer, der sonst am Himmel zuckte oder weit weg einschlug
   const w = rnd(b.n, H, 1) * 6.283, d = 2.2; mitte.getroffen = true;
   NEBEN.jetzt = { key: G.key, n: b.n, karte: k.karte, at: [D.x + Math.cos(w) * d, D.y + Math.sin(w) * d * 0.7], hoch: D.art === 'palme' ? 1 : 0, art: D.art === 'wasser' ? 'meer' : 'platz', was: D.art };
   sag(k, 'Es knistert. Eure Haare stehen auf, bevor ihr es tut. LAUFT!');
@@ -82,17 +84,29 @@ function schmelze(k) { // Hagelkörner sind Wasser mit Ehrgeiz, Kerzen haben ein
 }
 
 // ---------- Was die eigenen Rüther dazu sagen ----------
+// nah, mittel: draußen, nach dem Donner · innen: unter einem Dach · dunkel: nur, wenn drinnen gerade der Strom weg ist. Jeder Satz fällt höchstens einmal je Gewitter
 const RUFE = {
-  viktor: { nah: ['Nicht mal gezuckt. Kieser.', 'Das war ich nicht.', 'Der Blitz hat mehr Angst als ich.'], mittel: ['Eins Komma einundzwanzig Gigawatt. Ich drücke mehr.', 'Regen zählt nicht als Dusche.', 'Ich werde nass. Freiwillig ist das nicht.'], innen: ['Drinnen. Trocken. So muss Wetter.'] },
-  christian: { nah: ['Runter wie nix! Und gleich wieder hoch.', 'KAUFEN! Äh. DECKUNG!'], mittel: ['Der Blitz ist volatil. Bitcoin ist ruhiger.', 'So sieht der Kurs aus. Nur von unten nach oben.', 'Strom für lau! Und keiner schürft.'], innen: ['Ohne Strom kein Kurs. Ich halte.'] },
-  hildegard: { nah: ['MEINE WÄSCHE!', 'Heilige Mutter! Wer hat das bestellt?'], mittel: ['Die Handtücher hängen noch draußen. Alle.', 'Fenster zu! Stecker raus! Kekse her!', 'Bei Gewitter wird nicht telefoniert.'], innen: ['Weg vom Fenster. Und setz dich gerade.'] },
-  micha: { nah: ['DER ROUTER!', 'Das war mein letzter Balken.'], mittel: ['Stecker ziehen! Zu spät. Es war ein anderer Stecker.', 'So viel Leistung. Und trotzdem kein WLAN.', 'Die PS3 ist aus. Sie war immer aus. Zum Glück.'], innen: ['Der Router blinkt rot. Ich auch.'] },
-  ramona: { nah: ['Meine Frisur! Sie STEHT!', 'Der hat geblitzt. Hoffentlich von links.'], mittel: ['Zwei Stunden Föhnen. Zwei Sekunden Regen.', 'Gratis Lichtshow. Und keiner klatscht.', 'Hagel ist Peeling. Unfreiwillig.'], innen: ['Hier drin ist es wie in der Disco. 1998.'] },
+  viktor: { nah: ['Nicht mal gezuckt. Kieser.', 'Das war ich nicht.', 'Der Blitz hat mehr Angst als ich.'], mittel: ['Eins Komma einundzwanzig Gigawatt. Ich drücke mehr.', 'Regen zählt nicht als Dusche.', 'Ich werde nass. Freiwillig ist das nicht.'],
+    innen: ['Ein Dach. Die beste Erfindung nach der Beinpresse.', 'Wände, Decke, kein Tropfen. Hier bleibe ich.', 'Der Donner macht viel Lärm für so wenig Gewicht.', 'Alle rennen rein. Ich war schon da.', 'Von mir aus bis Freitag.'], dunkel: ['Dunkel. Trainieren geht trotzdem.', 'Ohne Licht sieht keiner, dass ich sitze.'] },
+  christian: { nah: ['Runter wie nix! Und gleich wieder hoch.', 'KAUFEN! Äh. DECKUNG!'], mittel: ['Der Blitz ist volatil. Bitcoin ist ruhiger.', 'So sieht der Kurs aus. Nur von unten nach oben.', 'Strom für lau! Und keiner schürft.'],
+    innen: ['Ein Einschlag. Und der Kurs? Unbeeindruckt.', 'Wer jetzt rausgeht, kauft am Hoch.', 'Plus 70 Prozent Regen. Heute noch.', 'Zählt einer mit? Ich hab bei 21 aufgehört.', 'Das Hotel ist short auf Sonne.'], dunkel: ['Ohne Strom kein Kurs. Ich halte.', 'Kein Licht, kein WLAN, kein Kurs. Tiefer geht es nicht.'] },
+  hildegard: { nah: ['MEINE WÄSCHE!', 'Heilige Mutter! Wer hat das bestellt?'], mittel: ['Die Handtücher hängen noch draußen. Alle.', 'Fenster zu! Stecker raus! Kekse her!', 'Bei Gewitter wird nicht telefoniert.'],
+    innen: ['Weg vom Fenster. Und setz dich gerade.', 'Hat jeder was gegessen? Bei Gewitter isst man.', 'Früher saßen wir bei so was im Keller. Mit Kartoffeln.', 'Wer hat die Balkontür aufgelassen? Ich frage nur einmal.', 'Schuhe aus. Der Boden war sauber.'], dunkel: ['Ich hab Kerzen. Ich hab immer Kerzen.', 'Im Dunkeln wird nicht geschmatzt. Ich höre das.'] },
+  micha: { nah: ['DER ROUTER!', 'Das war mein letzter Balken.'], mittel: ['Stecker ziehen! Zu spät. Es war ein anderer Stecker.', 'So viel Leistung. Und trotzdem kein WLAN.', 'Die PS3 ist aus. Sie war immer aus. Zum Glück.'],
+    innen: ['Der Router blinkt rot. Ich auch.', 'Bei jedem Blitz kurz ein Balken. Ich schwöre.', 'Das Hotel-WLAN heißt jetzt „Bitte warten“.', 'Hundert Leute, ein Router, ein Gewitter. Vergiss es.', 'Grafik eins a. Der Ton kommt zu spät.'], dunkel: ['Akku bei neun Prozent. Jetzt wird es ernst.', 'Kein Strom. Willkommen in meiner Welt.'] },
+  ramona: { nah: ['Meine Frisur! Sie STEHT!', 'Der hat geblitzt. Hoffentlich von links.'], mittel: ['Zwei Stunden Föhnen. Zwei Sekunden Regen.', 'Gratis Lichtshow. Und keiner klatscht.', 'Hagel ist Peeling. Unfreiwillig.'],
+    innen: ['Hier drin ist es wie in der Disco. 1998.', 'Bei dem Licht sieht jeder zehn Jahre älter aus. Außer mir.', 'Der Shop hat ein Dach. Nur so als Idee.', 'Noch ein Blitz, dann ist das Selfie perfekt.', 'Drinnen ist das neue Draußen. Steht bestimmt irgendwo.'], dunkel: ['Dunkel steht mir.', 'Lippenstift im Dunkeln. Kann ich.'] },
 };
-export function kommentar(k, art, innen) { const l = (k.alle || k.team || []).filter(p => RUFE[p]); if (!l.length) return null; const wer = l[Math.floor(k.rng() * l.length)], T = RUFE[wer][innen ? 'innen' : art] || RUFE[wer].mittel; return { wer, text: T[Math.floor(k.rng() * T.length)] }; }
+let gesagt = { key: '', l: new Set() }; // örtlich, nicht gespeichert
+export function kommentar(k, art, innen) { // → { wer, text } | null, wenn alles gesagt ist: Dann hört man eben zu
+  const key = gewitterVon(k.l)?.key || '', da = p => (innen ? [...(k.l && an(k, STROM) ? RUFE[p].dunkel : []), ...RUFE[p].innen] : RUFE[p][art] || RUFE[p].mittel).filter(t => !gesagt.l.has(t));
+  if (gesagt.key !== key || !key) gesagt = { key, l: new Set() };
+  const l = (k.alle || k.team || []).filter(p => RUFE[p] && da(p).length); if (!l.length) return null;
+  const wer = l[Math.floor(k.rng() * l.length)], T = da(wer), text = T[Math.floor(k.rng() * T.length)]; gesagt.l.add(text); return { wer, text };
+}
 const sprueche = [
   { wenn: AUFZUG, wer: 'viktor', sagt: 'Da kommt Wasser. Ich spüre das.' }, { wenn: AUFZUG, wer: 'christian', sagt: 'Rote Kerze am Horizont. Ganz lange Kerze.' }, { wenn: AUFZUG, wer: 'hildegard', sagt: 'Mein Knie sagt Gewitter. Mein Knie hatte immer recht.' }, { wenn: AUFZUG, wer: 'micha', sagt: 'Noch zwei Balken. Schnell laden, was geht.' }, { wenn: AUFZUG, wer: 'ramona', sagt: 'Die Luft ist wie im Friseursalon. Unter der Haube.' },
-  { wenn: NACH, wer: 'viktor', sagt: 'Alles nass. Ich warte drinnen, bis das geklärt ist.' }, { wenn: NACH, wer: 'christian', sagt: 'Boden gefunden. Ab jetzt nur noch aufwärts.' }, { wenn: NACH, wer: 'hildegard', sagt: 'Riech mal. So riecht Wäsche von früher.' }, { wenn: NACH, wer: 'micha', sagt: 'Ein Balken! Nein. Eine Mücke.' }, { wenn: NACH, wer: 'ramona', sagt: 'Regenbogen. Gratis. Beide.' },
+  { wenn: NACH, wer: 'viktor', sagt: 'Alles nass. Ich warte drinnen, bis das geklärt ist.' }, { wenn: NACH, wer: 'christian', sagt: 'Boden gefunden. Ab jetzt nur noch aufwärts.' }, { wenn: NACH, wer: 'hildegard', sagt: 'Riech mal. So riecht Wäsche von früher.' }, { wenn: NACH, wer: 'micha', sagt: 'Ein Balken! Nein. Eine Mücke.' }, { wenn: NACH, wer: 'ramona', sagt: 'Regenbogen. Gratis. Hält länger als mein Lidschatten.' },
 ];
 // Die Familie, die hier wohnt, und wer sonst noch redet
 const nah = (figur, l) => ({ figur, nah: l.map(([wenn, sagt]) => ({ wenn, r: 5, sagt, einmal: 'tag' })) });
@@ -105,12 +119,14 @@ const leute = [
   nah('familie-joerg', [[DA, 'Mit Blitzableiter kostet die Suite normalerweise doppelt.']]),
   nah('familie-moshe', [[DA, 'Meerblick, Lichtshow, Raumklang. Steht so im Prospekt!'], [NACH, 'Frisch gewaschen! Erstbezug nach Unwetter!']]),
   nah('familie-stefan', [[DA, 'Der Donner atmet falsch. Zu kurz in der Exzentrik.']]),
-  { figur: 'strand-retter', tag: [{ ort: 'strand-mitte', at: [[126, 188]], wenn: { ereignis: A('aufzug') }, als: { bewegt: 'winkt' }, tut: 'pfeift alle aus dem Wasser' }], nah: [{ wenn: { alle: [GERAEUMT, { nicht: { merk: { geblitzt: 1 } } }] }, r: 6, sagt: ['Strand ist zu! Geht unter ein Dach. Unter ein richtiges.', 'Ich pfeife nicht zum Spaß. Nur dienstlich.'], einmal: 'tag' }, { wenn: { merk: { geblitzt: 1 } }, r: 5, sagt: 'Ihr seid die mit dem Blitz. Ich habe gepfiffen. ZWEIMAL.', einmal: 'tag' }] },
-  { figur: 'gaeste-rettung', tag: [{ ort: 'pool-palace', at: [[52, 95]], wenn: { ereignis: A('aufzug') }, als: { bewegt: 'winkt' }, tut: 'holt die Leute aus dem Becken' }], nah: [{ wenn: GERAEUMT, r: 6, sagt: 'Raus aus dem Becken! Auch Sie! Auch das Einhorn!', einmal: 'tag' }] },
-  { tags: ['poolboy'], nah: [{ wenn: GERAEUMT, r: 4, sagt: ['Der Pool hat zu. Er wird gerade von oben nachgefüllt.', 'Handtücher holen Sie bitte nachher. Alle.'], einmal: 'tag' }] },
+  { figur: 'strand-retter', tag: [{ ort: 'strand-mitte', at: [[126, 188]], wenn: { ereignis: A('aufzug') }, als: { bewegt: 'winkt' }, tut: 'pfeift alle aus dem Wasser' }, { ort: 'beachouse.bar', wenn: LEER, tut: 'steht im Beachouse am Fenster und zählt, ob draußen noch einer ist' }], nah: [{ wenn: { alle: [GERAEUMT, { nicht: { merk: { geblitzt: 1 } } }] }, r: 6, sagt: ['Strand ist zu! Geht unter ein Dach. Unter ein richtiges.', 'Ich pfeife nicht zum Spaß. Nur dienstlich.'], einmal: 'tag' }, { wenn: { merk: { geblitzt: 1 } }, r: 5, sagt: 'Ihr seid die mit dem Blitz. Ich habe gepfiffen. ZWEIMAL.', einmal: 'tag' }] },
+  { figur: 'gaeste-rettung', tag: [{ ort: 'pool-palace', at: [[52, 95]], wenn: { ereignis: A('aufzug') }, als: { bewegt: 'winkt' }, tut: 'holt die Leute aus dem Becken' }, { ort: 'lobby-palace.eingang', wenn: LEER, tut: 'zählt in der Halle Badekappen' }], nah: [{ wenn: { ereignis: A('aufzug') }, r: 6, sagt: 'Raus aus dem Becken! Auch Sie! Auch das Einhorn!', einmal: 'tag' }, { wenn: LEER, r: 4, sagt: 'Vierzehn Badekappen rein, vierzehn raus. So mag ich das.', einmal: 'tag' }] },
+  { tags: ['poolboy'], tag: [{ ort: 'personal.personalraum', wenn: LEER, tut: 'sitzt im Personalraum auf vierzig Polstern' }], nah: [{ wenn: GERAEUMT, r: 4, sagt: ['Der Pool hat zu. Er wird gerade von oben nachgefüllt.', 'Handtücher holen Sie bitte nachher. Alle.'], einmal: 'tag' }] },
   // Drinnen stehen sie zusammen: Eingangshalle, Rücken zur Rezeption, Blick zur Tür
-  { tags: GAESTE, tag: [{ ort: 'lobby-palace.eingang', at: [26, 27, 29, 31, 32, 28].flatMap((y, i) => [24, 26, 28, 30, 32].map(x => [x + (i % 2), y])).filter(([x, y]) => !(y > 28 && x < 29) && !(y === 31 && x > 31) && !(y === 28 && x > 33)), wenn: DA, tut: 'steht mit allen in der Halle und zählt Sekunden' }], nah: [{ wenn: DA, r: 3, sagt: ['Einundzwanzig, zweiundzwanzig …', 'Früher waren die lauter.', 'Haben Sie das Fenster zu?', 'Ich habe Vollkasko. Ich genieße das.', 'Mein Mann ist noch am Strand. Er kommt schon.'], einmal: 'tag' }] },
+  { tags: HALLE, tag: [{ ort: 'lobby-palace.eingang', at: [26, 27, 29, 31, 32, 28].flatMap((y, i) => [24, 26, 28, 30, 32].map(x => [x + (i % 2), y])).filter(([x, y]) => !(y > 28 && x < 29) && !(y === 31 && x > 31) && !(y === 28 && x > 33)), wenn: DA, tut: 'steht mit allen in der Halle und zählt Sekunden' }], nah: [{ wenn: DA, r: 3, sagt: ['Einundzwanzig, zweiundzwanzig …', 'Früher waren die lauter.', 'Haben Sie das Fenster zu?', 'Ich habe Vollkasko. Ich genieße das.', 'Mein Mann ist noch am Strand. Er kommt schon.'], einmal: 'tag' }] },
   { tags: ['englaender'], nah: [{ wenn: DA, r: 4, sagt: ['Bit of drizzle, innit?', 'Back home we call this Tuesday.', 'Leave the beer inside, save the towels! Other way round!'], einmal: 'tag' }] },
+  { figur: 'rollen-vidal', tag: [{ ort: 'lobby-palace.sitzgruppe', wenn: LEER, tut: 'misst in der Lobby Blutdruck, bei Donner zweimal' }] },
+  { figur: 'gaeste-kellner-club', tag: [{ ort: 'nassau.restaurant', wenn: LEER, tut: 'rückt im Nassau die Tische vom Fenster weg' }] },
   { tags: ['katze'], tag: [{ ort: 'personal.anlieferung', wenn: GERAEUMT, tut: 'sitzt hinter einer Kiste, nur Augen' }] },
   ...['moewe', 'gecko', 'spatz', 'taube', 'eidechse', 'hund', 'igel', 'fledermaus', 'krebs', 'vogel'].map(t => ({ tags: [t], tag: [{ weg: true, wenn: GERAEUMT }] })),
   { tags: ['rezeption'], wahl: [{ text: 'Kommt da ein Gewitter?', wenn: k => !!vorhersage(k), sagt: k => vorhersage(k) }] },
