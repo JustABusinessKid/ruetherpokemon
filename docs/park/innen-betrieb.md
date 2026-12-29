@@ -69,7 +69,7 @@ Außer den Arten des Resorts (`tuer`, `theke`, `sitz`, `tisch`, `schlange`, `buf
 
 ## Türen der Außenkarte, die auf `park-wc` führen
 
-Eine Karte für alle 18 Anlagen: Jedes dieser Türfelder braucht in `park` `enter: "park-wc"`. Der Ausgang führt an die Tür zurück, durch die man kam;
+Eine Karte für alle 18 Anlagen: Jedes dieser Türfelder trägt in `park` `enter: "park-wc"`. Der Ausgang führt an die Tür zurück, durch die man kam;
 wer nicht durch eine Tür kam, landet vor `wc-ma`.
 
 **Schild der Welt.** Dem Eingang gegenüber hängt ein Leuchtkasten mit leerer Scheibe. Dazu liegen vier Bilder ohne Schrift, 39 × 39 Pixel, 32 Pixel je Feld wie die Karte:

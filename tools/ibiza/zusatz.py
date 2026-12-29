@@ -24,11 +24,12 @@ Von der Kommandozeile:
     python tools/ibiza/zusatz.py raum <python-modul> <id>            # ein Raum des Raumbaukastens (inroom.py) als Zusatzkarte
     python tools/ibiza/zusatz.py selbsttest <ordner>                 # baut drei Probekarten in einen leeren Ordner (test/ibiza-welt/zusatzkarten.test.mjs)
     python tools/ibiza/zusatz.py park raum <python-modul> <id>       # „park“ vorweg: dasselbe mit der Park-Ablage
+    ZUSATZ_NUR_DATEN=1 python …                                     # nur Karte und Orte, die gebackenen Bilder bleiben
     python tools/ibiza/zusatz.py park selbsttest <ordner>            # zwei Probekarten mit der Park-Ablage (test/park/karten.test.mjs)
 Das Modul fuer „raum“ sieht aus wie tools/ibiza/rooms_d.py: build() -> {id: Funktion -> Room}; dazu, beides freiwillig,
 WELT = {id: {…Eigenschaften der Karte…}}, ART = {id: (Art, [Merkmale])} fuer den Ort des ganzen Raums und THEME = {id: "ibiza"} fuer einen
 „Raum“ unter freiem Himmel, der sich wie eine Aussenkarte bedienen soll (Tueren unsichtbar, Tipp aufs Gebaeude)."""
-import hashlib, importlib, importlib.util, json, math, pathlib, re, shutil, sys
+import hashlib, importlib, importlib.util, json, math, os, pathlib, re, shutil, sys
 
 HIER = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER))
@@ -95,7 +96,8 @@ def mission(kid, name, rows, legend=None, bake=None, welt=None, theme=None, gate
     rows    Feldraster, eine Zeichenkette je Zeile: '#' Wand, '.,:_=+' begehbar, 'W' Wasser, 'H' Moebel, 'P' Start (2 x 2 Felder), Zeichen der
             Legende = Tuer. Alle Zeilen gleich lang.
     legend  {zeichen: {"name": "Eingang", "enter": Ziel}} (oder ein fertiger Legendeneintrag). Ziel: Kennung einer anderen Karte,
-            "back" (zurueck an die Tuer, durch die man kam; sonst welt.tuer) oder "out:<x>,<y>" (Feld der Resort-Karte).
+            "back" (zurueck an die Tuer, durch die man kam; sonst welt.tuer) oder "out:<x>,<y>" (Feld der Resort-Karte); im Park "<karte>:<x>,<y>".
+            Weitere Felder bleiben am Eintrag: getarnt (nur ein Tipp genau aufs Feld), ohneWeg (steht nicht im Tuernetz: Notausgang, Privateingang).
     bake    Ergebnis von backe(); ohne bake malt die Ansicht Felder (nur fuer Proben).
     welt    Eigenschaften: frei (unter freiem Himmel), massstab (Meter je Feld), name (Ortsname), hin / zurueck (Satz statt eines Wegs, wenn die
             Karte keine Tuer nach draussen hat), tuer {"karte": "out", "at": [x, y]} (dorthin fuehrt "back", wenn keine Tuer hereinfuehrt),
@@ -117,7 +119,7 @@ def mission(kid, name, rows, legend=None, bake=None, welt=None, theme=None, gate
     for ch, D in (legend or {}).items():
         if len(ch) != 1 or ch in "#.,:_=+PWH ": fehler(f"{kid}: Legendenzeichen {ch!r} geht nicht")
         if not any(ch in r for r in rows): fehler(f"{kid}: Legendenzeichen {ch!r} steht nicht im Feldraster")
-        leg[ch] = dict(D) if "art" in D else _tuer(D.get("name", "Tür"), D["enter"], theme == "ibiza")
+        leg[ch] = dict(D) if "art" in D else {**_tuer(D.get("name", "Tür"), D["enter"], theme == "ibiza"), **{k: v for k, v in D.items() if k not in ("name", "enter")}}
     return {"id": f"ibiza-{kid}", "name": name, "place": welt.get("name") or "Playa Rüther", "theme": theme, "timeMs": None, "nofight": True, "mirror": False, "zoom": 1,
             **mehr, "objective": {"type": "reach", "label": "Erkunden"}, "intro": "", "hint": "", "texts": {"success": "", "fail": "Vorschau beendet."},
             "legend": leg, "labels": [list(l) for l in labels], **({"bake": bake} if bake else {}), "welt": welt,
@@ -239,9 +241,17 @@ def _modul(name):
     return importlib.import_module(name)
 
 
+def bake_da(kid, ablage=None):
+    """bake-Angaben der Karte, wie sie eingetragen ist (die Bilder bleiben liegen)"""
+    t = (ZIEL / f"{(ablage or ABLAGE)['karten']}/{kid}.gen.js").read_text(encoding="utf-8")
+    return json.loads(t[t.index("export default ") + 15:t.rindex(";")])["bake"]
+
+
 def raum(modul, kid, welt=None, schnell=False, ablage=None):
     """Einen Raum des Raumbaukastens als Zusatzkarte bauen: Bilder, Karte, Orte (Bereiche und Plaetze, wie orte.py sie fuer die Raeume des Resorts ableitet).
-    Tueren des Raums (walls={"T": dict(enter=…, name=…)}): enter ist die Kennung einer anderen Karte, "back" oder "out:<x>,<y>" in Feldern der Resort-Karte."""
+    Tueren des Raums (walls={"T": dict(enter=…, name=…)}): enter ist die Kennung einer anderen Karte, "back" oder "out:<x>,<y>" in Feldern der Resort-Karte;
+    getarnt und ohneWeg wandern mit in die Legende. BODENTUEREN = {id: [(x, y, zeichen, Legendeneintrag)]} im Modul: Tueren auf begehbarem Boden (Luke), ohne Bild.
+    Umgebung ZUSATZ_NUR_DATEN=1: nur Karte und Orte neu, die gebackenen Bilder bleiben (Tuerziele, Namen, Stellen). Gilt fuer jedes innen_*-Skript."""
     import orte as O, sprites as SPR
     mod = _modul(modul)
     bau = mod.build()
@@ -252,10 +262,14 @@ def raum(modul, kid, welt=None, schnell=False, ablage=None):
     for c, v in r.doors.items():
         if v["enter"] == "out": fehler(f"{kid}: Tuer {c}: enter 'out' mit at (Meter) gibt es nur im Resort; nimm " + ("'<karte>:<x>,<y>' in Feldern einer Karte des Parks" if (ablage or ABLAGE).get("streng") else "'out:<x>,<y>' in Feldern der Resort-Karte"))
     base, top = r.render()
-    bake = backe(kid, (base, top), schnell=schnell, ablage=ablage)
-    legend = {"x": {"name": "Ausgang", "enter": r.exit_to}, **{c: {"name": v.get("name", "Tür"), "enter": v["enter"]} for c, v in r.doors.items()}}
+    bake = backe(kid, (base, top), schnell=schnell, ablage=ablage) if not os.environ.get("ZUSATZ_NUR_DATEN") else bake_da(kid, ablage)
+    legend = {"x": {"name": "Ausgang", "enter": r.exit_to}, **{c: {"name": v.get("name", "Tür"), "enter": v["enter"], **{k: v[k] for k in ("getarnt", "ohneWeg") if v.get(k)}} for c, v in r.doors.items()}}
+    boden = getattr(mod, "BODENTUEREN", {}).get(kid, []); rows = [list(z) for z in r.g]
+    for x, y, c, D in boden:
+        if rows[y][x] not in BEGEHBAR or c in legend: fehler(f"{kid}: Bodentuer {c} bei {x},{y}: Feld {rows[y][x]!r}")
+        rows[y][x] = c; legend[c] = dict(D)
     w = {**getattr(mod, "WELT", {}).get(kid, {}), **(welt or {})}
-    m = mission(kid, r.name, r.g, legend=legend, bake=bake, welt=w, theme=getattr(mod, "THEME", {}).get(kid, "ibizain"), labels=r.labels)
+    m = mission(kid, r.name, rows, legend=legend, bake=bake, welt=w, theme=getattr(mod, "THEME", {}).get(kid, "ibizain"), labels=r.labels)
     if r.exit_to == "back" and not w.get("tuer"): print(f"  {kid}: Der Ausgang fuehrt zurueck an die Tuer einer anderen Karte mit enter '{kid}'. Gibt es keine, braucht die Karte welt.tuer.")
     alt = O.RAUM.get(kid)
     O.RAUM[kid] = tuple(getattr(mod, "ART", {}).get(kid, ("raum", [])))

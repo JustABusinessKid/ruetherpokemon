@@ -195,7 +195,7 @@ test('Rettungswege: aus jedem Flur zwei getrennte Wege hinaus, ohne durch ein Zi
   };
   let weitest = [0];
   for (const id of IDS) {
-    const T = tuerfelder(id), L = KARTEN[id].legend, raus = Object.keys(L).filter(c => ['back', 'park'].includes(L[c].enter));
+    const T = tuerfelder(id), L = KARTEN[id].legend, raus = Object.keys(L).filter(c => L[c].enter === 'back' || /^park:\d+,\d+$/.test(L[c].enter));
     assert.ok(raus.length >= 4, `${id}: ${raus.length} Ausgänge ins Freie`);
     const vonAusgang = raus.map(c => flut(id, wo(id, c), offen, T));
     for (const [oid, o] of orteVon(id).filter(([, q]) => ['flur', 'halle', 'lobby', 'bar'].includes(q.kind))) {
@@ -214,6 +214,7 @@ test('Rettungswege: aus jedem Flur zwei getrennte Wege hinaus, ohne durch ein Zi
     for (const c of raus.filter(q => q !== 'Q')) { // Q ist der zweite Flügel des Haupteingangs
       const [x, y] = wo(id, c), p = not.find(q => Math.max(Math.abs(q[0] - x - 0.5), Math.abs(q[1] - y - 0.5)) <= 1.01), m = /^park:(\d+),(\d+)$/.exec(p?.[2]);
       assert.ok(m, `${id}: Notausgang ${c} ist als Stelle mit seinem Feld draußen eingetragen`);
+      assert.ok(c === 'x' || (L[c].enter === p[2] && L[c].ohneWeg === true), `${id}: Notausgang ${c} führt auf das Feld seiner Stelle und ist kein Weg`);
       assert.ok('.,=_PD'.includes(J.aussen.raster[+m[2]][+m[1]]), `${id}: ${p[2]} ist draußen nicht begehbar`);
     }
   }

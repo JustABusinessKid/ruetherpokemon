@@ -254,6 +254,9 @@ def info_po():
     return r
 
 
+BODENTUEREN = {"park-polarhalle": [(81, 80, "ĸ", {"name": "Luke", "enter": "park-u-eishoehle", "getarnt": True})]}      # im Eis über der Eishöhle; Feld = Zugang aus LAGE (innen_unterkunft.py)
+
+
 def build():
     import innen_polar_halle as H
     return {"park-polarhalle": H.polarhalle, "park-arktisches-cafe": arktisches_cafe, "park-arktisstation": arktisstation, "park-polarimbiss": polarimbiss,
@@ -296,7 +299,7 @@ def _bild(kid, ziel):
 def _stuecke(kid, ziel, stufe=0):
     """Vorschau aus den gebackenen Stuecken (art/park/karte-<kid>/)"""
     from PIL import Image
-    d = HIER.parent.parent / "art" / "ibiza" / f"in-{kid}"
+    d = HIER.parent.parent / "art" / "park" / f"karte-{kid}"
     teile = {}
     for f in d.glob(f"*-{stufe}-*-*.webp"):
         lage, _, x, y = f.stem.split("-"); teile[(lage, int(x), int(y))] = Image.open(f)

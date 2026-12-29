@@ -211,7 +211,7 @@ def rohbau(stock):
     """Raum des Baukastens aus dem Plan: Böden, Wandstile je Raum, Türen in der Reihenfolge des Plans, Kanal ums Haus"""
     bau = PL.geschoss(stock); rows = bau.text()
     h = M.Haus("Hafenhotel" if stock == 0 else f"Hafenhotel · {stockname(stock)}", "\n".join(rows), floor="hh-kajuete", floors=BODEN,
-               walls={c: dict(enter=t["enter"], name=t["name"]) for c, t in bau.tueren.items()}, wall="hh-hafen", exit_to="back")
+               walls={c: {k: v for k, v in t.items() if k not in ("x", "y")} for c, t in bau.tueren.items()}, wall="hh-hafen", exit_to="back")
     h.bau, h.stock = bau, stock
     h.gestellt, h.verdeckt, h.haengt, h.netze = [], set(), [], []       # Möbel (fn, x, y, w, h), Felder hinter hohen Möbeln, Laternen und Netze: für pruefe()
     h.doors = {c: h.doors[c] for c in bau.tueren}
@@ -476,13 +476,6 @@ ORTE.innen = _mit_wohnung
 
 
 # ====================== Räume, die es in jedem Geschoss gibt ======================
-def draussen_nah(x, y):
-    """Außenfeld (Karte park), an dem ein Notausgang ins Freie kommt: das nächste begehbare Feld des Rasters"""
-    G_ = PL.geo()
-    return min(((a, b) for b in range(max(0, G_.y0 + y - 24), G_.y0 + y + 25) for a in range(max(0, G_.x0 + x - 24), G_.x0 + x + 25)
-                if G_.raster[b][a] in ".,=_PD" and not (0 <= a - G_.x0 < G_.W and 0 <= b - G_.y0 < G_.H and G_.M[b - G_.y0][a - G_.x0])), key=lambda c: (math.hypot(c[0] - G_.x0 - x, c[1] - G_.y0 - y), c))
-
-
 def tuerschmuck(h):
     """Wandschmuck der Türen: Treppen, Aufzüge, Lastenaufzug, Notausgänge mit dem Feld draußen, Eigentümeraufzug"""
     st = h.stock
@@ -496,7 +489,7 @@ def tuerschmuck(h):
         else:
             seite = c in "MKV" or (x, y) == PL.FLUCHT_SUITE
             D(h, M.tuer_seite(c != "V") if seite else M.treppe("ab", True) if st else M.tuer_sued(), x, y)
-            P(h, "notausgang", x + (1.5 if seite else 0.5), y + (0.5 if seite else -0.5), "park:%d,%d" % draussen_nah(x, y))
+            P(h, "notausgang", x + (1.5 if seite else 0.5), y + (0.5 if seite else -0.5), "park:%d,%d" % PL.draussen_nah(x, y))
     x, y = h.exit
     if st: D(h, M.treppe("ab"), x, y, 1, 2)
     else: P(h, "notausgang", x - 0.5, y - 0.5, "park:%d,%d" % tuple(PL.geo().tuer_aussen))

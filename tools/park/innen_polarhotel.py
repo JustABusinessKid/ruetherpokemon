@@ -201,8 +201,9 @@ def erdgeschoss():
         "¦": dict(item=M.schott("kulisse"), walk=True), "υ": dict(item=F.trolley()), "ñ": dict(item=M2.fellsofa(face="n")),
     })
     Wd = waende()
-    Wd.update({"!": dict(enter="back", name="Notausgang Ost"), "%": dict(enter="back", name="Notausgang Ost · Ausrüstungsraum"),
-               "$": dict(enter="back", name="Notausgang Süd · Personalflur"), "?": dict(enter="back", name="Notausgang Süd · Gang zur Halle"),
+    raus = lambda f: dict(enter="park:%d,%d" % tuple(DRAUSSEN[f]), ohneWeg=True)      # Notausgang: geht auf, ist aber für niemanden ein Weg (baueNetz)
+    Wd.update({"!": dict(**raus(FLUCHT_O), name="Notausgang Ost"), "%": dict(**raus(FLUCHT_SO), name="Notausgang Ost · Ausrüstungsraum"),
+               "$": dict(**raus(FLUCHT_S), name="Notausgang Süd · Personalflur"), "?": dict(**raus(FLUCHT_G), name="Notausgang Süd · Gang zur Halle"),
                "&": dict(enter="park-polarhalle", name="Temperierter Gang zur Polarlichterhalle"),
                "u": dict(enter=OG.format(1), name="Treppe zu Deck 1"), "@": dict(enter="park-gaenge", name=DIENST["name"])})
     aufzug(p, Wd, 0)
@@ -320,12 +321,14 @@ def deck(n):
     aufzug(p, Wd, n)
     L["Δ"] = dict(item=M2.stiefel())
     eigen = eigen(p, L)
-    # Notausgaenge fuehren auf die Karte park, nicht "back": back samt welt.tuer waere eine Kante im Tuernetz (js/ibiza/figuren.js, baueNetz), und
-    # jeder Weg von draussen in eine Kabine liefe ueber die Fluchttreppe statt ueber Empfang, Treppe und Aufzug
-    Wd.update({"!": dict(enter="park", name="Notausgang Ost · Flur Nord"), "%": dict(enter="park", name="Notausgang Ost · Flur Süd"),
+    # Notausgaenge fuehren auf ihr Feld draussen (DRAUSSEN) und sind kein Weg (ohneWeg): Sonst liefe jeder Weg in eine Kabine ueber die Fluchttreppe statt ueber
+    # Empfang, Treppe und Aufzug
+    raus = lambda f: dict(enter="park:%d,%d" % tuple(DRAUSSEN[f]), ohneWeg=True)
+    Wd.update({"!": dict(**raus(FLUCHT_NO), name="Notausgang Ost · Flur Nord"), "%": dict(**raus(FLUCHT_SO), name="Notausgang Ost · Flur Süd"),
                "d": dict(enter=EG if n == 1 else OG.format(n - 1), name="Treppe ins Erdgeschoss" if n == 1 else f"Treppe zu Deck {n - 1}")})
     if n < 3: Wd["u"] = dict(enter=OG.format(n + 1), name=f"Treppe zu Deck {n + 1}")
-    r = Room(f"Polarforschungsstation · {NAME[n]}", str(p), floor=B["."], wall="polarstahl", light=0.9, floors=B, walls=Wd, legend=L, exit_to="park")
+    r = Room(f"Polarforschungsstation · {NAME[n]}", str(p), floor=B["."], wall="polarstahl", light=0.9, floors=B, walls=Wd, legend=L, exit_to="park:%d,%d" % tuple(DRAUSSEN[FLUCHT_W]))
+    r.doors["x"] = dict(**raus(FLUCHT_W), name="Notausgang West")
     p.lege(r, L); pruefe(r, {FLUCHT_W, FLUCHT_NO, FLUCHT_SO}); M.nieten(r)
     M.treppenstufen(r, 23, 13, 24, 14, False)
     if n < 3: M.treppenstufen(r, 21, 13, 22, 14, True)

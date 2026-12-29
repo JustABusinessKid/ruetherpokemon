@@ -57,20 +57,25 @@ const FEST_JE_RAUM = {
   'ruhe-polar': [10, 0, 0, 'Sofa, Sessel, Aquarium, Stehlampe, Ruhekorb, Pflanze']
 };
 
+// Unterkünfte: Zugang (welt.tuer) und Fluchtweg (Stelle fluchtweg, dort steht das Feld im Gang) nennt jede Karte selbst; hier unten steht an beiden eine getarnte Tür
+const { KARTEN } = await import('../../js/park/karten/index.js'), { ZUSATZ_ORTE } = await import('../../js/park/orte/index.js');
+const VERSTECKT = new Map(Object.keys(KARTEN).filter(k => k.startsWith('park-u-')).flatMap(k => { const [, , x, y] = Object.values(ZUSATZ_ORTE).find(o => o.map === k && o.spots?.fluchtweg).spots.fluchtweg[0], z = KARTEN[k].welt.tuer; return [[`${x},${y}`, { k, flucht: true }], ...(z.karte === 'park-gaenge' ? [[z.at.join(), { k }]] : [])]; }));
+
 test('Raster: deckungsgleich mit der JSON, kein Feld ist zusätzlich begehbar; fest geworden sind nur die 649 gezählten Felder in Räumen', t => {
   assert.deepEqual([rows.length, rows[0].length, unten.welt.massstab], [H, W, FELD]);
-  const tuer = new Map(S.tueren.map(d => [d.feld.join(), d])), n = { '.': 0, H: 0, W: 0, '#': 0, tuer: 0 }, falsch = [], je = {};
+  const tuer = new Map(S.tueren.map(d => [d.feld.join(), d])), n = { '.': 0, H: 0, W: 0, '#': 0, tuer: 0, versteckt: 0 }, falsch = [], je = {};
   const raum = art0 => orte.filter(([, o]) => o.teil === 'park-gaenge' && art0.includes(o.kind)).map(([k, o]) => ({ k: k.slice('park-gaenge.'.length), r: o.rect })), R20 = raum(['zentrale', 'buero', 'technik', 'bereitschaft', 'lager', 'umkleide', 'depot', 'werkstatt', 'ruheraum']);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const a = R[y][x], b = rows[y][x];
     if (a === '#') { if (b !== '#') falsch.push([x, y, a, b]); continue; }
     if (a === 'd' || a === 'L') { n.tuer++; if (!L[b] || !tuer.has(`${x},${y}`)) falsch.push([x, y, a, b]); continue; }
+    if (VERSTECKT.has(`${x},${y}`)) { n.versteckt++; if (a !== '.' || L[b]?.getarnt !== true) falsch.push([x, y, a, b]); continue; }
     if (b === '.' || b === 'P') { n['.']++; continue; }
     const q = R20.filter(({ r }) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]).sort((p, z) => (p.r[2] - p.r[0]) * (p.r[3] - p.r[1]) - (z.r[2] - z.r[0]) * (z.r[3] - z.r[1]))[0];
     if (!'HW#'.includes(b) || !q) falsch.push([x, y, a, b]); else { n[b]++; (je[q.k] ||= [0, 0, 0])['HW#'.indexOf(b)]++; }
   }
   assert.deepEqual(falsch, [], 'abweichende Felder');
-  assert.equal(n.tuer, 27);
+  assert.deepEqual([n.tuer, n.versteckt], [27, 17]);
   assert.deepEqual(je, Object.fromEntries(Object.entries(FEST_JE_RAUM).map(([k, v]) => [k, v.slice(0, 3)])), 'feste Felder je Raum');
   assert.deepEqual([n.H, n.W, n['#'], n.H + n.W + n['#']], [580, 30, 39, 649]);
   t.diagnostic(`begehbar ${n['.']} von ${n['.'] + n.H + n.W + n['#']} freien Feldern der JSON; Möbel ${n.H}, Zisterne ${n.W}, Trennwände aus Beton ${n['#']}; 27 Türfelder`);
@@ -85,27 +90,29 @@ test('Gangnetz zusammenhängend: jedes begehbare Feld ist von der Sicherheitszen
   t.diagnostic(`${frei} begehbare Felder (${Math.round(frei * FELD * FELD)} m²), alle erreichbar; Start ${gx}/${gy}`);
 });
 
-test('Türen: 23 Zugänge und 4 Lifte führen auf ein begehbares Feld der Außenkarte und von dort an denselben Zugang zurück', t => {
-  assert.equal(Object.keys(L).length, 27); assert.deepEqual([S.tueren.filter(d => d.zeichen === 'd').length, S.tueren.filter(d => d.zeichen === 'L').length], [23, 4]);
-  const vomStart = entfernung(GO.frei, oben.layouts[0].gate), gegen = Object.entries(LO).filter(([, E]) => /^Kulissentür /.test(E.name)), nah = [], ziele = new Set();
+test('Türen: 23 Zugänge und 4 Lifte gehören zu einer Kulissentür der Außenkarte; steht die Treppe in einem Gebäude mit Innenraum, führt sie auf ihr Feld in diesem Raum und von dort an denselben Zugang zurück', t => {
+  const TREPPE = Object.entries(L).filter(([, E]) => E.feld); assert.equal(TREPPE.length, 27); assert.equal(Object.keys(L).length, 27 + 17); assert.deepEqual([S.tueren.filter(d => d.zeichen === 'd').length, S.tueren.filter(d => d.zeichen === 'L').length], [23, 4]);
+  const vomStart = entfernung(GO.frei, oben.layouts[0].gate), gegen = Object.entries(LO).filter(([, E]) => /^Kulissentür /.test(E.name)), nah = [], ziele = new Set(); let innen = 0;
   assert.equal(gegen.length, 27);
   for (const d of S.tueren) {
     const [x, y] = d.feld, E = L[rows[y][x]]; assert.ok(E && E.name.endsWith(d.name), `Tür ${d.name} bei ${x}/${y}`);
     const [a, b] = E.feld, K = LO[dort[b][a]]; ziele.add(`${a},${b}`);
-    assert.ok(K && K.name === `Kulissentür ${d.name}` && K.enter === 'park-gaenge' && K.getarnt === true, `${d.name}: oben bei ${a}/${b} steht die Kulissentür`);
+    assert.ok(K && K.name === `Kulissentür ${d.name}` && K.enter === `park-gaenge:${x},${y}` && K.getarnt === true, `${d.name}: oben bei ${a}/${b} steht die Kulissentür`);
     assert.ok(GO.frei(a, b) && vomStart[b * W + a] < Infinity, `${d.name}: ${a}/${b} ist oben begehbar und vom Haupteingang aus erreichbar`);
     assert.ok(DICHT.some(([p, q]) => dort[b + q][a + p] === '#'), `${d.name}: die Kulissentür sitzt an einem Bauwerk`); assert.ok(DICHT.some(([p, q]) => '.,_='.includes(dort[b + q][a + p])), `${d.name}: davor ist Boden`);
-    // Hinauf: Ziel der Tür. Kennt der Rahmen Türziele mit Feld, steht es in enter; sonst bliebe nur die erste Kulissentür
-    if (F.tuerZiel) assert.equal(E.enter, `park:${a},${b}`, 'Der Rahmen kennt Türziele mit Feld: python tools/park/gaenge.py daten'); else assert.equal(E.enter, 'park');
+    // Hinauf: auf das Feld der Treppe im Gebäude, sonst vor die Kulissentür. Der Raum nennt seine Treppe wie die JSON den Zugang und bloß „park-gaenge“ als Ziel
+    const raum = Object.entries(KARTEN).filter(([k]) => k !== 'park' && !k.startsWith('park-u-') && k !== 'park-gaenge').flatMap(([k, m]) => Object.entries(m.legend).filter(([, D]) => D.enter?.split(':')[0] === 'park-gaenge' && (D.name === d.name || D.name.endsWith(`· ${d.name}`))).map(([c]) => { const q = m.layouts[0].map.findIndex(r => r.includes(c)); return { k, x: m.layouts[0].map[q].indexOf(c), y: q }; }));
+    assert.ok(raum.length <= 1, `${d.name}: eine Treppe, nicht ${raum.length}`); if (raum.length) innen++;
+    const Z = raum[0] || { k: 'park', x: a, y: b }; assert.equal(E.enter, `${Z.k}:${Z.x},${Z.y}`, 'python tools/park/gaenge.py daten');
     // Hinunter: die Tür der Gegenkarte, deren Feld dem eigenen am nächsten liegt, höchstens 4 Felder (js/ibiza/figuren.js tuerAnkunft). Sie muss eindeutig sein
-    const paare = Object.entries(L).map(([ch, T]) => [Math.abs(T.feld[0] - a) + Math.abs(T.feld[1] - b), ch]).filter(p => p[0] <= 4); assert.deepEqual(paare, [[0, rows[y][x]]], `${d.name}: genau ein Zugang passt zu dieser Kulissentür`);
-    if (F.tuerAnkunft) { const M = { park: oben, 'park-gaenge': unten }; assert.deepEqual(F.tuerAnkunft(M, 'park-gaenge', { x, y }, E.enter), { karte: 'park', x: a, y: b }); assert.deepEqual(F.tuerAnkunft(M, 'park', { x: a, y: b }, K.enter), { karte: 'park-gaenge', x, y }); }
+    const paare = TREPPE.map(([ch, T]) => [Math.abs(T.feld[0] - a) + Math.abs(T.feld[1] - b), ch]).filter(p => p[0] <= 4); assert.deepEqual(paare, [[0, rows[y][x]]], `${d.name}: genau ein Zugang passt zu dieser Kulissentür`);
+    { const M = { ...KARTEN, park: oben, 'park-gaenge': unten }; assert.deepEqual(F.tuerAnkunft(M, 'park-gaenge', { x, y }, E.enter), { karte: Z.k, x: Z.x, y: Z.y }); if (raum.length) assert.deepEqual(F.tuerAnkunft(M, Z.k, { x: Z.x, y: Z.y }, 'park-gaenge'), { karte: 'park-gaenge', x, y }, `${d.name}: aus dem Raum hinunter an dieselbe Treppe`); assert.deepEqual(F.tuerAnkunft(M, 'park', { x: a, y: b }, K.enter), { karte: 'park-gaenge', x, y }); }
     nah.push([Math.hypot(a - +d.fuehrt_nach.slice(4).split(',')[0], b - +d.fuehrt_nach.split(',')[1]) * FELD, d.name]);
   }
-  assert.equal(ziele.size, 27);
+  assert.equal(ziele.size, 27); assert.equal(innen, 19, 'Treppen in Gebäuden');
+  for (const [f, { k, flucht }] of VERSTECKT) { const [x, y] = f.split(',').map(Number), E = L[rows[y][x]]; assert.ok(E?.getarnt === true && (flucht ? E.enter.startsWith(`${k}:`) : E.enter === k), `${f}: ${k}`); }
   nah.sort((p, q) => p[0] - q[0]);
   t.diagnostic(`Kulissentür bis zum Feld genau über dem Zugang: ${zahl(nah[0][0])} bis ${zahl(nah.at(-1)[0])} m (${nah.at(-1)[1]}), Median ${zahl(nah[13][0])} m`);
-  t.diagnostic(`Türziele mit Feld im Rahmen: ${F.tuerZiel ? 'ja' : 'nein (enter: park; das Feld steht in legend[…].feld)'}`);
   const N = F.baueNetz({ out: { layouts: [{ map: ['..', '..'] }], legend: {} }, park: oben, 'park-gaenge': unten }); // Türnetz der Figuren
   assert.ok(N.kanten['park-gaenge']?.length >= 27 && N.kanten.park?.length >= 27, 'das Türnetz des Rahmens verbindet beide Karten in beide Richtungen');
 });

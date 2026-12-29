@@ -38,7 +38,7 @@ teilen sich nie ein Feld; liegen beide im Gangnetz, sind es mindestens vier Feld
 | `park-u-reserve-1` | 203/160 (erfunden) | `park-gaenge` 206/154 | Westwand des Gangs südlich des Teillagers Hafen | 207/159 (5 m) |
 | `park-u-reserve-2` | 373/233 (erfunden) | `park-gaenge` 379/230 | Westwand des Gangs neben dem Dorfplatz | 375/235 (4 m) |
 
-**Naht zu den anderen Karten.** `park-gaenge` braucht 13 Türen mit `enter: '<Kennung>'` auf den Gangfeldern der letzten Spalte (dort kommt der Fluchtweg an) und vier Zugänge
+**Naht zu den anderen Karten** (gebaut, `tools/park/anschluss.py` liest `LAGE`). `park-gaenge` hat 13 Fluchttüren auf den Gangfeldern der letzten Spalte (dort kommt der Fluchtweg an) und vier Zugänge
 (161/314, 210/144, 206/154, 379/230). `park` braucht fünf versteckte Zugänge, `park-pyramide` zwei (in `pk-in-dschungel` gebaut: Regal und Steinwand), `park-polarhalle` einen. Solange eine Karte die Tür nicht nennt, führt der
 Zugang nach `welt.tuer` zurück; hinein geht es dann nur über einen Punkt mit `versetze`. Dieselben Felder stehen in jeder Karte als Stellen
 `zugang [x, y, karte, zx, zy]` und `fluchtweg [x, y, gx, gy]`.

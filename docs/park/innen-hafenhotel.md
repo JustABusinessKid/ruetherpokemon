@@ -63,8 +63,8 @@ Die rohe Liste `ORTE['…zimmer-528'].spots` enthält nur `zimmertuer`; die Bett
 
 **Warum nur der Haupteingang `back` trägt.** `baueNetz` (`js/ibiza/figuren.js`) macht aus jeder Tür `back` eine Kante in beide Richtungen zu `welt.tuer`: Mit `back` an den Notausgängen
 liefe jeder Weg von draußen über die Fluchttreppe in den 5. Stock. `js/app.js` setzt zudem, wer von draußen kommt, an die erste weitere Tür `back` des Raums, das wäre der
-Privateingang. Notausgänge nennen darum die Karte `park`. Aus den Stockwerken entsteht daraus keine Kante, weil `park` keine Tür zu ihnen hat. Im Erdgeschoss paart der Rahmen die
-Haustür von `park` mit der **ersten** Tür, die `park` nennt: Das ist `Q`, deshalb steht sie in der Legende vor allen anderen. Belegt im Test „Türnetz“ für alle 150 Zimmer in beide Richtungen.
+Privateingang. Notausgänge und Privateingang führen darum auf ihr Feld draußen und tragen `ohneWeg`, `Q` (zweiter Flügel) nennt dasselbe Türfeld wie `x`.
+Belegt im Test „Türnetz“ für alle 150 Zimmer in beide Richtungen.
 
 Jede Stelle `notausgang` ist `[x, y, 'park:<Feld draußen>']`, das nächste begehbare Feld des Rasters nach Luftlinie, für ein Türziel mit Feld.
 
@@ -90,10 +90,8 @@ zeigen, was dort im Raster liegt (`blick()`): Wasser, Hecke und Bäume, Dächer 
 - **Panoramafenster:** Die JSON setzt zwischen die Hotelbar und das Hafenbecken Kulissenhäuser. Das Glas der Ostwand spiegelt die
   Abendshow, dahinter liegen Dächer; aufs Wasser sieht man durch die Glasfront im Süden über die Terrasse.
 - **Zwei Türen zwischen denselben Karten:** Der Rahmen setzt die Ankunft an die erste Tür der Legende, die zurücknennt. Treppen stehen vor Aufzügen, der Eigentümeraufzug
-  zuletzt. Wer mit `O` fährt, kommt darum am öffentlichen Aufzug an (45 bis 49/26), nicht in Suite oder Privatdiele. Mit dem Türziel `<karte>:<x>,<y>` aus dem Entwurf des
-  Rahmens für die zweite Welt hieße es `park-hafenhotel-og5:3,145` und `park-hafenhotel:3,145`.
-- **Notausgänge:** Ein Türziel mit Feld gibt es hier nur für das Resort (`out:x,y`). Aus dem Erdgeschoss führen `N`, `M`, `F` und `V` vor den Haupteingang, aus den Stockwerken an das
-  Startfeld der Parkkarte. Das richtige Feld steht an jeder Stelle `notausgang`.
+  zuletzt. In der zweiten Welt gilt stattdessen die nächstgelegene Tür: Wer mit `O` fährt, kommt an `O` an. `O` trägt `ohneWeg`, die goldene Spur führt über Treppe und Aufzug.
+- **Notausgänge:** `N`, `M`, `F`, `K` und der Privateingang `V` führen auf das Feld ihrer Stelle `notausgang` (`enter: 'park:<x>,<y>'`) und tragen `ohneWeg`: Sie gehen auf, sind aber für niemanden ein Weg.
 - **Mauerwerk ohne Raum** gibt es an zwei Stellen: hinter den Aufzugtüren (49 bis 53/22 bis 24, die Schächte) und im Lauf der Haupttreppe (43 bis 51/36 bis 40).
 - **Lastenaufzug, Warenaufzug, Wäscheschacht, Müllschleuse** sind Stellen der Art `geraet`, keine Kartentüren. In die Servicegänge führt nur `G`.
 - **Terrasse** liegt in der Karte des Erdgeschosses, `welt.frei` gilt nur für ganze Karten: Dort ist kein Tageslicht, Regen oder Nacht.

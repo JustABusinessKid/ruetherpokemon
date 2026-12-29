@@ -260,71 +260,71 @@ Häuser unter einer Bahn enden 1,5 m tiefer als die Schiene (`render._bahn_ueber
 
 <!-- tabellen:anfang (schreibt tools/park/spiel.py, nicht von Hand ändern) -->
 
-### Türen (61) und ihr späteres Ziel
+### Türen (61) und ihr Ziel
 
 | Feld | Tür | Ort | Ziel, sobald es den Innenraum gibt | jetzt |
 |---|---|---|---|---|
-| 170/287 | Eingang Gießhalle · Der Sturz der Maschine | `park.giesshalle` | `park-giesshalle` | Kulisse |
-| 297/367 | Eingang Turbinenhalle · Multi-Launch Coaster | `park.turbinenhalle` | `park-turbinenhalle` | Kulisse |
-| 221/218 | Eingang Die Schmugglergrotte | `park.schmugglergrotte` | `park-schmugglergrotte` | Kulisse |
-| 330/163 | Eingang Die Pyramide | `park.pyramide` | `park-pyramide` | Kulisse |
-| 406/258 | Eingang Polarlichterhalle | `park.polarhalle` | `park-polarhalle` | Kulisse |
-| 155/139 | Eingang Hafenhotel | `park.hafenhotel` | `park-hafenhotel` | Kulisse |
-| 411/235 | Eingang Hotel Polarforschungsstation | `park.polarhotel` | `park-polarhotel` | Kulisse |
-| 357/366 | Eingang Verwaltung | `park.zentrale` | `park-zentrale` | Kulisse |
-| 400/366 | Eingang Mitarbeiterkantine | `park.kantine` | `park-kantine` | Kulisse |
-| 424/366 | Eingang Zentralwerkstatt | `park.werkstatt` | `park-werkstatt` | Kulisse |
-| 447/363 | Eingang Sanität · Parkfeuerwehr | `park.sanitaet` | `park-sanitaet` | Kulisse |
-| 357/386 | Eingang Anlieferung · Rampe zum Zentrallager | `park.lager` | `park-lager` | Kulisse |
-| 407/376 | Eingang Energiezentrale · Wäscherei | `park.energie` | `park-energie` | Kulisse |
-| 254/396 | Eingang Kassen · Gästeservice | `park.kassen` | `park-kassen` | Kulisse |
-| 305/396 | Eingang Medizinische Station 1 | `park.medizin-1` | `park-medizin-1` | Kulisse |
-| 323/91 | Eingang Station Die Rache der Inka | `park.inka-station` | `park-inka-station` | Kulisse |
-| 420/190 | Eingang Station Familienachterbahn | `park.familien-station` | `park-familien-station` | Kulisse |
-| 240/363 | Eingang Mechanikerladen | `park.mechanikerladen` | `park-mechanikerladen` | Kulisse |
-| 266/336 | Eingang Schornstein-Lounge | `park.schornstein-lounge` | `park-schornstein-lounge` | Kulisse |
-| 241/319 | Eingang Der Dampfkessel | `park.dampfkessel` | `park-dampfkessel` | Kulisse |
-| 270/314 | Eingang Kesselhaus | `park.kesselhaus` | `park-kesselhaus` | Kulisse |
-| 226/350 | Eingang Toiletten Maschinen | `park.wc-ma` | `park-wc-ma` | Kulisse |
-| 169/172 | Eingang Kapitänskajüte | `park.kapitaenskajuete` | `park-kapitaenskajuete` | Kulisse |
-| 210/207 | Eingang Markthalle am Kai | `park.markthalle` | `park-markthalle` | Kulisse |
-| 152/183 | Eingang Hafenkneipe | `park.hafenkneipe` | `park-hafenkneipe` | Kulisse |
-| 165/236 | Eingang Die Schiffskammer | `park.schiffskammer` | `park-schiffskammer` | Kulisse |
-| 201/176 | Eingang Kontorhaus · Anleger Hafenrundfahrt | `park.kontorhaus` | `park-kontorhaus` | Kulisse |
-| 158/236 | Eingang Station Sturmbucht | `park.rafting-station` | `park-rafting-station` | Kulisse |
-| 186/227 | Eingang Eiskiosk am Leuchtturm | `park.eiskiosk` | `park-eiskiosk` | Kulisse |
-| 194/154 | Eingang Toiletten Hafen | `park.wc-ha` | `park-wc-ha` | Kulisse |
-| 294/189 | Eingang Dschungelcamp | `park.dschungelcamp` | `park-dschungelcamp` | Kulisse |
-| 277/133 | Eingang Expeditionscafé | `park.expeditionscafe` | `park-expeditionscafe` | Kulisse |
-| 306/150 | Eingang Station Dschungel-Schweber | `park.schweber-station` | `park-schweber-station` | Kulisse |
-| 363/201 | Eingang Toiletten Dschungel | `park.wc-ds` | `park-wc-ds` | Kulisse |
-| 364/244 | Eingang Polarimbiss · Forscherlunch | `park.polarimbiss` | `park-polarimbiss` | Kulisse |
-| 381/227 | Eingang Arktisches Café | `park.arktisches-cafe` | `park-arktisches-cafe` | Kulisse |
-| 381/239 | Eingang Die Arktisstation | `park.arktisstation` | `park-arktisstation` | Kulisse |
-| 348/254 | Eingang Restaurant Forschungsstation | `park.forschungsstation` | `park-forschungsstation` | Kulisse |
-| 185/299 | Eingang Wartebereich Der Sturz der Maschine | `park.warte-dive` | `park-warte-dive` | Kulisse |
-| 291/347 | Eingang Wartebereich Volldampf | `park.warte-mlc` | `park-warte-mlc` | Kulisse |
-| 266/282 | Eingang Premium-Lounge | `park.premium-lounge` | `park-premium-lounge` | Kulisse |
-| 254/346 | Eingang Information Maschinen · Kinderwarteraum | `park.info-ma` | `park-info-ma` | Kulisse |
-| 151/218 | Eingang Information Hafen · Kinderwarteraum | `park.info-ha` | `park-info-ha` | Kulisse |
-| 335/194 | Eingang Information Dschungel · Kinderwarteraum | `park.info-ds` | `park-info-ds` | Kulisse |
-| 391/250 | Eingang Information Polar · Kinderwarteraum | `park.info-po` | `park-info-po` | Kulisse |
-| 381/192 | Eingang Medizinische Station 2 | `park.medizin-2` | `park-medizin-2` | Kulisse |
-| 196/306 | Eingang Toiletten Schlackengasse | `park.wc-ma2` | `park-wc-ma2` | Kulisse |
-| 306/302 | Eingang Toiletten Kohlengasse | `park.wc-ma3` | `park-wc-ma3` | Kulisse |
-| 240/370 | Eingang Toiletten Verteilerplatz | `park.wc-ma4` | `park-wc-ma4` | Kulisse |
-| 253/270 | Eingang Toiletten Ventilgasse | `park.wc-ma5` | `park-wc-ma5` | Kulisse |
-| 135/176 | Eingang Toiletten Teergasse | `park.wc-ha2` | `park-wc-ha2` | Kulisse |
-| 184/119 | Eingang Toiletten Hansaplatz | `park.wc-ha3` | `park-wc-ha3` | Kulisse |
-| 234/165 | Eingang Toiletten Netzmachergasse | `park.wc-ha4` | `park-wc-ha4` | Kulisse |
-| 289/202 | Eingang Toiletten Schlucht | `park.wc-ds2` | `park-wc-ds2` | Kulisse |
-| 392/130 | Eingang Toiletten Tempelring | `park.wc-ds3` | `park-wc-ds3` | Kulisse |
-| 265/148 | Eingang Toiletten Ahnenpfad | `park.wc-ds4` | `park-wc-ds4` | Kulisse |
-| 371/233 | Eingang Toiletten Dorfplatz | `park.wc-po2` | `park-wc-po2` | Kulisse |
-| 196/223 | Eingang Toiletten Hafenbecken | `park.wc-ha5` | `park-wc-ha5` | Kulisse |
-| 333/104 | Eingang Toiletten Pyramide | `park.wc-ds5` | `park-wc-ds5` | Kulisse |
-| 219/344 | Eingang Toiletten Hinterhof | `park.wc-ma6` | `park-wc-ma6` | Kulisse |
-| 343/274 | Eingang Toiletten Polar | `park.wc-po` | `park-wc-po` | Kulisse |
+| 170/287 | Eingang Gießhalle · Der Sturz der Maschine | `park.giesshalle` | `park-giesshalle` | offen |
+| 297/367 | Eingang Turbinenhalle · Multi-Launch Coaster | `park.turbinenhalle` | `park-turbinenhalle` | offen |
+| 221/218 | Eingang Die Schmugglergrotte | `park.schmugglergrotte` | `park-schmugglergrotte` | offen |
+| 330/163 | Eingang Die Pyramide | `park.pyramide` | `park-pyramide` | offen |
+| 406/258 | Eingang Polarlichterhalle | `park.polarhalle` | `park-polarhalle` | offen |
+| 155/139 | Eingang Hafenhotel | `park.hafenhotel` | `park-hafenhotel` | offen |
+| 411/235 | Eingang Hotel Polarforschungsstation | `park.polarhotel` | `park-polarhotel` | offen |
+| 357/366 | Eingang Verwaltung | `park.zentrale` | `park-zentrale` | offen |
+| 400/366 | Eingang Mitarbeiterkantine | `park.kantine` | `park-kantine` | offen |
+| 424/366 | Eingang Zentralwerkstatt | `park.werkstatt` | `park-werkstatt` | offen |
+| 447/363 | Eingang Sanität · Parkfeuerwehr | `park.sanitaet` | `park-sanitaet` | offen |
+| 357/386 | Eingang Anlieferung · Rampe zum Zentrallager | `park.lager` | `park-lager` | offen |
+| 407/376 | Eingang Energiezentrale · Wäscherei | `park.energie` | `park-energie` | offen |
+| 254/396 | Eingang Kassen · Gästeservice | `park.kassen` | `park-kassen` | offen |
+| 305/396 | Eingang Medizinische Station 1 | `park.medizin-1` | `park-medizin-1` | offen |
+| 323/91 | Eingang Station Die Rache der Inka | `park.inka-station` | `park-inka-station` | offen |
+| 420/190 | Eingang Station Familienachterbahn | `park.familien-station` | `park-familien-station` | offen |
+| 240/363 | Eingang Mechanikerladen | `park.mechanikerladen` | `park-mechanikerladen` | offen |
+| 266/336 | Eingang Schornstein-Lounge | `park.schornstein-lounge` | `park-schornstein-lounge` | offen |
+| 241/319 | Eingang Der Dampfkessel | `park.dampfkessel` | `park-dampfkessel` | offen |
+| 270/314 | Eingang Kesselhaus | `park.kesselhaus` | `park-kesselhaus` | offen |
+| 226/350 | Eingang Toiletten Maschinen | `park.wc-ma` | `park-wc` | offen |
+| 169/172 | Eingang Kapitänskajüte | `park.kapitaenskajuete` | `park-kapitaenskajuete` | offen |
+| 210/207 | Eingang Markthalle am Kai | `park.markthalle` | `park-markthalle` | offen |
+| 152/183 | Eingang Hafenkneipe | `park.hafenkneipe` | `park-hafenkneipe` | offen |
+| 165/236 | Eingang Die Schiffskammer | `park.schiffskammer` | `park-schiffskammer` | offen |
+| 201/176 | Eingang Kontorhaus · Anleger Hafenrundfahrt | `park.kontorhaus` | `park-kontorhaus` | offen |
+| 158/236 | Eingang Station Sturmbucht | `park.rafting-station` | `park-rafting-station` | offen |
+| 186/227 | Eingang Eiskiosk am Leuchtturm | `park.eiskiosk` | `park-eiskiosk` | offen |
+| 194/154 | Eingang Toiletten Hafen | `park.wc-ha` | `park-wc` | offen |
+| 294/189 | Eingang Dschungelcamp | `park.dschungelcamp` | `park-dschungelcamp` | offen |
+| 277/133 | Eingang Expeditionscafé | `park.expeditionscafe` | `park-expeditionscafe` | offen |
+| 306/150 | Eingang Station Dschungel-Schweber | `park.schweber-station` | `park-schweber-station` | offen |
+| 363/201 | Eingang Toiletten Dschungel | `park.wc-ds` | `park-wc` | offen |
+| 364/244 | Eingang Polarimbiss · Forscherlunch | `park.polarimbiss` | `park-polarimbiss` | offen |
+| 381/227 | Eingang Arktisches Café | `park.arktisches-cafe` | `park-arktisches-cafe` | offen |
+| 381/239 | Eingang Die Arktisstation | `park.arktisstation` | `park-arktisstation` | offen |
+| 348/254 | Eingang Restaurant Forschungsstation | `park.forschungsstation` | `park-forschungsstation` | offen |
+| 185/299 | Eingang Wartebereich Der Sturz der Maschine | `park.warte-dive` | `park-warte-dive` | offen |
+| 291/347 | Eingang Wartebereich Volldampf | `park.warte-mlc` | `park-warte-mlc` | offen |
+| 266/282 | Eingang Premium-Lounge | `park.premium-lounge` | `park-premium-lounge` | offen |
+| 254/346 | Eingang Information Maschinen · Kinderwarteraum | `park.info-ma` | `park-info-ma` | offen |
+| 151/218 | Eingang Information Hafen · Kinderwarteraum | `park.info-ha` | `park-info-ha` | offen |
+| 335/194 | Eingang Information Dschungel · Kinderwarteraum | `park.info-ds` | `park-info-ds` | offen |
+| 391/250 | Eingang Information Polar · Kinderwarteraum | `park.info-po` | `park-info-po` | offen |
+| 381/192 | Eingang Medizinische Station 2 | `park.medizin-2` | `park-medizin-2` | offen |
+| 196/306 | Eingang Toiletten Schlackengasse | `park.wc-ma2` | `park-wc` | offen |
+| 306/302 | Eingang Toiletten Kohlengasse | `park.wc-ma3` | `park-wc` | offen |
+| 240/370 | Eingang Toiletten Verteilerplatz | `park.wc-ma4` | `park-wc` | offen |
+| 253/270 | Eingang Toiletten Ventilgasse | `park.wc-ma5` | `park-wc` | offen |
+| 135/176 | Eingang Toiletten Teergasse | `park.wc-ha2` | `park-wc` | offen |
+| 184/119 | Eingang Toiletten Hansaplatz | `park.wc-ha3` | `park-wc` | offen |
+| 234/165 | Eingang Toiletten Netzmachergasse | `park.wc-ha4` | `park-wc` | offen |
+| 289/202 | Eingang Toiletten Schlucht | `park.wc-ds2` | `park-wc` | offen |
+| 392/130 | Eingang Toiletten Tempelring | `park.wc-ds3` | `park-wc` | offen |
+| 265/148 | Eingang Toiletten Ahnenpfad | `park.wc-ds4` | `park-wc` | offen |
+| 371/233 | Eingang Toiletten Dorfplatz | `park.wc-po2` | `park-wc` | offen |
+| 196/223 | Eingang Toiletten Hafenbecken | `park.wc-ha5` | `park-wc` | offen |
+| 333/104 | Eingang Toiletten Pyramide | `park.wc-ds5` | `park-wc` | offen |
+| 219/344 | Eingang Toiletten Hinterhof | `park.wc-ma6` | `park-wc` | offen |
+| 343/274 | Eingang Toiletten Polar | `park.wc-po` | `park-wc` | offen |
 
 ### Kulissentüren zu den Servicegängen (27)
 

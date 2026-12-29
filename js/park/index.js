@@ -35,6 +35,7 @@ export const WELT = {
   // Die Kennungen bleiben (phase: 'pool' in Bedingungen); hier heißen sie nach der Tageszeit. Der Park öffnet um 9 und schließt um 20 Uhr
   phasen: { frueh: 'Früher Morgen', fruehstueck: 'Morgen', pool: 'Vormittag', mittag: 'Mittag', siesta: 'Nachmittag', nachmittag: 'Später Nachmittag', abendessen: 'Abend', show: 'Feierabend', nacht: 'Nacht', tief: 'Tiefe Nacht' },
   mahlzeiten: [], themenOrt: [null, null],
+  netz: { nieDurch: ['park-gaenge', 'park-wc', ...Object.keys(ZUSATZKARTEN).filter(k => k.startsWith('park-u-'))] }, // Türnetz (figuren.js baueNetz): die nächste Tür statt der ersten; durch Servicegänge, Toiletten und Unterkünfte führt kein Weg anderswohin
   // Regen und Gewitter nach demselben Plan wie dort (weatherAt: an der echten Uhr, für beide Spieler gleich), nie Hochwasser. Das Bild geht mit (welt.js himmel)
   wetter: real => ({ ...weatherAt(real), level: 0 }),
   licht: { becken: false, tag: { auf: 465, unter: 1050 } }, // Februar: Aufgang 07:45, Untergang 17:30; der Kanal leuchtet nicht als Schwimmbecken

@@ -913,10 +913,13 @@ export function createWelt(env0) {
   const tuerAuf = (R, karte) => { for (let k = karte, n = 0; k && n < 6; n++) { const h = F.heimTuer(env.karten, k); if (!h) return null; if (h.karte === R) return h; k = h.karte; } return null; }; // die Tür auf Karte R, hinter der diese Karte liegt (auch über Zwischenräume)
   const zielHier = id => inselId(ORTE[id]?.map) === inselId(karteId); // das Ziel der goldenen Spur liegt dort, wo die Gruppe ist (Hotel oder dieselbe Karte ohne Tür nach draußen)
   const keinWeg = zu => { const a = insel(karteId), b = zu ? insel(zu) : null; return (b && b !== a && b.hin) || (a && a !== b && a.zurueck) || 'Da kommt man von hier nicht hin.'; };
+  // Zweite Welt: Eine Karte steht für viele Räume (18 Toiletten). Durch welche Tür kam die Gruppe? Dorthin geht es zurück, auch nach dem Neuladen und auf dem Weg anderswohin
+  const kam = (zu, t) => { if (t && W?.N.kanten[zu]?.some(e => e.her)) S().her = { zu, karte: t.karte, x: t.x, y: t.y }; };
+  const herVon = id => { const h = S().her; return h?.zu === id ? { karte: h.karte, x: h.x, y: h.y } : null; };
   function reiseZiel(ort) {
     const Or = ORTE[ort], g = Or && W.N.G[Or.map];
     if (!g) return null;
-    if (Or.map === ort) { const e = W.N.kanten.out?.find(q => q.zu === ort) || Object.values(W.N.kanten).flat().find(q => q.zu === ort); return e ? { karte: ort, x: e.zx + 0.5, y: e.zy + 0.5 } : null; } // ein ganzer Raum: gleich hinter seiner Tür
+    if (Or.map === ort) { const e = W.N.kanten[K.weltDef().haupt || 'out']?.find(q => q.zu === ort) || Object.values(W.N.kanten).flat().find(q => q.zu === ort); return e ? { karte: ort, x: e.zx + 0.5, y: e.zy + 0.5 } : null; } // ein ganzer Raum: gleich hinter seiner Tür
     const P = [Or.kind === 'buffet' ? Or.spots?.buffet?.filter(q => q[2] === 'plates') : null, ...['theke', 'treff', 'einstieg'].map(q => Or.spots?.[q])].find(q => q?.length); // zu den Tellern, vor den Tresen, zum Treffpunkt, an den Beckenrand
     if (P) { const q = P[P.length >> 1], f = F.naheFrei(g, q[0], q[1], 5); if (g.frei(f[0], f[1])) return { karte: Or.map, x: f[0] + 0.5, y: f[1] + 0.5 }; }
     const [x0, y0, x1, y1] = Or.rect, mx = (x0 + x1 + 1) / 2, my = (y0 + y1 + 1) / 2;
@@ -928,7 +931,7 @@ export function createWelt(env0) {
     const u = fuehrer(), roh = typeof v0 === 'string' ? { ort: v0 } : v0, ort = K.ortRef(roh?.ort, kx()), H = roh?.art === 'zug' && Wege.HALTE.find(h => h.id === roh.halt);
     if (!u || !W || gejagt()) return false;
     if (S().in && !aussteigen(false)) return false;
-    const z = roh?.at ? { karte: karteId, ...roh.at } : H ? { karte: 'out', x: H.at[0] + 0.5, y: H.at[1] + 0.5 } : reiseZiel(ort), legs = z ? F.reiseweg(W, { karte: karteId, x: u.x, y: u.y }, z) : [];
+    const z = roh?.at ? { karte: karteId, ...roh.at } : H ? { karte: 'out', x: H.at[0] + 0.5, y: H.at[1] + 0.5 } : reiseZiel(ort), legs = z ? F.reiseweg(W, { karte: karteId, x: u.x, y: u.y, tuer: herVon(karteId) }, z) : [];
     if (!legs.length) { sag(keinWeg(z?.karte ?? ORTE[ort]?.map), 4200); return false; }
     if (blatt) zeige(null);
     loesePose(); pose = null; ziel = null;
@@ -966,7 +969,7 @@ export function createWelt(env0) {
     } else {
       if (n.karte !== 'out' && !K.zugang(n.karte, kx()).ok) { reise = null; if (blatt?.art === 'reise') zeige(null); return void darfDurch(n.karte); }
       if (n.karte !== 'out' && schlangeFragt(n.karte)) { reise = null; return; }
-      const los = () => { reise = R; R.halt = false; landung = S().ort = { karte: n.karte, x: n.x0, y: n.y0 }; env.persist?.(); env.versetze?.(landung); };
+      const los = () => { reise = R; R.halt = false; landung = S().ort = { karte: n.karte, x: n.x0, y: n.y0 }; kam(n.karte, { karte: leg.karte, x: leg.x1, y: leg.y1 }); env.persist?.(); env.versetze?.(landung); };
       if (hinten) { R.halt = true; ich.tuer = () => { reise = null; if (blatt?.art === 'reise') zeige(null); if (alleMit(los)) los(); }; return sag('steht an der Tür und wartet auf euch.', 3000); }
       if (trupps.length > 1) { reise = null; if (blatt?.art === 'reise') zeige(null); if (!alleMit(los)) return; }
       los();
@@ -1492,7 +1495,7 @@ export function createWelt(env0) {
     const id = K.ortRef(ort, kx());
     if (orte.has(id)) { delete S().flags['ziel-ort']; wegweiser = null; return; }
     const w0 = wegweiser, i0 = w0?.i ?? 0, nah = w0?.karte === karteId && w0.ort === id ? Math.hypot(w0.w.pts[i0][0] - u.x, w0.w.pts[i0][1] - u.y) : 99;
-    if (nah > 5) { const z = reiseZiel(id), l = z && F.reiseweg(W, { karte: karteId, x: u.x, y: u.y }, z)[0]; if (!l) { if (zielHier(id)) delete S().flags['ziel-ort']; return; } wegweiser = { ort: id, karte: karteId, w: F.wegVon(W, l), i: 0 }; } // kein Weg: vergessen. Liegt das Ziel nur gerade woanders (Hotel, während die Gruppe in der Stadt, auf dem Dach, im Tunnel oder unter Wasser ist), bleibt es gemerkt
+    if (nah > 5) { const z = reiseZiel(id), l = z && F.reiseweg(W, { karte: karteId, x: u.x, y: u.y, tuer: herVon(karteId) }, z)[0]; if (!l) { if (zielHier(id)) delete S().flags['ziel-ort']; return; } wegweiser = { ort: id, karte: karteId, w: F.wegVon(W, l), i: 0 }; } // kein Weg: vergessen. Liegt das Ziel nur gerade woanders (Hotel, während die Gruppe in der Stadt, auf dem Dach, im Tunnel oder unter Wasser ist), bleibt es gemerkt
     const R = wegweiser, P = R.w.pts;
     let best = 1e9; for (let i = Math.max(0, R.i - 6); i < Math.min(P.length, R.i + 14); i++) { const d = Math.hypot(P[i][0] - u.x, P[i][1] - u.y); if (d < best) { best = d; R.i = i; } }
     malSpur(g, [[u.x, u.y], ...P.slice(R.i + 1, R.i + 26)], { TILE, t });
@@ -1720,7 +1723,7 @@ export function createWelt(env0) {
     landung = A.ort; s.ort = { ...A.ort }; env.persist?.();
     return A.ort;
   }
-  const api = { anreise, betritt, sichern: () => { if (v) sichern(); }, pflege: () => oeffneRede(pflege), darfDurch, lande: o => { landung = o; }, missionEnde, stelle: stelleWelt, takt, tipp, waehle, weiter, zu, oeffneKarte, bestelle, trinkgeld, tasche, benutze, buch, album, umschauen, heute, merken, plan, zeigWeg, wegWeg, mehr, zustaende, bleibHier, reiseNach, reiseZum, reiseAus: () => reiseAus('Angehalten.'), warteBis: min => warteBis(min, { suche: true }), wartenAus: () => wartenAus(), starteAkt, aktKnopf, platzKnopf, missionLos, tun, antworten, steigEin, steigAus: () => aussteigen(false), effekt, versetze, marken, waehleWer, sammle, heimTuer: id => F.heimTuer(env.karten, id), tuerAnkunft: (von, at, enter) => F.tuerAnkunft(env.karten, von, at, enter) /* Türziel '<karte>:<x>,<y>' und seine Gegenrichtung (figuren.js) */, wort: K.weltWort, get karte() { return karteId; }, get trupps() { ablegen(ich); return trupps; }, get ich() { return ich; },
+  const api = { anreise, betritt, sichern: () => { if (v) sichern(); }, pflege: () => oeffneRede(pflege), darfDurch, lande: o => { landung = o; }, missionEnde, stelle: stelleWelt, takt, tipp, waehle, weiter, zu, oeffneKarte, bestelle, trinkgeld, tasche, benutze, buch, album, umschauen, heute, merken, plan, zeigWeg, wegWeg, mehr, zustaende, bleibHier, reiseNach, reiseZum, reiseAus: () => reiseAus('Angehalten.'), warteBis: min => warteBis(min, { suche: true }), wartenAus: () => wartenAus(), starteAkt, aktKnopf, platzKnopf, missionLos, tun, antworten, steigEin, steigAus: () => aussteigen(false), effekt, versetze, marken, waehleWer, sammle, heimTuer: id => herVon(id) || F.heimTuer(env.karten, id), kam /* js/app.js: hinein durch diese Tür */, tuerAnkunft: (von, at, enter) => F.tuerAnkunft(env.karten, von, at, enter) /* Türziel '<karte>:<x>,<y>' und seine Gegenrichtung (figuren.js) */, wort: K.weltWort, get karte() { return karteId; }, get trupps() { ablegen(ich); return trupps; }, get ich() { return ich; },
     get blatt() { return blatt; }, get lage() { return L; }, get stand() { return S(); }, get figuren() { return W; }, get akt() { return akt; }, get warte() { return warte; }, get pose() { return pose; }, get effekte() { return fx; }, get blasen() { return blasen; }, hud, kontext: kx,
     get kulisse() { return kulKey; }, get reise() { return reise; }, get warten() { return warten; }, get raffer() { return raffer; }, get zeichen() { return zeichenL; }, get wachen() { return wach; }, get anliegen() { return anliegen; }, get jagd() { return Vf.laeuft; },
     sprich(id) { const fig = W && F.figur(W, id); if (fig) oeffneFigur(fig); return blatt; }, punkt(id) { const k = kx(), p = allePunkte().find(z => z.id === id), o = p && punktStelle(p, S()), q = p ? o && punktDa(p, o, k) : ((sichtAb = 0), punkteJetzt().find(z => z.p.id === id)); if (q) { sichtAb = 0; oeffnePunkt(q.p, q.x, q.y); } return blatt; } }; // wie ein Tipp: nur, wenn die Stelle gerade da ist

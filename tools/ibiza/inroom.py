@@ -91,7 +91,7 @@ class Room:
                     s.kind[y][x] = "wall"
                     if c in WD and WD[c].get("style"): s.wstyle[y][x] = WD[c]["style"]
                     if c in WD and WD[c].get("enter"):      # Tuer in einen anderen Raum oder nach draussen (game.py -> legend.enter)
-                        s.g[y][x] = c; s.doors[c] = {k: WD[c][k] for k in ("enter", "name", "at") if k in WD[c]}; s.doorcells.append((x, y))
+                        s.g[y][x] = c; s.doors[c] = {k: WD[c][k] for k in ("enter", "name", "at", "getarnt", "ohneWeg") if k in WD[c]}; s.doorcells.append((x, y))
                 elif c == "x": s.kind[y][x] = "wall"; s.g[y][x] = "x"; s.exit = (x, y)
                 elif c in FL: s.kind[y][x] = FL[c]
                 elif c in LG and LG[c].get("floor"): s.kind[y][x] = LG[c]["floor"]
@@ -130,7 +130,7 @@ class Room:
                     if e.get("deco"):
                         n = e.get("split") or w          # lange Laeufe in Stuecke dieser Breite teilen
                         for q in range(0, w, n):
-                            s.wallart.append((e["deco"], x + q, y, min(n, w - q), h, {k: v for k, v in e.items() if k not in ("deco", "style", "split", "enter", "name", "at")}))
+                            s.wallart.append((e["deco"], x + q, y, min(n, w - q), h, {k: v for k, v in e.items() if k not in ("deco", "style", "split", "enter", "name", "at", "getarnt", "ohneWeg")}))
                 else:
                     e = LG[c]
                     if not e.get("walk"):

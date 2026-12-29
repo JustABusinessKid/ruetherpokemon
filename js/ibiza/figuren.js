@@ -12,7 +12,7 @@
 //   tag: [{ von: '05:30', ort, platz: 'sitz' | 'theke' | 'liege' | …, was: 'tretboot' (drittes Feld der Stelle), reihe: 1, im: 'wasser',
 //           wenn: Bedingung der Welt, als: { …look, bewegt: 'tanzt' }, tut: 'Text', tags, weg: true (nicht in der Welt), runde: [ort, …] + takt,
 //           schlange: '<schlange>', mit: '<figur>' (tut, was sie tut, neben ihr), legt: { form: 'handtuch', bis: '18:00' }, voll: { ort, platz } }], rede: […] }
-import { REG, MIN_MS, TAG0, SPERRSTUNDE, WT, rnd, hashStr, minuten, gilt, stellen, istGemalt, mitAnhang, aussen } from './kern.js';
+import { REG, MIN_MS, TAG0, SPERRSTUNDE, WT, rnd, hashStr, minuten, gilt, stellen, istGemalt, mitAnhang, aussen, weltDef } from './kern.js';
 import { tagBeginn, TAG_MS } from './uhr.js';
 import { findPath } from '../quest/path.js';
 
@@ -74,15 +74,21 @@ const pos = (m, ch) => { const rows = m.layouts[0].map; for (let y = 0; y < rows
 export const tuerZiel = enter => { const m = /^([a-z0-9-]+):(\d+),(\d+)$/.exec(enter || ''); return m ? { karte: m[1], x: +m[2], y: +m[3] } : null; };
 // Wo kommt an, wer auf der Karte von am Feld at durch eine Tür mit dem Ziel enter geht? → { karte, x, y } | null (js/app.js ruft das über welt.tuerAnkunft)
 //   '<karte>:<x>,<y>'  genau dieses Feld
-//   '<karte>'          Gegenrichtung desselben Paars: die Tür der Zielkarte, deren Feldziel '<von>:<x>,<y>' at am nächsten liegt, höchstens nah Felder (Summe aus quer und hoch)
+//   '<karte>'          Gegenrichtung desselben Paars: die Tür der Zielkarte, deren Feldziel '<von>:<x>,<y>' at am nächsten liegt, höchstens nah Felder (Summe aus quer und hoch);
+//                      ihr Ausgang ('back') zählt mit, wenn seine Heimtür dort liegt. Führen nur Türen mit bloßer Kennung zurück (Treppe und fünf Aufzüge eines Hotels,
+//                      die Geschosse liegen übereinander), die nächste davon
 //   sonst null:        kein Paar im Spiel, es gilt wie bisher ('back', Gegentür über ihr Zeichen)
 export function tuerAnkunft(karten, von, at, enter, nah = 4) {
   const z = tuerZiel(enter), B = karten[enter];
   if (z) return karten[z.karte] ? z : null;
   let best = null;
   for (const [ch, D] of Object.entries(B?.legend || {})) {
-    const q = tuerZiel(D.enter), d = q?.karte === von ? Math.abs(q.x - at.x) + Math.abs(q.y - at.y) : Infinity, p = d <= nah && (!best || d < best.d) && pos(B, ch);
+    const q = D.enter === 'back' ? heimTuer(karten, enter) : tuerZiel(D.enter), d = q?.karte === von ? Math.abs(q.x - at.x) + Math.abs(q.y - at.y) : Infinity, p = d <= nah && (!best || d < best.d) && pos(B, ch);
     if (p) best = { karte: enter, x: p[0], y: p[1], d };
+  }
+  if (!best) for (const [ch, D] of Object.entries(B?.legend || {})) {
+    const p = D.enter === von && pos(B, ch), d = p ? Math.abs(p[0] - at.x) + Math.abs(p[1] - at.y) : Infinity;
+    if (d < (best?.d ?? Infinity)) best = { karte: enter, x: p[0], y: p[1], d };
   }
   return best && { karte: best.karte, x: best.x, y: best.y };
 }
@@ -104,27 +110,55 @@ export function heimTuer(karten, id) {
 }
 // karten = { out: Mission der Außenkarte, '<raum>': Mission des Innenraums } (js/quest/ibiza.js: default und INTERIORS; Zusatzkarten: js/quest/karten/index.js).
 // Karten ohne Tür nach draußen (Stadt, Dach, Tunnel, Meer) hängen an keiner Kante oder nur untereinander: Dorthin führt kein Weg, nur versetze.
+// Notausgänge und Privateingänge (Legende ohneWeg: true) gehen auf, sind aber für niemanden ein Weg.
+// Zweite Welt (weltDef().netz = { nieDurch: [Karte …] }): Eine Karte hat dort hundert Türen. Es zählt der kürzeste Weg statt der ersten Tür (naechste), und auf ein Zielfeld,
+// das selbst eine Tür mit anderem Ziel trägt (Kulissentür → Treppe ins Haus), führt die Kante nur hin. her: Ausgang, der dorthin führt, woher man kam (eine Karte für 18 Toiletten)
 export function baueNetz(karten) {
-  const G = {}, kanten = {};
-  const add = (a, p, b, q) => { (kanten[a] ||= []).push({ zu: b, x: p[0], y: p[1], zx: q[0], zy: q[1] }); };
+  const G = {}, kanten = {}, Z = weltDef().netz, da = new Set();
+  const add = (a, p, b, q, her = false) => { const key = `${a}|${p}|${b}|${q}`; if (Z && da.has(key)) return; da.add(key); (kanten[a] ||= []).push({ zu: b, x: p[0], y: p[1], zx: q[0], zy: q[1], ...(her && { her }) }); };
+  const anderswohin = (karte, [x, y], von) => { const m = karten[karte], e = m.legend?.[m.layouts[0].map[y]?.[x]]?.enter; return !!Z && !!e && (tuerZiel(e)?.karte ?? (e === 'back' ? heimTuer(karten, karte)?.karte : e)) !== von; };
   for (const [id, m] of Object.entries(karten)) G[id] = gitter(m);
   for (const [id, m] of Object.entries(karten)) {
     if (id === 'out') continue;
     for (const [ch, D] of Object.entries(m.legend || {})) {
       const p = D.enter && pos(m, ch), o = tuerZiel(D.enter); // 'out:x,y' und jedes andere '<karte>:x,y'
-      if (!p) continue;
+      if (!p || D.ohneWeg) continue;
       if (D.enter === 'back' || o) {
         const d = o || heimTuer(karten, id);
         if (!d || !G[d.karte]) continue;
         const q = naheFrei(G[d.karte], d.x, d.y);
-        add(id, p, d.karte, q); add(d.karte, q, id, p);
+        add(id, p, d.karte, q); if (!o || !anderswohin(d.karte, q, id)) add(d.karte, q, id, p);
       } else if (karten[D.enter]) {
-        const B = karten[D.enter], gegen = Object.keys(B.legend || {}).find(c => B.legend[c].enter === id), q = gegen && pos(B, gegen);
+        const B = karten[D.enter], t = Z && tuerAnkunft(karten, id, { x: p[0], y: p[1] }, D.enter), gegen = Object.keys(B.legend || {}).find(c => B.legend[c].enter === id), q = t ? [t.x, t.y] : gegen && pos(B, gegen);
         if (q) add(id, p, D.enter, q);
+        else if (Z) { const x = Object.keys(B.legend || {}).find(c => B.legend[c].enter === 'back'), r = x && pos(B, x); if (r) { add(id, p, D.enter, r); add(D.enter, r, id, p, true); } }
       }
     }
   }
-  return { G, kanten, wege: new Map(), hops: new Map() };
+  return { G, kanten, wege: new Map(), hops: new Map(), ...(Z && { nieDurch: new Set(Z.nieDurch || []) }) };
+}
+// Kürzester Weg über Türen (Dijkstra, Knoten = Tür samt der Karte dahinter; Strecken als Luftlinie in Feldern, alle Karten der zweiten Welt haben denselben Maßstab).
+// ponytail: Luftlinie statt Wegsuche je Türpaar. Trennt ein Kanal zwei Türen, kann die weitere die nähere sein; dann hier weg() einsetzen und die Längen merken.
+// A.tuer: durch diese Tür kam die Gruppe in eine Karte mit her-Ausgängen, nur dort geht es hinaus. Figuren gehen durch die Tür, die ihrem nächsten Ziel am nächsten liegt
+const TUERZEIT = 30, UMWEG = 3000; // in Feldern: eine Tür mehr (auch ein Stockwerk Treppe statt des Aufzugs) lohnt sich erst ab 38 m Ersparnis; Servicegänge und Toiletten sind kein Durchgang
+function naechste(N, A, B) {
+  const key = `${A.karte},${A.zx},${A.zy},${A.tuer ? `${A.tuer.x},${A.tuer.y}` : ''}>${B.karte},${B.zx},${B.zy}`;
+  if (N.hops.has(key)) return N.hops.get(key);
+  const best = new Map(), offen = new Set(), K0 = N.kanten[A.karte] || [], her = A.tuer && K0.some(e => e.her);
+  const weiter = (von, karte, x, y, d, l) => { for (const e of l) { const n = d + oct(e.x - x, e.y - y) + TUERZEIT + (N.nieDurch.has(e.zu) && e.zu !== B.karte ? UMWEG : 0); if (n < (best.get(e)?.d ?? Infinity)) { best.set(e, { d: n, von }); offen.add(e); } } };
+  weiter(null, A.karte, A.zx, A.zy, 0, her ? K0.filter(e => e.zu === A.tuer.karte && e.zx === A.tuer.x && e.zy === A.tuer.y) : K0);
+  let ende = null, out = null;
+  while (offen.size) {
+    let e = null; for (const q of offen) if (!e || best.get(q).d < best.get(e).d) e = q;
+    const { d } = best.get(e); offen.delete(e);
+    if (ende && d >= ende.d) break;
+    if (e.zu === B.karte) { const g = d + oct(B.zx - e.zx, B.zy - e.zy); if (!ende || g < ende.d) ende = { d: g, e }; }
+    weiter(e, e.zu, e.zx, e.zy, d, N.kanten[e.zu] || []);
+  }
+  if (ende) { out = []; for (let e = ende.e; e; e = best.get(e).von) out.unshift(e); }
+  if (N.hops.size > 4000) N.hops.clear();
+  N.hops.set(key, out);
+  return out;
 }
 function hops(N, a, b) { // kürzeste Folge von Türen von Karte a nach Karte b
   if (a === b) return [];
@@ -145,7 +179,7 @@ function hops(N, a, b) { // kürzeste Folge von Türen von Karte a nach Karte b
 }
 const dauer = (x0, y0, x1, y1) => Math.max(500, oct(x1 - x0, y1 - y0) * 1.25 / GEH * 1000);
 function route(N, A, B) { // Abschnitte je Karte: [{ karte, x0, y0, x1, y1, ms }]
-  const hs = hops(N, A.karte, B.karte);
+  const hs = A.karte !== B.karte && N.nieDurch ? naechste(N, A, B) : hops(N, A.karte, B.karte);
   if (!hs) return [];
   const legs = [];
   let c = { karte: A.karte, x: A.zx, y: A.zy };
@@ -174,7 +208,7 @@ function aufWeg(w, k) { // Punkt bei Anteil k des Wegs → [x, y, dx]
 }
 
 // Weg der Gruppe über Karten und Türen: [{ karte, x0, y0, x1, y1 }], leer = kein Weg. wegVon: der Linienzug dazu, aufWeg: Punkt darauf (Anteil 0..1)
-export const reiseweg = (W, a, b) => { const f = q => { const z = naheFrei(W.N.G[q.karte], q.x, q.y, 9); return { karte: q.karte, zx: z[0], zy: z[1] }; }; return W.N.G[a.karte] && W.N.G[b.karte] ? route(W.N, f(a), f(b)) : []; };
+export const reiseweg = (W, a, b) => { const f = q => { const z = naheFrei(W.N.G[q.karte], q.x, q.y, 9); return { karte: q.karte, zx: z[0], zy: z[1], tuer: q.tuer || null }; }; return W.N.G[a.karte] && W.N.G[b.karte] ? route(W.N, f(a), f(b)) : []; };
 export const wegVon = (W, leg) => weg(W.N, leg, null);
 export { aufWeg };
 

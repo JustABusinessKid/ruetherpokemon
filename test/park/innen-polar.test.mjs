@@ -254,5 +254,7 @@ test('Verbindungen: Hotelgang, Treppen im Restaurant auf demselben Feld, Luke de
   t.diagnostic(`Tür zum Hotel: Feld ${hotel[0][0]}/${hotel[0][1]} der Halle, außen ${x0 + hotel[0][0]}/${y0 + hotel[0][1]}`);
   for (const [o, u] of Object.entries(OBEN)) assert.deepEqual(tuerNach(u, o).map(f => f.slice(0, 2)), felder(o, 'x'), `${u} <-> ${o}: die Treppe liegt auf beiden Ebenen auf demselben Feld`);
   const u = J.unterkuenfte.find(n => n.name === 'Eishöhle').meter, [lx, ly] = stellen(HALLE, 'luke')[0];
-  assert.ok(erreichbar(HALLE).has(`${Math.floor(lx)},${Math.floor(ly)}`) && Math.hypot(lx - (u[0] / M - x0), ly - (u[1] / M - y0)) < 6, `Luke ${lx},${ly} liegt nicht über der Eishöhle`);
+  const da = erreichbar(HALLE), luke = KARTEN[HALLE].legend[raster(HALLE)[Math.floor(ly)][Math.floor(lx)]];
+  assert.ok(luke?.enter === 'park-u-eishoehle' && luke.getarnt === true, 'die Luke führt in die Eishöhle');
+  assert.ok([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => da.has(`${Math.floor(lx) + a},${Math.floor(ly) + b}`)) && Math.hypot(lx - (u[0] / M - x0), ly - (u[1] / M - y0)) < 6, `Luke ${lx},${ly} liegt nicht über der Eishöhle`);
 });

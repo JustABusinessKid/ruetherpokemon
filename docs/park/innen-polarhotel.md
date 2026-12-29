@@ -75,8 +75,7 @@ Zwei Merkmale des Resorts fehlen mit Absicht: `verboten` (für jeden solchen Ort
 | Aufzug 2 | 19/12 | Erdgeschoss ↔ Deck 3 (hält auf Deck 1 und 2 nicht) |
 
 **Türnetz.** Von draußen, aus der Halle und aus den Servicegängen führt jeder Weg in eine Kabine durch das Erdgeschoss über Treppe oder Aufzug, zurück genauso (Test „Türnetz“, alle 80 Kabinen).
-Darum haben die Decks keine Tür `back`: `baueNetz` (`js/ibiza/figuren.js`) macht aus jeder Tür `back` eine Kante zu `welt.tuer`, und die Fluchttreppe wäre der kürzeste Weg ins Bett. Die Notausgänge der Decks führen
-mit `enter: 'park'` ins Freie; ohne Gegentür auf `park` entsteht daraus keine Kante. `welt.tuer` der Decks ist das Türfeld des Hauses (411/235).
+Die Notausgänge aller Geschosse führen auf ihr Feld draußen (`enter: 'park:<x>,<y>'`) und tragen `ohneWeg`: Sonst wäre die Fluchttreppe der kürzeste Weg ins Bett (`baueNetz`, `js/ibiza/figuren.js`). `welt.tuer` der Decks ist das Türfeld des Hauses (411/235).
 
 Eine Tür des Rahmens führt auf genau eine Karte. Darum hat jede Aufzugkabine je Geschoss ein festes Ziel; mit den Treppen ist jedes Geschoss mit jedem in einem Schritt verbunden.
 
@@ -111,8 +110,6 @@ vorher gegen Raster und Notgasse 8. Im Norden steht Kulisse an der Wand, dort gi
   ersten Stand dieser Karten (`650fb42a`) waren „Urlaub 13“ und „Dabei hat jedes Ereignis stattgefunden“ rot, mit dem jetzigen sind alle vier Tests grün (zweimal gemessen am 29.12.2026). Die Ursache im Bot besteht weiter; `bot.mjs` gehört dem Rahmen.
 - **Tür zur Halle:** Das Hotel hat sie bei Außenfeld 445/251, die Halle (Branch `pk-in-polar`, `01d5e830`) ihre Hoteltür bei Feld 82/0 = 445/258. Beide liegen in derselben Spalte; dazwischen sind sechs Zeilen, darin
   Notgasse 8, die der Gang quert. Dieses Zwischenstück ist auf keiner Karte gebaut.
-- **Rahmen, Notausgänge:** Eine Tür mit Zielfeld kennt der Rahmen nur für das Resort (`out:x,y`), nicht für `park`. Wer durch einen Notausgang geht, kommt deshalb nicht am genannten Feld draußen heraus: im Erdgeschoss (`back`)
-  am Eingang 411/235, von den Decks (`park`) am Startfeld der Parkkarte, 280/420. Das richtige Feld steht an jeder Stelle `notausgang`.
 - **Rahmen, Personal:** `nur-personal` hat keine Wirkung (siehe oben).
 - **Bewegung und Klang:** Polarlicht in Bullaugen, Schirmen und Glasdecken ist gebacken und steht still. Die Stellen für bewegtes Licht (`bullauge`, `glasdecke`) und Klang (`klang`: funk, ofen, wind, heizung, lueftung, pumpe) sind da, die Schicht dazu fehlt.
 - **Regeln:** Schließzeit der Tür zur Halle (23 Uhr), Einchecken, Ausrüstung leihen, Zimmerpreis als Buchung: Stellen sind da, Verhalten fehlt.
