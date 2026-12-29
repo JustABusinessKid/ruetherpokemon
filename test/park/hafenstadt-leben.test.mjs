@@ -102,5 +102,5 @@ test('Schichten Funde und Winter: zeichnen frisch, benutzt, bei Schnee, Nacht, o
   alles(c()); alles(c({ view: undefined })); FERN.neu = 0;
   for (const F of FUNDE) T.s().flags[H(`t-${F.id}`)] = T.welt.lage.ms - 3000; T.s().flags[H('logbuch')] = 6; alles(c());
   T.s().flags['eigentuemer-jahreszeit'] = 'wintertraum'; T.zeit('20:30'); T.lauf(5100); T.lauf(5100); for (let i = 0; i < 20; i++) alles(c()); assert.ok(W.licht(c()).length >= 7, 'Baum, Buden, Strahler leuchten');
-  Object.assign(FERN, { x: 300, y: 200, breit: 40, neu: 1 }); alles(c()); assert.equal(D.blick('park').x, 300); assert.equal(D.blick('ibiza'), null); alles(c({ echt: 20000 })); assert.equal(D.blick('park'), null);
+  Object.assign(FERN, { x: 300, y: 200, breit: 40, neu: 1 }); alles(c()); assert.equal(D.blick('park').x, 300); assert.equal(D.blick('ibiza'), null); alles(c({ echt: 7600, u: { x: 206.5, y: 187.5 } })); assert.deepEqual(D.blick('park'), { x: 206.5, y: 187.5, zoom: 1 }); alles(c({ echt: 20000 })); assert.equal(D.blick('park'), null);
 });

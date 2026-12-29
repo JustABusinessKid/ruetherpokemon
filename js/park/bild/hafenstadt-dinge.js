@@ -7,15 +7,18 @@ import { FUNDE, FERN, BUCH } from '../hafenstadt/funde.js';
 import { truhe } from '../hafenstadt/schatz.js';
 import { H } from '../hafenstadt/hilfe.js';
 
-const T = 32, SCHAUT = 6500, Z = { bis: 0, zoom: 0 };
+const T = 32, SCHAUT = 6500, ZIEHT = 500, Z = { bis: 0, zoom: 0, z0: 0, an: 0, u: null };
 const ALLE = [...FUNDE, truhe];
 export const seit = (c, id) => { const t = c.s?.flags?.[H(`t-${id}`)]; return t == null || t > c.L.ms ? Infinity : (c.L.ms - t) / 1000; };
 export const papierboot = s => (s < 340 ? punkt(KANAL, 33 + s * 0.55) : null); // die gebastelte Fahrt: von der Kanalbrücke der Ankergasse einmal herum bis ins Becken
 
 export default {
   id: 'hafenstadt-dinge', karten: ['park'],
-  takt(c) { if (FERN.neu) { FERN.neu = 0; Z.bis = c.echt + SCHAUT; const v = c.view; Z.zoom = v ? Math.min(1, (v.x1 - v.x0) * (c.v?.zoom || 1) / FERN.breit) : 0; } Z.an = c.echt < Z.bis; },
-  blick: karte => (karte === 'park' && Z.an ? { x: FERN.x, y: FERN.y, ...(Z.zoom && { zoom: Z.zoom }) } : null),
+  takt(c) { // an: 1 = durchs Rohr schauen, 2 = eine halbe Sekunde zurück zur Gruppe, mit dem Ausschnitt von vorher
+    if (FERN.neu) { FERN.neu = 0; const v = c.view; if (!Z.an || !Z.z0) Z.z0 = c.v?.zoom || 0; Z.bis = c.echt + SCHAUT; Z.zoom = v ? Math.min(1, (v.x1 - v.x0) * (c.v?.zoom || 1) / FERN.breit) : 0; }
+    Z.an = c.echt < Z.bis ? 1 : c.echt < Z.bis + ZIEHT ? 2 : 0; Z.u = c.u;
+  },
+  blick: karte => (karte !== 'park' || !Z.an || (Z.an === 2 && !Z.u) ? null : Z.an === 1 ? { x: FERN.x, y: FERN.y, ...(Z.zoom && { zoom: Z.zoom }) } : { x: Z.u.x, y: Z.u.y, ...(Z.z0 && { zoom: Z.z0 }) }),
   boden(g, c) {
     const v = c.view; if (!v || v.x1 < 128 || v.x0 > 240 || v.y1 < 90 || v.y0 > 250) return;
     const im = bogen(c); if (!im) return;
@@ -29,7 +32,7 @@ export default {
     g.globalAlpha = a0;
   },
   kronen(g, c) { // das Rohr: außen schwarz, innen rund, ein Messingring
-    const v = c.view; if (!Z.an || !v) return; const x = FERN.x * T, y = FERN.y * T, r = Math.min(v.x1 - v.x0, v.y1 - v.y0) * T * 0.47;
+    const v = c.view; if (Z.an !== 1 || !v) return; const x = FERN.x * T, y = FERN.y * T, r = Math.min(v.x1 - v.x0, v.y1 - v.y0) * T * 0.47;
     g.fillStyle = '#0B0D14'; g.beginPath(); g.rect((v.x0 - 2) * T, (v.y0 - 2) * T, (v.x1 - v.x0 + 4) * T, (v.y1 - v.y0 + 4) * T); g.arc(x, y, r, 0, 7); g.fill('evenodd');
     g.strokeStyle = '#C9A046'; g.lineWidth = r * 0.04; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
   },

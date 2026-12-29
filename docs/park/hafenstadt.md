@@ -7,7 +7,7 @@ Gebaut am 29.12.2026. Alles draußen im Hafen, dazu die Information Hafen, der L
 | Datei | Inhalt |
 | --- | --- |
 | `js/park/hafenstadt/show.js` | Abendshow: Einlass 19:05, sechs Akte 19:30 bis 19:45, Kapitän auf dem Steg, 36 Zuschauer, Zuschauen als Aktivität, Absage bei Gewitter oder durch die Zentrale, Lichtbilder alle 15 Minuten von 20:00 bis 22:45 |
-| `js/park/hafenstadt/leute.js` | Zwölf Hafenleute: Kapitän Sturmwind, Frau Petersen, Gesa und die Kinder, Hafenmeister Brarens, Opa Hein, Fiete, Rike, Kater Bootsmann, Robbe Frau Lüders |
+| `js/park/hafenstadt/leute.js` | Hafenleute: Kapitän Sturmwind, Frau Petersen, Gesa und die Kinder, Hafenmeister Brarens, Opa Hein, Fiete, Rike, Kater Bootsmann, Robbe Frau Lüders |
 | `js/park/hafenstadt/markt.js` | Markt am Ostkai 10 bis 18 Uhr: vier Händler, vier Karten, vier Dinge |
 | `js/park/hafenstadt/funde.js` | 24 Funde zum Antippen, Lampenraum, Fernrohr; Sammlung „Hafenbuch“ (34 Einträge) |
 | `js/park/hafenstadt/schatz.js` | „Das verlorene Logbuch“: fünf Rätsel, fünf Seiten, Truhe auf dem Steg |

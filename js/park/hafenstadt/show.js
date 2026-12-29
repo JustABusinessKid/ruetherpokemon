@@ -15,7 +15,7 @@ export const ereignisse = [
   { id: SHOW, name: 'Abendshow: Der Kapitän ruft den Sturm', um: '19:30', dauer: 15, ort: 'park.hafenbecken', wenn: { nicht: GEWITTER },
     darin: AKTE.map(([id, ab, dauer]) => ({ id: H(`akt-${id}`), name: NAMEN[id], ab, dauer, ...(id === 'finale' && { wirkung: { effekt: { art: 'jubelt', ...am, r: 34, ms: 9000 } } }), ...(id === 'sturm' && { wirkung: { effekt: { art: 'ruft', karte: 'park', at: [181.5, 209], text: 'WIND! WO BLEIBT ER?', ms: 4200 } } }) })) },
   { id: SHOWAUS, name: 'Die Abendshow fällt aus', dauer: 15, tage: [], ort: 'park.hafenbecken', sperrt: { grund: 'Gewitterschutz', ereignisse: [SHOW, EINLASS] } },
-  { id: KURZ, name: 'Lichtbilder auf den Fassaden', um: Array.from({ length: 12 }, (_, i) => hhmm(1200 + 15 * i)), dauer: 4, ort: 'park.hafenbecken', wenn: { nicht: GEWITTER } },
+  { id: KURZ, name: 'Lichtbilder am Nordufer', um: Array.from({ length: 12 }, (_, i) => hhmm(1200 + 15 * i)), dauer: 4, ort: 'park.hafenbecken', wenn: { nicht: GEWITTER } },
 ];
 
 // Sagt die Zentrale ab (Gewitter in der Nähe, Räumung), fällt die Show auch hier aus. Ohne Simulation entscheidet das Wetter allein

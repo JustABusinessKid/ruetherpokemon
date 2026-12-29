@@ -92,7 +92,7 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P71 | `hafenstadt`: Die Schatzsuche der Hafenstadt heißt „Das verlorene Logbuch“ und bleibt im Hafen; die Siegelsuche durch alle vier Welten gehört `parkapp`. Beide beginnen an der Information Hafen, bei verschiedenen Leuten | `js/park/hafenstadt/schatz.js` |
 | P72 | `hafenstadt`: Kein eigener Deckel. Karten tragen `zettel: true` und `euro`, die Rechnung schreibt `kueche` | `js/park/hafenstadt/markt.js`, `winter.js` |
 | P73 | `hafenstadt`: Der Kinderwagenparkplatz liegt südlich der Tür der Information Hafen auf freiem Pflaster (155 bis 158, 219 bis 222), sechs Plätze | `js/park/hafenstadt/hilfe.js` `WAGENPLATZ` |
-| P74 | `hafenstadt`: Während der Abendshow und eine Viertelstunde davor ist das Becken frei von fahrenden Booten; der Leuchtturm ist in der Show aus | `js/park/bild/hafenstadt.js`, `hafenstadt-show.js` |
+| P74 | `hafenstadt`: Von 19:00 bis 19:50 Uhr ist das Becken frei von fahrenden Booten; der Leuchtturm ist in der Show aus | `js/park/bild/hafenstadt.js`, `hafenstadt-show.js` |
 | P75 | `hafenstadt`: Im Wintertraum fällt der Markt am Ostkai aus. Der Schnee liegt nur im Umriss der Hafenstadt; fällt im ganzen Park Schnee, gilt der dickere von beiden | `js/park/hafenstadt/winter.js`, `js/park/bild/hafenstadt-winter.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
