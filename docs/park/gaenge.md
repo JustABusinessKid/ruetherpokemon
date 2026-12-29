@@ -241,19 +241,19 @@ Stand 29.12.2026. 80 Punkte, 49 Figuren, 7 Tätigkeiten, 7 Fahrzeuge, 3 Knöpfe,
 | Funktion | Datei |
 |---|---|
 | Netz der Fahrbahnen, Wegsuche mit Sperren, Marken (Kreuzung, Zugang, Tor) | `js/park/gaenge/netz.js` |
-| Fahrregeln: rechts, rechts vor links, Rettung vor Sicherheit vor Technik vor Ware vor Reinigung, Vollbremsung, Überholen nur mit Gas | `fahren.js` |
+| Fahrregeln: rechts, rechts vor links, Rettung vor Sicherheit vor Technik vor Ware vor Reinigung, Vollbremsung, Überholen nur mit Gas. Eine Kreuzung gehört immer nur einem: Wer sie hält (`f.hat`), fährt, die anderen warten auf der Haltlinie (`HALT` in `netz.js`). Ob sich zwei berühren, rechnen die gedrehten Umrisse. Schuld hat, wer in den letzten 1,5 Sekunden Gas gegeben hat | `fahren.js` |
 | Verkehr rund um die Gruppe nach Tageszeit; bei Einsatz ein Rettungswagen | `verkehr.js` |
-| Kart: Ziel wählen oder auf den Boden tippen, Gas, Bremse mit Spur, Rempler, Ladung, Fahrzeuglift, Brandtore | `kart.js`, `css/park/gaenge.css` |
+| Kart: Ziel wählen oder auf den Boden tippen, Gas, Bremse mit Spur, Ladung, Fahrzeuglift, Brandtore. Sechs Viersitzer und eine Kehrmaschine. Rempler zählen nur mit Gas; beim dritten am Tag steigt die Gruppe aus, ein Kollege fährt das Kart heim, den Schlüssel gibt es nach der Unterweisung bei Herrn Radtke | `kart.js`, `css/park/gaenge.css` |
 | Zutritt: Kartenleser an 27 Türen, Streifen als Figuren, Schlupftür, Buch der Durchgänge, offene Türen | `zutritt.js` |
 | Räume: Zweitsystem, Löschgas, Kälte, Wasser, Laborprobe, Bahnwagen, Lager, Ruheräume, Umkleiden, Kaffee, Personal | `raeume.js` |
-| Plan-Ebenen Gänge, Strom, Wasser, Wärme, Daten, Sicherheit, Rettung | `plan.js` |
+| Plan-Ebenen Gänge, Strom, Wasser, Wärme, Daten, Sicherheit, Rettung; ist eine Leitung kaputt, kommt in Rot „Schaden“ dazu | `plan.js` |
 | Bild unten, Röntgenblick oben | `js/park/bild/gaenge.js` |
 
-**Für andere:** `stand.js` liefert `lies(k, modul)`, `befehl(k, modul, b)`, `tafel`, `schalter`, `torGrund(k, nr)`, `gesperrt(k)`; `raeume.js` liefert `kraft(…)` für Tag- und Nachtdienst an einem Platz. Flagge
+**Für andere:** `stand.js` liefert `lies(k, modul)`, `befehl(k, modul, b)`, `tafel`, `schalter`, `torGrund(k, nr)`, `gesperrt(k)`, `stelleVon(kante)` (Leitungsstück des Rechenkerns → Feld und Name des Gangs), `klartext`; `raeume.js` liefert `kraft(…)` für Tag- und Nachtdienst an einem Platz. Flagge
 `eigentuemer-roentgen` schaltet den Röntgenblick, `s.pakete.gaenge.unten` gibt den Knopf frei. Der Haken `vorTuer(k, { ziel, nochmal })` (`docs/ibiza-welt.md`) hält eine Tür auf, bis der Lift oben ist.
 
 **Abhängig von:** `netze` (Leitungen, Server, Kälte, Sperren), `sicherheit` (Alarmstufe, offene Türen, Sperren), `betrieb` (Bestände, Bestellungen, Sperren), `bahnen` (Verschleiß).
 
-**Messwerte:** 33 Tests in `test/park/gaenge-*.test.mjs`. Aus 45 km/h steht das Kart nach gut zehn Feldern. Hub 8 Sekunden, Tor 8 Sekunden. Firefox 412 × 780: 17 ms je Bild beim Fahren, 32 ms im ganz herausgezogenen Röntgenblick.
+**Messwerte:** 39 Tests in `test/park/gaenge-*.test.mjs`. 600 Fahrten ohne Gas im Verkehr, 153 km: kein gezählter Rempler, zwei Streifer, die der andere auf sich nimmt (vorher 112 Rempler). Aus 45 km/h steht das Kart nach gut zehn Feldern. Hub 8 Sekunden, Tor 8 Sekunden. Firefox 412 × 780: 17 ms je Bild beim Fahren, 32 ms im ganz herausgezogenen Röntgenblick.
 
 **Fehlt:** Der Verkehr unten ist ein örtliches Bild nach den Regeln des Auftrags; die einzelnen Fahrten aus `betrieb` fahren nicht mit. Lenken gibt es nicht, die Spur hält das Kart selbst.

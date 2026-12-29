@@ -100,6 +100,11 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P99 | `betriebshof`: Lagerunde täglich um 11 Uhr, danach genau eine Anweisung am Tag | `js/park/betriebshof/haus.js` |
 | P100 | `betriebshof`: Prüfwerte der Anlieferung: Fisch höchstens 7 Grad, Tiefkühl höchstens −18 Grad, Milch mindestens zwei Tage haltbar | `js/park/betriebshof/stand.js` |
 | P101 | `betriebshof`: Einen Druck auf die Blase gibt es im Park nicht. Die Toiletten bieten je Anlage einen Türspruch, den Reinigungsplan und einen Wischmopp | `js/park/betriebshof/wc.js` |
+| P102 | `gaenge`: Einen Rempler zählt nur, wer in den letzten anderthalb Sekunden Gas gegeben hat. Fährt ein anderer dem Kart der Gruppe hinein, entschuldigt er sich und es kostet nichts | `js/park/gaenge/fahren.js` |
+| P103 | `gaenge`: Karts haben vier Plätze in zwei Reihen; unten fährt nie mehr als eine Gruppe von drei | `js/park/gaenge/kart.js` |
+| P104 | `gaenge`: Beim dritten Rempler am Tag ist das Kart sofort weg: aussteigen, ein Kollege fährt es an seinen Platz. Zwanzig Minuten Unterweisung im Kart-Depot bringen den Schlüssel zurück | `js/park/gaenge/kart.js` |
+| P105 | `gaenge`: Ein Leitungsschaden heißt nach dem Gang, in dem er liegt, nie nach Koordinaten | `js/park/gaenge/stand.js` |
+| P106 | `betriebshof`: Sind die Springer der Fahrgeschäfte alle unterwegs, schickt die Lagerunde einen der Shops; ist auch dort keiner frei, steht die Anweisung nicht zur Wahl | `js/park/betriebshof/haus.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

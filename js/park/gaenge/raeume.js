@@ -27,7 +27,7 @@ const server = k => { const d = netz(k)?.daten; if (!d) return TOT; if (d.gesper
   const wer = { park: 'Der Server im Park führt', zweit: 'Das Zweitsystem führt, ein Rechenzentrum in Frankfurt' }[d.aktiv] || 'Keiner führt. Kassen und Einlass schreiben auf Papier';
   return `${wer}. ${z(d.serverraum, 1)} Grad, ${d.last} Anschlüsse, letzter Abgleich vor ${min(d.abgleichVor)}.${d.uebernahmeIn > 0 ? ` Übernahme in ${min(d.uebernahmeIn)}.` : ''}${leckText(k, ['daten', 'wlan'])}`; };
 const kalt = k => { const a = netz(k)?.kaelte; return a ? `Anlage A ${a.anlagen.A}, Anlage B ${a.anlagen.B}. ${z(a.leistung)} Kilowatt, in der Polarhalle sind es ${z(a.halle, 1)} Grad, Soll ${z(a.soll)}. Jede trägt allein die volle Last.${leckText(k, ['kaelte'])}` : TOT; };
-const werte = k => { const w = netz(k)?.wasserwerte; return w ? `pH ${z(w.ph, 1)} · Chlor ${z(w.chlor, 2)} mg/l · Trübung ${z(w.truebung, 1)} · Druck ${z(w.druck, 1)} bar · ${z(w.durchfluss)} m³ je Stunde · Pegel ${z(w.pegel)} % · Zisterne ${z(w.zisterne)} m³.${w.leck ? ` Es fehlen ${z(w.leck)} m³ je Stunde: Da ist ein Leck.` : ''}` : TOT; };
+const werte = k => { const w = netz(k)?.wasserwerte; return w ? `pH ${z(w.ph, 1)} · Chlor ${z(w.chlor, 2)} mg/l · Trübung ${z(w.truebung, 1)} · Druck ${z(w.druck, 1)} bar · ${z(w.durchfluss)} m³ je Stunde · Pegel ${z(w.pegel)} % · Zisterne ${z(w.zisterne)} m³.${w.leck && schaeden(k, ['wasser']).some(s => !s.dicht) ? ` Es fehlen ${z(w.leck)} m³ je Stunde: Da ist ein Leck.` : ''}` : TOT; };
 export const wasserGut = k => { const w = netz(k)?.wasserwerte; return !!w && w.ph >= 6.8 && w.ph <= 7.6 && w.chlor >= 0.3 && w.chlor <= 0.8 && w.truebung <= 0.5 && !w.leck; };
 
 const RAEUME = [
