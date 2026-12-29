@@ -1314,7 +1314,7 @@ export function createWelt(env0) {
     if (ziel.ux == null || Math.hypot(ziel.ux - u.x, ziel.uy - u.y) > 0.15) { ziel.ux = u.x; ziel.uy = u.y; ziel.steht = echt; }
     const fest = echt - ziel.steht > 900 && Math.hypot(p.x - u.x, p.y - u.y) <= 4.2 && F.sieht(G(), u.x, u.y, p.x, p.y);
     if (fest || Math.hypot(p.x - u.x, p.y - u.y) <= (S().in ? 3.4 : 2.3) || (ziel.p?.vor && Math.hypot(ziel.p.vor[0] - u.x, ziel.p.vor[1] - u.y) <= 2)) { const z = ziel; ziel = null; return z.fig ? oeffneFigur(z.fig) : z.auch ? welche([z, ...z.auch]) : oeffnePunkt(z.p, z.x, z.y); }
-    if (echt >= zielAb) { zielAb = echt + 700; const g = W.N.G[karteId], x = Math.floor(p.x), y = Math.floor(p.y); const V = ziel.fig?.def.vor, vor = typeof V === 'function' ? V(p) : V; /* park: vor: [x, y] an der Figur = Kunden stehen vor dem Tresen, nicht dahinter; vor: p => [x, y] | null, wenn sie nicht immer dort steht */ v.geh(...(vor ? [vor[0] + 0.5, vor[1] + 0.5] : g.frei(x, y) ? [x + 0.5, y + 0.5] : [p.zx ?? x, p.zy ?? y].map(c => c + 0.5)), ich.ids); }
+    if (echt >= zielAb) { zielAb = echt + 700; const g = W.N.G[karteId], x = Math.floor(p.x), y = Math.floor(p.y); const V = ziel.fig ? ziel.fig.def.vor : ziel.p?.vor && [ziel.zx, ziel.zy], vor = typeof V === 'function' ? V(p) : V; /* park: vor: [x, y] an der Figur = Kunden stehen vor dem Tresen, nicht dahinter; vor: p => [x, y] | null, wenn sie nicht immer dort steht */ v.geh(...(vor ? [vor[0] + 0.5, vor[1] + 0.5] : g.frei(x, y) ? [x + 0.5, y + 0.5] : [p.zx ?? x, p.zy ?? y].map(c => c + 0.5)), ich.ids); }
   }
 
   // ---------- Weltebene der Ansicht ----------

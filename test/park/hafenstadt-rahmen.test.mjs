@@ -26,7 +26,7 @@ test('blick().zoom: Die Kamera nimmt den Ausschnitt der Schicht, in Grenzen, und
 });
 
 const PU = 'rahmenprobe-stein', TRESEN = 'rahmenprobe-wirt', LAEUFER = 'rahmenprobe-bote';
-K.installPaket({ id: 'rahmenprobe', punkte: [{ id: PU, karte: 'park', at: [181, 214], name: 'Stein', wenn: () => false, rede: [{ sagt: 'Ein Stein.' }] }],
+K.installPaket({ id: 'rahmenprobe', punkte: [{ id: PU, karte: 'park', at: [181, 214], name: 'Stein', wenn: () => false, rede: [{ sagt: 'Ein Stein.' }] }, ...[['blatt', { vor: [184, 224] }], ['korb', {}]].map(([n, q], i) => ({ id: `rahmenprobe-${n}`, karte: 'park', at: [184 + i * 6, 222], name: n, rede: [{ sagt: `${n} liegt da.` }], ...q }))],
   figuren: [[TRESEN, 'park.schmugglergrotte', { vor: [198, 182] }], [LAEUFER, 'park.eiskiosk', { vor: p => [Math.floor(p.x) + 3, Math.floor(p.y)] }], ['rahmenprobe-gast', 'park.schiffskammer', { vor: () => null }]].map(([id, ort, q]) => ({ id, name: id, look: {}, ...q, tag: [{ von: '05:30', ort, platz: 'treff', tut: 'steht' }], rede: [{ sagt: `${id} grüßt.` }] })).concat([['posten', { at: [184, 222] }], ['wache', { vorrang: true, at: [[178, 223]] }]].map(([n, q]) => ({ id: `rahmenprobe-${n}`, name: n, look: {}, versatz: 0, tag: [{ von: '05:30', ort: 'park.eiskiosk', platz: 'treff', tut: 'steht' }, { von: '05:31', ort: 'park.hafenbecken', tut: 'steht', ...q }], rede: [{ sagt: 'Hier.' }] }))),
   ereignisse: [{ id: 'rahmenprobe-fest', name: 'Fest', um: '19:00', dauer: 30, ort: 'park.hafenbecken', wenn: { nicht: { wetter: 'gewitter' } }, grund: 'Gewitter' }, { id: 'rahmenprobe-tee', name: 'Tee', um: '19:00', dauer: 30, ort: 'park.hafenbecken', wenn: { nicht: { wetter: 'gewitter' } } }] });
 const malt = v => { v.st.objs ||= []; const u = v.st.units[0]; v.ebene.male('boden', fakeG(), { x0: u.x - 9, y0: u.y - 14, x1: u.x + 9, y1: u.y + 14 }, 0); };
@@ -42,6 +42,11 @@ test('ziel-ort: Die Kennung eines Punkts führt bis genau vor ihn, ein Ort gilt,
 test('vor an der Figur: Die Gruppe stellt sich davor, fest oder nach der Stelle gerechnet; ohne vor geht sie wie bisher hin', () => {
   const T = testWelt(), wohin = id => { T.view('park', 182.5, 224.5, 3); T.vor(0.1); const f = figur(T.welt.figuren, id), p = stand(T.welt.figuren, f, T.welt.lage, { n: 1 }), v = T.view('park', p.x - 6, p.y + 1, 3); T.vor(0.1); v.ging.length = 0; T.welt.zu(); v.st.objs ||= []; v.ebene.male('figuren', fakeG(), { x0: p.x - 9, y0: p.y - 9, x1: p.x + 9, y1: p.y + 9 }, T.e.t); /* antippbar ist, was gezeichnet wurde */ T.welt.tipp(p.x, p.y - 0.4); return [v.ging.at(-1), [p.x, p.y]]; };
   assert.deepEqual(wohin(TRESEN)[0], [198.5, 182.5]); const [b, q] = wohin(LAEUFER); assert.deepEqual(b, [Math.floor(q[0]) + 3.5, Math.floor(q[1]) + 0.5]); const [c, r] = wohin('rahmenprobe-gast'); assert.ok(Math.hypot(c[0] - r[0], c[1] - r[1]) < 1.2);
+});
+
+test('vor am Punkt: Die Gruppe bleibt davor stehen, auch wenn das Feld des Punkts frei ist; ohne vor geht sie hin', () => {
+  const T = testWelt(), wohin = (x, y) => { const v = T.view('park', x + 0.5, y + 6.5, 3); T.vor(0.1); v.ging.length = 0; T.welt.zu(); T.welt.tipp(x + 0.5, y + 0.5); return v.ging.at(-1); };
+  assert.deepEqual(wohin(184, 222), [184.5, 224.5]); assert.deepEqual(wohin(190, 222), [190.5, 222.5]);
 });
 
 test('look.teile: zusätzliche Kleidungsstücke liegen über Körper und Kopf', () => {
