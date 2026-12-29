@@ -17,7 +17,8 @@ const ROMAN = [
 const teil = k => Math.min(ROMAN.length - 1, k.s.zaehler[N('funk')] || 0);
 const luettich = {
   id: N('luettich'), name: 'Herr Lüttich', zeigName: true, look: { hemd: '#33405A', hose: '#28282F', haar: '#DADDE2', brille: true, hut: 'kappe', hand: 'buch' }, tags: ['personal', 'nachtschicht'], nachts: true,
-  tag: [{ von: '05:30', weg: true }, { von: '20:00', ort: 'park.tor', platz: 'treff', tut: 'wacht' }, { von: '02:40', ort: 'park.tor', platz: 'treff', tut: 'liest vor' }, { von: '03:10', ort: 'park.tor', platz: 'treff', tut: 'wacht' }],
+  // at: ein festes Feld in der Toröffnung; der Treff des Tors liegt unter dem großen Zahnrad, dort sieht man ihn nicht
+  tag: [{ von: '05:30', weg: true }, ...[['20:00', 'wacht'], ['02:40', 'liest vor'], ['03:10', 'wacht']].map(([von, tut]) => ({ von, ort: 'park.tor', at: [281, 388], tut }))],
   nah: [{ wenn: { tut: 'liest vor' }, r: 7, sagt: 'Achtung, an alle. Kapitel. Wer schrubbt, schrubbt leise.', einmal: 'tag' }, { r: 5, sagt: ['Draußen ist zu. Drinnen gehört es euch.', 'Guten Abend, Chef. Oder guten Morgen. Es ist beides.'], einmal: 'tag' }],
   rede: [
     { wenn: [{ tut: 'liest vor' }, { einmal: N('funk') }], sagt: 'Er drückt die Sprechtaste mit dem Daumen fest und blättert um. Im ganzen Park bleiben die Besen stehen.', wahl: [

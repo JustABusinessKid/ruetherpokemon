@@ -95,3 +95,8 @@ test('Ohne Simulation fährt alles trotzdem', () => {
   try { const T = welt({ zeit: '20:30' }); sprich(T, N('swantje')); assert.ok(kann(T, /Scheinwerfer/)); um(T, '23:40'); sprich(T, N('addi')); assert.match(T.welt.blatt.text, /Büro/); } finally { setSimulation(); }
   const T = welt({ zeit: '23:00' }); laufe(T, 1); um(T, '23:40'); sprich(T, N('addi')); assert.match(T.welt.blatt.text, /Leute waren heute da|Büro/);
 });
+test('Herr Lüttich steht die ganze Nacht sichtbar in der Toröffnung und liest pünktlich um 02:40', () => {
+  const T = welt({ zeit: '19:30' }); assert.equal(steht(T, N('luettich')), null);
+  for (const [zeit, tut] of [['20:30', 'wacht'], ['23:50', 'wacht'], ['02:41', 'liest vor'], ['03:08', 'liest vor'], ['03:12', 'wacht'], ['05:20', 'wacht']]) { um(T, zeit); const p = steht(T, N('luettich')); assert.deepEqual([p?.x, p?.y, p?.tut], [281.5, 388.5, tut], zeit); }
+  naechste(T, '05:40'); assert.equal(steht(T, N('luettich')), null);
+});

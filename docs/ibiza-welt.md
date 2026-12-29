@@ -541,6 +541,7 @@ figuren: [
         legt: { form: 'handtuch', farbe: '#F28FB0', bis: '18:00', name: 'Hildegards Handtuch' } },
       { von: '10:30', ort: 'lobby-palace.salinas', platz: 'sitz' },
       { von: '13:00', ort: 'bossa', platz: 'theke', voll: { ort: 'pool-palace' } },             // kein Hocker frei: dann dorthin
+      { von: '19:00', ort: 'the-stage', at: [118, 96] },                                        // genau dieses Feld am Ort
       { von: '21:30', weg: true },                                                              // nicht in der Welt
     ],
     nah: [ … ], plausch: [ … ], rede: [ … ] },                                                  // Bausteine 2 und 12
