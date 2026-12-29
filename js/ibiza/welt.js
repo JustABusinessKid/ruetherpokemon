@@ -468,9 +468,9 @@ export function createWelt(env0) {
   // Jemand kommt sichtbar durch die Tür dieser Karte herein, auch wenn sein Plan ihn woanders hätte: geht eine Runde und wieder hinaus, oder kommt zur Gruppe
   let gast = null;
   function besuch(x) {
-    const u = fuehrer(), fig = u && W ? F.figur(W, x.figur) : null, l = W?.N.kanten[karteId] || [], t = l.find(q => q.zu === 'out') || l.reduce((b, q) => (!b || Math.hypot(q.x - u.x, q.y - u.y) < Math.hypot(b.x - u.x, b.y - u.y) ? q : b), null); // die Tür ins Freie, sonst die nächste
+    const u = fuehrer(), fig = u && W ? F.figur(W, x.figur) : null, l = W?.N.kanten[karteId] || [], t = x.von ? { x: x.von[0], y: x.von[1] } /* Feld der Zimmertür, wo die Haustür weit weg ist */ : l.find(q => q.zu === 'out') || l.reduce((b, q) => (!b || Math.hypot(q.x - u.x, q.y - u.y) < Math.hypot(b.x - u.x, b.y - u.y) ? q : b), null); // die Tür ins Freie, sonst die nächste
     if (!fig || !t || (x.frei && (akt || blatt || reise || hinten))) return; // frei: nur, wenn gerade nichts läuft (der Rufer versucht es in der nächsten Minute wieder)
-    if (F.stand(W, fig, L)?.karte !== karteId) F.setze(fig, karteId, t.x + 0.5, t.y + 0.5, { tut: x.tut || '', als: x.als });
+    if (x.von || F.stand(W, fig, L)?.karte !== karteId) F.setze(fig, karteId, t.x + 0.5, t.y + 0.5, { tut: x.tut || '', als: x.als });
     geholt = geholt.filter(q => q.fig !== fig); gast = null;
     if (!x.rede) { geholt.push({ fig, bis: Infinity }); gast = { fig, wege: [...(x.runde || [])], tuer: [t.x, t.y], danach: x.danach }; return gastSchritt(); }
     const zu = F.hole(W, fig, L, daneben(u), u.y + 0.2, u), w = zu?.leg && F.wegVon(W, zu.leg); if (w?.len > 6) zu.start -= zu.leg.ms * (1 - 6 / w.len); // Die Tür liegt weit weg (große Karte): Er hat den Weg schon hinter sich, die letzten sechs Felder sieht man ihn kommen
@@ -498,10 +498,10 @@ export function createWelt(env0) {
     pose.sitz ||= pose.pl; pose.wer = us.map(u => u.i); pose.pl = us.map((u, j) => (j === i ? { x: b.x, y: b.y, art: 'steht' } : pose.pl[j]?.art === 'steht' ? { ...(pose.sitz[Math.min(j, pose.sitz.length - 1)]) } : { x: u.x, y: u.y }));
     haltePose();
   }
-  // In einer Vorstellung (Aktivität mit blick: { karte, at }) steht das Bild zwischen Sitzplatz und Bühne, bei einem Auftritt auf der Bühne; unten liegt das Blatt
+  // In einer Vorstellung (Aktivität mit blick: { karte, at }, mit oder ohne bis) steht das Bild zwischen Sitzplatz und Bühne, bei einem Auftritt auf der Bühne; unten liegt das Blatt
   function blick() {
     for (const x of SCHICHTEN) { const p = x.blick?.(karteId, fuehrer()?.id); if (p) return p; } // eine Bildschicht führt die Kamera (eigene Partie auf dem Sportplatz), solange man den steuert, der spielt
-    const B = akt?.bis && pose && K.REG.aktivitaeten.get(akt.id).blick, u = fuehrer(), b = B && stelle(B), a = pose?.sitz?.[0] || u;
+    const B = akt && pose && K.REG.aktivitaeten.get(akt.id).blick, u = fuehrer(), b = B && stelle(B), a = pose?.sitz?.[0] || u;
     if (!b || !u || b.karte !== karteId) return null;
     const g = pose.sitz ? 0.8 : 0.5; return { x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * g + (blatt?.art === 'rede' ? 4 : 1.5) };
   }
@@ -579,6 +579,7 @@ export function createWelt(env0) {
       if (o === karteId || !K.istDicht(o)) continue;
       const z = K.zugang(o, k);
       if (z.ok) continue;
+      if (letztOk && ORTE[o] && letztOk.x >= ORTE[o].rect[0] && letztOk.x < ORTE[o].rect[2] + 1 && letztOk.y >= ORTE[o].rect[1] && letztOk.y < ORTE[o].rect[3] + 1) continue; // war erlaubt drin, als die Regel kippte (Séparée um elf): Er darf bleiben und hinausgehen, nur nicht wieder hinein
       if (letztOk) { setzeGruppe(letztOk.x, letztOk.y); ziel = null; reise = null; ortNeu(); if (echt >= dichtAb) { dichtAb = echt + 2500; tuerZu(o, z); } }
       return;
     }
@@ -1537,7 +1538,7 @@ export function createWelt(env0) {
     if (!i) { R(INK, 12, -16, 8, 14); R('#F2C94C', 14, -14, 4, 4); }
   }
   // Was eine Bildschicht (js/ibiza/bild) wissen muss
-  const bildC = (view, t) => ({ L, t, echt, view, TILE: v?.TILE || 32, US: v?.st.mission.unitScale || 1, karte: karteId, s: S(), hell: lichtJetzt(), u: fuehrer(), v, W, ORTE, kx, effekt, fertig, sag, blase: (p, text) => blase({ art: 'steht', x: p.x * (v?.TILE || 32), y: p.y * (v?.TILE || 32) - (karteId === 'out' ? 12 : 0) }, text) });
+  const bildC = (view, t) => ({ L, t, echt, view, TILE: v?.TILE || 32, US: v?.st.mission.unitScale || 1, karte: karteId, s: S(), hell: lichtJetzt(), freie, u: fuehrer(), v, W, ORTE, kx, effekt, fertig, sag, blase: (p, text) => blase({ art: 'steht', x: p.x * (v?.TILE || 32), y: p.y * (v?.TILE || 32) - (karteId === 'out' ? 12 : 0) }, text) });
   function male(ebene, g, view, t) {
     const TILE = v.TILE, US = v.st.mission.unitScale || 1, s = S();
     if (ebene === 'boden') {
@@ -1574,7 +1575,7 @@ export function createWelt(env0) {
         if (hopst(p)) p = o.p = { ...p, hops: true };
         const x = p.x * TILE, y = p.y * TILE + 12;
         if (Vf.dabei(fig) && Vf.wagen()) maleFahrzeug(g, { zeichne: { form: 'caddy', farbe: '#FFFFFF' } }, x, y + 4 * US, t, US * 1.3); // die Security hat auch einen
-        F.male(g, fig, p, x, y, t, api, US); if (K.aussen(karteId) && L.wetter.regen) F.maleSchutz(g, fig, p, x, y, US); if (p.haltung !== 'liegt') v.waten?.(p.x, p.y, US * 0.9); // ibiza:missionen: wer im Hochwasser steht, watet
+        F.male(g, fig, p, x, y, t, api, US); if (L.wetter.regen && (K.aussen(karteId) || imFreien(p))) F.maleSchutz(g, fig, p, x, y, US); if (p.haltung !== 'liegt') v.waten?.(p.x, p.y, US * 0.9); // ibiza:missionen: wer im Hochwasser steht, watet
         const nah = u && Math.hypot(p.x - u.x, p.y - u.y) < 7;
         if (nah && fig.def.name && (fig.def.gesicht || fig.def.zeigName) && !(fig.lokal?.zu && trupps.some(T => von(T, 'akt')?.fig === fig)) /* aufgehalten: Da stehen die Sprechblasen */) v.label(x, y - (fig.def.gesicht ? 58 : 46) * US /* über dem echten Gesicht, nicht darauf */, fig.def.name, PAPER, 11);
         if (startFig.has(fig.def.id)) zeichen(g, 'ausruf', x, y - 34 * US, t, false);
@@ -1632,6 +1633,9 @@ export function createWelt(env0) {
     const l = lichtFuer(L.min, { draussen: K.aussen(karteId) || Rs.some(R => R.frei), licht: Rs.find(R => R.licht != null)?.licht ?? 0.45, grau: v?.wolken?.() ?? 0, strom: !laeuft('ohneStrom') || (karteId !== 'out' && K.aktivVon(S()).includes('weltlauf-notlicht')) });
     return SCHICHTEN.reduce((a, x) => x.hell?.(a, L, karteId, v) || a, l); // Gewitter: dunkel, taghell, schwarz im Auge
   }
+  // Bereiche einer Karte mit Dach, die unter freiem Himmel liegen (orte: { '<bereich>': { frei: true } }): Dort gilt das Licht von draußen, Regen treibt die Schirme auf
+  let freie = [];
+  const imFreien = p => freie.some(([a, b, c, d]) => p.x >= a && p.x < c + 1 && p.y >= b && p.y < d + 1);
   function licht(vw, vh, t) {
     fenster = [vw, vh];
     const l = lichtJetzt(), extra = v.st.units.map(q => { const p = v.upos(q); return [p.x, p.y, 4.2, [1, 0.92, 0.78], 0.34]; }); // um die Gruppe bleibt es heller
@@ -1641,7 +1645,7 @@ export function createWelt(env0) {
       const B = karteId === 'out' && l.lampen > 0 && L.ereignisse.some(id => /show/.test(id) && Wege.ortVon(id, L) === 'the-stage') && ORTE['the-stage']?.spots?.buehne; // Scheinwerfer wechseln die Farbe, solange auf der Bühne etwas läuft
       for (const [i, q] of (B || []).entries()) extra.push([q[0] + Math.sin(t / 900 + i * 2) * 2, q[1] + 1, 5, [[1, 0.35, 0.5], [0.4, 0.6, 1], [1, 0.85, 0.35], [0.5, 1, 0.6]][(Math.floor(t / 1600) + i) % 4], 0.8]);
     }
-    Licht?.male({ l, cam: v.cam, zoom: v.zoom, vw, vh, t, extra, schnuppen: laeuft('schnuppen'), immer: !!warten && !warten.schlange });
+    Licht?.male({ l, cam: v.cam, zoom: v.zoom, vw, vh, t, extra, schnuppen: laeuft('schnuppen'), immer: !!warten && !warten.schlange, ...(freie.length && { freie, dort: lichtFuer(L.min, { grau: v?.wolken?.() ?? 0, strom: !laeuft('ohneStrom') }) }) });
   }
   // Blitz und Blende der Effekte (Bildschirmkoordinaten). Das Schwanken und die Farben macht die Oberfläche über CSS (ui.sicht).
   function schirm(g, vw, vh) {
@@ -1668,7 +1672,7 @@ export function createWelt(env0) {
     if (!id || !env.karten[id]) return null; // nur die Karten der Welt, keine Mission
     if (reise && reise.legs[reise.i]?.karte !== id) reise = null; // eine Reise geht durch Türen weiter
     if (warten) warten = null;
-    v = view; karteId = id; ziel = null; Licht = v.lichtEl ? createLicht(id, st.w, st.h, (x, y) => st.tiles[y * st.w + x], v.lichtEl, ORTE) : null; zeichenL = []; zeichenAb = 0; wegweiser = null; gezeigt = []; sichtAb = 0; bildRect = null; orte = new Set(); pose = null; letztOk = null; walk0 = st.walk || null; fx = []; blasen = []; wach.clear(); nahDa.clear(); umAb = echt + 400; anliegen = null; daAb = echt; ruheBis = Math.max(ruheBis, echt + 8000);
+    v = view; karteId = id; ziel = null; Licht = v.lichtEl ? createLicht(id, st.w, st.h, (x, y) => st.tiles[y * st.w + x], v.lichtEl, ORTE) : null; freie = K.aussen(id) ? [] : Object.keys(ORTE).filter(o => o !== id && ORTE[o].map === id && K.istFrei(o)).map(o => ORTE[o].rect); zeichenL = []; zeichenAb = 0; wegweiser = null; gezeigt = []; sichtAb = 0; bildRect = null; orte = new Set(); pose = null; letztOk = null; walk0 = st.walk || null; fx = []; blasen = []; wach.clear(); nahDa.clear(); umAb = echt + 400; anliegen = null; daAb = echt; ruheBis = Math.max(ruheBis, echt + 8000);
     const quer = !!akt && !!K.REG.aktivitaeten.get(akt.id)?.quer; // aktivitaet.quer: Eine Fahrt führt aus der Halle ins Freie und zurück
     if (akt?.form !== 'weg' && !quer) { if (akt) aktEnde(); akt = null; } // nur „etwas von A nach B bringen“ geht über Türen hinweg
     for (const f of [gehalten, ...trupps.flatMap(T => [von(T, 'gehalten'), von(T, 'akt')?.fig]), ...geholt.map(x => x.fig)]) if (f) f.lokal = f.q = f.c = null; // wer mit uns sprach oder zu uns kam, ist wieder bei seinem Plan (wer uns im Gespräch wegschickte, stand sonst stundenlang da)

@@ -57,6 +57,8 @@ export const PAKETE = [basis, sim /* vor den anderen: Ihr on.minute liest die Si
 export const FREI = {}; // Felder, die einer Karte erst in der freien Welt dazugegeben werden (auf Ibiza das Hochwasser in der Lobby): im Park keine
 export { ORTE, ZUSATZKARTEN };
 
+// Der Pflichtausgang des Baukastens heißt in jedem Geschoss „Ausgang“. Führt er in ein anderes Geschoss desselben Hauses, ist er eine Treppe
+for (const [id, M] of Object.entries(ZUSATZKARTEN)) if (/-(og|ug)\d?$/.test(id) && M.legend.x?.name === 'Ausgang' && M.legend.x.enter !== 'back') { M.legend.x.name = 'Treppe'; for (const l of M.labels) if (l[2] === 'Ausgang') l[2] = 'Treppe'; }
 setWelt(WELT);
 setOrte(ORTE);
 setKarten(ZUSATZKARTEN);

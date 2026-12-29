@@ -209,6 +209,14 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P79 | `kueche`: Die fünfzehn mobilen Stände haben von 12 bis 14 Uhr offen, wie im Rechenkern, je mit einem Menschen dahinter | `js/park/kueche/bau.js, lokale/` |
 | P80 | `kueche`: Wer abends nicht da ist, findet den Eigentümerzettel morgens unter der Tür | `js/park/kueche/zettel.js` |
 | P81 | `kueche`, `shops`: Laune und Ruf gibt es für dieselbe Geste einmal am Tag, die Geste selbst bleibt | `js/park/kueche/bau.js` |
+| hotels 1 | `hotels`: Bar, Minibar und Etagenservice stehen auf einer Zimmerrechnung; bezahlt wird bei Frau Petersen an der Rezeption, sonst bleibt sie stehen. Cocktails 14 und 15 Euro, Whisky 18, Bier 6, Burger 24, Austern 27, Kaviar 95: Die Quelle nennt keine Preise | `js/park/hotels/bar.js`, `suite.js` |
+| hotels 2 | `hotels`: Sperrstunde heißt: Hahn zu, Séparées zu, Gang zur Halle zu. Durch die Haustür kommen die Rüthers weiter, der Nachtportier schließt auf und schreibt es auf | `js/park/hotels/bar.js`, `polar.js` |
+| hotels 3 | `hotels`: Die elf Türen sind nur für den zu, der davorsteht; durch die Fluchtwege aus den Gängen kommt man hintenherum hinein, wer einmal dort geschlafen hat, geht immer durch | `js/park/hotels/naechte.js`, `offenFuer` |
+| hotels 4 | `hotels`: Aufwachzeiten der elf Betten und ihre Zustände am nächsten Tag stehen in der Quelle nicht und sind gesetzt; schlafen kann man dort ab 20 Uhr | `js/park/hotels/verstecke.js` |
+| hotels 5 | `hotels`: Vor jedem Versteck steht ein Wäschesack mit Zettel. Er ist der Hinweis in der Welt; das Brett an der Rezeption nennt nur Welt und Preis | `js/park/hotels/naechte.js` |
+| hotels 6 | `hotels`: Kissen bringt man je Zimmer einmal am Tag und höchstens drei im Haus, danach sind alle versorgt. Schirm, Klavierwunsch und Lotsenpfeife zählen einmal am Tag | `js/park/hotels/leute.js`, `bar.js` |
+| hotels 7 | `hotels`: Die Abendshow sieht man aus dem Bürofenster der Suite. Vier Akte zu knapp vier Minuten; bei Gewitter fällt sie aus wie in der Simulation | `js/park/hotels/suite.js`, `bild.js` |
+| hotels 8 | `hotels`: Was ein Versteck am Morgen besonders macht, läuft ab der Weckzeit 90 Minuten; Züge und Boote fahren sonst nur von 9 bis 20 Uhr | `js/park/hotels/verstecke.js`, `bild.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
