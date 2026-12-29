@@ -83,7 +83,7 @@ test('Stillstand im Zug: Haltepunkt, Durchsage, Team, über den Steg nach unten;
 test('Gewitter während der Fahrt: Die Runde geht zu Ende, die Durchsage sagt es einmal, danach steigt keiner mehr ein', () => { try {
   const b = BAHNEN.inka, T = an(b), k = () => T.welt.kontext(); T.welt.starteAkt('bahnen-inka-fahrt'); T.fahre(10); const F = T.welt.akt.fahrt; assert.equal(F.stand, 'faehrt');
   T.welt.stelle({ wetter: 'gewitter' }); for (let i = 0; i < 12 && offen(k(), b.id).offen; i++) { T.e.t += 5000; T.welt.takt(250); T.folge(); } assert.match(offen(k(), b.id).grund, /Gewitter/);
-  T.fahre(200); T.folge(); assert.ok(!T.welt.akt); assert.equal(F.fertig, 'ziel', 'niemand sitzt fest'); assert.equal(T.e.gesagt.filter(t => /Diese Runde fahren wir zu Ende, danach fährt hier kein Zug mehr/.test(t)).length, 1); assert.ok(!Lauf.faehrt(k(), b));
+  const funk = () => T.e.gesagt.filter(t => /Der Knopf „Funk“ oben/.test(t)).length; T.fahre(200); T.folge(); assert.ok(!T.welt.akt); assert.equal(funk(), 0, 'im Zug gibt es den Knopf nicht'); T.vor(2); assert.equal(funk(), 1, 'danach schon'); assert.equal(F.fertig, 'ziel', 'niemand sitzt fest'); assert.equal(T.e.gesagt.filter(t => /Diese Runde fahren wir zu Ende, danach fährt hier kein Zug mehr/.test(t)).length, 1); assert.ok(!Lauf.faehrt(k(), b));
 } finally { setWetter(null); ende(); } });
 
 test('Aussteigen vor dem Ziel gibt keinen Stempel; die erste Fahrt bleibt nie von selbst stehen', () => { try {

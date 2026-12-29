@@ -103,8 +103,8 @@ export function minute(k) {
     if (!P.laufend[f.id]) {
       s.zaehler['sicherheit-faelle'] = (s.zaehler['sicherheit-faelle'] || 0) + 1;
       if (f.schwere < 3 && um - f.start < 30) k.meld.push({ art: 'text', text: BEGINN[f.art](f) });
-      if (s.einmal['sicherheit-funk-erklaert'] == null) { s.einmal['sicherheit-funk-erklaert'] = 1e6; k.meld.push({ art: 'text', text: 'Der Knopf „Funk“ oben verbindet euch mit der Zentrale. Dort sagt ihr, was passieren soll.' }); }
     }
+    if (s.einmal['sicherheit-funk-erklaert'] == null && !k.gerade?.().some(T => T.akt) /* während einer Fahrt sind die Knöpfe oben weg */) { s.einmal['sicherheit-funk-erklaert'] = 1e6; k.meld.push({ art: 'text', text: 'Der Knopf „Funk“ oben verbindet euch mit der Zentrale. Dort sagt ihr, was passieren soll.' }); }
     P.laufend[f.id] = kurz(f); letzte.set(f.id, f);
     if (f.schritt === 'bereich') for (const i of toreDerWelt(f.ort)) if (!L.tore[i].zu) S.befehl('sicherheit', { art: 'tor', tor: i, zu: true });
     if (!l.ereignisse.includes(EREIGNIS[f.art])) s.eigen = { ...s.eigen, [EREIGNIS[f.art]]: { tag: l.tag, von: Math.floor(l.min), bis: Math.min(1740, Math.floor(l.min) + LANG) } };
