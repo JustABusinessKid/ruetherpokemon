@@ -1510,7 +1510,7 @@ export function createWelt(env0) {
     if (!i) { R(INK, 12, -16, 8, 14); R('#F2C94C', 14, -14, 4, 4); }
   }
   // Was eine Bildschicht (js/ibiza/bild) wissen muss
-  const bildC = (view, t) => ({ L, t, echt, view, TILE: v?.TILE || 32, US: v?.st.mission.unitScale || 1, karte: karteId, s: S(), hell: lichtJetzt(), u: fuehrer(), v, W, ORTE, kx, effekt, fertig, sag, blase: (p, text) => blase({ art: 'steht', x: p.x * (v?.TILE || 32), y: p.y * (v?.TILE || 32) - (karteId === 'out' ? 12 : 0) }, text) });
+  const bildC = (view, t) => ({ L, t, echt, view, TILE: v?.TILE || 32, US: v?.st.mission.unitScale || 1, karte: karteId, s: S(), hell: lichtJetzt(), freie, u: fuehrer(), v, W, ORTE, kx, effekt, fertig, sag, blase: (p, text) => blase({ art: 'steht', x: p.x * (v?.TILE || 32), y: p.y * (v?.TILE || 32) - (karteId === 'out' ? 12 : 0) }, text) });
   function male(ebene, g, view, t) {
     const TILE = v.TILE, US = v.st.mission.unitScale || 1, s = S();
     if (ebene === 'boden') {
@@ -1547,7 +1547,7 @@ export function createWelt(env0) {
         if (hopst(p)) p = o.p = { ...p, hops: true };
         const x = p.x * TILE, y = p.y * TILE + 12;
         if (Vf.dabei(fig) && Vf.wagen()) maleFahrzeug(g, { zeichne: { form: 'caddy', farbe: '#FFFFFF' } }, x, y + 4 * US, t, US * 1.3); // die Security hat auch einen
-        F.male(g, fig, p, x, y, t, api, US); if (K.aussen(karteId) && L.wetter.regen) F.maleSchutz(g, fig, p, x, y, US); if (p.haltung !== 'liegt') v.waten?.(p.x, p.y, US * 0.9); // ibiza:missionen: wer im Hochwasser steht, watet
+        F.male(g, fig, p, x, y, t, api, US); if (L.wetter.regen && (K.aussen(karteId) || imFreien(p))) F.maleSchutz(g, fig, p, x, y, US); if (p.haltung !== 'liegt') v.waten?.(p.x, p.y, US * 0.9); // ibiza:missionen: wer im Hochwasser steht, watet
         const nah = u && Math.hypot(p.x - u.x, p.y - u.y) < 7;
         if (nah && fig.def.name && (fig.def.gesicht || fig.def.zeigName) && !(fig.lokal?.zu && trupps.some(T => von(T, 'akt')?.fig === fig)) /* aufgehalten: Da stehen die Sprechblasen */) v.label(x, y - 46 * US, fig.def.name, PAPER, 11);
         if (startFig.has(fig.def.id)) zeichen(g, 'ausruf', x, y - 34 * US, t, false);
@@ -1604,6 +1604,9 @@ export function createWelt(env0) {
     const l = lichtFuer(L.min, { draussen: K.aussen(karteId) || Rs.some(R => R.frei), licht: Rs.find(R => R.licht != null)?.licht ?? 0.45, grau: v?.wolken?.() ?? 0, strom: !laeuft('ohneStrom') || (karteId !== 'out' && K.aktivVon(S()).includes('weltlauf-notlicht')) });
     return SCHICHTEN.reduce((a, x) => x.hell?.(a, L, karteId, v) || a, l); // Gewitter: dunkel, taghell, schwarz im Auge
   }
+  // Bereiche einer Karte mit Dach, die unter freiem Himmel liegen (orte: { '<bereich>': { frei: true } }): Dort gilt das Licht von draußen, Regen treibt die Schirme auf
+  let freie = [];
+  const imFreien = p => freie.some(([a, b, c, d]) => p.x >= a && p.x < c + 1 && p.y >= b && p.y < d + 1);
   function licht(vw, vh, t) {
     fenster = [vw, vh];
     const l = lichtJetzt(), extra = v.st.units.map(q => { const p = v.upos(q); return [p.x, p.y, 4.2, [1, 0.92, 0.78], 0.34]; }); // um die Gruppe bleibt es heller
@@ -1613,7 +1616,7 @@ export function createWelt(env0) {
       const B = karteId === 'out' && l.lampen > 0 && L.ereignisse.some(id => /show/.test(id) && Wege.ortVon(id, L) === 'the-stage') && ORTE['the-stage']?.spots?.buehne; // Scheinwerfer wechseln die Farbe, solange auf der Bühne etwas läuft
       for (const [i, q] of (B || []).entries()) extra.push([q[0] + Math.sin(t / 900 + i * 2) * 2, q[1] + 1, 5, [[1, 0.35, 0.5], [0.4, 0.6, 1], [1, 0.85, 0.35], [0.5, 1, 0.6]][(Math.floor(t / 1600) + i) % 4], 0.8]);
     }
-    Licht?.male({ l, cam: v.cam, zoom: v.zoom, vw, vh, t, extra, schnuppen: laeuft('schnuppen'), immer: !!warten && !warten.schlange });
+    Licht?.male({ l, cam: v.cam, zoom: v.zoom, vw, vh, t, extra, schnuppen: laeuft('schnuppen'), immer: !!warten && !warten.schlange, ...(freie.length && { freie, dort: lichtFuer(L.min, { grau: v?.wolken?.() ?? 0, strom: !laeuft('ohneStrom') }) }) });
   }
   // Blitz und Blende der Effekte (Bildschirmkoordinaten). Das Schwanken und die Farben macht die Oberfläche über CSS (ui.sicht).
   function schirm(g, vw, vh) {
@@ -1640,7 +1643,7 @@ export function createWelt(env0) {
     if (!id || !env.karten[id]) return null; // nur die Karten der Welt, keine Mission
     if (reise && reise.legs[reise.i]?.karte !== id) reise = null; // eine Reise geht durch Türen weiter
     if (warten) warten = null;
-    v = view; karteId = id; ziel = null; Licht = v.lichtEl ? createLicht(id, st.w, st.h, (x, y) => st.tiles[y * st.w + x], v.lichtEl, ORTE) : null; zeichenL = []; zeichenAb = 0; wegweiser = null; gezeigt = []; sichtAb = 0; bildRect = null; orte = new Set(); pose = null; letztOk = null; walk0 = st.walk || null; fx = []; blasen = []; wach.clear(); nahDa.clear(); umAb = echt + 400; anliegen = null; daAb = echt; ruheBis = Math.max(ruheBis, echt + 8000);
+    v = view; karteId = id; ziel = null; Licht = v.lichtEl ? createLicht(id, st.w, st.h, (x, y) => st.tiles[y * st.w + x], v.lichtEl, ORTE) : null; freie = K.aussen(id) ? [] : Object.keys(ORTE).filter(o => o !== id && ORTE[o].map === id && K.istFrei(o)).map(o => ORTE[o].rect); zeichenL = []; zeichenAb = 0; wegweiser = null; gezeigt = []; sichtAb = 0; bildRect = null; orte = new Set(); pose = null; letztOk = null; walk0 = st.walk || null; fx = []; blasen = []; wach.clear(); nahDa.clear(); umAb = echt + 400; anliegen = null; daAb = echt; ruheBis = Math.max(ruheBis, echt + 8000);
     if (akt?.form !== 'weg') { if (akt) aktEnde(); akt = null; } // nur „etwas von A nach B bringen“ geht über Türen hinweg
     for (const f of [gehalten, ...trupps.flatMap(T => [von(T, 'gehalten'), von(T, 'akt')?.fig]), ...geholt.map(x => x.fig)]) if (f) f.lokal = f.q = f.c = null; // wer mit uns sprach oder zu uns kam, ist wieder bei seinem Plan (wer uns im Gespräch wegschickte, stand sonst stundenlang da)
     if (W && andere().some(T => T.akt?.schlange)) F.gastRaus(W);

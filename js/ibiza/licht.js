@@ -111,7 +111,7 @@ export function createLicht(karte, w, h, feld, el, orte = ORTE) {
   }
   // o: { l: lichtFuer(…), cam: { x, y } in Weltpixeln, zoom, vw, vh, t, extra: [[x, y, r, Farbe, Stärke]] in Feldern (Gruppe, Bühne), schnuppen, immer }
   function male(o) {
-    const { l, cam, zoom, vw, vh, t } = o, an = !istTag(l);
+    const { l, cam, zoom, vw, vh, t } = o, an = !istTag(l) || (!!o.dort && !istTag(o.dort));
     el.licht.classList.toggle('hidden', !an); sonneX = vw > vh ? 0.5 : SONNE_X; // im Querformat stehen oben rechts die Gesichter
     if (an) {
       const cw = Math.max(8, Math.ceil(vw / 8)), ch = Math.max(8, Math.ceil(vh / 8)), s = zoom * TILE / 8, x0 = cam.x / TILE - vw / 16 / s, y0 = cam.y / TILE - vh / 16 / s; // s: Punkte der Lichtkarte je Feld; x0, y0: Feld links oben
@@ -119,6 +119,7 @@ export function createLicht(karte, w, h, feld, el, orte = ORTE) {
       gl.globalCompositeOperation = 'source-over'; gl.globalAlpha = 1;
       const v = gl.createLinearGradient(l.morgen ? cw : 0, 0, l.morgen ? 0 : cw, ch * 0.35); v.addColorStop(0, rgb(l.sonne)); v.addColorStop(1, rgb(l.schatten));
       gl.fillStyle = v; gl.fillRect(0, 0, cw, ch);
+      for (const [a, b, c, d] of o.freie || []) { gl.fillStyle = rgb(misch(o.dort.sonne, o.dort.schatten, 0.4)); gl.fillRect((a - x0) * s, (b - y0) * s, (c + 1 - a) * s, (d + 1 - b) * s); } // Bereiche unter freiem Himmel auf einer Karte mit Dach
       gl.globalCompositeOperation = 'lighter'; gl.imageSmoothingEnabled = true;
       const eigen = weltDef().licht?.fest?.(karte, l); // zweite Welt: [[Bild mit F Punkten je Feld oder null, Stärke], …] statt der Lampen aus den Orten
       if (eigen) { for (const [b, k] of eigen) if (b && k > 0.02) { gl.globalAlpha = klemm(k); gl.drawImage(b, x0 * F, y0 * F, cw / s * F, ch / s * F, 0, 0, cw, ch); } }

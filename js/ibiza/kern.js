@@ -305,7 +305,7 @@ const PRUEFER = {
   raum: (v, k) => arr(v).includes(k.karte),                     // 'out' oder Kennung des Innenraums, in dem der Spieler ist
   bei: (v, k) => arr(v).some(o => o === k.bei || (k.bei && o === ORTE[k.bei]?.teil)), // Ort (oder dessen Raum), an dem die angesprochene Figur laut Plan gerade ist
   tut: (v, k) => arr(v).includes(k.tut),                        // was sie dort tut (tut des Planeintrags)
-  draussen: (v, k) => (aussen(k.karte) || regelnFuer(k.karte, false).some(R => R.frei)) === v, // unter freiem Himmel (auch Zusatzkarten mit welt.frei und Orte mit frei: true, das Dach)
+  draussen: (v, k) => (aussen(k.karte) || istFrei(k.karte) || [...k.orte].some(istFrei)) === v, // unter freiem Himmel (auch Zusatzkarten mit welt.frei und Orte mit frei: true, das Dach; ein Bereich mit frei: true auf einer Karte mit Dach, die Terrasse)
   jagd: (v, k) => !!k.jagd === v,                                 // jemand ist gerade hinter diesem Trupp her (verfolgung.js)
   schatten: (v, k) => !!k.schatten?.(k.s.wer) === v,             // wo dieser eine gerade steht oder liegt: Baum, Segel, Vordach, offener Schirm (strand/haut.js)
   zustand: (v, k) => arr(v).some(z => aktivVon(k.s).includes(z)),
@@ -652,6 +652,7 @@ export function zugang(id, k) {
 }
 // Bereiche mit dicht: true lassen die Gruppe gar nicht erst hinein (Zimmertür, Sauna); sonst gelten Regeln nur an Raumtüren, Karten, Aktivitäten
 export const istDicht = id => regelnFuer(id, false).some(R => R.dicht);
+export const istFrei = id => regelnFuer(id, false).some(R => R.frei); // unter freiem Himmel: ein ganzer Raum (das Dach) oder nur ein Bereich darin (die Terrasse)
 
 // ---------- Gespräche und Auswahl ----------
 // quelle = { id, rede: [Eintrag …] }. Der erste Eintrag, dessen wenn gilt, ist dran. Eintrag: { id?, wenn, einmal: 'tag' | 'immer', sagt,
