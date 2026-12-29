@@ -454,15 +454,17 @@ const ctxOf = (save, m, t = now()) => ({ z: zeit(m, t), done: id => doneQ(save, 
 // ---------- Erfolge (welt.js achievements: { id, name, desc, icon, when(save, ctx) }) ----------
 // Geprüft, sobald der Monat begonnen hat (auch nach seinem Fenster: dauerhafte Arenen); vorher sind sie nirgends sichtbar.
 // from/to: eigenes Fenster eines Erfolgs. Davor und danach steht er nicht in der Liste und wird nicht vergeben; wer ihn hat, behält ihn.
-const erfolge = (m, t = now()) => (m.b?.achievements || []).filter(a => imFenster([a.from, a.to], t));
-export function checkAchievements(save, stamp = Date.now(), t = now()) {
+// Ausnahme: api.erfolge() vergibt die eines Monats auch nach ihrem to (spaet), für etwas, das im Fenster begann und erst danach abgerechnet wird.
+const erfolge = (m, t = now(), spaet = false) => (m.b?.achievements || []).filter(a => imFenster([a.from, spaet ? null : a.to], t));
+function vergib(save, m, stamp, t, spaet) {
   const fresh = [];
-  for (const m of gestartete(t)) for (const a of erfolge(m, t)) {
+  for (const a of erfolge(m, t, spaet)) {
     if (save.achievements[a.id]) continue;
     if (safe(m, `Erfolg ${a.id}`, () => a.when?.(save, ctxOf(save, m, t)))) { save.achievements[a.id] = stamp; save.sats += CONST.ACHIEVEMENT_SATS; fresh.push(a); }
   }
   return fresh;
 }
+export const checkAchievements = (save, stamp = Date.now(), t = now()) => gestartete(t).flatMap(m => vergib(save, m, stamp, t));
 
 // ---------- System eines Monats (welt.js system) ----------
 // env = Umgebung der App (js/jahr/ui.js setzt sie; Tests geben eine eigene): { getSave, persist, toast, popup, sfx, haptic, xp, open,
@@ -487,6 +489,7 @@ export function apiFor(m) {
     inv: { get: k => nat(mine().inv[k]), add(k, n = 1) { const j = mine(); if (KEY.test(k)) j.inv[k] = nat(j.inv[k]) + nat(n); return nat(j.inv[k]); }, take(k, n = 1) { const j = mine(); if (nat(j.inv[k]) < nat(n)) return false; j.inv[k] -= nat(n); return true; }, all: () => ({ ...mine().inv }) },
     done: id => doneQ(S(), id), arena: id => ({ level: S().arenaLevels[id] || 1, mastered: !!S().arenaMastered[id] }), stats: () => ({ ...S().stats }),
     nickname: () => S().profile?.nickname || '',
+    erfolge() { for (const a of vergib(S(), m, Date.now(), now(), true)) { env.sfx?.('quest'); env.toast?.(`Erfolg: ${a.name} (+${CONST.ACHIEVEMENT_SATS} Sats)`, { icon: a.icon, kind: 'achievement' }); } }, // jetzt prüfen und melden, auch nach ihrem to
     xp: n => env.xp?.(n), toast: (...a) => env.toast?.(...a), popup: o => env.popup?.(o) ?? Promise.resolve(null), sfx: n => env.sfx?.(n), haptic: p => env.haptic?.(p),
     open: () => env.open?.(m.id), back: () => env.back?.(), busy: () => !!env.busy?.(), pos: () => env.pos?.() ?? null,
     online: { get live() { return !!env.online?.live; }, send: (kind, d) => env.online?.sendExt?.(kind, d) ?? Promise.resolve(null), fach: kind => env.online?.ext?.(kind) ?? null,
