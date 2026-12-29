@@ -1,0 +1,33 @@
+/* Der Februar im normalen Spiel (js/jahr/park.js): Variante „Parkdirektor“, Deko unter body[data-jahr~="m02-park"], Rangliste der Parks. */
+
+/* ---------- Parkdirektor: Mütze, Amtskette, Generalschlüssel. Je Rüther ein Overlay, das echte Gesicht bleibt darunter ---------- */
+.x-parkdirektor-christian::before { background-image: url(../../art/park/monat/skin-christian.png); }
+.x-parkdirektor-hildegard::before { background-image: url(../../art/park/monat/skin-hildegard.png); }
+.x-parkdirektor-micha::before { background-image: url(../../art/park/monat/skin-micha.png); }
+.x-parkdirektor-ramona::before { background-image: url(../../art/park/monat/skin-ramona.png); }
+.x-parkdirektor-viktor::before { background-image: url(../../art/park/monat/skin-viktor.png); }
+
+/* ---------- Deko im Februar ---------- */
+/* Luftballons an jedem Rüther auf der Karte, jeder zweite hat eine Tüte Popcorn dabei */
+body[data-jahr~="m02-park"] .leaflet-marker-icon.spawn-icon::after {
+  content: ''; position: absolute; left: -26px; bottom: 6px; z-index: -1; width: 36px; height: 36px; pointer-events: none;
+  background: url(../../art/park/monat/deko-ballon.png) center / contain no-repeat; image-rendering: pixelated; animation: monat-schwebt 3.2s steps(8, end) infinite alternate;
+}
+body[data-jahr~="m02-park"] .leaflet-marker-icon.spawn-icon:nth-child(even)::after { bottom: -8px; width: 30px; height: 30px; background-image: url(../../art/park/monat/icon-popcorn.png); animation: none; }
+body[data-jahr~="m02-park"] .stop-icon img { width: 32px; height: 32px; image-rendering: pixelated; }
+/* Auf der Haunebu sitzt die Direktorenmütze */
+body[data-jahr~="m02-park"] .haunebu-fab::before {
+  content: ''; position: absolute; left: 50%; top: -18px; width: 34px; height: 34px; margin-left: -17px; pointer-events: none;
+  background: url(../../art/park/monat/deko-muetze.png) center / contain no-repeat; image-rendering: pixelated;
+}
+body[data-jahr~="m02-park"] .flight .fl-body::after {
+  content: ''; position: absolute; left: 36%; top: -14%; width: 28%; aspect-ratio: 1; pointer-events: none;
+  background: url(../../art/park/monat/deko-muetze.png) center / contain no-repeat; image-rendering: pixelated;
+}
+@keyframes monat-schwebt { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { body[data-jahr~="m02-park"] .leaflet-marker-icon.spawn-icon::after { animation: none; } }
+
+/* ---------- Rangliste der Parks ---------- */
+.sys-m02-park .park-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sys-m02-park .park-wahl button { min-height: 44px; }
+.sys-m02-park .lb-row .lstats .tr { white-space: nowrap; }
