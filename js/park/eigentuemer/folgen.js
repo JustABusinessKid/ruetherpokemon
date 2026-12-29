@@ -44,6 +44,11 @@ function schild(g, c, T) {
   for (let i = 0; i < 12; i++) { g.fillStyle = (Math.floor(c.t / 420) + i) % 3 ? '#FFD978' : '#8C6A2A'; g.fillRect(X + 10 + i * (B - 24) / 11, Y - 2, 4, 4); }
 }
 
+export function freie(karte, anteil, tag) { // die Tische mit der Karte „FREI“: so viele, wie der Anteil sagt (mindestens einer), jeden Tag andere
+  const l = anteil > 0 ? Object.entries(ORTE).filter(([, o]) => o.map === karte && o.spots.tisch).flatMap(([id, o]) => o.spots.tisch.map((t, i) => ({ t, w: rnd(hashStr(id), i, tag) }))) : [];
+  return l.sort((a, b) => a.w - b.w).slice(0, Math.ceil(l.length * anteil)).map(q => q.t);
+}
+
 export const folgen = {
   id: 'eigentuemer-folgen',
   geht() { liste = []; ab = 0; tische = { karte: '', um: 0, l: [] }; },
@@ -51,7 +56,7 @@ export const folgen = {
     if (!c.W || c.echt < ab) return; ab = c.echt + 1000; const k = c.kx(), l = lage(k, 'leitung'); preise = l;
     liste = l ? F.sichtbar(c.W, c.L, c.karte, c.view, { n: 0 }).filter(o => GAST(o.fig.def)).map(({ fig }) => ({ fig, was: miene(l, fig.seed ?? hashStr(fig.id), c.L.tag) })).filter(o => o.was) : [];
     if (tische.karte !== c.karte || tische.um !== Math.floor(c.L.min)) { const frei = c.karte.startsWith('park-') ? leereTische(k, c.karte) : 0;
-      tische = { karte: c.karte, um: Math.floor(c.L.min), l: frei ? Object.entries(ORTE).filter(([, o]) => o.map === c.karte && o.spots.tisch).flatMap(([id, o]) => o.spots.tisch.filter((_, i) => rnd(hashStr(id), i, c.L.tag) < frei)) : [] }; }
+      tische = { karte: c.karte, um: Math.floor(c.L.min), l: freie(c.karte, frei, c.L.tag) }; }
   },
   figuren(g, c) {
     const T = c.TILE; for (const [x, y] of tische.l) if (drin(c.view, x - 1, y - 1, 2, 2)) { const a = Math.round(x * T), b = Math.round(y * T); g.fillStyle = 'rgba(20,20,30,.35)'; g.fillRect(a - 12, b + 5, 25, 3); g.fillStyle = INK; g.fillRect(a - 13, b - 9, 26, 15); g.fillStyle = '#FFFDF2'; g.fillRect(a - 12, b - 8, 24, 13); text(g, 'FREI', a, b - 1, 9, '#B03B2B'); }

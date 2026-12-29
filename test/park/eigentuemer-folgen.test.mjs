@@ -5,7 +5,7 @@ import { testWelt } from './hilfe.mjs';
 import * as K from '../../js/ibiza/kern.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { park, dichte, setSimulation, MODUS } from '../../js/park/simwelt.js';
-import { miene, leereTische, folgen } from '../../js/park/eigentuemer/folgen.js';
+import { miene, leereTische, freie, folgen } from '../../js/park/eigentuemer/folgen.js';
 
 const welt = (zeit = '12:40') => { const T = testWelt({ wetter: 'schoen' }); T.v = T.view(undefined, undefined, undefined, 3); T.welt.stelle({ zeit }); T.vor(1); T.k = () => T.welt.kontext(); T.b = b => park(T.k()).befehl('leitung', b); return T; };
 const tut = T => { const W = T.welt.figuren, l = W.figs.filter(f => /^eigentuemer-(kunde|zahler|sparer)$/.test(f.def.id)).map(f => F.stand(W, f, T.welt.lage)?.e?.tut).filter(Boolean); return l.reduce((n, t) => ({ ...n, [t]: (n[t] || 0) + 1 }), {}); };
@@ -23,6 +23,7 @@ test('Plus 70 Prozent: Die Kassen leeren sich, die Tafel zeigt es, die Gesichter
 test('Teure Lokale haben nach dem Mittagsandrang sichtbar mehr freie Tische, Lokale zum Listenpreis zeigen nichts', () => {
   const leer = teuer => { const T = welt('11:30'); T.e.save.flags[MODUS] = 'simulation'; if (teuer) T.b({ art: 'plus70' }); for (let i = 0; i < 180; i++) T.vor(1); const D = dichte(T.k(), 'park.kesselhaus'); return [leereTische(T.k(), 'park-kesselhaus'), D.frei, leereTische(T.k(), 'park-kesselhaus-og1'), leereTische(T.k(), 'park-hafenhotel')]; };
   const [nichts, frei0] = leer(false), [a, frei1, oben, hotel] = leer(true); assert.equal(nichts, 0); assert.ok(frei1 > frei0, `${frei0} → ${frei1} freie Plätze`); assert.ok(a > 0.3 && a <= 1, `${a}`); assert.equal(oben, a, 'das Haus zählt als eines'); assert.equal(hotel, 0);
+  assert.deepEqual([freie('park-kesselhaus', 0, 3).length, freie('park-kesselhaus', 0.1, 3).length, freie('park-kesselhaus', 0.5, 3).length, freie('park-kesselhaus', 1, 3).length], [0, 1, 4, 8]);
 });
 
 test('Urkunde: Ein Strich, und der Park heißt Rütherland; am Tor steht es, und die Urkunde hängt gerahmt', () => {
