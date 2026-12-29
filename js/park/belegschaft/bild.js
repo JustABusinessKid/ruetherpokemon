@@ -9,6 +9,7 @@ import { aufstellung } from './stellen.js';
 import { anzug, nameVon } from './kleidung.js';
 import { rede, nah, plausch } from './reden.js';
 import { fehlt, bahn } from './stand.js';
+import { FORT } from './leute.js';
 
 export const POOL = 90, WER = new Map(); // Figur → Person, die sie gerade ist
 const VOR = 'belegschaft-p', GROSS = new Set(['park', 'park-gaenge']), RAND = 6;
@@ -52,6 +53,7 @@ export function takt(c) {
   const { W, L, karte, u, view, echt } = c; if (!W || !u) return;
   if (M?.W !== W || M.karte !== karte) { geht(); M = neu(W, karte); }
   const gross = GROSS.has(karte), minute = Math.floor(L.min), jetzt = minute !== M.minute;
+  for (const [id, bis] of FORT) { const f = M.namhaft.find(q => q.def.id === id); if (!f || L.ms >= bis || L.ms < bis - 6e5) { FORT.delete(id); if (f?.lokal?.p.karte === 'fort') f.lokal = null; } else if (f.lokal?.p.karte !== 'fort') F.setze(f, 'fort', 0, 0, {}); }
   if (jetzt) { M.minute = minute; zaehle(M, c, c.kx()); }
   if (jetzt || (gross && echt >= M.ab)) { M.ab = echt + 400; verteile(M, c, jetzt); }
   for (const a of M.an.values()) {
