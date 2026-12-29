@@ -1,0 +1,65 @@
+// Paket sicherheit: Reden und Mithelfen. Der Knopf „Funk“, jede zuständige Figur vor Ort und die Zentrale führen dasselbe Gespräch: Was ist los, was kommt als Nächstes, was sollen
+// wir tun. Eine Antwort gilt sofort oder, wenn die Frage erst noch kommt, sobald sie dran ist (lage.js entscheide). Ohne Antwort entscheidet die Zentrale selbst.
+import { faelle, fall, wichtigster, frageZu, entscheide, fach, HILFSBEREIT } from './lage.js';
+import { davor } from './szene.js';
+
+let gewaehlt = null, antwort = ''; // der Fall, über den gerade gefunkt wird, und was auf die letzte Wahl zu sagen ist
+export const rolle = new Map(); // Kennung der Figur → ihre Rolle auf der Bühne (buehne.js trägt ein und aus)
+const FUNK = 'sicherheit-funk';
+const um = k => (k.f?.id === FUNK ? fall(k, gewaehlt) ?? wichtigster(k) : fall(k, rolle.get(k.f?.id)?.fall)); // um welchen Fall es in diesem Gespräch geht
+const nr = (k, i) => { const q = frageZu(k, um(k)), o = q?.optionen[i]; return o && { ...q, o }; };
+const satz = t => (/[.!?]$/.test(t) ? t : `${t}.`);
+
+/** Lage in drei Sätzen: was gerade geschieht, was zu entscheiden ist, was schon gesagt wurde. */
+export function lagebericht(k, f) {
+  if (!f) return 'Hier ist alles vorbei. Danke.';
+  const q = frageZu(k, f), g = q?.gewaehlt && q.optionen.find(o => o[0] === q.gewaehlt)?.[1];
+  return [satz(f.text), !q ? 'Zu entscheiden ist nichts mehr.' : q.offen ? `Jetzt entscheiden: ${q.frage}` : `Gleich zu entscheiden: ${q.frage}`, g ? `Ihr habt gesagt: ${satz(g)}` : ''].filter(Boolean).join(' ');
+}
+const wahl = [0, 1, 2].map(i => ({ text: k => { const q = nr(k, i); return `${q.gewaehlt && q.gewaehlt !== q.o[0] ? 'Doch: ' : ''}${q.o[1]}`; }, wenn: k => { const q = nr(k, i); return !!q && q.gewaehlt !== q.o[0]; }, wirkung: k => { const q = nr(k, i); antwort = q ? entscheide(k, um(k), q.schritt, q.o[0]).text : 'Das ist schon vorbei.'; }, sagt: () => antwort }));
+
+// ---------- Mithelfen ----------
+// Je Störfall eine Sache, die man selbst tun kann. wo: So weit darf man weg sein, sagt buehne.js. Was danach anders ist, steht in szene.js (hilfe)
+const HILFE = {
+  kind: ['Bei dem Kind bleiben', 'Dableiben', 'Ihr setzt euch auf den Boden. Kinder reden lieber mit Leuten, die so klein sind wie sie.', 'Es zeigt euch einen Stein. Ihr zeigt ihm einen anderen Stein. Damit ist die Sache geklärt.', 'sitzt'],
+  bahn: ['Decken und Tee verteilen', 'Decken und Tee', 'Ihr geht die Reihe entlang. Eine Decke, ein Becher, ein Satz.', 'Der Tee ist zu heiß und genau richtig. Keiner schimpft mehr.'],
+  medizin: ['Platz schaffen', 'Platz schaffen', 'Ihr stellt euch mit dem Rücken davor und schickt die Leute weiter. Freundlich, aber es ist kein Vorschlag.', 'Die Schaulustigen gehen. Einer entschuldigt sich sogar.'],
+  gewitter: ['Gäste in die Halle führen', 'Ins Trockene', 'Ihr geht voran und dreht euch bei jedem Donner um. Alle noch da.', 'Alle drin. Einer war gar kein Gast, er hat die Post gebracht.'],
+  strom: ['Mit Licht vorangehen', 'Licht tragen', 'Ihr nehmt die Lampe und geht. Hinter euch wird es eine Schlange.', 'Alle sind da, wo Licht ist. Es ist euer Licht.'],
+  rohrbruch: ['Den Schieber zudrehen', 'Am Schieber', 'Er klemmt. Dann klemmt er nicht mehr. Dann seid ihr nass.', 'Der Strahl wird ein Tropfen. Das Wasser geht zurück.'],
+  kaelte: ['Werkzeug anreichen', 'Handlanger', 'Schlüssel zwölf. Nein, der andere. Nein, der andere andere.', 'Der Verdichter sitzt. Oben tropft nichts mehr von der Decke.'],
+  gasse: ['Den Umweg zeigen', 'Umweg zeigen', 'Ihr stellt euch hin, wo es eng wird, und zeigt dorthin, wo es weit ist.', 'Sie gehen. Einer nimmt gleich zwanzig mit.'],
+  raeumung: ['Am Sammelplatz mitzählen', 'Mitzählen', 'Köpfe zählen, nicht Mützen. Wer sich bewegt, zählt trotzdem nur einmal.', 'Eure Zahl stimmt. Die vom Team stimmt danach auch.'],
+};
+/** Kann man hier und jetzt mit anfassen? */
+export const helfbar = (k, f) => !!f && !fach(k.s).hilfe[f.id] && HILFSBEREIT[f.art].includes(f.schritt);
+export const aktivitaeten = Object.entries(HILFE).map(([art, [, name, text, fertig, haltung]]) => ({ id: `sicherheit-hilfe-${art}`, form: 'dauer', name, text, min: 2, sek: 8, ...(haltung && { haltung }), solange: k => !!fall(k, art), umzug: 'Es ist schon vorbei. Alle nicken euch zu.', fertig,
+  ende: k => { const f = fall(k, art); if (!f) return; fach(k.s).hilfe[f.id] = true; k.s.zaehler['sicherheit-geholfen'] = (k.s.zaehler['sicherheit-geholfen'] || 0) + 1; for (const g of ['personal', 'gaeste']) k.s.ruf[g] = Math.min(100, (k.s.ruf[g] || 0) + 1); } }));
+const helfen = Object.entries(HILFE).map(([art, [text]]) => ({ text, wenn: k => { const f = um(k); return f?.art === art && helfbar(k, f); }, tun: { aktivitaet: `sicherheit-hilfe-${art}` } }));
+
+// Wer Dienst hat: Lage, Entscheidung, Mithelfen. Wer vom Tag danach erzählt oder gerade fertig ist, sagt seinen eigenen Satz
+const danach = k => rolle.get(k.f?.id)?.satz;
+export const redeDienst = [
+  { id: 'satz', wenn: k => !!danach(k), sagt: danach, wahl: [{ text: 'Gut zu wissen.' }] },
+  { id: 'lage', wenn: k => !!um(k), sagt: k => lagebericht(k, um(k)), wahl: [...wahl, ...helfen, { text: 'Weiter so.' }] },
+  { id: 'aus', sagt: 'Das war es. Aufräumen, Bericht schreiben, weiter.' },
+];
+export const redeGast = saetze => [
+  { id: 'satz', wenn: k => !!danach(k), sagt: danach, wahl: [{ text: 'Danke.' }] },
+  { id: 'gast', sagt: k => { const r = rolle.get(k.f?.id), f = um(k), l = saetze[f?.art ?? r?.art] ?? saetze.sonst; return l[Math.abs(r?.n ?? 0) % l.length]; }, wahl: [...helfen, { text: 'Schon gut.' }] },
+];
+
+// ---------- Der Knopf „Funk“ ----------
+const ziel = f => { const o = davor(f.bei?.karte ? f.bei : f.ort); return { at: { karte: o.karte, x: o.x, y: o.y + 1 }, name: f.name }; };
+const quelle = { id: FUNK, name: 'Zentrale', bild: 'park/sicherheit/funk', ohneMerk: true, rede: [{ id: 'lage',
+  sagt: k => { const f = um(k); return f ? `${f.name}, ${f.ort.name}. Schritt ${f.nr} von ${f.von}. ${lagebericht(k, f)}` : 'Hier Zentrale. Es ist ruhig. Das meinen wir als gute Nachricht.'; },
+  wahl: [...wahl,
+    { text: 'Wir kommen hin.', wenn: k => !!um(k), wirkung: k => { const f = um(k); k.meld.push({ art: 'auftrag', was: 'reise', v: ziel(f) }); } },
+    { text: k => { const l = faelle(k), i = l.indexOf(um(k)); return `Was ist mit: ${l[(i + 1) % l.length].name}?`; }, wenn: k => faelle(k).length > 1, wirkung: k => { const l = faelle(k); gewaehlt = l[(l.indexOf(um(k)) + 1) % l.length].id; }, weiter: 'lage' },
+    { text: 'Ende.' }] }] };
+export const funke = (k, id = null) => { gewaehlt = id ?? wichtigster(k)?.id ?? null; k.meld.push({ art: 'auftrag', was: 'tun', v: { rede: quelle }, f: quelle }); };
+const fragt = k => faelle(k).some(f => { const q = frageZu(k, f); return q && !q.gewaehlt; });
+export const knoepfe = [
+  { id: 'sicherheit-entscheiden', name: 'Funk: entscheiden', wenn: fragt, wirkung: k => { const f = faelle(k).filter(x => { const q = frageZu(k, x); return q && !q.gewaehlt; }).sort((a, b) => !!b.frage - !!a.frage || b.schwere - a.schwere)[0]; funke(k, f?.id); } },
+  { id: 'sicherheit-funk', name: 'Funk', wenn: k => faelle(k).length > 0 && !fragt(k), wirkung: k => funke(k) },
+];
