@@ -7,6 +7,12 @@ Dieses Werkzeug schreibt je Karte zwei Dateien und traegt sie in zwei Verzeichni
   art/ibiza/in-<id>/            gebackene Bilder (backe)
 Anleitung mit Kleinstbeispiel: docs/ibiza-welt.md, „Zusatzkarten: so geht es“.
 
+Wohin geschrieben wird, sagt die Ablage (drei Angaben: Verzeichnis der Karten, Verzeichnis der Orte, Bildordner). Vorgabe ist IBIZA, also die Zeilen oben.
+Die Park-Welt hat eigene Verzeichnisse (PARK, Anleitung: docs/park/karten-umzug.md):
+  js/park/karten/<id>.gen.js, js/park/orte/<id>.gen.js, js/park/karten/index.js, js/park/orte/index.js, art/park/karte-<id>/
+Dort ist welt.name Pflicht, und jede Karte trägt mission.wetter (fehlt es, setzt schreibe WETTER ein). Schalter für alles, was danach kommt: zusatz.park().
+Für einen einzelnen Aufruf: backe(…, ablage=zusatz.PARK), schreibe(…, ablage=zusatz.PARK), raum(…, ablage=zusatz.PARK). Eine eigene Ablage ist ein dict wie IBIZA.
+
 Aus Python (eigene Backstrasse, z. B. tools/stadt/):
     import sys; sys.path.insert(0, "tools/ibiza"); import zusatz
     bake = zusatz.backe("stadt", fenster, groesse=(9600, 8320))      # oder zusatz.backe("tunnel", (base, top))
@@ -17,6 +23,8 @@ Aus Python (eigene Backstrasse, z. B. tools/stadt/):
 Von der Kommandozeile:
     python tools/ibiza/zusatz.py raum <python-modul> <id>            # ein Raum des Raumbaukastens (inroom.py) als Zusatzkarte
     python tools/ibiza/zusatz.py selbsttest <ordner>                 # baut drei Probekarten in einen leeren Ordner (test/ibiza-welt/zusatzkarten.test.mjs)
+    python tools/ibiza/zusatz.py park raum <python-modul> <id>       # „park“ vorweg: dasselbe mit der Park-Ablage
+    python tools/ibiza/zusatz.py park selbsttest <ordner>            # zwei Probekarten mit der Park-Ablage (test/park/karten.test.mjs)
 Das Modul fuer „raum“ sieht aus wie tools/ibiza/rooms_d.py: build() -> {id: Funktion -> Room}; dazu, beides freiwillig,
 WELT = {id: {…Eigenschaften der Karte…}}, ART = {id: (Art, [Merkmale])} fuer den Ort des ganzen Raums und THEME = {id: "ibiza"} fuer einen
 „Raum“ unter freiem Himmel, der sich wie eine Aussenkarte bedienen soll (Tueren unsichtbar, Tipp aufs Gebaeude)."""
@@ -30,6 +38,20 @@ CHUNK = 512                 # Kantenlaenge eines Bildstuecks, wie tools/ibiza/ex
 KENN = re.compile(r"^[a-z0-9][a-z0-9-]{1,31}$")
 WELT = ("frei", "massstab", "name", "hin", "zurueck", "tuer", "plan")
 BEGEHBAR = set(".,:_=+P")
+# Ablage: wohin Karten, Orte und Bilder kommen (Pfade ab ZIEL; {id} = Kennung der Karte). IBIZA ist die Vorgabe und das Verhalten von jeher.
+IBIZA = {"karten": "js/quest/karten", "orte": "js/ibiza/orte", "bilder": "art/ibiza/in-{id}"}
+# Park-Welt. Der Bildordner heißt nicht „in-<id>“: Daran erkennt js/quest/ibiza-leute.js (kartenId) die Karten, auf denen die Statisten des Resorts stehen.
+# streng: welt.name ist Pflicht (ohne Namen setzt mission() „Playa Rüther“ als place), bake.dir muss der eigene Bildordner sein, und jede Karte trägt wetter.
+PARK = {"karten": "js/park/karten", "orte": "js/park/orte", "bilder": "art/park/karte-{id}", "streng": True}
+# mission.wetter geht dem Unwetterplan vor (js/quest/flut.js missionsWetter). Ohne das Feld zeigt js/quest/view.js auf jeder Mission „ibiza-…“, also auch auf jeder
+# Karte des Parks, Ibizas Unwetter samt Ansage „Gabrielle ist zurück“. WETTER = trocken; mission(…, wetter={…}) geht vor.
+WETTER = {"rain": 0, "dark": 0, "storm": 0}
+ABLAGE = IBIZA
+# Steht in den Park-Verzeichnissen hinter der Klammer (die der Ibiza-Welt haben genug Einträge zwischen Import- und letzter Eintragszeile)
+ABSTAND = (
+    "  // Diese drei Zeilen bleiben stehen: Beim Zusammenführen (merge=union) fasst Git Änderungen zusammen, zwischen denen höchstens drei Zeilen liegen.\n"
+    "  // Ohne sie stünde die Zeile „export const“ doppelt da, sobald zwei Branches in das fast leere Verzeichnis je eine Karte eintragen.\n"
+    "  // Einträge kommen darunter.\n")
 KOPF = {
     "js/quest/karten/index.js": (
         "// Zusatzkarten der Ibiza-Welt: Karten außerhalb von js/quest/ibiza.js (Ibiza-Stadt, Dach, Tunnel, Meer, einzelne Räume). Je Karte eine Datei\n"
@@ -40,12 +62,28 @@ KOPF = {
         "// Orte der Zusatzkarten (js/quest/karten/index.js): je Karte eine Datei js/ibiza/orte/<id>.gen.js (Orte wie in orte.gen.js, map = Kennung der Karte) und\n"
         "// hier genau eine Importzeile und eine Eintragszeile. js/ibiza/orte.gen.js nimmt sie in ORTE auf. Geschrieben von tools/ibiza/zusatz.py, nicht von Hand.\n"
         "\nexport const ZUSATZ_ORTE = {\n};\n"),
+    "js/park/karten/index.js": (
+        "// Karten der Park-Welt (docs/park/karten-umzug.md). Je Karte eine Datei js/park/karten/<id>.gen.js (Missionsobjekt wie eine Zusatzkarte der Ibiza-Welt:\n"
+        "// id 'ibiza-<id>', dazu welt: { frei, massstab, name, hin, zurueck, tuer, plan }; welt.name ist hier Pflicht) und hier genau eine Importzeile und eine\n"
+        "// Eintragszeile. Geschrieben von tools/ibiza/zusatz.py mit der Park-Ablage oder umgezogen von tools/park/umzug.py, nicht von Hand.\n"
+        "\nexport const KARTEN = {\n" + ABSTAND + "};\n"),
+    "js/park/orte/index.js": (
+        "// Orte der Park-Welt (Karten: js/park/karten/index.js). Je Karte eine Datei js/park/orte/<id>.gen.js (Orte wie in js/ibiza/orte.gen.js, map = Kennung der\n"
+        "// Karte) und hier genau eine Importzeile und eine Eintragszeile. Der Name ZUSATZ_ORTE ist derselbe wie in js/ibiza/orte/index.js, damit Werkzeug und\n"
+        "// Umzug dieselben Zeilen schreiben; im Park sind das alle Orte. Geschrieben von tools/ibiza/zusatz.py oder tools/park/umzug.py, nicht von Hand.\n"
+        "\nexport const ZUSATZ_ORTE = {\n" + ABSTAND + "};\n"),
 }
 dump = lambda v: json.dumps(v, ensure_ascii=False, separators=(",", ":"))
 
 
 def fehler(text):
     raise SystemExit(f"zusatz.py: {text}")
+
+
+def park():
+    """Schalter: Ab hier schreiben backe, schreibe und raum in die Verzeichnisse der Park-Welt (PARK). Einmal nach dem Import aufrufen."""
+    global ABLAGE
+    ABLAGE = PARK
 
 
 def _tuer(name, enter, aussen):
@@ -90,7 +128,8 @@ def _eintragen(rel, kid, vor, zeile):
     """Eine Importzeile und eine Eintragszeile ins Verzeichnis; was schon da ist, bleibt."""
     p = ZIEL / rel
     if not p.exists():
-        p.parent.mkdir(parents=True, exist_ok=True); p.write_text(KOPF[rel], encoding="utf-8", newline="\n")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(KOPF.get(rel) or "\nexport const %s = {\n};\n" % ("KARTEN" if vor == "k_" else "ZUSATZ_ORTE"), encoding="utf-8", newline="\n")
     s = p.read_text(encoding="utf-8")
     if f"'./{kid}.gen.js'" in s: return
     name = vor + re.sub(r"[^a-z0-9]", "_", kid)
@@ -99,10 +138,23 @@ def _eintragen(rel, kid, vor, zeile):
     p.write_text(s, encoding="utf-8", newline="\n")
 
 
-def schreibe(kid, m, orte):
+def eintragen(kid, ablage=None):
+    """Die Zeilen einer Karte in beide Verzeichnisse der Ablage; was schon da ist, bleibt (schreibe ruft das, tools/park/umzug.py auch)."""
+    A = ablage or ABLAGE
+    _eintragen(f"{A['karten']}/index.js", kid, "k_", "  '{id}': {name},\n")
+    _eintragen(f"{A['orte']}/index.js", kid, "o_", "  ...{name},\n")
+
+
+def schreibe(kid, m, orte, ablage=None):
     """Karte und Orte schreiben und in die Verzeichnisse eintragen. orte: {ort: {name, rect [x0, y0, x1, y1] in Feldern (einschliesslich), kind,
-    tags, teil?, spots {art: [[x, y, …], …]}}}; map wird gesetzt. Der Ort ueber die ganze Karte (Kennung = Kennung der Karte) kommt dazu, wenn er fehlt."""
+    tags, teil?, spots {art: [[x, y, …], …]}}}; map wird gesetzt. Der Ort ueber die ganze Karte (Kennung = Kennung der Karte) kommt dazu, wenn er fehlt.
+    ablage: wohin (Vorgabe ABLAGE, also IBIZA, solange niemand park() gerufen hat)."""
+    A = ablage or ABLAGE
     if m.get("id") != f"ibiza-{kid}": fehler(f"{kid}: id der Mission muss ibiza-{kid} sein")
+    if A.get("streng"):
+        if not (m.get("welt") or {}).get("name"): fehler(f"{kid}: welt.name ist in dieser Ablage Pflicht (ohne Namen hieße die Karte „Playa Rüther“)")
+        if m.get("bake") and m["bake"].get("dir") != A["bilder"].format(id=kid): fehler(f"{kid}: bake.dir {m['bake'].get('dir')!r} ist nicht der Bildordner dieser Ablage ({A['bilder'].format(id=kid)}); backe mit derselben Ablage rufen")
+        m.setdefault("wetter", dict(WETTER))
     rows = m["layouts"][0]["map"]; w, h = len(rows[0]), len(rows)
     aus = {}
     if kid not in orte: aus[kid] = {"name": m["name"], "map": kid, "rect": [0, 0, w - 1, h - 1], "kind": "karte", "tags": [], "spots": {}}
@@ -115,19 +167,18 @@ def schreibe(kid, m, orte):
         aus[oid] = {"name": o["name"], "map": kid, "rect": [x0, y0, x1, y1], "kind": o["kind"], "tags": list(o.get("tags") or []), **({"teil": o["teil"]} if o.get("teil") else {}), "spots": spots}
     if aus[kid]["rect"] != [0, 0, w - 1, h - 1]: fehler(f"{kid}: Der Ort {kid} muss die ganze Karte decken")
     kopf = f"// Erzeugt von tools/ibiza/zusatz.py (Zusatzkarte „{m['name']}“). Nicht von Hand ändern.\n"
-    k = ZIEL / f"js/quest/karten/{kid}.gen.js"; k.parent.mkdir(parents=True, exist_ok=True)
+    k = ZIEL / f"{A['karten']}/{kid}.gen.js"; k.parent.mkdir(parents=True, exist_ok=True)
     k.write_text(kopf + f"export default {dump(m)};\n", encoding="utf-8", newline="\n")
-    o = ZIEL / f"js/ibiza/orte/{kid}.gen.js"; o.parent.mkdir(parents=True, exist_ok=True)
+    o = ZIEL / f"{A['orte']}/{kid}.gen.js"; o.parent.mkdir(parents=True, exist_ok=True)
     o.write_text(kopf + "export default {\n" + ",\n".join(f"  {dump(a)}: {dump(b)}" for a, b in aus.items()) + ",\n};\n", encoding="utf-8", newline="\n")
-    _eintragen("js/quest/karten/index.js", kid, "k_", "  '{id}': {name},\n")
-    _eintragen("js/ibiza/orte/index.js", kid, "o_", "  ...{name},\n")
+    eintragen(kid, A)
     n = sum(len(v) for a in aus.values() for v in a["spots"].values())
     print(f"Zusatzkarte {kid}: {w} x {h} Felder, {len(aus)} Orte, {n} Stellen -> {k.relative_to(ZIEL).as_posix()}, {o.relative_to(ZIEL).as_posix()}")
     return aus
 
 
-def backe(kid, quelle, groesse=None, stufen=None, schnell=False, block=2048):
-    """Bilder einer Zusatzkarte nach art/ibiza/in-<id>/ -> bake-Objekt fuer mission(). 32 Pixel je Feld.
+def backe(kid, quelle, groesse=None, stufen=None, schnell=False, block=2048, ablage=None):
+    """Bilder einer Zusatzkarte nach art/ibiza/in-<id>/ (Bildordner der Ablage; Park: art/park/karte-<id>/) -> bake-Objekt fuer mission(). 32 Pixel je Feld.
     quelle   (base, top) als PIL-Bilder: base = alles unter den Figuren, top = was sie verdeckt (durchsichtig, wo nichts ist; None = nichts).
              Oder eine Funktion fenster(x0, y0, w, h) -> (base, top) fuer grosse Karten, die nie ganz im Speicher liegen; dann groesse=(W, H) in Pixeln.
     stufen   Anzahl der Stufen (jede halbiert); Vorgabe: so viele, dass die groebste hoechstens 2048 Pixel misst. Die Ansicht laedt die groebste ganz.
@@ -141,7 +192,7 @@ def backe(kid, quelle, groesse=None, stufen=None, schnell=False, block=2048):
         fenster = lambda x, y, w, h: (base.crop((x, y, x + w, y + h)), top.crop((x, y, x + w, y + h)) if top is not None else None)
     if stufen is None: stufen = max(1, min(6, math.ceil(math.log2(max(W, H) / 2048)) + 1)) if max(W, H) > 2048 else 1
     if math.ceil(W / CHUNK) > 100: fehler(f"{kid}: hoechstens 100 Bildstuecke je Zeile (51.200 Pixel)")
-    d = ZIEL / f"art/ibiza/in-{kid}"
+    ordner = (ablage or ABLAGE)["bilder"].format(id=kid); d = ZIEL / ordner
     if d.exists(): shutil.rmtree(d)
     d.mkdir(parents=True)
     kw = dict(lossless=True, quality=100, method=0 if schnell else 6)
@@ -174,8 +225,8 @@ def backe(kid, quelle, groesse=None, stufen=None, schnell=False, block=2048):
     hsh = hashlib.sha256()
     for f in sorted(d.glob("*.webp")): hsh.update(f.name.encode()); hsh.update(f.read_bytes())
     n = len(list(d.glob("*.webp"))); mb = sum(f.stat().st_size for f in d.glob("*.webp")) / 1e6
-    print(f"Zusatzkarte {kid}: {W} x {H} Pixel, {stufen} Stufe(n), {n} Bildstuecke, {mb:.1f} MB -> art/ibiza/in-{kid}/")
-    return {"dir": f"art/ibiza/in-{kid}", "chunk": CHUNK, "levels": stufen, "top": {L: sorted(v) for L, v in tops.items()}, "v": hsh.hexdigest()[:8]}
+    print(f"Zusatzkarte {kid}: {W} x {H} Pixel, {stufen} Stufe(n), {n} Bildstuecke, {mb:.1f} MB -> {ordner}/")
+    return {"dir": ordner, "chunk": CHUNK, "levels": stufen, "top": {L: sorted(v) for L, v in tops.items()}, "v": hsh.hexdigest()[:8]}
 
 
 def _modul(name):
@@ -188,7 +239,7 @@ def _modul(name):
     return importlib.import_module(name)
 
 
-def raum(modul, kid, welt=None, schnell=False):
+def raum(modul, kid, welt=None, schnell=False, ablage=None):
     """Einen Raum des Raumbaukastens als Zusatzkarte bauen: Bilder, Karte, Orte (Bereiche und Plaetze, wie orte.py sie fuer die Raeume des Resorts ableitet).
     Tueren des Raums (walls={"T": dict(enter=…, name=…)}): enter ist die Kennung einer anderen Karte, "back" oder "out:<x>,<y>" in Feldern der Resort-Karte."""
     import orte as O, sprites as SPR
@@ -199,9 +250,9 @@ def raum(modul, kid, welt=None, schnell=False):
     r = bau[kid]()
     if not hasattr(r, "exit"): fehler(f"{kid}: Der Raum braucht einen Ausgang (Plan.exit)")
     for c, v in r.doors.items():
-        if v["enter"] == "out": fehler(f"{kid}: Tuer {c}: enter 'out' mit at (Meter) gibt es nur im Resort; nimm 'out:<x>,<y>' in Feldern der Resort-Karte")
+        if v["enter"] == "out": fehler(f"{kid}: Tuer {c}: enter 'out' mit at (Meter) gibt es nur im Resort; nimm " + ("'<karte>:<x>,<y>' in Feldern einer Karte des Parks" if (ablage or ABLAGE).get("streng") else "'out:<x>,<y>' in Feldern der Resort-Karte"))
     base, top = r.render()
-    bake = backe(kid, (base, top), schnell=schnell)
+    bake = backe(kid, (base, top), schnell=schnell, ablage=ablage)
     legend = {"x": {"name": "Ausgang", "enter": r.exit_to}, **{c: {"name": v.get("name", "Tür"), "enter": v["enter"]} for c, v in r.doors.items()}}
     w = {**getattr(mod, "WELT", {}).get(kid, {}), **(welt or {})}
     m = mission(kid, r.name, r.g, legend=legend, bake=bake, welt=w, theme=getattr(mod, "THEME", {}).get(kid, "ibizain"), labels=r.labels)
@@ -213,7 +264,7 @@ def raum(modul, kid, welt=None, schnell=False):
         if alt is None: del O.RAUM[kid]
         else: O.RAUM[kid] = alt
     if K.lost: print(f"  {kid}: nicht eingetragen {dict(K.lost)}")
-    schreibe(kid, m, K.orte)
+    schreibe(kid, m, K.orte, ablage=ablage)
     return m
 
 
@@ -226,6 +277,21 @@ def selbsttest(ordner):
     if any(ZIEL.iterdir()) if ZIEL.exists() else False: fehler(f"{ZIEL} ist nicht leer")
     ZIEL.mkdir(parents=True, exist_ok=True)
     rows = ["########", "#......#", "#..PP..#", "#..PP..#", "#......#", "#......#", "#......#", "########"]
+    if ABLAGE.get("streng"):                             # Schalter park(): eine Karte aus Daten mit Bild, ein Raum des Baukastens; nichts landet bei der Ibiza-Welt
+        from PIL import Image
+        w = dict(massstab=1.28, name="Probepark")
+        bake = backe("park-probe", (Image.new("RGB", (8 * 32, 8 * 32), (120, 160, 110)), None), schnell=True)
+        m = mission("park-probe", "Probehalle", rows, bake=bake, welt=w)
+        assert bake["dir"] == "art/park/karte-park-probe" and m["place"] == "Probepark"
+        for _ in "ab": schreibe("park-probe", m, {})                                                  # zweimal: bleibt eine Zeile
+        raum(types.SimpleNamespace(__name__="selbsttest", build=lambda: {"park-raum": rooms_d.gym}, WELT={"park-raum": dict(tuer=dict(karte="park-probe", at=[2, 2]), **w)}), "park-raum", schnell=True)
+        for bad in (lambda: schreibe("park-probe", mission("park-probe", "x", rows), {}),            # welt.name fehlt
+                    lambda: schreibe("park-probe", mission("park-probe", "x", rows, bake={**bake, "dir": "art/ibiza/in-park-probe"}, welt=w), {})):   # Bilder im Ordner des Resorts
+            try: bad()
+            except SystemExit: pass
+            else: raise AssertionError("fehlerhafte Angaben muessen abbrechen")
+        assert not any((ZIEL / p).exists() for p in ("js/quest", "js/ibiza", "art/ibiza")), "die Park-Ablage schreibt nichts in die Verzeichnisse der Ibiza-Welt"
+        print("Selbsttest Park in Ordnung"); return
     m = mission("probe-daten", "Probedaten", rows, welt=dict(frei=True, massstab=2, name="Probedaten", hin="Nur im Test."))
     assert m["theme"] == "ibiza" and m["layouts"][0]["gate"] == [3, 2]
     schreibe("probe-daten", m, {"probe-daten.platz": dict(name="Platz", rect=[2, 2, 5, 5], kind="platz", tags=["treffpunkt"], teil="probe-daten", spots=dict(treff=[[3.5, 3.5]]))})
@@ -250,6 +316,7 @@ def selbsttest(ordner):
 
 if __name__ == "__main__":
     a = sys.argv[1:]
+    if a[:1] == ["park"]: park(); a = a[1:]
     if len(a) == 3 and a[0] == "raum": raum(a[1], a[2])
     elif len(a) == 2 and a[0] == "selbsttest": selbsttest(a[1])
     else: print(__doc__)

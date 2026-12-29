@@ -1,0 +1,271 @@
+# Park-Welt („Imaginelane“): Arbeitsanweisung für die Pakete
+
+Die zweite offene Welt, Februar 2027. Sie läuft in derselben Laufzeit wie die Ibiza-Welt (`js/ibiza/*.js`) und bringt eine eigene Füllung mit
+(`js/park/`). Wer diese Datei und `docs/ibiza-welt.md` liest, kann ein Paket bauen: Dort stehen alle Bausteine (Bedingung, Wirkung, Figuren, Punkte, Orte,
+Karten, Dinge, Sammlungen, Aktivitäten, Schlangen, Fahrzeuge, Wachen, Bildschirme, Ereignisse), hier steht, was im Park anders ist.
+Entwurf mit Begründungen: `docs/park/rahmen-entwurf.md`. Weicht der Code davon ab, gilt der Code; die Abweichungen stehen unten.
+
+Inhalt: Regeln · Aufbau · Weltregeln · Grundpaket · Haken der zweiten Welt · Feste Kennungen · Pakete · Wem welche Datei gehört · Prüfpflichten · Starten
+und Stellen · Brücke zur Simulation · Übergabe · Offen.
+
+## Regeln
+
+Es gelten alle Regeln aus `docs/ibiza-welt.md` („Regeln“). Dazu:
+
+- **Der Park ist eine Überraschung.** Vor dem 1.2.2027 zeigt das Spiel nirgends etwas davon: kein Banner, kein Laufband, kein Erfolg, kein Event-Screen, kein
+  Charter-Ziel. Der einzige Weg vorher ist der Knopf „Project Stealth“ im Debug-Menü, ohne Parknamen, ohne Hinweis, mit neutraler Ladetafel. In `index.html`
+  stehen nur die Adressen der Stylesheets (`css/park/…`). `test/park/einstieg.test.mjs` prüft das. Ein Paket meldet nichts außerhalb der Welt: kein `emit` an die
+  Monate, kein Eintrag in `js/jahr/`, `js/screens.js`, `js/map.js`. Ordner und Commit-Texte dürfen den Park nennen.
+- **Name.** „Imaginelane“ steht am Tor, wenn die Familie den Park gewinnt. Nach der Übernahme tauft Christian ihn „Rütherland“. Welten und Orte behalten ihre
+  Namen. Texte schreiben den Namen nie fest hinein, sie fragen den Merker: `k => (k.s.flags['eigentuemer-umbenannt'] ? 'Rütherland' : 'Imaginelane')`.
+  Denselben Merker liest `js/jahr/park.js` für Banner, Event-Screen und Charter-Ziel. Gesetzt wird er nur vom Paket `eigentuemer`.
+- **Keine Marken**, auch keine verfremdeten: keine Freizeitparks, Filmreihen, Bahnhersteller, Getränke, Funkgeräte. `pruefePaket` schlägt bei bekannten an.
+- **Echte Gesichter** nur für die fünf Rüthers, Moshe und Maita. Personal, Gäste, Stefan, die Rubberts, Jörg, Jana, Finn werden gezeichnet.
+- **Jeder Spieler führt seinen eigenen Park.** Stände werden nicht geteilt, der Vergleich läuft über die Rangliste. Online-Arten hängt der Park noch nicht ein.
+- **Weiche Simulation.** Der Park läuft immer weiter: kein Bankrott, keine Schließung, keine verlorene Partie. Wer nichts entscheidet, bekommt den Stellvertreter.
+- **Februar 2027 läuft der Park mit vollen Gästen.** Karneval 2027 ist gestrichen, der Monat gehört dem Park allein.
+- Zahlen aus Auftrag und Detailbuch stehen in `js/park/daten.gen.js` (`PARK`). Niemand tippt eine ab.
+- Kein Paket lädt `js/ibiza/index.js` oder etwas aus einem Paketordner der Ibiza-Welt (`js/ibiza/<paket>/`). Erlaubt sind die Rahmendateien `js/ibiza/*.js` und
+  `js/ibiza/bild/`. `test/park/rahmen.test.mjs` liest dazu jeden Import unter `js/park/`.
+
+## Aufbau
+
+| Datei | Was |
+|---|---|
+| `js/park/index.js` | Füllung: `WELT`, `PAKETE`, `ORTE`, `ZUSATZKARTEN`, `FREI` und alles aus `../ibiza/kern.js`. Hängt mit `installPaket` ein, ruft `setWelt(WELT)`, leert `SCHICHTEN` |
+| `js/park/basis.js` | Grundpaket `basis` |
+| `js/park/simwelt.js` | Brücke zur Simulation, eingehängt als Paket `sim` |
+| `js/park/sim/` | Simulation: Vertrag `docs/park/sim.md`; `index.js` setzt die Module zusammen |
+| `js/park/daten.gen.js` | alle Tabellen (`PARK`), erzeugt |
+| `js/park/karten/`, `js/park/orte/` | je Karte `<id>.gen.js` und zwei Zeilen im Verzeichnis `index.js` (`docs/park/karten-umzug.md`) |
+| `js/park/<paket>/index.js` | ein Inhalts-Paket, `export default { id: '<paket>', … }` |
+
+**Zwei Füllungen, ein Prozess: nie.** `js/ibiza/index.js` und `js/park/index.js` hängen beide `basis` ein, das zweite Laden wirft. Eine Testdatei lädt genau eine
+Welt. Die Geschichte wechselt die Welt über einen Neustart der Seite (`js/app.js`).
+
+**Zwei Dinge gehen im Park-Paket anders als auf Ibiza:**
+
+- **Bildschichten** stehen im Paket: `schichten: [{ … }]` in der Form aus `js/ibiza/bild/index.js` (`takt`, `figuren`, `kronen`, `blick`). `js/park/index.js` hängt sie in
+  Paketreihenfolge ein.
+- `quest` (eigene Missionen) und `online` (geteilte Arten) sind noch nicht angeschlossen. `js/park/index.js` wirft, wenn ein Paket sie mitbringt, damit sie nicht still fehlen.
+
+Der Stand liegt in `save.park`, in derselben Form wie `save.ibiza` (`neuerStand()` in `js/ibiza/kern.js`). Beide Stände wissen nichts voneinander.
+
+## Weltregeln
+
+`WELT` in `js/park/index.js`. Was dort nicht steht, gilt wie auf Ibiza.
+
+| Feld | Wert im Park |
+|---|---|
+| `phasen` | Namen zu den Kennungen: `frueh` Früher Morgen, `fruehstueck` Morgen, `pool` Vormittag, `mittag` Mittag, `siesta` Nachmittag, `nachmittag` Später Nachmittag, `abendessen` Abend, `show` Feierabend, `nacht` Nacht, `tief` Tiefe Nacht. In Bedingungen stehen die **Kennungen** (`phase: 'pool'`) |
+| `mahlzeiten`, `themenOrt` | keine: Restaurants kommen mit `karten` und Öffnungszeiten aus dem Paket `kueche` |
+| `wetter` | Schauer nach demselben Plan wie auf Ibiza, an der echten Uhr, für beide Spieler gleich. Nie Hochwasser. Bedingungen: `schoen`, `klar`, `regen`, `nass`, `gewitter`; `flut` und `nachflut` treten nie ein. Jeder Guss ist ein Gewitter |
+| `licht` | Tag von 07:45 bis 17:30, Wasser leuchtet nicht als Schwimmbecken |
+| `worte` | Tasche, Ausweis (statt Bändchen), Parkbuch, Parkplan, die Sätze zu Tageswechsel, Warten und Abreise, `ort` für die Ladetafel |
+
+**Uhr.** Wie auf Ibiza: ein Tag von 05:30 bis 05:00, eine Urlaubsminute dauert fünf echte Sekunden. Der Park öffnet um 9 und schließt um 20 Uhr.
+
+## Grundpaket
+
+- **Größen:** `satt`, `pegel`, `laune`, `nass`, `kater`, `erholung`. Kein `sonne`, kein `fahndung`.
+- **Zustände:** `hungrig`, `pappsatt`, `angeheitert`, `betrunken`, `voll`, `erholt`, `urlaubsreif`, `gutdrauf`, `mies`, `nass`, `verkatert`. Zahlen und Bildwirkung kommen aus
+  `js/ibiza/basis.js`, die Texte sind eigene. Ein Zustand erklärt sich über `erklaert: 'Satz'`; der Satz am Zustand geht dem aus `js/ibiza/zustand.js` vor.
+- **Dinge:** `generalschluessel`, `dosenbier`.
+- **Beim ersten Betreten:** Generalschlüssel in der Tasche, Ausweis (`band`) `gold`, Merker `zimmer` = `park-hafenhotel-og5.zimmer-528` (Eigentümersuite). `'@zimmer'` in
+  Ortsangaben führt dorthin.
+- **Nacht:** 40 Erholung, abzüglich 0,4 je Punkt Kater. Wer eine eigene Nachtruhe baut (`hotels`), rechnet das mit ein.
+- **Nicht mitgenommen:** Sonnenbrand, Handtuch, Zimmerkarte, Fahndung samt „Aufgefallen“ bis „Versteckt“, Lichtregeln der Resort-Räume.
+
+## Haken der zweiten Welt
+
+Voll beschrieben in `docs/ibiza-welt.md`, „Zweite Welt: Haken“. Für Pakete zählen:
+
+- **Türziel** `'<karte>:<x>,<y>'`: Die Tür führt auf genau dieses Feld der anderen Karte, die Gegenrichtung entsteht von selbst. `'<karte>'` führt an die passende Tür der
+  Zielkarte (höchstens vier Felder daneben), `'back'` hinaus. `out` gibt es im Park nicht, die Hauptkarte heißt `park`.
+- **Plan-Ebenen:** `planEbenen(karte, k)` am Paket → `[{ id: '<paket>-…', name, farbe, linien, punkte }]`, je Ebene ein Schalter unter dem Plan.
+- **Stand einer Aktivität:** `stand: k => '86 km/h · 31 m'` ersetzt die Zeile unter dem Balken.
+- **Durchsage:** `k.meld.push({ art: 'text', text })` in `on.minute`; höchstens vier warten in der Reihe.
+- **Nicht im Park:** `abfuehren: true` an einer Wache (führt an die Rezeption des Resorts), `STADTPAKETE`, `K.fern`.
+
+## Feste Kennungen
+
+Jede eigene Kennung beginnt mit `<paket>-` (Dinge, Figuren, Punkte, Karten, Aktivitäten, Schlangen, Ereignisse, Merker, Zähler, Alben). Fremde Kennungen, auf die man sich
+verlassen darf:
+
+- **Merker:** `zimmer`, `ziel-ort`, `ankunft-schritt`; einmal `ankunft-da`; `eigentuemer-umbenannt`, `eigentuemer-alarm` (`gruen`, `gelb`, `rot`), `eigentuemer-jahreszeit`,
+  `eigentuemer-phase2`, `eigentuemer-roentgen`; `sim-modus` (`casual`, `simulation`; fehlt er, gilt `casual`).
+- **Bahnen** (`bahnen`): `bahnen-dive`, `-mlc`, `-inka`, `-familie`, `-schweber`, `-flug`, `-eis`, `-turm`, `-rafting`, `-grotte`, `-rundfahrt`, `-grabkammern`, `-wildwasser`,
+  `-nordlicht`. Die Schlange heißt wie die Bahn, die Aktivitäten `<bahn>-anstehen` und `<bahn>-fahrt`. Stopp: Ereignis `bahnen-stopp-<bahn>`. Datenform: `docs/park/rahmen-entwurf.md`,
+  „Schnittstelle Bahn“.
+- **Störfälle** (`sicherheit`): Ereignisse `sicherheit-kind`, `-stillstand`, `-notfall`, `-gewitter`, `-stromausfall`, `-rohrbruch`, `-kaelte`, `-gedraenge`, `-raeumung`.
+- **Klassen** `.pw-<paket>-…`, **Bilder** `bild: 'park/<paket>/<name>'` = `art/park/<paket>/<name>.png`.
+- **Gesperrte Paketnamen:** alle Ordner unter `js/ibiza/` (`gaeste`, `gastro`, `zimmer`, `hafen`, `stadt` …). Darum heißen die Pakete hier `besucher`, `kueche`, `hotels`,
+  `hafenstadt`. Ein Test vergleicht die Namen.
+
+### Karten
+
+82 Karten sind in den Branches `pk-karte`, `pk-gaenge` und `pk-in-*` gebaut (Stand 29.12.2026, Umzug nach `js/park/` offen). Kennung der Mission `ibiza-<karte>`, Bilder
+`art/park/karte-<karte>/`. 1 Feld = 1,28 m, `park` und `park-gaenge` sind 560 × 560 Felder und liegen deckungsgleich übereinander, das Startfeld ist `park` 280,420.
+
+| Bereich | Karten |
+|---|---|
+| draußen, unten | `park`, `park-gaenge` |
+| Reich der Maschinen, Eingang | `park-giesshalle`, `-turbinenhalle`, `-warte-dive(-og1)`, `-warte-mlc`, `-kesselhaus(-og1)`, `-dampfkessel`, `-schornstein-lounge(-og1)`, `-premium-lounge`, `-mechanikerladen`, `-kassen`, `-info-ma`, `-medizin-1` |
+| Hafenstadt | `park-markthalle`, `-hafenkneipe`, `-kapitaenskajuete(-og1)`, `-kontorhaus`, `-schiffskammer`, `-eiskiosk`, `-rafting-station`, `-schmugglergrotte`, `-leuchtturm(-og1, -gondel)`, `-info-ha(-og1)` |
+| Dschungelabenteuer | `park-pyramide(-ug)`, `-inka-station`, `-familien-station`, `-schweber-station`, `-dschungelcamp`, `-expeditionscafe`, `-info-ds`, `-medizin-2` |
+| Polarlichterwelt | `park-polarhalle`, `-arktisches-cafe`, `-arktisstation`, `-forschungsstation(-ug, -og1, -og2)`, `-polarimbiss`, `-info-po` |
+| Hotels | `park-hafenhotel(-og1` bis `-og5)`, `park-polarhotel(-og1` bis `-og3)` |
+| Unterkünfte | `park-u-wasserfall`, `-wasserfallgrotte`, `-kanalgrotte`, `-untergrundgrotte`, `-unterwasserkapsel`, `-eishoehle`, `-dschungelversteck`, `-wurzelhoehle`, `-herz-der-pyramide`, `-grabkammer`, `-maschinenkammer`, `-reserve-1`, `-reserve-2` |
+| Betriebshof, Lounge | `park-zentrale(-og1, -og2)`, `-kantine`, `-werkstatt`, `-lager`, `-energie`, `-sanitaet`, `-wc` (eine Karte für alle Toiletten), `park-lounge` |
+
+### Orte
+
+Die Zeichenkette vor dem Punkt ist die Karte: `park.<schlüssel>`, `park-gaenge.<raum>`, `park-<ziel>.<bereich>`. 1.387 Einträge. Je Karte stehen Bereiche, Arten und
+Stellen in der Übergabe des Baus: `docs/park/karte.md`, `gaenge.md` und `innen-*.md` in denselben Branches (die `gaenge.md` hier ist die Übergabe des Pakets und noch leer).
+
+- **Draußen**, alle Schlüssel aus `PARK.orte`:
+  - Welten: `maschinen`, `hafen`, `dschungel`, `polar`, `betrieb`.
+  - Plätze: `tor`, `tor-hafen`, `tor-schlucht`, `tor-dschungel`, `tor-eis`, `tor-kohle`, `kesselplatz`, `dorfplatz`, `tempelplatz`, `hansaplatz`, `fabrikhof`, `verteilerplatz`, `heli`,
+    `parkplatz`, `hotelparkplatz`, `polarparkplatz`, `personalparkplatz`.
+  - Ohne Innenraum: `leuchtturm`, `hafenbecken`, `sturmbucht`, `schaltzentrale`, `hafenrundfahrt`, `tempelpfad`, `mini-fabrik`, `walzwerk`.
+  - Häuser heißen wie ihre Karte ohne `park-`. Toiletten: `wc-ma` bis `wc-ma6`, `wc-ha` bis `wc-ha5`, `wc-ds` bis `wc-ds5`, `wc-po`, `wc-po2`.
+  - Wege: `weg-<gasse>` und Stücke `weg-<gasse>-<n>`. Sicherheit: `notausgang-01` bis `-10`, `sammelplatz-west|nord|ost|sued`, `serviceeingang-ost|west`, `kulissentuer-<ziel>` (27).
+- **Unten:** `sicherheitszentrale`, `buero`, `serverraum`, `bereitschaft-1` bis `-3`, `zentrallager`, `teillager-maschinen|hafen|dschungel|polar`, `kaeltezentrale`, `wasser`, `umkleiden`,
+  `kart-depot`, `bahnwerkstatt`, `ruhe-maschinen|hafen|dschungel|polar`; dazu `zugang-<ziel>` (23), `lift-maschinen|hafen|dschungel|polar`, `kreuzung-h1` bis `-b1`,
+  `gang-<welt>-<n>(-<n>)`, `brandabschnitt-01` bis `-14`, `leitung-fernwaerme|wasserkreislauf|stromring|datenring`.
+- **Eigentümer:** Suite `park-hafenhotel-og5.zimmer-528`, ihre Räume `park-hafenhotel-og5.suite-*` (mit `teil` = Zimmer 528).
+- **Stellen** (`spots`), auf die man sich über Karten hinweg verlassen kann: `tuer`, `treff`, `sitz`, `tisch`, `theke`, `kasse`, `regal`, `personal`, `schlange`, `einstieg`, `ausstieg`, `gecko`,
+  `bildschirm`, `aufzug`, `treppe`, `notausgang`, `tor`, `sektortor`, `defibrillator`, `tourniquet`, `kulissentuer`, `bett`, `safe`, `dusche`, `wc`, `aussicht`. Ob eine Karte sie hat,
+  sagt `K.stellen(ort, platz, was)`; ein Verweis ins Leere fällt in `pruefePaket` auf.
+
+## Pakete
+
+Reihenfolge wie in `js/park/index.js`. Alle hängen als leere Stubs, jedes hat seine Dateien.
+
+| Paket | Inhalt | Rechenkern |
+|---|---|---|
+| `einzug` | Ziehung, Flughafen-Lounge, Landung, erster Tag. Einziges Paket mit `anreise`; setzt `ankunft-da`, `ankunft-schritt` | |
+| `eigentuemer` | Christian als Parkleiter: Suite, Büro, Schlüssel, Alarmstufe, Umbenennung (`eigentuemer-umbenannt`), Abschluss am 28.2. | `leitung` |
+| `bahnen` | Fahrgeschäfte: anstehen, mitfahren, Stopps, Mitfahr-Pass, Foto | `bahnen` |
+| `sicherheit` | die neun Störfälle in der Welt, Zentrale, Bereitschaft | `sicherheit` |
+| `besucher` | Menge im Bild, benannte Gäste, Stefan und die Rubberts mit Jahreskarte | `gaeste` |
+| `belegschaft` | 395 Leute nach Schichtplan, je Station und Schicht als Gruppe (`n`) | `betrieb` |
+| `gaenge` | Servicegänge: Räume, Leitungen, Kart, Plan-Ebenen | `netze` |
+| `maschinen`, `hafenstadt`, `dschungel`, `polar` | die vier Welten draußen und ihre Häuser, soweit kein anderes Paket sie hat | |
+| `betriebshof` | Zentrale, Kantine, Werkstatt, Sanitätsstation, Lager, Energie, Toiletten | `betrieb` |
+| `kueche` | Restaurants, Bars, Cafés, mobile Stände: `karten`, Öffnungszeiten | `betrieb` |
+| `shops` | Läden, Kassen, Andenken | `leitung` |
+| `hotels` | Hafenhotel, Polarhotel, elf Nächte in elf Verstecken | `leitung` |
+| `leitstand` | die Zentrale als Oberfläche: Kennzahlen, Entscheidungen, Preise, `sim-modus` | alle |
+| `parkapp` | Wartezeiten, Zeitfenster, Wege auf dem Handy | `gaeste` |
+| `jahreszeit` | Schnee, Laternen, Abendshow, Feste | |
+| `phase2` | die Ausbaufläche (`PARK.phase2`) | |
+| `lounge` | Flughafen-Lounge mit Moshe, VIP-Pakete, die Krämers als Gäste | |
+
+## Wem welche Datei gehört
+
+| | je Paket `<paket>` |
+|---|---|
+| Code | `js/park/<paket>/` |
+| CSS | `css/park/<paket>.css` |
+| Grafik (Skripte und PNGs) | `art/park/<paket>/`, Stilregeln `art/README.md` |
+| Tests | `test/park/<paket>-*.test.mjs`; `<paket>-stub.test.mjs` bleibt stehen |
+| Übergabe | `docs/park/<paket>.md` |
+
+- **Kein Paket fasst an:** `js/ibiza/**`, `js/park/index.js`, `basis.js`, `simwelt.js`, `sim/**`, `daten.gen.js`, `test/welt-hilfe.mjs`, `test/park/hilfe.mjs`, `rahmen`, `haken`, `einstieg`, `karten`,
+  `simwelt` (Tests), `test/park/probe/`, `docs/park/welt.md`, `sim.md`, `rahmen-entwurf.md`, `index.html`, `sw.js`, `tools/*`, `js/app.js`, `js/jahr/**`, `js/quest/**`, die Dateien anderer Pakete.
+- **Karten und Orte** gehören dem Bau der Karten (`tools/park/`, `docs/park/karten-umzug.md`). Fehlt eine Stelle, steht sie als „fehlt“ in der Übergabe.
+- **Simulationsmodule** gehören je einem Agenten (`docs/park/sim-<modul>.md`). Ein Paket liest `lage` und gibt `befehl`, es greift nicht in den Zustand.
+- **Keine Blockmarken** (`>>> … <<<`) in gemeinsamen Dateien: `test/ibiza-welt/rahmen.test.mjs` und `test/jahr/` zählen sie. Fehlt im Rahmen ein Haken, steht das als „fehlt“ im Bericht. Jede
+  Änderung am Rahmen läuft gegen die ganze Weltsuite, denn die Ibiza-Welt muss sich gleich verhalten.
+- Git: nie pushen, Branch nicht wechseln, am Ende ein Commit, letzte Zeile `Co-Authored-By: …`. `sw.js` entsteht beim Zusammenführen neu (`python tools/make_sw.py`).
+
+## Prüfpflichten
+
+`pruefePaket('<paket>')` aus `test/park/hilfe.mjs` (im Stub-Test) prüft dasselbe wie auf Ibiza (`docs/ibiza-welt.md`, „Prüfpflichten“), gegen Karten und Orte des Parks, bei `schoen` und
+`regen`, und fährt einen Tag durch. Dazu Dateien, Gesichter (Rüthers, Moshe, Maita) und Marken.
+
+Je Paket dazu, mit eigenen Tests:
+
+- Zu jeder Funktion ein Test, der die Folge belegt: Etwas im Stand ist danach anders und wirkt später.
+- Jede Figur, jeder Punkt, jede Karte, jede Aktivität läuft mindestens einmal durch die Laufzeit (`testWelt`).
+- Wer aus der Simulation liest, prüft drei Fälle: Modul fehlt (`park(k)` ist `null` oder `lies()` gibt `null`), Modul da, Störung läuft. Für den zweiten und dritten setzt
+  `setSimulation(ctx => …)` aus `js/park/simwelt.js` eine Probe ein (Vorbild `test/park/simwelt.test.mjs`, `test/park/probe/modul.mjs`), danach wieder zurück.
+- Texte: kein Wort aus dem Hotelurlaub (Pool, Bändchen, Lobby, Buffet am La Sal …). `test/park/rahmen.test.mjs` liest an einem ganzen Tag jedes Blatt, die Leiste und alle Meldungen mit.
+
+```js
+import test from 'node:test';
+import { testWelt, KARTEN, ORTE, PROBE } from './hilfe.mjs';      // hilfe.mjs zuerst: hängt die Füllung ein. Nie zusammen mit test/ibiza-welt/hilfe.mjs
+const T = testWelt({ wetter: 'schoen' });                          // t, sats, team, rng, online, wetter, karten, ui; Beginn 3.2.2027, 9 Uhr UTC
+T.view(undefined, undefined, undefined, 3);                        // drei Rüthers am Startfeld von park
+T.welt.stelle({ zeit: '10:00' }); T.vor(30);                       // stellen, 30 Urlaubsminuten vor
+T.e.save, T.e.gesagt, T.welt.blatt;                                // Stand, Meldungen, offenes Blatt
+```
+
+**Probekarten.** Solange `js/park/karten/index.js` keine Karte `park` nennt, setzt `hilfe.mjs` drei kleine ein (`test/park/probe/welt.mjs`: `park`, `park-gaenge`, `park-hafenhotel-og5` mit Zimmer 528);
+`PROBE` ist dann `true`. Mit den echten Karten verschwinden sie von selbst. Paketdaten, die echte Orte nennen, bestehen `pruefePaket` erst dann.
+
+Testbefehl: `node --test "test/*.test.mjs" "test/jahr/*.test.mjs" "test/ibiza-welt/*.test.mjs" "test/park/*.test.mjs"`. Der Park allein braucht rund zehn Sekunden.
+
+## Starten und Stellen
+
+- Server aus dem eigenen Worktree: `python tools/serve.py <port>`, dann `http://localhost:<port>/?debug=1&slot=7`, `localStorage['ruether-go-pin'] = 'ok'`, Handybreite. Auf `localhost` ist das
+  Spiel offline (keine Einträge in der Rangliste).
+- Im Debug-Menü „Alle Rüthers fangen“, dann **„Project Stealth“**. Ohne Karte `park` endet der Einstieg auf „Das lädt gerade nicht“.
+- In der Welt der Knopf **Test** und in der Konsole `__welt.stelle({ … })`, `__welt.versetze({ ort: 'park-kantine' })`, `__welt.tun({ … })`, `__welt.stand`, `__welt.lage`: alles wie in `docs/ibiza-welt.md`,
+  „Starten und Stellen“.
+- Der Februar selbst: „Event-Datum“ im Debug-Menü auf einen Tag ab dem 1.2.2027, dann liegt das Charter-Ziel auf der Karte.
+- Ist das Browserfenster verdeckt, steht das Bild und mit ihm die Uhr (`requestAnimationFrame`). `__welt.takt(16)` rechnet einen Schritt von Hand.
+
+## Brücke zur Simulation
+
+`js/park/simwelt.js` treibt die Module aus `js/park/sim/` mit der Weltuhr. Pakete benutzen nur diese Funktionen, jede mit dem Kontext `k`:
+
+```js
+import { park, modus, vorfaelle } from '../simwelt.js';
+const S = park(k);                                 // null, solange es kein Modul gibt
+S?.lies('bahnen')?.fahrgeschaefte                  // lage() eines Moduls; null, wenn es fehlt oder noch nicht gerechnet hat
+S?.befehl('leitung', { art: 'preis', was: 'erwachsene', wert: 59 })   // → { ok, text }; der Text ist für den Spieler
+modus(k)                                           // 'casual' | 'simulation'
+vorfaelle(k)                                       // die letzten 60 Ereignisse { tag, minute, modul, art, ort, schwere, text }
+```
+
+- **Umschalten:** Wirkung `{ flag: { 'sim-modus': 'simulation' } }` oder `'casual'`. Es gilt ab der nächsten Minute.
+- **Parkzeit.** Der Urlaubstag geht von Minute 330 (05:30) bis 1740 (05:00), der Parktag von 0 bis 24 Uhr. Die Parkminute ist die Urlaubsminute modulo 1440; ab Mitternacht zählt die Simulation den
+  nächsten Tag. `parkzeit(l, tag0)` rechnet um.
+- **Die Lücke von 05:00 bis 05:30** gibt es auf der Weltuhr nicht (04:59 → 05:30). Beim Tageswechsel rechnet die Brücke die 30 Minuten auf einmal nach. Jeder Parktag hat damit 1.440 Minuten, und die
+  Anlieferung um 5 Uhr findet statt. Zu sehen ist sie nicht: Sie steht im Protokoll.
+- **Tag 1 ist ein Montag** wie im Vertrag. `tag0` ist der Montag der Woche, in der die Gruppe den Park zum ersten Mal betritt. Der Wochentag der Simulation ist immer der der Welt.
+- **Wie weit nachgerechnet wird.** Alltag und die letzte Stunde Minute für Minute, längere Strecken (Schlaf, erster Besuch) in halben Stunden. Wer länger als einen Parktag weg war, bekommt den angefangenen
+  Tag zu Ende gerechnet, die Tage dazwischen fallen weg, und es geht mit dem heutigen ab 0 Uhr weiter.
+- **Wetter.** Die Module lesen `lies('wetter')` = `{ sorte: 'sonne' | 'regen' | 'gewitter', gewitterKm }` aus der Welt. Beginnt dort ein Gewitter, bekommt die Zentrale einmal den Befehl
+  `{ art: 'ausloesen', ablauf: 'gewitter' }`.
+- **Durchsagen.** Ereignisse ab Stufe 3 sagt die Welt an, sofern sie höchstens eine Stunde her sind; mit den sechs echten Modulen sind das rund zehn am Parktag. Alles steht im Protokoll (`vorfaelle`).
+- **Stand.** `s.pakete.sim = { v, tag0, bis, blitz, stand, log }`, `stand` ist das JSON der Module (mit allen sechs bis 168 kB). Passt er nach einer Änderung an einem Modul nicht mehr, beginnt die Simulation neu,
+  der Rest des Spielstands bleibt.
+- **Module.** `js/park/sim/index.js` nimmt `js/park/sim/bund.js`, wenn die Datei da ist, sonst setzt es zusammen, was es unter `js/park/sim/<modul>/` findet. Fehlende Module sind erlaubt; im Browser steht dann
+  je fehlender Datei ein 404 in der Konsole. Der Stand eines fehlenden Moduls bleibt liegen.
+
+## Übergabe
+
+`docs/park/<paket>.md`, höchstens zwei Seiten: was da ist (je Funktion die Datei), eigene Kennungen, auf die andere sich verlassen dürfen, was das Paket von anderen liest, Annahmen, Messwerte der Tests,
+was fehlt. Keine Attrappen: Was nicht geht, steht unter „Fehlt“.
+
+## Abweichungen vom Entwurf
+
+- Die Eigentümersuite heißt `park-hafenhotel-og5.zimmer-528`, nicht `park-hafenhotel.suite`: So hat der Innenausbau sie gebaut.
+- Das Paket `sim` steht nicht in der Liste des Entwurfs. Der Stand der Simulation braucht ein Paketfach und einen Minutentakt.
+- `defi` heißt `defibrillator`, `lift` und `kart` gibt es als Stelle nur unten: So haben die Karten sie gebaut.
+- Regen im Bild kommt aus `WELT.wetter` (`himmel()` der Weltebene), nicht aus dem Feld `wetter` der Karte. Das Feld hält nur Ibizas Plan und Ansagen fern.
+
+## Offen
+
+- **Karten:** Umzug der 82 Karten nach `js/park/`. Auf der Karte `park` sind die 61 Haustüren noch Kulisse (kein `enter`), und die 27 Zugänge der Gänge nennen nur die Karte, kein Feld.
+- **Eigenleben:** Wer allein stehen bleibt, geht auf Ibiza seinen Gewohnheiten nach. Die Liste (`js/ibiza/eigenleben.js`) nennt nur Orte des Resorts, im Park bleibt er stehen. Ein Haken für Pakete fehlt.
+- **Statisten:** Die gemalten Gäste der Ibiza-Karten gibt es im Park nicht. Die Menge kommt aus dem Paket `besucher`.
+- **`quest` und `online`** in Paketen, siehe Aufbau.
+- **Schnee:** Die Wettermaske der Figuren kennt vier Lagen, Schnee ist keine. Die Module verstehen `sorte: 'schnee'`, die Welt liefert es nicht.
+- **Gewitter:** Der Tagesplan des Moduls `sicherheit` legt eigene Gewittertage fest. Beide Quellen laufen nebeneinander: Ein Ablauf aus dem Tagesplan hat dann kein Gewitter im Bild.
+- **Wegsuche:** Zwischen zwei Karten nimmt sie die erste Tür, nicht die nächste. Bei 27 Zugängen zu den Gängen führt das zu Umwegen.
+- **Ladetafel nach der Umbenennung:** Wer über einen Raumcode dazukommt, liest `WELT.worte.ort`, also immer „Imaginelane“.
+- **Am Handy** hat den Park noch niemand gespielt.

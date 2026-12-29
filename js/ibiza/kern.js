@@ -52,6 +52,14 @@ export const REG = {
   anhang: [], rufworte: {}, // Notausgang liegen (unten: mitAnhang, rufWort)
   engpaesse: [], // Notausgang chaos (unten: karte)
 };
+// ---------- Zweite Welt: Weltregeln als Daten (docs/ibiza-welt.md „Zweite Welt: Haken“) ----------
+// Dieselbe Laufzeit trägt eine zweite Füllung. Deren Einstiegsdatei ruft setWelt(def), die Ibiza-Welt ruft es nie. Jede Lesestelle fragt weltDef().<feld> und hält
+// als Vorgabe, was heute gilt: Ohne Aufruf ändert sich nichts. Felder: id, stand (für js/app.js), phasen: { <phase>: Name }, mahlzeiten: [[von, bis, Name, Ort]], themenOrt: [trocken, nass],
+// wetter(real) → { phase, rain, level, storm }, licht: { becken: false, tag: { auf, unter } }, worte: { <schlüssel>: Text }
+let WELTDEF = {};
+export function setWelt(def) { WELTDEF = plain(def) ? def : {}; }
+export const weltDef = () => WELTDEF;
+export const weltWort = (key, vorgabe = '') => WELTDEF.worte?.[key] ?? vorgabe; // festes Wort der Oberfläche: das der Welt, sonst der heutige Text
 // ---------- Ortsverzeichnis (js/ibiza/orte.gen.js; index.js und welt.js melden es an) ----------
 // Stellen sind [x, y, …] in Feldern mit Kommastelle (Feld = abgerundet). Jede Stelle steht bei genau einem Ort, dem kleinsten; ein
 // Innenraum sammelt hier die Stellen seiner Teilbereiche mit ein ('la-sal' = alle Stühle aller Bereiche des La Sal).
@@ -423,7 +431,7 @@ const WIRKER = {
   nimm: (v, k) => { for (const [d, n] of Object.entries(plain(v) ? v : { [v]: 1 })) nimm(k.s, d, n); },
   trage: (v, k) => { for (const d of arr(v)) { jeder(k, wer => { const l = traeger(k.s, d); if (!l.includes(wer) && l.length < hat(k.s, d)) trage(k.s, d); }); if (!ziele(k).some(p => traeger(k.s, d).includes(p))) als(k.s, ziele(k)[0], () => trage(k.s, d)); } }, // jeder, für den eins da ist; sonst der Erste
   lege: (v, k) => { for (const p of arr(v)) jeder(k, () => lege(k.s, p)); },
-  band: (v, k) => { if (BAENDER.includes(v)) { k.s.band = v; k.meld.push({ art: 'band', text: `Bändchen: ${v}` }); } },
+  band: (v, k) => { if (BAENDER.includes(v)) { k.s.band = v; k.meld.push({ art: 'band', text: `${weltWort('band', 'Bändchen')}: ${v}` }); } },
   sats: (v, k) => { if (v > 0) k.env?.sats?.add?.(v); else if (v < 0) k.env?.sats?.take?.(-v); if (v) k.meld.push({ art: 'sats', text: `${v > 0 ? '+' : '−'}${Math.abs(v)} Sats` }); },
   ruf: (v, k) => { for (const [kreis, d] of Object.entries(v)) k.s.ruf[kreis] = clamp((k.s.ruf[kreis] || 0) + d, -50, 100); },
   merke: (v, k) => { if (k.f?.id) for (const [key, x] of Object.entries(v)) (k.s.merk[k.f.id] ||= {})[key] = rechne(k.s.merk[k.f.id]?.[key], x); },
@@ -711,7 +719,7 @@ export function preis(K, p, k) {
   if (p.kostet) return { sats: 0, kostet: p.kostet };
   if (p.euro != null) { const sats = Math.round(p.euro * satsJeEuro(k) * (K.faktor ?? 1)); return K.zettel ? { sats: 0, rechnung: sats, euro: p.euro } : { sats, euro: p.euro }; } // faktor: Preisniveau der Karte fürs Spiel
   if (p.preis != null) return { sats: p.preis };
-  if (K.ai) return bandNr(k.s.band) >= bandNr(p.band || K.band || 'blau') ? { sats: 0 } : { sats: 0, grund: p.bandText || K.bandText || `Nur mit Bändchen „${p.band || K.band || 'blau'}“.` };
+  if (K.ai) return bandNr(k.s.band) >= bandNr(p.band || K.band || 'blau') ? { sats: 0 } : { sats: 0, grund: p.bandText || K.bandText || `Nur mit ${weltWort('band', 'Bändchen')} „${p.band || K.band || 'blau'}“.` };
   return { sats: K.preis ?? 0 };
 }
 export function karte(id, k, bestellt = false) { // bestellt: vor Ladenschluss aufgegeben, das kommt auch noch, wenn inzwischen zu ist

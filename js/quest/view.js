@@ -31,7 +31,7 @@ import { RACE } from './race.js';
 import { lifeDraw } from './ibiza-life.js';
 import { ladeLeute, createLeute, kartenId } from './ibiza-leute.js';
 import { weatherAt, loadField, setField, depthAt, floodDraw, rainDraw, wadeDraw, skyDraw, forceToggle, forceState } from './ibiza-weather.js';
-import { doorEditor, buildingDoors } from './ibiza-doors.js';
+import { doorEditor, buildingDoors, tippWeite } from './ibiza-doors.js';
 // >>> ibiza:missionen  Warum: Bild der Flut-Bausteine (flut.js): Wasser auf Innenkarten, Regen in Missionen, Tore, Last, Böen, Charter-Haunebu
 import { kartenEbene, kartenKlein, STAND } from './boden.js';
 import { spurAn, spurSchalten } from './spur.js';
@@ -51,6 +51,10 @@ import { TILE, INK, PAPER, GOLD, THEMES, BLUE_FIRE, loadImg, img, variant, paint
   lampGlow, fuseSpark, placeholder, lightString, steam, snowfall, parcel, santaHat, lightRing, sweater, foeFace, nuggetColor, repaintTiles } from './draw.js';
 
 const STEP = 50, MAX_CATCHUP = 1500;
+// Karten des Resorts: gebacken unter art/ibiza (js/quest/ibiza.js, js/quest/karten/). Nur dort stehen die Statisten des Resorts, und nur dort
+// bleibt der Tipp aufs Gebäude bei den 45 Feldern, mit denen Resort und Stadt gemessen sind. Jede andere Karte (die zweite Welt) rechnet ihn
+// auf ihren Maßstab um und hat keine Statisten des Resorts.
+const imResort = M => /^art\/ibiza(\/|$)/.test(M?.bake?.dir || '');
 const ZOOMS = [0.6, 0.8, 1, 1.25, 1.6, 2], ZOOM_MIN = 0.5, ZOOM_MAX = 2.4;
 const TUT_KEY = 'ruether-go-quest-tut';
 const DOUBLE_MS = 350, DOUBLE_PX = 30, DRAG_PX = 10, SPREAD = 0.9; // SPREAD: Mindestabstand der Gesichter in Kacheln (Gesicht 28 px)
@@ -344,6 +348,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   function wxFrame(start = false) { // start: vor dem ersten Bild einer Karte
     wx = missionsWetter(st) || (/^ibiza/.test(st?.mission.id || '') ? weatherAt(+eventNow()) : null); // ibiza:missionen: eigenes Wetter und eigener Pegel der Mission
     if (!wx) return;
+    if (welt?.himmel) wx = { ...wx, ...welt.himmel() }; // zweite Welt: Regen und Blitz im Bild nach ihrem eigenen Plan (weltDef().wetter), derselbe, nach dem sich ihre Leute richten
     if (st.mission.flutWelt) wx = { ...wx, level: weltPegel(st.mission, wx.level) }; // ibiza:missionen: die Lobby läuft voll, wenn draußen Hochwasser ist
     wxNass = (wxOut && !st.mission.welt) || !!st.flut || !!st.mission.flutWelt;
     if (wx.phase !== wxPhase) { // Ansagen beim Wechsel
@@ -478,6 +483,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       return send({ type: 'ability', unit: c, ability: 'plus70', target: { door: hit.ref.id } });
     }
     if (wxOut) { // v28: Tipp auf ein Gebäude der Ibiza-Welt: durch die nächste Tür hinein (die Türen selbst sind draußen unsichtbar)
+      if (!imResort(st.mission)) bDoor ||= buildingDoors(st.tiles, st.w, st.h, st.objs.filter(hiddenDoor), tippWeite(st.mission.welt?.massstab));
       bDoor ||= buildingDoors(st.tiles, st.w, st.h, st.objs.filter(hiddenDoor));
       const o = bDoor(Math.floor(wx), Math.floor(wy));
       if (o === null) return msg('Hier geht es nicht rein.');
@@ -789,7 +795,9 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     setPaused(true);
     // v20: Türchen und Weihnachts-/Neujahrsmissionen laufen ohne Haunebu (vorher hieß es auch dort „Die Haunebu hebt ab“)
     const why = coop && !coop.alone ? 'Aufgeben beendet die Quest für euch beide.' : eventRun ? 'Du gehst ohne Beute. Die Mission zählt als nicht geschafft, du kannst sie aber nochmal spielen.' : 'Die Haunebu hebt ohne Beute ab. Die Quest zählt als nicht geschafft.';
-    const i = await popup(welt ? { title: 'Abreisen?', html: '<p>Der Urlaub wartet hier auf euch. Beim nächsten Mal geht es an derselben Stelle weiter.</p>', buttons: [{ label: 'Bleiben', primary: true }, { label: 'Abreisen' }] } // ibiza:welt
+    // fester Text: Die Weltebene darf ihn stellen (wort(schlüssel, heutiger Text) → Text; die zweite Welt hat keinen Urlaub). Ohne Eintrag gilt der heutige.
+    const wort = (k, heute) => welt.wort(k, heute);
+    const i = await popup(welt ? { title: wort('abreisen-titel', 'Abreisen?'), html: `<p>${esc(wort('abreisen-text', 'Der Urlaub wartet hier auf euch. Beim nächsten Mal geht es an derselben Stelle weiter.'))}</p>`, buttons: [{ label: 'Bleiben', primary: true }, { label: 'Abreisen' }] } // ibiza:welt
       : { title: 'Aufgeben?', html: `<p>${why}</p>`, buttons: [{ label: 'Weiterspielen', primary: true }, { label: 'Aufgeben', danger: true }] });
     quitAsk = false;
     if (run !== seq || !st || st.over) return;
@@ -2804,7 +2812,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     for (const k of karten) k.weg();
     cv2.classList.toggle('hidden', !st.mission.bake); $('.q-bild').style.background = th.bg;
     mapCv = paintMap(st, th);
-    if (kartenId(M.bake)) { // v32: Statisten; laden sie nicht, bleibt die Karte leer, aber spielbar
+    if (imResort(M) && kartenId(M.bake)) { // v32: Statisten; laden sie nicht, bleibt die Karte leer, aber spielbar
       const D = await ladeLeute().catch(() => null), tueren = [];
       if (run !== seq) return;
       for (const o of st.objs) if (st.legend[o.ch]?.enter) tueren.push([o.x, o.y]);

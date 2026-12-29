@@ -78,10 +78,13 @@ function nachfrist(m, t = now()) {
 
 // m = { id, name, from, to, a (missionen.js), b (welt.js) }. Wirft bei doppelten Kennungen oder fehlenden Pflichtfeldern:
 // lieber beim Start (und im Test) scheitern als im Spiel still etwas überschreiben.
+// welt.js name(api) → Text: Der Name wechselt mit dem Spielstand (Februar: Der Ort wird umgetauft). Jede Stelle, die m.name liest (Titel des
+// Event-Screens, Banner, Belohnungen), nennt dann den aktuellen; ohne Text gilt der feste.
 export function installMonth(m) {
   if (!/^m\d\d-[a-z0-9]+$/.test(m?.id || '') || MONTHS.has(m.id)) throw new Error(`Jahr: Monat ${m?.id} geht nicht`);
   if (!(bis(m.to) > von(m.from))) fail(m, 'Fenster fehlt');
-  const a = m.a || {}, b = m.b || {};
+  const a = m.a || {}, b = m.b || {}, fest = m.name;
+  if (b.name) Object.defineProperty(m, 'name', { get: () => safe(m, 'name', () => b.name(apiFor(m))) || fest });
   // ----- A: Missionen -----
   addEnemyTypes(a.enemies);
   for (const [id, t] of Object.entries(a.themes || {})) { if (THEMES[id] && THEMES[id] !== t) fail(m, `Schauplatz ${id} gibt es schon`); THEMES[id] = t; }
@@ -510,6 +513,7 @@ export function apiFor(m) {
     peek: () => { const j = peek(S(), m.id); return j ? { sys: j.sys, inv: { ...j.inv } } : null; },
     // <<<
     ibiza: () => S().ibiza ?? null, // jahr:m08-ibiza: Stand der offenen Welt (kann fehlen oder kaputt sein), nur lesen
+    park: () => S()?.park ?? null,  // Stand der zweiten offenen Welt (Februar, js/jahr/park.js), genauso: kann fehlen oder kaputt sein, nur lesen
   };
 }
 // Ereignisse der App an die Systeme aller begonnenen Monate: system.on = { catch, stop, arenaWin, quest, buy, pos, day }(e, api)
@@ -616,7 +620,7 @@ export function missionFor(save, id, t = now()) {
 }
 
 // ---------- Charter-Haunebu ----------
-// Ziele im Fenster eines Monats, Flug kostenlos: Arenen mit charter: true (lat, lon) und welt.js charter(z) → [{ id, name, lat, lon,
+// Ziele im Fenster eines Monats, Flug kostenlos: Arenen mit charter: true (lat, lon) und welt.js charter(z, api) → [{ id, name, lat, lon,
 // text, arena }] (arena = vorhandene Arena als Ziel, z. B. 'huettenberg'; dann dürfen lat/lon fehlen).
 export function charterZiele(t = now()) {
   const out = [], ok = n => Number.isFinite(n);
@@ -624,9 +628,9 @@ export function charterZiele(t = now()) {
     const an = imFenster([m.from, m.to], t);
     if (!an && !(m.b?.nach && nachfrist(m, t))) continue; // jahr:m08-ibiza: Ziele mit nach: true fliegt sie auch in der Nachfrist des Monats an
     if (an) for (const a of m.b?.arenas || []) if (a.charter && ok(a.lat) && ok(a.lon) && arenaVisible(m, a, t)) out.push({ id: a.id, name: a.name, lat: a.lat, lon: a.lon, text: a.text || '', arena: a.id, monat: m.id });
-    for (const z of safe(m, 'charter', () => m.b?.charter?.(zeit(m, t))) || []) {
+    for (const z of safe(m, 'charter', () => m.b?.charter?.(zeit(m, t), apiFor(m))) || []) {
       const a = z?.arena ? ARENA_BY_ID[z.arena] : null, lat = z?.lat ?? a?.lat, lon = z?.lon ?? a?.lon;
-      if ((an || z?.nach) && KEY.test(z?.id || '') && ok(lat) && ok(lon)) out.push({ id: z.id, name: z.name || a?.name || m.name, lat, lon, text: z.text || '', arena: a ? a.id : null, monat: m.id, ...(z.welt && { welt: true }) }); // welt: landet in der offenen Welt
+      if ((an || z?.nach) && KEY.test(z?.id || '') && ok(lat) && ok(lon)) out.push({ id: z.id, name: z.name || a?.name || m.name, lat, lon, text: z.text || '', arena: a ? a.id : null, monat: m.id, ...(z.welt && { welt: z.welt }) }); // welt: landet in der offenen Welt (true = Ibiza, 'park' = die zweite Welt, js/app.js weltArtVon)
     }
   }
   return out;

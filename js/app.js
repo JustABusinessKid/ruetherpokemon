@@ -1364,9 +1364,9 @@ function endEvent(run, summary) {
     // oder Pause; dann steht die Gruppe dort, wo es weitergeht (at am Startpunkt).
     const next = r?.ok && ev.start.weiter ? weltStarts?.get(ev.start.weiter) : null;
     if (next) return popup({ title: ev.start.name, html: `<p>${esc(summary.text || 'Geschafft.')}</p><p>Weiter geht es mit: <b>${esc(next.name)}</b></p>`, buttons: [{ label: 'Pause' }, { label: 'Weiter', primary: true }] })
-      .then(i => (i === 1 ? ibizaMission(next) : ibizaAn(next.at ? { karte: next.karte || 'out', x: next.at[0], y: next.at[1] } : save.ibiza?.ort)));
+      .then(i => (i === 1 ? ibizaMission(next) : ibizaAn(next.at ? { karte: next.karte || W.haupt, x: next.at[0], y: next.at[1] } : save[W.stand]?.ort)));
     // <<<
-    return ibizaAn(save.ibiza?.ort);
+    return ibizaAn(save[W.stand]?.ort);
   }
   // <<<
   if (ev.kind === 'jahr') { // Jahr 2027: Mission eines Monats. Buchung, Kapitel- und Abschlussbelohnung in js/jahr/kern.js finishMission
@@ -1608,9 +1608,9 @@ const lobby = createLobby({
   el: $('#screen-lobby'),
   getSave: () => save,
   persist,
-  onExit() { together = null; if (lobbyAusWelt) { lobbyAusWelt = false; return ibizaAn(save.ibiza?.ort); } show('screen-profile'); }, // ibiza:missionen: aus der Welt geöffnet, zurück in die Welt
+  onExit() { together = null; if (lobbyAusWelt) { lobbyAusWelt = false; return ibizaAn(save[W.stand]?.ort); } show('screen-profile'); }, // ibiza:missionen: aus der Welt geöffnet, zurück in die Welt
   onStart: startTogether,
-  ladeMission: () => (JAHR.weltZiel() ? ibizaBereit().then(() => true, () => false) : Promise.resolve(!!weltIbiza)), // jahr:m08-ibiza: Der Gast kennt das Rennen der Welt erst, wenn sie geladen ist
+  ladeMission: () => (JAHR.weltZiel() ? (ibizaLaedt || weltWahl(weltArtVon(JAHR.weltZiel())), ibizaBereit().then(() => true, () => false)) : Promise.resolve(!!weltIbiza)), // jahr:m08-ibiza: Der Gast kennt das Rennen der Welt erst, wenn sie geladen ist
   onRace(r) { // Rennen: Gegner-Chip im Quest-Screen, Live-Stand auf dem Ergebnis-Screen
     if (together?.mode !== 'race') return;
     if (current === 'screen-quest' && !together.booked) questScreen?.setRival(r.rival);
@@ -1775,6 +1775,27 @@ $('#dbg-moshe')?.addEventListener('click', () => dbgQuest('rabino', true));
 // v21/v22: Ibiza-Vorschau (August-Update): freie Erkundung der gebackenen Resort-Karte (tools/ibiza/) mit dem Team, ohne Gegner, Zeit und Belohnung.
 // Türen (legend.enter) wechseln mit Ladebildschirm in die Innenkarte und zurück an dieselbe Tür (ibizaPortal)
 let ibiza = null; // { outside, inside (Innenkarten und Zusatzkarten), room: Kennung der Karte | null = draußen, back: { karte, x, y } (dorthin führt enter: 'back') }
+// Zwei Füllungen derselben Laufzeit (js/ibiza/*.js): Ibiza (js/ibiza/index.js) und die zweite Welt (js/park/index.js), nie beide in einer Sitzung:
+// Beide hängen das Grundpaket ein, das zweite Laden wirft (js/ibiza/kern.js installPaket). weltArt = die gewählte Füllung ('ibiza' | 'park'),
+// gewählt vor jedem Laden: beim Hinfliegen aus dem Charter-Ziel, in den Debug-Knöpfen, für den Gast der Lobby (ladeMission) aus dem laufenden Monat
+// (docs/park/rahmen-entwurf.md, Punkt 3). Nach einem Fehlschlag gilt die alte Wahl nicht weiter: Der Nächste wählt neu.
+// W = was die geladene Füllung über sich sagt (ihr Export WELT; Ibiza sagt nichts, dann gilt das Heutige): stand = Schlüssel im Spielstand,
+// haupt = Kennung der Hauptkarte, worte = feste Wörter. vorab = Wörter des Einstiegs: Sie gelten schon vor dem Laden und gehen vor.
+let weltArt = null, W = { stand: 'ibiza', haupt: 'out' }, vorab = {};
+const weltArtVon = z => (z?.welt === 'park' ? 'park' : 'ibiza'); // Charter-Ziel (js/jahr/kern.js charterZiele: welt) → Füllung
+// Füllung wählen. false = in dieser Sitzung ist schon die andere geladen (oder lädt gerade): Dann hilft nur Neuladen
+function weltWahl(art, worte = {}) {
+  if (ibizaLaedt && weltArt !== art) { toast('Bitte erst die Seite neu laden: In dieser Sitzung ist schon eine andere Welt geladen.', { icon: 'lock' }); return false; }
+  weltArt = art; vorab = worte;
+  return true;
+}
+// Fester Text: Ibiza behält seinen. In der zweiten Welt gilt das Wort des Einstiegs (vorab: das Charter-Ziel nennt Ort und Flug), sonst das der
+// Füllung (WELT.worte), sonst das neutrale. Der Debug-Einstieg gibt nur eine leere Ortszeile mit: Seine Ladetafeln nennen die Welt nie.
+const wort = (k, ibizaText, neutral = '') => (weltArt === 'park' ? vorab[k] ?? W.worte?.[k] ?? neutral : ibizaText);
+// Türziel an eine Stelle: 'out:x,y' (Hauptkarte des Resorts), in der zweiten Welt '<karte>:x,y'. → [ganz, karte, x, y] | null (Karte unbekannt)
+const ZIEL = /^([\w-]+):(\d+),(\d+)$/;
+const zielAn = t => { const z = ZIEL.exec(t); return z && (z[1] === W.haupt || ibiza.inside[z[1]]) ? z : null; };
+const raumVon = karte => (karte !== W.haupt && ibiza.inside[karte] ? karte : null); // Kennung der Karte → room (null = die Hauptkarte)
 async function startIbiza(mission, { intro = true } = {}) {
   const insts = questRun?.insts || teamInstances().slice(0, CONST.TEAM_SIZE);
   const setup = pickSetup(mission, Math.random);
@@ -1802,23 +1823,26 @@ async function ibizaPortal(target, at, name, wer = null) { // wer: diese Figur s
   if (weltIbiza && !weltIbiza.darfDurch(target, { wer, nochmal: () => ibizaPortal(target, at, name) })) return; // ibiza:welt  Öffnungszeiten, Bändchen, Dresscode; hinein geht es nur zusammen
   flying = true;
   // v24: Türen führen auch von Raum zu Raum (Ankunft an der Gegentür) und über einen zweiten Ausgang an eine andere Stelle draußen ("out:x,y")
-  const from = ibiza.room || null, zurueck = ibiza.back, out = /^out:(\d+),(\d+)$/.exec(target), into = target !== 'back' && !out;
+  // und seit der zweiten Welt an eine Stelle jeder Karte ("<karte>:x,y": hinunter in die Gänge, hinauf an genau diesen Zugang)
+  const from = ibiza.room || null, zurueck = ibiza.back, out = zielAn(target), into = target !== 'back' && !out;
   let m, raum = null; // raum: die Karte, auf der man ankommt (null = draußen im Resort)
-  if (out) m = outsideAt(ibiza.outside, +out[1], +out[2]);
+  if (out) { raum = raumVon(out[1]); m = outsideAt(raum ? ibiza.inside[raum] : ibiza.outside, +out[2], +out[3]); if (raum) ibiza.back = ibizaHeim(raum); }
   else if (!into) { // Ausgang: an die Tür, durch die man kam. Bei Zusatzkarten liegt sie auf einer anderen Karte als dem Resort (Kathedrale → Stadt)
-    raum = ibiza.inside[ibiza.back.karte] ? ibiza.back.karte : null;
+    raum = raumVon(ibiza.back.karte);
     m = outsideAt(raum ? ibiza.inside[raum] : ibiza.outside, ibiza.back.x, ibiza.back.y);
     if (raum) ibiza.back = ibizaHeim(raum);
   } else {
-    m = ibiza.inside[target]; raum = target;
+    m = ibiza.inside[target]; raum = target === W.haupt ? null : target;
     const d = weltIbiza?.heimTuer(target) || null; // die eigene Tür nach draußen: im Resort die Außentür, bei Zusatzkarten welt.tuer oder die Tür der Karte davor
-    if (!from) ibiza.back = { karte: 'out', x: at.x, y: at.y }; else if (d?.karte === from) ibiza.back = { karte: from, x: at.x, y: at.y }; else if (d) ibiza.back = d; // von innen betreten: der Ausgang führt an die eigene Außentür
+    if (!from) ibiza.back = { karte: W.haupt, x: at.x, y: at.y }; else if (d?.karte === from) ibiza.back = { karte: from, x: at.x, y: at.y }; else if (d) ibiza.back = d; // von innen betreten: der Ausgang führt an die eigene Außentür
     // Ankunft an der passenden Tür: von innen an der Gegentür; von draußen an der Tür, die an genau diese Stelle hinausführt,
-    // sonst an einer zweiten Außentür des Raums (dessen Hauptausgang in einen anderen Raum führt), sonst am Hauptausgang
-    const L = m?.legend || {}, near = c => { const o = /^out:(\d+),(\d+)$/.exec(L[c].enter); return o && Math.abs(o[1] - at.x) + Math.abs(o[2] - at.y) <= 4; };
+    // sonst an einer zweiten Außentür des Raums (dessen Hauptausgang in einen anderen Raum führt), sonst am Hauptausgang.
+    // Zweite Welt: Welche Tür zu dieser gehört, sagt die Laufzeit (tuerAnkunft → { karte, x, y } | null, js/ibiza/figuren.js); weiß sie es nicht, gilt dasselbe wie im Resort
+    const paar = weltArt === 'park' ? weltIbiza.tuerAnkunft(from || W.haupt, at, target) : null;
+    const L = m?.legend || {}, near = c => { const o = ZIEL.exec(L[c].enter); return o && o[1] === W.haupt && Math.abs(o[2] - at.x) + Math.abs(o[3] - at.y) <= 4; };
     const ch = Object.keys(L).find(from ? c => L[c].enter === from : near) || (!from && Object.keys(L).find(c => c !== 'x' && L[c].enter === 'back'));
     const rows = ch ? m.layouts[0].map : [], y = rows.findIndex(r => r.includes(ch));
-    if (y >= 0) m = outsideAt(m, rows[y].indexOf(ch), y);
+    if (paar || y >= 0) m = outsideAt(m, paar ? paar.x : rows[y].indexOf(ch), paar ? paar.y : y);
   }
   const scr = ladeTafel(raum && raum !== 'stadt' ? m?.name || name : 'Draußen', '', tafelOrt(raum));
   try {
@@ -1827,17 +1851,20 @@ async function ibizaPortal(target, at, name, wer = null) { // wer: diese Figur s
     if (m) await Promise.all([startIbiza(m, { intro: false }), new Promise(r => setTimeout(r, 900))]);
   } finally { scr.remove(); flying = false; }
 }
-$('#dbg-ibiza').addEventListener('click', async () => {
+$('#dbg-ibiza').addEventListener('click', () => dbgWelt('ibiza'));
+async function dbgWelt(art) {
   debug.classList.add('hidden');
   if ((questRun && !questRun.ended) || flying) return;
   if (!teamInstances().length) return toast('Stell erst ein Team auf.');
-  if (await weltLaden()) return weltBetreten();
-});
+  if (weltWahl(art, { ort: '' }) && (await weltLaden())) return weltBetreten();
+}
+$('#dbg-stealth')?.addEventListener('click', () => dbgWelt('park')); // die zweite Welt, vor ihrem Monat: Knopf und Ladetafel nennen sie nicht
 // >>> jahr:m08-ibiza  Warum: Im August fliegt die Charter-Haunebu in die offene Welt (js/jahr/kern.js weltZiel). Die Welt (rund 2 MB JavaScript)
 // lädt erst hier, mit Anzeige, und bevor es losgeht. Das JavaScript liegt im Service Worker, die gebackene Karte nicht: Ohne Netz bliebe das
 // Bild schwarz, deshalb müssen erst ihre gröbsten Stücke da sein (sie füllen jede Lücke, js/quest/draw.js bakedMap).
 const tafelOrt = karte => (/^stadt(-|$)/.test(karte || '') ? 'Ibiza-Stadt' : 'Playa Rüther'); // Ortszeile: die Stadt und ihre Räume liegen nicht auf der Anlage
 function ladeTafel(titel, text = '', ort = 'Playa Rüther') {
+  ort = wort('ort', ort); // die zweite Welt nennt ihren Ort selbst; im Debug-Einstieg bleibt die Zeile leer
   const scr = Object.assign(document.createElement('div'), { className: 'q-loading' });
   scr.innerHTML = `<div class="q-loading-card" role="status"><p class="q-loading-place">${esc(ort)}</p><h2>${esc(titel)}</h2><div class="q-loading-bar"><i></i></div><p class="q-loading-text">${esc(text)}</p></div>`;
   document.body.appendChild(scr);
@@ -1852,27 +1879,28 @@ async function karteDa(m) {
   try { await binnen(Promise.all(urls.map(async u => { const r = await fetch(u); if (!r.ok) throw new Error(`HTTP ${r.status}`); await r.blob(); })), 25_000); return true; } catch (e) { console.warn('Ibiza-Karte', e); return false; }
 }
 let ibizaLaedt = null; // läuft oder fertig; nach einem Fehlschlag darf es noch einmal versucht werden
-const ibizaBereit = () => (ibizaLaedt ||= Promise.all([import('./quest/ibiza.js'), questScreenReady()])
-  .then(([mod]) => { ibiza ||= { outside: mod.default, inside: mod.INTERIORS, back: null, room: null }; return ibizaWeltLaden(); }).catch(e => { ibizaLaedt = null; throw e; }));
+const ibizaBereit = () => (ibizaLaedt ||= Promise.all([weltArt === 'park' ? null : import('./quest/ibiza.js'), questScreenReady()])
+  .then(([mod]) => { ibiza ||= mod && { outside: mod.default, inside: mod.INTERIORS, back: null, room: null }; return ibizaWeltLaden(); }).catch(e => { ibizaLaedt = null; throw e; }));
 const karteVonOrt = o => (o && ibiza.inside[o.karte]) || ibiza.outside;
 // Laden mit Anzeige. true = Welt und Karte sind da; sonst steht da, woran es liegt, und man kann es gleich noch einmal versuchen
 async function weltLaden() {
+  const art = weltArt, worte = vorab; // die Wahl dieses Einstiegs: Steht die Meldung unten offen, kann der Gast der Lobby anders wählen
   for (;;) {
-    const tafel = ladeTafel('Charter-Haunebu', 'Anschnallen. Es geht nach Ibiza.');
+    const tafel = ladeTafel(wort('flug', 'Charter-Haunebu', 'Einen Moment'), wort('flug-text', 'Anschnallen. Es geht nach Ibiza.'));
     flying = true;
     let da = false, geladen = false;
-    try { if (navigator.onLine !== false) { await binnen(ibizaBereit(), 60_000); geladen = true; da = await karteDa(karteVonOrt(save.ibiza?.ort)); } } catch (e) { console.warn('Ibiza-Welt', e); }
+    try { if (navigator.onLine !== false) { await binnen(ibizaBereit(), 60_000); geladen = true; da = await karteDa(karteVonOrt(save[W.stand]?.ort)); } } catch (e) { console.warn('Ibiza-Welt', e); }
     tafel.remove(); flying = false;
     if (da) return true;
     const offline = navigator.onLine === false;
-    const i = await popup({ title: 'Die Haunebu bleibt am Boden', html: `<p>${offline ? 'Kein Internet. Ibiza ist zu groß fürs Handgepäck, ohne Netz fliegt sie nicht.' : 'Ibiza lädt gerade nicht. Das Netz ist zu langsam oder weg.'}</p><p class="sub">Dein Urlaub ist gespeichert.${offline || geladen ? '' : ' Hilft „Noch mal“ nicht, die Seite neu laden.'}</p>`, buttons: [{ label: 'Später' }, { label: 'Noch mal', primary: true }] });
-    if (i !== 1 || flying || (questRun && !questRun.ended)) return false;
+    const i = await popup({ title: wort('kein-flug', 'Die Haunebu bleibt am Boden', 'Das lädt gerade nicht'), html: `<p>${esc(offline ? wort('offline', 'Kein Internet. Ibiza ist zu groß fürs Handgepäck, ohne Netz fliegt sie nicht.', 'Kein Internet. Ohne Netz geht es nicht los.') : wort('langsam', 'Ibiza lädt gerade nicht. Das Netz ist zu langsam oder weg.', 'Das Netz ist zu langsam oder weg.'))}</p><p class="sub">${esc(wort('gespeichert', 'Dein Urlaub ist gespeichert.', 'Dein Stand ist gespeichert.'))}${offline || geladen ? '' : ' Hilft „Noch mal“ nicht, die Seite neu laden.'}</p>`, buttons: [{ label: 'Später' }, { label: 'Noch mal', primary: true }] });
+    if (i !== 1 || flying || (questRun && !questRun.ended) || !weltWahl(art, worte)) return false;
   }
 }
 async function weltFlug(z) {
   if (flying || (questRun && !questRun.ended)) { toast('Die Haunebu ist gerade unterwegs.', { icon: 'haunebu' }); return false; }
   if (!teamInstances().length) { toast('Stell erst ein Team auf. Allein fliegt keiner in den Urlaub.', { icon: 'lock' }); return false; }
-  if (!(await weltLaden())) return false;
+  if (!weltWahl(weltArtVon(z), { get ort() { return JAHR.weltZiel()?.name ?? z.name; } /* Christian tauft den Ort um, während man da ist */, flug: 'Charter-Haunebu', 'flug-text': 'Anschnallen.' }) || !(await weltLaden())) return false;
   if (current !== 'screen-map') show('screen-map');
   flying = true;
   await playBeam(document.body, { map, to: z, label: z.name }).catch(() => {});
@@ -1881,7 +1909,7 @@ async function weltFlug(z) {
   await weltBetreten();
   return true;
 }
-const weltMelden = rein => JAHR.emit('welt', { rein, alben: [...(weltAlben || [])].map(([id, S]) => [id, S.name, S.eintraege.length]) });
+const weltMelden = rein => JAHR.emit('welt', { rein, welt: weltArt, alben: [...(weltAlben || [])].map(([id, S]) => [id, S.name, S.eintraege.length]) });
 // Weiter an der Stelle, an der man zuletzt war; der erste Besuch beginnt mit der Ankunft
 function weltBetreten() {
   weltMelden(true);
@@ -1892,7 +1920,7 @@ function weltVerlassen(grund = '') {
   save.stats.satsEarned = (save.stats.satsEarned || 0) + konto.netto(); // Statistik: was der Besuch eingebracht hat
   weltMelden(false);
   afterChange();
-  const z = JAHR.weltZiel();
+  const ziel = JAHR.weltZiel(), z = weltArtVon(ziel) === weltArt ? ziel : null; // der Monat dieser Welt, nicht der der anderen (Debug-Einstieg)
   if (z) jahr.open(z.monat); else show('screen-map');
   if (grund) toast(grund, { icon: 'haunebu' });
 }
@@ -1903,12 +1931,15 @@ let weltAlben = null;
 let weltIbiza = null;
 async function ibizaWeltLaden() {
   if (weltIbiza) return weltIbiza;
-  const [I, W, U] = await Promise.all([import('./ibiza/index.js'), import('./ibiza/welt.js'), import('./ibiza/ui.js')]);
+  const park = weltArt === 'park'; // die Füllung; Laufzeit (welt.js) und Oberfläche (ui.js) sind für beide dieselben
+  const [I, L, U] = await Promise.all([park ? import('./park/index.js') : import('./ibiza/index.js'), import('./ibiza/welt.js'), import('./ibiza/ui.js')]);
+  // zweite Welt: ohne die Resort-Karten (js/quest/ibiza.js). Ihre Hauptkarte ist eine ihrer Karten und heißt, wie WELT.haupt sagt
+  if (park) { W = { stand: 'park', haupt: 'park', ...I.WELT }; ibiza = { outside: I.ZUSATZKARTEN[W.haupt], inside: I.ZUSATZKARTEN, back: null, room: null }; }
   weltStarts = I.REG.starts; weltAlben = I.REG.sammlungen; // ibiza:missionen, jahr:m08-ibiza
   ibiza.inside = { ...ibiza.inside, ...I.ZUSATZKARTEN }; // Zusatzkarten (js/quest/karten/index.js): Stadt, Dach, Tunnel, Meer und ihre Räume
   for (const [id, x] of Object.entries(I.FREI)) ibiza.inside = { ...ibiza.inside, [id]: { ...ibiza.inside[id], ...x } }; // ibiza:missionen: Hochwasser in der Lobby
-  weltIbiza = W.createWelt({
-    stand: { get: () => save.ibiza, set: s => { save.ibiza = s; } }, persist, orte: I.ORTE, karten: { out: ibiza.outside, ...ibiza.inside }, now: () => eventNow().getTime(),
+  weltIbiza = L.createWelt({
+    stand: { get: () => save[W.stand], set: s => { save[W.stand] = s; } }, persist, orte: I.ORTE, karten: { [W.haupt]: ibiza.outside, ...ibiza.inside }, now: () => eventNow().getTime(),
     sats: konto, zu: id => JAHR.weltSperre(id), // jahr:m08-ibiza: Konto ohne Sats-Faktor; Startpunkte, die der Monat noch zuhält
     team: () => (questRun?.insts || teamInstances()).map(i => i.id), toast, klang: k => sfx.klang(k), kulisse: p => sfx.kulisse(p), ton: x => sfx.ton(x), ui: U.createUi, startMission: ibizaMission,
     versetze: o => { if (!flying) ibizaAn(o); }, kurs: () => { const k = JAHR.kurs(); return k?.eur > 0 ? 1e8 / k.eur : null; }, // andere Karte (Schlafen, Rauswurf); Sats je Euro zum Tageskurs
@@ -1918,10 +1949,10 @@ async function ibizaWeltLaden() {
   return weltIbiza;
 }
 // Wohin der Ausgang (enter: 'back') einer Karte führt, wenn man nicht durch eine Tür hineinkam: an ihre eigene Tür, sonst vor den Haupteingang
-const ibizaHeim = id => weltIbiza?.heimTuer(id) || (ibiza.outside.doors?.[id] ? { karte: 'out', x: ibiza.outside.doors[id][0], y: ibiza.outside.doors[id][1] } : { karte: 'out', x: ibiza.outside.layouts[0].gate[0], y: ibiza.outside.layouts[0].gate[1] });
+const ibizaHeim = id => weltIbiza?.heimTuer(id) || (ibiza.outside.doors?.[id] ? { karte: W.haupt, x: ibiza.outside.doors[id][0], y: ibiza.outside.doors[id][1] } : { karte: W.haupt, x: ibiza.outside.layouts[0].gate[0], y: ibiza.outside.layouts[0].gate[1] });
 // In die Welt (zurück) an eine Stelle { karte, x, y }; ohne Stelle am Haupteingang
 async function ibizaAn(ort, titel = '') { // titel: Ladetafel sofort (Landung), sonst erst, wenn es dauert
-  const o = ort && (ort.karte === 'out' || ibiza.inside[ort.karte]) ? ort : null;
+  const o = ort && (ort.karte === W.haupt || ibiza.inside[ort.karte]) ? ort : null;
   // jahr:m08-ibiza: Ist die Karte nicht zu bekommen (Netz weg nach einer Mission oder beim Schlafen), geht es heim statt in ein schwarzes Bild
   let warte = titel ? ladeTafel(titel, '', tafelOrt(o?.karte)) : null;
   const run = questRun, tafel = titel ? 0 : setTimeout(() => { warte = ladeTafel('Einen Moment', '', tafelOrt(o?.karte)); }, 700), weg = () => { clearTimeout(tafel); warte?.remove(); };
@@ -1929,9 +1960,9 @@ async function ibizaAn(ort, titel = '') { // titel: Ladetafel sofort (Landung), 
   const da = await karteDa(karteVonOrt(o));
   flying = false;
   if (questRun !== run) return weg();
-  if (!da) { weg(); questScreen?.stop(); return weltVerlassen('Kein Netz auf der Insel. Der Urlaub wartet, wo ihr aufgehört habt.'); }
+  if (!da) { weg(); questScreen?.stop(); return weltVerlassen(wort('kein-netz', 'Kein Netz auf der Insel. Der Urlaub wartet, wo ihr aufgehört habt.', 'Kein Netz. Es geht weiter, wo ihr aufgehört habt.')); }
   questRun = null;
-  ibiza.room = o && o.karte !== 'out' ? o.karte : null;
+  ibiza.room = o ? raumVon(o.karte) : null;
   if (ibiza.room) ibiza.back = ibizaHeim(ibiza.room);
   if (o) weltIbiza?.lande(o);
   try { await startIbiza(o ? outsideAt(ibiza.room ? ibiza.inside[o.karte] : ibiza.outside, o.x, o.y, false) : ibiza.outside, { intro: false }); } finally { weg(); }
@@ -1958,13 +1989,13 @@ async function ibizaMission(start) {
   const mission = await eventMission(start.mission), was = questRun?.insts || teamInstances().slice(0, CONST.TEAM_SIZE);
   if (!mission || flying) return toast('Diese Mission wird gerade noch gebaut.', { icon: 'lock' });
   if (await zuZweit(mission)) return; // ibiza:missionen
-  if (!(await karteDa(mission))) { toast('Kein Netz. Die Mission lädt nicht.', { icon: 'lock' }); if (!questRun || questRun.ended) return ibizaAn(save.ibiza?.ort); return; } // jahr:m08-ibiza
+  if (!(await karteDa(mission))) { toast('Kein Netz. Die Mission lädt nicht.', { icon: 'lock' }); if (!questRun || questRun.ended) return ibizaAn(save[W.stand]?.ort); return; } // jahr:m08-ibiza
   const insts = mission.besetzung ? mission.besetzung.flatMap(r => soloTeam(save, r)) : mission.solo ? soloTeam(save, mission.solo) : was, setup = pickSetup(mission, Math.random);
   questRun = { mission, setup, insts, event: { kind: 'ibiza', id: start.id, mission, start }, home: null, beam: null };
   show('screen-quest');
   const loadouts = insts.map(i => loadoutFor(save, i.id));
   await questScreen.start({ mission, setup, team: insts, fighters: insts.map((i, k) => ({ ...makeFighter(RUETHER_BY_ID[i.id], i), loadout: loadouts[k] })), loadouts, rng: Math.random, festive: false, locked: JAHR.sperren(save).quest,
-    tipps: { gesehen: id => Object.keys(save.ibiza?.einmal || {}).filter(k => k.startsWith(`tipp:${id}:`)).map(k => k.slice(6 + id.length)), merke: (id, t) => { if (save.ibiza) { save.ibiza.einmal[`tipp:${id}:${t}`] = 1e9; persist(); } } } }); // Regeln im Spiel, einmal je Spieler (js/quest/tipps.js)
+    tipps: { gesehen: id => Object.keys(save[W.stand]?.einmal || {}).filter(k => k.startsWith(`tipp:${id}:`)).map(k => k.slice(6 + id.length)), merke: (id, t) => { const s = save[W.stand]; if (s) { s.einmal[`tipp:${id}:${t}`] = 1e9; persist(); } } } }); // Regeln im Spiel, einmal je Spieler (js/quest/tipps.js)
 }
 // <<< // v12: Rabino starten, Moshe erwischt sofort (Videoszene)
 // v10: alle Quest-Fähigkeiten gratis auf Stufe 3, die erste Pool-Fähigkeit ausgerüstet

@@ -5,9 +5,11 @@
 //   3. Himmel: ein Streifen am oberen Rand mit Sonne, Mond, Sternen, solange sie auf- oder untergeht und in der Nacht.
 // Osten ist rechts (Meer, Sonnenaufgang), Westen links (Salzsee, Sonnenuntergang). tagsüber ist alles aus und kostet nichts.
 import { ORTE } from './orte.gen.js';
-import { aussen } from './kern.js';
+import { aussen, weltDef } from './kern.js';
 
-const TILE = 32, F = 4; // F: Punkte der festen Lichtkarte je Feld
+const TILE = 32;
+// Punkte der festen Lichtkarte je Feld: vier, ab 500 Feldern Kante zwei (eine Karte mit 560 × 560 Feldern wären sonst 2240 × 2240 Punkte; die Stadt mit 435 bleibt bei vier)
+export const lichtPunkte = (w, h) => (Math.max(w, h) >= 500 ? 2 : 4);
 const klemm = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), misch = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 const zuf = (a, b = 0, c = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const rgb = (c, a = 1) => `rgba(${c.map(v => Math.round(klemm(v) * 255)).join(',')},${a})`;
@@ -34,7 +36,11 @@ const TAG = [
   [1740, [0.38, 0.42, 0.72], [0.27, 0.32, 0.62], 1, [0.06, 0.09, 0.25], [0.30, 0.26, 0.47]],
 ];
 // → { sonne, schatten, lampen, oben, horizont, hell: 0..1 (1 = Tag), glut: 0..1 (nahe Auf- oder Untergang), morgen, himmel: 0..1 (so weit ist der Streifen da) }
+// Eine zweite Welt hat eigene Sonnenzeiten (weltDef().licht.tag = { auf, unter } in Minuten): Gerechnet wird mit derselben Tabelle, der Morgen um den Abstand
+// zum Aufgang verschoben, der Abend um den zum Untergang. min im Ergebnis ist dann die Minute der Tabelle (danach stehen Sonne und Mond im Himmelsstreifen)
 export function tageslicht(min, { grau = 0 } = {}) {
+  const T = weltDef().licht?.tag;
+  if (Number.isFinite(T?.auf) && Number.isFinite(T?.unter)) min = min < (T.auf + T.unter) / 2 ? Math.min(779, min - (T.auf - AUFGANG)) : Math.max(780, min - (T.unter - UNTERGANG));
   let i = 1;
   while (i < TAG.length - 1 && TAG[i][0] < min) i++;
   const a = TAG[i - 1], b = TAG[i], k = klemm((min - a[0]) / (b[0] - a[0])), v = n => misch(a[n], b[n], k), trueb = c => { const g = (c[0] + c[1] + c[2]) / 3; return misch(c, [g * 0.8, g * 0.88, g * 1.02], grau * 0.7); };
@@ -54,17 +60,17 @@ export const istTag = l => l.sonne.every(v => v > 0.995) && l.schatten.every(v =
 // ---------- Was leuchtet: einmal je Karte aus den Orten und dem Feldraster abgeleitet ----------
 // lampen: [x, y, r, Farbe, Stärke] in Feldern · ketten: [[x0, y0, x1, y1], …] · becken: Set der Wasserfelder in Schwimmbecken · meer: Set der übrigen
 const WARM = [1, 0.80, 0.50], KALT = [0.86, 0.92, 1], POOL = [0.30, 0.96, 1];
-export function lichtquellen(karte, w, h, feld) { // feld(x, y) → Zeichen des Rasters
-  const lampen = [], koepfe = [], ketten = [], becken = new Set(), meer = new Set();
+export function lichtquellen(karte, w, h, feld, orte = ORTE) { // feld(x, y) → Zeichen des Rasters · orte: das Ortsverzeichnis der Welt (welt.js reicht env.orte; ohne Angabe das der Ibiza-Welt)
+  const lampen = [], koepfe = [], ketten = [], becken = new Set(), meer = new Set(), mitBecken = weltDef().licht?.becken !== false; // licht.becken: false = kein Wasser leuchtet als Schwimmbecken (ein Kanal ist keins)
   const L = (x, y, r, f = WARM, s = 1) => lampen.push([x, y, r, f, s]);
   if (!aussen(karte)) return { lampen, koepfe, ketten, becken, meer }; // draußen: das Resort und Zusatzkarten unter freiem Himmel (welt.frei), aus ihren eigenen Orten
   const da = new Uint8Array(w * h); // Wasserflächen trennen: klein und ohne Kartenrand = Schwimmbecken
   for (let i = 0; i < w * h; i++) if (!da[i] && feld(i % w, (i / w) | 0) === 'W') {
     const l = [i]; let rand = false; da[i] = 1;
     for (let n = 0; n < l.length; n++) { const x = l[n] % w, y = (l[n] / w) | 0; if (!x || !y || x === w - 1 || y === h - 1) rand = true; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy, j = Y * w + X; if (X >= 0 && Y >= 0 && X < w && Y < h && !da[j] && feld(X, Y) === 'W') { da[j] = 1; l.push(j); } } }
-    const Z = !rand && l.length < 1500 ? becken : meer; for (const j of l) Z.add(j);
+    const Z = mitBecken && !rand && l.length < 1500 ? becken : meer; for (const j of l) Z.add(j);
   }
-  for (const [id, O] of Object.entries(ORTE)) if (O.map === karte) {
+  for (const [id, O] of Object.entries(orte)) if (O.map === karte) {
     const S = O.spots || {}, [x0, y0, x1, y1] = O.rect;
     for (const [x, y] of S.gecko || []) { L(x + 0.3, y - 0.3, 4.6); koepfe.push([x + 0.27, y - 1.15]); }
     for (const [x, y] of S.tuer || []) L(x, y, 3.4, WARM, 0.9);
@@ -90,8 +96,8 @@ function fleck(farbe) { // weicher Lichtfleck, 32 × 32
   g.fillStyle = v; g.fillRect(0, 0, 32, 32); return c;
 }
 // Zeichner für eine Karte. el: { licht, himmel } = die beiden Zeichenflächen im Seitenlayout (view.js)
-export function createLicht(karte, w, h, feld, el) {
-  const Q = lichtquellen(karte, w, h, feld), gl = el.licht.getContext('2d', { willReadFrequently: true }), gh = el.himmel.getContext('2d', { willReadFrequently: true }), flecken = new Map();
+export function createLicht(karte, w, h, feld, el, orte = ORTE) {
+  const F = lichtPunkte(w, h), Q = lichtquellen(karte, w, h, feld, orte), gl = el.licht.getContext('2d', { willReadFrequently: true }), gh = el.himmel.getContext('2d', { willReadFrequently: true }), flecken = new Map();
   let sonneX = SONNE_X;
   const F1 = f => { const k = f.join(); return flecken.get(k) || flecken.set(k, fleck(f)).get(k); };
   let fest = null, himmelAb = -1, zuletzt = '', rand = 0, mitte = 0; // rand: Bildschirmzeile des Horizonts, solange der Himmelsstreifen deckt

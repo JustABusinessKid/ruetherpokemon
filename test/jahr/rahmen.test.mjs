@@ -24,12 +24,14 @@ const PLAN = [['m01-wallstreet', '2027-01-07', '2027-01-31'], ['m03-expo', '2027
 // Der August ist einteilig: Missionen und Finale stehen in der offenen Welt (js/ibiza/), der Monat selbst ist nur welt.js und urlaub.js
 // Die Ostsee-Kur in Zingst (m05-zingst) stand im ersten Plan im Februar und ist in den Mai gezogen: ein eigener Eintrag, der als einziger
 // im Fenster eines anderen läuft (im Mai, vor m05-mai). Code und Grafik in zwei Hälften wie die anderen, aber eine CSS und eine Übergabe.
-// Im Februar läuft kein Monat des Plans (belegt, eigener Inhalt folgt); von dort bleibt nur das Protokoll docs/jahr/m02-alaaf-plan.md.
+// Im Februar läuft kein Monat des Plans, nur der Einstieg in die zweite offene Welt (m02-park); vom Karneval bleibt nur das Protokoll docs/jahr/m02-alaaf-plan.md.
 const EINTEILIG = 'm08-ibiza', UMZUG = 'm05-zingst', ZWEI = PLAN.filter(([id]) => id !== EINTEILIG && id !== UMZUG);
 
 test('Registry: die elf Monate des Plans und die Ostsee-Kur mit ihren Fenstern, lückenlos verdrahtet; keine Überschneidung außer der Kur im Mai', () => {
   assert.deepEqual(J.MONATE.map(m => [m.id, m.from, m.to]), PLAN);
-  assert.deepEqual(J.monate().map(m => m.id), PLAN.map(p => p[0]));
+  // monate() nennt dazu als Letzten den Einstieg in die zweite offene Welt (Februar): Er hängt mit einer eigenen Zeile hinter MONATE
+  // (js/jahr/index.js), hat weder Ordner noch Hälften A und B und steht deshalb nicht im PLAN. Geprüft in test/park/einstieg.test.mjs.
+  assert.deepEqual(J.monate().map(m => m.id), [...PLAN.map(p => p[0]), 'm02-park']);
   const reihe = PLAN.filter(([id]) => id !== UMZUG);
   assert.equal(reihe.length, 11);
   for (let i = 1; i < reihe.length; i++) assert.ok(J.von(reihe[i][1]) >= J.bis(reihe[i - 1][2]), `${reihe[i][0]} beginnt nach ${reihe[i - 1][0]}`);
@@ -122,7 +124,8 @@ test('Zusammenspiel A und B eines Monats: Belohnungen nennen nur Varianten, die 
   }
 });
 
-// Karneval 2027 ist gestrichen, die Ostsee-Kur liegt im Mai: Im Februar kommt aus der Registry nichts, auch keine Sperre bis Ostern
+// Karneval 2027 ist gestrichen, die Ostsee-Kur liegt im Mai: Im Februar kommt aus der Registry nur der Einstieg in die zweite offene Welt
+// (m02-park: Banner, Kopf, Charter-Ziel; geprüft in test/park/einstieg.test.mjs), sonst nichts, auch keine Sperre bis Ostern
 function spieler() {
   const s = emptySaveV3();
   s.profile = { nickname: 'Sebi', avatar: 'micha', token: 't' };
@@ -131,18 +134,19 @@ function spieler() {
   return s;
 }
 
-test('Februar 2027 (1., 5., 8., 10. und 15.2.): kein Monat des Plans läuft, vom gestrichenen Karneval ist nichts da', () => {
+test('Februar 2027 (1., 5., 8., 10. und 15.2.): kein Monat des Plans läuft, nur der Einstieg in die zweite Welt; vom gestrichenen Karneval ist nichts da', () => {
   const save = spieler();
   for (const tag of ['2027-02-01', '2027-02-05', '2027-02-08', '2027-02-10', '2027-02-15']) for (const uhr of ['00:00', '12:00', '23:59']) {
     const wann = `${tag}T${uhr}`;
     setClock(new Date(wann));
     J.tick();
-    assert.deepEqual(J.monate().filter(m => J.zeit(m).aktiv).map(m => m.id), [], `${wann}: kein laufender Monat`);
-    assert.deepEqual([J.schau(save), J.sections(), J.charterZiele(), EXT.hq()], [[], [], [], []], `${wann}: kein Event, kein Einstieg, kein Charter, keine Mission in der Haunebu-Liste`);
+    assert.deepEqual(J.MONATE.filter(m => J.zeit(m).aktiv), [], `${wann}: kein laufender Monat des Plans`);
+    assert.deepEqual(J.monate().filter(m => J.zeit(m).aktiv).map(m => m.id), ['m02-park'], `${wann}: der Februar gehört allein der zweiten Welt`);
+    assert.deepEqual([J.schau(save).map(c => [c.m.id, c.events, c.arenas, c.sections]), J.sections(), J.charterZiele().map(z => z.monat), EXT.hq()], [[['m02-park', [], [], []]], [], ['m02-park'], []], `${wann}: ein Event-Screen ohne Missionen und Arenen, ein Charter-Ziel, kein Einstieg, keine Mission in der Haunebu-Liste`);
     assert.deepEqual(J.arenasNow().filter(a => a.jahr !== 'm01-wallstreet'), [], `${wann}: keine Arena außer den bleibenden der Wall Street`);
     assert.deepEqual([J.stopRules(), EXT.stop(), J.deco({ lat: 51, lon: 7 })], [null, null, []], `${wann}: Dosenbier-Stops, keine Deko`);
     assert.deepEqual([J.spawnRules().skins, J.spawnRules().double, EXT.dexRows(save)], [[], false, []], `${wann}: keine Variante, normale Zahl an Rüthern`);
-    assert.deepEqual([J.look(), J.lineMix()], [{ ids: [], looks: [], news: [] }, null], `${wann}: kein look, kein Ticker, keine Sprüche`);
+    assert.deepEqual([J.look(), J.lineMix()], [{ ids: ['m02-park'], looks: [], news: [] }, null], `${wann}: kein look, kein Ticker, keine Sprüche`);
     assert.deepEqual([EXT.shop(save), EXT.band(), EXT.item('supercoin'), EXT.item('lockmodul')], [[], null, null, null], `${wann}: der Shop ist der normale`);
     assert.deepEqual([J.sperren(save), J.staerken(save)], [{ kampf: {}, quest: {} }, {}], `${wann}: keine Sperre, keine Stärkung`);
     assert.deepEqual(EXT.achievements().filter(a => !a.id.startsWith('m01-')), [], `${wann}: keine Erfolge außer denen des Januars`);

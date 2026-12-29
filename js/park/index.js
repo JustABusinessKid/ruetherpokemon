@@ -1,0 +1,61 @@
+// Park-Welt: die Füllung der zweiten offenen Welt. Laufzeit ist dieselbe wie auf Ibiza (js/ibiza/*.js), alles andere liegt hier: Weltregeln, Karten, Orte,
+// Pakete (docs/park/welt.md). Wer den Park braucht, lädt diese Datei (js/app.js beim Einstieg, test/park/hilfe.mjs). Nie zusammen mit js/ibiza/index.js:
+// Beide Füllungen hängen „basis“ ein, das zweite Laden wirft (kern.js installPaket). Pakete fassen diese Datei nie an.
+import { installPaket, setOrte, setKarten, setWelt } from '../ibiza/kern.js';
+import { SCHICHTEN } from '../ibiza/bild/index.js';
+import { weatherAt } from '../quest/ibiza-weather.js';
+import { KARTEN as ZUSATZKARTEN } from './karten/index.js';
+import { ZUSATZ_ORTE as ORTE } from './orte/index.js';
+import basis from './basis.js';
+import sim from './simwelt.js';
+import einzug from './einzug/index.js';
+import eigentuemer from './eigentuemer/index.js';
+import bahnen from './bahnen/index.js';
+import sicherheit from './sicherheit/index.js';
+import besucher from './besucher/index.js';
+import belegschaft from './belegschaft/index.js';
+import gaenge from './gaenge/index.js';
+import maschinen from './maschinen/index.js';
+import hafenstadt from './hafenstadt/index.js';
+import dschungel from './dschungel/index.js';
+import polar from './polar/index.js';
+import betriebshof from './betriebshof/index.js';
+import kueche from './kueche/index.js';
+import shops from './shops/index.js';
+import hotels from './hotels/index.js';
+import leitstand from './leitstand/index.js';
+import parkapp from './parkapp/index.js';
+import jahreszeit from './jahreszeit/index.js';
+import phase2 from './phase2/index.js';
+import lounge from './lounge/index.js';
+
+// Weltregeln (docs/ibiza-welt.md „Zweite Welt: Haken“): Was hier nicht steht, gilt wie auf Ibiza
+export const WELT = {
+  id: 'park', stand: 'park', haupt: 'park', // stand: Schlüssel im Spielstand (save.park), haupt: Kennung der Hauptkarte (js/app.js)
+  // Die Kennungen bleiben (phase: 'pool' in Bedingungen); hier heißen sie nach der Tageszeit. Der Park öffnet um 9 und schließt um 20 Uhr
+  phasen: { frueh: 'Früher Morgen', fruehstueck: 'Morgen', pool: 'Vormittag', mittag: 'Mittag', siesta: 'Nachmittag', nachmittag: 'Später Nachmittag', abendessen: 'Abend', show: 'Feierabend', nacht: 'Nacht', tief: 'Tiefe Nacht' },
+  mahlzeiten: [], themenOrt: [null, null],
+  // Regen und Gewitter nach demselben Plan wie dort (weatherAt: an der echten Uhr, für beide Spieler gleich), nie Hochwasser. Das Bild geht mit (welt.js himmel)
+  wetter: real => ({ ...weatherAt(real), level: 0 }),
+  licht: { becken: false, tag: { auf: 465, unter: 1050 } }, // Februar: Aufgang 07:45, Untergang 17:30; der Kanal leuchtet nicht als Schwimmbecken
+  worte: {
+    tasche: 'Tasche', band: 'Ausweis', tagebuch: 'Parkbuch', plan: 'Parkplan', neuerTag: 'Ein neuer Tag im Park.',
+    'programm-leer': 'Für heute ist alles gelaufen. Der Park läuft trotzdem.', warteorte: 'Auf einer Bank, einem Stuhl oder am Tresen.', 'kein-warteort': 'Zum Warten fehlt ein Platz: Bank, Stuhl oder Tresen.',
+    'abreisen-text': 'Der Park läuft ohne euch weiter. Beim nächsten Mal geht es an derselben Stelle weiter.',
+    ort: 'Imaginelane', gespeichert: 'Euer Stand ist gespeichert.',
+  },
+};
+export const PAKETE = [basis, sim /* vor den anderen: Ihr on.minute liest die Simulation dieser Minute */, einzug, eigentuemer, bahnen, sicherheit, besucher, belegschaft, gaenge, maschinen, hafenstadt, dschungel, polar, betriebshof, kueche, shops, hotels, leitstand, parkapp, jahreszeit, phase2, lounge];
+export const FREI = {}; // Felder, die einer Karte erst in der freien Welt dazugegeben werden (auf Ibiza das Hochwasser in der Lobby): im Park keine
+export { ORTE, ZUSATZKARTEN };
+
+setWelt(WELT);
+setOrte(ORTE);
+setKarten(ZUSATZKARTEN);
+SCHICHTEN.length = 0; // die Bildschichten des Resorts gehören nicht hierher; ein Park-Paket bringt seine als schichten: […] mit (Form: js/ibiza/bild/index.js)
+for (const p of PAKETE) {
+  if (p.quest || p.online) throw new Error(`Park-Paket ${p.id}: quest und online hängt der Park noch nicht ein (docs/park/welt.md, Offen)`); // sonst fehlten sie still
+  installPaket(p);
+  SCHICHTEN.push(...(p.schichten || []));
+}
+export * from '../ibiza/kern.js';

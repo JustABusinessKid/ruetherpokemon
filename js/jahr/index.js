@@ -1,10 +1,11 @@
 // Jahresplan 2027: die elf Monate und die Ostsee-Kur im Mai, fest verdrahtet. Wer die Monate braucht, lädt diese Datei (js/app.js, tools/online-sync.mjs,
 // test/jahr/*): Sie hängt jeden Monat über js/jahr/kern.js ins Spiel. Fenster laut Plan; was innerhalb passiert (Teilfenster, Tage,
 // Termine der Missionen), steht in den Dateien des Monats. Monats-Agenten fassen diese Datei nie an.
-// Im Februar läuft kein Monat dieser Liste: belegt, eigener Inhalt folgt.
+// Im Februar läuft kein Monat dieser Liste: Er gehört der zweiten offenen Welt (eigene Zeile unter der Schleife).
 import { installMonth } from './kern.js';
 import './figuren.js'; // Fundament 2: Stefan und die Rubberts als Gegnertypen und Bosse, vor den Monaten
 import btc from './btc.js';
+import park from './park.js'; // Februar: die zweite offene Welt, nur der Einstieg (Charter-Ziel, Banner, Kopf)
 import { KURS_AB } from '../kurs.js';
 import a01 from './m01-wallstreet/missionen.js';
 import b01 from './m01-wallstreet/welt.js';
@@ -48,6 +49,10 @@ export const MONATE = [
   { id: 'm12-lichterkrieg', name: 'Lichterkrieg mit den Rubberts', from: '2027-11-28', to: '2028-01-06', a: a12, b: b12 },
 ];
 for (const m of MONATE) installMonth(m);
+// Zweite offene Welt im Februar: eine eigene Zeile statt eines Eintrags in MONATE (kein Ordner, keine Hälften A und B, keine Arena; die Prüfungen
+// der Monate des Plans gelten für ihn nicht). Kein Dauer-Baustein: monate() und schau() nennen ihn, er hat Banner und Event-Screen. Was er
+// zeigt und was nicht: js/jahr/park.js, docs/park/rahmen-entwurf.md Punkt 3.
+installMonth({ id: 'm02-park', name: 'Imaginelane', from: '2027-02-01', to: '2027-02-28', b: park });
 // Fundament 2: echter BTC-Kurs ab 1.1.2027 als Dauer-Baustein (intern: kein Monat des Plans, nicht in monate()). Nach den Monaten,
 // damit deren Shop-Kopfzeile und Spawn-Gewichte Vorrang haben.
 installMonth({ id: 'm00-kurs', name: 'BTC-Kurs', from: KURS_AB, to: '2099-12-31', intern: true, b: btc });

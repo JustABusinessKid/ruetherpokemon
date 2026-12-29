@@ -142,7 +142,10 @@
 .iw-planwahl p { margin: 6px 0 0; }
 .iw-orte { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; }
 .iw-orte button { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 40px; padding: 3px 6px; font-size: 12px; }
-.iw-orte button i { flex: none; width: 10px; height: 10px; border: 2px solid var(--ink); }
+.iw-orte button i, .iw-ebenen button i { flex: none; width: 10px; height: 10px; border: 2px solid var(--ink); }
+/* Plan-Ebenen: Schalterzeile unter dem Plan, eine Ebene je Knopf (Gold = an) */
+.iw-ebenen { justify-content: center; }
+.iw-ebenen button { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 3px 8px; font-size: 12px; }
 .iw-orte button span { flex: 1; min-width: 0; }
 .iw-orte small { flex: none; }
 .iw-lage li { margin-bottom: 8px; padding: 6px 8px; background: var(--paper-2); border: 2px solid var(--ink); border-left-width: 8px; }

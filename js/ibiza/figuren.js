@@ -69,6 +69,23 @@ export function sieht(G, x0, y0, x1, y1) {
   return true;
 }
 const pos = (m, ch) => { const rows = m.layouts[0].map; for (let y = 0; y < rows.length; y++) { const x = rows[y].indexOf(ch); if (x >= 0) return [x, y]; } return null; };
+// Türziel mit Feld: enter: '<karte>:<x>,<y>' führt auf genau dieses Feld der anderen Karte ('out:x,y' ist derselbe Fall) → { karte, x, y } | null.
+// Eine solche Tür ist ein Paar aus ihrem eigenen Feld und dem Zielfeld. baueNetz legt daraus beide Richtungen an; die andere Karte braucht dafür keine eigene Angabe
+export const tuerZiel = enter => { const m = /^([a-z0-9-]+):(\d+),(\d+)$/.exec(enter || ''); return m ? { karte: m[1], x: +m[2], y: +m[3] } : null; };
+// Wo kommt an, wer auf der Karte von am Feld at durch eine Tür mit dem Ziel enter geht? → { karte, x, y } | null (js/app.js ruft das über welt.tuerAnkunft)
+//   '<karte>:<x>,<y>'  genau dieses Feld
+//   '<karte>'          Gegenrichtung desselben Paars: die Tür der Zielkarte, deren Feldziel '<von>:<x>,<y>' at am nächsten liegt, höchstens nah Felder (Summe aus quer und hoch)
+//   sonst null:        kein Paar im Spiel, es gilt wie bisher ('back', Gegentür über ihr Zeichen)
+export function tuerAnkunft(karten, von, at, enter, nah = 4) {
+  const z = tuerZiel(enter), B = karten[enter];
+  if (z) return karten[z.karte] ? z : null;
+  let best = null;
+  for (const [ch, D] of Object.entries(B?.legend || {})) {
+    const q = tuerZiel(D.enter), d = q?.karte === von ? Math.abs(q.x - at.x) + Math.abs(q.y - at.y) : Infinity, p = d <= nah && (!best || d < best.d) && pos(B, ch);
+    if (p) best = { karte: enter, x: p[0], y: p[1], d };
+  }
+  return best && { karte: best.karte, x: best.x, y: best.y };
+}
 // Wohin führt der Ausgang (enter: 'back') eines Raums? Im Hotel an seine Außentür (karten.out.doors). Eine Zusatzkarte nennt die Stelle selbst
 // (welt.tuer: { karte, at: [x, y] }), sonst ist es die erste Tür einer anderen Karte, die in sie hineinführt (enter: '<id>'). null = kein Ausgang dieser Art
 const heime = new WeakMap(), netze = new WeakMap(); // netze: Ortsverzeichnis → Türnetz der Welt, die damit gebaut ist (baue); stelleVon fragt dort nach begehbarem Boden
@@ -79,7 +96,7 @@ export function heimTuer(karten, id) {
   const d = karten.out?.doors?.[id], m = karten[id], t = m?.welt?.tuer;
   let h = d ? { karte: 'out', x: d[0], y: d[1] } : t ? { karte: t.karte || 'out', x: t.at[0], y: t.at[1] } : null;
   if (!h && m?.welt) for (const [k, B] of Object.entries(karten)) { // Hotelräume ohne Außentür bleiben, wie sie waren
-    const ch = k !== id && Object.keys(B.legend || {}).find(c => B.legend[c].enter === id), p = ch && pos(B, ch);
+    const ch = k !== id && Object.keys(B.legend || {}).find(c => B.legend[c].enter === id || tuerZiel(B.legend[c].enter)?.karte === id), p = ch && pos(B, ch); // auch eine Tür mit Feldziel ('<id>:x,y') führt hinein
     if (p) { h = { karte: k, x: p[0], y: p[1] }; break; }
   }
   C.set(id, h);
@@ -94,10 +111,10 @@ export function baueNetz(karten) {
   for (const [id, m] of Object.entries(karten)) {
     if (id === 'out') continue;
     for (const [ch, D] of Object.entries(m.legend || {})) {
-      const p = D.enter && pos(m, ch), o = /^out:(\d+),(\d+)$/.exec(D.enter || '');
+      const p = D.enter && pos(m, ch), o = tuerZiel(D.enter); // 'out:x,y' und jedes andere '<karte>:x,y'
       if (!p) continue;
       if (D.enter === 'back' || o) {
-        const d = o ? { karte: 'out', x: +o[1], y: +o[2] } : heimTuer(karten, id);
+        const d = o || heimTuer(karten, id);
         if (!d || !G[d.karte]) continue;
         const q = naheFrei(G[d.karte], d.x, d.y);
         add(id, p, d.karte, q); add(d.karte, q, id, p);
