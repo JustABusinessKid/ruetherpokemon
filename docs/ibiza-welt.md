@@ -565,7 +565,7 @@ figuren: [
   `handtuch`, `besen`, `eimer`, `wagen`, `klemmbrett`, `handy`, `kamera`, `zeitung`, `buch`, `brief`, `koffer`, `tasche`, `tuete`,
   `eis`, `ball`, `broetchen`, `blumen`, `schirm`, `schild`, `pokal`, `ring`, `schluessel`. Eine neue Form braucht den Notausgang
   (`DING_FORM` in `figuren.js`); meist reicht `bild`.
-- **Planeintrag:** `von` und genau eines aus `ort` (+ `platz`, `was`, `reihe`, `haltung`) · `im: 'wasser'` (schwimmt im Becken des
+- **Planeintrag:** `von` und genau eines aus `ort` (+ `platz`, `was`, `reihe`, `haltung`, oder `at: [x, y]` = genau dieses Feld) · `im: 'wasser'` (schwimmt im Becken des
   Orts) · `runde: [ort, …]` + `takt` · `schlange: '<schlange>'` (Baustein 15) · `mit: '<figur>'` · `weg: true`. Dazu `wenn`
   (Bedingung der Welt), `als`, `tut` (Text für `tut`-Bedingungen und als Antwort, wenn die Figur keine `rede` hat), `tags`.
 - **Plätze nimmt, wer zuerst kommt.** Der Rahmen verteilt je Ort und Art nach Ankunftszeit (`von`): Wer früher da ist, hat den Platz,

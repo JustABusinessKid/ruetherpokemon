@@ -327,8 +327,8 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
         if (t.teil != null && los >= t.teil) continue;
         // >>> ibiza:chaos  Warum: Die Schlange an der Poolbar soll wachsen, Mann für Mann. at: [[x, y, wenn?], …] an einem Eintrag mit vorrang = feste Felder, jede
         // Figur nimmt das nächste freie (wenn: gilt erst dann, etwa ab dem zweiten Schwung); sind alle vergeben, betrifft es die übrigen nicht
-        const st = t.vorrang && t.at ? t.at[reihe.get(t.at) || 0] : null;
-        if (st) reihe.set(t.at, (reihe.get(t.at) || 0) + 1); else if (t.vorrang && t.at) continue;
+        const st = !t.at ? null : t.vorrang ? t.at[reihe.get(t.at) || 0] : t.at; // ohne vorrang: at: [x, y] = genau dieses Feld (park: maschinen)
+        if (st && t.vorrang) reihe.set(t.at, (reihe.get(t.at) || 0) + 1); else if (t.vorrang && t.at) continue;
         // <<<
         const Q = t.schlange ? W.schlangen.get(t.schlange) : null, ort = Q ? Q.ort : t.ort, O = ORTE[ort], G = O ? N.G[O.map] : Q ? N.G[Q.karte] : null, von = ab(t.von);
         if (t.weg || !G) { fig.plan.push({ von, weg: true, wenn: t.wenn, ei: t.ei, vorrang: !!t.vorrang }); continue; }
@@ -384,7 +384,7 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
     if (E.weg) continue;
     const G = N.G[E.karte], Q = E.schlange && W.schlangen.get(E.schlange), O = ORTE[E.ort];
     if (Q) { const s = Q.slots[Math.min(Q.slots.length - 1, Q.glieder.findIndex(g => g.E === E))] || Q.slots[0]; E.x = s[0]; E.y = s[1]; }
-    else if (E.fest) { E.x = E.fest[0] + 0.5; E.y = E.fest[1] + 0.5; }
+    else if (E.fest) { E.x = E.fest[0] + 0.5 + (E.neben && !E.vorrang ? 0.9 : 0); E.y = E.fest[1] + 0.5; }
     else if (E.pi < 0) {
       const nass = E.im === 'wasser' ? punktIn(G, O.rect, fig.seed, E.ei * 31 + E.ti, G.wasser) : null, b = E.im === 'wasser' && !nass ? stellen(E.ort, 'becken')[0] : null;
       const xy = nass || (b ? [b[0] - 0.5 + (rnd(fig.seed, E.ei, 5) - 0.5) * 2.4, b[1] - 0.5 + (rnd(fig.seed, E.ei, 6) - 0.5) * 1.6] : punktIn(G, O.rect, fig.seed, E.ei * 31 + E.ti, G.frei, fahrbahn(E.karte, G)));
