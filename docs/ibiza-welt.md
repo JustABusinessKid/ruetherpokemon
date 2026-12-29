@@ -920,7 +920,8 @@ aufs Land). **`auf: 'land'`**: fährt, wo man gehen kann. Beim Aussteigen bleibt
 nächsten Urlaubstag), und lässt sich dort wieder besteigen; nahe seiner Stelle abgegeben gilt `zurueck`. Wirkungen: `ein`, `aus`,
 `zurueck`. Formen: `tretboot`, `kajak`, `caddy`, `matratze`, `wagen`, oder `zeichne.bild`. Was an Bord gilt, sagen Bedingungen mit
 `fahrzeug` (Erholung über `umwelt`, Motive nur vom Wasser aus, Figuren, die einem zurufen). Durch Türen und in Missionen nimmt man es
-nicht mit.
+nicht mit. Steht das Fahrzeug in einer Nische, in die man nicht hineinlaufen kann, sagt `reich: 4`, von wie vielen Feldern aus man es
+erreicht (sonst 2,3).
 
 ### (17) Wachen: gesehen und erwischt, auch ohne Aktivität
 
@@ -1708,6 +1709,7 @@ dieser Haken: Ohne sie gilt an jeder Stelle, was bisher galt. Je Haken stehen zw
 | `licht.becken: false` | `licht.js` `lichtquellen` | kleines Wasser ohne Kartenrand leuchtet als Schwimmbecken |
 | `licht.tag: { auf, unter }` (Minuten) | `licht.js` `tageslicht` | 380 und 1212. Die Tabelle bleibt, Morgen und Abend verschieben sich; der Tag muss mindestens vier Stunden haben |
 | `netz: { nieDurch: ['<karte>', …] }` | `figuren.js` `baueNetz`, `naechste` | die Türfolge mit den wenigsten Türen, je Kartenpaar die erste. Gesetzt: der kürzeste Weg über alle Türen (eine Tür mehr zählt wie 30 Felder), durch die genannten Karten führt kein Weg anderswohin |
+| `deckungsgleich: { '<karte>': '<insel>' }` | `welt.js` `plan` | auf einer Karte ohne eigenen Plan zeigt das Blatt die Tür zu ihr. Gesetzt: Die Karte liegt in denselben Feldern unter der Insel, der Plan zeigt die Gruppe dort, wo sie steht, und misst von da |
 | `worte: { <schlüssel>: Text }` | `weltWort(schlüssel, heutiger Text)` | der heutige Text |
 
 Schlüssel in `worte`, die der Rahmen liest: `tasche` (Knopf der Leiste und Überschrift), `band` (Tasche, Meldung, Hinweis auf der Karte), `tagebuch`, `plan` (beide nur Überschrift; die Knöpfe heißen fest „Tagebuch“ und „Plan“), `abreise` (Knopf unter „Mehr“),
