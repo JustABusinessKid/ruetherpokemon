@@ -55,11 +55,12 @@ export const REG = {
 // ---------- Zweite Welt: Weltregeln als Daten (docs/ibiza-welt.md „Zweite Welt: Haken“) ----------
 // Dieselbe Laufzeit trägt eine zweite Füllung. Deren Einstiegsdatei ruft setWelt(def), die Ibiza-Welt ruft es nie. Jede Lesestelle fragt weltDef().<feld> und hält
 // als Vorgabe, was heute gilt: Ohne Aufruf ändert sich nichts. Felder: id, stand (für js/app.js), phasen: { <phase>: Name }, mahlzeiten: [[von, bis, Name, Ort]], themenOrt: [trocken, nass],
-// wetter(real) → { phase, rain, level, storm }, licht: { becken: false, tag: { auf, unter } }, worte: { <schlüssel>: Text }
+// wetter(real) → { phase, rain, level, storm }, licht: { becken: false, tag: { auf, unter } }, worte: { <schlüssel>: Text }, heisst(id, s) → Name
 let WELTDEF = {};
 export function setWelt(def) { WELTDEF = plain(def) ? def : {}; }
 export const weltDef = () => WELTDEF;
 export const weltWort = (key, vorgabe = '') => WELTDEF.worte?.[key] ?? vorgabe; // festes Wort der Oberfläche: das der Welt, sonst der heutige Text
+export const heisst = (id, name, s) => WELTDEF.heisst?.(id, s) || name; // Ort oder Karte, die im Lauf der Geschichte umgetauft wird; sonst der Name aus den Daten
 // ---------- Ortsverzeichnis (js/ibiza/orte.gen.js; index.js und welt.js melden es an) ----------
 // Stellen sind [x, y, …] in Feldern mit Kommastelle (Feld = abgerundet). Jede Stelle steht bei genau einem Ort, dem kleinsten; ein
 // Innenraum sammelt hier die Stellen seiner Teilbereiche mit ein ('la-sal' = alle Stühle aller Bereiche des La Sal).

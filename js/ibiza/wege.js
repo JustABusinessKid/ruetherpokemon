@@ -1,6 +1,6 @@
 // Ibiza-Welt: Orientierung. Der Hotelplan (Orte, die man kennt), das Tagesprogramm mit Ort, was gerade offen hat, wann etwas öffnet, und die Auswege,
 // wenn eine Tür zu bleibt. Ohne DOM; welt.js führt aus, ui.js zeichnet.
-import { REG, WT, TAG1, ortDaten, offen, zugang, hat, gib, minuten, hhmm, gilt, jeder, ziele, als, traegt, trage, traeger, wirke, rufname, aussen, fern, weltDef } from './kern.js';
+import { REG, WT, TAG1, ortDaten, offen, zugang, hat, gib, minuten, hhmm, gilt, jeder, ziele, als, traegt, trage, traeger, wirke, rufname, aussen, fern, weltDef, heisst } from './kern.js';
 import { fleckAuswege } from './zimmer/stoff.js';
 import { merkeAn } from './zimmer/gemein.js';
 import { PHASEN, tagesplan, ereignisseAm, ausfaelle, ortVon, phaseName } from './uhr.js';
@@ -30,7 +30,7 @@ export const FARBE = { haus: '#F4E8C8', essen: '#F2C94C', bar: '#F2994A', baden:
 // Eingesammelt wie paket.auswege unten; welt.js legt sie ins Blatt, ui.js zeichnet sie und stellt je Ebene einen Schalter unter den Plan
 export const planEbenen = (karte, k) => [...REG.pakete.values()].flatMap(p => p.planEbenen?.(karte, k) || []);
 export const planOrt = (id, s) => (id === s?.flags.zimmer ? PLAN_VON.get('@zimmer') : PLAN_VON.get(id) || PLAN_ZUSATZ.get(id) || PLAN_VON.get(ortDaten(id)?.teil) || PLAN_ZUSATZ.get(ortDaten(id)?.teil)) || null;
-export const nameVon = (id, s) => REG.orte.get(id)?.name /* ein Paket hat den Ort benannt (Parzelle der Stadt) */ || planOrt(id, s)?.name || ortDaten(id === '@zimmer' ? s?.flags.zimmer : id)?.name || id;
+export const nameVon = (id, s) => heisst(id, REG.orte.get(id)?.name /* ein Paket hat den Ort benannt (Parzelle der Stadt) */ || planOrt(id, s)?.name || ortDaten(id === '@zimmer' ? s?.flags.zimmer : id)?.name || id, s);
 export const kennt = (s, ort) => s.kennt.includes(ort);
 export function lerne(s, orte) { let n = 0; for (const o of orte) { const P = planOrt(o, s); if (P && !s.kennt.includes(P.ort)) { s.kennt.push(P.ort); n++; } } return n; }
 // Stelle auf der Außenkarte (Tür bei Gebäuden)

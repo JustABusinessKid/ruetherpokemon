@@ -9,6 +9,7 @@ import { pruefePaket, pruefeNaehte, testWelt, datei, ORTE, KARTEN, MARKEN } from
 import * as PARK from '../../js/park/index.js';
 import * as K from '../../js/ibiza/kern.js';
 import * as U from '../../js/ibiza/uhr.js';
+import * as Wege from '../../js/ibiza/wege.js';
 import { SCHICHTEN } from '../../js/ibiza/bild/index.js';
 import { erklaert } from '../../js/ibiza/zustand.js';
 import { migrate, emptySaveV3 } from '../../js/progress.js';
@@ -53,7 +54,7 @@ test('Beide Füllungen in einem Prozess: Die zweite wirft, in jeder Reihenfolge'
 // Ein Tag in der Testwelt: Leiste, alle Blätter und Meldungen werden mitgelesen
 const LESEN = ['heute', 'plan', 'tasche', 'buch', 'album', 'umschauen', 'mehr', 'zustaende'];
 function tageslauf(o = {}) {
-  const T = testWelt({ wetter: null, ...o }), texte = new Set(), lese = x => { if (typeof x === 'string') texte.add(x); else if (x && typeof x === 'object') for (const n in x) if (n !== 'stelle') lese(x[n]); }; // stelle = wohin „Umschauen“ geht: die Figur samt Plan, nichts zum Lesen, und sie verweist im Kreis
+  const T = testWelt({ wetter: null, ...o }), texte = new Set(), war = new WeakSet(), lese = x => { if (typeof x === 'string') texte.add(x); else if (x && typeof x === 'object' && !war.has(x)) { war.add(x); for (const n in x) lese(x[n]); } }; // war: Die Figur hinter einem Eintrag von „Umschauen“ verweist im Kreis
   T.view(undefined, undefined, undefined, 3); T.welt.stelle({ zeit: '05:30' });
   for (let i = 0; i < 288; i++) { T.vor(5); lese(T.welt.hud()); if (i % 12 === 0) for (const f of LESEN) { T.welt[f](); lese(T.welt.blatt); T.welt.zu(); } }
   lese(T.e.gesagt); return { T, texte: [...texte] };
@@ -72,7 +73,7 @@ test('Tageslauf: save.park.pakete enthält nur Park-Pakete, der Stand übersteht
 
 test('Tageslauf: Nichts spricht vom Hotelurlaub, bei Sonne wie bei Regen', () => {
   const FREMD = /ibiza|playa|urlaub(?!sreif)|bändchen|\bpool|lobby|la sal|strand|all-inclusive|rezeption|buffet|hochwasser|animat|resort/i;
-  for (const wetter of ['schoen', 'regen']) { const { texte } = tageslauf({ wetter }); assert.ok(texte.length > 60); assert.deepEqual(texte.filter(t => FREMD.test(t) || MARKEN.test(t)), [], wetter); }
+  for (const wetter of ['schoen', 'regen']) { const { texte } = tageslauf({ wetter }); assert.ok(texte.length > 300, `${texte.length} Texte gelesen`); assert.deepEqual(texte.filter(t => FREMD.test(t) || MARKEN.test(t)), [], wetter); }
 });
 
 test('Marken: pruefePaket weist Freizeitparks, Filmreihen, Bahnhersteller, Getränke und Funkgeräte ab, Wörter des Parks nicht', () => {
@@ -91,6 +92,14 @@ test('Plan: Die Hauptkarte zeigt auch ohne welt.hin ihren eigenen Plan; planEben
     }
   } finally { delete P.planEbenen; }
   assert.deepEqual([...new Set(gefragt)], ['park']);
+});
+
+test('Umtaufe: Ortsschild, Plan und Wegweiser nennen den neuen Namen, sobald der Merker steht; andere Orte bleiben', () => {
+  const T = testWelt(), [x, y] = KARTEN.park.layouts[0].gate, namen = () => { T.vor(1); T.welt.plan(); const b = T.welt.blatt.titel; T.welt.zu(); return [T.welt.hud().ort, b, Wege.nameVon('park', T.e.save)]; };
+  T.view('park', x, y); const [ort, plan, weg] = namen(); assert.deepEqual([plan, weg], ['Imaginelane', 'Imaginelane']); assert.ok(ort);
+  T.view('park', 280, 420); assert.equal(namen()[0], 'Imaginelane', 'zwischen den Orten steht der Name des Parks');
+  T.e.save.flags['eigentuemer-umbenannt'] = true; assert.deepEqual(namen(), ['Rütherland', 'Rütherland', 'Rütherland']);
+  T.view('park', x, y); assert.equal(namen()[0], ort === 'Imaginelane' ? 'Rütherland' : ort); assert.equal(Wege.nameVon('park.tor', T.e.save), ORTE['park.tor'].name);
 });
 
 test('Weltregeln: Phasen wie in uhr.js, keine Mahlzeiten, Wetter ohne Hochwasser an jedem Tag des Februars', () => {
