@@ -37,6 +37,10 @@ test('Kartrennen: Die Strecke liegt ganz im Gang, der Belag wechselt je Nacht, K
   const zeit = s => { let t = 0; while (R.kalle(t, s) < R.RUNDE) t += 0.1; return t; }; assert.ok(zeit(0) > zeit(1) && zeit(1) > zeit(2) && zeit(2) > zeit(3)); assert.ok(zeit(3) > R.RUNDE / (3 * 3.9 * 1.25), 'auch der schnellste Kalle ist zu schlagen');
   assert.equal(R.weit(...Object.values(R.punkt(100)).slice(0, 2), 95).toFixed(0), '100'); assert.equal(R.weit(300, 300, 95), 95, 'neben der Strecke zählt nichts');
 });
+test('Rahmen: Eine Bildschicht kann Türen zuhalten (tuer), solange sie ein Spiel führt', () => {
+  const T = welt({ zeit: '21:30', karte: 'park-gaenge', x: 380, y: 366 }), ziel = 'park-dschungelcamp-kueche', da = REG.orte?.has?.(ziel) || KARTEN[ziel] ? ziel : 'park-kantine';
+  sprich(T, N('doerte')); waehle(T, /Gegen Kalle/); assert.equal(T.welt.darfDurch(da), false); assert.match(T.e.gesagt.at(-1), /keine Tür/); T.S().in = null; laufe(T, 4); assert.equal(R.rennen(), null); assert.notEqual(T.welt.darfDurch(da), false);
+});
 const rennen = (T, tempo) => { sprich(T, N('doerte')); waehle(T, /Gegen Kalle|Revanche/); assert.equal(T.S().in, R.KART); let d = 2, i = 0; for (; i < 4000 && R.rennen(); i++) { laufe(T, 0.05, 50); if (R.rennen()?.t > 0) { d = Math.min(R.RUNDE - 0.5, d + tempo * 0.05); const p = R.punkt(d); for (const u of T.v.st.units) { u.x = p.x; u.y = p.y; } } } assert.ok(i < 4000); };
 test('Kartrennen: gewinnen und verlieren, Bestzeit bleibt im Stand, Aussteigen beendet das Rennen', () => {
   let T = welt({ zeit: '21:30', karte: 'park-gaenge', x: 380, y: 366 }); rennen(T, 11.4); assert.equal(T.S().merk[N('doerte')].siege, 1); assert.ok(T.S().tasche[N('wimpel')]); assert.ok(nur(T, 'kart')); const best = T.S().pakete.nacht.best; assert.ok(best > 45 && best < 60, String(best));

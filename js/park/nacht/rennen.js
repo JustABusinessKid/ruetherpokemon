@@ -52,6 +52,7 @@ function ziel(c) {
 export const schicht = {
   id: 'nacht-rennen', karten: [KARTE],
   geht() { R = null; },
+  tuer: () => (R ? 'Jetzt keine Tür. Kalle hält auch nicht an.' : null),
   takt(c, dt) {
     if (BE?.tag !== c.L.tag) BE = { tag: c.L.tag, l: belag(c.L.tag) };
     if (!R) return;
@@ -74,7 +75,7 @@ export const schicht = {
       if (b.art === 'schub') { K('#0E2A22', -15, -13, 30, 26); for (const [x, y, w, h] of [[-13, -11, 26, 3], [-13, 8, 26, 3], [-13, -11, 3, 22], [10, -11, 3, 22]]) K(`rgba(80,255,170,${0.45 + p * 0.5})`, x, y, w, h); K(`rgba(80,255,170,${0.3 + p * 0.6})`, -4, -4, 8, 8); }
       else { K('rgba(150,205,235,.55)', -16, -9, 32, 18); K('rgba(150,205,235,.4)', -11, -14, 22, 28); K('rgba(255,255,255,.75)', -9, -6, 9, 2); K('rgba(255,255,255,.6)', 3, 4, 7, 2); } }
     if (imBild(V, 363, 371.5, 3)) for (let i = 0; i < 6; i++) for (let j = 0; j < 2; j++) kasten(g, T, 363 + j * 0.25, 370 + i * 0.5)((i + j) % 2 ? '#F4EFE4' : '#1A1E22', 0, 0, 8, 16); // Start und Ziel, mit Kreide und Farbe
-    if (R) for (let d = Math.floor(R.d / 3) * 3 + 3; d < Math.min(RUNDE, R.d + 32); d += 3) { const p = punkt(d), a = 0.85 - (d - R.d) / 44; if (!imBild(V, p.x, p.y, 1)) continue; g.save(); g.translate(p.x * T, p.y * T); g.rotate(Math.atan2(p.r[1], p.r[0])); g.fillStyle = `rgba(255,201,74,${Math.max(0.15, a * (0.7 + 0.3 * Math.sin(c.t / 120 - d)))})`; for (let i = 0; i < 4; i++) { g.fillRect(-6 + i * 4, -12 + i * 3, 5, 3); g.fillRect(-6 + i * 4, 9 - i * 3, 5, 3); } g.restore(); }
+    if (R) for (let d = Math.floor(R.d / 3) * 3 + 3; d < Math.min(RUNDE, R.d + 32); d += 3) { const p = punkt(d), a = 0.85 - (d - R.d) / 44; if (!imBild(V, p.x, p.y, 1)) continue; g.save(); g.translate(p.x * T, p.y * T); g.rotate(Math.atan2(p.r[1], p.r[0])); for (const [f, z] of [['rgba(20,22,26,.55)', 2], [`rgba(255,214,60,${Math.max(0.25, a * (0.75 + 0.25 * Math.sin(c.t / 120 - d)))})`, 0]]) { g.fillStyle = f; for (let i = 0; i < 5; i++) { g.fillRect(-10 + i * 5 - z, -20 + i * 4 - z, 8 + z * 2, 5 + z * 2); g.fillRect(-10 + i * 5 - z, 15 - i * 4 - z, 8 + z * 2, 5 + z * 2); } } g.restore(); }
   },
   figuren(g, c) { // Kalle sitzt nachts immer in seinem Kart: am Start, oder er fährt gerade
     if (c.L.min < 1260 || c.L.min >= 1710) return;
@@ -84,7 +85,7 @@ export const schicht = {
     q('#12181C', -10, -20 + w, 16, 18); q('#F2994A', -8, -18 + w, 12, 14); q('#EDB48E', -7, -31 + w, 11, 12); q('#28282F', -8, -34 + w, 13, 6); q('#28282F', 4, -30 + w, 5, 2); q('#12181C', 0, -27 + w, 2, 2); q('#EDB48E', 4, -12 + w, 8, 4);
   },
   licht(c) { const o = c.hell?.dunkel > 0 && BE ? BE.l.filter(b => b.art === 'schub' && imBild(c.view, b.x, b.y, 3)).slice(0, 12).map(b => [b.x, b.y, 2, [0.4, 1, 0.7], 0.6]) : []; return o; },
-  kronen(g, c) { if (R && c.u) c.v.label?.(c.u.x * c.TILE, c.u.y * c.TILE - 44, R.t < 0 ? 'Gleich geht es los' : `${kurz(R.t)} · ${kalle(R.t, R.stufe) > R.d ? 'Zweiter' : 'Vorn'} · noch ${Math.round((RUNDE - R.d) * 1.28)} m`, '#FFC94A', 13); },
+  kronen(g, c) { if (R && c.u) c.v.label?.(c.u.x * c.TILE, c.u.y * c.TILE - 44, R.t < 0 ? 'Gleich geht es los' : `${kurz(R.t)} · ${kalle(R.t, R.stufe) > R.d ? 'Zweiter' : 'Vorn'} · noch ${Math.round((RUNDE - R.d) * 1.28)} m`, '#FFFFFF', 15); },
 };
 
 // ---------- Dörte (Fuhrpark Nacht), die Zeitentafel, Kalle ----------

@@ -1674,6 +1674,7 @@ export function createWelt(env0) {
   // wer: diese Figur steht an der Tür · nochmal(): derselbe Schritt noch einmal, wenn vorher einer gefragt oder geholt werden muss
   function darfDurch(ziel0, { wer = null, nochmal = null } = {}) {
     const feld = F.tuerZiel(ziel0), target = feld && feld.karte !== 'out' ? feld.karte : ziel0; // eine Tür auf ein Feld ('<karte>:<x>,<y>') folgt den Regeln der Karte, auf die sie führt; nach draußen fragt keiner
+    for (const x of SCHICHTEN) { const nein = x.tuer?.(target, karteId); if (nein) { ziel = null; reise = null; sag(nein); return false; } } // eine Bildschicht, die gerade ein Spiel in der Welt führt (Rennen im Gang), hält die Türen am Rand zu: tuer(ziel, karte) → Satz oder nichts
     const T = wer != null && trupps.find(t => t.ids.includes(wer)), kennt = ORTE[target] || K.REG.orte.has(target), dann = nochmal || (() => { if (kennt) reiseNach(target); });
     if (T && T !== ich) { T.tuer = dann; mit(T, () => sag(`steht vor der Tür${kennt ? ` (${Wege.nameVon(target, S())})` : ''} und wartet auf euch.`, 3000)); return false; } // hinein geht es nur zusammen: Er wartet, bis man zu ihm wechselt
     if (!kennt) return alleMit(dann);
