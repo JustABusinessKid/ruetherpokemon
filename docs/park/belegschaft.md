@@ -13,7 +13,7 @@ unterbesetzte Stationen, Schwarzes Brett, Kantine, Mannschaftswagen zum Schichtw
 | `reden.js` | Was Namenlose sagen: Auskunft ihrer Station aus der laufenden Simulation (`lage(k, id)`), Lob, Vorstellung, Gruß |
 | `leute.js` | Baukasten `mensch({ … })` für Benannte; `entscheide`, `wahl`, `seit`, `ruf`, Gäste des Betriebsfests |
 | `vorn.js`, `hinten.js` | die 24 Leute (im Park, im Betrieb) |
-| `tag.js` | Tafeln, Schilder an leeren Stellen, Kantine, Punkte, Dinge, Sammlung, Aktivitäten, Tagesereignisse, `on.minute` |
+| `tag.js` | Tafeln, Schilder an leeren Stellen, Punkte, Dinge, Sammlung, Aktivitäten, Tagesereignisse, `on.minute` |
 | `wagen.js` | Schicht `belegschaft-wagen`: Mannschaftswagen, gemeldete Fahrten mit Ware und Müll, Enten |
 | `stand.js` | `s.pakete.belegschaft` = `{ lob, hilfe, kennt, knapp, tag }`, Fragen und Befehle an die Simulation (`fehlt`, `allein`, `springer`, `schicke`, `bahn`, `zettel` = Kallmeyers Mängel von heute) |
 
@@ -24,7 +24,7 @@ unterbesetzte Stationen, Schwarzes Brett, Kantine, Mannschaftswagen zum Schichtw
 - **Sammlung** `belegschaft-namen` (ab 6 eine Tasse, ab 12 ein Spind: Merker `belegschaft-spind`).
 - **Ereignisse** `belegschaft-anlieferung` 05:30, `-frueh` 06:30, `-pruefung` 07:00, `-rundgang` 08:30, `-spaet` 13:00, `-nachtschicht` 22:00, `-fest` (nur über `loese`, Tag in Merker `belegschaft-fest-tag`), `-ines-faehrt` (nur über `loese`, elf Minuten: Ines steht so lange nicht am Pult).
 - **Zustand** `belegschaft-knapp` (Wartezeit × 1,7), solange die Gruppe in einem Haus steht, in dem jemand fehlt und man auf etwas wartet (eine Karte oder eine Aktivität `anstehen` in diesem Haus).
-- **Punkte** `belegschaft-tafel-{umkleiden,kantine,verwaltung}`, `belegschaft-fehlt-<station>`, `belegschaft-kantine-theke`. **Karte** `belegschaft-kantine`.
+- **Punkte** `belegschaft-tafel-{umkleiden,kantine,verwaltung}`, `belegschaft-fehlt-<station>`.
 - **Zähler** `belegschaft-einsatz` (selbst mitgearbeitet), `belegschaft-verlobung`. **Ding** `belegschaft-warn` (Arbeitsblau, Merkmal `kittel`), `belegschaft-ente`.
 - Ruf: `s.ruf.personal`, −50 bis 100.
 
@@ -38,7 +38,7 @@ Freitag, Oksanas Suppe nach 23 Uhr, Lucas Kohle auf dem Wagen, Kallmeyers Schild
 
 - **gaenge**: `gaenge/verkehr.js` fährt den allgemeinen Verkehr um die Gruppe. `wagen.js` fährt nur zum Schichtwechsel (06:37, 09:07, 13:07, 14:59, 21:59, 22:07, je eine halbe Parkstunde) und die Fahrten,
   die die Simulation meldet. Beide halten vor der Gruppe, aber nicht voreinander. Beim Zusammenführen: `flotte()` aus `wagen.js` liefert `l` und `ware` mit `q = { x, y, dx, dy }`.
-- **betriebshof**: Öffnet ein anderes Paket an einem Punkt in `park-kantine` eine Karte, verschwindet `belegschaft-kantine-theke` von selbst (`fremd()` in `tag.js`).
+- **betriebshof** führt die Kantine und ihre einzige Karte (`betriebshof-kantine`); Brömmes Currywurst und Oksanas Nachtsuppe kommen von hier als Merker.
 - **kueche**: In Restaurants steht nur namenloses Personal; wer dort eigene Figuren aufstellt, hat Vorrang: Unsere Leute rücken daneben, keiner fällt weg.
 - **js/park/personal.js** (Posten): zählen in `bild.js` als belegte Stelle.
 

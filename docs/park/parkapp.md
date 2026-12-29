@@ -9,7 +9,7 @@ Einstieg: Knopf „App“ oben links (heißt „App: neue Nachricht“, solange 
 |---|---|
 | `daten.js` | Tabellen (14 Bahnen, 15 Lokale, Speisen mit Allergenen), Zahlen aus der Simulation (`bahnLage`, `lokalLage`, `speisen`), Stand und `clean` |
 | `fenster.js` | Zeitfenster: buchen, rufen, mitrücken, neu vergeben, verfallen, zurückgeben (`naechster`: nie nach Parkschluss, nie zwei zur selben Zeit); Figuren `parkapp-einlass-<bahn>`; Ersatzfahrt `parkapp-<bahn>-fahrt` |
-| `essen.js` | Vorbestellung, Figuren `parkapp-holt-<lokal>`, Tische mit Platzanweiser `parkapp-tisch-<lokal>`, Rechnung |
+| `essen.js` | nur, was die Familie zu Bestellungen schreibt; Bestand, Tische und Zettel führt `kueche` (`vor.js`, `zettel.js`) |
 | `schatz.js` | sieben Siegel, Rätsel, heiß und kalt, Wencke (Start), Tjark (Kiste, fester Platz auf dem Steg am Leuchtturm) |
 | `fotos.js` | Fotos nach einer Fahrt; das Bild malt sich jedes Mal neu aus Bahn, Kamera und `sprites/`, gespeichert wird keins |
 | `chat.js` | 14 Fragen der Familie, Meldungen auf Anlässe, Störfälle als Parkfunk |
@@ -20,9 +20,9 @@ Einstieg: Knopf „App“ oben links (heißt „App: neue Nachricht“, solange 
 
 ## Kennungen für andere
 
-- Seite öffnen: Wirkung `blatt: { id: 'parkapp-app', seite, … }` mit `seite` = `start`, `zeiten`, `bahn` (`bahn: '<bahn>'`), `tickets`, `essen`, `lokal` und `tisch` (`lokal: '<betrieb>'`), `schatz`, `fotos`, `chat`, `rechnung`.
-- Etwas auf die Rechnung schreiben: `inRechnung(k, was, euro)` aus `daten.js`.
-- Merker `parkapp-schatz` (1 bis 7 = dieses Rätsel, 8 = alle Siegel, 9 = Kiste geöffnet), `parkapp-da`. Zähler `parkapp-gebucht`, `-eingeloest`, `-verpasst`, `-bestellt`, `-abgeholt`, `-reserviert`, `-am-tisch`, `-bezahlt`, `-flug`, `-tour`.
+- Seite öffnen: Wirkung `blatt: { id: 'parkapp-app', seite, … }` mit `seite` = `start`, `zeiten`, `bahn` (`bahn: '<bahn>'`), `tickets`, `essen`, `lokal` und `tisch` (`lokal: '<betrieb>'`), `schatz`, `fotos`, `chat`, `zettel`.
+- Premium und VIP stehen als Posten „Park-App“ auf dem Eigentümerzettel (`anschreiben` in `daten.js`).
+- Merker `parkapp-schatz` (1 bis 7 = dieses Rätsel, 8 = alle Siegel, 9 = Kiste geöffnet), `parkapp-da`. Zähler `parkapp-gebucht`, `-eingeloest`, `-verpasst`, `-flug`, `-tour`; fürs Essen zählt die Küche (`kueche-vorbestellt`, `-abgeholt`, `-reserviert`, `-am-tisch`).
 - Stand: `save.park.pakete.parkapp`, Form am Ende von `daten.js`.
 
 ## Zeiten im Plan
@@ -36,12 +36,12 @@ Einstieg: Knopf „App“ oben links (heißt „App: neue Nachricht“, solange 
 | `simwelt.js` und die Rechenkerne gaeste, bahnen, betrieb, leitung | Wartezeit, offen und Grund, freie Plätze, Preise, Kontingente, Ampeln | Öffnungszeit des Parks, sonst keine Zahl („–“) |
 | `bahnen-<bahn>-fahrt` (Aktivität und Zähler `akt:…`) | Einlösen am App-Einlass, Fotos | eigene kurze Fahrt |
 | Ereignis `…-stopp-<bahn>` | Bahn steht | nur die Simulation |
-| Karte eines anderen Pakets im selben Lokal mit mindestens zwei Europreisen | App zeigt dieselben Speisen; liest `euro`, `text`, `veg`, `drin` | eigene Speisen |
+| `kueche/vor.js`, `bau.js`, `zettel.js` | Speisen, Öffnungszeiten, Abholzeiten, Tische, Zettel; die App hat keine eigenen | ohne `kueche` gibt es kein Essen |
 | Merker `eigentuemer-umbenannt` | Rütherland statt Imaginelane | Imaginelane |
 
 ## Prüfungen
 
-`test/park/parkapp-{rahmen,app,essen,welt,stub}.test.mjs`: 38 Tests, mit Simulation, ohne sie und bei jedem der neun Störfälle. Im Firefox bei 412 × 780 mit echtem Tippen durchgegangen: alle Seiten, Plan mit Suche
+`test/park/parkapp-{rahmen,app,essen,welt,stub}.test.mjs`: 40 Tests, mit Simulation, ohne sie und bei jedem der neun Störfälle. Im Firefox bei 412 × 780 mit echtem Tippen durchgegangen: alle Seiten, Plan mit Suche
 und Ausschnitt, Infokarten, ganze Kamerafahrt, Abholung, App-Einlass, Tour, Tisch im Tempelsaal, Karten für morgen, Tjark am Leuchtturm, Siegel in der Klimaschleuse.
 
 ## Fehlt
@@ -50,4 +50,3 @@ und Ausschnitt, Infokarten, ganze Kamerafahrt, Abholung, App-Einlass, Tour, Tisc
 - Kameras an der Strecke sind nicht zu sehen; man merkt sie erst am Foto.
 - App-Umfrage mit drei Fragen am Ausgang (Detailbuch, Qualität).
 - Der Familienchat ist nicht zwischen zwei Spielern geteilt. Beide lesen dieselben Fragen am selben Tag, Antworten bleiben auf dem Gerät.
-- Bringt `kueche` eine eigene Vorbestellung mit Abholfenster, gibt es zwei Wege zum selben Tresen: Beim Zusammenführen einen davon wählen.

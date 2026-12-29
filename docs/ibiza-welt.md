@@ -660,7 +660,7 @@ karten: {
   nichts (inklusive) · `preis` in Sats · `euro` (steht in Euro auf der Karte, bezahlt wird in Sats zum Tageskurs des Spiels, ohne
   Kurs 1.500 Sats je Euro; `faktor` an der Karte skaliert das Preisniveau; die Karte zeigt beide Zahlen) · `kostet: { ding: n }`
   (Gutschein, Stempel, Brötchen). Bestellen hat eine Wartezeit: `warte` Urlaubsminuten mal Andrang am Ort, Ruf im Kreis `ruf` und
-  Zustand. Trinkgeld (100 Sats = 1 Punkt Ruf) bietet der Rahmen an, sobald die Karte `ruf` nennt. Mit `sammlung` ist jeder Posten ein
+  Zustand. Trinkgeld (100 Sats = 1 Punkt Ruf) bietet der Rahmen an, sobald die Karte `ruf` nennt; `trinkgeld: { text, wirkt(k, K) }` an der Karte ersetzt Knopf und Bezahlung (im Park kommt es auf den Zettel). Mit `sammlung` ist jeder Posten ein
   Eintrag der Sammlung (Cocktailkarte, Buffet-Pass), gesammelt beim Bestellen. `platz` (+ `haltung`): Die Gruppe sitzt auf den freien
   Plätzen neben der angetippten Stelle, solange die Karte offen ist. `bringt: ['kellner']`: Die nächste Figur mit diesem Tag kommt
   während der Wartezeit an den Platz. Posten: `wenn` + `sperre` (gibt es gerade nicht), `versteckt`, `pleite`, `tagebuch`, `bild`.

@@ -271,6 +271,12 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | monat 5 | `pk-x-monat`: Belohnungen: Super-Münzen und Parkdirektoren in sieben Etappen (Ankunft, Umtaufe, 3 und 10 Parktage, 7 Fahrgeschäfte, 60 Entdeckungen, Schlüsselübergabe). Wer am 28.2. über Mitternacht im Park bleibt oder die App dort schließt, bekommt sie samt den Erfolgen beim Abreisen oder beim nächsten Start | `js/jahr/park.js` `ETAPPEN` |
 | monat 6 | `pk-x-monat`: Der Wegweiser auf der Heimatkarte nennt die Entfernung zum Ziel des Charterflugs (50,62 N, 9,05 O). Den Park gibt es nicht, dort ist ein Acker | `js/jahr/park.js` `ORT` |
 | monat 7 | `pk-x-monat`: „Im Februar“ und die Rangliste zählen alle Parktage, auch wenn es durch Schlafen mehr als 28 werden. Der Monat zählt selbst mit, weil die Simulation nur die letzten 28 behält | `js/jahr/park.js` `stand`, `buche` |
+| essen 1 | `kueche`: Alles, was man isst, trinkt oder in der App kauft, steht auf genau einem Eigentümerzettel: auch Lounge, Etagenservice, Minibar, Brunas Wagen, Kohlen-Lore, Trinkgeld (5 €). Zimmerrechnung, Lounge-Zettel, Deckel und App-Rechnung gibt es nicht mehr; E12, parkapp-2, hotels 1 (Rechnung) und der Zettel aus P-maschinen 1 sind damit überholt | `js/park/kueche/zettel.js`, `bau.js` |
+| essen 2 | `kueche`: Ein Bestand für Vorbestellungen und Tische; die App ist der Eingang, Madame Zineb schreibt selbst ins selbe Buch. Speisen, Allergene und Öffnungszeiten liest die App von der Karte am Tresen (überholt: parkapp-6). Der Tempelsaal lässt ohne feine Kleidung niemanden an den eigenen Tisch, das Leihsakko nimmt man an der Garderobe (überholt: parkapp-7) | `js/park/kueche/vor.js` |
+| essen 3 | `hotels`: Leute, Kordeln und Einladungen der Hotelbar führt `hotels`, Karten, Preise und Zeiten `kueche`. Corvin lädt ein, wer in den Küchen bekannt ist oder heute fein gegessen hat, sonst die drei Gastgeber | `js/park/hotels/bar.js` |
+| essen 4 | `betriebshof`: Eine Kantine, eine Karte. Brömmes Currywurst und Oksanas Suppe stehen darauf, sobald sie entschieden sind (Ort zu belegschaft-4 geändert) | `js/park/betriebshof/arbeit.js` |
+| essen 5 | `kueche`: An Hildegards langen Tisch kommt um sechs ohne Buch und Sakko, wem sie selbst Bescheid gesagt hat; alle anderen bringt Madame Zineb im Leihsakko hin | `js/park/kueche/lokale/dschungel.js` `geladen` |
+| essen 6 | Privat und in Sats bleibt, was kein Lokal verkauft: Moshes und Ramonas Straßenhandel, Forderungen der Rubberts, Opfergabe, Münzen | jeweiliges Paket |
 
 ## Offene Punkte, die im Auftrag fehlen
 
