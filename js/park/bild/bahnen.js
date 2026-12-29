@@ -32,12 +32,14 @@ const hoch = (b, w) => (w.karte === 'park' ? w.h : w.h - sockel(b));
 export const eigene = c => c.kx()?.gerade?.().map(t => t.akt?.fahrt).find(Boolean) || null;
 const wirk = (c, w) => { const k = c.kx(); wirke(w, k); c.fertig(k); };
 const ton = (c, t) => wirk(c, { ton: t });
+// Ein Boot für die Gesichter: Ist es schmaler als sie, sitzt die Gruppe in einem breiteren, sonst sähe man nur Bilder schwimmen
+const SCHMAL = { einbaum: 5.4, barke: 5.4, schlitten: 5.4, rundboot: 11.6 }, mal = (b, gr) => (SCHMAL[b.form] ? Math.max(1, Math.round(gr * SCHMAL[b.form] / M.FORMEN[b.form].b) / 4) : 1);
 const SITZ = (b, F, j, gr = 27) => { // Platz des j-ten Mitfahrers: [Wagen, längs, quer] in Punkten; gr: wie groß die Gesichter gerade sind, damit keins das andere verdeckt
   const n = b.wagen[0], l = M.sitzplaetze(b.form);
   if (n > 1) { const vorn = F.sitz ? n - 1 - Math.floor((F.wer.length - 1) / 2) : 0; return [klemm(vorn + Math.floor(j / 2), 0, n - 1), l[0]?.[0] ?? 0, F.wer.length === 1 ? 0 : (j % 2 ? 1 : -1) * gr * 0.48]; }
   if (b.form === 'rundboot') { const a = [2.4, 0.4, 4.4][j % 3]; return [0, Math.cos(a) * gr * 0.6, Math.sin(a) * gr * 0.6]; }
   if (b.form === 'gondel') return [0, 0, (j - (F.wer.length - 1) / 2) * gr];
-  return [0, (l[0]?.[0] ?? 0) - j * gr * 0.95 - (F.sitz ? 14 : 0), b.form === 'barkasse' ? (j % 2 ? 9 : -9) : 0];
+  return [0, (l[0]?.[0] ?? 0) * mal(b, gr) - j * gr * 0.95 - (F.sitz ? 14 : 0), b.form === 'barkasse' ? (j % 2 ? 9 : -9) : 0];
 };
 const groesse = c => Math.round(klemm(27 / (c.v.zoom || 1), 27, 40));
 function gesicht(g, c, F, id, x, y, dreh = 0) { const gr = groesse(c), src = `sprites/${id}.png`; g.save(); g.translate(Math.round(x), Math.round(y)); if (dreh) g.rotate(dreh); c.v.faceFrame(g, c.v.img(src), 0, 0, gr, c.v.st.units.find(u => u.id === id)?.rarity, { src }); g.restore(); }
@@ -195,16 +197,16 @@ function welle(g, w, b, z, i) { // Kielwasser: helle Punkte, die hinter dem Boot
   for (const s of [-1, 1]) { g.globalAlpha = 0.6; g.fillStyle = '#FFFFFF'; g.fillRect(Math.round(w.x * T + w.rx * L.l * 0.42 - w.ry * s * L.b * 0.3 + Math.sin(jetzt / 130) * 2), Math.round(w.y * T + w.ry * L.l * 0.42 + w.rx * s * L.b * 0.3), 5, 3); }
   g.globalAlpha = 1;
 }
-const bildVon = (q, i) => ({ i, saat: q.saat, leer: q.leer, arme: q.arme, drehung: q.b.form === 'rundboot' ? (q.eigen ? drehung(q.eigen) : (q.z.drehung || 0) * Math.PI / 180) : 0, ...(q.eigen && q.b.wagen[0] === 1 && { frei: q.b.form === 'gondel' ? [0, 1, 2, 3] : [] }), ...(q.eigen?.stand === 'steg' && { leer: true }), ...(q.eigen?.kanister && { leer: true, kanister: true }) });
+const bildVon = (q, i, c) => ({ i, ...(q.eigen && { mal: mal(q.b, groesse(c)) }), saat: q.saat, leer: q.leer, arme: q.arme, drehung: q.b.form === 'rundboot' ? (q.eigen ? drehung(q.eigen) : (q.z.drehung || 0) * Math.PI / 180) : 0, ...(q.eigen && q.b.wagen[0] === 1 && { frei: q.b.form === 'gondel' ? [0, 1, 2, 3] : [] }), ...(q.eigen?.stand === 'steg' && { leer: true }), ...(q.eigen?.kanister && { leer: true, kanister: true }) });
 // Zwei Brücken über den Kanal der Hafenrundfahrt sind Teil des Kartenbilds: Darunter verschwindet das Boot samt Leuten
 const BRUECKEN = [[[124, 197.6], [131.8, 197.9], [131.8, 201.2], [124, 201]], [[149.9, 206.9], [157, 205.6], [157.4, 212.2], [150.1, 213.2]]];
 function unterBruecken(g, c, f) { const V = c.view; g.save(); g.beginPath(); g.rect((V.x0 - 9) * T, (V.y0 - 9) * T, (V.x1 - V.x0 + 18) * T, (V.y1 - V.y0 + 18) * T); for (const p of BRUECKEN) { p.forEach(([x, y], i) => (i ? g.lineTo(x * T, y * T) : g.moveTo(x * T, y * T))); g.closePath(); } g.clip('evenodd'); f(); g.restore(); }
 function maleFahrzeuge(g, c, oben, nurEigen = false) { if (!oben && c.karte === 'park' && Z.some(q => q.b.x === 'rundfahrt')) unterBruecken(g, c, () => fahrzeuge(g, c, oben, q => q.b.x === 'rundfahrt')); fahrzeuge(g, c, oben, q => (oben || c.karte !== 'park' || q.b.x !== 'rundfahrt') && (!nurEigen || q.eigen)); }
-function fahrzeuge(g, c, oben, welche) { for (const q of Z) { if (!welche(q)) continue; if (q.b.art === 'turm') { if (oben) maleTurm(g, c, q); continue; } for (let i = q.W.length - 1; i >= 0; i--) { const w = q.W[i]; if (w.karte !== c.karte || (hoch(q.b, w) >= 3) !== oben) continue; M.maleWagen(g, q.b.form, w, bildVon(q, i)); } if (q.eigen) maleMitfahrer(g, c, q.eigen, q.W, oben); } }
+function fahrzeuge(g, c, oben, welche) { for (const q of Z) { if (!welche(q)) continue; if (q.b.art === 'turm') { if (oben) maleTurm(g, c, q); continue; } for (let i = q.W.length - 1; i >= 0; i--) { const w = q.W[i]; if (w.karte !== c.karte || (hoch(q.b, w) >= 3) !== oben) continue; M.maleWagen(g, q.b.form, w, bildVon(q, i, c)); } if (q.eigen) maleMitfahrer(g, c, q.eigen, q.W, oben); } }
 export default {
   id: 'bahnen', takt, geht() { karteVor = null; kamera = null; },
   boden(g, c) {
-    for (const q of Z) if (q.b.art !== 'turm') q.W.forEach((w, i) => { if (w.karte !== c.karte) return; if (q.b.boot && q.b.wasser) (q.b.x === 'rundfahrt' ? f => unterBruecken(g, c, f) : f => f())(() => welle(g, w, q.b, q.z, i)); else M.maleSchatten(g, q.b.form, { ...w, h: hoch(q.b, w) }, bildVon(q, i)); });
+    for (const q of Z) if (q.b.art !== 'turm') q.W.forEach((w, i) => { if (w.karte !== c.karte) return; if (q.b.boot && q.b.wasser) (q.b.x === 'rundfahrt' ? f => unterBruecken(g, c, f) : f => f())(() => welle(g, w, q.b, q.z, i)); else M.maleSchatten(g, q.b.form, { ...w, h: hoch(q.b, w) }, bildVon(q, i, c)); });
     if (c.karte === 'park-giesshalle' && jetzt - presse < 900) { const q = (jetzt - presse) / 900, h = q < 0.28 ? q / 0.28 : q < 0.5 ? 1 : 1 - (q - 0.5) * 2, x = PRESSE[0] * T, y = PRESSE[1] * T; g.fillStyle = `rgba(11,16,22,${0.5 * h})`; g.fillRect(x - 40, y + 6, 80, 42); g.fillStyle = '#1E2A22'; g.fillRect(x - 34, y - 46 + 44 * h, 68, 44); g.fillStyle = '#5A6068'; g.fillRect(x - 32, y - 44 + 44 * h, 64, 40); g.fillStyle = '#8B939B'; g.fillRect(x - 32, y - 44 + 44 * h, 64, 6); g.fillStyle = '#F2C94C'; for (let i = 0; i < 4; i++) g.fillRect(x - 30 + i * 17, y - 12 + 44 * h, 9, 5); }
   },
   figuren(g, c) { maleVolk(g, c); maleFahrzeuge(g, c, false); for (const q of Z) if (q.eigen && hoch(q.b, q.W[0]) < 3) maleSteg(g, c, q.eigen); },
