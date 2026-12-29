@@ -370,3 +370,12 @@ test('Planeintrag nr: genau dieser Platz der Liste; ist er vergeben, gilt die Vo
   const W = welt().welt.figuren, [a, b] = ['a', 'b'].map(q => F.figur(W, `platzprobe-${q}`).plan[0]);
   assert.deepEqual([a.x, a.y], [l[5][0], l[5][1]]); assert.ok(b.pi >= 0 && b.pi !== 5);
 });
+
+// ---------- 13. Planeintrag at ohne vorrang ----------
+test('Planeintrag at: genau dieses Feld der Karte, auch zu zweit und auch außerhalb des Orts; ohne at bleibt es beim Punkt im Ort, mit vorrang bei der Liste', () => {
+  const e = { von: '05:30', ort: 'rondell' }; K.installPaket({ id: 'feldprobe', figuren: [{ id: 'feldprobe-a', name: 'A', tag: [{ ...e, at: [82, 60], haltung: 'sitzt' }] }, { id: 'feldprobe-b', name: 'B', tag: [{ ...e, at: [82, 60] }] }, { id: 'feldprobe-c', name: 'C', tag: [e] },
+    { id: 'feldprobe-d', name: 'D', tag: [e, { ...e, at: [[83, 60]], vorrang: true }] }] });
+  const W = welt().welt.figuren, p = q => F.figur(W, `feldprobe-${q}`).plan, [a, b, c, d] = [...'abcd'].map(p), R = ORTE.rondell.rect;
+  assert.deepEqual([a[0].x, a[0].y, a[0].haltung, a[0].karte], [82.5, 60.5, 'sitzt', 'out']); assert.deepEqual([b[0].x, b[0].y, b[0].haltung], [82.5, 60.5, 'steht']);
+  assert.ok(c[0].x >= R[0] && c[0].x <= R[2] + 1 && c[0].y >= R[1] && c[0].y <= R[3] + 1); const v = d.find(E => E.vorrang); assert.deepEqual([v.x, v.y], [83.5, 60.5]);
+});
