@@ -85,7 +85,7 @@ export const vorfaelle = k => k.s.pakete.sim?.log ?? [];
 // eine Bahn ('bahnen-mlc'), eine Welt ('hafen') oder der Name, den die Simulation sagt ('Volldampf'). Stellen kommen als { karte, x, y } in Feldern zurück.
 // Kennt die Simulation etwas nicht oder läuft keine, ist die Antwort null (bei Listen leer).
 const FELD = 1.28; // Meter je Feld: Die Simulation rechnet in Metern, die Karten in Feldern
-const BAHNEN = { dive: 'Der Sturz der Maschine', mlc: 'Volldampf', inka: 'Die Rache der Inka', familie: 'Familienachterbahn', schweber: 'Der Dschungel-Schweber', flug: 'Flug über die Arktis', eis: 'Durch das Eis',
+export const BAHNEN = { dive: 'Der Sturz der Maschine', mlc: 'Volldampf', inka: 'Die Rache der Inka', familie: 'Familienachterbahn', schweber: 'Der Dschungel-Schweber', flug: 'Flug über die Arktis', eis: 'Durch das Eis',
   turm: 'Leuchtturm der Winde', rafting: 'Sturmbucht', grotte: 'Die Schmugglergrotte', rundfahrt: 'Hafenrundfahrt', grabkammern: 'Pyramide: Grabkammern', wildwasser: 'Pyramide: Wildwasserbahn', nordlicht: 'Die Legende des Nordlichts' };
 const RAEUME = { 'park-pyramide.tempelsaal': 'Tempelsaal', 'park-pyramide.tempelwaechter': 'Der Tempelwächter', 'park-pyramide-ug': 'Tempelbar', 'park-polarhalle.eisbar': 'Eisbar', 'park-polarhalle.eiswand': 'Die Eiswand',
   'park-polarhalle.forschungslager': 'Das Forschungslager', 'park-hafenhotel.hotelbar': 'Hotelbar im Hafenhotel' };
