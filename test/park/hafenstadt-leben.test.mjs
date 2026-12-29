@@ -76,6 +76,7 @@ test('Wintertraum: der Merker schaltet Schnee, Baum und Weihnachtsmarkt ein und 
   T.zeit('15:00'); T.lauf(20000); assert.ok(T.da('weihnachtsmarkt')); for (const id of ['gluehwirt', 'maronenmann', 'kerzenfrau', 'marktgaeste']) assert.ok(T.fig(id), id);
   T.sprich('gluehwirt'); T.wahl(/Karte/); assert.ok(T.welt.blatt);
   T.punkt('pilz-0'); T.wahl(/Mai/); T.zeit('17:16'); assert.ok(T.da('baum-an'));
+  T.zeit('19:10'); for (let i = 0; i < 14; i++) T.lauf(5000); assert.equal(T.fig('sturmwind')?.als?.ansicht, 'winter', 'der Kapitän steht im Wintermantel auf dem Steg');
   T.zeit('11:00', { tag: T.welt.lage.tag + 1 }); T.lauf(5100); T.lauf(5100); assert.ok(T.da('wintertraum'), 'auch am nächsten Tag');
   T.sprich('petersen'); T.wahl(/Auskunft/); T.wahl(/wieder weg/); T.lauf(5100); T.lauf(5100); assert.ok(!T.da('wintertraum') && T.da('markt'));
   T.sprich('petersen'); T.wahl(/Auskunft/); T.wahl(/kein Schnee/); assert.equal(T.s().flags['eigentuemer-jahreszeit'], 'winter'); T.lauf(5100); T.lauf(5100); assert.ok(T.da('wintertraum'), 'der Schalter unter dem Tresen');

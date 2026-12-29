@@ -1,6 +1,6 @@
 // Park-Welt, Paket „hafenstadt“: wer hier lebt. Kapitän Sturmwind (Turm, Steg, Kneipe), die Information Hafen, der Kinderwarteraum, Hafenmeister, Netzflicker, Laternenanzünder,
 // Taucherin, der Kater Bootsmann und die Robbe Frau Lüders. Der Kapitän erzählt seinen Sturm in vier Teilen, je Gespräch einen.
-import { w, SHOW, SHOWAUS, MARKT, H } from './hilfe.js';
+import { w, SHOW, SHOWAUS, MARKT, WINTER, H } from './hilfe.js';
 import { KAPITAEN, STEG, LAEUFT } from './show.js';
 import { FAHREN } from '../bild/hafenstadt.js';
 import { fund } from './funde.js';
@@ -10,7 +10,7 @@ import { schalter } from './winter.js';
 const LOGBUCH = H('logbuch'), GEWITTER = { wetter: 'gewitter' }, WEITER = { merke: { teil: '+1' } };
 const teil = (n, sagt, wahl) => ({ wenn: n ? { merk: { teil: n }, nicht: { merk: { teil: n + 1 } } } : { nicht: { merk: { teil: 1 } } }, sagt, wahl });
 const kapitaen = {
-  id: KAPITAEN, name: 'Kapitän Sturmwind', zeigName: true, bild: 'park/hafenstadt/sturmwind', versatz: 0, tags: ['personal', 'kapitaen-sturmwind'],
+  id: KAPITAEN, name: 'Kapitän Sturmwind', zeigName: true, bild: 'park/hafenstadt/sturmwind', bilder: { winter: 'park/hafenstadt/sturmwind-winter' }, versatz: 0, tags: ['personal', 'kapitaen-sturmwind'],
   tag: [
     { von: '05:30', ort: 'park-leuchtturm-og1.ausguck', platz: 'personal', was: 'kapitaen-sturmwind', tut: 'schreibt den Wind ins Logbuch' },
     { von: '09:45', ort: 'park-leuchtturm.einstieg', platz: 'sprachrohr', tut: 'spricht ins Sprachrohr' },
@@ -21,6 +21,7 @@ const kapitaen = {
     { von: '22:30', ort: 'park-leuchtturm-og1.ausguck', platz: 'personal', was: 'kapitaen-sturmwind', tut: 'hält Nachtwache' },
     { von: '05:30', vorrang: true, wenn: { ereignis: SHOWAUS }, ort: 'park-hafenkneipe.shanty', platz: 'sitz', tut: 'schaut beleidigt aus dem Fenster' },
     { von: '05:30', vorrang: true, wenn: { ereignis: H('akt-finale') }, ort: 'park.leuchtturm', at: [STEG], tut: 'verbeugt sich', als: { bewegt: 'winkt' } },
+    { von: '05:30', vorrang: true, wenn: { alle: [{ ereignis: WINTER }, { ereignis: [H('einlass'), SHOW] }] }, ort: 'park.leuchtturm', at: [STEG], tut: 'ruft den Sturm', als: { bewegt: 'jubelt', ansicht: 'winter' } },
     { von: '05:30', vorrang: true, wenn: { ereignis: [H('einlass'), SHOW] }, ort: 'park.leuchtturm', at: [STEG], tut: 'ruft den Sturm', als: { bewegt: 'jubelt' } },
   ],
   nah: [
