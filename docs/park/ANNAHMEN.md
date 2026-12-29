@@ -88,6 +88,11 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P58 | `pk-bau-bild`: Nach Parkschluss liegt das Wasser schwarz und still, ab 7 Uhr wird es wieder blau. Die beiden Wasserfälle bleiben hell | `js/park/bild/licht.js` `ZEITEN.ruhe` |
 | P59 | `pk-bau-bild`: Das Pflaster wird in einer Viertelstunde nass und trocknet in gut einer Stunde. Wo Schnee fällt, ist der Himmel zu: kein Mond, keine Sterne, kein Polarlicht | `js/park/wetter.js` `naesseAm`, `js/park/bild/licht.js` `hell` |
 | P60 | `pk-bau-bild`: Auf den beiden Dachkarten liegt ringsum die Stadt aus der Außenkarte, unscharf und dunkler, weil sie tiefer liegt | `tools/park/wetterkarte.py` `daecher()` |
+| hotels 1 | `hotels`: Bar, Minibar und Etagenservice stehen auf einer Zimmerrechnung; bezahlt wird bei Frau Petersen an der Rezeption, sonst bleibt sie stehen. Cocktails 14 und 15 Euro, Whisky 18, Bier 6, Burger 24, Austern 27, Kaviar 95: Die Quelle nennt keine Preise | `js/park/hotels/bar.js`, `suite.js` |
+| hotels 2 | `hotels`: Sperrstunde heißt: Hahn zu, Séparées zu, Gang zur Halle zu. Durch die Haustür kommen die Rüthers weiter, der Nachtportier schließt auf und schreibt es auf | `js/park/hotels/bar.js`, `polar.js` |
+| hotels 3 | `hotels`: Die elf Türen sind nur für den zu, der davorsteht; durch die Fluchtwege aus den Gängen kommt man hintenherum hinein, wer einmal dort geschlafen hat, geht immer durch | `js/park/hotels/naechte.js`, `offenFuer` |
+| hotels 4 | `hotels`: Aufwachzeiten der elf Betten und ihre Zustände am nächsten Tag stehen in der Quelle nicht und sind gesetzt; schlafen kann man dort ab 20 Uhr | `js/park/hotels/verstecke.js` |
+| hotels 5 | `hotels`: Vor jedem Versteck steht ein Wäschesack mit Zettel. Er ist der Hinweis in der Welt; das Brett an der Rezeption nennt nur Welt und Preis | `js/park/hotels/naechte.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
