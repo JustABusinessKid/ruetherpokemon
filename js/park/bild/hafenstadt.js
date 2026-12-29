@@ -7,7 +7,7 @@ import { sanft } from './leben.js';
 import { LATERNEN } from './karten.gen.js';
 import BOGEN from '../hafenstadt/bogen.gen.js';
 import { KANAL, RING } from '../hafenstadt/fahrrinne.gen.js';
-import { BECKEN, INSEL, POLLER, STAENDE, WAGENPLATZ, FUTTER, MARKT, WINTER, an, imBecken } from '../hafenstadt/hilfe.js';
+import { BECKEN, INSEL, POLLER, STAENDE, WAGENPLATZ, FUTTER, MARKT, an, imBecken } from '../hafenstadt/hilfe.js';
 
 const T = 32, S = hashStr('hafenstadt'), DOM = typeof document !== 'undefined', PFAD = 'art/park/hafenstadt/bogen.png', klemm = v => Math.max(0, Math.min(1, v));
 const GEGEND = [118, 86, 220, 226]; // hier spielt alles
@@ -39,7 +39,7 @@ export function boote(L, t) {
   }
   return o;
 }
-const unter = (g, V) => { g.beginPath(); g.rect(V.x0 * T, V.y0 * T, (V.x1 - V.x0) * T, (V.y1 - V.y0) * T); for (const b of BRUECKEN) { b.forEach(([x, y], i) => (i ? g.lineTo(x * T, y * T) : g.moveTo(x * T, y * T))); g.closePath(); } g.clip('evenodd'); };
+export const unter = (g, V) => { g.beginPath(); g.rect(V.x0 * T, V.y0 * T, (V.x1 - V.x0) * T, (V.y1 - V.y0) * T); for (const b of BRUECKEN) { b.forEach(([x, y], i) => (i ? g.lineTo(x * T, y * T) : g.moveTo(x * T, y * T))); g.closePath(); } g.clip('evenodd'); };
 
 // ---------- Möwen ----------
 const M = POLLER.map((p, i) => ({ p, i, ab: 0, dauer: 0, n: 0, pause: 4000 + 16000 * rnd(i, 1, S) })), schwarm = { ab: -1e9, x: 0, y: 0 };
@@ -88,6 +88,7 @@ export const lampen = () => (W ||= (() => { // Laternen und Fenster, die im Beck
 const spiegel = () => (vorrat ||= [[255, 214, 138], [255, 190, 112], [255, 236, 190]].map((f, n) => { const c = Object.assign(document.createElement('canvas'), { width: 16, height: 80 }), g = c.getContext('2d'); for (let y = 0; y < 80; y += 2) { const k = (1 - y / 80) ** 1.1, b = 1.5 + 5 * rnd(y, n, S); g.fillStyle = `rgba(${f},${(0.8 * k * (0.35 + 0.65 * rnd(y, n + 3, S))).toFixed(2)})`; g.fillRect(Math.round(8 - b + 3 * (rnd(y, n + 6, S) - 0.5)), y, Math.max(2, Math.round(b * 1.8)), rnd(y, n + 9, S) < 0.5 ? 1 : 2); } return c; }));
 
 const wagen = L => { const m = L.min; return m < 540 || m > 1290 ? [2] : [0, 1, 2, 3, 4, 5].filter(i => rnd(i, Math.floor(m / 45), S + 5) < (m < 1200 ? 0.75 : 0.35)); }; // einer bleibt über Nacht stehen
+export const FAHREN = { n: 5 }; // so viele Boote fahren gerade (der Hafenmeister fragt danach)
 let da = 1; // Boote ziehen sich bei Gewitter zurück (0..1)
 
 export default {
@@ -103,7 +104,7 @@ export default {
       for (const [x, y, z] of KAEMME) { if (!inSicht(v, x, y, 2)) continue; const p = (tw / (5200 - 1800 * z) * s + z * 7) % 1, X = Math.round((x + (p - 0.5) * 1.6) * T), Y = Math.round((y + Math.sin(p * 3 + z * 9) * 0.12) * T), b = Math.round(14 + 16 * Math.sin(Math.PI * p)); g.globalAlpha = 0.34 * Math.sin(Math.PI * p); g.fillRect(X - b, Y, b * 2, 2); g.fillRect(X - b - 5, Y + 2, 7, 2); g.fillRect(X + b - 2, Y + 2, 7, 2); }
     }
     if (da > 0) { // Boote mit Kielwasser, unter den Brücken verschwinden sie
-      const l = boote(L, t).filter(b => inSicht(v, b.x, b.y, 4));
+      const alle = boote(L, t), l = alle.filter(b => inSicht(v, b.x, b.y, 4)); FAHREN.n = alle.length;
       if (l.length) {
         g.save(); unter(g, v); g.fillStyle = '#E4F6FB';
         for (const b of l) {
@@ -116,6 +117,7 @@ export default {
         g.restore();
       }
     }
+    if (im && an(L, MARKT)) for (const s of STAENDE) if (inSicht(v, ...s.at)) stueck(g, im, `stand${s.id}`, s.at[0] - 0.1, s.at[1] + 1.45, { fuss: true }); // unter den Figuren: Wer kauft, steht davor, wer verkauft, einen Schritt dahinter
     const [x0, y0, x1, y1] = WAGENPLATZ;
     if (v.x1 > x0 - 2 && v.x0 < x1 + 2 && v.y1 > y0 - 2 && v.y0 < y1 + 2) { // Kinderwagenparkplatz: Feld mit Buchten, Schild, Wagen
       g.globalAlpha = 0.16; g.fillStyle = '#1F5FA0'; g.fillRect(x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T); g.globalAlpha = 0.85; g.fillStyle = '#F4F2EA';
@@ -127,7 +129,6 @@ export default {
   figuren(g, c) {
     const v = c.view; if (!v || !hier(v)) return;
     const im = bogen(c), { echt: t, L } = c; if (!im) return;
-    if (an(L, MARKT) && !an(L, WINTER)) for (const s of STAENDE) if (inSicht(v, ...s.at)) stueck(g, im, `stand${s.id}`, s.at[0] - 0.1, s.at[1] + 1.45, { fuss: true });
     if (fern(g, 0.45)) return;
     const a0 = g.globalAlpha, takt = i => ['moewe0', 'moewe1', 'moewe0', 'moewe2'][Math.floor(t / 130 + i * 1.3) % 4], gleitet = i => (t / 2600 + i * 0.37) % 1 < 0.45;
     const fliegt = (x, y, h, i, links) => { if (!inSicht(v, x, y - h, 2)) return; g.globalAlpha = 0.2; g.fillStyle = '#10202C'; g.fillRect(Math.round(x * T) - 6, Math.round(y * T) - 2, 12, 4); g.globalAlpha = 1; stueck(g, im, gleitet(i) ? 'moewe0' : takt(i), x, y - h, { dreh: links ? -0.35 : 0.35 }); };

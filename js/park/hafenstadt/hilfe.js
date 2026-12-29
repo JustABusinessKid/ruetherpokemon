@@ -1,6 +1,6 @@
 // Park-Welt, Paket „hafenstadt“: Kennungen, Stellen und kleine Helfer. Ohne DOM; auch die Bildschichten (../bild/hafenstadt*.js) lesen hier.
 export const H = s => `hafenstadt-${s}`;
-export const SHOW = H('show'), KURZ = H('projektion'), SHOWAUS = H('show-aus'), WINTER = H('wintertraum'), MARKT = H('markt'), ZUSCHAUEN = H('zuschauen');
+export const SHOW = H('show'), KURZ = H('projektion'), SHOWAUS = H('show-aus'), WINTER = H('wintertraum'), MARKT = H('markt'), ZUSCHAUEN = H('zuschauen'), WMARKT = H('weihnachtsmarkt');
 export const an = (L, id) => !!L?.ereignisse?.includes(id);
 export const parkname = k => (k.s?.flags?.['eigentuemer-umbenannt'] ? 'Rütherland' : 'Imaginelane');
 export const w = (...l) => l.flat().map(x => (typeof x === 'function' || x.wirkung ? x : { wirkung: x })); // mehrere Wirkungen, jede für sich
