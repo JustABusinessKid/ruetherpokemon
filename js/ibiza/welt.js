@@ -1058,7 +1058,7 @@ export function createWelt(env0) {
     zeige({ art: 'plan', orte: da, rest: orte0.length - da.length, wahl, leute: karteId === 'out' ? [...andere(), ich].map(T => { const u = v?.st.units[T.ids[0]]; return u && { x: u.x, y: u.y, id: u.id }; }).filter(Boolean) : hier ? [{ x: hier.x, y: hier.y, id: fuehrer()?.id || env.team()[0] }] : [], b: W?.N.G.out?.w || 224, bilder: env.karten.out?.bake || {}, ...ebenen });
   }
   // Eigenes Blatt eines Pakets (kern.js blaetter): x ist, was darin gerade gewählt ist. tu ändert etwas und gibt das neue x zurück, null macht zu
-  function eigenBlatt(id, x = {}) { const B = K.REG.blaetter.get(id); if (!B || hinten) return; const k = kx(), m = B.baue(k, x); fertig(k, { nurMeld: true }); zeige({ ...m, art: 'eigen', form: id, x, min: Math.floor(L.min) }); }
+  function eigenBlatt(id, x = {}) { const B = K.REG.blaetter.get(id); if (!B || hinten) return; const k = kx(), m = B.baue(k, x); fertig(k, { nurMeld: true }); zeige({ ...m, art: 'eigen', form: id, x, eigenMin: Math.floor(L.min) }); }
   function eigenTu(was, wert) { const b = blatt, B = b?.art === 'eigen' && K.REG.blaetter.get(b.form); if (!B) return; const k = kx(), x = B.tu(k, was, wert, b.x); fertig(k); if (blatt === b) { if (x === null) zeige(null); else eigenBlatt(b.form, x || b.x); } sichern(); }
   // Tipp auf ein Gebäude der Karte: Ein Paket darf erst etwas zeigen (Paketfeld haus: (k, { x, y, karte, enter }) → Wirkung | null; enter: Karte hinter der nächsten Tür, null ohne Tür)
   function haus(x, y, enter) { const k = kx(); for (const p of K.REG.pakete.values()) { const w = p.haus?.(k, { x, y, karte: karteId, enter: enter ?? null }); if (w) { K.wirke(w, k); fertig(k); return true; } } return false; }
@@ -1268,7 +1268,7 @@ export function createWelt(env0) {
     if (akt) aktSchritt(dt);
     while (spaeter[0]?.ab <= echt) spaeter.shift().fn();
     erinnere(s);
-    if (blatt?.art === 'eigen' && blatt.min !== Math.floor(L.min)) eigenBlatt(blatt.form, blatt.x); // Zahlen im Blatt gelten für diese Minute
+    if (blatt?.art === 'eigen' && blatt.eigenMin !== Math.floor(L.min)) eigenBlatt(blatt.form, blatt.x); // Zahlen im Blatt gelten für diese Minute
     if (warte) { if (L.ms >= warte.bis) serviert(); else ui?.fortschritt((L.ms - warte.von) / (warte.bis - warte.von)); }
     if (ziel) zielSchritt();
     for (const T of andere()) if (trupps.includes(T)) mit(T, () => { if (reise) reiseSchritt(dt); if (akt) aktSchritt(dt); if (warte && L.ms >= warte.bis) serviert(); if (ziel) zielSchritt(); leben.takt(T, echt); });
