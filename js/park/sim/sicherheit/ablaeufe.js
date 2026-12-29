@@ -270,15 +270,17 @@ export const ABLAEUFE = {
     name: 'Gewitter', schwere: 3, schwer: true, einmal: true,   // einmal: trifft den ganzen Park, läuft nie doppelt
     neu(K, r) {
       const tempo = zwischen(r, 25, 45), nah = zwischen(r, 0, 8), drin = Math.round(2 * (GEWITTER_KM - nah) / tempo * 60 * (0.6 + 0.4 * r()));
-      return { ort: punkte(K.PARK).zentrale, tempo, nah, blitzMin: drin, aussen: fahrgeschaefte(K.PARK).filter((f) => f.aussen).map((f) => f.name) };
+      return { ort: punkte(K.PARK).zentrale, tempo, nah: K.blitzKm() ?? nah, km: K.blitzKm(), blitzMin: drin, aussen: fahrgeschaefte(K.PARK).filter((f) => f.aussen).map((f) => f.name) };
     },
+    beginn: (a, K) => (K.offen() ? 'Gewitter zieht auf. Die Bahnen im Freien schließen, in den Hallen geht es weiter.' : 'Gewitter zieht auf.'),
     folge: () => ({ art: 'auflage', bis: 720, text: 'Nach dem Gewitter von gestern verlangt die Aufsicht doppelte Besetzung bis 12 Uhr.' }),
     schritte: [
-      { id: 'warnung', wer: ['Zentrale: Bahnstatus'], dauer: () => 1, ein: (a, K) => { a.daten.letzterBlitz = K.zeit + a.daten.blitzMin; },
-        text: (a) => `Blitzortung: Gewitter in ${GEWITTER_KM} km, zieht mit ${a.daten.tempo} km/h heran.` },
+      // Der letzte Blitz ist eine Vorhersage. Meldet die Welt Blitze, gilt ihre Ortung (blitzortung in index.js)
+      { id: 'warnung', wer: ['Zentrale: Bahnstatus'], dauer: () => 1, ein: (a, K) => { a.daten.letzterBlitz = a.daten.km == null ? K.zeit + a.daten.blitzMin : K.zeit; },
+        text: (a) => (a.daten.km == null ? `Blitzortung: Gewitter in ${GEWITTER_KM} km, zieht mit ${a.daten.tempo} km/h heran.` : `Blitzortung: Blitze ${a.daten.km} km vom Park.`) },
       { id: 'schliessen', wer: ['Parkleiter'],
         frage: {
-          text: (a, K) => `Blitze näher als ${GEWITTER_KM} km (jetzt etwa ${Math.max(a.daten.nah, Math.round(GEWITTER_KM - a.daten.tempo * (K.zeit - a.start) / 60))} km). Außenbahnen schließen?`,
+          text: (a, K) => `Blitze näher als ${GEWITTER_KM} km (jetzt etwa ${a.daten.km ?? Math.max(a.daten.nah, Math.round(GEWITTER_KM - a.daten.tempo * (K.zeit - a.start) / 60))} km). Außenbahnen schließen?`,
           optionen: (a) => [{ id: 'schliessen', text: 'Außenbahnen jetzt schließen und räumen' }, ...(a.daten.gewartet ? [] : [{ id: 'warten', text: 'Noch fünf Minuten beobachten' }])],
           frist: 5, vorgabe: () => 'schliessen', not: () => 'schliessen',
           verfall: ['Das Gewitter kommt näher. Die Bahnen fahren noch.', 'Erste Böen. Der Leuchtturm schwankt im Wind.', 'Die Schichtleitung stoppt die Außenbahnen aus der Zentrale.'],
@@ -287,33 +289,35 @@ export const ABLAEUFE = {
         dann: (a) => (a.wahl.schliessen === 'warten' ? 'beobachten' : 'raeumen') },
       { id: 'beobachten', wer: ['Zentrale: Bahnstatus'], dauer: () => 5, text: () => 'Fünf Minuten später: Das Gewitter ist näher. Die Regel sagt: schließen, sobald Blitze näher als 20 km sind.', dann: () => 'schliessen' },
       { id: 'raeumen', wer: ['Bedienstände', 'Zentrale: Bahnstatus'],
-        ein(a, K) { a.daten.zuSpaet = a.eskalation >= 3; K.stoppe(a.daten.aussen, 'Gewitter', a); K.stufeSoll(a, 'gelb'); if (a.daten.zuSpaet) K.zuf(-3); },
+        ein(a, K) { a.daten.zuSpaet = !a.daten.wieder && a.eskalation >= 3; K.stoppe(a.daten.aussen, 'Gewitter', a); K.stufeSoll(a, 'gelb'); if (a.daten.zuSpaet) K.zuf(-3); },
         dauer: (a) => (a.daten.zuSpaet ? 16 : 6),
         text: (a) => (a.daten.zuSpaet
           ? `Fernstopp für ${a.daten.aussen.length} Außenbahnen. Züge stehen auf der Strecke und werden im Regen über die Stege geräumt.`
-          : `${a.daten.aussen.length} Außenbahnen fahren die Runde zu Ende und schließen: ${a.daten.aussen.join(', ')}. Keine Kapazitätserhöhung, solange die Zelle bestätigt ist.`) },
+          : `${a.daten.wieder ? 'Es blitzt wieder. ' : ''}${a.daten.aussen.length} Außenbahnen fahren die Runde zu Ende und schließen: ${a.daten.aussen.join(', ')}. Keine Kapazitätserhöhung, solange die Zelle bestätigt ist.`) },
       { id: 'leiten', wer: ['Präventionsteam', 'Standardsicherheit', 'Zentrale: Funk'],
         ein(a, K) { for (const w of WELTEN) { K.binde(a, 'pr-' + w, 2, punkte(K.PARK).weltMitte[w]); K.binde(a, 'st-' + w, 2, punkte(K.PARK).weltMitte[w]); } K.durchsage('Ruhige Durchsage: Ein Gewitter zieht auf. Bitte gehen Sie in die Hallen und Restaurants.', a); K.melde({ art: 'sicherheit-schutz-suchen', ziel: 'gaeste', schwere: 2, ort: 'Park', text: 'Gäste gehen in Hallen und Restaurants.' }); },
         dauer: (a, K) => 10 * K.langsam(a),
         text: (a, K) => `Ruhige Durchsage und Hinweis in der App: Gäste gehen in Hallen und Restaurants. Prävention und Standardsicherheit lenken.${K.langsam(a) > 1 ? ' Ohne doppelte Besetzung dauert das länger.' : ''}` },
       { id: 'abwarten', wer: ['Zentrale: Bahnstatus'], dauer: (a, K) => Math.max(0, a.daten.letzterBlitz + GEWITTER_RUHE_MIN - K.zeit), ein: (a, K) => K.loese(a),
         aus: (a, K) => K.melde({ art: 'sicherheit-schutz-ende', ziel: 'gaeste', schwere: 1, ort: 'Park', text: 'Das Gewitter ist vorbei. Die Gäste kommen aus den Hallen.' }),
-        text: (a) => `Das Gewitter zieht durch. Letzter Blitz im Umkreis um ${uhr(a.daten.letzterBlitz)} Uhr. Freigabe frühestens um ${uhr(a.daten.letzterBlitz + GEWITTER_RUHE_MIN)} Uhr: ${GEWITTER_RUHE_MIN} Minuten ohne Blitz.` },
+        text: (a) => a.daten.blitzt ? `Das Gewitter steht über dem Park, Blitze in ${a.daten.km} km. Freigabe erst nach ${GEWITTER_RUHE_MIN} Minuten ohne Blitz.` : `Das Gewitter zieht durch. Letzter Blitz im Umkreis um ${uhr(a.daten.letzterBlitz)} Uhr. Freigabe frühestens um ${uhr(a.daten.letzterBlitz + GEWITTER_RUHE_MIN)} Uhr: ${GEWITTER_RUHE_MIN} Minuten ohne Blitz.` },
       { id: 'freigabe', wer: ['Parkleiter'],
         frage: {
           text: () => `Seit ${GEWITTER_RUHE_MIN} Minuten kein Blitz. Außenbahnen freigeben?`,
           optionen: () => [{ id: 'freigeben', text: 'Außenbahnen freigeben' }],
           frist: 10, vorgabe: () => 'freigeben',
-          verfall: ['Die Sonne scheint. Die Bahnen stehen.', 'Gäste fragen an den Stationen nach.', 'Die Schichtleitung gibt die Bahnen frei.'],
+          verfall: ['Der Himmel ist ruhig. Die Bahnen stehen.', 'Gäste fragen an den Stationen nach.', 'Die Schichtleitung gibt die Bahnen frei.'],
         } },
-      { id: 'anlauf', wer: ['Bedienstände', 'Technik: Bahnen'], dauer: () => 5, text: () => 'Leerfahrt auf jeder Außenbahn, dann öffnen die Stationen wieder.', aus: (a, K) => K.gibFrei(a.daten.aussen, a) },
-      { id: 'abschluss', wer: ['Zentrale: Leitung'], dauer: () => 1, text: () => 'Alle Außenbahnen laufen. Protokoll geschrieben.' },
+      { id: 'anlauf', wer: ['Bedienstände', 'Technik: Bahnen'], dauer: () => 5, ein: (a, K) => K.gibFrei(a.daten.aussen, a),
+        text: (a, K) => (K.offen() ? 'Leerfahrt auf jeder Außenbahn, dann öffnen die Stationen wieder.' : 'Die Außenbahnen sind frei. Sie öffnen wieder mit dem Park.') },
+      { id: 'abschluss', wer: ['Zentrale: Leitung'], dauer: () => 1, text: () => 'Keine Außenbahn ist mehr gesperrt. Protokoll geschrieben.' },
     ],
   },
 
   // ───────────────────────────── 5. Stromausfall ─────────────────────────────
   strom: {
     name: 'Stromausfall', schwere: 3, schwer: true, einmal: true,
+    beginn: (a, K) => (K.offen() ? 'Stromausfall. Die Bahnen halten sicher, das Notlicht brennt.' : 'Stromausfall. Das Notlicht brennt.'),
     neu(K, r, w) {
       const alle = fahrgeschaefte(K.PARK), schienen = alle.filter((f) => f.id), zuege = zwischen(r, 2, 4), haengt = [];
       for (let i = 0; i < zuege; i++) { const b = schienen.splice(zwischen(r, 0, schienen.length - 1), 1)[0]; haengt.push({ bahn: b.name, stelle: zwischen(r, 0, b.stellen.length - 1) }); }
@@ -322,7 +326,7 @@ export const ABLAEUFE = {
     folge: () => ({ art: 'kuehlware', ziel: 'betrieb', wert: 1, text: 'Die Kühlräume liefen gestern zu lange auf Batterie: Die Frischware eines Tages ist verdorben.' }),
     schritte: [
       { id: 'ausfall', wer: ['Zentrale', 'Technik: Energie'], dauer: () => min(GENERATOR_SEK), wo: (a, K) => punkte(K.PARK).energie,
-        ein(a, K) { a.daten.netzDa = K.zeit + a.daten.ausMin; K.stoppe(a.daten.alle, 'Stromausfall', a); K.stufeSoll(a, 'gelb'); K.melde({ art: 'sicherheit-stromausfall', ziel: 'netze', schwere: 3, ort: 'Energiezentrale', text: 'Netz ausgefallen.' }); },
+        ein(a, K) { a.daten.netzDa = K.zeit + a.daten.ausMin; K.stoppe(a.daten.alle, 'Stromausfall', a); K.stufeSoll(a, 'gelb'); K.melde({ art: 'sicherheit-stromausfall', ziel: 'netze', schwere: 2, ort: 'Energiezentrale', text: 'Netz ausgefallen.' }); },
         text: () => 'Das Netz ist weg. Der Batteriepuffer hält Zentrale und Notlicht.' },
       { id: 'generator', wer: ['Technik: Energie'], dauer: () => 1, wo: (a, K) => punkte(K.PARK).energie, text: () => `Nach ${GENERATOR_SEK} Sekunden laufen beide Generatoren. Notstrom für Zentrale, Medizin, Notlicht, Hotels und Kälte.` },
       { id: 'halt', wer: ['Bedienstände', 'Zentrale: Bahnstatus'], dauer: () => 2, text: (a) => `Alle Bahnen stehen im sicheren Halt. ${a.daten.zuege} Züge stehen auf der Strecke (${a.daten.haengt.map((h) => h.bahn).join(', ')}), die übrigen in den Stationen.`,
@@ -486,8 +490,9 @@ export const ABLAEUFE = {
         { text: 'Rauchmelder im Kesselhaus: Rauch in der Küche.', ort: ortAn(P, ...feldMeter(P, P.orte.kesselhaus.tuer), 'Kesselhaus'), echt: 'Eine Fritteuse brennt. Die Löschanlage der Küche hat ausgelöst, Rauch zieht in den Gastraum.', falsch: 'Angebrannte Burger. Die Abluft war aus.' },
         { text: 'Rauchmelder in der Polarlichterhalle.', ort: fahrgeschaefte(P).find((f) => f.name === 'Flug über die Arktis').ort, echt: 'Ein Projektor ist überhitzt und qualmt. Der Wassernebel läuft.', falsch: 'Die Nebelmaschine der Eisbar lief zu lange.' },
       ]);
-      return { ort: grund.ort, grund: grund.text, echtText: grund.echt, falschText: grund.falsch, echt: w.grund ? null : (w.echt ?? r() < 0.45), befohlen: !!w.grund };
+      return { ort: grund.ort, grund: grund.text, anlass: w.grund ?? grund.text.split(':')[0].replace(/\.$/, ''), echtText: grund.echt, falschText: grund.falsch, echt: w.grund ? null : (w.echt ?? r() < 0.45), befohlen: !!w.grund };
     },
+    beginn: (a) => (a.daten.befohlen ? `Vollständige Räumung: ${a.daten.grund.replace(/\.$/, '')}.` : `${a.daten.grund} Die Zentrale prüft.`),
     folge: (a) => ({ art: 'auflage', bis: 720, text: a.daten.geraeumt ? 'Nach der verschleppten Räumung von gestern verlangt die Aufsicht doppelte Besetzung bis 12 Uhr.' : 'Ein Brandmelder stand gestern zu lange an, ohne dass jemand nachsah. Die Aufsicht verlangt doppelte Besetzung bis 12 Uhr.' }),
     start: (a) => (a.daten.befohlen ? 'rot' : 'meldung'),
     schritte: [
@@ -530,7 +535,7 @@ export const ABLAEUFE = {
           // Ab dem Ende dieses Schritts: Seine zwei Minuten sind der Vorlauf (Bahnen fahren ein, die Leute sehen sich um).
           a.mess.raeumMin = rund(min(EINTREFF.mess.raeumung.maxWegM / GEHEN.raeumung) + 2 * min(g.zahl / (breite * AUSGANG.proMeterSek)));
           a.mess.raeumZielMin = RAEUMUNG_ZIEL_MIN;
-          K.melde({ art: 'sicherheit-evakuierung', ziel: 'gaeste', schwere: 4, ausgaenge: s.notausgaenge.length + 1, sammelplaetze: s.sammelplaetze.map((p) => p.name), ort: 'Park', text: 'Vollständige Räumung: alle Ausgänge offen, vier Sammelplätze.' });
+          K.melde({ art: 'sicherheit-evakuierung', ziel: 'gaeste', schwere: 2, ausgaenge: s.notausgaenge.length + 1, sammelplaetze: s.sammelplaetze.map((p) => p.name), ort: 'Park', text: 'Vollständige Räumung: alle Ausgänge offen, vier Sammelplätze.' });
         },
         text: () => 'Alarmstufe Rot. Polizei und Feuerwehr sind alarmiert. Alle Bahnen fahren in die Station und stoppen. Ruhige Durchsage, alle Ausgänge und Sektortore sind offen.' },
       { id: 'raeumung', wer: ['Notfall- und Evakuierungsteam (12)', 'Standardsicherheit', 'Präventionsteam'], dauer: (a) => a.mess.raeumMin, wo: (a, K) => punkte(K.PARK).sammel,

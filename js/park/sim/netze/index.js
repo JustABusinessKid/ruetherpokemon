@@ -2,7 +2,7 @@
 // Vertrag: docs/park/sim.md. Übergabe: docs/park/sim-netze.md. Annahmen: werte.js. Graphen: bau.js. Eine Parkminute: schritt.js.
 import { W, VORRANG, literJeStunde } from './werte.js';
 import { bau, AKT } from './bau.js';
-import { schritt, erreichbar, gewolltAus, auftrag, ausfall, anlageFertig, leitungFertig, summenNeu, ventileZu, tagNeu } from './schritt.js';
+import { schritt, vonBahnen, erreichbar, gewolltAus, auftrag, ausfall, anlageFertig, leitungFertig, summenNeu, ventileZu, tagNeu } from './schritt.js';
 
 export const MODUL = 'netze';
 export const BEFEHLE = {
@@ -43,27 +43,28 @@ export function neu(PARK, seed = 1) {
     trink: 0, trinkOk: 1, wlan: 1,
     daten: { aktiv: 'park', laeuft: 1, sync: 0, ueb: -1, ausSeit: -1, verlust: 0, temp: W.serverTemp, loesch: 0, brand: 0, wan: 1, wanRest: 0, pfad: 1, hand: 0 },
     aw: S.anl.map(() => r2(r() * 0.3)), streu: S.anl.map(() => r2(1 + (r() * 2 - 1) * W.streuung)), aok: S.anl.map(() => 1), ast: S.anl.map(() => 0), ajob: S.anl.map(() => 0), akte: S.anl.map(() => []),
-    jobs: [], schaden: [], fg: S.fahrten.map(() => -1), heute: tagNeu(), gestern: null,
+    jobs: [], schaden: [], fg: S.fahrten.map(() => -1), fv: S.fahrten.map(() => 0), heute: tagNeu(), gestern: null,
   };
   for (const N of S.liste) { z.kanten[N.key] = new Array(N.kanten.length).fill(0); z.da[N.key] = new Array(nv).fill(0); }
   erreichbar(z, S);
   return z;
 }
 
-// Status eines Fahrgeschäfts aus der Lage des Moduls bahnen: dort { fahrgeschaefte: { [eigene Kennung]: { name, status } } }, andere Formen gehen auch
-function bahnStatus(bl, namen) {
+// Eintrag eines Fahrgeschäfts aus der Lage des Moduls bahnen: dort { fahrgeschaefte: { [eigene Kennung]: { name, status } } }, andere Formen gehen auch
+function bahnVon(bl, namen) {
   for (const q of [bl, bl.fahrgeschaefte, bl.bahnen, bl.anlagen]) {
     if (!q || typeof q !== 'object') continue;
     const e = (Array.isArray(q) ? undefined : namen.map(n => q[n]).find(e => e && typeof e === 'object')) ?? (q === bl ? undefined : Object.values(q).find(e => e && (namen.includes(e.id) || namen.includes(e.name))));
-    if (e && e.status !== undefined) return e.status;
+    if (e && e.status !== undefined) return e;
   }
 }
 
 export function tick(z, t, ctx) {
-  const S = bau(ctx.PARK), bl = ctx.lies('bahnen');
+  const S = bau(ctx.PARK), bl = ctx.lies('bahnen'); z.fv = [];
   for (let r = 0; r < S.fahrten.length; r++) {
-    const st = bl ? bahnStatus(bl, S.fahrten[r].namen) : undefined;
+    const e = bl ? bahnVon(bl, S.fahrten[r].namen) : undefined, st = e?.status, v = e?.sensoren?.verschleiss;
     z.fg[r] = st === undefined ? -1 : (typeof st === 'string' ? !STEHT.test(st) : !!st) ? 1 : 0;
+    z.fv[r] = Number.isFinite(v) ? 1 : 0; if (z.fv[r]) z.aw[S.A.fahrt[r]] = Math.min(1, Math.max(0, v));   // Verschleiß und Wartung der Fahrgeschäfte führt bahnen; hier steht nur, was es nennt
   }
   let abs = (t.tag - 1) * 1440 + t.minute;
   for (let i = t.dt || 1; i > 0; i--) schritt(z, S, abs++, ctx);
@@ -125,6 +126,7 @@ export function befehl(z, b, ctx) {
       if (b.anlage !== undefined) {
         const a = S.amap.get(b.anlage);
         if (a === undefined) return nein('Unbekannte Anlage: ' + b.anlage);
+        if (z.aok[a] && vonBahnen(z, S, a)) return nein(`${S.anl[a].name}: Die Wartung plant die Bahntechnik (Modul bahnen).`);
         const grund = auftrag(z, S, a, '', -1, ab);
         return grund ? nein(grund + '.') : ja(`${W.gruppen[S.anl[a].g]}: ${z.aok[a] ? 'Wartung' : 'Reparatur'} an ${S.anl[a].name} ist beauftragt.`);
       }
@@ -194,8 +196,8 @@ export function befehl(z, b, ctx) {
         if (z.kanten[netz][e] === 2) return nein('Die Leitung ist schon defekt.');
         const k = S.netze[netz].kanten[e];
         z.kanten[netz][e] = 2; z.schaden.push({ netz, e, rohr: rohr ? 1 : 0, zu: rohr ? 0 : 1, nass: 0, seit: abs }); erreichbar(z, S);
-        if (rohr) sag('rohrbruch', 3, k.id, `Sensor meldet Druckabfall: Rohrbruch im Servicegang ${k.id} (${S.netze[netz].name}).`, { netz, kante: k.id, sek: 0 });
-        else sag('kabelschnitt', 3, k.id, `${S.netze[netz].name}: Leitung ${k.id} ist unterbrochen.`, { netz, kante: k.id });
+        if (rohr) sag('rohrbruch', 3, k.id, `Druckabfall: Rohrbruch im Servicegang, ${k.wo}.`, { netz, kante: k.id, sek: 0 });
+        else sag('kabelschnitt', 3, k.id, `${S.netze[netz].name}: Leitung unterbrochen, ${k.wo}.`, { netz, kante: k.id });
         return ja(`${rohr ? 'Rohrbruch' : 'Schnitt'} in ${k.id}.`);
       }
       return nein('Unbekannte Störung: ' + b.was);
@@ -253,7 +255,7 @@ export function lage(z, ctx) {
   const kaelteStatus = a => !z.aok[a] ? 'gestört' : z.ajob[a] === 2 ? 'Wartung' : z.hat[S.I.kaelte] === 1 ? 'läuft' : 'ohne Strom';
   const plan = () => S.anl.map((an, a) => {
     const jeTag = an.rate * z.streu[a] * (an.akt === AKT.fahrt ? W.offenBis - W.offenVon : 1440);
-    return { anlage: an.id, name: an.name, gruppe: W.gruppen[an.g], verschleiss: Math.round(z.aw[a] * 100), faelligInTagen: an.akt === AKT.gen ? null : r1(Math.max(0, (W.hinweis - z.aw[a]) / jeTag)) };
+    return { anlage: an.id, name: an.name, gruppe: W.gruppen[an.g], verschleiss: Math.round(z.aw[a] * 100), faelligInTagen: an.akt === AKT.gen || vonBahnen(z, S, a) ? null : r1(Math.max(0, (W.hinweis - z.aw[a]) / jeTag)) };
   }).sort((x, y) => (x.faelligInTagen ?? 1e9) - (y.faelligInTagen ?? 1e9));
   const wert = {
     strom: { ok: s.quelle === 'netz' && !fehlt.strom, last: r1(s.last), reserve: r1(s.kap - s.last), einheit: 'kW', quelle: s.quelle, kapazitaet: s.kap, vorrangBis: s.stufe, freigabeBis: s.frei,
@@ -291,14 +293,14 @@ export function lage(z, ctx) {
     const p = plan();
     return {
       offen: z.jobs.map(j => ({ was: j.a >= 0 ? S.anl[j.a].id : S.netze[j.netz].kanten[j.e].id, netz: j.netz || null, art: j.rep ? 'Reparatur' : 'Wartung', gruppe: W.gruppen[j.g], rest: Math.ceil(j.rest), laeuft: !!j.lauf, ab: j.ab })),
-      faellig: p.filter(x => x.verschleiss >= W.hinweis * 100 && !z.ajob[S.amap.get(x.anlage)]).map(x => x.anlage),
+      faellig: p.filter(x => { const a = S.amap.get(x.anlage); return x.verschleiss >= W.hinweis * 100 && !z.ajob[a] && !vonBahnen(z, S, a); }).map(x => x.anlage),
       ausgefallen: S.anl.filter((an, a) => !z.aok[a]).map(an => an.id), plan: p,
       schaeden: z.schaden.map(b => { const j = z.jobs.find(j => j.netz === b.netz && j.e === b.e); return { netz: b.netz, kante: S.netze[b.netz].kanten[b.e].id, art: b.rohr ? 'Rohrbruch' : 'Schnitt', dicht: !!b.zu, seitMinuten: z.uhr - b.seit, auftrag: j ? (j.lauf ? 'in Arbeit' : 'beauftragt') : '' }; }),
       techniker: { tag: S.K.techniker, nacht: W.nachtTechniker, gruppen: Object.fromEntries(W.gruppen.map((g, i) => [g, W.gruppenStaerke[i]])) },
     };
   });
   faul(wert, 'anlagen', () => Object.fromEntries(S.anl.map((an, a) => [an.id,
-    { name: an.name, gruppe: W.gruppen[an.g], ok: !!z.aok[a], verschleiss: Math.round(z.aw[a] * 100), ...sensor(z, S, a), auftrag: ['', 'beauftragt', 'in Arbeit'][z.ajob[a]], akte: z.akte[a].length }])));
+    { name: an.name, gruppe: W.gruppen[an.g], ok: !!z.aok[a], verschleiss: Math.round(z.aw[a] * 100), ...(!vonBahnen(z, S, a) && sensor(z, S, a)), auftrag: ['', 'beauftragt', 'in Arbeit'][z.ajob[a]], akte: z.akte[a].length }])));
   faul(wert, 'fahrgeschaefte', () => Object.fromEntries(S.fahrten.map((f, r) => {
     const a = S.A.fahrt[r], o = { id: f.id, strom: z.hat[f.ort] > 0, wasser: !f.wasser || (!!wa.frei && !!z.da.wasser[f.ort]), anlage: !!z.aok[a] && z.ajob[a] !== 2 };
     o.frei = o.strom && o.wasser && o.anlage;

@@ -67,7 +67,7 @@ export const BEFEHLE = { preis: 'Preis setzen: { was, wert }', … };   // Liste
 | `sicherheit` | Teams, Wege der Bereitschaft mit dem Kart durch die Gänge, Alarmstufen, die neun Abläufe aus Detailbuch I, Medizin | Alarmstufe, laufende Abläufe mit Schritt, Eintreffzeit je Punkt | 17, 18, 21 |
 | `leitung` | Christian als Parkleiter: Preise, Öffnung, Besetzung, Bestellungen, Wartungsplan; Umsatz, Zufriedenheit, Tagesbericht, Monatsbilanz; die Automatik für Casual | Umsatz, Auslastung, Zufriedenheit, offene Entscheidungen | – |
 
-`js/park/sim/index.js` (setzt die Module zusammen, reicht `ctx` herum, sammelt Ereignisse) entsteht beim Zusammenführen. Bis dahin
+Zusammengesetzt werden sie in `js/park/sim/bund.js` (`docs/park/sim-bund.md`); `js/park/sim/index.js` reicht ihn an die Welt weiter. Allein
 testet jedes Modul sich mit einem eigenen kleinen `ctx` (Vorlage: `test/park/sim-hilfe.mjs`, legt der erste an, der sie braucht;
 gleiche Datei bei allen heißt: beim Zusammenführen bleibt eine).
 

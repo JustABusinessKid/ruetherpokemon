@@ -310,14 +310,17 @@ Lauf in Casual, ausgelöst um 10:00 Uhr an „Sicherheitszentrale · 24 Stunden 
 | 11:16 | freigabe **(Frage)** | Parkleiter | Seit 30 Minuten kein Blitz. Außenbahnen freigeben? |
 | 11:17 | | | → Zentrale: Außenbahnen freigeben. |
 | 11:17 | anlauf | Bedienstände, Technik: Bahnen | Leerfahrt auf jeder Außenbahn, dann öffnen die Stationen wieder. |
-| 11:22 | abschluss | Zentrale: Leitung | Alle Außenbahnen laufen. Protokoll geschrieben. |
+| 11:22 | abschluss | Zentrale: Leitung | Keine Außenbahn ist mehr gesperrt. Protokoll geschrieben. |
 
 Weitere Schritte auf anderen Wegen: `beobachten` (Zentrale: Bahnstatus).
+
+Der letzte Blitz um 10:46 Uhr ist eine Vorhersage und gilt nur, solange niemand Blitze meldet (Übung, eigener Gewittertag). Meldet die Welt welche (`lies('wetter').gewitterKm` unter 20), zählt ihre Ortung:
+`abwarten` dauert, bis 30 Minuten lang keiner mehr kam; blitzt es während `freigabe`, `anlauf` oder `abschluss` wieder, geht der Ablauf zurück zu `raeumen` und schließt die Bahnen erneut (`blitzortung` in `index.js`).
 
 | Entscheidung | Wahl | Frist je Stufe | Die Zentrale wählt | Wenn niemand entscheidet: Stufe 1 / 2 / 3 |
 |---|---|---|---|---|
 | `schliessen` | `schliessen`, `warten` | 5 min | `schliessen` | Das Gewitter kommt näher. Die Bahnen fahren noch. / Erste Böen. Der Leuchtturm schwankt im Wind. / Die Schichtleitung stoppt die Außenbahnen aus der Zentrale. |
-| `freigabe` | `freigeben` | 10 min | `freigeben` | Die Sonne scheint. Die Bahnen stehen. / Gäste fragen an den Stationen nach. / Die Schichtleitung gibt die Bahnen frei. |
+| `freigabe` | `freigeben` | 10 min | `freigeben` | Der Himmel ist ruhig. Die Bahnen stehen. / Gäste fragen an den Stationen nach. / Die Schichtleitung gibt die Bahnen frei. |
 
 Folge für morgen, wenn verschleppt (`auflage`): Nach dem Gewitter von gestern verlangt die Aufsicht doppelte Besetzung bis 12 Uhr.
 
@@ -565,7 +568,7 @@ Gemessen, 28 Tage Simulation ohne einen Befehl: 53 Störfälle, alle verschleppt
 - Räumung: Die genannte Dauer ist die Formel S17. Im Verbund wartet der Schritt dazu, bis `gaeste` niemanden mehr im Park zählt (S35).
 - Die Kopplung an `bahnen`, `netze` und `gaeste` folgt dem Wortlaut des Vertrags (`status`, `ok`, `dichte`, `verschleiss`) und ist in den Tests mit nachgestellten Lagen geprüft. Ein Lauf über fünf Tage mit den Arbeitsständen von `netze`, `betrieb`, `gaeste` und `leitung` lief ohne Abbruch; `bahnen` hat noch keine `index.js`.
 - Die Ist-Besetzung aus `betrieb` wirkt nicht auf die Teams. Die Teams haben immer Sollstärke.
-- Wetter: Es gibt kein Modul. Gewittertage kommen aus dem Seed; liefert später `ctx.lies('wetter').gewitter` einen Wert, gilt der.
+- Wetter: Es gibt kein Modul. Gewittertage kommen aus dem Seed; in der Welt kommt das Wetter aus `ctx.lies('wetter')` (`sorte`, `gewitterKm`), dann plant die Zentrale keine eigenen.
 - Drohnen und Patrouillenwagen sind Zustand, lassen sich aber nicht einzeln schicken. Für die Meldungen der Kameras gibt es keinen eigenen Befehl: Der Mensch am Kameraplatz entscheidet.
 - Brandschutz (Sprinkler, Wassernebel, Rauchabzug, Hydranten) steht nur in den Texten der Räumung, nicht als eigener Zustand.
 - Erste-Hilfe-Räume der vier Infopunkte sind keine Stationen: Sanitäter kommen nur von den zwei medizinischen Stationen.

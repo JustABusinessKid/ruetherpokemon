@@ -1,6 +1,6 @@
 # Park-Simulation: der Verbund (`js/park/sim/bund.js`)
 
-Verdrahtet die sechs Rechenkerne nach dem Vertrag `docs/park/sim.md`. Rein: kein DOM, keine Uhr, kein Zugriff auf die Welt. Zusammensetzen im Spiel (`js/park/sim/index.js`, `js/park/simwelt.js`) macht ein anderes Paket.
+Verdrahtet die sechs Rechenkerne nach dem Vertrag `docs/park/sim.md`. Rein: kein DOM, keine Uhr, kein Zugriff auf die Welt. Im Spiel taktet ihn die Brücke `js/park/simwelt.js` über `js/park/sim/index.js` (`docs/park/welt.md`, „Brücke zur Simulation“).
 
 ## Benutzen
 
@@ -11,7 +11,7 @@ bund.tick({ tag, minute, dt: 1 });                         // einmal je Parkminu
 
 | Aufruf | Wirkung |
 |---|---|
-| `alle(ctx)` | `ctx = { PARK, modus, seed?, stand?, melde?, lies?, zugestellt? }`. `modus` wird bei jedem Takt gelesen, umschalten geht jederzeit (Getter oder Feld ändern). `melde` bekommt jedes Ereignis mit `modul`, `tag`, `minute`. `lies('wetter')` darf `{ sorte, gewitterKm }` liefern, sonst gilt das Wetter der Simulation. `zugestellt` bekommt jeden weitergereichten Befehl mit Antwort |
+| `alle(ctx)` | `ctx = { PARK, modus, seed?, stand?, melde?, lies?, zugestellt? }`. `modus` wird bei jedem Takt gelesen, umschalten geht jederzeit (Getter oder Feld ändern). `melde` bekommt jedes Ereignis mit `modul`, `tag`, `minute`. `lies('wetter')` darf `{ sorte, gewitterKm }` liefern, sonst gilt das Wetter der Simulation; wer es vorgibt, löst auch den Ablauf Gewitter selbst aus. `minute` ist immer ganz. `zugestellt` bekommt jeden weitergereichten Befehl mit Antwort |
 | `bund.tick(t)` | taktet alle sechs, stellt dann zu; Rückgabe: Zahl der Befehle |
 | `bund.lies(modul)` | Lage eines Moduls; `null` vor seinem ersten Takt |
 | `bund.befehl(modul, b)` | Befehl des Spielers, Antwort `{ ok, text }` |
@@ -29,7 +29,7 @@ Deshalb gibt es keine Schleife, und kein Ereignis kommt doppelt an. Eine Wirkung
 
 | Von | Ereignis | An | Befehl |
 |---|---|---|---|
-| `bund` | `bund-tag` (Tagesbeginn) | `netze` | `wetter` nach der Tagessorte (`WETTER`) |
+| `bund` | `bund-tag` (Tagesbeginn), `bund-wetter` (das Wetter schlägt mitten am Tag um) | `netze` | `wetter` nach der Sorte (`WETTER`) |
 | `bund` | `bund-tag` | `gaeste` | `tore`: gleicht Tore ab, die `sicherheit` beim Einstieg schon geschlossen hat |
 | `leitung` | `leitung-befehl` | Zielmodul | der Befehl selbst; an `sicherheit` dazu, wer entschieden hat (`durch`: Parkleiter, Stellvertreter, Betriebsleiter), und bei einem Störfall der Schritt, zu dem gefragt war |
 | `gaeste` | `gaeste-wartende`, `gaeste-fenster` (nur Simulation) | `leitung` | `vorlage`: Wasser verteilen? Zeitfenster neu vergeben? Hat die Zentrale die Bahn gestoppt, fragt ihr eigener Ablauf |
@@ -72,6 +72,7 @@ Kein Befehl: `sicherheit-fernstopp` und `-freigabe`. `bahnen` und `gaeste` lesen
 | `leitung` | `gaeste.erwartet` | `gaeste` | Besucherzahl des Tages |
 | `leitung` | `gaeste.nachfrage` | `gaeste` | Besucherzahl nach einer Preisänderung mitten am Tag |
 | `leitung` | `tagart` | `gaeste` | Art des Tages |
+| `leitung` | `tagart` | `betrieb` | Mehr Ware in den Küchen an Spitzentagen |
 | `leitung` | `hotels.*.belegt` | `gaeste` | Hotelgäste nach belegten Zimmern |
 | `leitung` | `hotels.*.belegt` | `betrieb` | Hotelwäsche nach belegten Zimmern |
 | `leitung` | `wetter` | `sicherheit` | Gewittertag (als eigene Lage „wetter“) |
@@ -118,10 +119,14 @@ Kein Befehl: `sicherheit-fernstopp` und `-freigabe`. `bahnen` und `gaeste` lesen
 | `bahnen` | `fahrgeschaefte.*.defekt`, `fahrgeschaefte.*.grund` | `sicherheit` | Ursache im Ablauf Bahnstillstand |
 | `bahnen` | `fahrgeschaefte.*.sensoren.verschleiss` | `sicherheit` | Störfälle des Tages: mehr Verschleiß, mehr Ausfälle |
 | `bahnen` | `fahrgeschaefte.*.status` | `netze` | Last der Antriebe |
+| `bahnen` | `fahrgeschaefte.*.sensoren.verschleiss` | `netze` | Wartungsplan: Den Verschleiß der Fahrgeschäfte zählt nur `bahnen` |
 | `bahnen` | `fahrgeschaefte.*.status` | `leitung` | Entscheidung: Neustart oder Räumung |
+| `bahnen` | `fahrgeschaefte.*.grund` | `leitung` | Warnung: warum die Bahn steht |
+| `bahnen` | `fahrgeschaefte.*.wartung` | `leitung` | Entscheidung: Wartung |
 | `bahnen` | `fahrgeschaefte.*.festsitzend` | `leitung` | Evakuieren steht nur zur Wahl, wenn jemand festsitzt |
 | `bahnen` | `fahrgeschaefte.*.wartezeit` | `leitung` | Zufriedenheit: Wartezeiten |
 | `gaeste` | `orte.*.schlange` | `bahnen` | Auslastung der Züge |
+| `gaeste` | `orte.*.wartezeit` | `bahnen` | Wartezeit an der Bahn: `bahnen` nennt die Zahl der Gästezählung, keine eigene |
 | `gaeste` | `imPark` | `sicherheit` | Personenzählung, bei einer Räumung bis zum letzten Gast |
 | `gaeste` | `wege.*.dichte` | `sicherheit` | Störfall überfüllte Gasse |
 | `gaeste` | `essen` | `betrieb` | Portionen je Minute |
@@ -244,19 +249,17 @@ Casual: Der Tag läuft, gemeldet wird, was geschehen ist. Simulation: im Mittel 
 
 ## Was fehlt
 
-- `js/park/sim/index.js` und `js/park/simwelt.js` benutzen `bund.js` noch nicht; im Spiel ist der Verbund nicht gelaufen. Rechenzeit auf einem Handy ist nicht gemessen.
-- Verschleiß der 14 Fahrgeschäfte wird doppelt geführt: `bahnen` und `netze` haben je eine eigene Akte und einen eigenen Ausfall. Der Strom- oder Antriebsausfall aus `netze` hält die Bahn über `frei`, die Akten gleichen sich nicht ab.
 - `bahnen` und `sicherheit` rechnen die Dauer einer Räumung mit eigenen Annahmen (Volldampf 3,5 gegen 5,4 Minuten). Im Ablauf gilt `sicherheit`.
 - Premium- und VIP-Zugänge verkauft `leitung` nach eigener Formel (Zeile „verkauft“ und Umsatz); wie viele Premium-Gäste kommen, würfelt `gaeste`. Nur die Obergrenze ist dieselbe. Eintritt, Hotels und Parken rechnet `leitung` aus der gemeinsamen Gästezahl.
 - Die Zufriedenheit gibt es zweimal: `leitung` bewertet den Betrieb des Parks (Ruf, Leitstand), `gaeste` die Laune der Gäste. Eine schlecht geführte Simulation verschlechtert nur die erste spürbar.
 - `gaeste` nennt den Küchen den Schnitt der letzten Viertelstunde. Schließt eine Küche um 23:00 Uhr, bleiben bis zu 30 bestellte Portionen unverbucht.
-- Schließt der Park um 23:00 Uhr, trifft der Nachschub um 23:15 Uhr niemanden mehr an und fährt am nächsten Morgen vor der Öffnung. Die Spätschicht gibt ihre Kostüme trotzdem um 22:20 Uhr zurück.
-- Die Kohlen-Lore ist in `gaeste` kein eigener Ort, ihre Wagen sind die mobilen Stände im Reich der Maschinen. Ihre Ware reicht für die zwei Stunden nach Plan; wer sie von 10:00 bis 16:00 Uhr öffnet, verkauft ab 14:17 Uhr nichts mehr.
-- Nach einer Räumung kommen Tagesgäste nicht zurück, nur Hotelgäste. Am selben Tag füllt nur noch neuer Einlass den Park.
-- An Spitzentagen fehlt spätabends etwas Ware, in 28 Tagen (Casual) im Kesselhaus 231 von 55.708 Portionen, im Tempelsaal 142 von 15.675, in der Kapitänskajüte 111 von 7.309.
+- Schließt der Park um 23:00 Uhr, gibt die Spätschicht ihre Kostüme trotzdem um 22:20 Uhr zurück.
+- Die Kohlen-Lore ist in `gaeste` kein eigener Ort, ihre Wagen sind die mobilen Stände im Reich der Maschinen.
+- Wer während einer Räumung erst anreist, kehrt um und kommt an diesem Tag nicht wieder. Zurück kommen nur die Tagesgäste, die schon da waren, und nur bei Entwarnung vor 15 Uhr.
+- An gewöhnlichen Tagen ist die Kapitänskajüte manchmal nach 21 Uhr ausverkauft, in 28 Tagen (Casual, Seeds 1, 2027, 5) an zwei bis vier Abenden, einmal auch Fisch im Dampfkessel. An Spitzentagen ist in diesen Läufen kein Artikel ausverkauft; was dort fehlt (Dampfkessel 30, Eisbar 88 Portionen), liegt an fehlenden Köpfen. Der Preis: 28 Tage verwerfen 165.000 bis 170.000 statt 148.000 bis 152.000 Portionen.
 - Zugestellt wird nach dem Takt: Ein Befehl wirkt eine Schrittweite später. Mit dt 1 ist das eine Parkminute, mit dt 30 eine halbe Stunde. Störfälle sind mit dt 1 gemessen.
 - Die neun Störfälle sind einzeln geprüft, nicht jede Paarung. Stromausfall und Gewitter am selben Tag kommen in den 28-Tage-Läufen nur vor, wenn der Plan sie so würfelt.
 
 ## Prüfen
 
-`node --test test/park/sim-bund.test.mjs test/park/sim-bund-nacharbeit.test.mjs` (41 Tests, eineinhalb bis vier Minuten je nach Last). Der erste Teil prüft Tabellen, 28 Tage je Modus und Seed, Speichern, Störfälle und Rechenzeit; der zweite hat je Zustellung und je Feld, das über Modulgrenzen wirkt, einen Test, der ohne diese Zeile scheitert.
+`node --test test/park/sim-bund.test.mjs test/park/sim-bund-nacharbeit.test.mjs` (43 Tests, eineinhalb bis vier Minuten je nach Last). Der erste Teil prüft Tabellen, 28 Tage je Modus und Seed, Speichern, Störfälle und Rechenzeit; der zweite hat je Zustellung und je Feld, das über Modulgrenzen wirkt, einen Test, der ohne diese Zeile scheitert.

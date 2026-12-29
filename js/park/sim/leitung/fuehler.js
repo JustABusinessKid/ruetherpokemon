@@ -3,7 +3,7 @@
 // Gelesen wird nach dem Auszug in docs/park/sim.md und nach dem Arbeitsstand der Module vom 28.12.2026.
 // Listen und Verzeichnisse gelten gleich; fehlt ein Feld oder ein ganzes Modul, bleibt der Wert null und die Leitung rechnet mit ihrer
 // Vorgabe (modell.js: vorgabe).
-//   bahnen      je Fahrgeschäft { status, wartezeit, festsitzend }                     → Ausfall, Wartezeit; Stillstand ist eine Entscheidung, Evakuierung nur, wenn jemand an Bord ist
+//   bahnen      je Fahrgeschäft { status, wartezeit, festsitzend, wartung }            → Ausfall, Wartezeit; Stillstand und fällige Wartung sind Entscheidungen, Evakuierung nur, wenn jemand an Bord ist
 //   gaeste      gedraenge.jetzt.dichte oder abschnitte[].dichte; orte[].wartezeit; hunger (0 bis 1) → Gedränge, Wartezeit (wenn bahnen keine nennt), Hunger
 //               Gästezahlen, Kasse und Umsatz liest index.js (zaehlwerk) in jedem Takt
 //   betrieb     stationen { soll, ist, pause, fehlt, bereich }, darunter die Springer; vorschlaege[] oder lager { bestand, meldebestand }; sauberkeit (0 bis 100 Prozent, Zahl oder je Bereich); toiletten.ueberfaellig;
@@ -55,7 +55,8 @@ export function fuehle(ctx) {
       f.ausfall = anteil(fahrten, ([, o]) => FAEHRT_NICHT.test(o.status));
       const w = fahrten.filter(([, o]) => !FAEHRT_NICHT.test(o.status) && zahl(o.wartezeit)).map(([, o]) => o.wartezeit);
       if (w.length) f.wartezeit = mittel(w);
-      for (const [n, o] of fahrten) if (STEHT.test(o.status) && !zentrale.has(n) && !zentrale.has(o.name)) vor('neustart', n, `${o.name ?? n} steht (${o.status})`, [['Neustart', { bahn: n }], ...(o.festsitzend === 0 ? [] : [['Evakuierung', { bahn: n }, 'evakuierung']])], { sorte: 'bahn', fall: true });
+      for (const [n, o] of fahrten) if (STEHT.test(o.status) && !zentrale.has(n) && !zentrale.has(o.name)) vor('neustart', n, `${o.name ?? n} steht${o.grund ? `: ${o.grund}` : ` (${o.status})`}`, [['Neustart', { bahn: n }], ...(o.festsitzend === 0 ? [] : [['Evakuierung', { bahn: n }, 'evakuierung']])], { sorte: 'bahn', fall: true });
+      for (const [n, o] of fahrten) if (o.wartung === 'faellig') vor('wartung', `wartung:${n}`, `${o.name ?? n}: Wartung ist fällig`, [['', { bahn: n }]], { ort: n });
     }
   }
 

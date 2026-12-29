@@ -625,9 +625,11 @@ test('Zustand ist JSON: mitten am Tag speichern, laden, weiterrechnen', () => {
   L.tick(z3, { tag: 1, minute: 600, dt: 30 }, c3); assert.equal(JSON.stringify(z3), vorher);
   L.tick(z3, { tag: 2, minute: 0, dt: 30 }, c3);
   assert.deepEqual([z3.tage.length, z3.bericht.tag, arten(c3, 'leitung-tagesbericht').length], [1, 1, 1]);
-  // fehlt der 28. Tag, kommt die Bilanz am nächsten gespielten; und nur einmal
-  laufe(L, z3, c3, { tag: 27 }); assert.equal(z3.bilanz, null); laufe(L, z3, c3, { tag: 29 }); laufe(L, z3, c3, { tag: 30 });
-  assert.deepEqual([arten(c3, 'leitung-monatsbilanz').length, z3.bilanz.tage], [1, 3]);
+  // übersprungene Tage zählen nicht: Die Bilanz kommt nach 28 gerechneten Tagen, auch wenn die Tagesnummer längst darüber ist; und nur einmal
+  laufe(L, z3, c3, { tag: 27 }); assert.equal(z3.bilanz, null); for (let tag = 29; tag <= 52; tag++) laufe(L, z3, c3, { tag });
+  assert.deepEqual([z3.tage.length, z3.bilanz], [27, null]); laufe(L, z3, c3, { tag: 53 }); const b3 = z3.bilanz; laufe(L, z3, c3, { tag: 54 });
+  assert.deepEqual([arten(c3, 'leitung-monatsbilanz').length, b3.tage, b3.offeneTage, z3.bilanz === b3, z3.tage.length], [1, 28, 27, true, 28], 'Tag 2 endete nach einer halben Stunde, ohne Gäste');
+  assert.ok(b3.testbesuch?.punkte >= 0, 'auch der Testbesucher zählt gerechnete Tage'); assert.equal(arten(c3, 'leitung-tagesbericht').findIndex(e => e.bericht.testbesuch) + 1, z3.testTag);
   // eine Vorlage vor dem ersten Tag hat ihre volle Frist
   const z4 = L.neu(PARK, 4), c4 = ctxNeu({ seed: 4 });
   L.befehl(z4, vorlage('besetzung'), c4); assert.equal(L.lage(z4, c4).entscheidungen[0].frist, FRIST.besetzung);

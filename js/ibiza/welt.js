@@ -1214,10 +1214,13 @@ export function createWelt(env0) {
   }
 
   // ---------- Takt ----------
+  const aufgeholt = (s, jetzt) => (s.vor && s.echt && jetzt - s.echt > 600_000 ? Math.max(0, s.vor - (jetzt - s.echt)) : s.vor); // in einer Pause holt die gemeinsame Uhr auf; zurück springt die eigene nie
+  // Ein Paket, das nach langer Pause viel nachzurechnen hat (Park: die Simulation), tut das vor dem Betreten in kleinen Stücken hinter der Ladetafel: true = es fehlt noch etwas (js/app.js ibizaAn)
+  const vorlauf = () => { const s = S(), jetzt = env.now(); setEigen(s.eigen); const k = kx({ l: lage(jetzt, jetzt, aufgeholt(s, jetzt)) }); return [...K.REG.pakete.values()].some(p => p.vorlauf?.(k)); };
   function takt(dt = 16, paused = false) {
     echt += dt;
     const alt = L, s0 = S(), jetzt = env.now();
-    if (s0.vor && s0.echt && jetzt - s0.echt > 600_000) s0.vor = Math.max(0, s0.vor - (jetzt - s0.echt)); // in einer Pause holt die gemeinsame Uhr auf; zurück springt die eigene nie
+    s0.vor = aufgeholt(s0, jetzt);
     // Was man tut, dauert auf der Uhr so lange wie im Urlaub: Solange das Blatt dazu offen ist, läuft sie im Zeitraffer mit (für alle). Im Hintergrund gilt die normale Uhr
     raffer = paused ? 1 : Math.max(1, warten ? warten.f : 1, akt?.form === 'dauer' && blatt?.art === 'akt' ? (akt.bis ? K.REG.aktivitaeten.get(akt.id).tempo ?? 1 : akt.f) : 1, schub > 0 ? Wege.WARTE_TEMPO : 1, reise && v ? REISE[reise.art].uhr : 1);
     const vorsprung = Math.min(dt * (raffer - 1), 0.9 * K.MIN_MS);
@@ -1723,7 +1726,7 @@ export function createWelt(env0) {
     landung = A.ort; s.ort = { ...A.ort }; env.persist?.();
     return A.ort;
   }
-  const api = { anreise, betritt, sichern: () => { if (v) sichern(); }, pflege: () => oeffneRede(pflege), darfDurch, lande: o => { landung = o; }, missionEnde, stelle: stelleWelt, takt, tipp, waehle, weiter, zu, oeffneKarte, bestelle, trinkgeld, tasche, benutze, buch, album, umschauen, heute, merken, plan, zeigWeg, wegWeg, mehr, zustaende, bleibHier, reiseNach, reiseZum, reiseAus: () => reiseAus('Angehalten.'), warteBis: min => warteBis(min, { suche: true }), wartenAus: () => wartenAus(), starteAkt, aktKnopf, platzKnopf, missionLos, tun, antworten, steigEin, steigAus: () => aussteigen(false), effekt, versetze, marken, waehleWer, sammle, heimTuer: id => herVon(id) || F.heimTuer(env.karten, id), kam /* js/app.js: hinein durch diese Tür */, tuerAnkunft: (von, at, enter) => F.tuerAnkunft(env.karten, von, at, enter) /* Türziel '<karte>:<x>,<y>' und seine Gegenrichtung (figuren.js) */, wort: K.weltWort, get karte() { return karteId; }, get trupps() { ablegen(ich); return trupps; }, get ich() { return ich; },
+  const api = { anreise, vorlauf, betritt, sichern: () => { if (v) sichern(); }, pflege: () => oeffneRede(pflege), darfDurch, lande: o => { landung = o; }, missionEnde, stelle: stelleWelt, takt, tipp, waehle, weiter, zu, oeffneKarte, bestelle, trinkgeld, tasche, benutze, buch, album, umschauen, heute, merken, plan, zeigWeg, wegWeg, mehr, zustaende, bleibHier, reiseNach, reiseZum, reiseAus: () => reiseAus('Angehalten.'), warteBis: min => warteBis(min, { suche: true }), wartenAus: () => wartenAus(), starteAkt, aktKnopf, platzKnopf, missionLos, tun, antworten, steigEin, steigAus: () => aussteigen(false), effekt, versetze, marken, waehleWer, sammle, heimTuer: id => herVon(id) || F.heimTuer(env.karten, id), kam /* js/app.js: hinein durch diese Tür */, tuerAnkunft: (von, at, enter) => F.tuerAnkunft(env.karten, von, at, enter) /* Türziel '<karte>:<x>,<y>' und seine Gegenrichtung (figuren.js) */, wort: K.weltWort, get karte() { return karteId; }, get trupps() { ablegen(ich); return trupps; }, get ich() { return ich; },
     get blatt() { return blatt; }, get lage() { return L; }, get stand() { return S(); }, get figuren() { return W; }, get akt() { return akt; }, get warte() { return warte; }, get pose() { return pose; }, get effekte() { return fx; }, get blasen() { return blasen; }, hud, kontext: kx,
     get kulisse() { return kulKey; }, get reise() { return reise; }, get warten() { return warten; }, get raffer() { return raffer; }, get zeichen() { return zeichenL; }, get wachen() { return wach; }, get anliegen() { return anliegen; }, get jagd() { return Vf.laeuft; },
     sprich(id) { const fig = W && F.figur(W, id); if (fig) oeffneFigur(fig); return blatt; }, punkt(id) { const k = kx(), p = allePunkte().find(z => z.id === id), o = p && punktStelle(p, S()), q = p ? o && punktDa(p, o, k) : ((sichtAb = 0), punkteJetzt().find(z => z.p.id === id)); if (q) { sichtAb = 0; oeffnePunkt(q.p, q.x, q.y); } return blatt; } }; // wie ein Tipp: nur, wenn die Stelle gerade da ist

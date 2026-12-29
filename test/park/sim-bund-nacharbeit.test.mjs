@@ -42,7 +42,7 @@ test('Kabel durch, danach fällt der ganze Park aus: Der Ausfall kommt trotz des
 
 // leitung taktet vor gaeste: Sie zeigt den Stand der Minute davor.
 const FAELLE = {
-  'normaler Tag': () => {}, 'Räumung': (b) => b.ok('sicherheit', { art: 'ausloesen', ablauf: 'raeumung', echt: true }), 'Stromausfall 120 Minuten': (b) => b.ok('sicherheit', { art: 'ausloesen', ablauf: 'strom', ausMin: 120 }),
+  'normaler Tag': () => {}, 'Räumung': (b) => b.ok('sicherheit', { art: 'ausloesen', ablauf: 'raeumung', echt: true }), 'Räumung um 14:30': (b) => b.ok('sicherheit', { art: 'ausloesen', ablauf: 'raeumung', echt: true }), 'Stromausfall 120 Minuten': (b) => b.ok('sicherheit', { art: 'ausloesen', ablauf: 'strom', ausMin: 120 }),
   'alle Ware weg': (b) => { const w = b.z.m.betrieb.w; for (const feld of ['ku', 'tl']) w[feld].forEach((x, i) => { w.bilanz.verworfen += x; w[feld][i] = 0; }); },
   'jede zweite Ware weg': (b) => { const w = b.z.m.betrieb.w; for (const feld of ['ku', 'tl']) w[feld].forEach((x, i) => { if (i % 2) return; w.bilanz.verworfen += x; w[feld][i] = 0; }); },
   'plus 70 auf alles': (b) => b.ok('leitung', { art: 'plus70' }), 'Kesselhaus dreimal so teuer': (b) => { for (let i = 0; i < 3; i++) b.ok('leitung', { art: 'plus70', was: 'kesselhaus' }); }, 'Einlassgrenze 3.500': (b) => b.ok('leitung', { art: 'einlassgrenze', wert: 3500 }),
@@ -51,12 +51,13 @@ test('Eine Zählung: Gäste und Umsatz in leitung sind in jeder Minute die von g
   for (const modus of MODI) {
     const erg = {};
     for (const [name, tu] of Object.entries(FAELLE)) {
-      const b = um(/Tag|70|Grenze|grenze/.test(name) ? 600 : 720, modus), vorher = b.lies('gaeste'), stand = () => { const g = b.lies('gaeste'); return { imPark: g.imPark, heute: g.eingelassen, gastro: g.umsatz.gastro, shops: g.umsatz.shop }; }; let davor = stand(), hoch = 0;
+      const b = um(/14:30/.test(name) ? 870 : /Tag|70|Grenze|grenze/.test(name) ? 600 : 720, modus), vorher = b.lies('gaeste'), stand = () => { const g = b.lies('gaeste'); return { imPark: g.imPark, heute: g.eingelassen, gastro: g.umsatz.gastro, shops: g.umsatz.shop }; }; let davor = stand(), hoch = 0;
       tu(b); b.bis(1, 1195, (m) => { const l = b.lies('leitung'); for (const [k, x] of [['imPark', l.gaeste.imPark], ['heute', l.gaeste.heute], ['gastro', l.umsatz.sparten.gastro], ['shops', l.umsatz.sparten.shops]]) assert.ok(Math.abs(x - davor[k]) <= 1, `${modus}, ${name}, ${uhr(m)}, ${k}: leitung ${x}, gaeste ${davor[k]}`); davor = stand(); hoch = Math.max(hoch, davor.imPark); });
       assert.deepEqual(b.pruefe(), [], name); erg[name] = { ...davor, hoch, zufrieden: b.lies('leitung').zufriedenheit.heute, seit: davor.gastro - vorher.umsatz.gastro };
     }
     const n = erg['normaler Tag'], gegen = (name, k) => erg[name][k] / n[k];
-    assert.ok(gegen('Räumung', 'gastro') < 0.6); assert.ok(gegen('Stromausfall 120 Minuten', 'gastro') < 0.9); assert.ok(gegen('alle Ware weg', 'seit') < 0.2 && gegen('jede zweite Ware weg', 'seit') < 0.7 && erg['jede zweite Ware weg'].zufrieden < n.zufrieden && erg['alle Ware weg'].zufrieden < n.zufrieden);
+    // Nach der Räumung um 12 Uhr kommen die Tagesgäste zurück, das Mittagsgeschäft ist trotzdem weg. Öffnet der Park erst nach 15 Uhr wieder, bleiben sie fort.
+    assert.ok(gegen('Räumung', 'gastro') < 0.9 && gegen('Räumung', 'gastro') > 0.7, String(gegen('Räumung', 'gastro'))); assert.ok(gegen('Räumung um 14:30', 'gastro') < 0.6, String(gegen('Räumung um 14:30', 'gastro'))); assert.ok(gegen('Stromausfall 120 Minuten', 'gastro') < 0.9); assert.ok(gegen('alle Ware weg', 'seit') < 0.2 && gegen('jede zweite Ware weg', 'seit') < 0.7 && erg['jede zweite Ware weg'].zufrieden < n.zufrieden && erg['alle Ware weg'].zufrieden < n.zufrieden);
     // Teurer heißt weniger Gäste, auch mitten am Tag; ein teures Kesselhaus bringt mehr je Essen; die Grenze hält.
     assert.ok(gegen('plus 70 auf alles', 'heute') < 0.8, String(gegen('plus 70 auf alles', 'heute'))); assert.ok(gegen('Kesselhaus dreimal so teuer', 'gastro') > 1.05, String(gegen('Kesselhaus dreimal so teuer', 'gastro'))); assert.ok(erg['Einlassgrenze 3.500'].hoch <= 3500 && n.hoch > 6000);
     t.diagnostic(`${modus}: ${Object.entries(erg).map(([k, e]) => `${k} ${e.heute} Gäste, Gastronomie ${e.gastro} Euro`).join('; ')}`);
@@ -80,8 +81,8 @@ test('Öffnungszeit des Parks: Zentrale, Personal, Bahnen und Gäste richten sic
     });
     const punkt = (art) => von(b, 'betrieb-programm').find((e) => e.punkt === art)?.minute;
     assert.deepEqual([punkt('rundgang'), punkt('tor'), punkt('parkschluss')], [auf - 30, auf, schluss]);
-    // Um 23:15 Uhr ist im Zentrallager niemand mehr: Dann fährt der Nachschub vor der Öffnung.
-    if (schluss > 1320) assert.equal(von(b, 'betrieb-nachschub-verschoben')[0].minute, schluss + 15); else assert.equal(punkt('nachschub'), schluss + 15); assert.ok(meist <= 30, `Toiletten: ${meist} Minuten`);
+    // Auch um 23:15 Uhr fährt der Nachschub noch in derselben Nacht: Ist das Lager heim, fährt die Reinigung der Plätze.
+    assert.equal(punkt('nachschub'), schluss + 15); assert.ok(meist <= 30, `Toiletten: ${meist} Minuten`); assert.deepEqual([von(b, 'betrieb-nachschub-verschoben').length, new Set(von(b, 'betrieb-nachschub').map((e) => e.ort)).size, von(b, 'betrieb-nachschub').length], [0, 4, 4], uhr(schluss));
     assert.ok(b.lies('gaeste').eingelassen > 6000);
     // Am nächsten Morgen sind die Küchen vor der Öffnung in jedem Fall voll.
     b.bis(2, auf); assert.ok(b.z.m.betrieb.w.nachschub.rest.length === 0 && werte(b.lies('betrieb').lager.teil).every((x) => x.kuechen > 0.9), JSON.stringify(b.lies('betrieb').lager.teil)); assert.deepEqual(von(b, 'betrieb-nachschub-aus'), []);
@@ -106,7 +107,7 @@ test('Öffnungszeit der Betriebe: Leitung, Küche und Gäste sind sich einig, we
       }
       if (m % 10 === 5) { const n = zahl(werte(g.orte), (o) => o.typ === 'stand' && o.welt === 'maschinen' && o.offen); staende += n > 0; assert.equal(n > 0, p.kohlenlore.offen && p.kohlenlore.satz > 0, uhr(m)); }
     });
-    if (id === 'die-kohlen-lore') assert.ok(staende > 18, String(staende)); else assert.equal(staende, 12);   // die Ware reicht für die zwei Stunden nach Plan, nicht für sechs
+    if (id === 'die-kohlen-lore') { assert.equal(staende, 36, 'sechs Stunden lang'); assert.ok(von(b, 'betrieb-zweite-fuhre').length >= 1 && von(b, 'betrieb-ausverkauft').every((e) => e.ort !== 'kohlenlore')); } else { assert.equal(staende, 12); assert.equal(von(b, 'betrieb-zweite-fuhre').length, 0); }   // länger offen als nach Plan: Dann kommt Ware nach
     assert.deepEqual(b.pruefe(), []); let alle = 0, fehlt = 0;
     for (const [k, o] of Object.entries(b.lies('betrieb').betriebe)) { const d = Math.abs(bestellt[k] - o.verkauft - o.entgangen); alle += bestellt[k]; fehlt += d; assert.ok(d <= (o.zeiten.at(-1).endsWith('23:00') ? 60 : 5), `${id ?? 'Plan'}, ${k}: bestellt ${bestellt[k]}, verbucht ${o.verkauft + o.entgangen}`); }   // um 23 Uhr geht die Küche heim
     t.diagnostic(`${id ?? 'nach Plan'}: ${Math.round(alle)} Portionen bestellt, ${Math.round(fehlt)} nicht verbucht`);
@@ -170,6 +171,7 @@ test('Kälteanlagen und Wasserkreislauf laufen wieder, sobald die Zentrale es me
 
 test('Ende der Räumung: Am Tag öffnet der Park mit „wieder offen“, nach Parkschluss kommt die Entwarnung mit dem Ende des Ablaufs', () => {
   const b = um(840); fall(b, 'raeumung', { einzeln: { echt: true }, bis: 960 }); const e = (q) => q.zu.filter((x) => x.befehl.art === 'entwarnung').map((x) => [x.ereignis, x.antwort.ok]); assert.deepEqual(e(b), [['sicherheit-park-offen', true]]);
+  const g = b.lies('gaeste'); assert.ok(g.tagesgaesteUnterwegs + g.vorDemTor + g.imPark - g.hotelgaeste > 4000, 'vor 15 Uhr kommen die Tagesgäste zurück');
   const s = um(840).bis(1, 1190); fall(s, 'raeumung', { einzeln: { echt: true } }); assert.deepEqual(e(s), [['sicherheit-raeumung-ende', true]]); assert.equal(s.lies('gaeste').raeumung, null); assert.deepEqual(s.pruefe(), []);
 });
 
@@ -185,4 +187,24 @@ test('Bereitschaft: Solange der Park offen ist, läuft die Zivilstreife von ihre
     const e = eintreff(fund.x, fund.y); assert.equal(b.an, Math.min(...e.bereit, ...e.streife), sektor); schneller += Math.min(...e.streife) < Math.min(...e.bereit);
   }
   assert.ok(schneller > 0, 'mindestens ein Ort, an dem die Streife schneller ist');
+});
+
+test('Verschleiß der Fahrgeschäfte: bahnen zählt, netze zeigt dieselbe Zahl, und die Wartung ist genau eine Aufgabe', () => {
+  for (const modus of MODI) {
+    const st = JSON.parse(JSON.stringify(um(840, modus).speichern())); st.m.bahnen.b['bahn-dive'].ver = .95;
+    const b = bund({ modus, stand: st }).ab(1, 840), dive = () => b.lies('bahnen').fahrgeschaefte['bahn-dive'], frage = () => b.lies('leitung').entscheidungen.filter((e) => e.sorte === 'wartung' && /Sturz der Maschine/.test(e.text)); b.bis(1, 843);
+    const N = b.lies('netze'); for (const f of werte(b.lies('bahnen').fahrgeschaefte)) { const a = werte(N.anlagen).find((x) => x.name === f.name); assert.ok(a, f.id); assert.ok(Math.abs(a.verschleiss - f.sensoren.verschleiss * 100) <= 1.01, `${f.id}: ${a.verschleiss} gegen ${f.sensoren.verschleiss}`); }
+    assert.ok(!N.wartung.faellig.includes('bahn-dive')); assert.equal(b.befehl('netze', { art: 'wartung', anlage: 'bahn-dive' }).ok, false); assert.equal(von(b, 'netze-sensor-warnung').filter((e) => e.ort === 'bahn-dive').length, 0);
+    if (modus === 'casual') { assert.equal(dive().wartung, 'geplant'); assert.equal(frage().length, 0); } else { assert.equal(dive().wartung, 'faellig'); assert.equal(frage().length, 1); assert.equal(frage()[0].modul, 'bahnen'); b.ok('leitung', { art: 'entscheide', id: frage()[0].id }); b.bis(1, 846); assert.equal(dive().wartung, 'geplant'); assert.equal(frage().length, 0); }
+    b.bis(2, 560); assert.ok(dive().sensoren.verschleiss < .1, 'nachts gewartet'); assert.ok(b.lies('netze').anlagen['bahn-dive'].verschleiss < 10); assert.equal(von(b, 'netze-wartung-beginn').filter((e) => /^(bahn|fahrt)-/.test(e.ort)).length, 0, 'netze schickt niemanden');
+    b.ok('netze', { art: 'stoerung', was: 'anlage', anlage: 'bahn-dive' }); b.bis(2, 563); assert.equal(b.lies('netze').anlagen['bahn-dive'].ok, false); assert.notEqual(dive().status, 'offen', 'ohne Antrieb steht sie'); if (modus === 'simulation') b.ok('netze', { art: 'wartung', anlage: 'bahn-dive' }); b.bis(2, 860); assert.equal(b.lies('netze').anlagen['bahn-dive'].ok, true, 'der Antrieb wird weiter dort repariert'); assert.deepEqual(b.pruefe(), []);
+  }
+});
+
+test('Spitzentag: Die Küchen holen morgens mehr Ware, und bis zum Schluss ist nichts ausverkauft', (t) => {
+  for (const seed of [1, 2027, 5]) {
+    const w = (sorte) => { const b = bund({ seed }); b.ok('leitung', { art: 'saison', sorte }); b.bis(1, 407); const kueche = summe(b); b.bis(1, 1435); return [b, kueche]; }, summe = (b) => werte(b.lies('betrieb').lager.teil).reduce((n, x) => n + x.kuechen, 0) / 4, [s, mehr] = w('spitze'), [, sonst] = w('hauptsaison');
+    assert.ok(Math.abs(mehr - sonst * 1.2) < .06, `${mehr} gegen ${sonst}`); assert.deepEqual(von(s, 'betrieb-ausverkauft').map((e) => `${uhr(e.minute)} ${e.text}`), [], `Seed ${seed}`); assert.deepEqual(s.pruefe(), []);
+    t.diagnostic(`Seed ${seed}: ${werte(s.lies('betrieb').betriebe).reduce((n, o) => n + o.verkauft, 0)} Portionen verkauft, nichts ausverkauft`);
+  }
 });

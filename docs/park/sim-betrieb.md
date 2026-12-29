@@ -77,13 +77,13 @@ und Zahlen, die keine sind. `schicht` verlangt `zahl`; bei den anderen Befehlen 
 
 Meldungen (`ctx.melde`, `art` beginnt mit `betrieb-`): `krank`, `unterbesetzt`, `besetzt`, `springer`, `programm`, `rundgang`,
 `bahn-nicht-frei`, `ware-ankunft`, `ware-ausweis`, `ware-wartet`, `ware-zurueck`, `ware-rampe`, `ware-eingelagert`, `nachschub`, `nachschub-wartet`,
-`nachschub-verschoben`, `nachschub-aus`, `rueckfahrt`, `kuechen-holen`, `meldebestand`, `bestellt`, `ausverkauft`, `ohne-personal`, `kueche-knapp`, `kueche-ohne-strom`, `kueche-wieder-da`, `umleitung`, `sauberkeit`,
+`nachschub-verschoben`, `nachschub-aus`, `zweite-fuhre`, `rueckfahrt`, `kuechen-holen`, `meldebestand`, `bestellt`, `ausverkauft`, `ohne-personal`, `kueche-knapp`, `kueche-ohne-strom`, `kueche-wieder-da`, `umleitung`, `sauberkeit`,
 `reinigung-ohne-mittel`, `abfall-voll`, `abfall-liegt`, `abfall-abtransport`, `abfall-abgeholt`, `waesche-fehlt`, `waesche-hotel`,
 `kantine-leer`, `wartung-faellt-aus`, `uebung`, `drohnen-fallen-aus`.
 
 Gelesen aus anderen Modulen, jeweils mit Vorgabe, wenn das Feld fehlt: `gaeste.imPark` (Gäste im Park), `gaeste.bereiche[welt]`
 (Zahl oder `{ personen }`), `gaeste.essen[betrieb]` (Portionen je Minute); `leitung.hotels[…].belegt` (Hotelwäsche); `netze.ortOhneStrom` (welche Küche keinen Strom hat; die Kohlen-Lore braucht keinen), `netze.gaengeGesperrt` und `sicherheit.gaengeGesperrt`
-(Nummern der Teilstücke); `leitung.oeffnung` (Rundgang, Reinigung, Nachschub, Ende der Spätschicht) und `leitung.betriebe[].von`, `.bis` (nach dem Namen; die Mittagspause des Dschungelcamps bleibt); `gaeste.schutz.an` und `gaeste.raeumung` (Abendshow fällt aus).
+(Nummern der Teilstücke); `leitung.oeffnung` (Rundgang, Reinigung, Nachschub, Ende der Spätschicht), `leitung.tagart` (mehr Ware am Spitzentag) und `leitung.betriebe[].von`, `.bis` (nach dem Namen; die Mittagspause des Dschungelcamps bleibt); `gaeste.schutz.an` und `gaeste.raeumung` (Abendshow fällt aus).
 
 ## Personal in Zahlen
 
@@ -169,6 +169,11 @@ Abnahmepunkt 15: erreicht. Abnahmepunkt 16: erreicht.
 18. Küchen holen um 6:45 Uhr. Frischware, die abends in der Küche übrig ist, geht in die Speisereste.
 19. Je Lagerkraft im Dienst ein Transporter, höchstens zwei; 10 Minuten Laden, 10 Minuten Abladen. Liegengebliebener Nachschub fährt,
     sobald vor der Öffnung wieder jemand im Lager ist; die Küchen der Welt holen dann sofort. Um 9:00 Uhr fällt er aus.
+    Schließt der Park so spät, dass die Spätschicht des Lagers vor dem Ende heimgeht, fahren ab 22 Uhr zwei aus der Reinigung „Plätze und Eingang“ weiter
+    (Schluss 23 Uhr: vier Teillager von 23:31 bis 23:56 Uhr voll). War abends niemand im Lager eingeteilt, bleibt der Nachschub liegen wie bisher.
+19a. Spitzentag (`leitung.tagart`): Die Küchen holen morgens ein Fünftel mehr als den Tagesbedarf, das Mehr kommt aus dem Zentrallager (`SPITZE`).
+19b. Kohlen-Lore: Ihre Ware reicht für die zwei Stunden nach Plan. Ist sie länger offen, bringt ein Transporter eine zweite Fuhre aus dem Zentrallager,
+    sobald ein Artikel unter ein Viertel der Tagesmenge fällt (`FUHRE_AB`), so oft wie nötig.
 20. Hunger über den Tag: mittags dreifach, abends doppelt.
     Leistung: Die volle Mannschaft schafft in jeder Minute das Anderthalbfache des Plans. Zwei Drittel der Köpfe reichen für 10.000 Gäste,
     darunter sinkt der Verkauf mit der Zahl der Köpfe. Wer Pause hat, zählt mit. Was die Küche in einer Minute nicht schafft, steht bis zu 20 Minuten als Bon an (`KUECHE_WARTET`); erst was

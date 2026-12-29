@@ -15,7 +15,7 @@ Abnahmepunkte 3 (Fläche und Breite), 4 (Gedränge), 19 (Räumung), 20 (Sektorto
 | `js/park/sim/gaeste/netz.gen.js` | erzeugt (48 KB): 78 Abschnitte, 96 Kanten, 331 Laufwege, 55 Türen, 6 Tore, 11 Ausgänge, 4 Sammelplätze, Messung zu Abnahmepunkt 3 |
 | `tools/park/sim_gaeste.mjs` | Werkzeug: rechnet `netz.gen.js` aus dem Raster der Karten-JSON |
 | `tools/park/sim_gaeste_notgassen.json` | Mittellinien der Notgassen, Auszug aus `tools/park/data/notgassen.json` (Branch `pk-karte`). Liegt die ganze Datei vor, nimmt das Werkzeug sie; das Ergebnis ist mit beiden gleich (geprüft) |
-| `test/park/sim-gaeste.test.mjs`, `test/park/sim-gaeste-netz.test.mjs`, `test/park/sim-gaeste-nacharbeit.test.mjs` | 18, 5 und 14 Tests. Die dritte Datei hat je Fehler aus der Prüfung vom 28.12.2026 einen Test |
+| `test/park/sim-gaeste.test.mjs`, `test/park/sim-gaeste-netz.test.mjs`, `test/park/sim-gaeste-nacharbeit.test.mjs` | 18, 5 und 15 Tests. Die dritte Datei hat je Fehler aus der Prüfung vom 28.12.2026 einen Test |
 | `test/park/sim-einlass.test.mjs` | 10 Tests: 10.000 um 12 Uhr in `gaeste`, `leitung` und beiden zusammen, bei jedem Wetter und dem schlechtesten Ruf; ein Stand und eine Meldung am Tor, Wartezeit und Abzug im Stopp, Räumung ohne Rot, Wege der Helfer |
 
     node tools/park/sim_gaeste.mjs                           # netz.gen.js neu erzeugen, nennt alle Messwerte
@@ -55,7 +55,7 @@ Nachbarn auf, sonst füllte eine Kohorte einen Abschnitt allein.
 | `durchsage` | `text`, `meiden` | Durchsage; mit `meiden` gehen Gäste 20 Minuten lang außen herum |
 | `tore` | `zu`, `tor` (Nummer, Name oder Liste) | Sektortore; Fluchttüren bleiben begehbar |
 | `schutz` | `an` | Gewitter: Wer draußen ist und nichts vorhat, geht in eine der fünf Hallen oder in ein Restaurant (`an: true`); mit `an: false` gehen alle wieder hinaus |
-| `raeumung`, `entwarnung` | – | vollständige Räumung: öffnet alle elf Ausgänge, auch gesperrte und das Stahltor, und nennt die geöffneten. Entwarnung mittendrin: der Rest bleibt im Park. Hotelgäste kommen zurück, Tagesgäste sind gegangen |
+| `raeumung`, `entwarnung` | – | vollständige Räumung: öffnet alle elf Ausgänge, auch gesperrte und das Stahltor, und nennt die geöffneten. Entwarnung mittendrin: der Rest bleibt im Park. Hotelgäste kommen zurück in ihr Hotel, Tagesgäste vor 15 Uhr im Lauf einer Stunde wieder ans Stahltor, danach fahren sie heim |
 | `tagart` | `wert`: `spitze`, `haupt`, `neben`, `event` | gilt ab dem nächsten Morgen |
 | `gaeste` | `wert` 0 bis 10.000 | Regler Gästezahl (Auftrag Kapitel 17), nur solange der Park offen ist. Andere Werte lehnt er ab |
 
@@ -72,8 +72,8 @@ bei der Räumung führt es um volle Abschnitte herum. In beiden Modi sucht sich 
 
 ## Kennzahlen (`lage`)
 
-- `imPark`, `vorDemTor`, `gekommen`, `eingelassen`, `gegangen`, `abgewiesen`, `hotelgaeste`, `hotelgaesteUnterwegs` (auf dem Rückweg nach einer Räumung), `hoechststand`, `kommenNoch` (heute noch erwartet). Diese Zahlen gelten auch in `leitung`
-- `einlass`: `offen` (kommt gerade jemand hinein), `grund` (`zeit`, `tor`, `parkleiter`, `voll`, `raeumung` oder `null`), `stopp`, `gesperrt`, `wartezeit` (Schlange durch Einlass; steht das Tor, mindestens so lange, wie der Vorderste schon wartet)
+- `imPark`, `vorDemTor`, `gekommen`, `eingelassen`, `gegangen`, `abgewiesen`, `hotelgaeste`, `hotelgaesteUnterwegs` und `tagesgaesteUnterwegs` (auf dem Rückweg nach einer Räumung), `hoechststand`, `kommenNoch` (heute noch erwartet). Diese Zahlen gelten auch in `leitung`
+- `einlass`: `offen` (kommt gerade jemand hinein), `von` und `bis` (Minuten, in denen heute eingelassen wird), `grund` (`zeit`, `tor`, `parkleiter`, `voll`, `raeumung` oder `null`), `stopp`, `gesperrt`, `wartezeit` (Schlange durch Einlass; steht das Tor, mindestens so lange, wie der Vorderste schon wartet)
 - `verteilung`: `gassen`, `wartebereiche`, `fahrgeschaefte`, `restaurants`, `shopsHotelsService`
 - `bereiche[eingang|maschinen|hafen|dschungel|polar]`: `personen`, `aufWegen`, `flaeche`, `dichte`
 - `abschnitte[]`, `plaetze[]`, `wege[]` (27): `personen`, `dichte`, `ampel`; bei Wegen ist `dichte` die des dichtesten Abschnitts, `dichteMittel` das Mittel
@@ -203,6 +203,7 @@ Mit 1.800 je Stunde (der Regler füllte den Park um 12 Uhr auf) waren es 0 und 1
 - Umleitung am Schmugglertor: im Mittel 127 statt 270 Personen dort (12 bis 14 Uhr).
 - Öffnungszeit am laufenden Tag geändert (acht Fälle zwischen 8 und 11 Uhr): in jedem 8.500 von 8.500 Besuchern.
 - Räumung mit Entwarnung: 506 von 506 Hotelgästen sind nach 6 bis 12 Minuten wieder im Hotel.
+- Räumung im Verbund, Tagesgäste (Casual): Alarm 12:00 mit 5.965 Gästen, Entwarnung 12:45, um 14:45 sind 7.085 im Park, vor dem Tor höchstens 2.548, längste Wartezeit 44 Minuten. Spitzentag mit 9.983: um 15:45 wieder 9.617, vor dem Tor höchstens 6.412 bei 1,64 Personen je m², längste Wartezeit 91 Minuten, 112 Gäste geben auf. Entwarnung 15:11 (Simulation, Alarm 14:00): nur Hotelgäste und neuer Einlass, 700 im Park.
 - Figuren aus `sichtbar`: 6.677 gehende an zwei Tagen, 0 neben dem Pflaster, 0 Strecken bis zum nächsten Knick durch ein Haus.
 - Zufällige Befehle: 2.520 Tage mit 52.155 Befehlen (je drei Tage am Stück, sinnvolle und unsinnige Werte, Stillstände, Moduswechsel, wechselnde Öffnung), 0 Verstöße, 0 Ausnahmen, 0 eingeschlossene Tagesgäste (gemessen vor der Erhöhung des Einlasses). Danach 24 Tage mit 617 Befehlen: 0 Verstöße, höchste Dichte 3,8.
 - Rechenzeit je Tag auf dem geteilten Rechner (alle 32 Kerne ausgelastet): 36 bis 43 ms Prozessorzeit im Mittel aus 20 Tagen, nach der Uhr Mitte 40 bis 50 ms, einzelne Tage bis 184 ms.
@@ -228,7 +229,7 @@ Mit 1.800 je Stunde (der Regler füllte den Park um 12 Uhr auf) waren es 0 und 1
 | G12 | Hotels: 2,2 Gäste je Zimmer, belegt nach `leitung.hotels`, ohne das Modul alle (506 Gäste). Höherer Eintritt senkt den Andrang (12 Prozent weniger je 10 Prozent mehr), nur ohne das Modul `leitung` | `P.zimmer`, `P.preisDehnung` |
 | G13 | Öffnungszeiten der Betriebe, wo Detailbuch D keine nennt (Tabelle unten). Die Hotelbar bedient nur Hotelgäste. Shops, Infopunkte und Lounge 9 bis 20 Uhr, Toiletten immer | `orte.js`, `GASTRO` |
 | G14 | Stillstand: Wartende gehen nach 20 Minuten, mit Wasser und Snacks nach 40. Nach 20 Minuten werden Fenster neu vergeben (Casual) oder wird gefragt (Simulation), nach 60 geben die Gäste selbst auf | `P.stillGeduld`, `P.fensterNeu`, `P.fensterGeduld` |
-| G15 | Nach der Entwarnung gehen Hotelgäste vom Sammelplatz außen herum zum eigenen Eingang ihres Hotels: Luftlinie mal 1,3 in freiem Tempo. Wer während einer Räumung käme, kehrt um | `P.umweg` |
+| G15 | Nach der Entwarnung gehen Hotelgäste vom Sammelplatz außen herum zum eigenen Eingang ihres Hotels: Luftlinie mal 1,3 in freiem Tempo. Wer während einer Räumung käme, kehrt um. Tagesgäste kommen zurück, wenn die Entwarnung vor 15 Uhr kommt und ihnen nach dem Weg noch mehr als eine Stunde bleibt: über eine Stunde verteilt, durch denselben Einlass, ohne zweites Ticket | `P.umweg`, `P.wiederBis`, `P.wiederIn`, `P.wiederRest` |
 | G16 | Bei einer Räumung hält das Personal vor jedem Abschnitt auf, bevor er rot wird (Blockabfertigung): Bei 3,9 Personen je m² kommt niemand mehr hinein, bis vorn wieder Platz ist. Notgassen füllen sich weiter bis 5,4, sie leeren sich nach außen | `P.raeumDichte` |
 
 **Öffnungszeiten im Modul** (G13; `leitung.betriebe` geht vor). Aus dem Detailbuch: Schluss von Kesselhaus und Dampfkessel, Schornstein-Lounge, Beginn der beiden Cafés, „mittags“ und „abends“ als Wort. Alles andere ist angenommen:
@@ -245,7 +246,7 @@ Forschungsstation 11:00 bis 23:00 (ab 17:00 nur Hotelgäste), Eisbar 12:00 bis 2
 | Bedürfnisse | `P.hungerVoll` 300 min, `P.wcAlle` 150 min, `P.pauseAlle` 150/210/190 min, `P.shopAnteil` 70 %, `P.showLust` 60 %, `P.showUmkreis` 70 m, `P.fahrtLust` 0,12, `P.preisWeg` 300 m je Preisaufschlag von 100 %, `P.thekeGeduld` 20 min |
 | Schlangen | `P.premiumAnteil` 20 %, `P.rufTempo` 1,5-facher Durchsatz, `P.zusatz` 1,15, `P.zusatzDauer` 60 min, `P.stillWasser` 10 min, `P.stillGeduld` 20/40 min, `P.fensterNeu` 20 min, `P.fensterGeduld` 60 min |
 | Wege | `P.umleitung` 6-fache Länge, `P.sperre` 50-fache Länge (nur Heimweg und Räumung), `P.meiden` 20 min |
-| Räumung | `P.raeumDichte` 3,9 Personen je m², `P.reaktion` 2/3 min, `P.fluchttuer` 2,4 m, `P.haustuer` 2,4 m, `P.hallentuer` 40 m, `P.umweg` 1,3 |
+| Räumung | `P.raeumDichte` 3,9 Personen je m², `P.reaktion` 2/3 min, `P.fluchttuer` 2,4 m, `P.haustuer` 2,4 m, `P.hallentuer` 40 m, `P.umweg` 1,3, `P.wiederBis` 15 Uhr, `P.wiederIn` 60 min, `P.wiederRest` 60 min |
 | Zufriedenheit, Punkte | `P.basis` 70; Abzüge: `P.zKurz` 0,04 und `P.zLang` 0,25 je Minute Anstehen bis und ab 15 Minuten, `P.zStill` 0,5 je Minute Stillstand, `P.zTor` 0,1 je Minute vor dem Tor ab der elften, `P.zGelb` 0,15, `P.zRot` 0,8, `P.zHunger` 1,5, `P.zKeinPlatz` 0,5, `P.zFehlt` 8 (mal Anteil der Mahlzeit, der fehlt), `P.zFenster` 3, `P.zPreis` 3, `P.zEintritt` 20, `P.zSauber` 8 (unter `P.sauber` 90 %); Zuschläge: `P.zFahrt` 2,5 mal Reiz, `P.zEssen` 2, `P.zShow` 3, `P.zShop` 1, `P.zWasser` 3 |
 | Regler | `P.verteilung` 41/36/9/9/5 % (Auftrag Kapitel 2) |
 | Orte | `ANNAHMEN_ORTE.sitzflaeche` 2,5 m², `ANNAHMEN_ORTE.shopflaeche` 3 m², `ANNAHMEN_ORTE.wcflaeche` 1,5 m², `ANNAHMEN_ORTE.hotelbar` 40 Plätze, `ANNAHMEN_ORTE.theke` 3 und `ANNAHMEN_ORTE.stand` 1,5 Gäste je Minute, `ANNAHMEN_ORTE.shopDauer` 12, `ANNAHMEN_ORTE.wcDauer` 4, `ANNAHMEN_ORTE.hotelDauer` 60, `ANNAHMEN_ORTE.loungeDauer` 25, `ANNAHMEN_ORTE.infoDauer` 6 min, `ANNAHMEN_ORTE.infoPlaetze` 30, `ANNAHMEN_ORTE.hallenAnteil` ein Drittel, `ANNAHMEN_ORTE.hallenDauer` 10 min |

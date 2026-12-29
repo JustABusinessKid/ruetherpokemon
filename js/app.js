@@ -1965,6 +1965,7 @@ async function ibizaAn(ort, titel = '') { // titel: Ladetafel sofort (Landung), 
   const run = questRun, tafel = titel ? 0 : setTimeout(() => { warte = ladeTafel('Einen Moment', '', tafelOrt(o?.karte)); }, 700), weg = () => { clearTimeout(tafel); warte?.remove(); };
   flying = true;
   const da = await karteDa(karteVonOrt(o));
+  while (da && weltIbiza?.vorlauf?.()) await new Promise(r => setTimeout(r)); // Park: Die Simulation holt die Zeit nach, in der niemand da war
   flying = false;
   if (questRun !== run) return weg();
   if (!da) { weg(); questScreen?.stop(); return weltVerlassen(wort('kein-netz', 'Kein Netz auf der Insel. Der Urlaub wartet, wo ihr aufgehört habt.', 'Kein Netz. Es geht weiter, wo ihr aufgehört habt.')); }
