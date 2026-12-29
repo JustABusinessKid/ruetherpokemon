@@ -39,7 +39,7 @@ const text = (g, t, x, y, gr, farbe, wo = 'center') => { g.font = `800 ${gr}px s
 const TAFEL = [256.9, 386.4, 6, 3.7], SCHILD = [280.5, 380.7, 9.4]; // Felder auf der Karte park: Preistafel neben den Kassen, Name über dem Stahltor
 const drin = (v, x, y, b, h) => x + b > v.x0 && x < v.x1 && y + h > v.y0 && y < v.y1, GAST = f => !f.tags?.some(t => ['personal', 'familie', 'security', 'tier'].includes(t)) && !f.gesicht;
 // Eine Durchsage hört der ganze Park: Eine knappe Minute lang sagen die Gäste im Bild etwas dazu, einer nach dem anderen
-const DAZU = [[/Abendshow/, ['Da will ich vorne stehen.', 'Erst Pommes, dann Show.', 'Das schaffen wir, wenn keiner mehr muss.']], [/Der Park schließt/, ['Einmal noch. Nur einmal.', 'Wo stand unser Auto?', 'Dann los, bevor alle wollen.']],
+const DAZU = [[/schließt jetzt/, ['Wir gehen. Nicht rennen.', 'Alle da? Durchzählen.', 'Dem Mann mit der Weste nach.']], [/Abendshow/, ['Da will ich vorne stehen.', 'Erst Pommes, dann Show.', 'Das schaffen wir, wenn keiner mehr muss.']], [/Der Park schließt/, ['Einmal noch. Nur einmal.', 'Wo stand unser Auto?', 'Dann los, bevor alle wollen.']],
   [/Ponchos|ponchos/, ['Kostenlos? Dann nehme ich drei.', 'Wo war noch mal der Infopunkt?', 'Ich nehme den in Gelb.']], [/Wetter|Gewitter/, ['In die Halle. Alle.', 'Das zieht vorbei. Sagt er immer.', 'Meine Kapuze liegt im Auto.']],
   [t => t === CHEF, ['Siebzig Prozent wovon?', 'War das der Chef selbst?', 'Klingt teuer.']], [/./, ['Psst, Durchsage.', 'Was hat er gesagt?', 'Meint der uns?']]];
 let ohr = null; // { l: was sie sagen, n: der Wievielte, bis, ab }

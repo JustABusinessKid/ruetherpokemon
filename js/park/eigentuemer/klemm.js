@@ -139,7 +139,8 @@ export function nachricht(k) {
     if (v.art === 'leitung-stellvertreter') { const was = v.text.replace(/^Frist abgelaufen, der Stellvertreter hat entschieden: /, ''), nahm = vorhin.get(was); k.meld.push({ art: 'text', text: `Herr Klemm: „${satz(was)} Die Frist war um, ich habe ${nahm ? `entschieden: ${nahm}` : 'entschieden'}.“` }); }
     if (/-durchsage$/.test(v.art)) { // die Lautsprecher: ein Gong, der Satz, und wer ihn hört, sagt etwas dazu
       k.meld.push({ art: 'auftrag', was: 'ton', v: [{ f: 659, t: 0.28 }, { f: 523, t: 0.45 }] }); hoert(v.text);
-      k.meld.push({ art: 'text', text: ansage(v.text) }); if (v.text === CHEF) k.meld.push({ art: 'auftrag', was: 'sprich', v: { wer: 'christian', sagt: 'Das war ich. Ohne Zettel.' } }); }
+      if (lage(k, 'sicherheit')?.alarmstufe !== 'rot') k.meld.push({ art: 'text', text: ansage(v.text) }); // bei Rot steht auf der Tafel der Zentrale schon, wohin es geht: eine zweite liest keiner
+      if (v.text === CHEF) k.meld.push({ art: 'auftrag', was: 'sprich', v: { wer: 'christian', sagt: 'Das war ich. Ohne Zettel.' } }); }
     const s = spruch(v); if (s && k.team.includes(s.wer)) k.meld.push({ art: 'auftrag', was: 'sprich', v: { wer: s.wer, sagt: s.text } });
   }
   gesehen = letzte;

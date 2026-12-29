@@ -16,7 +16,7 @@ Christian führt den Park selbst (Simulation) oder lässt führen (Casual). Der 
   Entscheidung hin (Klemmbrett über dem Kopf, Optionen im Gespräch, „Hinlaufen und nachsehen“) und sagt nach Ablauf der Frist, worum es ging und welche Antwort er genommen hat (nach einem Zeitsprung nur, worum es ging). In Casual hat er einen Arbeitstag:
   Direktion, 8:30 Uhr Rundgang durch alle Bereiche, Kantine, zweite Runde, Tor, Tagesbericht. Den Tagesbericht hat er ab 23 Uhr dabei, bis der Park
   wieder öffnet; danach steht er nur noch im Leitstand. In der Simulation bringt er ihn und ruft einmal, in Casual bekommt ihn, wer ihn anspricht.
-- **Durchsagen** (Leitstand, Zentrale, Gewitter) hört der ganze Park: Gong, Wortlaut als Meldung, eine knappe Minute lang sagen Gäste im Bild etwas dazu. Beim Gruß des Chefs auch Christian.
+- **Durchsagen** (Leitstand, Zentrale, Gewitter) hört der ganze Park: Gong, Wortlaut als Meldung, eine knappe Minute lang sagen Gäste im Bild etwas dazu. Beim Gruß des Chefs auch Christian. Bei Alarm Rot kommt keine zweite Meldung: Der Weg steht schon auf der Tafel der Zentrale.
 - **Preise:** ab Faktor 1,25 läuft das Ereignis `eigentuemer-teuer` (von sieben Gästen der Kasse gehen fünf wieder zum Auto, das gleich gegenüber steht; nach dem Listenpreis stehen sie binnen einer Minute wieder an), bis 0,75 `eigentuemer-billig` (sieben kommen dazu). Lokale ab Faktor 1,25 zeigen freie Tische
   nach der Auslastung der Simulation.
 - **Urkunde** im Büro steht auf einer Staffelei drei Felder rechts vom Leitstand und setzt `eigentuemer-umbenannt`; Schild am Tor, Ortsschild oben links, Plan, Wegweiser (`WELT.heisst`) und Texte folgen. Danach hängt sie gerahmt da.

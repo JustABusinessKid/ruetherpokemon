@@ -6,7 +6,7 @@ import * as K from '../../js/ibiza/kern.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { artVon } from '../../js/ibiza/zeichen.js';
 import { ZUSATZ_ORTE as ORTE } from '../../js/park/orte/index.js';
-import { park, dichte, setSimulation, MODUS } from '../../js/park/simwelt.js';
+import { park, dichte, vorfaelle, setSimulation, MODUS } from '../../js/park/simwelt.js';
 import { CHEF } from '../../js/park/leitstand/seiten.js';
 import { miene, leereTische, freie, folgen } from '../../js/park/eigentuemer/folgen.js';
 
@@ -37,6 +37,7 @@ test('Durchsage: Man hört sie überall, und die Gäste im Bild sagen etwas dazu
   const l = lausche(); assert.ok(l.length >= 4 && l.length <= 8, `${l.length} in einer knappen Minute: ${l.join(' | ')}`); assert.ok(l.some(t => /drei|Infopunkt|Gelb/.test(t)), l.join(' | ')); assert.deepEqual(lausche(), [], 'danach ist wieder Ruhe');
   S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'gewitter' }); T.e.gesagt.length = 0; for (let i = 0; i < 15; i++) T.vor(1); assert.ok(T.e.gesagt.some(t => /Durchsage: „Ein Gewitter zieht auf/.test(t)), T.e.gesagt.join(' | '));
   T.e.gesagt.length = 0; S.befehl('gaeste', { art: 'durchsage', text: CHEF }); T.vor(1); assert.ok(T.e.gesagt.some(t => t.includes(`„${CHEF}“`)), T.e.gesagt.join(' | ')); assert.ok(lausche().some(t => /Chef|Prozent|teuer/.test(t)));
+  T.e.gesagt.length = 0; S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'raeumung', echt: true }); for (let i = 0; i < 12; i++) T.vor(1); assert.ok(vorfaelle(T.k()).some(v => /schließt jetzt/.test(v.text) && v.art === 'sicherheit-durchsage')); assert.deepEqual(T.e.gesagt.filter(t => /Durchsage: „/.test(t)), [], 'bei Rot nur die Tafel der Zentrale'); const raus = lausche(); assert.ok(raus.length && raus.every(t => /rennen|Durchzählen|Weste/.test(t)), raus.join(' | '));
 });
 
 test('Teure Lokale haben nach dem Mittagsandrang sichtbar mehr freie Tische, Lokale zum Listenpreis zeigen nichts', () => {
