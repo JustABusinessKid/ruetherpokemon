@@ -66,9 +66,9 @@ test('Nachtschicht: Rosis sechs Funde gehören sechs Leuten, wer alle zurückgib
   sprich(T, N('rosi')); assert.ok(T.S().tasche[N('jacke')]); assert.ok(nur(T, 'fundkiste'));
 });
 test('Ole lässt einen Platz hell: Dort macht die Kolonne Pause, und der Fuchs bleibt weg', () => {
-  const T = welt({ zeit: '20:55' }); assert.equal(steht(T, N('ole')).ort, 'park.hansaplatz'); sprich(T, N('ole')); waehle(T, /hell lassen/); T.welt.zu(); assert.equal(T.S().merk[N('ole')].ort, 'park.hansaplatz'); assert.ok(nur(T, 'laterne'));
-  um(T, '21:30'); assert.equal(steht(T, N('fuchs')), null); um(T, '01:10'); assert.equal(steht(T, N('rosi')).ort, 'park.hansaplatz');
-  const U = welt({ zeit: '21:30' }); assert.equal(steht(U, N('fuchs')).ort, 'park.hansaplatz'); um(U, '01:10'); assert.equal(steht(U, N('rosi')).ort, 'park.kantine');
+  const T = welt({ zeit: '21:25' }); assert.equal(steht(T, N('ole')).ort, 'park.hansaplatz'); sprich(T, N('ole')); waehle(T, /hell lassen/); T.welt.zu(); assert.equal(T.S().merk[N('ole')].ort, 'park.hansaplatz'); assert.ok(nur(T, 'laterne'));
+  um(T, '22:00'); assert.equal(steht(T, N('fuchs')), null); um(T, '01:10'); assert.equal(steht(T, N('rosi')).ort, 'park.hansaplatz');
+  const U = welt({ zeit: '22:00' }); assert.equal(steht(U, N('fuchs')).ort, 'park.hansaplatz'); um(U, '01:10'); assert.equal(steht(U, N('rosi')).ort, 'park.kantine');
 });
 test('Nur nachts: alle 22 Einträge lassen sich wirklich erleben', () => {
   const T = welt({ zeit: '20:47', rng: () => 0.01 }), da = [];

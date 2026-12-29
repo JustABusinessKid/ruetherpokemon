@@ -7,13 +7,13 @@ import { park } from '../simwelt.js';
 import { N, FAHRTEN, nur, merk, KEIN_GEWITTER, TSCHUESS, zurueck, imBild } from './nacht.js';
 
 const FELD = 1.28, SW = N('swantje');
-// bahn: Kennung im Fahrgesetz · von, bis: Ausschnitt der Fahrt in Sekunden (Halle und Warten fehlen) · f: Zeitraffer · wagen: so viele hat der Zug
+// um: von bis an der Station · los: dann geht Swantje dorthin los · bahn: Kennung im Fahrgesetz · von, bis: Ausschnitt der Fahrt in Sekunden (Halle und Warten fehlen) · f: Zeitraffer · wagen: so viele hat der Zug
 export const BAHNEN = {
-  sturz: { bahn: 'bahn-dive', name: 'Der Sturz der Maschine', ort: 'park.giesshalle', um: ['20:15', '21:45'], von: 27, bis: 90, f: 1, wagen: 3, breit: 46, lang: 64, farbe: '#C8452E', text: 'Sechs Sekunden hängt ihr über der Kante. Unten ist nichts zu sehen. Es ist aber da.' },
-  volldampf: { bahn: 'bahn-mlc', name: 'Volldampf', ort: 'park.turbinenhalle', um: ['21:45', '23:15'], von: 18, bis: 76, f: 1, wagen: 5, breit: 40, lang: 50, farbe: '#B8862F', text: 'Zwei Starts. Der zweite geht über die Dächer.' },
-  inka: { bahn: 'bahn-inka', name: 'Die Rache der Inka', ort: 'park.inka-station', um: ['23:15', '00:45'], von: 22, bis: 78, f: 1, wagen: 7, breit: 38, lang: 40, farbe: '#3E9C54', text: 'Die Füße hängen frei. Darunter hängt der Dschungel.' },
-  familie: { bahn: 'bahn-familie', name: 'Familienachterbahn', ort: 'park.familien-station', um: ['00:45', '02:15'], von: 5, bis: 53, f: 1, wagen: 10, breit: 34, lang: 32, farbe: '#F2C94C', text: 'Klein, sagen alle. Im Dunkeln sagt das keiner.' },
-  kanal: { bahn: 'hafenrundfahrt', name: 'Nachtbarkasse', ort: 'park.kontorhaus', um: ['02:15', '04:30'], von: 6, bis: 440, f: 7, wagen: 1, breit: 58, lang: 150, boot: true, farbe: '#7A4A2A', text: 'Das Wasser ist so still, dass das Boot zweimal da ist.' },
+  sturz: { bahn: 'bahn-dive', name: 'Der Sturz der Maschine', ort: 'park.giesshalle', um: ['20:15', '21:20'], von: 27, bis: 90, f: 1, wagen: 3, breit: 46, lang: 64, farbe: '#C8452E', text: 'Sechs Sekunden hängt ihr über der Kante. Unten ist nichts zu sehen. Es ist aber da.' },
+  volldampf: { bahn: 'bahn-mlc', name: 'Volldampf', ort: 'park.turbinenhalle', los: '21:22', um: ['21:45', '22:35'], von: 18, bis: 76, f: 1, wagen: 5, breit: 40, lang: 50, farbe: '#B8862F', text: 'Zwei Starts. Der zweite geht über die Dächer.' },
+  inka: { bahn: 'bahn-inka', name: 'Die Rache der Inka', ort: 'park.inka-station', los: '22:37', um: ['23:15', '00:20'], von: 22, bis: 78, f: 1, wagen: 7, breit: 38, lang: 40, farbe: '#3E9C54', text: 'Die Füße hängen frei. Darunter hängt der Dschungel.' },
+  familie: { bahn: 'bahn-familie', name: 'Familienachterbahn', ort: 'park.familien-station', los: '00:22', um: ['00:45', '01:45'], von: 5, bis: 53, f: 1, wagen: 10, breit: 34, lang: 32, farbe: '#F2C94C', text: 'Klein, sagen alle. Im Dunkeln sagt das keiner.' },
+  kanal: { bahn: 'hafenrundfahrt', name: 'Nachtbarkasse', ort: 'park.kontorhaus', los: '01:47', um: ['02:15', '04:30'], von: 6, bis: 440, f: 7, wagen: 1, breit: 58, lang: 150, boot: true, farbe: '#7A4A2A', text: 'Das Wasser ist so still, dass das Boot zweimal da ist.' },
 };
 const SCHREI = {
   hildegard: ['Christian! Wer hat das genehmigt?', 'Ich habe noch die Handtasche auf!'], viktor: ['Schneller!', 'Das merkt mein Rücken morgen.'], ramona: ['Meine Schuhe!', 'Ich filme! Ich filme nicht mehr!'], micha: ['Oh nein. Oh nein. Oh ja.', 'Das ist nur Physik. Das ist nur Physik.'],
@@ -106,14 +106,14 @@ const wahl = b => { const B = BAHNEN[b], akt = { aktivitaet: N(`fahrt-${b}`) }, 
       { text: 'Mitfahren, und alles aus', wenn: geht, sperre, sagt: 'Sie spricht in den Funk. „Einmal dunkel, bitte.“ Der ganze Park geht aus. Bügel runter.', wirkung: { flag: N('alles-aus') }, tun: akt }]; };
 const swantje = {
   id: SW, name: 'Swantje', zeigName: true, look: { hemd: '#F2994A', hose: '#28282F', haar: '#C9A24A', hut: 'kappe', hand: 'lampe', kurz: false }, tags: ['personal', 'nachtschicht'], nachts: true,
-  tag: [{ von: '05:30', weg: true }, ...Object.entries(BAHNEN).map(([b, B]) => ({ von: B.um[0], ort: B.ort, platz: 'treff', tut: b })), { von: '04:30', weg: true }],
+  tag: [{ von: '05:30', weg: true }, ...Object.entries(BAHNEN).flatMap(([b, B]) => [...(B.los ? [{ von: B.los, ort: B.ort, platz: 'treff', tut: 'unterwegs' }] : []), { von: B.um[0], ort: B.ort, platz: 'treff', tut: b }]), { von: '04:30', weg: true }],
   nah: [{ r: 4, sagt: ['Prüffahrt. Wer mit will, sagt es jetzt.', 'Vorsicht, nachts sind die Schienen kalt. Ich auch.'], einmal: 'tag' }],
   rede: [
     ...Object.entries(BAHNEN).map(([b, B]) => ({ wenn: { tut: b }, sagt: k => { const m = merk(k, 'swantje');
       return steht(k, b) ? `${B.name} steht. Die Technik hat etwas ausgebaut und schaut es an.` : m.zuletzt === b ? 'Noch einmal? Einmal ist Prüfung. Zweimal ist Vergnügen. Steht in keinem Plan, also geht es.' : (m.fahrten || 0) > 3 ? `Meine Freiwilligen. ${B.name} wartet. ${B.boot ? 'Die Kanister lasse ich hier.' : 'Ich habe zwei Kanister ausgeladen.'}`
         : B.boot ? 'Die letzte Runde ist immer der Kanal. Kein Lift, kein Geschrei. Ich brauche das.' : `Jede Bahn fährt nachts einmal leer. ${B.name} ist dran. Leer heißt: mit Wasserkanistern. Oder mit euch.`; },
       wahl: [zurueck('swantje'), ...wahl(b), { text: 'Was kommt danach?', sagt: 'Halle, Turbine, Inka, Familie, Kanal. In der Reihenfolge, jede Nacht. Um halb fünf bin ich weg und die Bahnen sind heil.' }, TSCHUESS] })),
-    { sagt: 'Swantje schreibt etwas auf und sieht dabei nicht auf das Blatt.', wahl: [TSCHUESS] }],
+    { sagt: k => { const B = Object.values(BAHNEN).find(x => x.ort === k.bei); return B ? `Die eine ist geprüft, die nächste wartet: ${B.name}, ab ${B.um[0]}. Ich gehe zu Fuß. Von oben kenne ich den Park ja.` : 'Sie schreibt etwas auf und sieht dabei nicht auf das Blatt.'; }, wahl: [zurueck('swantje'), { text: 'Wir kommen hin', wenn: k => !!k.bei, wirkung: k => wirke({ flag: { 'ziel-ort': k.bei } }, k), sagt: 'Dann bis gleich. Zieht euch etwas an die Ohren.' }, TSCHUESS] }],
 };
 export default {
   figuren: [swantje], aktivitaeten, schichten: [schicht],

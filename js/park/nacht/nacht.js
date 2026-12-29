@@ -16,15 +16,15 @@ export const imBild = (v, x, y, r = 6) => x > v.x0 - r && x < v.x1 + r && y > v.
 
 // Was heute Nacht wo los ist: [Kennung, Ort, von, bis, Satz, Bedingung]. Lüttich sagt es an, im Tagesprogramm steht es unter „Man hört“
 const PLAN = [
-  ['sturz', 'park.giesshalle', '20:15', '21:45', 'Prüffahrt auf dem Sturz der Maschine. Swantje nimmt Freiwillige.', KEIN_GEWITTER],
-  ['laterne', 'park.kesselplatz', '20:05', '21:30', 'Ole stellt die Laternen klein. Einen Platz lässt er auf Wunsch hell.', null],
+  ['sturz', 'park.giesshalle', '20:15', '21:20', 'Prüffahrt auf dem Sturz der Maschine. Swantje nimmt Freiwillige.', KEIN_GEWITTER],
+  ['laterne', 'park.kesselplatz', '20:05', '22:45', 'Ole stellt die Laternen klein. Einen Platz lässt er auf Wunsch hell.', null],
   ['kart', 'park-gaenge.kart-depot', '21:00', '04:30', 'Unter dem Park fahren sie Rennen. Dörte im Kart-Depot weiß angeblich von nichts.', null],
-  ['volldampf', 'park.turbinenhalle', '21:45', '23:15', 'Prüffahrt auf Volldampf.', KEIN_GEWITTER],
+  ['volldampf', 'park.turbinenhalle', '21:45', '22:35', 'Prüffahrt auf Volldampf.', KEIN_GEWITTER],
   ['putz', 'park.hansaplatz', '22:30', '00:00', 'Rosis Kolonne schrubbt die Plätze und fängt am Hansaplatz an. Sie finden jede Nacht etwas.', null],
   ['nordlicht', 'park.dorfplatz', '23:30', '00:15', 'Die Polarlichterhalle prüft ihre Projektoren, bei offenem Dach. Über dem Dorfplatz wird es grün.', KEIN_GEWITTER],
-  ['inka', 'park.inka-station', '23:15', '00:45', 'Prüffahrt auf der Rache der Inka.', KEIN_GEWITTER],
+  ['inka', 'park.inka-station', '23:15', '00:20', 'Prüffahrt auf der Rache der Inka.', KEIN_GEWITTER],
   ['ventil', 'park.kesselplatz', '00:00', '00:20', 'Um Mitternacht lässt der Kessel ab. Einer muss am Rad drehen.', null],
-  ['familie', 'park.familien-station', '00:45', '02:15', 'Prüffahrt auf der Familienachterbahn.', KEIN_GEWITTER],
+  ['familie', 'park.familien-station', '00:45', '01:45', 'Prüffahrt auf der Familienachterbahn.', KEIN_GEWITTER],
   ['uebung', 'park.kesselplatz', '02:00', '02:40', 'Evakuierungsübung. Frau Brandmeier sucht noch jemanden, der Leute überreden kann.', null],
   ['kanal', 'park.kontorhaus', '02:15', '04:30', 'Die Barkasse fährt nachts über schwarzes Wasser.', KEIN_GEWITTER],
   ['drohnen', 'park.verteilerplatz', '03:30', '04:00', 'Drohnenrunde. Enno lässt mitgucken.', KEIN_GEWITTER],
