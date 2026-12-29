@@ -52,7 +52,7 @@ for (const art of ARTEN) test(`Ablauf ${art}: läuft in der Welt von selbst zu E
     const k = K(T), f = fall(k, f0.id);
     if (f) { const S = spiel(k, k.l, k.s), mein = { leute: S.leute.filter(q => q.fall === f0.id) }; const [karte, x, y] = sehplatz(T, f, mein); const key = `${karte},${x},${y}`; if (key !== wo) { v = T.view(karte, x, y); T.karte = karte; wo = key; } }
     T.vor(0.5); T.welt.takt(300); T.welt.takt(300); if (i % 3 === 0) male(T, v);
-    const W = T.welt.figuren, L = T.welt.lage; const noch = fall(K(T), f0.id); if (f && noch) assert.ok(L.ereignisse.includes(EREIGNIS[art]) || i < 3, `${art}: Ereignis steht in der Lage`);
+    const W = T.welt.figuren, L = T.welt.lage; const noch = fall(K(T), f0.id); if (f && noch) assert.ok(L.ereignisse.includes(noch.ereignis) || i < 3, `${art}: Ereignis ${noch.ereignis} steht in der Lage`); if (noch && art === 'raeumung') assert.equal(noch.ereignis === EREIGNIS.raeumung, noch.d.geraeumt === true, 'eine Räumung ist es erst bei Rot');
     const da = W.figs.filter(q => q.def.paket === 'sicherheit' && q.lokal);
     for (const q of da) { const p = q.lokal.ziel ?? q.lokal.p; assert.ok(W.N.G[p.karte].frei(p.x, p.y), `${art}/${f?.schritt}: ${q.def.id} steht auf ${p.x},${p.y} (${p.karte}) nicht auf dem Weg`); assert.ok(p.e.tut); }
     if (noch) gesehen.set(noch.schritt, Math.max(gesehen.get(f.schritt) ?? 0, da.length));

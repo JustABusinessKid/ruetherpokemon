@@ -267,7 +267,7 @@ function weiter(z, K, a) {
   // Simulation: Die Frist ist um, die Lage wird schlechter. Nach der letzten Stufe entscheidet die Schichtleitung der Zentrale.
   const st = ++a.offen.stufe;
   a.eskalation++; z.bilanz.fristen++; K.zuf(def.schwer ? -2 : -1);
-  K.melde({ art: 'sicherheit-eskalation', schwere: Math.min(4, def.schwere + (st >= 2 ? 1 : 0)), ablauf: a.id, schritt: s.id, stufe: st, ort: a.ort.name, text: s.frage.verfall[st - 1] });
+  K.melde({ art: 'sicherheit-eskalation', schwere: Math.min(4, def.schwere + (st >= 2 ? 1 : 0)), ablauf: a.id, schritt: s.id, stufe: st, ort: a.daten.geraeumt ? 'Park' : a.ort.name, text: s.frage.verfall[st - 1] });
   if (st === 2 && def.schwer && a.stufeSoll === 'gruen') a.stufeSoll = 'gelb';
   if (st === 2 && def.schwer && z.stufe === 'gruen') setzeStufe(z, K, 'gelb', `${anlass(a)}. Niemand entscheidet, die Zentrale ruft Gelb aus`);
   if (st >= STUFEN_BIS_NOTLOESUNG) { a.notloesung = true; waehle(z, K, a, (s.frage.not ?? s.frage.vorgabe)(a, K), 'schichtleitung'); }
@@ -585,7 +585,7 @@ export function lage(z, ctx) {
     const def = ABLAEUFE[a.art], s = schrittVon(a), nr = def.schritte.indexOf(s) + 1, zentrale = K.casual || a.allein, frist = a.offen ? faellig(a, K) : null;
     const wer = a.daten.ersatz ? [...new Set(s.wer.map((w) => (/^(Präventionsteam|Sanitäter|Notfall)/.test(w) ? 'Bereitschaftsteam' : w)))] : s.wer;
     return {
-      id: a.id, art: a.art, name: nameVon(a), schwere: def.schwere, schwer: !!def.schwer, ort: a.ort, start: a.start, seitMin: Math.round(jetzt - a.start),
+      id: a.id, art: a.art, name: nameVon(a), geraeumt: !!a.daten.geraeumt, schwere: def.schwere, schwer: !!def.schwer, ort: a.ort, start: a.start, seitMin: Math.round(jetzt - a.start),
       schritt: a.schritt, schrittNr: nr, schritte: def.schritte.length, text: a.verlauf[a.verlauf.length - 1].text, wer, schrittOrt: s.wo?.(a, K) ?? a.ort, bis: a.bis, restMin: a.bis === null ? null : Math.max(0, Math.round((a.bis - jetzt) * 10) / 10),
       entscheidung: a.offen ? { frage: s.frage.text(a, K), optionen: s.frage.optionen(a, K).map((o) => ({ id: o.id, text: o.text })), vorgabe: s.frage.vorgabe(a, K), stufe: a.offen.stufe, frist, restMin: Math.max(0, Math.round((frist - jetzt) * 10) / 10), selbst: zentrale, droht: zentrale ? 'Die Zentrale entscheidet selbst.' : s.frage.verfall[a.offen.stufe] } : null, vonSelbst: a.vonSelbst, allein: a.allein,
       eskalation: a.eskalation, stufeSoll: a.stufeSoll, mess: { ...a.mess }, verlauf: a.verlauf.map((v) => ({ ...v })),

@@ -132,11 +132,17 @@ export const folge = {
 };
 
 // ---------- Was er selbst entschieden hat ----------
-let gesehen = null, lagen = new Map(); // letzte Meldung, die schon verarbeitet ist; was vor einer Minute offen war und was er davon nimmt (Anlass → Antwort)
+// Den Störfall führt der Funk (Paket sicherheit): Klemm wiederholt die Frage nicht, er sagt nur, wo und was. Alltag (es fehlt jemand, das Lager, die Wartung) kommt einmal am Tag als Tafel, alles Weitere steht im Leitstand unter „Meldungen“
+let gesehen = null, lagen = new Map(); // letzte Meldung, die schon verarbeitet ist; was vor einer Minute offen war und was er davon nimmt (Anlass → { nahm, sorte, ort })
+function frist(k, was, { nahm, sorte, ort } = {}) {
+  const s = k.s.einmal, alltag = !!nahm && sorte !== 'stoerfall' && sorte !== 'bahn'; if (alltag && s['eigentuemer-alltag'] === k.l.tag) return; if (alltag) s['eigentuemer-alltag'] = k.l.tag;
+  const wo = sorte === 'stoerfall' && ort, um = `Die Frist war um, ich habe ${nahm ? `entschieden: ${nahm}` : 'entschieden'}.`;
+  k.meld.push({ art: 'text', text: `Herr Klemm: „${wo ? `${wo}. ${um}` : `${satz(was)} ${um}`}“${alltag ? ' Was er heute sonst noch entscheidet, steht im Leitstand unter „Meldungen“.' : ''}` });
+}
 export function nachricht(k) {
-  const l = vorfaelle(k), letzte = l.at(-1), vorhin = lagen, uhr = L(k); lagen = new Map(offene(k).map(e => [e.text, optionName(e, 0)])); if (!letzte) return;
+  const l = vorfaelle(k), letzte = l.at(-1), vorhin = lagen, uhr = L(k); lagen = new Map(offene(k).map(e => [e.text, { nahm: optionName(e, 0), sorte: e.sorte, ort: e.ort.split(' · ')[0] /* beim Störfall der Name der Stelle */ }])); if (!letzte) return;
   for (const v of gesehen && l.includes(gesehen) ? l.slice(l.indexOf(gesehen) + 1) : l.filter(v => v.tag === uhr?.tag && v.minute >= uhr.minute - 2)) { // nach einem Zeitsprung oder dem Laden: nur, was gerade eben war (ein Befehl steht mit seiner Minute im Protokoll, da ist die Uhr schon zwei weiter)
-    if (v.art === 'leitung-stellvertreter') { const was = v.text.replace(/^Frist abgelaufen, der Stellvertreter hat entschieden: /, ''), nahm = vorhin.get(was); k.meld.push({ art: 'text', text: `Herr Klemm: „${satz(was)} Die Frist war um, ich habe ${nahm ? `entschieden: ${nahm}` : 'entschieden'}.“` }); }
+    if (v.art === 'leitung-stellvertreter') { const was = v.text.replace(/^Frist abgelaufen, der Stellvertreter hat entschieden: /, ''); frist(k, was, vorhin.get(was)); }
     if (/-durchsage$/.test(v.art)) { // die Lautsprecher: ein Gong, der Satz, und wer ihn hört, sagt etwas dazu
       k.meld.push({ art: 'auftrag', was: 'ton', v: [{ f: 659, t: 0.28 }, { f: 523, t: 0.45 }] }); hoert(v.text);
       if (lage(k, 'sicherheit')?.alarmstufe !== 'rot') k.meld.push({ art: 'text', text: ansage(v.text) }); // bei Rot steht auf der Tafel der Zentrale schon, wohin es geht: eine zweite liest keiner

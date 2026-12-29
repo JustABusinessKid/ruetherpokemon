@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testWelt } from './hilfe.mjs';
-import { park, parkuhr, stoerfaelle, heimwaerts, BAHNEN } from '../../js/park/simwelt.js';
+import { park, parkuhr, heimwaerts, BAHNEN } from '../../js/park/simwelt.js';
+import { fall, entscheide } from '../../js/park/sicherheit/lage.js';
 import { PARK } from '../../js/park/daten.gen.js';
 import { A } from '../../js/park/sim/gaeste/netz.js';
 import { findPath } from '../../js/quest/path.js';
@@ -73,10 +74,11 @@ test('Beschwerde übersteht den Kartenwechsel: Wer kurz ins Haus geht, findet si
 
 test('Überfüllte Gasse: der Störfall der Zentrale ist im Bild, mit Funk, Pulk, Ordner, Umleitung und Seite im Gästebuch; bei Grün gilt kein „Im Gedränge“', () => {
   const T = auf('13:00', KP), weg = PARK.wege.findIndex(w => w.name === 'Ventilgasse'), v0 = T.v.st.speedMult; T.min(3); assert.equal(B.M.voll.size, 0); assert.ok(!B.M.eng); assert.ok(!B.M.gruppen.some(g => g.sonder === L.ORDNER));
-  const S = park(T.k()), a = S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'gasse', weg, dichte: 4.6 }); assert.ok(a.ok, a.text); T.vor(1); T.lauf(1); assert.equal(stand(T.k()).gasse, a.ablauf, 'nicht gemeldet');
+  const S = park(T.k()), a = S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'gasse', weg, dichte: 4.6 }); assert.ok(a.ok, a.text); T.vor(1); T.lauf(1); const funk = () => T.e.gesagt.filter(t => /Ventilgasse ist zu voll, 4,6 Leute auf dem Quadratmeter/.test(t)); assert.equal(funk().length, 1, 'einmal gemeldet');
   const [ab, V] = [...B.M.voll][0]; assert.match(A[ab].n, /^Ventilgasse/); assert.equal(V.ampel, 'rot'); assert.equal(V.dichte, 4.6); assert.equal(vollste(T.k()).name, 'Ventilgasse'); assert.ok(vollste(T.k()).ort); const q = L.mitte(ab); for (const u of T.v.st.units) { u.x = q.x; u.y = q.y + 1; }
-  let g = null, langsam = 0, rot = 0, viele = 0, umgeleitet = false; T.min(25, () => { g = B.M.gruppen.find(g => g.sonder === L.ORDNER) || g; const f = stoerfaelle(T.k()).find(f => f.id === a.ablauf); viele = Math.max(viele, L.enge(B.M, T.u)); if (T.v.st.speedMult < v0) langsam++; if (B.M.eng) assert.notEqual(B.M.voll.get(ab)?.ampel, 'gruen'); if (B.M.voll.get(ab)?.ampel === 'rot') rot++; if (g && f?.frage) { const r = red(T, g); assert.match(sagt(r.rede[0], T.k()), /4,6 Leute.*umleiten oder abwarten/); wahl(r, /Umleiten/).wirkung(T.k()); assert.ok(g.antwort.ok, g.antwort.text); assert.ok(T.welt.stand.alben['besucher-buch']?.gedraenge != null); umgeleitet = true; } return !f; });
-  assert.ok(g, 'kein Ordner'); assert.ok(viele >= 13, `nur ${viele} Leute um einen`); assert.ok(langsam > 2, 'nie langsamer'); assert.ok(rot > 1); assert.ok(umgeleitet || /umleitung/.test(JSON.stringify(park(T.k()).lies('sicherheit'))), 'keine Umleitung');
+  // Die Frage stellt der Trupp des Pakets sicherheit (Funk und Schauplatz). Der Ordner kommt erst danach: nie zwei, die dasselbe fragen
+  let langsam = 0, rot = 0, viele = 0, umgeleitet = false; T.min(25, () => { const f = fall(T.k(), a.ablauf); if (f) assert.ok(!B.M.gruppen.some(g => g.sonder === L.ORDNER), 'kein Ordner neben dem Trupp'); viele = Math.max(viele, L.enge(B.M, T.u)); if (T.v.st.speedMult < v0) langsam++; if (B.M.eng) assert.notEqual(B.M.voll.get(ab)?.ampel, 'gruen'); if (B.M.voll.get(ab)?.ampel === 'rot') rot++; if (f?.frage && !umgeleitet) { assert.match(f.frage.frage, /4,6 Personen/); const r = entscheide(T.k(), f, 'umleiten', 'umleitung'); assert.ok(r.ok, r.text); assert.ok(T.welt.stand.alben['besucher-buch']?.gedraenge != null); umgeleitet = true; } return !f; });
+  assert.equal(funk().length, 1, 'nur einmal gemeldet'); assert.ok(viele >= 13, `nur ${viele} Leute um einen`); assert.ok(langsam > 2, 'nie langsamer'); assert.ok(rot > 1); assert.ok(umgeleitet, 'keine Umleitung');
   T.min(2); assert.ok(!B.M.eng, 'wieder grün'); assert.ok(B.M.gruppen.some(g => g.sonder === L.ORDNER), 'er bleibt noch'); assert.match(sagt(red(T, B.M.gruppen.find(g => g.sonder === L.ORDNER)).rede[0], T.k()), /Vorhin waren es 4,6/); T.min(34); assert.ok(!B.M.gruppen.some(g => g.sonder === L.ORDNER), 'nach einer halben Stunde geht er');
 });
 

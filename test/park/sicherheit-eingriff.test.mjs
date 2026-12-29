@@ -209,10 +209,11 @@ test('Drohnen: fliegen zum Störfall im Freien, melden nur, stehen bei Gewitter 
 test('Drohnen: Über dem Störfall melden sie einmal, was das Wärmebild zeigt; ohne Strom auf dem Dach startet keine, und wer oben ist, kommt heim', () => {
   const l = { min: 700, wetter: {} };
   for (const art of ['kind', 'bahn', 'medizin', 'gasse', 'raeumung']) {
-    const T = welt(), f = los(T, art, art === 'raeumung' ? { echt: true } : {}); if (art === 'kind') for (let i = 0; i < 40 && fall(K(T), f.id).schritt !== 'schicken'; i++) T.vor(0.5); const g = fall(K(T), f.id), satz = sieht(g); assert.ok(satz && !/undefined/.test(satz), art);
+    const T = welt(), f = los(T, art, art === 'raeumung' ? { echt: true } : art === 'bahn' ? { bahn: 'Volldampf' } : {}); if (art === 'kind') for (let i = 0; i < 40 && fall(K(T), f.id).schritt !== 'schicken'; i++) T.vor(0.5); const g = fall(K(T), f.id), satz = sieht(g); assert.ok(satz && !/undefined/.test(satz), art);
     const l1 = []; for (let i = 0; i < 400; i++) l1.push(...fliege(250, l, [g], i * 250)); assert.equal(l1.length, 1, art); assert.ok(l1[0].includes(g.name) && l1[0].includes(satz), l1[0]); if (art === 'medizin') assert.doesNotMatch(satz, /Herz|Befund|Patient/);
     fliege(16, l, [], 0);
   }
+  assert.equal(sieht({ art: 'bahn', schritt: 'technik', d: { bahn: 'Die Schmugglergrotte', stelleNr: 0 } }), null, 'unter einem Dach sieht sie nichts, also sagt sie nichts');
   const f = { id: 'b1', art: 'gasse', name: 'Überfüllte Gasse', schritt: 'messung', d: {}, ort: { karte: 'park', x: 175, y: 111, name: 'Hansaplatz' } }; for (let i = 0; i < 400; i++) fliege(250, l, [], i * 250, false); assert.ok(drohnen.stand.every(d => !d.oben));
   const ohne = []; for (let i = 0; i < 400; i++) ohne.push(...fliege(250, l, [f], i * 250, false)); assert.deepEqual(ohne, []); assert.ok(drohnen.stand.every(d => d.wo === 'Station' && !d.oben));
   for (let i = 0; i < 20; i++) fliege(250, l, [f], i * 250); assert.ok(drohnen.stand[0].oben); for (let i = 0; i < 400; i++) fliege(250, l, [f, { ...f, id: 'b2', art: 'gewitter' }], i * 250); assert.ok(drohnen.stand.every(d => !d.oben), 'zieht ein Gewitter heran, sind sie schon unten'); for (let i = 0; i < 20; i++) fliege(250, l, [f], i * 250); for (let i = 0; i < 400; i++) fliege(250, l, [f], i * 250, false); assert.ok(drohnen.stand.every(d => !d.oben));

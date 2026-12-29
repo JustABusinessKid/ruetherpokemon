@@ -45,7 +45,7 @@ function ereignis(z, { tag, minute, modul, art, ort, schwere = 1, text = '' }) {
   if (!text) return;
   z.log.push({ tag, minute, modul, art, ort: typeof ort === 'string' ? ort : '', schwere, text }); if (z.log.length > MERKT) z.log.shift();
   if (modul === 'betrieb' && modus(lebt.k) === 'casual') return; // Dienstplan und Lager: Führt Herr Klemm den Park, geht das die Familie nichts an
-  if (schwere >= MELDE_AB && lebt.laut) lebt.laute.push({ schwere, text: art === 'sicherheit-eskalation' && ort && !text.includes(ort) ? `${ort.split(' · ')[0]}: ${text}` : text }); // „Die Fahrgäste werden unruhig.“ Welche?
+  if (schwere >= MELDE_AB && lebt.laut) lebt.laute.push({ schwere, text: art === 'sicherheit-eskalation' && ort && ort !== 'Park' && !text.includes(ort) ? `${ort.split(' · ')[0]}: ${text}` : text }); // „Die Fahrgäste werden unruhig.“ Welche?
 }
 // Das Wichtigste zuerst: Alarm und Räumung stehen vor allem anderen und kommen gleich dran (vorn). Mehr als drei Tafeln zu drei Sätzen liest keiner, der Rest steht im Protokoll.
 // Gesagt wird nur in on.minute: Dessen Meldungen zeigt die Welt sicher. Die Minute rechnet oft schon eher ein anderer (eine Tür, eine Bildschicht, ein Befehl), und dessen Kontext wirft sie weg
@@ -186,7 +186,7 @@ let gemerkt = { stand: null, leute: [] };
 /** Laufende Störfälle: [{ id, ereignis ('sicherheit-kind' …), name, schwere, ort, bei (wo der Schritt gerade spielt), schritt, nr, von, text, wer, rest (Minuten), frage }] */
 export const stoerfaelle = k => (frag(k, 'sicherheit')?.ablaeufe ?? []).map(a => {
   const o = q => ({ ...feld([q.x, q.y], q.sektor === 'service' && !HAEUSER.has(q.name)), name: q.name });
-  return { id: a.id, ereignis: `sicherheit-${EREIGNIS[a.art]}`, name: a.name, schwere: a.schwere, ort: o(a.ort), bei: o(a.schrittOrt ?? a.ort), schritt: a.schritt, nr: a.schrittNr, von: a.schritte, text: a.text, wer: a.wer, rest: a.restMin, frage: a.entscheidung };
+  return { id: a.id, ereignis: `sicherheit-${a.art === 'raeumung' && !a.geraeumt ? 'rauchmelder' : EREIGNIS[a.art]}`, name: a.name, schwere: a.schwere, ort: o(a.ort), bei: o(a.schrittOrt ?? a.ort), schritt: a.schritt, nr: a.schrittNr, von: a.schritte, text: a.text, wer: a.wer, rest: a.restMin, frage: a.entscheidung };
 });
 /** Strom und Licht in einem Haus, einem Raum, auf einem Platz oder in einer Welt: { strom, licht ('an' | 'notlicht' | 'aus') }; draußen brennen die Laternen nur, wenn es dunkel ist */
 export function licht(k, wo) {
