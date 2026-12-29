@@ -190,6 +190,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   let mini = null, cut = null, caught = null, hasWater = false, catcher = {}; // mini: { s, base, was } solange offen; cut: laufende Cutscene
   const valveAt = new Map(), seenE = new Set(); // seenE: Gegner, die schon im Bild waren (Minikarte zeigt nur bekannte)
   let running = false, raf = 0, lastTs = 0, acc = 0, overClock = 0, paused = false, gt = 0, rt = 0, frameDt = 16;
+  let vorZoom = 0; // eigener Ausschnitt, solange blick() einen anderen verlangt
   let sel = [], follow = true, zoom = 1, cam = { x: 0, y: 0 }, vw = 0, vh = 0, dpr = 1;
   let inspect = null, menuFor = -1, aim = null, tut = -1, ending = null, ended = false, lastTap = {}, hitSfxAt = 0, reached = false, warned = false;
   let fx = freshFx(), labels = [], weltBlasen = [], doorH = [], pad = null, powersKey = '', quitAsk = false, msgT = 0, ringBox = [], ringW = 78, randBox = [], geschwenkt = false, feldTipp = null;
@@ -1580,6 +1581,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       const q = welt?.blick?.() || blickpunkt((welt ? sel.slice(0, 1) : sel).map(i => ({ ...pos(st.units[i]), traegt: traegtLast(st, st.units[i]) })), vw / 2 / zoom / TILE, vh / 2 / zoom / TILE), k = 1 - Math.exp(-frameDt / 160); // ibiza:missionen: folgt der schweren Last bzw. der größten Gruppe; in einer Vorstellung schaut die Welt mit zur Bühne (blick)
       if (welt && Math.hypot(q.x * TILE - cam.x, q.y * TILE - cam.y) > 25 * TILE) cam = { x: q.x * TILE, y: q.y * TILE }; // ibiza:welt  Taxi, Bus: gleich dort, statt quer über die Insel zu rasen
       cam.x += (q.x * TILE - cam.x) * k; cam.y += (q.y * TILE - cam.y) * k;
+      if (welt && (q.zoom || vorZoom)) { vorZoom ||= zoom; const z = q.zoom || vorZoom; zoom += (z - zoom) * (1 - Math.exp(-frameDt / 400)); if (!q.zoom && Math.abs(z - zoom) < 0.004) { zoom = z; vorZoom = 0; } } // blick().zoom: Die Weltebene zieht auf (schnelle Fahrt), danach gilt wieder der eigene Ausschnitt
     }
     const W = st.w * TILE, H = st.h * TILE, hw = vw / 2 / zoom, hh = vh / 2 / zoom, m = 24;
     cam.x = W + 2 * m <= 2 * hw ? W / 2 : clamp(cam.x, hw - m, W + m - hw);
@@ -2800,7 +2802,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     hasWater = st.tiles.includes('W'); glitzer = null; miniBase = null;
     buildTeam();
     const me = st.units.find(u => isMine(u.i)) || st.units[0]; // Koop: der erste eigene Rüther
-    sel = [me.i]; powersKey = ''; follow = true; zoom = M.zoom || 1.25; progAt = -1e9;
+    sel = [me.i]; powersKey = ''; follow = true; vorZoom = 0; zoom = M.zoom || 1.25; progAt = -1e9;
     cam = { x: me.x * TILE, y: me.y * TILE };
     resize();
     if (M.bake) zoom = M.zoomGenau ?? Math.max(1, Math.round(M.zoom * dpr)) / dpr; // ibiza:missionen: zoomGenau = Startausschnitt ohne Rundung

@@ -817,7 +817,7 @@ export function aktTakt(lauf, k, dtMs) {
   if (lauf.form === 'dauer') {
     if (lauf.ort && !inOrt(lauf.ort, k)) { wirke(A.abbruch, k); return { fertig: 'weg' }; }
     if (A.solange && !gilt(A.solange, k)) { wirke(A.abbruch, k); return { fertig: 'weg', sagt: A.umzug || '' }; }
-    const min = clamp((k.l.ms - lauf.ms) / MIN_MS, 0, lauf.bis ? 60 : lauf.rest); lauf.ms = k.l.ms; // gemessen an der Uhr der Welt: Eine Stunde Schlaf ist eine Stunde
+    const ms = k.l.ms - lauf.ms, min = clamp(ms / MIN_MS, 0, lauf.bis ? 60 : lauf.rest); lauf.ms = k.l.ms; // gemessen an der Uhr der Welt: Eine Stunde Schlaf ist eine Stunde
     if (lauf.bis) {
       lauf.min += min;
       for (const [g, r] of Object.entries(A.wirkt || {})) aendere(k.s, g, r * min / 60, k);
@@ -826,7 +826,7 @@ export function aktTakt(lauf, k, dtMs) {
       return { fertig: null };
     }
     for (const [g, r] of Object.entries(A.wirkt || {})) aendere(k.s, g, r * min / 60, k);
-    lauf.rest -= min;
+    if (A.weit) lauf.rest = (A.min ?? 10) * (1 - clamp(A.weit(k, Math.max(0, ms), lauf), 0, 1)); else /* aktivitaet.weit(k, ms, lauf) → 0..1: Eine Fahrt sagt selbst, wie weit sie ist (sie kann stehen bleiben) */ lauf.rest -= min;
     for (const e of k.l.ereignisse) if (!lauf.los.includes(e)) lauf.los.push(e);
     if (lauf.rest <= 1e-6) melde('ruhe', k, lauf); // wer müde ist, schläft dabei ein: Dann geht sie weiter (zimmer/schlaf.js)
     if (lauf.rest <= 1e-6) { if (A.im === 'wasser') jeder(k, (wer, kw) => aendere(k.s, 'nass', Math.max(0, 80 - k.s.werte.nass), kw)); /* wer aus dem Becken steigt, tropft */ wirke(A.ende, { ...k, l: { ...k.l, ereignisse: lauf.los } }); /* was währenddessen los war (Aufguss, Streife), zählt, auch wenn es inzwischen vorbei ist */ wirke({ zaehle: `akt:${lauf.id}` }, k); return { fertig: 'ende', sagt: A.fertig || '' }; }
