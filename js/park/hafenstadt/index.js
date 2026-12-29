@@ -3,6 +3,7 @@ import leben from '../bild/hafenstadt.js';
 import dingbild from '../bild/hafenstadt-dinge.js';
 import winterbild from '../bild/hafenstadt-winter.js';
 import showbild from '../bild/hafenstadt-show.js';
+import turmbild from '../bild/leuchtturm.js';
 import * as show from './show.js';
 import * as funde from './funde.js';
 import * as schatz from './schatz.js';
@@ -15,7 +16,7 @@ import { H } from './hilfe.js';
 
 const E = (id, name, text, hinweis) => ({ id: H(`e-${id}`), name, text, hinweis }), VOLL = funde.eintraege.length + leute.eintraege.length + 2;
 export default {
-  id: 'hafenstadt', schichten: [leben, dingbild, winterbild, showbild],
+  id: 'hafenstadt', schichten: [leben, dingbild, winterbild, showbild, turmbild],
   figuren: [...leute.figuren, ...markt.figuren, ...winter.figuren, show.zuschauer],
   ereignisse: [...show.ereignisse, markt.ereignis, ...winter.ereignisse], aktivitaeten: show.aktivitaeten,
   punkte: [...show.punkte, ...funde.punkte, ...schatz.punkte, ...winter.punkte, ...motive.punkte], orte: klang.orte,

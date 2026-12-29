@@ -13,6 +13,7 @@ import { ORTE, sichtbar } from './sim/gaeste/index.js';
 import { S as GAST, zufrieden } from './sim/gaeste/kern.js';
 import { STATIONEN, personal as leute } from './sim/betrieb/index.js';
 import { GEWITTER_KM } from './sim/sicherheit/regeln.js';
+import { jahr } from './jahreszeit/jahr.js';
 
 const TAG = 1440, SEED = 2027, STUNDE = 60, GROB = 5, MELDE_AB = 3, MERKT = 60;
 export const MODUS = 'sim-modus';
@@ -39,7 +40,7 @@ function starte(z) {
   if (z.stand) try { S = mit(z.stand); } catch (e) { console.warn('Park-Simulation: Der gespeicherte Stand passt nicht mehr, sie beginnt neu.', e); }
   if (!S) { S = mit(null); z.blitz = false; } // eine neue Zentrale weiß noch nichts von dem Gewitter, das gerade läuft
   // speichern() packt den Stand zusammen. Ein Befehl ändert ihn zwischen zwei Minuten: Er wird gleich neu gepackt, sonst schriebe die App einen halb alten
-  return { ...S, befehl(modul, b) { const a = S.befehl(modul, b); z.stand = S.speichern(); sageAn(); return a; } };
+  return { ...S, befehl(modul, b) { const a = S.befehl(modul, b); z.stand = S.speichern(); merkeSchluss(); sageAn(); return a; } };
 }
 function ereignis(z, { tag, minute, modul, art, ort, schwere = 1, text = '' }) {
   if (!text) return;
@@ -55,7 +56,7 @@ function schritt(k, frei = scheibe) { // bis: die nächste Parkminute, die noch 
   const { s, l } = k; let z = s.pakete.sim;
   const um = () => { const p = parkzeit(l, z.tag0); return (p.tag - 1) * TAG + p.minute; };
   if (!gueltig(z)) { z = s.pakete.sim = { v: 1, tag0: l.tag - l.wt, bis: 0, blitz: false, stand: null, log: [] }; z.bis = um() - um() % TAG; } // erster Besuch: der heutige Tag ab 0 Uhr
-  if (lebt?.z !== z) { lebt = { z, S: null, k, laut: true, laute: [], hinten: false, dran: false }; lebt.S = starte(z); }
+  if (lebt?.z !== z) { lebt = { z, S: null, k, laut: true, laute: [], hinten: false, dran: false }; lebt.S = starte(z); merkeSchluss(); }
   lebt.k = k;
   // Die Module rechnen nur vorwärts, ein Tag zweimal zählte doppelt. Steht die Uhr hinter dem schon Gerechneten, wartet der Park bis zu einer Stunde, bis sie es einholt
   // (das Handy stellt seine Uhr nach). Ist es mehr (Event-Datum zurückgestellt), rückt tag0 um ganze Wochen: Es folgt der nächste Parktag mit diesem Wochentag
@@ -75,7 +76,7 @@ function schritt(k, frei = scheibe) { // bis: die nächste Parkminute, die noch 
   const km = wetterVon(l.wetter).gewitterKm, blitzt = km != null && km < GEWITTER_KM;
   if (z.bis === jetzt && blitzt !== z.blitz) { z.blitz = blitzt; if (blitzt) lebt.S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'gewitter' }); }
   rechne(jetzt + 1);
-  z.stand = lebt.S.speichern(); lebt.hinten = z.bis <= jetzt; lebt.dran = true; sageAn();
+  z.stand = lebt.S.speichern(); merkeSchluss(); lebt.hinten = z.bis <= jetzt; lebt.dran = true; sageAn();
   return lebt.S;
 }
 // Den Takt gibt nur on.minute. Wer sonst fragt, kommt manchmal mit einer anderen Zeit: „Hat das in einer Stunde noch offen?“ (js/ibiza/wege.js) stellt die Minute
@@ -87,6 +88,11 @@ export function park(k) {
   const p = parkzeit(q.l, z.tag0); return lebt.hinten /* holt sie gerade nach, gilt der letzte Stand */ || (p.tag - 1) * TAG + p.minute < z.bis ? lebt.S : schritt(q);
 }
 const nachholen = (k, frei) => { try { schritt(k, frei); } catch (e) { console.warn('Park-Simulation', e); } return !!lebt?.hinten; }; // ein Fehler im Modul hält weder das Betreten noch das Bild an
+const merkeSchluss = () => { lebt.zu = lebt.S?.lies('leitung')?.oeffnung?.bis; };
+/** Wann der Park heute zumacht, in Minuten des Urlaubstags: was in der Leitung steht (Jahresrad, Leitstand), ohne Simulation die Zeit der Jahreszeit. Danach richten sich Laternen, Feuer, Maschine und Nachtschicht; der Spielstand genügt */
+export const schluss = s => (lebt && s?.pakete?.sim === lebt.z && lebt.zu) || jahr(s).zeit[1];
+/** Ist noch Betrieb? Vor dem Schluss und ohne Räumung. Für alles, was nur für Gäste stattfindet (Laternenzug, Spuk) */
+export const betrieb = k => k.l.min < schluss(k.s) && !park(k)?.lies('gaeste')?.raeumung;
 export const vorfaelle = k => k.s.pakete.sim?.log ?? [];
 
 // ---------- Was die Welt zeigt ----------

@@ -103,12 +103,12 @@ test('Leitstand: Fehlt ein Rechenkern, sagt die Seite es und der Rest läuft wei
 });
 
 test('Leitstand: Umbauten haben nur dann einen Schalter, wenn es das Paket gibt; er setzt den Merker', () => {
-  const T = welt(), male = weg => { const zu = { weg: [['start'], weg] }; return [zu, TAFEL.male(T.welt.kontext(), zu)]; }, P = REG.pakete.get('phase2'), war = { ...P }, M = REG.pakete.get('maschinen'), warM = { ...M };
-  if (['phase2', 'jahreszeit', 'dschungel', 'maschinen'].every(p => Object.keys(REG.pakete.get(p)).length === 1)) assert.doesNotMatch(male(['park'])[1].html, /Umbauten/);
+  const T = welt(), male = weg => { const zu = { weg: [['start'], weg] }; return [zu, TAFEL.male(T.welt.kontext(), zu)]; }, P = REG.pakete.get('phase2'), war = { ...P }, M = REG.pakete.get('jahreszeit'), warM = { ...M };
+  if (['phase2', 'jahreszeit'].every(p => Object.keys(REG.pakete.get(p)).length === 1)) assert.doesNotMatch(male(['park'])[1].html, /Umbauten/);
   P.probe = 1; try {
-    assert.match(male(['park'])[1].html, /Umbauten/); const [zu, b] = male(['schalter']); assert.match(b.html, /geplant/);
+    assert.match(male(['park'])[1].html, /Umbauten/); const [zu, b] = male(['schalter']); assert.match(b.html, /Feld/);
     const i = zu.tasten.length - 2; TAFEL.tipp(T.welt.kontext(), zu, i); assert.equal(T.e.save.flags['eigentuemer-phase2'], 'an'); TAFEL.male(T.welt.kontext(), zu); TAFEL.tipp(T.welt.kontext(), zu, i); assert.equal(T.e.save.flags['eigentuemer-phase2'], undefined);
-    M.probe = 1; const [z2] = male(['schalter']), gesehen = []; for (let n = 0; n < 5; n++) { TAFEL.tipp(T.welt.kontext(), z2, 0); gesehen.push(T.e.save.flags['eigentuemer-jahreszeit'] ?? 'winter'); TAFEL.male(T.welt.kontext(), z2); }
-    assert.ok(gesehen.includes('halloween') && gesehen.includes('winter'), gesehen.join(' '));
+    M.probe = 1; const [z2] = male(['schalter']), gesehen = []; for (let n = 0; n < 5; n++) { TAFEL.tipp(T.welt.kontext(), z2, 0); gesehen.push(T.e.save.flags['eigentuemer-jahreszeit'] ?? 'februar'); TAFEL.male(T.welt.kontext(), z2); }
+    assert.deepEqual(gesehen, ['fruehling', 'sommer', 'halloween', 'winter', 'februar'], 'einmal herum: vier Jahreszeiten und wieder der Februar ohne Merker');
   } finally { if (!('probe' in war)) delete P.probe; if (!('probe' in warM)) delete M.probe; }
 });

@@ -219,7 +219,7 @@ function spukOben(g, c) {
 
 // ---------- Pfeife, wenn leben.js schweigt: von Hand gezogen, und zu Halloween nach acht ----------
 function pfeifen(c) {
-  const hand = c.s.flags[M('stoss')] ?? null, spaet = spuk(c.s) && c.L.min >= 1200 && c.L.min < 1380 ? Math.floor(c.L.min / 5) : null, nr = `${hand}/${spaet}`;
+  const hand = c.s.flags[M('stoss')] ?? null, spaet = spuk(c.s) && c.L.min >= 1200 && c.L.min < schluss(c.s) ? Math.floor(c.L.min / 5) : null, nr = `${hand}/${spaet}`;
   const war = Z.pfiff; Z.pfiff = nr; if (war == null || war === nr || nah(c, 255, 309, 30) <= 0 || (hand == war.split('/')[0] && spaet == null)) return;
   const ton = c.kx?.().env?.ton; ton?.('gas'); for (const f of [587, 740, 880]) ton?.({ f, f2: f * 1.04, type: 'triangle', t: 1.3, g: 0.07 });
 }

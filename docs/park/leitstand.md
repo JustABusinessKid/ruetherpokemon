@@ -30,7 +30,7 @@ Schreibtisch und Pult im Büro (`park-gaenge.buero`), Eigentümersuite (`park-ha
 
 - Ding `leitstand-tafel`, Punkte `leitstand-buero`, `-pult`, `-suite`, `-zentrale`, `-verwaltung`.
 - `aufSeite('<seite>', …)` aus `tafel.js`: dieselbe Tafel, gleich auf einer Seite (`wirkung: { tun: { tafel: aufSeite('preise') } }`). `spruch(v)`, `optionName(e, i)`, `ortVon(c, e)`, `berichtZeilen(B)`, `klar(t)`, `satz(t)`, `ansage(t)`, `euro(n)`, `CHEF`.
-- Merker, die die Tafel setzt: `sim-modus`; auf der Seite „Umbauten“ `eigentuemer-jahreszeit` (`fruehling`, `sommer`, `halloween`; fehlt er, ist Winter) und `eigentuemer-phase2` (`an`).
+- Merker, die die Tafel setzt: `sim-modus`; auf der Seite „Umbauten“ `eigentuemer-jahreszeit` (`fruehling`, `sommer`, `halloween`, `winter` aus `js/park/jahreszeit/jahr.js`; fehlt er, ist Februar) und `eigentuemer-phase2` (`an`).
 
 ## Liest
 

@@ -1,11 +1,24 @@
 // Park-Welt, Paket „polar“: wer in der Polarlichterwelt arbeitet, friert und Spuren liest. Alle gezeichnet (art/park/polar/bilder.py), alle mit ganzem Tag.
-import { P, BILD, fund, summe, strich, brennt, SCHALEN } from './grund.js';
+import { hhmm, gilt, wirke, TAG1 as ENDE } from '../../ibiza/kern.js';
+import { NICHT_IM_PROGRAMM } from '../../ibiza/wege.js';
+import { OLE } from '../bild/licht.js';
+import { P, BILD, fund, summe, strich, brennt, feuerAus, SCHALEN } from './grund.js';
 import { UMHANG, zurueck, runaWahl, brunaRede, aussenGrad } from './kaelte.js';
 import { sturlaRede } from './wand.js';
 import { eddaRede, eddaNah, nilsRede, zeig } from './lager.js';
 
 const H = 'park-polarhalle', nachts = { von: '05:30', weg: true };
 const reihum = () => [0, 1].flatMap(n => SCHALEN.map(([, , [x, y]]) => [x + n, y])); // von Feuer zu Feuer: erst Oles fünf Felder, dann die von Frost daneben
+
+// Gelöscht wird eine halbe Stunde nach Parkschluss, und der ist nicht jeden Tag um acht: je Feuer ein Ereignis (abends() unten), danach ist Ole zu Hause
+const LOESCHT = i => P(`loescht-${i}`), ASCHE = P('asche');
+const loescht = [...SCHALEN.map(([, , [x, y]], i) => ({ von: '18:20', ort: 'park.dorfplatz', at: [[x, y], [x + 1, y]], vorrang: true, sofort: true, wenn: { ereignis: LOESCHT(i) }, tut: 'löscht die Feuerschalen' })), { von: '18:20', weg: true, vorrang: true, wenn: { ereignis: ASCHE } }];
+export const ereignisse = [...SCHALEN.map((_, i) => LOESCHT(i)), ASCHE].map(id => ({ id, name: 'Ole löscht die Feuer', still: true, chance: 0, dauer: OLE.aus }));
+for (const e of ereignisse) NICHT_IM_PROGRAMM.add(e.id);
+export function abends(k) { // jede Minute
+  const m = k.l.min - feuerAus(k); if (m < 0) return;
+  const i = Math.floor(m / OLE.aus), id = i < SCHALEN.length ? LOESCHT(i) : ASCHE; if (!gilt({ ereignis: id }, k)) wirke({ loese: { [id]: i < SCHALEN.length ? OLE.aus * (i + 1) - m : ENDE - k.l.min } }, k);
+}
 
 export const figuren = [
   // ---------- Dorf ----------
@@ -19,16 +32,15 @@ export const figuren = [
     plausch: [['Ole, wann brennt es?', 'Um sechs. Wie jeden Tag.', 'Ich frag nur.'], ['Kaufst du mal eine?', 'Ich habe Feuer.', 'Feuer hat keine Sahne.']] },
   { id: P('ole'), name: 'Ole', bild: BILD('ole'), zeigName: true, tags: ['personal'],
     tag: [nachts, { von: '10:00', ort: 'park.dorfplatz', platz: 'sitz', haltung: 'steht', tut: 'schichtet Holz auf' }, { von: '13:00', runde: ['park.weg-gletscherspalte', 'park.weg-nordlichtgasse', 'park.dorfplatz'], takt: 25, tut: 'schaufelt Schnee' },
-      { von: '18:00', runde: ['park.dorfplatz'], takt: 4, at: reihum(), tut: 'zündet die Feuerschalen an' }, { von: '18:20', ort: 'park.dorfplatz', platz: 'sitz', haltung: 'steht', tut: 'passt auf das Feuer auf' },
-      { von: '20:30', runde: ['park.dorfplatz'], takt: 8, at: reihum(), tut: 'löscht die Feuerschalen' }, { von: '21:10', weg: true }],
+      { von: '18:00', runde: ['park.dorfplatz'], takt: OLE.an, sofort: true, at: reihum(), tut: 'zündet die Feuerschalen an' }, { von: '18:20', ort: 'park.dorfplatz', platz: 'sitz', haltung: 'steht', tut: 'passt auf das Feuer auf' }, ...loescht],
     nah: [{ wenn: { tut: 'zündet die Feuerschalen an' }, r: 6, einmal: 'tag', sagt: 'Achtung, Feuer. Das gute.' }, { wenn: { tut: 'passt auf das Feuer auf' }, r: 4, einmal: 'tag', sagt: 'Näher ran. Bart ab ist noch keiner.' }],
     rede: [
       { wenn: { tut: 'zündet die Feuerschalen an' }, sagt: 'Vier Schalen und das große Feuer, ein Streichholz. Das ist der Ehrgeiz. Letzte Woche waren es zwei, da lag es am Wind.', wahl: [{ text: 'Dürfen wir auch mal?', chance: { kunst: 'handeln', basis: 0.6 }, gut: { sagt: 'Ole gibt euch die Fackel. Die Schale brennt beim ersten Versuch. „Naturtalent. Oder zu viel Birkenrinde.“', wirkung: { laune: 6, zaehle: P('angezuendet'), ...fund('anzuenden'), effekt: { art: 'steigt', was: 'stern', gruppe: true } } }, schlecht: { sagt: 'Ole sieht auf eure Ärmel. „Mit dem Stoff nicht. Der brennt schneller als das Holz.“' } }, { text: 'Weitermachen.' }] },
       { sagt: ['Kalte Schalen sehen alle gleich aus. Ab sechs erkennt man, wer Holz stapeln kann.', 'Schnee schaufeln ist wie Bügeln. Am nächsten Tag liegt er wieder da.', 'Nachts ist das Dorf am schönsten. Da ist keiner da, der das sagt.'], wahl: [
-        { text: 'Wann brennt es?', sagt: k => (brennt(k.l) ? 'Jetzt. Bis halb neun. Stellen Sie sich dazu, das kostet nichts.' : 'Von sechs bis halb neun. Vier Schalen hier am Platz und das große Feuer unten am Steg.') },
+        { text: 'Wann brennt es?', sagt: k => (brennt(k) ? `Jetzt. Bis ${hhmm(feuerAus(k))} Uhr. Stellen Sie sich dazu, das kostet nichts.` : `Von 18:00 bis ${hhmm(feuerAus(k))} Uhr. Vier Schalen hier am Platz und das große Feuer unten am Steg.`) },
         { text: 'Was ist mit dem Hund?', sagt: 'Der heißt Frost. Er zieht keinen Schlitten, er hat es im Rücken. Er berät.' },
         { text: 'Bis später.' }] }] },
-  { id: P('frost'), name: 'Frost', bild: BILD('husky'), tags: ['tier'], tag: [nachts, { von: '10:00', mit: P('ole') }, { von: '21:10', weg: true }],
+  { id: P('frost'), name: 'Frost', bild: BILD('husky'), tags: ['tier'], tag: [nachts, { von: '10:00', mit: P('ole') }],
     nah: [{ wenn: { hat: 'dosenbier' }, r: 4, einmal: 'tag', sagt: 'Wuff. (Dose erkannt)', kommt: true }, { r: 3, einmal: 'tag', sagt: 'Wuff.', kommt: true, bleibt: 5 }],
     rede: [{ einmal: 'tag', sagt: 'Der Hund lehnt sich an euer Bein. Er ist sehr warm und sehr schwer.', wahl: [{ text: 'Streicheln', wirkung: { [P('kaelte')]: -12, laune: 6, ...fund('frost'), effekt: { art: 'steigt', was: 'herz' } }, sagt: 'Ein Hund mit Unterwolle ist eine Heizung, die einen mag.' }, { text: 'Lieber nicht' }] }, { sagt: 'Frost schaut an euch vorbei auf den Schokoladenwagen.' }] },
   { id: P('lauritz'), name: 'Lauritz', bild: BILD('lauritz'), zeigName: true, tags: ['personal', 'schleuse'],

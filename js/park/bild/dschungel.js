@@ -5,7 +5,8 @@
 import { rnd, hashStr } from '../../ibiza/kern.js';
 import { fern } from '../../quest/ibiza-life.js';
 import { PARK } from '../daten.gen.js';
-import { offen } from '../simwelt.js';
+import { offen, schluss } from '../simwelt.js';
+import { jahr } from '../jahreszeit/jahr.js';
 import { KRONEN } from '../dschungel/kronen.gen.js';
 import { BAHNEN } from '../bahnen/plan.js';
 import * as Lauf from '../bahnen/lauf.js';
@@ -50,7 +51,7 @@ export function nebel(L, s) {
   if (L.ereignisse.includes('dschungel-nebelstoss')) return 0.95; // alle Düsen auf einmal: Da zählt nicht, wie sie vorher standen
   return Math.min(0.95, (0.42 + 0.42 * frueh + 0.2 * (L.wetter.naesse || 0)) * stufe + 0.35 * (L.wetter.nebel || 0));
 }
-export const fruehling = s => /^fr(ue|ü)h/i.test(String(s?.flags?.['eigentuemer-jahreszeit'] ?? '')); // „fruehling“, „fruehlingserwachen“
+export const fruehling = s => jahr(s).id === 'fruehling';
 const wach = L => L.ereignisse.includes('dschungel-erwacht'), IDOL = [294.4, 106.6], SONNE = [315.7, 179.7];
 const GOLD = [[294.4, 106.6], [275.4, 106.6], [270.7, 93.7], [289.9, 112], [273.4, 147.3], [277.8, 140.4], [291, 182], [299, 187], [330.6, 159], [271.4, 133.8], [301, 109], [266.4, 116.3], [294.4, 122.2], [268.8, 89.7], [327, 168.5], [282, 227], [280.8, 213], [354.3, 140], [334, 169], [341, 169], [366.5, 169], [373.5, 169], [328, 91], [317, 91], [392, 121.5]]; // Statuen, Idole, Bögen: nachts golden angestrahlt
 const PFADE = [[[255, 160], [267, 154], [271, 139], [289, 131], [300, 142], [307, 162], [316, 178]], [[284, 222], [289, 209], [281, 194], [297, 183], [316, 178]], [[316, 178], [334, 189], [346, 200], [368, 197], [385, 185], [395, 167], [391, 145], [398, 124], [384, 107], [358, 103], [335, 108], [316, 103], [300, 114], [289, 131]], [[271, 139], [262, 128], [267, 111], [285, 108], [300, 114]], [[385, 185], [402, 193]]];
@@ -83,7 +84,7 @@ export const probe = () => Object.assign(Z, { u: null, tick: -1, ruf: 0, sturz: 
 function takt(c, dt = 16) {
   const u = c.u, L = c.L, t = c.echt; Z.ruht = u && Z.u && Math.hypot(u.x - Z.u[0], u.y - Z.u[1]) < 0.01 ? Z.ruht + dt : 0; Z.u = u ? [u.x, u.y] : null; if (!u) return;
   if (t - Z.frag > 1000 || t < Z.frag) { Z.frag = t; const k = c.kx?.(); Z.faehrt = !!k && faehrt(k); if (k) Lauf.bis(WW, L.ms, k); }
-  const n = tiefe(u.x, u.y), G = tor(u.x, u.y), spiel = x => c.kx?.().env?.ton?.(x), auf = L.min >= 540 && L.min < 1200;
+  const n = tiefe(u.x, u.y), G = tor(u.x, u.y), spiel = x => c.kx?.().env?.ton?.(x), auf = L.min >= 540 && L.min < schluss(c.s);
   // Wer warm und feucht aus dem Dschungel in die Kälte tritt, dampft eine Weile
   if (n > 0.6) Z.warm = Math.min(90_000, Z.warm + dt); else if (n === 0) { if (G?.id === 'polar' && G.k > 0.5 && Z.warm > 20_000) Z.dampf = 9000; Z.warm = 0; }
   Z.dampf = Math.max(0, Z.dampf - dt);

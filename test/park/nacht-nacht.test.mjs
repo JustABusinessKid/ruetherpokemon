@@ -107,7 +107,7 @@ test('Hat der Park länger auf, beginnt die Nacht erst mit dem Schluss: keine Pr
     for (const zeit of ['20:20', '21:10', '21:55']) { um(T, zeit); T.vor(1); assert.ok(offen(), zeit); for (const f of ['swantje', 'ole', 'rosi', 'fuchs']) assert.equal(steht(T, N(f)), null, `${jahr} ${zeit} ${f}`); geh(T, 'park', 200, 215); T.vor(0.1); assert.equal(L().lampen, 1, `${jahr} ${zeit}`); assert.equal(L().ruhe, 0); T.welt.punkt(N('eule')); assert.notEqual(T.welt.blatt?.art, 'rede'); }
     assert.match(sprich(T, N('luettich')).text, new RegExp(`bis ${wort} auf`)); waehle(T, /heute Nacht los/); assert.doesNotMatch(T.welt.blatt.text, new RegExp(`ab (20|21)(?!:00\\))|Halle`)); T.welt.zu();
     for (const z of heuteNacht(T.welt.kontext())) if (z.id !== N('kart')) assert.ok(z.wann.slice(0, 5) >= zu || z.wann < '05', `${z.id} ${z.wann}`);
-    um(T, zu); T.vor(2); assert.ok(!offen()); assert.ok(L().lampen <= 0.5); assert.ok(steht(T, N('swantje'))); assert.match(sprich(T, N('luettich')).text, /Uhr früh|Zaun|Dorf/); T.welt.zu(); um(T, '23:20'); T.vor(1); assert.equal(steht(T, N('ole')).ort, 'park.kesselplatz'); sprich(T, N('ole')); waehle(T, /hell lassen/); T.welt.zu(); assert.ok(nur(T, 'laterne'));
+    um(T, zu); T.vor(2); assert.ok(!offen()); assert.ok(steht(T, N('swantje'))); assert.match(sprich(T, N('luettich')).text, /Uhr früh|Zaun|Dorf/); T.welt.zu(); um(T, '23:20'); T.vor(1); assert.ok(L().lampen <= 0.5); assert.equal(steht(T, N('ole')).ort, 'park.kesselplatz'); sprich(T, N('ole')); waehle(T, /hell lassen/); T.welt.zu(); assert.ok(nur(T, 'laterne'));
   }
   const T = welt({ zeit: '20:20' }); T.vor(1); assert.ok(!T.L().ereignisse.includes(OFFEN), 'im Februar ist um acht zu'); assert.ok(steht(T, N('swantje'))); setSimulation(null); try { const O = welt({ zeit: '20:20' }); O.vor(1); assert.ok(steht(O, N('swantje'))); } finally { setSimulation(); }
 });
@@ -132,7 +132,7 @@ test('Nachtschicht: Rosis sechs Funde gehören sechs Leuten, wer alle zurückgib
   }
   sprich(T, N('rosi')); assert.ok(T.S().tasche[N('jacke')]); assert.ok(nur(T, 'fundkiste'));
 });
-test('Ole lässt einen Platz hell: Dort macht die Kolonne Pause, und der Fuchs bleibt weg', () => {
+test('Wilko lässt einen Platz hell: Dort macht die Kolonne Pause, und der Fuchs bleibt weg', () => {
   const T = welt({ zeit: '21:25' }); assert.equal(steht(T, N('ole')).ort, 'park.hansaplatz'); sprich(T, N('ole')); waehle(T, /hell lassen/); T.welt.zu(); assert.equal(T.S().merk[N('ole')].ort, 'park.hansaplatz'); assert.ok(nur(T, 'laterne'));
   um(T, '22:00'); assert.equal(steht(T, N('fuchs')), null); um(T, '01:10'); assert.equal(steht(T, N('rosi')).ort, 'park.hansaplatz');
   const U = welt({ zeit: '22:00' }); assert.equal(steht(U, N('fuchs')).ort, 'park.hansaplatz'); um(U, '01:10'); assert.equal(steht(U, N('rosi')).ort, 'park.kantine');

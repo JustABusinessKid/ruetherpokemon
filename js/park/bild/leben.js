@@ -6,6 +6,8 @@
 import { rnd, hashStr } from '../../ibiza/kern.js';
 import { fern } from '../../quest/ibiza-life.js';
 import { schimmer } from '../../ibiza/bild/stadt.js';
+import { schluss } from '../simwelt.js';
+import { OLE, schale } from './licht.js';
 import { QUELLEN, FEUER, BIRNEN, LATERNEN, PFUETZEN } from './karten.gen.js';
 
 const T = 32, KACHEL = 16 * T, H = hashStr('park-leben'), DOM = typeof document !== 'undefined', klemm = v => Math.max(0, Math.min(1, v));
@@ -22,7 +24,7 @@ export function stellen() {
   const in_ = (x, y, art, e) => { const k = (Math.floor(x / KACHEL) << 8) | Math.floor(y / KACHEL); let q = K.get(k); if (!q) K.set(k, (q = { rauch: [], ventil: [], feuer: [], laterne: [], birne: [], pfuetze: [] })); q[art].push(e); };
   for (const art of ['esse', 'schlot']) for (const [x, y, b] of QUELLEN[art] || []) { const z = rnd(x, y, H); if (art === 'schlot' || z < 0.55) in_(x, y, 'rauch', { x, y, b, z, gross: art === 'schlot' }); } // gut die Hälfte der Häuser heizt gerade
   for (const [x, y] of QUELLEN.ventil || []) in_(x, y, 'ventil', { x, y, z: rnd(x, y, H + 1) });
-  for (const [x, y, r, , flamme] of FEUER) if (flamme) in_(x, y, 'feuer', { x, y, r, z: rnd(x, y, H + 2) }); // Öfen, Gold und Grubenlampen glühen in der Karte selbst
+  for (const [x, y, r, , flamme] of FEUER) if (flamme) in_(x, y, 'feuer', { x, y, r, z: rnd(x, y, H + 2), ole: OLE.feuer.findIndex(([a, b]) => Math.hypot(a * T - x, b * T - y) < 24) }); // Öfen, Gold und Grubenlampen glühen in der Karte selbst
   for (let i = 0; i < PFUETZEN.length; i += 3) in_(PFUETZEN[i], PFUETZEN[i + 1], 'pfuetze', [PFUETZEN[i], PFUETZEN[i + 1], PFUETZEN[i + 2], rnd(PFUETZEN[i], PFUETZEN[i + 1], H + 4)]);
   for (let i = 0; i < LATERNEN.length; i += 3) { // vierter Wert: So viel Schein trägt dieser Kopf, mehrere Köpfe an einem Mast zusammen so viel wie einer
     const [x, y, k] = LATERNEN.slice(i, i + 3); let n = 0; for (let j = 0; j < LATERNEN.length; j += 3) n += Math.abs(LATERNEN[j] - x) < 44 && Math.abs(LATERNEN[j + 1] - y) < 30; in_(x, y, 'laterne', [x, y, k, n ** -0.6]);
@@ -38,6 +40,7 @@ function sicht(v) { // Rauch zieht bis zu acht Felder weit: Der Rand ist größe
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const q = x >= 0 && y >= 0 ? K.get((x << 8) | y) : null; if (q) for (const a of ARTEN) S[a].push(...q[a]); }
   return S;
 }
+const glut = (f, c) => (f.ole < 0 ? c.hell.feuer || 0 : schale(f.ole, c.L.min, schluss(c.s))); // die am Dorfplatz brennen, sobald Ole da war
 const imBild = (v, x, y, r = 2) => x > (v.x0 - r) * T && x < (v.x1 + r) * T && y > (v.y0 - r) * T && y < (v.y1 + r) * T;
 
 // ---------- Bilder auf Vorrat ----------
@@ -79,7 +82,7 @@ function saeule(g, c, q, art, n, dauer, hoch, von, bis, kraft) {
 }
 // Der Dampfstoß: 0..1 über gut eine Parkminute, sonst null
 export function stoss(L) { const m = L.min % STOSS; return m < 1.4 ? m / 1.4 : null; }
-export const pfiff = L => (stoss(L) != null && L.min >= 540 && L.min < 1200 ? L.tag * 288 + Math.floor(L.min / STOSS) : null); // Nummer des Stoßes, zu dem die Pfeife geht: jeder zu den Öffnungszeiten
+export const pfiff = (L, s) => (stoss(L) != null && L.min >= 540 && L.min < schluss(s) ? L.tag * 288 + Math.floor(L.min / STOSS) : null); // Nummer des Stoßes, zu dem die Pfeife geht: jeder zu den Öffnungszeiten
 let gepfiffen = null;
 const PFEIFE = [[587, 612], [740, 770], [880, 916]]; // die Dampfpfeife: drei Töne zugleich, sie ziehen mit dem Druck an
 
@@ -113,8 +116,7 @@ export default {
       g.globalCompositeOperation = 'source-over';
       if (!weit) { g.fillStyle = '#FFF3C4'; for (const [x, y, z] of s.birne) if (imBild(v, x, y, 0)) { const k = still ? 0.4 : 0.5 + 0.5 * Math.sin(c.t / 900 + z * 40); g.globalAlpha = lat * 0.5 * k; g.fillRect(x - 3, y - 3, 7, 7); g.globalAlpha = lat * k; g.fillRect(x - 1, y - 1, 3, 3); } } // Lichterketten: jede Birne atmet für sich
     }
-    const brennt = c.hell.feuer || 0;
-    if (weit < 2 && brennt > 0.02) for (const f of s.feuer) if (imBild(v, f.x, f.y)) {
+    if (weit < 2) for (const f of s.feuer) { const brennt = glut(f, c); if (brennt < 0.02 || !imBild(v, f.x, f.y)) continue;
       const i = still ? 0 : Math.floor(c.t / 120 + f.z * 40) % 4, k = Math.max(0.7, Math.min(1.7, f.r / 2.7)), b = Math.round(16 * k), h = Math.round(22 * k * (still ? 1 : 0.92 + 0.12 * Math.sin(c.t / 170 + f.z * 9)));
       g.globalAlpha = brennt; g.drawImage(flamme(i), f.x - (b >> 1), f.y + 6 - h, b, h);
       if (!still && !weit) for (let n = 0; n < 3; n++) { const a = (c.t / 1400 + n / 3 + f.z) % 1; g.globalAlpha = (1 - a) * brennt; g.fillStyle = a < 0.4 ? '#FFE08A' : '#FF8A3A'; g.fillRect(Math.round(f.x + Math.sin(a * 6 + n * 2 + f.z * 9) * 6 * k), Math.round(f.y - h * 0.7 - a * 34), 2, 2); }
@@ -125,7 +127,7 @@ export default {
     if (k != null && kx > v.x0 - 14 && kx < v.x1 + 14 && ky > v.y0 - 12 && ky < v.y1 + 20) { // großer Dampfstoß: aus den beiden Schloten des Kessels steigt es hoch und zieht über den Platz
       const h = heller(c), w = c.L.wind || { x: 0.6, y: 0, kraft: 0.2 };
       for (let i = 0; i < (weit ? 12 : 26); i++) { const a = k * 1.35 - i * 0.013; if (a <= 0 || a >= 1) continue; const s2 = 30 + 190 * a ** 0.8, x = (kx - 2.1 + (i % 2) * 1.2) * T + Math.sin(i * 2.4) * 90 * a + w.x * 150 * a * a, y = (ky - 2.5) * T - 260 * a ** 0.7 + Math.cos(i * 1.9) * 44 * a; g.globalAlpha = 0.85 * Math.min(1, a * 9) * (1 - a) ** 1.1; g.drawImage(ballen('dampf', i % 4, h), Math.round(x - s2 / 2), Math.round(y - s2 / 2), Math.round(s2), Math.round(s2)); }
-      const nr = pfiff(c.L); if (nr && gepfiffen !== nr) { gepfiffen = nr; const ton = !weit && c.kx?.().env?.ton; if (ton) { ton('gas'); for (const [f, f2] of PFEIFE) ton({ f, f2, type: 'triangle', t: 1.2, g: 0.06 }); } }
+      const nr = pfiff(c.L, c.s); if (nr && gepfiffen !== nr) { gepfiffen = nr; const ton = !weit && c.kx?.().env?.ton; if (ton) { ton('gas'); for (const [f, f2] of PFEIFE) ton({ f, f2, type: 'triangle', t: 1.2, g: 0.06 }); } }
     }
     if (dunkel > 0.35 && !c.hell.ohneStrom && !c.hell.turmAus) { // Leuchtturm: zwei Kegel, eine Umdrehung in 16 Sekunden
       const [x, y] = TURM, r = 26; if (x > v.x0 - r && x < v.x1 + r && y > v.y0 - r && y < v.y1 + r) {
@@ -138,8 +140,8 @@ export default {
   },
   licht(c) {
     if (!(c.hell?.dunkel > 0.05)) return [];
-    const v = c.view, out = [], still = sanft(), brennt = c.hell.feuer || 0; // der ruhige Teil des Feuerscheins liegt in der Lichtkarte (./licht.js fest), hier flackert er
-    if (brennt > 0.02) for (const f of sicht(v).feuer) { if (out.length >= 40) break; if (imBild(v, f.x, f.y, 5)) out.push([f.x / T, f.y / T + 0.4, f.r * 1.25, [1, 0.62, 0.28], brennt * (0.18 + (still ? 0 : 0.09 * Math.sin(c.t / 190 + f.z * 30) + 0.05 * Math.sin(c.t / 83 + f.z * 70)))]); }
+    const v = c.view, out = [], still = sanft(); // der ruhige Teil des Feuerscheins liegt in der Lichtkarte (./licht.js fest), hier flackert er
+    for (const f of sicht(v).feuer) { if (out.length >= 40) break; const brennt = glut(f, c); if (brennt > 0.02 && imBild(v, f.x, f.y, 5)) out.push([f.x / T, f.y / T + 0.4, f.r * 1.25, [1, 0.62, 0.28], brennt * (0.18 + (still ? 0 : 0.09 * Math.sin(c.t / 190 + f.z * 30) + 0.05 * Math.sin(c.t / 83 + f.z * 70)))]); }
     if (!c.hell.ohneStrom && !c.hell.turmAus) { // der Kegel des Leuchtturms läuft über Dächer und Wasser
       const [x, y] = TURM, a = still ? 0.5 : c.t / 16000 * Math.PI * 2; if (x > v.x0 - 30 && x < v.x1 + 30 && y > v.y0 - 30 && y < v.y1 + 30) for (const d of [0, Math.PI]) for (let i = 1; i <= 6; i++) out.push([x + Math.cos(a + d) * i * 3.9, y + Math.sin(a + d) * i * 3.1, 1.6 + i * 0.75, [1, 0.95, 0.78], 0.62 - i * 0.075]);
     }

@@ -8,6 +8,8 @@ import { SCHICHTEN } from '../sim/betrieb/index.js';
 import { AUFTRAG } from '../sim/gaeste/kern.js';
 import { PARK } from '../daten.gen.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
+import { FLAGGE, JAHR, jahr } from '../jahreszeit/jahr.js';
+import { baut } from '../phase2/bild.js';
 
 export const euro = n => `${n.toLocaleString('de-DE', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`; // auch auf der Preistafel an den Kassen: eine Zahl, eine Schreibweise
 const zahl = n => Math.round(n).toLocaleString('de-DE'), mio = n => (n >= 1e6 ? `${(n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mio.` : zahl(n));
@@ -267,9 +269,9 @@ function planspiel(c, L, G) {
 }
 // Umbauten: Schalter für Pakete, die es schon gibt. Ein leeres Paket bekommt keinen Schalter, der nichts täte
 const voll = p => Object.keys(REG.pakete.get(p) || {}).length > 1;
-const JAHR = { winter: ['Wintertraum'], fruehling: ['Frühlingserwachen', 'dschungel'], sommer: ['Nachtpark', 'jahreszeit'], halloween: ['Halloween', 'maschinen'] }; // Wert des Merkers: Name, Paket, das ihn zeigt
-const SCHALTER = () => { const l = Object.entries(JAHR).filter(([, [, p]]) => !p || voll(p) || voll('jahreszeit')).map(([w, [n]]) => [w, n]); return [l.length > 1 && ['eigentuemer-jahreszeit', 'Jahreszeit', Object.fromEntries(l)], voll('phase2') && ['eigentuemer-phase2', 'Phase 2', { aus: 'geplant', an: 'gebaut' }]].filter(Boolean); };
-const schalter = c => ({ titel: 'Umbauten', zeilen: SCHALTER().map(([flag, n, o]) => { const w = c.k.s.flags[flag] || Object.keys(o)[0]; return { n, w: o[w] ?? w, tu: c => { const neu = rund(o, w); if (neu === Object.keys(o)[0]) delete c.k.s.flags[flag]; else c.k.s.flags[flag] = neu; } }; }) });
+// Merker, Name, Werte (der erste heißt: kein Merker), Wert jetzt. Dieselben Jahreszeiten wie am Jahresrad im Büro (Paket jahreszeit); was daraus folgt, macht dort on.minute, bei Phase 2 das Paket phase2
+const SCHALTER = () => [voll('jahreszeit') && [FLAGGE, 'Jahreszeit', Object.fromEntries(JAHR.map(z => [z.id, z.name])), s => jahr(s).id], voll('phase2') && ['eigentuemer-phase2', 'Phase 2 auf der Westwiese', { aus: 'Feld', an: 'Baustelle' }, s => (baut(s) ? 'an' : 'aus')]].filter(Boolean);
+const schalter = c => ({ titel: 'Umbauten', zeilen: SCHALTER().map(([flag, n, o, jetzt]) => { const w = jetzt(c.k.s); return { n, w: o[w], tu: c => { const neu = rund(o, w); if (neu === Object.keys(o)[0]) delete c.k.s.flags[flag]; else c.k.s.flags[flag] = neu; } }; }) });
 const fuehrung = c => { const s = modus(c.k) === 'simulation', wechsel = m => c => { c.k.s.flags[MODUS] = m; c.zu.sagt = { ok: true, t: m === 'simulation' ? 'Ab jetzt liegt alles bei euch. Der Betriebsleiter kommt mit.' : 'Der Betriebsleiter übernimmt. Der Park läuft von selbst.' }; };
   return { titel: 'Wer führt den Park?', text: s ? 'Simulation: Jede Entscheidung kommt zu euch, mit Frist. Wer sie verstreichen lässt, bekommt den Stellvertreter. Zumachen kann der Park nie.' : 'Casual: Der Betriebsleiter führt den Park. Ihr geht spazieren. Alle Knöpfe funktionieren trotzdem.', zeilen: [], knoepfe: [{ n: s ? 'Simulation (an)' : 'Simulation: selbst führen', f: s ? 'gold' : '', tu: wechsel('simulation') }, { n: s ? 'Casual: nur spazieren' : 'Casual (an)', f: s ? '' : 'gold', tu: wechsel('casual') }] }; };
 

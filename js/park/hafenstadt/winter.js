@@ -1,8 +1,9 @@
-// Park-Welt, Paket „hafenstadt“: Wintertraum. Steht der Merker eigentuemer-jahreszeit auf 'winter' (auch 'wintertraum'), liegt die Hafenstadt im Schnee, auf dem Hansaplatz steht der Baum, und von 14 bis 22 Uhr ist
+// Park-Welt, Paket „hafenstadt“: Wintertraum. Steht der Merker eigentuemer-jahreszeit auf 'winter' (auch 'wintertraum'), liegt der ganze Park im Schnee, auf dem Hansaplatz steht der Baum, und von 14 bis 22 Uhr ist
 // Weihnachtsmarkt: drei Buden, Heizpilze, Tassen mit Pfand. Gezeichnet in ../bild/hafenstadt-winter.js. Bezahlt wird über den Eigentümerzettel (Karten mit zettel).
 import { H, WINTER, MARKT, WMARKT, TUCH, MUETZE, an, davor, w } from './hilfe.js';
+import { jahr, FLAGGE as MERKER } from '../jahreszeit/jahr.js';
 
-export const MERKER = 'eigentuemer-jahreszeit', winter = s => /^winter/i.test(String(s?.flags?.[MERKER] ?? ''));
+export const winter = s => jahr(s).id === 'winter';
 export const BUDEN = [{ id: 'glueh', at: [167.6, 114], wer: [169, 113], vor: [169, 115] }, { id: 'marone', at: [180.5, 110.8], wer: [182, 110], vor: [182, 112] }, { id: 'kerze', at: [176.5, 118.6], wer: [178, 118], vor: [180, 118] }], BAUM = [175, 113.2], PILZE = [[171, 115.6], [179, 113.4], [173.6, 118]];
 // Das Glasdach neben Bentes Bude: [links, oben, rechts, unten] in Feldern. Wer darunter steht, wird vom Regen nicht nass
 export const DACH = [169, 114.6, 173.1, 117.2], unterm = (x, y) => x > DACH[0] && x < DACH[2] && y > DACH[1] && y < DACH[3];

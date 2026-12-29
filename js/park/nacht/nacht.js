@@ -1,12 +1,12 @@
 // Park-Welt, Paket „nacht“: gemeinsame Kennungen und der Nachtplan (wer wann wo ist). Übergabe: docs/park/nacht.md.
 import { gilt, minuten, hhmm, rnd, hashStr, wirke } from '../../ibiza/kern.js';
-import { parkuhr } from '../simwelt.js';
+import { schluss as parkschluss } from '../simwelt.js';
 
 export const N = n => `nacht-${n}`;
 export const NUR = N('nur'), FAHRTEN = N('fahrten');
 export const nur = id => ({ sammle: { [NUR]: N(`o-${id}`) } });
 // Hat der Park länger auf (Nachtpark, Halloween, Wintertraum, Leitstand), beginnt die Nacht erst mit dem Schluss. OFFEN läuft ab 20 Uhr, solange noch Gäste da sind; SPAET bis zum Morgen danach
-export const OFFEN = N('offen'), SPAET = N('spaet'), ZU = { nicht: { ereignis: OFFEN } }, schluss = k => parkuhr(k)?.zu ?? 1200;
+export const OFFEN = N('offen'), SPAET = N('spaet'), ZU = { nicht: { ereignis: OFFEN } }, schluss = k => parkschluss(k.s);
 export const uhr = min => (min % 60 ? hhmm(min) : ['zwölf', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf'][min / 60 % 12]);
 export const NOCH_NICHT = { von: '05:30', weg: true, vorrang: true, wenn: { ereignis: OFFEN } }; // Planeintrag für alle, die erst nach dem Schluss anfangen
 export const NACHTS = { zeit: ['20:00', '05:00'], ...ZU }, TROCKEN = { nicht: { wetter: ['regen', 'gewitter'] } }, KEIN_GEWITTER = { nicht: { wetter: 'gewitter' } };
@@ -20,14 +20,14 @@ export const spur = (k, ziel) => wirke({ flag: { 'ziel-ort': ziel }, merkeBei: {
 export const kasten = (g, T, x, y) => (f, a, b, w, h) => { g.fillStyle = f; g.fillRect(Math.round(x * T + a), Math.round(y * T + b), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); };
 export const imBild = (v, x, y, r = 6) => x > v.x0 - r && x < v.x1 + r && y > v.y0 - r && y < v.y1 + r;
 
-// Oles Runde: Platz: [Name, dann geht er dorthin los]. Hatte der Park länger auf, macht er danach noch den Kesselplatz
+// Wilkos Runde: Platz: [Name, dann geht er dorthin los]. Hatte der Park länger auf, macht er danach noch den Kesselplatz
 export const HELL = { 'park.kesselplatz': ['Kesselplatz', '20:05'], 'park.fabrikhof': ['Fabrikhof', '20:27'], 'park.hansaplatz': ['Hansaplatz', '21:00'], 'park.tempelplatz': ['Tempelplatz', '21:40'], 'park.dorfplatz': ['Dorfplatz', '22:10'] };
 export const oleDran = min => (min >= 1365 ? null : Object.entries(HELL).filter(([, [, von]]) => minuten(von) <= min).at(-1)?.[0]) || 'park.kesselplatz';
 
 // Was heute Nacht wo los ist: [Kennung, Ort, von, bis, Satz, Bedingung]. Lüttich sagt es an, im Tagesprogramm steht es unter „Man hört“
 export const PLAN = [
   ['sturz', 'park.giesshalle', '20:15', '21:20', 'Prüffahrt auf dem Sturz der Maschine. Swantje nimmt Freiwillige.', KEIN_GEWITTER],
-  ...[['22:45', { nicht: { ereignis: SPAET } }], ['00:30', { ereignis: SPAET }]].map(([bis, wenn]) => ['laterne', oleDran, '20:05', bis, 'Ole stellt die Laternen klein. Einen Platz lässt er auf Wunsch hell.', wenn]),
+  ...[['22:45', { nicht: { ereignis: SPAET } }], ['00:30', { ereignis: SPAET }]].map(([bis, wenn]) => ['laterne', oleDran, '20:05', bis, 'Wilko stellt die Laternen klein. Einen Platz lässt er auf Wunsch hell.', wenn]),
   ['kart', 'park-gaenge.kart-depot', '21:00', '04:30', 'Unter dem Park fahren sie Rennen. Dörte im Kart-Depot weiß angeblich von nichts.', null],
   ['volldampf', 'park.turbinenhalle', '21:45', '22:35', 'Prüffahrt auf Volldampf.', KEIN_GEWITTER],
   ['putz', 'park.hansaplatz', '22:30', '23:50', 'Rosis Kolonne schrubbt die Plätze und fängt am Hansaplatz an. Sie finden jede Nacht etwas.', null],

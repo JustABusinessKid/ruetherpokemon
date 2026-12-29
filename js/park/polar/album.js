@@ -1,4 +1,5 @@
 // Park-Welt, Paket „polar“: Entdeckungen und Fotomotive. Jede Entdeckung hat eine Handlung mit Folge; wo sie steckt, sagt der Hinweis im Album.
+import { schluss } from '../simwelt.js';
 import { rufname } from '../../ibiza/kern.js';
 import { zeiten } from '../bild/licht.js';
 import { P, BILD, ALBUM, MOTIVE, FARBEN, fund, st, brennt, grad, stromDa, wirke } from './grund.js';
@@ -12,7 +13,7 @@ const E = [
   ['schleuse', 'Einmal durch die Klimaschleuse', 'Von 24 Grad auf null in dreißig Metern, ohne Tür.', 'Zwischen Dschungel und Dorf: ganz durchgehen, langsam.'],
   ['kuehlhaus', 'Durch das Kühlhaustor', 'Drüben zischt es, hier knirscht es. Dazwischen beschlägt die Brille.', 'Am anderen Ende der Nordlichtgasse geht es ins Reich der Maschinen.'],
   ['schokolade', 'Brunas Schokolade', 'Beide Hände an die Tasse.', 'Der Wagen steht mitten auf dem Dorfplatz.'],
-  ['feuer', 'Am Feuer gestanden', 'Vorne gebraten, hinten gefroren.', 'Die Schalen im Dorf brennen von 18:00 bis 20:30 Uhr.'],
+  ['feuer', 'Am Feuer gestanden', 'Vorne gebraten, hinten gefroren.', 'Ab 18 Uhr geht Ole im Dorf von Schale zu Schale. Eine halbe Stunde nach dem Schluss löscht er sie wieder.'],
   ['anzuenden', 'Selbst angezündet', 'Ole hat die Fackel aus der Hand gegeben.', 'Um sechs geht Ole mit der Fackel von Schale zu Schale. Fragen kostet nichts.'],
   ['ofen', 'Am Ofen aufgetaut', 'Die Finger gehen wieder einzeln.', 'In den Wartebereichen der Halle ist geheizt.'],
   ['frost', 'Frost, der Hund', 'Unterwolle wie eine Heizung.', 'Er ist immer da, wo Ole ist.'],
@@ -81,12 +82,12 @@ const motiv = (id, wo, wenn = null) => { const m = M.find(x => x[0] === id), ein
     { text: 'Abdrücken', wirkung: { sammle: eintrag, effekt: { art: 'blitzt' }, ton: KLICK, laune: 2, zaehle: P('foto') }, sagt: `Klick. ${m[1]}.` },
     { text: 'Alle stellen sich davor', wirkung: { sammle: eintrag, effekt: { art: 'blitzt' }, ton: KLICK, laune: 4, dauert: 2, zaehle: P('foto') }, sagt: k => `Klick. ${REIHE[wer(k)] || 'Alle drauf, alle scharf.'}` },
     { text: 'Noch warten' }] }] } } } } }; };
-const oben = k => decke(k.l, st(k).decke, stromDa(k) ? 'an' : 'aus');
+const oben = k => decke(k.l, st(k).decke, stromDa(k) ? 'an' : 'aus', schluss(k.s));
 const farbe = f => k => { const d = oben(k); return d.form !== 'krone' && d.farbe === f && d.k >= 0.6 && d.an > 0.1; };
 const TAG = { zeit: ['08:00', '17:00'] }, DAEMMERT = { eins: [{ zeit: ['16:45', '21:00'] }, { zeit: ['06:45', '08:15'] }] };
 const AUS = { karte: H, at: [63, 40] };
 const motive = [
-  motiv('feuer', { karte: 'park', at: [388, 232] }, k => brennt(k.l)), motiv('kompass', { karte: 'park', at: [398, 240] }, { alle: [TAG, { nicht: { wetter: 'schnee' } }] }), motiv('cafe', { karte: 'park', at: [382, 232] }, DAEMMERT),
+  motiv('feuer', { karte: 'park', at: [388, 232] }, k => brennt(k, 0)), motiv('kompass', { karte: 'park', at: [398, 240] }, { alle: [TAG, { nicht: { wetter: 'schnee' } }] }), motiv('cafe', { karte: 'park', at: [382, 232] }, DAEMMERT),
   motiv('schleuse', { karte: 'park', at: [401, 210] }, TAG), motiv('spalte', { karte: 'park', at: [403, 254] }, k => zeiten(k.l.min).lampen > 0.4), motiv('schneefall', { karte: 'park', at: [400, 230] }, { wetter: 'schnee' }), motiv('kohle', { karte: 'park', at: [338, 287] }, DAEMMERT),
   ...FARBEN.map(f => motiv(f, AUS, farbe(f))), motiv('krone', AUS, k => { const d = oben(k); return d.form === 'krone' && d.an > 0.1; }),
   motiv('wand', { karte: H, at: [55, 52] }, k => kletterer(k.l).some(q => q.klettert && q.art === 'wand')), motiv('rentier', { karte: H, at: [18, 51] }, k => oben(k).an > 0.95), motiv('raupe', { karte: H, at: [13, 73] }, farbe('blau')),

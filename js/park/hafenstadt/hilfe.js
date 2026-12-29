@@ -4,6 +4,8 @@ export const SHOW = H('show'), KURZ = H('projektion'), SHOWAUS = H('show-aus'), 
 // Der Abend danach: LICHT läuft von 19:45 bis 22:49 Uhr, darin alle 15 Minuten ein Lichtbild (KURZ). SCHAU = zusehen. Die Absage hat drei Gründe: Gewitter (SHOWAUS), Räumung, Park zu
 export const LICHT = H('lichtbilder'), SCHAU = H('lichtschau'), RAEUM = H('show-raeumung'), ZU = H('show-zu'), AUS = [SHOWAUS, RAEUM, ZU];
 export const an = (L, id) => !!L?.ereignisse?.includes(id);
+// Läuft die Abendshow, oder beginnt sie in höchstens vor Minuten? Für alle, die ihr zusehen (Suite, erste Reihe); abgesagt heißt für alle abgesagt
+export const showDa = (k, vor = 0) => an(k.l, SHOW) || (k.l.min >= 1170 - vor && k.l.min < 1170 && !AUS.some(id => an(k.l, id)) && !k.l.wetter?.gewitter);
 // vor an einer Figur: Die Gruppe steht vor ihr, nicht auf ihr. Je Stelle, an der sie steht, das Feld davor: [Karte, Feld der Figur, Feld der Gruppe]; unterwegs gilt keins
 export const davor = (...l) => p => l.find(([k, a]) => p.karte === k && Math.hypot(p.x - a[0] - 0.5, p.y - a[1] - 0.5) < 1)?.[2] || null;
 // Kleidung im Hafen (Detailbuch G3): Streifenhemd, Wollmütze, Tuch. Raster der Figur wie in js/ibiza/figuren.js (look.teile)
