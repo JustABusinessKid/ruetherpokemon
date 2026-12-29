@@ -185,7 +185,7 @@ export function createUi(stage, welt) {
     fortschritt(k, t = null, vor = true) { const i = blattEl.querySelector('.iw-bar:not(.klein) i'); if (i) i.style.width = `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%`; const s = t != null && blattEl.querySelector('.iw-stand'); if (s && s.textContent !== t) s.textContent = t; const v = blattEl.querySelector('[data-a="akt"][data-id="vor"]'); if (v) v.hidden = !vor; },
     bebt(ms = 500) { if (!root) return; root.classList.add('iw-bebt'); setTimeout(() => root?.classList.remove('iw-bebt'), ms); }, // Effekt „bebt“
     hud(h) {
-      const key = JSON.stringify(h);
+      const key = JSON.stringify([h, welt.knoepfe?.()]); // auch ein Knopf allein ist eine Änderung (sonst fehlt er nach einem Blatt bis zur nächsten Minute)
       if (key === hudKey) return;
       hudKey = key;
       // Wen man steuert: Gold = gewählt, Balken = so weit ist er, Ausrufezeichen = etwas wartet auf ihn. „Alle“ holt die Gruppe zusammen

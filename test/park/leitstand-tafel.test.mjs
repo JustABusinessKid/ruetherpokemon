@@ -19,3 +19,13 @@ test('Tafel: jede Urlaubsminute neu, außer ein Finger liegt auf einem Knopf', (
   T.vor(2); assert.match(l.at(-1).html, /10:02/); assert.equal(l.at(-1).titel, 'Seite 2', 'die Seite bleibt'); const n = l.length;
   l.finger = true; T.vor(1); assert.equal(l.length, n); l.finger = false; T.vor(1); assert.match(l.at(-1).html, /10:04/);
 });
+test('Kopfknöpfe der Pakete: Nach einem Blatt sind sie sofort wieder da, auch wenn sich sonst nichts geändert hat', async () => {
+  const dom = () => { const p = new Proxy(function () {}, { get: (t, key) => (key === 'then' ? undefined : key === Symbol.toPrimitive ? () => '' : key in t && !(key in Function.prototype) ? t[key] : p), set: (t, key, v) => { t[key] = v; return true; }, apply: () => p, construct: () => p }); return p; };
+  const alt = Object.fromEntries(['document', 'window', 'ResizeObserver', 'Image'].map(n => [n, globalThis[n]])), made = [], doc = dom(); doc.createElement = () => { const d = dom(); made.push(d); return d; };
+  Object.assign(globalThis, { document: doc, window: dom(), ResizeObserver: dom(), Image: dom() });
+  try {
+    const { createUi } = await import('../../js/ibiza/ui.js'), { T } = offen(), h = { ...T.welt.hud(), leute: [] }; let knoepfe = [];
+    const ui = createUi(dom(), { knoepfe: () => knoepfe }); ui.hud(h); assert.equal(made[0].h, ''); // dataset.h der Knopfleiste: in dieser Attrappe ist jedes Kind das eine Objekt
+    knoepfe = [{ id: 'leitstand-offen', name: 'Leitstand' }]; ui.hud(h); assert.match(made[0].h, /data-k="leitstand-offen">Leitstand</);
+  } finally { for (const [n, v] of Object.entries(alt)) if (v === undefined) delete globalThis[n]; else globalThis[n] = v; }
+});
