@@ -732,7 +732,7 @@ export function lookVon(fig, e) {
 // Vorrat fertiger Bilder: Wer gewürfelt aussieht und nur steht, sitzt oder geht, wird je Aussehen und Schritt einmal gemalt und danach kopiert
 // (im vollen Theater sind das 190 Figuren mit je 15 Rechtecken). Ohne DOM (Tests) oder bei Bewegung (tanzt, winkt) wird wie bisher gemalt.
 const VORRAT = new Map(), VORRAT_MAX = 600;
-function vorrat(fig, p, t, api, k) {
+export function vorrat(fig, p, t, api, k) {
   const D = fig.def;
   if (typeof document === 'undefined' || D.gesicht || D.bild || D.bilder || p.hops || (p.haltung !== 'steht' && p.haltung !== 'sitzt' && p.haltung !== 'geht')) return null;
   const schritt = p.geht ? Math.floor(t / 170 + fig.seed) % 2 : -1, links = p.dx < 0, m = fig.vorrat;
