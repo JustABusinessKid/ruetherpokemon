@@ -2,7 +2,7 @@
 // prägt die kleine Fabrik eine Marke. Zu zweit teilt man sich auf, allein muss man rennen, oder man besticht Emil und Frieda mit Süßem aus der Kohlen-Lore.
 // Marken öffnen das Schaltpult am Kesselplatz (platz.js), für drei gibt es die Schiebermütze.
 import { M, B, finde, wirke, absMin, uhr } from './hilfe.js';
-import { RAEDER, NACHLAUF, STANZT, rad, alleDrei, stanzt, offen, HIER } from './takt.js';
+import { RAEDER, NACHLAUF, STANZT, rad, alleDrei, stanzt, offen } from './takt.js';
 
 const MF = 'park.mini-fabrik', MARKEN = M('marken'), KIND = 45; // so viele Minuten dreht ein Kind für eine Süßigkeit
 const da = k => +k.s.flags[M('marke-da')] || 0;
@@ -21,7 +21,7 @@ const fehlt = k => RAEDER.filter(r => !rad(k.l, k.s, r.n));
 const andrehen = r => [
   { wirkung: k => drehe(k, r.n) },
   { wirkung: k => { const f = fehlt(k); wirke({ zaehle: M(`rad-${r.n}`), ton: [{ f: 160, f2: 260, type: 'triangle', t: 0.3, g: 0.12 }], ...(f.length && { sagt: `${TUT[r.n - 1]} Es läuft eine halbe Minute nach. ${f.length === 2 ? 'Fehlen noch' : 'Fehlt noch'}: ${f.map(x => x.name).join(' und ')}.` }) }, k); } },
-  ...(r.n === 1 ? [{ wenn: k => HIER.x != null && Math.hypot(HIER.x - 197, HIER.y - 364) < 4.5, wirkung: { ...finde('fontaene'), nass: 45, effekt: { art: 'spritzt', gruppe: true, farbe: '#9ADFF0', n: 10, r: 2 } } }] : []),
+  ...(r.n === 1 ? [{ wenn: k => k.stehen().some(([x, y]) => Math.hypot(x - 197, y - 364) < 4.5) /* irgendeiner von uns, nicht nur der am Rad */, wirkung: { ...finde('fontaene'), nass: 45, effekt: { art: 'spritzt', gruppe: true, farbe: '#9ADFF0', n: 10, r: 2 } } }] : []),
   ...(r.n === 2 ? [{ wenn: k => rad(k.l, k.s, 2) > 0 && (k.s.zaehler?.[M('rad-2')] || 0) >= 3, wirkung: finde('karussell') }] : []),
   { wenn: k => alleDrei(k.l, k.s), wirkung: finde('fabrik') },
 ];
@@ -52,9 +52,11 @@ const helfer = (id, name, bild, n, at, suess, was, text) => ({ id: M(id), name, 
     { sagt: text, wahl: [
       { text: `${was[0].toUpperCase()}${was.slice(1)} geben`, wenn: { hat: M(suess) }, zeige: 'immer', sperre: `Hast du keine. Die gibt es an der Kohlen-Lore.`, kostet: { [M(suess)]: 1 }, sagt: 'Deal. Eine Dreiviertelstunde. Ich hab eine Uhr.', wirkung: [{ wirkung: finde('helfer') }, { wirkung: { merke: { suess: '+1' }, laune: 2, effekt: { art: 'steigt', was: 'herz', n: 2 } } }, { wirkung: k => drehe(k, n, KIND) }] },
       { text: 'Wo ist die Kohlen-Lore?', sagt: 'Die fährt doch! Kesselplatz, Drehscheibe, Stahltor. Steht alles an den Tafeln.', wirkung: { kennt: ['park.kesselplatz', 'park.verteilerplatz', 'park.tor'] } }, { text: 'Später' }] }] });
-const kinder = { id: M('kinder'), name: 'Kind', n: 6, versatz: 4, bild: B('f-kind-1'), tags: ['gast', 'kind'],
-  tag: [frei, { von: '09:10', ...S, tut: 'spielt in der Mini-Fabrik', als: { bewegt: 'jubelt' } }, { von: '12:10', ...S, tut: 'baggert im Sand' }, { von: '15:00', ...S, tut: 'rennt um die Fontänen', als: { bewegt: 'tanzt' } }, { von: '19:00', weg: true }],
-  rede: [{ sagt: ['Ich bin Lokführer. Du bist Kohle.', 'Noch mal! Noch mal!', 'Papa sagt, das ist Mechanik. Ich sag, das ist Karussell.', 'Wenn das große Rad umfällt, rollt es bis zum Hafen.'] }] };
+// Vier warten am Lorenkarussell und steigen ein, sobald es fährt (dann malt sie die Bildschicht in den Loren), zwei baggern. Jedes hat sein eigenes Feld im Hof
+const SPIELT = [[196, 344], [198, 345], [200, 345], [201, 344], [194, 347], [196, 348]], SPAETER = { 4: [194, 361], 5: [200, 364] };
+const kinder = SPIELT.map((at, i) => ({ id: M(`kind-${i + 1}`), name: 'Kind', bild: B(`f-kind-${i % 3 + 1}`), tags: ['gast', 'kind'],
+  tag: [frei, { von: '09:10', ...S, at, tut: i < 4 ? 'wartet auf die nächste Runde' : 'baggert im Sand', als: { bewegt: i < 4 ? 'jubelt' : 'wippt' } }, ...(SPAETER[i] ? [{ von: '15:00', ...S, at: SPAETER[i], tut: 'rennt um die Fontänen', als: { bewegt: 'tanzt' } }] : []), { von: '19:00', weg: true }],
+  rede: [{ sagt: ['Ich bin Lokführer. Du bist Kohle.', 'Noch mal! Noch mal!', 'Papa sagt, das ist Mechanik. Ich sag, das ist Karussell.', 'Wenn das große Rad umfällt, rollt es bis zum Hafen.'] }] }));
 const eltern = { id: M('eltern'), name: 'Eltern auf der Bank', n: 4, versatz: 12, tags: ['gast'], tag: [frei, { von: '09:20', ort: 'park.fabrikhof', platz: 'sitz', tut: 'sitzt endlich', als: { hand: 'glas' } }, { von: '19:10', weg: true }],
   plausch: [['Welches ist deins?', 'Das laute.'], ['Hier gibt es nur einen Ausgang.', 'Ich weiß. Ich genieße das.'], { wenn: k => !!stanzt(k.l, k.s), zeilen: ['Die Fabrik läuft. Wer war das?', 'Unsere nicht. Unsere isst Sand.'] }],
   rede: [{ sagt: ['Sitzen. Einfach sitzen.', 'Der Kaffee ist kalt, die Kinder sind warm. Umgekehrt wäre schlimmer.', 'Vier Stunden. Wir waren noch auf keiner Bahn.'] }] };
@@ -70,7 +72,7 @@ const punkte = [
 ];
 
 export default {
-  figuren: [zahn, helfer('emil', 'Emil', 'f-kind-3', 3, [210, 363], 'kohle', 'Zuckerkohle', 'Ich kann das Eisenrad drehen, eine ganze Dreiviertelstunde. Aber nur für Zuckerkohle.'), helfer('frieda', 'Frieda', 'f-kind-2', 2, [196, 360], 'glut', 'Glutdrops', 'Das Kupferrad ist meins. Für einen Glutdrops dreh ich, bis dem Karussell schlecht wird.'), kinder, eltern],
+  figuren: [zahn, helfer('emil', 'Emil', 'f-kind-3', 3, [210, 363], 'kohle', 'Zuckerkohle', 'Ich kann das Eisenrad drehen, eine ganze Dreiviertelstunde. Aber nur für Zuckerkohle.'), helfer('frieda', 'Frieda', 'f-kind-2', 2, [196, 360], 'glut', 'Glutdrops', 'Das Kupferrad ist meins. Für einen Glutdrops dreh ich, bis dem Karussell schlecht wird.'), ...kinder, eltern],
   punkte,
   dinge: {
     [M('marke')]: { name: 'Fabrikmarke', text: 'Geprägt in der Mini-Fabrik. Herr Bolzenthal am Kesselplatz lässt damit ans Schaltpult, Frau Zahn tauscht drei gegen eine Mütze.', stapel: 9, bild: B('d-marke-messing') },

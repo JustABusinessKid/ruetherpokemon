@@ -92,6 +92,10 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P-maschinen 2 | `maschinen`: Halloween in der Horrorzone läuft von 18 bis 23 Uhr, die Maschine bleibt so lange unter Dampf. Der Auftrag nennt nur das Ende | `js/park/maschinen/takt.js` `spukt` |
 | P-maschinen 3 | `maschinen`: Das Stahltor steht offen, solange die Maschine läuft, nachts ist es zu. Kommt die Gruppe, geht es auf: Der Park gehört ihr | `js/park/bild/maschinen.js` `torFluegel` |
 | P-maschinen 4 | `maschinen`: Abstich in der Gießhalle um Viertel nach und Viertel vor, ein fehlender Kinderwagen an gut jedem zweiten Tag. Der Auftrag nennt keine Zahlen | `takt.js` `abstich`, `wagen.js` |
+| P-maschinen 5 | `maschinen`: Der gemalte Kohlen-Stand am Verteilerplatz bleibt stehen, auf einem Abstellgleis. Die Lore fährt über eine Weiche daran vorbei | `art/park/maschinen/bau.py` `weiche`, `gleise.gen.js` |
+| P-maschinen 6 | `maschinen`: Zu Halloween fährt die Kohlen-Lore bis 23 Uhr, sonst wären die Kohlenaugen der Nachtschicht nie zu kaufen | `takt.js` `loreBis` |
+| P-maschinen 7 | `maschinen`: Steht der blaue Kinderwagen wieder in Bucht eins, geht die Mutter nach 45 Minuten mit ihm heim | `wagen.js` |
+| P-maschinen 8 | `maschinen`: Das Lorenkarussell hält alle vier Minuten vier Minuten lang. Treibt die Gruppe das Rad an, fährt es durch | `takt.js` `kinderFahren` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

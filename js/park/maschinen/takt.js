@@ -59,6 +59,7 @@ export const RAEDER = [ // Stelle, Halbmesser, was daran hängt
 export const NACHLAUF = 6; // Parkminuten: dreißig Sekunden, so lange hat man für die anderen beiden
 export const rad = (L, s, n) => Math.max(0, (s?.flags?.[M(`rad-${n}`)] ?? 0) - absMin(L)); // so viele Minuten läuft es noch
 export const alleDrei = (L, s) => RAEDER.every(r => rad(L, s, r.n) > 0);
+export const kinderFahren = (L, s) => L.min >= 550 && L.min < 1140 && (Math.floor(L.min / 4) % 2 === 0 || rad(L, s, 2) > 0); // Lorenkarussell: vier Minuten Fahrt, vier Minuten ein- und aussteigen; am Kupferrad gedreht, fährt es weiter
 export const STANZT = 3; // so lange braucht die Fabrik für eine Marke
 export const stanzt = (L, s) => { const a = absMin(L) - (s?.flags?.[M('fabrik')] ?? -1e9); return a >= 0 && a < STANZT ? a / STANZT : null; };
 
@@ -67,20 +68,33 @@ const STRECKE = LORE; // vom Kesselplatz über die Drehscheibe zum Stahltor
 export const HALTE = [{ name: 'Kesselplatz', nr: 0 }, { name: 'Verteilerplatz, Drehscheibe', nr: SCHEIBE }, { name: 'Stahltor', nr: STRECKE.length - 1 }].map(h => ({ ...h, x: STRECKE[h.nr][0], y: STRECKE[h.nr][1] }));
 const LANG = STRECKE.reduce((l, p, i) => [...l, i ? l[i - 1] + Math.hypot(p[0] - STRECKE[i - 1][0], p[1] - STRECKE[i - 1][1]) : 0], []);
 const TAKT = [[0, 10, 0, 0], [10, 18, 0, 1], [18, 24, 1, 1], [24, 30, 1, 2], [30, 40, 2, 2], [40, 46, 2, 1], [46, 52, 1, 1], [52, 60, 1, 0]]; // Minute der Stunde von, bis, von Halt, nach Halt
-export const LORE_VON = 600, LORE_BIS = 1080; // zehn bis achtzehn Uhr
-export function lore(L) { // { x, y, dx, dy, halt (0..2 | null), faehrt, offen }
-  const auf = L.min >= LORE_VON && L.min < LORE_BIS, m = auf ? L.min % 60 : 0, [a, b, von, nach] = TAKT.find(t => m >= t[0] && m < t[1]);
-  const s0 = LANG[HALTE[von].nr], s1 = LANG[HALTE[nach].nr], q = klemm((m - a) / (b - a)), s = s0 + (s1 - s0) * q * q * (3 - 2 * q); // fährt weich an und bremst
-  let i = 1; while (i < LANG.length - 1 && LANG[i] < s) i++;
-  const p = STRECKE[i - 1], z = STRECKE[i], f = klemm((s - LANG[i - 1]) / (LANG[i] - LANG[i - 1])), r = von === nach ? (von === 0 ? 1 : von === 2 ? -1 : m < 30 ? 1 : -1) : Math.sign(nach - von);
-  return { x: p[0] + (z[0] - p[0]) * f, y: p[1] + (z[1] - p[1]) * f, dx: (z[0] - p[0]) * r, dy: (z[1] - p[1]) * r, halt: von === nach ? von : null, faehrt: von !== nach, offen: auf };
+export const LORE_VON = 600, loreBis = s => (spuk(s) ? 1380 : 1080); // zehn bis achtzehn Uhr; zu Halloween verkauft sie bis zum Ende der Nachtschicht
+export const WENDE = 0.6; // Parkminuten, so lange hüllt sie sich beim Wenden an den Endhalten in Dampf
+export function lore(L, s = null) { // { x, y, dx, dy, halt (0..2 | null), faehrt, offen, wende: 0..1 | null }
+  const auf = L.min >= LORE_VON && L.min < loreBis(s), m = auf ? L.min % 60 : 0, [a, b, von, nach] = TAKT.find(t => m >= t[0] && m < t[1]);
+  const s0 = LANG[HALTE[von].nr], s1 = LANG[HALTE[nach].nr], q = klemm((m - a) / (b - a)), weit = s0 + (s1 - s0) * q * q * (3 - 2 * q); // fährt weich an und bremst
+  const mitte = (a + b) / 2, ende = von === nach && von !== 1, w = (m - mitte + WENDE) / (2 * WENDE); // an den Endhalten dreht sie in der Mitte der Haltezeit um
+  let i = 1; while (i < LANG.length - 1 && LANG[i] < weit) i++;
+  const p = STRECKE[i - 1], z = STRECKE[i], f = klemm((weit - LANG[i - 1]) / (LANG[i] - LANG[i - 1])), r = ende ? (m < mitte ? 1 : -1) * (von ? 1 : -1) : von === nach ? (m < 30 ? 1 : -1) : Math.sign(nach - von);
+  return { x: p[0] + (z[0] - p[0]) * f, y: p[1] + (z[1] - p[1]) * f, dx: (z[0] - p[0]) * r, dy: (z[1] - p[1]) * r, halt: von === nach ? von : null, faehrt: von !== nach, offen: auf, wende: auf && ende && w > 0 && w < 1 ? w : null };
 }
-export function loreAn(L, halt) { // nächste Ankunft an diesem Halt: Minute des Tages, jetzt = sie steht da, null = heute nicht mehr
-  if (lore(L).offen && lore(L).halt === halt) return L.min;
-  for (let h = Math.max(LORE_VON, Math.floor(L.min / 60) * 60); h < LORE_BIS; h += 60) for (const [a, , von, nach] of TAKT) if (von === nach && von === halt && h + a > L.min) return h + a;
+export function loreAn(L, halt, s = null) { // nächste Ankunft an diesem Halt: Minute des Tages, jetzt = sie steht da, null = heute nicht mehr
+  if (lore(L, s).offen && lore(L, s).halt === halt) return L.min;
+  for (let h = Math.max(LORE_VON, Math.floor(L.min / 60) * 60); h < loreBis(s); h += 60) for (const [a, , von, nach] of TAKT) if (von === nach && von === halt && h + a > L.min) return h + a;
   return null;
 }
+export function vorbei(x, y) { // zu welchen Minuten der Stunde sie an dieser Stelle des Gleises vorbeikommt: hin und zurück
+  const l = []; let war = 1e9, faellt = false;
+  for (let i = 0, m = 0; i < 1200; m = ++i / 20) { /* fein genug: Sie schafft fast zehn Felder je Minute */ const q = lore({ min: LORE_VON + m }), d = Math.hypot(q.x - x, q.y - y); if (d > war && faellt && war < 1) l.push(m); if (d !== war) faellt = d < war; war = d; }
+  return l;
+}
 export const abfahrt = L => { const m = L.min % 60; return Math.floor(L.min / 60) * 60 + TAKT.find(t => m >= t[0] && m < t[1])[1]; };
+
+// ---------- Stellen, die zu Funden gehören und die ../bild/maschinen.js malt ----------
+export const davor = ([x, y]) => [x, y + 1]; // Das Zeichen zum Antippen liegt ein Feld vor dem Ding, sonst verdeckt es, was man antippen soll
+export const VENTILE = [[259, 291], [259, 285], [260, 279], [257, 276], [256, 272]]; // die Ventilorgel: vom Kesselplatz aus die Gasse hinauf, an der Hauswand
+export const KERBE = [273.79, 344.5], ROHRPOST = [257, 366], GITTER = [175, 284], SPIND = [206, 303], KALTROHR = [261, 282]; // Kerbe: auf der rechten Schiene, dahinter die Weiche
+export const KREIDE = { ventil: [259, 283], walzwerk: [207, 303], tor: [271, 389] };
 
 // ---------- Vier Bodenräder, die Herr Fettig schmieren lässt: Wer eines ölt, sieht es den Rest des Tages laufen ----------
 export const OELSTELLEN = [{ n: 1, x: 252, y: 352.6, bild: 'platte-kupfer', k: 42 / 46 }, { n: 2, x: 279, y: 352.6, bild: 'platte-messing', k: 48 / 60 }, { n: 3, x: 281.6, y: 377.4, bild: 'platte-kupfer', k: 36 / 46 }, { n: 4, x: 246.6, y: 363.5, bild: 'platte-eisen', k: 34 / 56 }];
@@ -88,11 +102,13 @@ export const geoelt = (L, s, n) => s?.flags?.[M(`oel-${n}`)] === L.tag;
 
 // ---------- Kinderwagenparkplatz: sechs Buchten vor der Information ----------
 export const BUCHTEN = [[247.6, 350.7], [248.7, 350.2], [249.8, 349.7], [250.9, 349.2], [252.0, 348.7], [253.1, 348.2]];
-export function wagen(L, i) { // Farbe 1..4 | 0. Einer bleibt nach Schluss stehen: der vergessene
+export const BLAU = 1, SUCHE = M('wagen-weg'); // Der blaue gehört der Mutter. Er steht nie zufällig da, nur in Bucht eins, wenn ihn jemand zurückgebracht hat, und nur, bis sie geht
+export function wagen(L, i, s = null) { // Farbe 1..4 | 0. Einer bleibt nach Schluss stehen: der vergessene
   const vergessen = Math.floor(rnd(L.tag, 5, H) * 6);
   if (L.min < 560) return 0;
+  if (i === 0 && L.min < 1190) return s?.flags?.[M('wagen-da')] === L.tag && L.ereignisse?.includes(SUCHE) ? BLAU : 0; // sonst bleibt Bucht eins frei
   const k = Math.floor((L.min - 560 + i * 31) / 95), da = rnd(L.tag * 9 + i, k, H) < (L.min < 660 || L.min > 1080 ? 0.5 : 0.8);
-  return L.min >= 1190 ? (i === vergessen ? 1 + Math.floor(rnd(L.tag, 6, H) * 4) : 0) : i !== 0 && da ? 1 + Math.floor(rnd(L.tag * 9 + i, k + 40, H) * 4) : 0; // Bucht 0 bleibt frei: Da kommt der gesuchte hin
+  return L.min >= 1190 ? (i === vergessen ? 2 + Math.floor(rnd(L.tag, 6, H) * 3) : 0) : da ? 2 + Math.floor(rnd(L.tag * 9 + i, k + 40, H) * 3) : 0;
 }
 export const BUCHT_FREI = BUCHTEN[0];
 

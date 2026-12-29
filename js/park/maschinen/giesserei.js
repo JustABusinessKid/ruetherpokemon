@@ -16,7 +16,7 @@ const schmelz = { id: M('giesser'), name: 'Meister Schmelz', zeigName: true, bil
 
 export default {
   figuren: [schmelz],
-  aktivitaeten: { [GIESSEN]: { form: 'dauer', name: 'Pfanne kippen', text: 'Zu zweit an die Kette, langsam ziehen, das Eisen läuft in die Rinne. Heiß genug, um jede nasse Jacke zu trocknen.', knopf: 'Ziehen', ort: HALLE, min: 5, sek: 8, wirkt: { erholung: -6, nass: -500 }, wenn: k => abstich(k.l) != null, sperre: 'Nur beim Abstich, um Viertel nach und Viertel vor.',
+  aktivitaeten: { [GIESSEN]: { form: 'dauer', name: 'Pfanne kippen', text: 'Alle Hände an die Kette, langsam ziehen, das Eisen läuft in die Rinne. Heiß genug, um jede nasse Jacke zu trocknen.', knopf: 'Ziehen', ort: HALLE, min: 5, sek: 8, wirkt: { erholung: -6, nass: -500 }, wenn: k => abstich(k.l) != null, sperre: 'Nur beim Abstich, um Viertel nach und Viertel vor.',
     ende: [{ wirkung: { laune: 5, zaehle: M('gegossen'), ruf: { personal: 1 }, zustand: { [M('russ')]: 40, [M('warm')]: 60 }, effekt: [{ art: 'steigt', was: 'feuer', n: 8, gruppe: true }, { art: 'bebt', ms: 300 }], tagebuch: 'Eine Pfanne Eisen gekippt. Es wurde ein Zahnrad.', sagt: 'Die Rinne steht voll, sie wird langsam rot. Es wird ein Zahnrad. Es war immer eins.' } }, { wirkung: finde('abstich') }], abbruch: { laune: -1 } } },
   minute(k) { if (k.karte === HALLE && abstich(k.l) != null && !hatFund(k, 'abstich')) wirke({ ...finde('abstich'), laune: 3, sagt: 'Abstich. Es wird so hell, dass alle gleichzeitig still sind.' }, k); },
 };

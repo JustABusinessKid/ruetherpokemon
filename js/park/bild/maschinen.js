@@ -3,11 +3,12 @@
 // am Stahltor laufen sieben Räder und zwei Flügel; an der Information stehen Kinderwagen; aus der Gießhalle fliegen beim Abstich Funken; zu Halloween kommt die Nachtschicht.
 // Schornsteine, Ventile, Feuerschalen und den Dampfstoß alle fünf Minuten malt ./leben.js. Wo etwas steht und wie weit es ist, rechnet ../maschinen/takt.js aus der Uhr.
 // Die Karte zeigt dieselben Maschinen als Standbild: maschine-leer.png deckt sie zu (art/park/maschinen/bau.py). prefers-reduced-motion: Räder und Wagen stehen, nichts fliegt.
-import { rnd } from '../../ibiza/kern.js';
+import { rnd, gilt } from '../../ibiza/kern.js';
 import * as F from '../../ibiza/figuren.js';
 import { fern } from '../../quest/ibiza-life.js';
 import { sanft, ballen, saeule, flamme, schein } from './leben.js';
-import { M, H, RAEDER, BUCHTEN, TOR, winkel, kurbel, greift, druck, handstoss, fahrt, schluss, offen, spukt, spuk, abstich, rad, stanzt, lore, wagen, OELSTELLEN, geoelt, HIER } from '../maschinen/takt.js';
+import { M, H, RAEDER, BUCHTEN, BLAU, TOR, winkel, kurbel, greift, druck, handstoss, fahrt, schluss, offen, spukt, spuk, abstich, rad, stanzt, kinderFahren, lore, wagen, OELSTELLEN, geoelt, absMin, VENTILE, KERBE, ROHRPOST, GITTER, SPIND, KREIDE, HIER } from '../maschinen/takt.js';
+import { hatFund, istNacht } from '../maschinen/hilfe.js';
 import { RING } from '../maschinen/gleise.gen.js';
 
 const T = 32, DOM = typeof document !== 'undefined', ORDNER = 'art/park/maschinen/', TAU = Math.PI * 2, klemm = v => Math.max(0, Math.min(1, v));
@@ -19,11 +20,11 @@ const mitte = (g, im, x, y) => { if (im) g.drawImage(im, Math.round(x - im.width
 const hellstufe = c => Math.round(klemm((c.hell.sonne[0] + c.hell.sonne[1] + c.hell.sonne[2]) / 3 * 1.12 - 0.12) * 7);
 
 // ---------- was von Hand gedreht wird, läuft hier mit: Winkel je Teil ----------
-const Z = { ux: 0, uy: 0, ur: 1, t: 0, karussell: 0, platte: [0, 0, 0], ring: 0, oel: 0, tor: 0, torOffen: null, tempo: 0, W: null, figs: null, schlag: null };
+const Z = { ux: 0, uy: 0, ur: 1, t: 0, karussell: 0, platte: [0, 0, 0], ring: 0, oel: 0, tor: 0, torOffen: null, tempo: 0, W: null, figs: null, schlag: null, schaut: false };
 function schritt(c) {
   const dt = Math.min(0.1, Math.max(0, (c.t - Z.t) / 1000)); Z.t = c.t;
   if (sanft() || !dt) return;
-  const auf = offen(c.L, c.s), s = c.s, zwei = rad(c.L, s, 2) > 0, ziel = !auf ? 0 : zwei ? 1.9 : 0.42;
+  const auf = offen(c.L, c.s), s = c.s, ziel = !auf ? 0 : rad(c.L, s, 2) > 0 ? 1.9 : kinderFahren(c.L, s) ? 0.5 : 0; // zum Ein- und Aussteigen steht es
   Z.tempo += (ziel - Z.tempo) * Math.min(1, dt * 0.8); Z.karussell = (Z.karussell + Z.tempo * dt) % TAU;
   RAEDER.forEach((r, i) => { const n = rad(c.L, s, r.n); if (n > 0) Z.platte[i] = (Z.platte[i] + dt * (0.5 + Math.min(4, n) * 0.55) * (i === 1 ? -1 : 1)) % TAU; }); // läuft aus: je weniger Minuten, desto langsamer
   if (auf) Z.ring = (Z.ring + dt * (stanzt(c.L, s) != null ? 4.2 : 1.7)) % RINGLANG;
@@ -72,10 +73,14 @@ function abdampf(g, c) { // bei jedem Hub schnauft der Zylinder, abwechselnd lin
 }
 
 // ---------- Mini-Fabrik ----------
-const KA = [199 * T, 340.8 * T], WASSER = [197 * T, 364 * T], SCHLOT = { x: 205.25 * T, y: 344.6 * T, z: 0.31 }, TUER = [203.95 * T, 348.7 * T];
+const KA = [199 * T, 341.4 * T], WASSER = [197 * T, 364 * T], SCHLOT = { x: 205.25 * T, y: 344.6 * T, z: 0.31 }, TUER = [203.95 * T, 348.7 * T];
 const LANG = RING.reduce((l, p, i) => [...l, i ? l[i - 1] + Math.hypot(p[0] - RING[i - 1][0], p[1] - RING[i - 1][1]) : 0], []), RINGLANG = LANG[LANG.length - 1];
 function ringpunkt(s) { s = ((s % RINGLANG) + RINGLANG) % RINGLANG; let a = 0, b = LANG.length - 1; while (b - a > 1) { const m = (a + b) >> 1; if (LANG[m] <= s) a = m; else b = m; } const f = (s - LANG[a]) / (LANG[b] - LANG[a] || 1), p = RING[a], q = RING[b]; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f, Math.atan2(q[1] - p[1], q[0] - p[0])]; }
-function karussell(g, c) { dreh(g, bild(c, 'karussell'), KA[0], KA[1], Z.karussell); const d = bild(c, 'karussell-dach'); if (d) g.drawImage(d, KA[0] - 80, KA[1] - 124); }
+function karussell(g, c) { // Boden mit acht Loren, in jeder zweiten sitzt ein Kind, darüber das Dach: Wer hinten vorbeifährt, verschwindet dahinter
+  dreh(g, bild(c, 'karussell'), KA[0], KA[1], Z.karussell); const schnell = rad(c.L, c.s, 2) > 0;
+  if (kinderFahren(c.L, c.s)) for (let i = 0; i < 4; i++) { const w = Z.karussell + TAU * i / 4 + 0.2, im = bild(c, `f-kind-${i % 3 + 1}`), h = schnell && !sanft() ? 2 * Math.abs(Math.sin(c.t / 110 + i)) : 0; if (im) g.drawImage(im, 0, 20, 64, 34, Math.round(KA[0] + 86 * Math.cos(w) - 15), Math.round(KA[1] + 86 * Math.sin(w) - 15 - h), 30, 16); }
+  const d = bild(c, 'karussell-dach'); if (d) g.drawImage(d, KA[0] - 80, KA[1] - 124);
+}
 function fabrik(g, c) {
   const v = c.view, L = c.L, s = c.s;
   for (const r of RAEDER) if (da(v, r.x - 2, r.y - 2, r.x + 2, r.y + 2)) dreh(g, bild(c, r.bild), r.x * T, r.y * T, Z.platte[r.n - 1]);
@@ -99,38 +104,40 @@ function fabrikOben(g, c) {
 }
 
 // ---------- Kohlen-Lore ----------
-const seitlich = l => Math.abs(l.dx) > Math.abs(l.dy) * 0.55;
+const ansicht = l => (Math.abs(l.dx) > Math.abs(l.dy) * 0.55 ? 'seite' : l.dy > 0 ? 'vorn' : 'hinten');
+const ANSICHT = { seite: { ax: 72, ay: 100, frau: -1.42, schlot: -82 }, vorn: { ax: 42, ay: 116, frau: -1.67, schlot: -58 }, hinten: { ax: 42, ay: 116, frau: -1.04, schlot: -114 } }; // Anker im Bild, Füße der Verkäuferin (Felder) und Schlot (Punkte) über der Mitte des Wagens
 function loreMalen(g, c) {
-  const l = lore(c.L); if (!da(c.view, l.x - 3, l.y - 4, l.x + 3, l.y + 1)) return;
-  const im = bild(c, seitlich(l) ? 'lore-seite' : 'lore-vorn'); if (!im) return;
+  const l = lore(c.L, c.s); if (!da(c.view, l.x - 3, l.y - 4, l.x + 3, l.y + 1)) return;
+  const von = ansicht(l), A = ANSICHT[von], im = bild(c, `lore-${von}`); if (!im) return;
   const x = Math.round(l.x * T), y = Math.round(l.y * T) - (l.faehrt && !sanft() ? Math.floor(c.t / 160) % 2 : 0);
-  if (seitlich(l) && l.dx < 0) { g.save(); g.translate(x, y); g.scale(-1, 1); g.drawImage(im, -72, -100); g.restore(); } else g.drawImage(im, x - (seitlich(l) ? 72 : 42), y - 100);
+  if (von === 'seite' && l.dx < 0) { g.save(); g.translate(x, y); g.scale(-1, 1); g.drawImage(im, -A.ax, -A.ay); g.restore(); } else g.drawImage(im, x - A.ax, y - A.ay);
 }
 function loreRauch(g, c) {
-  const l = lore(c.L); if (!l.offen || sanft() || !da(c.view, l.x - 5, l.y - 8, l.x + 5, l.y + 1)) return;
-  const s = seitlich(l), r = l.dx < 0 ? -1 : 1, h = hellstufe(c), zieht = l.faehrt ? 34 : 8;
-  for (let i = 0; i < 6; i++) { const a = (c.t / (l.faehrt ? 1100 : 2600) + i / 6) % 1, b = 7 + 20 * a, n = Math.hypot(l.dx, l.dy) || 1; g.globalAlpha = (l.faehrt ? 0.8 : 0.5) * (1 - a) * Math.min(1, a * 7); g.drawImage(ballen(l.faehrt ? 'schlot' : 'esse', i & 3, h), l.x * T + (s ? 44 * r : 0) - l.dx / n * zieht * a - b / 2, l.y * T - 82 - 34 * a - l.dy / n * zieht * 0.4 * a - b / 2, b, b); }
+  const l = lore(c.L, c.s); if (!l.offen || sanft() || !da(c.view, l.x - 5, l.y - 8, l.x + 5, l.y + 1)) return;
+  const von = ansicht(l), s = von === 'seite', r = l.dx < 0 ? -1 : 1, h = hellstufe(c), zieht = l.faehrt ? 34 : 8, zur = von === 'vorn' ? 46 : 0; // von vorn zieht der Rauch zur Seite, sonst sähe man die Verkäuferin nicht
+  if (l.wende != null) for (let i = 0; i < 16; i++) { const b = 60 + 40 * rnd(i, 61, H), q = Math.sin(Math.PI * l.wende); g.globalAlpha = Math.min(1, 1.5 * q); g.drawImage(ballen('dampf', i & 3, h), l.x * T + (rnd(i, 62, H) - 0.5) * 120 - b / 2, l.y * T - 40 + (rnd(i, 63, H) - 0.5) * 100 - 14 * l.wende - b / 2, b, b); } // sie wendet: ein Schwall Dampf, dann steht sie andersherum
+  for (let i = 0; i < 6; i++) { const a = (c.t / (l.faehrt ? 1100 : 2600) + i / 6) % 1, b = 7 + 20 * a, n = Math.hypot(l.dx, l.dy) || 1; g.globalAlpha = (l.faehrt ? 0.8 : 0.5) * (1 - a) * Math.min(1, a * 7); g.drawImage(ballen(l.faehrt ? 'schlot' : 'esse', i & 3, h), l.x * T + (s ? 44 * r : 0) + zur * a - l.dx / n * zieht * a - b / 2, l.y * T + ANSICHT[von].schlot - 34 * a - l.dy / n * zieht * 0.4 * a - b / 2, b, b); }
   g.globalAlpha = 1;
 }
 
-// ---------- Figuren führen: die Verkäuferin fährt mit, Kinder sitzen in den Loren ----------
-function fuehre(c, id, x, y, e, dx = 1) {
+// ---------- Figuren führen: die Verkäuferin fährt mit; wer im Karussell sitzt, wird dort gemalt und steht so lange nicht daneben ----------
+function fuehre(c, id, x, y, e, dx = 1, karte = 'park') {
   const f = Z.figs.get(id); if (!f || (f.lokal && !f.lokal.maschinen)) return;
   const l = f.lokal; f.lokal = null; const q = F.stand(c.W, f, c.L, { n: 0 }); f.lokal = l; // steht sie laut Plan im Dienst?
   if (!q || q.karte !== 'park') { if (l) f.lokal = null; return; }
   if (!l) f.lokal = { maschinen: true, leg: null, start: 0, p: { karte: 'park', pi: 0, lokal: true } };
-  Object.assign(f.lokal.p, { x, y, haltung: 'steht', geht: false, dx, e });
+  Object.assign(f.lokal.p, { karte, x, y, haltung: 'steht', geht: false, dx, e });
 }
 const lasse = () => { if (Z.figs) for (const f of Z.figs.values()) if (f.lokal?.maschinen) f.lokal = null; };
-const KINDER = [0, 1, 2, 3, 4, 5].map(i => M(`kinder#${i}`)), AM_TRESEN = { ansicht: 'theke' }, FAEHRT = { bewegt: 'jubelt' }, SITZT = {};
+const KINDER = [1, 2, 3, 4].map(i => M(`kind-${i}`)), AM_TRESEN = { ansicht: 'theke' }, WOANDERS = 'park-giesshalle'; // eine andere Karte: weder zu sehen noch anzutippen
 function leute(c) {
   if (!c.W) return;
-  if (Z.W !== c.W) { Z.W = c.W; Z.figs = new Map(c.W.figs.filter(f => f.def.id === M('lore-frau') || f.def.id === M('kinder')).map(f => [f.id, f])); }
-  const l = lore(c.L), r = l.dx < 0 ? -1 : 1;
-  if (l.offen) fuehre(c, M('lore-frau'), l.x + (seitlich(l) ? -r : 0), l.y - 1.42, { als: AM_TRESEN, tut: 'verkauft Kohle, die keine ist' }, r);
+  if (Z.W !== c.W) { Z.W = c.W; Z.figs = new Map(c.W.figs.filter(f => f.def.id === M('lore-frau') || KINDER.includes(f.def.id)).map(f => [f.id, f])); }
+  const l = lore(c.L, c.s), r = l.dx < 0 ? -1 : 1, von = ansicht(l);
+  if (l.offen) fuehre(c, M('lore-frau'), l.x + (von === 'seite' ? -r : 0), l.y + ANSICHT[von].frau, { als: AM_TRESEN, tut: 'verkauft Kohle, die keine ist' }, r);
   else { const f = Z.figs.get(M('lore-frau')); if (f?.lokal?.maschinen) f.lokal = null; }
-  const faehrt = offen(c.L, c.s) && Math.floor(c.L.min / 4) % 2 === 0; // acht Minuten Takt: vier fahren, vier aussteigen
-  KINDER.forEach((id, i) => { const f = Z.figs.get(id); if (faehrt && i < 5) { const w = Z.karussell + TAU * i / 8 + 0.2; fuehre(c, id, 199 + 86 / T * Math.cos(w), 340.8 + 86 / T * Math.sin(w) + 0.25, { als: rad(c.L, c.s, 2) > 0 ? FAEHRT : SITZT, tut: 'fährt Lorenkarussell' }, -Math.sin(w)); } else if (f?.lokal?.maschinen) f.lokal = null; });
+  const faehrt = kinderFahren(c.L, c.s);
+  for (const id of KINDER) { const f = Z.figs.get(id); if (faehrt) fuehre(c, id, 1.5, 1.5, { tut: 'fährt Lorenkarussell' }, 1, WOANDERS); else if (f?.lokal?.maschinen) f.lokal = null; }
 }
 
 // ---------- Stahltor ----------
@@ -148,14 +155,31 @@ function torFluegel(g, c) {
 function parkplatz(g, c) {
   if (!da(c.view, 245, 345, 256, 352)) return;
   g.fillStyle = 'rgba(244,238,220,0.75)'; for (const [x, y] of [...BUCHTEN, [254.2, 347.7]]) { const X = Math.round((x - 0.55) * T), Y = Math.round((y + 0.35) * T); for (let i = 0; i < 5; i++) g.fillRect(X + i * 2, Y - 26 + i * 7, 2, 7); }
-  BUCHTEN.forEach(([x, y], i) => { const n = i === 0 && c.s.flags[M('wagen-da')] === c.L.tag ? 3 : wagen(c.L, i), im = n && bild(c, `kinderwagen-${n}`); if (im) g.drawImage(im, Math.round(x * T - 18), Math.round(y * T - 26)); });
+  BUCHTEN.forEach(([x, y], i) => { const n = wagen(c.L, i, c.s), im = n && bild(c, `kinderwagen-${n}`); if (im) g.drawImage(im, Math.round(x * T - 18), Math.round(y * T - 26)); });
   const s = bild(c, 'wagen-schild'); if (s) g.drawImage(s, Math.round(246.5 * T - 22), Math.round(351.1 * T - 62));
 }
 
 function geschoben(g, c) { // der blaue Wagen vor der Gruppe, solange sie ihn zurückschiebt
-  if (!c.s.flags[M('schiebt')] || !c.u) return; const im = bild(c, 'kinderwagen-3'); if (!im) return;
+  if (!c.s.flags[M('schiebt')] || !c.u) return; const im = bild(c, `kinderwagen-${BLAU}`); if (!im) return;
   const dx = c.u.x - Z.ux; if (Math.abs(dx) > 0.01) Z.ur = Math.sign(dx); const rollt = Math.abs(dx) + Math.abs(c.u.y - Z.uy) > 0.004; Z.ux = c.u.x; Z.uy = c.u.y;
-  g.save(); g.translate(Math.round((c.u.x + 0.95 * Z.ur) * T), Math.round((c.u.y + 0.35) * T) - (rollt && !sanft() ? Math.floor(c.t / 120) % 2 : 0)); g.scale(Z.ur, 1); g.drawImage(im, -18, -28); g.restore();
+  const vorn = Math.max(0, ...(c.v?.st?.units || []).map(q => ((c.v.upos?.(q) || q).x - c.u.x) * Z.ur).filter(d => d < 3.5)); // vor dem Vordersten, so aufgefächert, wie die Gesichter gemalt werden
+  g.save(); g.translate(Math.round((c.u.x + (vorn + 1.05) * Z.ur) * T), Math.round((c.u.y + 0.35) * T) - (rollt && !sanft() ? Math.floor(c.t / 120) % 2 : 0)); g.scale(-Z.ur, 1); /* der Griff zeigt zur Gruppe */ g.drawImage(im, -18, -28); g.restore();
+}
+
+// ---------- was zu Funden gehört: Ventilorgel, Rohrpost, Gitter, Spind, Kerbe, Kreide, Eisblume ----------
+const STEHT = [...VENTILE.map(([x, y], i) => [`ventil-${i + 1}`, x + 0.5, y + 0.9, 20, 80]), ['rohrpost', ROHRPOST[0] + 0.5, ROHRPOST[1] + 0.9, 24, 86], ['gitter', GITTER[0] + 0.5, GITTER[1] + 0.5, 28, 18], ['spind', SPIND[0] + 0.5, SPIND[1] + 0.4, 20, 66]]; // Bild, Fuß in Feldern, Anker im Bild
+const WAND = { ventil: [257.55, 282.9], walzwerk: [207.75, 301.6], tor: [271.05, 388.4] }, BLUME = [261.2, 280.75]; // hier stehen die Kreidezeilen, hier wächst die Eisblume
+function stellen(g, c) {
+  if (da(c.view, 268, 342, 275, 361)) { const w = bild(c, 'weiche'); if (w) g.drawImage(w, 268 * T, 342 * T); } // das Gleis an dem gemalten Stand vorbei: Der steht auf dem Abstellgleis
+  for (const [n, x, y, ax, ay] of STEHT) if (da(c.view, x - 1.5, y - 3, x + 1.5, y + 1)) { const im = bild(c, n === 'spind' && hatFund(c, 'spind') ? 'spind-auf' : n); if (im) g.drawImage(im, Math.round(x * T) - ax, Math.round(y * T) - ay); }
+  if (da(c.view, KERBE[0] - 1, KERBE[1] - 1, KERBE[0] + 1, KERBE[1] + 1)) { const x = Math.round(KERBE[0] * T), y = Math.round(KERBE[1] * T); g.fillStyle = '#14101A'; g.fillRect(x - 4, y - 4, 9, 7); g.fillStyle = '#E8DCC0'; g.fillRect(x - 3, y + 2, 7, 1); if (c.s.flags[M('muenze')] != null) { g.fillStyle = '#7A5630'; g.fillRect(x - 5, y - 4, 11, 8); g.fillStyle = '#F2CC74'; g.fillRect(x - 4, y - 4, 9, 6); g.fillStyle = '#FFF0B8'; g.fillRect(x - 3, y - 3, 3, 2); } }
+}
+function stellenOben(g, c) {
+  const v = c.view, k = da(v, 254, 270, 264, 293) || da(v, 205, 299, 210, 305) || da(v, 269, 385, 274, 391) ? c.kx?.() : null; if (!k) return;
+  if (istNacht(k) && gilt({ traegt: M('lampe') }, k)) for (const id in WAND) mitte(g, bild(c, 'kreide'), WAND[id][0] * T, WAND[id][1] * T); // Kreide zeigt sich nur im Schein der Grubenlampe
+  if (gilt({ wetter: 'frost' }, k) && !hatFund(c, 'eisblume')) { const [x, y] = BLUME.map(q => q * T); g.strokeStyle = '#F4FCFF'; g.lineWidth = 2; for (let i = 0; i < 7; i++) { const w = TAU * i / 7, a = Math.cos(w), b = Math.sin(w); g.beginPath(); g.moveTo(x, y); g.lineTo(x + 11 * a, y + 11 * b); g.moveTo(x + 6 * a - 3 * b, y + 6 * b + 3 * a); g.lineTo(x + 8 * a, y + 8 * b); g.lineTo(x + 6 * a + 3 * b, y + 6 * b - 3 * a); g.stroke(); } g.fillStyle = '#9AD8F0'; g.fillRect(x - 1, y - 1, 3, 3); }
+  if (sanft()) return; const o = +c.s.flags[M('orgel')] || 0, seit = absMin(c.L) - (c.s.flags[M('orgel-klingt')] ?? -1e9), n = seit >= 0 && seit < 4 ? 5 : absMin(c.L) - Math.floor(o / 10) < 20 ? o % 10 : 0; // jede Pfeife, die schon richtig klang, dampft weiter; ist das Stück fertig, alle fünf
+  for (let i = 0; i < n; i++) saeule(g, c, { x: (VENTILE[i][0] + 0.5) * T, y: (VENTILE[i][1] + 0.9) * T - 74 + 6 * i, z: i / 5 }, 'dampf', 6, 1500, n === 5 ? 90 : 44, 6, n === 5 ? 34 : 18, 0.8);
 }
 
 // ---------- Kühlhaustor: Hier trifft kalte Luft auf warme, darum steht zwischen Polar und Maschinen immer eine Nebelbank ----------
@@ -209,23 +233,24 @@ function schlagen(c) {
 
 export default {
   id: 'park-maschinen', karten: ['park'],
-  takt(c) { HIER.x = c.u?.x ?? null; HIER.y = c.u?.y ?? null; leute(c); pfeifen(c); if (!sanft()) schlagen(c); },
-  geht() { lasse(); HIER.x = HIER.y = null; },
+  blick: () => (Z.schaut ? { x: 257.6, y: 311 } : null), // am Kreuzkopf steht der Kreuzkopf im Bild, über dem Blatt
+  takt(c) { Z.schaut = nah(c, 255, 300, 9) > 0 && !!c.kx?.().gerade?.().some(q => q.blatt?.name === 'Kreuzkopf'); HIER.x = c.u?.x ?? null; HIER.y = c.u?.y ?? null; leute(c); pfeifen(c); if (!sanft()) schlagen(c); },
+  geht() { lasse(); HIER.x = HIER.y = null; Z.schaut = false; },
   boden(g, c) {
     if (!DOM) return; schritt(c); const v = c.view, a0 = g.globalAlpha;
     if (da(v, 246, 301, 265, 317)) maschine(g, c);
     if (da(v, 187, 333, 216, 371)) fabrik(g, c);
-    parkplatz(g, c); for (const r of OELSTELLEN) if (geoelt(c.L, c.s, r.n) && da(v, r.x - 2, r.y - 2, r.x + 2, r.y + 2)) dreh(g, bild(c, r.bild), r.x * T, r.y * T, (r.n & 1 ? 1 : -1) * Z.oel, r.k); if (spuk(c.s)) spukBoden(g, c); loreMalen(g, c); torFluegel(g, c); g.globalAlpha = a0;
+    parkplatz(g, c); for (const r of OELSTELLEN) if (geoelt(c.L, c.s, r.n) && da(v, r.x - 2, r.y - 2, r.x + 2, r.y + 2)) dreh(g, bild(c, r.bild), r.x * T, r.y * T, (r.n & 1 ? 1 : -1) * Z.oel, r.k); if (spuk(c.s)) spukBoden(g, c); stellen(g, c); loreMalen(g, c); torFluegel(g, c); g.globalAlpha = a0;
   },
   figuren(g, c) { if (DOM) geschoben(g, c); },
   kronen(g, c) {
     if (!DOM) return; const v = c.view, a0 = g.globalAlpha;
-    for (const f of [kuehltor, da(v, 238, 290, 272, 326) && abdampf, fabrikOben, loreRauch, torRaeder, giessdach, spuk(c.s) && spukOben]) if (f) { g.globalAlpha = a0; f(g, c); }
+    for (const f of [kuehltor, da(v, 238, 290, 272, 326) && abdampf, fabrikOben, stellenOben, loreRauch, torRaeder, giessdach, spuk(c.s) && spukOben]) if (f) { g.globalAlpha = a0; f(g, c); }
     g.globalAlpha = a0;
   },
   licht(c) {
     if (!(c.hell?.dunkel > 0.05)) return [];
-    const v = c.view, out = [], L = c.L, s = c.s, l = lore(L), a = abstich(L), f = sanft() ? 0 : Math.sin(c.t / 170) * 0.06;
+    const v = c.view, out = [], L = c.L, s = c.s, l = lore(L, s), a = abstich(L), f = sanft() ? 0 : Math.sin(c.t / 170) * 0.06;
     if (l.offen && da(v, l.x - 5, l.y - 5, l.x + 5, l.y + 5)) out.push([l.x, l.y - 1, 3.4, [1, 0.8, 0.5], 0.75]);
     if (a != null && da(v, 168, 280, 194, 306)) out.push([DACH[0], DACH[1], 7, [1, 0.5, 0.2], 0.7 * Math.sin(Math.PI * a) + f]);
     if (da(v, 246, 301, 265, 319)) { const k = Math.max(0.25, fahrt(L.min, schluss(s))); out.push([252, 313.2, 3, [1, 0.55, 0.22], (0.5 + f) * k], [257.2, 313.6, 2.4, [1, 0.8, 0.5], 0.55]); }

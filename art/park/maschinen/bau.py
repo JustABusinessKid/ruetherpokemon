@@ -94,12 +94,59 @@ def lore():
     d.rectangle([0, y - 99, 80, y - 94], fill=EISEN[2], outline=INK)
     d.rounded_rectangle([80, y - 48, 132, y - 14], 10, fill=KOHLE[2], outline=INK); d.rounded_rectangle([84, y - 45, 128, y - 33], 6, fill=KOHLE[0]); [d.rectangle([x, y - 49, x + 4, y - 13], fill=MESSING[1], outline=INK) for x in (88, 106, 124)]
     d.polygon([(110, y - 48), (122, y - 48), (120, y - 70), (126, y - 78), (106, y - 78), (112, y - 70)], fill=EISEN[2], outline=INK); d.rectangle([105, y - 81, 127, y - 77], fill=MESSING[1], outline=INK); d.ellipse([92, y - 57, 104, y - 45], fill=MESSING[1], outline=INK); d.ellipse([95, y - 55, 99, y - 51], fill=MESSING[0]); d.ellipse([129, y - 40, 141, y - 28], fill=GLUT[0], outline=INK); sichere("lore-seite", im)
-    im, d = blatt(84, 112); y = 100; m = 42                                        # von vorn: Lampe, Rauchkammer, darüber die Markise
-    d.polygon([(8, y + 6), (20, y - 10), (78, y - 6), (70, y + 9)], fill=SCH); [(d.rectangle([m + q - 5, y - 12, m + q + 5, y + 5], fill=EISEN[2], outline=INK), d.line([(m + q - 3, y - 10), (m + q - 3, y + 3)], fill=STAHL[1])) for q in (-19, 19)]
-    for x in (8, 72): d.rectangle([x, y - 92, x + 3, y - 30], fill=EISEN[2], outline=INK)
-    d.rectangle([6, y - 60, 77, y - 30], fill=HOLZ[2], outline=INK); d.rectangle([4, y - 16, 79, y - 9], fill=ROT[1], outline=INK); d.ellipse([m - 23, y - 58, m + 23, y - 12], fill=KOHLE[2], outline=INK); d.ellipse([m - 17, y - 52, m + 17, y - 18], fill=KOHLE[1], outline=MESSING[2], width=2); zeichen(d, m, y - 30, "stern")
-    for i in range(10): q = 1 + i * 8; f = ROT[1] if i % 2 else CREME[0]; d.polygon([(q, y - 98), (q + 8, y - 98), (q + 8, y - 84), (q + 4, y - 77), (q, y - 84)], fill=f, outline=INK)
-    d.rectangle([1, y - 101, 82, y - 96], fill=EISEN[2], outline=INK); d.polygon([(m - 6, y - 56), (m + 6, y - 56), (m + 5, y - 74), (m + 10, y - 82), (m - 10, y - 82), (m - 5, y - 74)], fill=EISEN[1], outline=INK); d.rectangle([m - 11, y - 85, m + 11, y - 81], fill=MESSING[1], outline=INK); d.ellipse([m - 7, y - 50, m + 7, y - 36], fill=GLUT[0], outline=INK); sichere("lore-vorn", im)
+    raeder = lambda d, m, y: [(d.rectangle([m + q - 5, y - 12, m + q + 5, y + 5], fill=EISEN[2], outline=INK), d.line([(m + q - 3, y - 10), (m + q - 3, y + 3)], fill=STAHL[1])) for q in (-19, 19)]
+    def markise(d, y): [d.polygon([(q, y), (q + 8, y), (q + 8, y + 14), (q + 4, y + 21), (q, y + 14)], fill=ROT[1] if i % 2 else CREME[0], outline=INK) for i, q in enumerate(range(1, 81, 8))]; d.rectangle([1, y - 3, 82, y + 2], fill=EISEN[2], outline=INK)
+    def auslage(d, y):                                                              # Brett mit vier Kästen, wie von der Seite
+        d.rectangle([4, y, 79, y + 17], fill=HOLZ[1], outline=INK); d.line([(5, y + 1), (78, y + 1)], fill=HOLZ[0])
+        for i, q in enumerate((14, 32, 51, 69)): d.rectangle([q - 7, y + 3, q + 7, y + 14], fill=HOLZ[3], outline=INK); [d.rectangle([q - 5 + (j * 5) % 11, y + 4 + (j * 4) % 9, q - 3 + (j * 5) % 11, y + 6 + (j * 4) % 9], fill=(KOHLE, MESSING, KOHLE, GLUT)[i][1 + j % 2], outline=(KOHLE, MESSING, KOHLE, GLUT)[i][3]) for j in range(9)]
+    im, d = blatt(84, 150); y = 138; m = 42                                         # sie kommt: vorn der Kessel mit Lampe und Schlot, dahinter der Verkaufswagen, darin steht Frau Brikett
+    d.polygon([(8, y + 6), (20, y - 10), (78, y - 6), (70, y + 9)], fill=SCH); [d.rectangle([x, y - 124, x + 3, y - 74], fill=EISEN[2], outline=INK) for x in (8, 72)]
+    d.polygon([(7, y - 74), (76, y - 74), (73, y - 22), (10, y - 22)], fill=EISEN[2], outline=INK); d.line([(8, y - 60), (75, y - 60)], fill=MESSING[2], width=3); auslage(d, y - 90); markise(d, y - 134); raeder(d, m, y)
+    d.rectangle([4, y - 16, 79, y - 9], fill=ROT[1], outline=INK); d.ellipse([m - 23, y - 58, m + 23, y - 12], fill=KOHLE[2], outline=INK); d.ellipse([m - 17, y - 52, m + 17, y - 18], fill=KOHLE[1], outline=MESSING[2], width=2); zeichen(d, m, y - 28, "stern")
+    d.polygon([(m - 6, y - 55), (m + 6, y - 55), (m + 5, y - 68), (m + 9, y - 74), (m - 9, y - 74), (m - 5, y - 68)], fill=EISEN[1], outline=INK); d.rectangle([m - 10, y - 77, m + 10, y - 73], fill=MESSING[1], outline=INK); d.ellipse([m - 7, y - 50, m + 7, y - 36], fill=GLUT[0], outline=INK); sichere("lore-vorn", im)
+    im, d = blatt(84, 150)                                                          # sie fährt weg: vorn der Verkaufswagen, der Schlot steht hinter der Markise
+    d.polygon([(m - 5, y - 112), (m + 5, y - 112), (m + 5, y - 124), (m + 9, y - 131), (m - 9, y - 131), (m - 5, y - 124)], fill=EISEN[1], outline=INK); d.rectangle([m - 10, y - 134, m + 10, y - 130], fill=MESSING[1], outline=INK)
+    d.polygon([(8, y + 6), (20, y - 10), (78, y - 6), (70, y + 9)], fill=SCH); [d.rectangle([x, y - 104, x + 3, y - 54], fill=EISEN[2], outline=INK) for x in (8, 72)]; raeder(d, m, y); markise(d, y - 114)
+    d.polygon([(7, y - 54), (76, y - 54), (73, y - 14), (10, y - 14)], fill=EISEN[2], outline=INK); d.line([(9, y - 40), (74, y - 40)], fill=MESSING[2], width=3); zeichen(d, m, y - 28, "stern"); auslage(d, y - 70)
+    d.rectangle([4, y - 16, 79, y - 9], fill=EISEN[1], outline=INK); [d.ellipse([x - 4, y - 29, x + 4, y - 21], fill=ROT[0], outline=INK) for x in (17, 67)]; d.rectangle([m - 4, y - 12, m + 4, y - 4], fill=STAHL[1], outline=INK); sichere("lore-hinten", im)
+
+
+# ---------------------------------------------------------------- was zu Funden gehört und auf der Karte fehlt: Ventilorgel, Rohrpost, Gitter, Spind, Kreide
+def stellen():
+    for n, h in enumerate((66, 60, 54, 48, 42)):                                     # fünf Orgelpfeifen mit Handrad: je kürzer, desto höher der Ton
+        im, d = blatt(40, 84); y = 80; f = (KUPFER, PATINA)[n % 2]; d.ellipse([5, y - 7, 39, y + 3], fill=SCH); d.rounded_rectangle([9, y - 8, 31, y - 1], 3, fill=EISEN[2], outline=INK); d.line([(11, y - 7), (29, y - 7)], fill=EISEN[0])
+        _rohr(d, (20, y - 8), (20, y - h), 11, f); _muffe(d, 20, y - 12, 11, f); _muffe(d, 20, y - h + 14, 11, f); d.polygon([(14, y - h + 1), (26, y - h + 1), (30, y - h - 6), (10, y - h - 6)], fill=f[1], outline=INK); d.ellipse([10, y - h - 9, 30, y - h - 3], fill=KOHLE[3], outline=INK)
+        d.rectangle([15, y - h + 5, 25, y - h + 8], fill=KOHLE[3]); _handrad(d, 20, y - 26, 9); _manometer(d, 31, y - 18, 4) if n % 2 else _manometer(d, 9, y - 18, 4); sichere(f"ventil-{n + 1}", im)
+    im, d = blatt(56, 92); y = 86; d.ellipse([6, y - 8, 54, y + 4], fill=SCH)         # Rohrpost: Messingrohr aus dem Boden, Klappe, Schild, Bogen nach unten ins Pflaster
+    _rohr(d, (44, y - 2), (44, y - 58), 9, KUPFER); _rohr(d, (20, y - 60), (44, y - 60), 9, KUPFER); d.ellipse([38, y - 67, 50, y - 55], fill=KUPFER[1], outline=INK); _muffe(d, 44, y - 8, 9, KUPFER); _muffe(d, 44, y - 40, 9, KUPFER)
+    d.rounded_rectangle([6, y - 66, 34, y], 4, fill=MESSING[2], outline=INK); d.line([(9, y - 63), (9, y - 4)], fill=MESSING[0], width=2); d.rectangle([4, y - 4, 36, y + 1], fill=EISEN[2], outline=INK)
+    d.ellipse([10, y - 40, 30, y - 20], fill=KOHLE[3], outline=INK); d.pieslice([10, y - 40, 30, y - 20], 180, 360, fill=PATINA[1], outline=INK); d.rectangle([17, y - 32, 23, y - 29], fill=MESSING[0], outline=INK)
+    d.rectangle([9, y - 60, 31, y - 47], fill=MESSING[0], outline=INK); [d.line([(12, y - q), (28 - q % 3 * 3, y - q)], fill=MESSING[4]) for q in (57, 54, 50)]; d.rectangle([12, y - 15, 28, y - 8], fill=EISEN[1], outline=INK); sichere("rohrpost", im)
+    im, d = blatt(56, 36); d.rectangle([1, 1, 54, 34], fill=EISEN[1], outline=INK); d.rectangle([5, 5, 50, 30], fill=(58, 34, 22), outline=INK); d.rectangle([8, 8, 47, 27], fill=(150, 92, 40))   # Gitter, unten brennt Licht
+    d.rectangle([14, 12, 30, 22], fill=(226, 164, 84)); [d.rectangle([x, 5, x + 3, 30], fill=EISEN[2], outline=INK) for x in range(10, 48, 8)]; d.line([(5, 18), (50, 18)], fill=EISEN[3], width=2); [d.ellipse([x - 1, y - 1, x + 1, y + 1], fill=STAHL[0]) for x in (3, 52) for y in (3, 32)]; sichere("gitter", im)
+    for name, auf in (("spind", False), ("spind-auf", True)):                        # Blechspind mit Schlitzen, drei Rädchen und Nummer
+        im, d = blatt(44, 70); y = 66; d.ellipse([3, y - 7, 43, y + 3], fill=SCH); d.rectangle([6, 4, 32, y], fill=PATINA[2], outline=INK); d.rectangle([6, 4, 32, 8], fill=PATINA[1], outline=INK)
+        if auf: d.rectangle([9, 11, 29, y - 3], fill=KOHLE[3], outline=INK); d.line([(10, 26), (28, 26)], fill=PATINA[0], width=2); d.rectangle([12, 19, 21, 25], fill=STAHL[1], outline=INK); d.rectangle([23, 21, 27, 25], fill=MESSING[1]); d.rectangle([13, y - 12, 25, y - 5], fill=CREME[1], outline=INK); d.polygon([(32, 9), (41, 13), (41, y + 1), (32, y - 2)], fill=PATINA[1], outline=INK)
+        else: d.rectangle([9, 11, 29, y - 3], fill=PATINA[1], outline=INK); [d.line([(13, q), (25, q)], fill=PATINA[4]) for q in (15, 18, 21)]; d.rectangle([11, 26, 27, 33], fill=CREME[0], outline=INK); d.line([(13, 29), (24, 29)], fill=(120, 60, 40)); d.line([(13, 31), (20, 31)], fill=(120, 60, 40)); [d.rectangle([x, 38, x + 4, 44], fill=MESSING[0], outline=INK) for x in (11, 17, 23)]; d.rectangle([25, 48, 27, 54], fill=STAHL[0], outline=INK); d.polygon([(10, y - 12), (16, y - 8), (12, y - 4)], fill=(150, 82, 40))
+        sichere(name, im)
+    im, d = blatt(40, 30); w = (232, 240, 236, 235)                                   # Kreide: drei Zeilen, ein Pfeil
+    for i, (x0, x1) in enumerate(((3, 34), (5, 28), (3, 18))): [d.line([(x, 4 + i * 7 + (x * 7 + i) % 3), (x + 3, 7 + i * 7 - (x * 5) % 3)], fill=w) for x in range(x0, x1, 4)]
+    d.line([(23, 24), (36, 24)], fill=w, width=2); d.line([(32, 20), (36, 24), (32, 28)], fill=w, width=2); sichere("kreide", im)
+
+
+# ---------------------------------------------------------------- Kohlen-Lore: Die Karte hat auf dem Gleis einen gemalten Stand. Daran führt eine Weiche vorbei, das alte Stück wird sein Abstellgleis
+SCHEIBE = (265.5, 363.5, 4.3); BOGEN = [(273.42, 342.83), (273.42, 355.58), SCHEIBE[:2]]
+def weiche():
+    import numpy as np
+    K = V.VB; S = [q for q in K._strecke(BOGEN) if math.hypot(q[0] / 32 - SCHEIBE[0], q[1] / 32 - SCHEIBE[1]) > SCHEIBE[2]]; alt = [q for q in K.STRECKEN[1] if 342.9 < q[1] / 32 < 350]
+    x0, y0, w, h = 268 * 32, 342 * 32, 7 * 32, 19 * 32; X, Y = np.arange(x0, x0 + w), np.arange(y0, y0 + h); welt = (x0, y0, x0 + w, y0 + h)
+    m = Image.new("L", (w, h), 0); d = ImageDraw.Draw(m); K._band(d, S, x0, y0, -17, 17, 1, welt)
+    for a, b, f in ((4, 4, 2), (2, 1, 3)): [K._band(d, G, x0, y0, v - a, v + b, f, welt) for G in (S, alt) for v in (-12, 12)]
+    g = np.asarray(m); XX, YY = np.meshgrid(X, Y); z, fuge, _ = K._pflaster(XX, YY, 12, 8, 51); fein = K.N.hash2(XX, YY, 12); c = np.zeros((h, w, 4), np.uint8); c[g > 0, 3] = 255
+    c[..., :3] = np.array(K.STEIN, np.uint8)[np.clip(2 + (z > .6), 0, 4)]; c[fuge, :3] = K.STEIN[4]; c[g == 2, :3] = KOHLE[2]; c[g == 3, :3] = STAHL[1]; c[(g == 3) & (fein < .2), :3] = STAHL[2]; c[g == 0] = 0
+    im = Image.fromarray(c, "RGBA"); d = ImageDraw.Draw(im); q, r = round(269.12 * 32) - x0, round(357.75 * 32) - y0  # Prellbock am Ende des Abstellgleises
+    d.polygon([(q - 24, r + 6), (q + 24, r + 6), (q + 28, r + 11), (q - 18, r + 11)], fill=SCH); [d.rectangle([q + a - 3, r - 14, q + a + 3, r + 8], fill=EISEN[2], outline=INK) for a in (-13, 13)]; d.rectangle([q - 21, r - 12, q + 21, r - 2], fill=ROT[1], outline=INK); [d.polygon([(q + a, r - 11), (q + a + 6, r - 11), (q + a + 2, r - 3), (q + a - 4, r - 3)], fill=CREME[0]) for a in (-14, 0, 14)]
+    sichere("weiche", im)
 
 
 # ---------------------------------------------------------------- Kinderwagenparkplatz und Halloween-Schmuck
@@ -201,7 +248,7 @@ def figuren():
 # ---------------------------------------------------------------- Gleise: dieselben gerundeten Linien, nach denen die Karte gemalt ist
 def gleise():
     S = lambda l, bis=None: list(map(list, dict.fromkeys((round(float(x) / 32, 2), round(float(y) / 32, 2)) for x, y, w in l[::3] + [l[-1]] if bis is None or y / 32 <= bis))); B = V.VB.STRECKEN; mitte = [265.5, 363.5]
-    a = S(B[1]); b = S(B[4], 381.6); ring = S(V.VB.KREIS)
+    a = [p for p in S(B[1]) if p[0] >= 258.2 and p[1] <= 342.8] + [p for p in S(V.VB._strecke(BOGEN)) if math.dist(p, mitte) > .3]; b = S(B[4], 381.6); ring = S(V.VB.KREIS)
     (HIER.parents[2] / "js" / "park" / "maschinen" / "gleise.gen.js").write_text("// Erzeugt von art/park/maschinen/bau.py gleise: Schienen aus tools/park/v_maschinen_boden.py in Feldern\n" f"export const LORE = {str(a + [mitte] + b).replace(' ', '')}, SCHEIBE = {len(a)}, RING = {str(ring).replace(' ', '')};\n", encoding="utf-8"); print("gleise", len(a), len(b), len(ring))
 
 
@@ -219,5 +266,5 @@ def giesshalle():  # Flicken aus der gebackenen Karte der Gießhalle (Kranbahn o
 
 
 if __name__ == "__main__":
-    for f in (schaltzentrale, vorn, fabrik, lore, dinge, figuren, gleise, giesshalle):
+    for f in (schaltzentrale, vorn, fabrik, lore, stellen, weiche, dinge, figuren, gleise, giesshalle):
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

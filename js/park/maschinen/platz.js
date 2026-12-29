@@ -2,7 +2,7 @@
 // Roten steht. Die Heizerin lässt schippen (danach steigt der Druck doppelt so schnell), Herr Fettig verleiht die Ölkanne (vier Bodenräder drehen sich wieder), Herr Docht
 // zündet um sechs die Feuerschalen an und löscht sie, an der warmen Mauer wird man trocken, und Kater Kolben schläft auf dem Kessel.
 import { M, B, FUNDE, finde, hatFund, hin, warten, wirke, absMin, uhr } from './hilfe.js';
-import { druck, ROT, bar, fahrt, schluss, offen, naechsterStoss, OELSTELLEN, geoelt, winkel, totpunkt } from './takt.js';
+import { ROHRPOST, davor, druck, ROT, bar, fahrt, schluss, offen, naechsterStoss, OELSTELLEN, geoelt, winkel, totpunkt } from './takt.js';
 import { SCHICHT, NACHT } from './nacht.js';
 
 const KP = 'park.kesselplatz';
@@ -80,14 +80,14 @@ const kater = { id: M('kolben'), name: 'Kolben', bild: B('f-kater'), bilder: { l
 const oelen = o => k => { k.s.flags[M(`oel-${o.n}`)] = k.l.tag; const n = OELSTELLEN.filter(x => geoelt(k.l, k.s, x.n)).length; wirke({ laune: 1, zaehle: M('geoelt'), effekt: { art: 'steigt', was: 'stern', farbe: '#D9B56A', n: 3 }, ton: [{ f: 1500, f2: 900, type: 'triangle', t: 0.12, g: 0.08 }, { f: 220, f2: 260, type: 'triangle', t: 0.3, g: 0.12 }], sagt: n < 4 ? `Ein Schuss Öl, das Rad ruckt und läuft. ${n} von 4.` : 'Das vierte Rad läuft. Herr Fettig wartet mit dem Lohn, er macht seine Runde zwischen Stahltor und Kesselplatz.' }, k); };
 const punkte = [
   { id: M('schaltpult'), karte: 'park', at: [259, 316], name: 'Schaltpult', zeichen: 'hand', rede: pult },
-  { id: M('mauer'), karte: 'park', at: [247, 317], name: 'Warme Mauer', zeichen: 'hand', klein: true, wenn: k => k.l.min >= 510 && k.l.min < 1380, tun: { aktivitaet: M('aufwaermen') } },
-  { id: M('rohrpost-ein'), karte: 'park', at: [257, 366], name: 'Rohrpost', zeichen: 'karte', klein: true, rede: [
+  { id: M('mauer'), karte: 'park', at: [253, 315], name: 'Warme Mauer', zeichen: 'hand', klein: true, wenn: k => k.l.min >= 510 && k.l.min < 1380, tun: { aktivitaet: M('aufwaermen') } },
+  { id: M('rohrpost-ein'), karte: 'park', at: davor(ROHRPOST), name: 'Rohrpost', zeichen: 'karte', klein: true, rede: [
     { wenn: k => k.s.flags[M('rohrpost')] === true, sagt: 'Die Büchse ist unterwegs. Oder schon da. Frau Glutmann am Kessel weiß es.' },
     { sagt: 'Ein Rohr mit Klappe, darauf in Messing: „Kesselplatz, Heizer.“ Hinten liegt noch eine leere Büchse.', wahl: [
       { text: 'Zuckerkohle hineinlegen', wenn: { hat: M('kohle') }, zeige: 'immer', sperre: 'Leer schickt man nichts. Zuckerkohle gibt es an der Kohlen-Lore.', kostet: { [M('kohle')]: 1 }, sagt: 'Klappe zu, Hebel um. Es saugt, es rumpelt, dann läuft das Rumpeln Richtung Kesselplatz davon.', wirkung: [{ wirkung: finde('rohrpost') }, { wirkung: { flag: M('rohrpost'), ton: [{ f: 90, f2: 420, type: 'sawtooth', t: 0.6, g: 0.1 }], effekt: { art: 'bebt', ms: 250 }, kennt: [KP] } }] }, { text: 'Klappe zu' }] }] },
   { id: M('totpunkt'), karte: 'park', at: [255, 300], name: 'Kreuzkopf', zeichen: 'lupe', klein: true, wenn: { nicht: { gesammelt: { [FUNDE]: M('e-totpunkt') } } }, rede: [
     { wenn: k => !laeuft(k), sagt: 'Der Kreuzkopf steht. Hier sieht man nur im Betrieb etwas, ab halb neun.' },
-    { sagt: 'Der Messingblock hinter der Pleuelstange läuft hin und her. An beiden Enden steht er für einen Augenblick still: der Totpunkt. Wer genau dann tippt, hat ein Auge für Maschinen.', wahl: [{ text: 'Jetzt!', wirkung: [{ wenn: k => { const t = totpunkt(winkel(k.l, k.s)); return t < 0.07 || t > 0.93; }, wirkung: { ...finde('totpunkt'), laune: 4, sagt: 'Genau im Totpunkt. Der Block steht, das Rad nicht.', effekt: { art: 'steigt', was: 'stern', n: 5, gruppe: true } } }, { wenn: { nicht: { gesammelt: { [FUNDE]: M('e-totpunkt') } } }, wirkung: { sagt: 'Daneben, er war mitten im Hub. Noch einmal hinsehen.' } }] }, { text: 'Nur zusehen' }] }] },
+    { sagt: 'Der Messingblock läuft hin und her. An beiden Enden steht er kurz still: Totpunkt. Genau dann tippen.', wahl: [{ text: 'Jetzt!', wirkung: [{ wenn: k => { const t = totpunkt(winkel(k.l, k.s)); return t < 0.07 || t > 0.93; }, wirkung: { ...finde('totpunkt'), laune: 4, sagt: 'Genau im Totpunkt. Der Block steht, das Rad nicht.', effekt: { art: 'steigt', was: 'stern', n: 5, gruppe: true } } }, { wenn: { nicht: { gesammelt: { [FUNDE]: M('e-totpunkt') } } }, wirkung: { sagt: 'Daneben, er war mitten im Hub. Noch einmal hinsehen.' } }] }, { text: 'Nur zusehen' }] }] },
   ...OELSTELLEN.map(o => ({ id: M(`oel-${o.n}`), karte: 'park', at: [Math.floor(o.x), Math.floor(o.y)], name: 'Trockenes Rad', zeichen: 'tropfen', wenn: k => !!k.s.tasche[M('oel')] && !geoelt(k.l, k.s, o.n), tun: { wirkung: [{ wirkung: oelen(o) }, { wenn: OEL_FERTIG, wirkung: finde('oel') }] } })),
 ];
 

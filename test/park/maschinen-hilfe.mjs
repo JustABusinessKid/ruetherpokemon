@@ -8,7 +8,8 @@ import { M, HIER } from '../../js/park/maschinen/takt.js';
 
 export { assert, K, F, M, KARTEN, ORTE };
 export const { REG } = K, FUNDE = M('entdeckungen'), FOTOS = M('fotos');
-export const frisch = (x = {}) => { stelleUhr({ versatz: 0 }); HIER.x = HIER.y = null; return testWelt({ sats: 200_000, team: ['christian', 'hildegard', 'viktor'], ...x }); };
+export const WELTEN = []; // jede Testwelt dieser Datei: Am Ende muss jeder Fund in einer davon vergeben worden sein
+export const frisch = (x = {}) => { stelleUhr({ versatz: 0 }); HIER.x = HIER.y = null; const T = testWelt({ sats: 200_000, team: ['christian', 'hildegard', 'viktor'], ...x }); WELTEN.push(T); return T; };
 export function stell(T, karte, x, y) { if (T.v?.ebene && T.karte === karte) for (const u of T.v.st.units) { u.x = x + 0.5; u.y = y + 0.5; } else { T.v?.ebene?.verlaesst(); T.v = T.view(karte, x + 0.5, y + 0.5, 3); T.karte = karte; } HIER.x = karte === 'park' ? x + 0.5 : null; HIER.y = karte === 'park' ? y + 0.5 : null; T.welt.takt(16); return T.v; }
 export const uhr = (T, zeit, mehr = {}) => { T.welt.stelle({ zeit, ...mehr }); T.welt.takt(16); };
 let G = null, da = null; // begehbare Felder des Parks, die vom Kesselplatz aus zu Fuß zu erreichen sind
