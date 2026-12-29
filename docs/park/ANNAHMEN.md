@@ -197,6 +197,18 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P66 | `polar`: Alle Mitmachstationen sind frei. Eine falsch gedeutete Schicht lässt sich am nächsten Tag neu bohren. Ausweis und Jacken gibt es nach allen vier Stationen | `js/park/polar/lager.js` |
 | P67 | `polar`: Nachts, wenn alle weg sind, läuft in der Halle ein echter Polarfuchs. Er steht auf keiner Liste | `js/park/polar/figuren.js` |
 | P68 | `polar`: Zum Wärmen gibt es am Dorfplatz vier Feuerschalen und unten am Steg das große Feuer. Die übrigen Feuer der Karte stehen im abgezäunten Schnee oder im Reich der Maschinen und gehören nicht dazu. Fotomotive haben je einen Moment (Tag, Dämmerung, Laternen, Farbe der Decke, jemand in der Wand), der Hinweis nennt ihn | `js/park/polar/grund.js` `SCHALEN`, `album.js` `motive` |
+| P70 | `kueche`: Bezahlt wird im ganzen Park auf den Eigentümerzettel, je Kopf; abends ab 21:40 Uhr bringt ihn Frau Quittek aus der Buchhaltung | `js/park/kueche/zettel.js` |
+| P71 | `kueche`: Preise, Zutaten und Namen des Personals stehen nicht im Auftrag und sind frei gesetzt; jedes Restaurant hat ein sättigendes Gericht ohne Fleisch und Fisch | `js/park/kueche/lokale/` |
+| P72 | `kueche`: Feine Kleidung im Tempelsaal heißt Merkmal schick bei jedem; wer keines hat, leiht sich ein Sakko. Sitzungen um 17:00, 18:30 und 20:00 Uhr | `js/park/kueche/lokale/dschungel.js` |
+| P73 | `kueche`: Einladung aufs Dach: wer am selben Tag unten in der Kapitänskajüte gegessen hat; Séparées der Hotelbar: wer in den Küchen bekannt ist oder heute fein gegessen hat | `js/park/kueche/lokale/hafen.js` |
+| P74 | `kueche`: Vorbestellt wird für 30 Minuten später, nach 45 Minuten ist das Essen kalt | `js/park/kueche/bau.js` |
+| P75 | `shops`: Läden 9 bis 20 Uhr, Waren kosten je Stück und nicht je Kopf; die Lieferung dauert eine Stunde | `js/park/shops/laeden.js, bote.js` |
+| P76 | `shops`: Andenken und Fotos kommen immer in die Eigentümersuite 528 im Hafenhotel, sechs Plätze und vier Rahmen | `js/park/shops/suite.js` |
+| P77 | `shops`: Fotodruck nur an den acht Bahnen, deren Karte einen Fotostand hat; ein Abzug kostet 12 € | `js/park/shops/foto.js` |
+| P78 | `shops`: Die vier Karten aus den Läden zeigen die Eingänge der versteckten Unterkünfte als Kreuze im Plan, ohne Namen; im Kästchen, wenn der Eingang unter der Erde oder in einem Haus liegt | `js/park/shops/index.js` |
+| P79 | `kueche`: Die fünfzehn mobilen Stände haben von 12 bis 14 Uhr offen, wie im Rechenkern, je mit einem Menschen dahinter | `js/park/kueche/bau.js, lokale/` |
+| P80 | `kueche`: Wer abends nicht da ist, findet den Eigentümerzettel morgens unter der Tür | `js/park/kueche/zettel.js` |
+| P81 | `kueche`, `shops`: Laune und Ruf gibt es für dieselbe Geste einmal am Tag, die Geste selbst bleibt | `js/park/kueche/bau.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

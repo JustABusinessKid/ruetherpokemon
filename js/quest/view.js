@@ -2474,6 +2474,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
 
   // Bildschirmraum: Beschriftungen, schwebende Texte, Sprechblasen (Schrift bleibt bei jedem Zoom gleich groß)
   function pixelText(t, x, y, color, size) {
+    g.letterSpacing = '0.01px'; // Pixelify zeichnet „fi" als A-ähnliche Ligatur („FotograAn"); jeder Buchstabenabstand schaltet Ligaturen ab (css/theme.css macht dasselbe im DOM)
     g.font = `700 ${size}px "Pixelify Sans", ui-monospace, monospace`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const hw = g.measureText(t).width / 2 + 4;
