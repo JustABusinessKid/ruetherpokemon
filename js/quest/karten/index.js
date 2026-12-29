@@ -50,6 +50,15 @@ import k_park_hafenhotel_og2 from './park-hafenhotel-og2.gen.js';
 import k_park_hafenhotel_og3 from './park-hafenhotel-og3.gen.js';
 import k_park_hafenhotel_og4 from './park-hafenhotel-og4.gen.js';
 import k_park_hafenhotel_og5 from './park-hafenhotel-og5.gen.js';
+import k_park_pyramide from './park-pyramide.gen.js';
+import k_park_pyramide_ug from './park-pyramide-ug.gen.js';
+import k_park_inka_station from './park-inka-station.gen.js';
+import k_park_familien_station from './park-familien-station.gen.js';
+import k_park_schweber_station from './park-schweber-station.gen.js';
+import k_park_dschungelcamp from './park-dschungelcamp.gen.js';
+import k_park_expeditionscafe from './park-expeditionscafe.gen.js';
+import k_park_info_ds from './park-info-ds.gen.js';
+import k_park_medizin_2 from './park-medizin-2.gen.js';
 export const KARTEN = {
   'stadt': k_stadt,
   'stadt-club': k_stadt_club,
@@ -99,4 +108,13 @@ export const KARTEN = {
   'park-hafenhotel-og3': k_park_hafenhotel_og3,
   'park-hafenhotel-og4': k_park_hafenhotel_og4,
   'park-hafenhotel-og5': k_park_hafenhotel_og5,
+  'park-pyramide': k_park_pyramide,
+  'park-pyramide-ug': k_park_pyramide_ug,
+  'park-inka-station': k_park_inka_station,
+  'park-familien-station': k_park_familien_station,
+  'park-schweber-station': k_park_schweber_station,
+  'park-dschungelcamp': k_park_dschungelcamp,
+  'park-expeditionscafe': k_park_expeditionscafe,
+  'park-info-ds': k_park_info_ds,
+  'park-medizin-2': k_park_medizin_2,
 };

@@ -1,0 +1,8 @@
+// Erzeugt von tools/ibiza/zusatz.py (Zusatzkarte „Station Dschungel-Schweber“). Nicht von Hand ändern.
+export default {
+  "park-schweber-station": {"name":"Station Dschungel-Schweber","map":"park-schweber-station","rect":[0,0,13,14],"kind":"station","tags":["park","dschungel","bahn","gondel"],"spots":{"geraet":[[8.5,7.5,"bedienpult"],[7.5,12.5,"expeditionskisten"]],"sitz":[[4.5,12.5],[5.5,12.5]],"schlange":[[3.5,8.5,9]],"strecke":[[11.7,7.36,10,11.1],[11.62,6.34,11,11.1],[11.55,5.25,12,11.2],[11.55,4.23,13,11.2]],"tuer":[[2.5,9.5,"back"]]}},
+  "park-schweber-station.wartebereich": {"name":"Dschungel-Schweber · Wartebereich","map":"park-schweber-station","rect":[2,4,7,7],"kind":"wartebereich","tags":["warten"],"teil":"park-schweber-station","spots":{"schlange":[[7.5,5.5,1],[6.5,5.5,2],[5.5,5.5,3],[4.5,5.5,4],[3.5,5.5,5],[2.5,5.5,6],[2.5,6.5,7],[3.5,7.5,8]]}},
+  "park-schweber-station.einstieg": {"name":"Dschungel-Schweber · Einstieg","map":"park-schweber-station","rect":[8,4,10,6],"kind":"einstieg","tags":["bahn"],"teil":"park-schweber-station","spots":{"einstieg":[[10.3,5.5,1],[9.5,5.5,1],[10.3,6.5,2],[9.5,6.5,2]]}},
+  "park-schweber-station.ausstieg": {"name":"Dschungel-Schweber · Ausstieg","map":"park-schweber-station","rect":[8,8,11,11],"kind":"ausstieg","tags":["bahn"],"teil":"park-schweber-station","spots":{"personal":[[8.5,8.25,"bedienung"]],"ausstieg":[[10.9,8.5,1],[10.1,8.5,1],[10.9,9.5,2],[10.1,9.5,2]],"strecke":[[11.94,10.41,7,11.0],[11.86,9.47,8,11.0],[11.78,8.45,9,11.0]]}},
+  "park-schweber-station.antrieb": {"name":"Dschungel-Schweber · Umlenkrad","map":"park-schweber-station","rect":[5,2,8,3],"kind":"technik","tags":["technik"],"teil":"park-schweber-station","spots":{"geraet":[[8.5,3.0,"umlenkrad"]]}},
+};
