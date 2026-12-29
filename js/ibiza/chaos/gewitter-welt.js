@@ -1,6 +1,6 @@
 // Ibiza-Welt, Paket „chaos“: was das Gewitter mit der Welt macht. Ansagen je Akt, Räumung von Pool und Strand, Warnung und Einschlag neben der Gruppe, kurzer Stromausfall, Sprüche,
 // Dinge zu tun (zusehen, Sekunden zählen, auf dem Lobbyboden sitzen, Kerzen, Hagelkörner, Pfützen). Wann was geschieht, rechnet gewitter.js, gemalt wird es in ../bild/gewitter.js. Ohne DOM.
-import { wirke, hhmm, hat, rnd, hashStr } from '../kern.js';
+import { wirke, hhmm, hat, rnd, hashStr, weltDef } from '../kern.js';
 import { schattenVon } from '../strand/haut.js';
 import { PALMEN, KRONEN } from '../bild/kronen.gen.js';
 import { GEWITTER, PLAN, gewitterVon, blitze, spuren, koerner, nass, naechstes, zaehle, alleZiele } from './gewitter.js';
@@ -99,9 +99,9 @@ const RUFE = {
 };
 let gesagt = { key: '', l: new Set() }; // örtlich, nicht gespeichert
 export function kommentar(k, art, innen) { // → { wer, text } | null, wenn alles gesagt ist: Dann hört man eben zu
-  const key = gewitterVon(k.l)?.key || '', da = p => (innen ? [...(k.l && an(k, STROM) ? RUFE[p].dunkel : []), ...RUFE[p].innen] : RUFE[p][art] || RUFE[p].mittel).filter(t => !gesagt.l.has(t));
+  const key = gewitterVon(k.l)?.key || '', RUFT = weltDef().gewitter?.rufe || RUFE, da = p => (innen ? [...(k.l && an(k, STROM) ? RUFT[p].dunkel : []), ...RUFT[p].innen] : RUFT[p][art] || RUFT[p].mittel).filter(t => !gesagt.l.has(t));
   if (gesagt.key !== key || !key) gesagt = { key, l: new Set() };
-  const l = (k.alle || k.team || []).filter(p => RUFE[p] && da(p).length); if (!l.length) return null;
+  const l = (k.alle || k.team || []).filter(p => RUFT[p] && da(p).length); if (!l.length) return null;
   const wer = l[Math.floor(k.rng() * l.length)], T = da(wer), text = T[Math.floor(k.rng() * T.length)]; gesagt.l.add(text); return { wer, text };
 }
 const sprueche = [

@@ -54,7 +54,8 @@ export function forceFix(name) { fix = FIX[name] || null; }
 // eigene Blitze (ohneBlitz). Es wird in jedem Bild neu gesetzt und verfällt von selbst, wenn die Welt nicht mehr da ist. uhr.js fragt wetterPlan, sonst läse sie ihr eigenes Bild
 let himmel = null; // { w, ms }
 export function setHimmel(w, ms) { himmel = w ? { w, ms } : null; }
-export function weatherAt(ms) { return himmel && Math.abs(ms - himmel.ms) < 1500 ? himmel.w : wetterPlan(ms); }
+export const himmelJetzt = ms => (himmel && Math.abs(ms - himmel.ms) < 1500 ? himmel.w : null);
+export function weatherAt(ms) { return himmelJetzt(ms) || wetterPlan(ms); }
 // Der Schauer nach Plan zur echten Zeit ms: { s, t (ms seit Beginn), i, tag } | null
 export function schauerBei(ms) {
   const off = ms - new Date(ms).getTimezoneOffset() * MIN, tag = Math.floor(off / DAY), l = showers(tag);

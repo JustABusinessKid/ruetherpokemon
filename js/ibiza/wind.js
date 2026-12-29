@@ -3,7 +3,7 @@
 // Vormittags frischt er auf, am frühen Nachmittag ist er am stärksten, abends schläft er ein. Die Stufe folgt dem Tagesgang ohne die Böen (sonst flackerte die
 // Flagge). Der Sandsturm (Ereignis des Pakets weltlauf) macht seinen Tag zum Sturmtag und ist dessen Spitze. Was heute noch kommt, steht am Morgen fest: windTag (Vorhersage).
 // Der Wind trägt nichts weg: Er bewegt, was hängt, und treibt, was schwimmt.
-import { REG, TAG1, rnd, hashStr, hhmm } from './kern.js';
+import { REG, TAG1, rnd, hashStr, hhmm, weltDef } from './kern.js';
 import { ereignisZeiten } from './uhr.js'; // uhr.js liest umgekehrt windVon: beide rufen sich erst zur Laufzeit
 
 const H = hashStr('wind'), NAME = ['windstill', 'leichter Wind', 'windig', 'stürmisch'], AB = [0.18, 0.45, 0.75], clamp = x => Math.max(0, Math.min(1, x));
@@ -15,6 +15,7 @@ export const setzeWind = w => { zwang = w; fach = {}; }; // nur Prüfung und Vor
 let sturmE = { stand: -1, liste: [] };
 function stuerme(tag) {
   if (sturmE.stand !== REG.stand) sturmE = { stand: REG.stand, liste: [...REG.ereignisse.values()].filter(E => E.sturm || E.id === 'weltlauf-sandsturm') };
+  const G = weltDef().gewitter; if (G) return G.zeiten(tag).map(z => ({ von: z.von, bis: z.von + G.plan.danach, sand: false, r: 6 })); // das Gewitter einer zweiten Welt
   return sturmE.liste.flatMap(E => ereignisZeiten(E, tag).map(z => ({ von: z.von, bis: z.bis, sand: !E.sturm, r: E.sturm ? 6 : null /* Gewitter kommen vom Meer: aus Süden */ }))); // davor und danach ist es an einem Sturmtag nur windig, am Sandsturmtag stürmisch
 }
 // <<<

@@ -1,6 +1,6 @@
 // Ibiza-Welt: Malwerkstatt des Gewitters (./gewitter.js). Alles hier entsteht einmal auf Vorrat und wird danach nur noch hingelegt: Bolzen, Wolkenbank, wehende Palmen,
 // Regenwand, Dampf und die harten Schatten eines Blitzes. Die Rechnungen (weg, hoehenkarte, schattenZeilen) kommen ohne DOM aus, die Bilder geben ohne DOM null zurück.
-import { rnd, hashStr, REG } from '../kern.js';
+import { rnd, hashStr, REG, weltDef } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
 import { PALMEN, KRONEN } from './kronen.gen.js';
 import { SCHIRME } from './schirme.gen.js';
@@ -113,8 +113,17 @@ export function schattenfigur() { // Schatten eines Menschen im Blitzlicht, von 
 // ---------- Harte Schatten: Höhenkarte (vier Punkte je Feld) und je Blitz ein Bild ----------
 export const HK = 4; // Punkte je Feld
 let karteH = null;
-export function hoehenkarte(G) { // G = Gitter der Außenkarte → Uint8Array in Zehntel Feldern; einmal
+export function hoehenkarte(G, v = null) { // G = Gitter der Außenkarte → { d: Uint8Array in Zehntel Feldern, w, h, x0, y0: Feld der linken oberen Ecke }; einmal, in einer zweiten Welt (sechsmal so groß) nur die Gegend um v
+  if (v && weltDef().gewitter) return gegend(G, v);
   if (karteH?.G === G) return karteH;
+  return (karteH = { ...hoehen(G), G });
+}
+function gegend(G, v, N = 14) {
+  const K = karteH; if (K?.von === G && v.x0 >= K.x0 + 4 && v.y0 >= K.y0 + 4 && v.x1 <= K.x0 + K.w / HK - 4 && v.y1 <= K.y0 + K.h / HK - 4) return K;
+  const x0 = Math.floor(v.x0) - N, y0 = Math.floor(v.y0) - N, w = Math.ceil(v.x1) + N - x0, h = Math.ceil(v.y1) + N - y0;
+  return (karteH = { ...hoehen({ w, h, rows: Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => G.rows[y0 + y]?.[x0 + x])) }), von: G, x0, y0 });
+}
+function hoehen(G) {
   const w = G.w * HK, h = G.h * HK, d = new Uint8Array(w * h), wand = (x, y) => x >= 0 && y >= 0 && x < G.w && y < G.h && G.rows[y][x] === '#';
   for (let y = 0; y < G.h; y++) for (let x = 0; x < G.w; x++) {
     const c = G.rows[y][x]; if (c !== '#' && c !== 'T') continue;
@@ -128,9 +137,9 @@ export function hoehenkarte(G) { // G = Gitter der Außenkarte → Uint8Array in
   for (let x = 0; x < w; x++) for (let y = 0, s = 0; y < h + r; y++) { if (y < h) s += q[y * w + x]; if (y > 2 * r) s -= q[(y - 2 * r - 1) * w + x]; if (y >= r) z[(y - r) * w + x] = s > 40 ? 1 : 0; }
   for (let i = 0; i < d.length; i++) { if (z[i]) d[i] = 42; else if (d[i] >= 42) d[i] = 0; }
   const rund = (px, py, R, hoch, stern) => { const x0 = px / 32 * HK, y0 = py / 32 * HK, r = R / 32 * HK, k = Math.ceil(r); for (let y = -k; y <= k; y++) for (let x = -k; x <= k; x++) { const m = Math.hypot(x, y), g = stern ? r * (0.5 + 0.55 * Math.abs(Math.cos(Math.atan2(y, x) * 5.5 + stern))) : r * 0.92, X = Math.round(x0 + x), Y = Math.round(y0 + y); if (m <= g && X >= 0 && Y >= 0 && X < w && Y < h) d[Y * w + X] = Math.max(d[Y * w + X], hoch); } };
-  for (const [x, y, R, art] of PALMEN) rund(x, y + 12, R, 30, 1 + art);
-  for (const [x, y, R] of KRONEN) rund(x, y + 8, R, 24, 0);
-  return (karteH = { G, w, h, d });
+  if (!weltDef().gewitter) for (const [x, y, R, art] of PALMEN) rund(x, y + 12, R, 30, 1 + art);
+  if (!weltDef().gewitter) for (const [x, y, R] of KRONEN) rund(x, y + 8, R, 24, 0);
+  return { w, h, d, x0: 0, y0: 0 };
 }
 // Was herumsteht, ist kleiner als ein Punkt der Höhenkarte und bekommt seinen Schatten als Form: Höhe in Feldern, Abstand vom Mittelpunkt, halbe Breite je Stelle vom Fuß (0) zur Spitze (1)
 const FORM = {
@@ -138,10 +147,10 @@ const FORM = {
   liege: [0.45, 0.3, t => 0.28 * Math.sqrt(1 - t * t)], tagesbett: [1.1, 0.55, () => 0.5], schild: [1.5, 0, t => (t < 0.45 ? 0.07 : 0.34)],
 };
 let dinge = null;
-const allerlei = () => (dinge ||= [...SCHIRME.map(([x, y]) => ['schirm', x / 32, y / 32]),
+const allerlei = () => (weltDef().gewitter ? [] : dinge ||= [...SCHIRME.map(([x, y]) => ['schirm', x / 32, y / 32]),
   ...Object.values(ORTE).filter(O => O.map === 'out').flatMap(O => ['liege', 'tagesbett'].flatMap(a => (O.spots?.[a] || []).map(([x, y]) => [a, x, y]))),
   ...[...REG.punkte.values()].filter(p => p.karte === 'out' && Array.isArray(p.at) && p.zeichne?.form === 'schild').map(p => ['schild', p.at[0], p.at[1]])]);
-const flach = m => clamp(7 / m, 0.16, 6); // so steil fällt das Licht eines Einschlags in m Feldern Entfernung
+const flach = m => clamp((weltDef().gewitter?.lichthoehe || 7) / m, 0.16, 6); // so steil fällt das Licht eines Einschlags in m Feldern Entfernung
 function glatt(B) { // Die Höhenkarte ist grob: Einzelne Klötze fallen weg, Ecken runden sich (Mehrheit von neun Punkten)
   const { px, w, h } = B, q = px.slice(), N = [-w - 1, -w, -w + 1, -1, 0, 1, w - 1, w, w + 1];
   for (let y = 1; y < h - 1; y++) for (let i = y * w + 1, e = i + w - 2; i < e; i++) { let n = 0, hell = 0; for (const a of N) { const p = q[i + a]; if (p === SCHWARZ) n++; else hell = p; } if (n > 4) px[i] = SCHWARZ; else if (q[i] === SCHWARZ) px[i] = hell; }
@@ -163,15 +172,15 @@ export const lichtBei = (L, x, y) => { const k = naehe(L, L.at ? Math.hypot(L.at
 export const ausblick = (v, zug, ms) => { const [x, y] = zug.map(q => clamp(q * ms, -10, 10)); return { x0: v.x0 + Math.min(0, x), y0: v.y0 + Math.min(0, y), x1: v.x1 + Math.max(0, x), y1: v.y1 + Math.max(0, y) }; };
 export function schattenBild(view, licht) {
   const x0 = Math.floor(view.x0) - 1, y0 = Math.floor(view.y0) - 1, b = Math.ceil(view.x1) + 1 - x0, h = Math.ceil(view.y1) + 1 - y0, r = clamp(Math.floor(170 / b), 1, 8);
-  return { x0, y0, r, w: b * r, h: h * r, licht, px: new Uint32Array(b * r * h * r), zeile: 0, cv: null };
+  return { x0, y0, r, sicht: { x0, y0, x1: x0 + b, y1: y0 + h }, w: b * r, h: h * r, licht, px: new Uint32Array(b * r * h * r), zeile: 0, cv: null };
 }
 const HELL = (a, k) => ((a << 24) | (255 << 16) | (Math.round(232 + 14 * k) << 8) | Math.round(214 + 34 * k)) >>> 0, SCHWARZ = ((168 << 24) | (34 << 16) | (10 << 8) | 6) >>> 0;
 export function schattenZeilen(B, K, bis = B.h) {
-  const { d, w: W, h: Hh } = K, { licht: L, r } = B, S = 0.25 * HK, HOCH = 42;
+  const { d, w: W, h: Hh, x0: KX = 0, y0: KY = 0 } = K, { licht: L, r } = B, S = 0.25 * HK, HOCH = 42;
   for (; B.zeile < Math.min(bis, B.h); B.zeile++) for (let i = 0, y = B.y0 + (B.zeile + 0.5) / r; i < B.w; i++) {
     const x = B.x0 + (i + 0.5) / r; let ux, uy, steil, weit;
     if (L.at) { const dx = L.at[0] - x, dy = L.at[1] - y, m = Math.hypot(dx, dy) || 0.01; ux = dx / m; uy = dy / m; steil = flach(m); weit = m; } else { [ux, uy] = L.dir; steil = L.steil; weit = 99; }
-    let X = x * HK, Y = y * HK; const z = d[(clamp(Y | 0, 0, Hh - 1)) * W + clamp(X | 0, 0, W - 1)], n = Math.min(44, Math.ceil((HOCH - z) / (steil * 2.5)), Math.floor((weit - (L.frei || 0)) * 4) - 1); let dunkel = false;
+    let X = (x - KX) * HK, Y = (y - KY) * HK; const z = d[(clamp(Y | 0, 0, Hh - 1)) * W + clamp(X | 0, 0, W - 1)], n = Math.min(44, Math.ceil((HOCH - z) / (steil * 2.5)), Math.floor((weit - (L.frei || 0)) * 4) - 1); let dunkel = false;
     for (let s = 1; s <= n; s++) { X += ux * S; Y += uy * S; if (X < 0 || Y < 0 || X >= W || Y >= Hh) break; if (d[(Y | 0) * W + (X | 0)] > z + s * steil * 2.5 + (z > 20 && z < 40 ? 8 : 1)) { dunkel = true; break; } }
     const nah = naehe(L, weit);
     B.px[B.zeile * B.w + i] = dunkel ? SCHWARZ : HELL(Math.round((z > 35 ? 118 : 88) * nah + (L.at ? 96 * clamp(1 - weit / 4.5) : 0)), nah);

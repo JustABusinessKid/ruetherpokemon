@@ -3,11 +3,11 @@
 //   hell(l, L, karte, v) → l: Die Schicht darf das Licht der Karte ändern (welt.js lichtJetzt); wird in jedem Bild gerufen, auch in der Pause.
 // Ausnahme von der Regel „kein großes drawImage“: im Augenblick eines Blitzes (unter einer Sekunde) liegt ein kleines Schattenbild über dem ganzen Ausschnitt.
 // prefers-reduced-motion: kein Zucken, kein Bolzen im Vollbild, nur ein weiches Aufhellen; das Beben schaltet css/ibiza/kern.css ab.
-import { rnd, hashStr, aktivVon } from '../kern.js';
+import { rnd, hashStr, aktivVon, weltDef } from '../kern.js';
 import * as W from '../chaos/gewitter.js';
 import { NEBEN, getroffen, kommentar } from '../chaos/gewitter-welt.js';
 import * as M from './gewitter-malen.js';
-import { PALMEN, KRONEN } from './kronen.gen.js';
+import { PALMEN as P0, KRONEN as K0 } from './kronen.gen.js';
 import { FENSTER } from './fenster-innen.gen.js';
 import { sichtbar } from '../figuren.js';
 import { fern } from '../../quest/ibiza-life.js';
@@ -15,6 +15,8 @@ import { setHimmel } from '../../quest/ibiza-weather.js';
 import { haptic } from '../../audio.js';
 
 const T = 32, H = hashStr('gewitter-schicht'), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a || 1)); return t * t * (3 - 2 * t); }, misch = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), mod = (a, b) => ((a % b) + b) % b;
+// Eine zweite Welt (weltDef().gewitter, ../chaos/gewitter.js) hat ihre eigene Hauptkarte, keine Palmen und keinen Strand
+const daheim = () => !weltDef().gewitter, haupt = () => weltDef().haupt || 'out', oben = c => c.karte === haupt(), mitte = y => (daheim() ? y : W.hoehe() / 2), palmenVon = () => (daheim() ? P0 : []), kronenVon = () => (daheim() ? K0 : []);
 const STROM = 'weltlauf-stromausfall', HAAR = 'chaos-geblitzt';
 let sanft = null, an = false;                    // sanft: prefers-reduced-motion
 export const setzeSanft = v => { sanft = v; };    // Prüfung; null = Gerät fragen
@@ -36,12 +38,12 @@ const blind = G => { if (!G || ruhig() || Z.schnell) return 0; const b = Z.blitz
 const TAG1 = [0.52, 0.55, 0.67], TAG2 = [0.30, 0.41, 0.41], NACHT = [0.62, 0.7, 0.74], DRIN = [0.46, 0.51, 0.64], AUS = [0.26, 0.30, 0.46];
 let gemerkt = {}; // das Licht wird je Bild mehrmals gefragt
 function licht(l, L, karte, v) {
-  const G = W.gewitterVon(L);
+  const G = weltDef().gewitter?.still?.(karte) ? null : W.gewitterVon(L);
   if (!G) { if (an) { setHimmel(null); an = false; } return l; }
   if (gemerkt.L === L && gemerkt.karte === karte && gemerkt.y === v?.cam?.y && gemerkt.grau === l.grau && gemerkt.b === Z.blitz) return gemerkt.out;
   an = true;
   const merke = out => { gemerkt = { L, karte, y: v?.cam?.y, grau: l.grau, b: Z.blitz, out }; return out; };
-  const drin = !!l.drin, y = karte === 'out' && v?.cam ? v.cam.y / T : 110, d = W.dunkelBei(G, y), J = gleichjetzt(G, null), e = J ? J[2] : 0, nacht = 1 - clamp(((l.hell ?? 1) - 0.42) / 0.45), augen = blind(G), wand = karte === 'out' && G.akt === 'front' ? W.wandY(G) * T : null;
+  const drin = !!l.drin, draussen = karte === haupt(), y = draussen && v?.cam ? v.cam.y / T : mitte(110), d = W.dunkelBei(G, y), J = gleichjetzt(G, null), e = J ? J[2] : 0, nacht = 1 - clamp(((l.hell ?? 1) - 0.42) / 0.45), augen = blind(G), wand = draussen && G.akt === 'front' ? W.wandY(G) * T : null;
   setHimmel({ phase: L.wetter.phase, rain: G.akt === 'danach' ? 0 : Math.max(W.regenBei(G, y), wand != null && v?.cam && W.wandY(G) < y + 14 ? 1 : 0), level: L.wetter.pegel, dark: 0.22 * d * (1 - e), sun: G.akt === 'danach' ? ss(0.06, 0.16, G.q) * (1 - ss(0.45, 0.7, G.q)) * (1 - clamp(nacht * 2)) : 0, storm: 0, ohneBlitz: true, guss: G.akt === 'hoch' ? 1 : G.akt === 'front' ? 0.6 : 0, wand }, L.ms - (L.vor || 0));
   const g = ss(0.55, 1, d), F = misch(misch([1, 1, 1], TAG1, clamp(d / 0.55)), TAG2, g), N = misch([1, 1, 1], NACHT, d), aus = (1 - augen);
   const male = (c, k) => misch(c.map((q, i) => q * (F[i] * (1 - nacht) + N[i] * nacht) * k * aus), [1, 1, 1], clamp(e * 1.15));
@@ -50,9 +52,9 @@ function licht(l, L, karte, v) {
     const D = misch([1, 1, 1], DRIN, d * (1 - nacht)), f = c => misch(misch(c.map((q, i) => q * D[i] * flackert), AUS, strom ? 0 : d * (1 - nacht) * 0.9), [0.94, 0.97, 1], clamp(e * (strom ? 0.55 : 0.8)));
     return merke({ ...l, sonne: f(l.sonne), schatten: f(l.schatten), dunkel: Math.max(l.dunkel, d * (1 - nacht) * (strom ? 0.6 : 0.9)), gewitter: G, blitz: e });
   }
-  const lampen = Math.max(l.lampen, clamp((d - 0.4) * 1.5)) * (1 - 0.8 * e);
+  const lampen = l.ohneStrom ? 0 : Math.max(l.lampen, clamp((d - 0.4) * 1.5)) * (1 - 0.8 * e);
   const s = male(l.sonne, 1), sch = male(l.schatten, 0.86), grund = (l.sonne[1] + l.schatten[1]) / 2 * (F[1] * (1 - nacht) + N[1] * nacht) * 1.15; // grund: Tageslicht ohne den Blitz, für alles, was über der Lichtkarte liegt
-  return merke({ ...l, sonne: s, schatten: sch, grund, himmelslicht: (l.sonne[2] + l.schatten[2]) / 2, lampen, dunkel: Math.max(l.dunkel, lampen), grau: Math.max(l.grau || 0, d), himmel: (l.himmel || 0) * (1 - clamp(bank(G) * 2.5)) /* die Wolkenbank steht vor Sonne, Mond und Sternen */, gewitter: G, blitz: e });
+  return merke({ ...l, sonne: s, schatten: sch, grund, himmelslicht: (l.sonne[2] + l.schatten[2]) / 2, lampen, dunkel: Math.max(l.dunkel, lampen), grau: Math.max(l.grau || 0, d), ...(l.fenster != null && !l.ohneStrom && { fenster: Math.max(l.fenster, clamp((d - 0.4) * 1.5)) * (1 - 0.6 * e) }) /* Fenster, die abends leuchten: nur eine zweite Welt */, himmel: (l.himmel || 0) * (1 - clamp(bank(G) * 2.5)) /* die Wolkenbank steht vor Sonne, Mond und Sternen */, gewitter: G, blitz: e });
 }
 
 // ---------- Vorrat: einmal gemalt, dann nur noch hingelegt ----------
@@ -72,45 +74,46 @@ function imBild(v, F, K = F?.G) {
   if (Math.abs(A.x - v.x0) < 2 && Math.abs(A.y - v.y0) < 2 && Math.abs(A.b - v.x1 + v.x0) < 2 && A.n === n && A.F === F) return A;
   const da = (x, y) => drin(v, x, y, 4);
   let korn = null; const V0 = { ...v };
-  return (ausschnitt = { korn: () => (korn ||= koernerListe(V0, K)), x: v.x0, y: v.y0, b: v.x1 - v.x0, n, F, palmen: PALMEN.map((p, i) => [...p, i]).filter(([x, y]) => da(x / T, y / T) && !getroffenePalme(x, y)).slice(0, 40), baeume: [...PALMEN, ...KRONEN].map(([x, y, R], i) => [x, y, R, i]).filter(([x, y]) => da(x / T, y / T)).slice(0, 30), rinnen: F ? F.rinnen.filter(([x, y]) => da(x, y)).slice(0, 16) : [], pf: F ? F.pf.filter(p => da(p.x, p.y)).slice(0, 60) : [] });
+  return (ausschnitt = { korn: () => (korn ||= koernerListe(V0, K)), x: v.x0, y: v.y0, b: v.x1 - v.x0, n, F, palmen: palmenVon().map((p, i) => [...p, i]).filter(([x, y]) => da(x / T, y / T) && !getroffenePalme(x, y)).slice(0, 40), baeume: [...palmenVon(), ...kronenVon()].map(([x, y, R], i) => [x, y, R, i]).filter(([x, y]) => da(x / T, y / T)).slice(0, 30), rinnen: F ? F.rinnen.filter(([x, y]) => da(x, y)).slice(0, 16) : [], pf: F ? F.pf.filter(p => da(p.x, p.y)).slice(0, 60) : [] });
 }
-let feld = null; // einmal je Außenkarte: Pfützen, Dachrinnen
-function felder(G) {
-  if (feld?.G === G) return feld;
+let feld = null; // einmal je Außenkarte: Pfützen, Dachrinnen. Auf der großen Karte einer zweiten Welt nur um den Ausschnitt v
+function felder(G, v) {
+  const ganz = daheim(), F = feld; if (F?.G === G && (ganz || (v.x0 >= F.x0 && v.y0 >= F.y0 && v.x1 <= F.x1 && v.y1 <= F.y1))) return F;
+  const N = 10, [x0, y0, x1, y1] = ganz ? [2, 2, G.w - 2, 166] : [Math.max(2, Math.floor(v.x0) - N), Math.max(2, Math.floor(v.y0) - N), Math.min(G.w - 2, Math.ceil(v.x1) + N), Math.min(G.h - 2, Math.ceil(v.y1) + N)];
   const pf = [], rinnen = [], haus = (x, y) => { let n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (G.rows[y + b]?.[x + a] === '#') n++; return n; };
-  for (let y = 2; y < 166; y++) for (let x = 2; x < G.w - 2; x++) {
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     const c = G.rows[y][x];
     if ((c === '.' || c === '_' || c === ':' || c === ',') && G.frei(x, y)) { const z = rnd(x, y, H); if (z < (c === ',' ? 0.012 : 0.038) && G.frei(x + 1, y) && G.frei(x - 1, y)) { const b = 0.5 + 1.1 * rnd(x, y, H + 1), zeilen = [], n = 4 + Math.round(b * 3); for (let i = 0; i < n; i++) { const q = (i + 0.5) / n * 2 - 1, w = Math.sqrt(1 - q * q) * b * T * (0.82 + 0.3 * rnd(x + i, y, H + 2)); zeilen.push([Math.round(-w + (rnd(x, y + i, H + 3) - 0.5) * 8), Math.round(2 * w)]); } pf.push({ x: x + 0.5, y: y + 0.5, z: z / 0.038, b, zeilen, s: rnd(x, y, H + 4) }); } }
-    else if (c === '#' && y < 160 && G.frei(x, y + 1) && rnd(x, y, H + 5) < 0.35 && haus(x, y) >= 5) rinnen.push([x + 0.5, y + 1, rnd(x, y, H + 6)]);
+    else if (c === '#' && (y < 160 || !ganz) && G.frei(x, y + 1) && rnd(x, y, H + 5) < 0.35 && haus(x, y) >= 5) rinnen.push([x + 0.5, y + 1, rnd(x, y, H + 6)]);
   }
-  return (feld = { G, pf, rinnen });
+  return (feld = { G, pf, rinnen, ...(ganz ? {} : { x0: v.x0 - N, y0: v.y0 - N, x1: v.x1 + N, y1: v.y1 + N }) });
 }
 
 // ---------- Ein Blitz schlägt ein: vorbereiten, zünden ----------
 const neben = b => { const N = NEBEN.jetzt; return N && N.key === Z.key && N.n === b.n ? N : null; };
-const zielVon = (b, karte) => { const N = neben(b); return N ? (N.karte === karte ? N : null) : karte === 'out' && b.ziel ? { at: b.ziel.at, hoch: b.ziel.hoch, art: b.ziel.art, palme: b.ziel.palme } : null; };
+const zielVon = (b, karte, v) => { const N = neben(b), E = weltDef().gewitter?.bei; if (E && !N) return E(b, v, karte, Z.saat); return N ? (N.karte === karte ? N : null) : karte === 'out' && b.ziel ? { at: b.ziel.at, hoch: b.ziel.hoch, art: b.ziel.art, palme: b.ziel.palme } : null; };
 function lichtVon(b, wo) { if (wo) return { at: wo.at, frei: wo.palme ? wo.palme.R / T * 1.1 + 0.6 : 0.4 }; const dx = (b.x - 0.5) * 1.6, m = Math.hypot(dx, 1); return { dir: [dx / m, -1 / m], steil: 0.42 }; }
 // Trifft es im Bild? Dann steht dort ein Bolzen vom oberen Bildrand bis auf die Stelle, vor der Wolkenbank; sonst zuckt er oben in der Bank (himmelsbild)
 export const trifft = (v, wo) => !!wo && drin(v, ...wo.at, 1) && wo.at[1] - (wo.hoch || 0) > v.y0 + 2.5;
 export const langeVon = (v, wo) => (trifft(v, wo) ? Math.round(clamp((wo.at[1] - (wo.hoch || 0) - v.y0) * T / M.BP + 6, 60, M.BH)) : M.BH);
 const male = (b, wo, v) => M.bolzen(b.n * 97 + (Z.saat % 1e6), langeVon(v, wo));
 function bereite(b, c) { // Bolzen und Schatten rechnen, bevor es kracht: verteilt auf die Bilder davor
-  if (Z.vorrat?.b !== b) Z.vorrat = { b, wo: zielVon(b, c.karte), bild: null, schatten: null };
-  const q = Z.vorrat, G0 = W.gewitterVon(c.L), G = c.karte === 'out' && c.W?.N?.G?.out;
+  if (Z.vorrat?.b !== b) Z.vorrat = { b, wo: zielVon(b, c.karte, c.view), bild: null, schatten: null };
+  const q = Z.vorrat, G0 = W.gewitterVon(c.L), G = oben(c) && c.W?.N?.G?.[haupt()];
   if (!q.bild) { q.bild = male(b, q.wo, c.view) || {}; return; }
-  if (!G || b.kraft < 0.3 || ruhig()) return;
-  if (!q.schatten) { q.schatten = M.schattenBild(M.ausblick(c.view, Z.zug, b.t - (G0?.t ?? b.t) + W.DAUER), lichtVon(b, q.wo)); M.hoehenkarte(G); return; }
-  const ab = performance.now(); while (!M.schattenZeilen(q.schatten, M.hoehenkarte(G), q.schatten.zeile + 12) && performance.now() - ab < 2.5);
+  if (!G || b.kraft < 0.3 || ruhig() || (!daheim() && c.view.x1 - c.view.x0 > 80)) return; // von ganz weit oben sieht man keine Schatten
+  if (!q.schatten) { q.schatten = M.schattenBild(M.ausblick(c.view, Z.zug, b.t - (G0?.t ?? b.t) + W.DAUER), lichtVon(b, q.wo)); M.hoehenkarte(G, q.schatten.sicht); return; }
+  const ab = performance.now(); while (!M.schattenZeilen(q.schatten, M.hoehenkarte(G, q.schatten.sicht), q.schatten.zeile + 12) && performance.now() - ab < 2.5);
 }
 function zuende(b, c) {
-  const q = Z.vorrat?.b === b ? Z.vorrat : null, wo = zielVon(b, c.karte), N = neben(b);
+  const q = Z.vorrat?.b === b ? Z.vorrat : null, wo = q && !daheim() ? q.wo : zielVon(b, c.karte, c.view), N = neben(b);
   Z.blitz = { b, wo, bild: q?.bild || male(b, wo, c.view), schatten: q?.schatten?.cv ? q.schatten : null, leute: [], echt: c.echt }; Z.letzter = c.echt;
-  if (c.karte === 'out' && c.W && b.kraft > 0.3 && !ruhig()) { const v = c.view; let l = []; try { l = sichtbar(c.W, c.L, 'out', v, { n: 1 }).slice(0, 26).map(({ p }) => [p.x, p.y + 0.35]); } catch { /* ohne Leute */ } for (const u of c.v?.st?.units || []) l.push([u.x, u.y + 0.45]); for (const s of c.v?.leute?.()?.nahe?.((v.x0 + v.x1) / 2, (v.y0 + v.y1) / 2, 13).slice(0, 16) || []) l.push([s.x / T, s.y / T]); Z.blitz.leute = l; }
+  if (oben(c) && c.W && b.kraft > 0.3 && !ruhig()) { const v = c.view; let l = []; try { l = sichtbar(c.W, c.L, c.karte, v, { n: 1 }).slice(0, 26).map(({ p }) => [p.x, p.y + 0.35]); } catch { /* ohne Leute */ } for (const u of c.v?.st?.units || []) l.push([u.x, u.y + 0.45]); for (const s of c.v?.leute?.()?.nahe?.((v.x0 + v.x1) / 2, (v.y0 + v.y1) / 2, 13).slice(0, 16) || []) l.push([s.x / T, s.y / T]); Z.blitz.leute = l; }
   if (N) { NEBEN.jetzt = null; const k = c.kx(); getroffen(k, N); c.fertig(k); }
 }
-const hoert = c => { if (c.karte === 'out' && c.u) return [c.u.x, c.u.y]; const D = c.kx().env?.karten?.out?.doors?.[c.karte]; return D ? [D[0], D[1]] : [80, 90]; };
+const hoert = c => { if (oben(c) && c.u) return [c.u.x, c.u.y]; const D = c.kx().env?.karten?.[haupt()]?.doors?.[c.karte]; return D ? [D[0], D[1]] : daheim() ? [80, 90] : [mitte(), mitte()]; };
 function donner(b, c, G) {
-  const wo = c.u && Z.blitz?.b === b ? Z.blitz.wo : null, m = wo ? Math.max(4, Math.hypot(wo.at[0] - c.u.x, wo.at[1] - c.u.y) * W.FELD_M) : W.entfernung(b, ...hoert(c)), art = W.donnerArt(m), innen = !!c.hell?.drin, k = c.kx();
+  const wo = c.u && Z.blitz?.b === b ? Z.blitz.wo : null, m = wo ? Math.max(4, Math.hypot(wo.at[0] - c.u.x, wo.at[1] - c.u.y) * W.feldM()) : W.entfernung(b, ...hoert(c)), art = W.donnerArt(m), innen = !!c.hell?.drin, k = c.kx();
   if (!art) return;
   k.env?.ton?.({ donner: { art, kraft: clamp(1.15 - m / 9000, 0.2, 1), m, drin: innen } });
   if (art === 'nah') { c.effekt({ art: 'bebt', gruppe: true, ms: innen ? 260 : 620 }); if (!ruhig()) haptic(innen ? [20, 40, 40] : [60, 40, 160, 60, 90]); }
@@ -132,16 +135,16 @@ function takt(c) {
     const J = gleichjetzt(G, c.echt);
     if (J && J[1] >= 0 && Z.blitz?.b !== J[0]) zuende(J[0], c);
     const n = W.naechsterBlitz(G); if (n && n.t - G.t < 900) bereite(n, c);
-    for (const b of W.blitze(G)) { const wo = Z.blitz?.b === b ? Z.blitz.wo : null, m = wo && c.u ? Math.max(4, Math.hypot(wo.at[0] - c.u.x, wo.at[1] - c.u.y) * W.FELD_M) : b.ziel ? null : b.m; if (b.t > G.t) break; if (G.t - b.t > 40_000) continue; const da = b.t + W.donnerNach(m ?? W.entfernung(b, ...hoert(c))); if (da > vor && da <= G.t) donner(b, c, G); }
+    for (const b of W.blitze(G)) { const wo = Z.blitz?.b === b ? Z.blitz.wo : null, m = wo && c.u ? Math.max(4, Math.hypot(wo.at[0] - c.u.x, wo.at[1] - c.u.y) * W.feldM()) : b.ziel ? null : b.m; if (b.t > G.t) break; if (G.t - b.t > 40_000) continue; const da = b.t + W.donnerNach(m ?? W.entfernung(b, ...hoert(c))); if (da > vor && da <= G.t) donner(b, c, G); }
   }
   if (c.echt >= Z.klimaAb) { // Dauerklänge: Regen aufs Dach, Hagel, die Wand, die näher kommt
-    Z.klimaAb = c.echt + 400; const innen = !!c.hell?.drin, y = c.u && c.karte === 'out' ? c.u.y : 100, r = W.regenBei(G, y), p = { dach: innen ? r : 0, hagel: W.hagelt(G) * (innen ? 0.6 : 1), wand: innen || G.akt !== 'front' ? 0 : clamp(1 - Math.abs(W.wandY(G) - y) / 90) }, key = JSON.stringify(Object.values(p).map(x => Math.round(x * 12)));
+    Z.klimaAb = c.echt + 400; const innen = !!c.hell?.drin, y = c.u && oben(c) ? c.u.y : mitte(100), tief = !!weltDef().gewitter?.still?.(c.karte), r = tief ? 0 : W.regenBei(G, y), p = { dach: innen ? r : 0, hagel: tief ? 0 : W.hagelt(G) * (innen ? 0.6 : 1), wand: innen || G.akt !== 'front' ? 0 : clamp(1 - Math.abs(W.wandY(G) - y) / 90) }, key = JSON.stringify(Object.values(p).map(x => Math.round(x * 12)));
     if (key !== Z.klima) { Z.klima = key; c.kx().env?.ton?.({ klima: p }); }
   }
 }
 
 // ---------- Boden: Tropfen, Pfützen, Hagelkörner, Brandflecken, Schatten der Leute ----------
-const PF = { regen: ['#4E6470', '#7E99A6'], klar: ['#5FA9CC', '#8ED2F2'], nacht: ['#0E1836', '#182850'] };
+const PF = { regen: ['#4E6470', '#7E99A6'], klar: ['#5FA9CC', '#8ED2F2'], nacht: ['#0E1836', '#182850'], abend: ['#7A5A70', '#E0A078'] }; // abend: nur in einer zweiten Welt, im Februar endet ein Gewitter oft im Abendrot
 // Pfützen und Körner stehen als fertige Rechtecke in der Liste des Ausschnitts: Kleine Rechtecke kosten hier weniger als vorgemalte Stücke (gemessen)
 function legeBoden(g, v, A, nass, korn, art) {
   const [rand, himmel] = PF[art], l = nass > 0.02 ? A.pf.filter(p => p.z <= nass && drin(v, p.x, p.y, 2)) : [];
@@ -151,13 +154,13 @@ function legeBoden(g, v, A, nass, korn, art) {
 }
 function koernerListe(v, K) { const l = []; for (let y = Math.max(0, Math.floor(v.y0) - 3); y < Math.min(K.h, v.y1 + 3); y++) for (let x = Math.max(0, Math.floor(v.x0) - 3); x < Math.min(K.w, v.x1 + 3); x++) for (let i = 0; i < 2; i++) { const z = rnd(x, y, H + 30 + i); if (z < (i ? 0.45 : 0.8) && K.frei(x, y)) l.push([Math.round((x + rnd(x + i * 7, y, H + 32) * 0.9) * T), Math.round((y + rnd(x, y + i * 7, H + 33) * 0.9) * T), 3 + Math.floor(rnd(x, y, H + 34 + i) * 3), z / (i ? 0.45 : 0.8)]); } return l; }
 function boden(g, c) {
-  const L = c.L; spuren(c); if (c.karte === 'out') brandflecken(g, c);
-  const G = W.gewitterVon(L), K = c.W?.N?.G?.out;
-  if (!G || c.karte !== 'out' || !K) return;
-  const v = c.view, t = c.t, weit = fern(g), F = felder(K), nass = W.nass(G), korn = W.koerner(G), J = gleichjetzt(G, null), e = J ? J[2] : 0;
+  const L = c.L; spuren(c); if (oben(c)) brandflecken(g, c);
+  const G = W.gewitterVon(L), K = c.W?.N?.G?.[haupt()];
+  if (!G || !oben(c) || !K) return;
+  const v = c.view, t = c.t, weit = fern(g), F = felder(K, v), nass = W.nass(G), korn = W.koerner(G), J = gleichjetzt(G, null), e = J ? J[2] : 0;
   if (G.akt === 'aufzug' && G.q > 0.5 && !weit) { const k = ss(0.5, 1, G.q) * 0.5; g.fillStyle = '#2B3A44'; g.globalAlpha = 0.5; for (let y = Math.floor(v.y0); y <= v.y1; y++) for (let x = Math.floor(v.x0); x <= v.x1; x++) { const z = rnd(x, y, H + 20); if (z < k && K.frei(x, y)) { const a = Math.round((x + rnd(x, y, H + 21) * 0.8) * T), b = Math.round((y + rnd(x, y, H + 22) * 0.8) * T); g.fillRect(a, b, 7, 5); g.fillRect(a + 2, b - 2, 3, 9); } } g.globalAlpha = 1; }
   if (nass > 0.02 || korn > 0.02) {
-    const nacht = clamp(1 - ((c.hell?.himmelslicht ?? 1) - 0.5) / 0.4), klar = G.akt === 'danach' ? ss(0, 0.12, G.q) : 0, art = klar > 0.5 ? (nacht > 0.5 ? 'nacht' : 'klar') : 'regen';
+    const nacht = clamp(1 - ((c.hell?.himmelslicht ?? 1) - 0.5) / 0.4), klar = G.akt === 'danach' ? ss(0, 0.12, G.q) : 0, art = klar > 0.5 ? (nacht > 0.5 ? (!daheim() && L.min < 1095 ? 'abend' : 'nacht') : 'klar') : 'regen';
     legeBoden(g, v, imBild(v, F, K), nass, weit ? 0 : korn, art);
     if (!weit && nass > 0.02) { // was sich in den Pfützen rührt: Wolken oder Sterne ziehen, Tropfen schlagen Ringe
       const regen = W.regenBei(G, (v.y0 + v.y1) / 2) > 0.3; g.fillStyle = art === 'regen' ? '#A9C0CA' : art === 'nacht' ? '#C9DBFF' : '#F4FBFF';
@@ -174,7 +177,7 @@ function boden(g, c) {
     g.globalAlpha = 1;
   }
 }
-function spuren(c) { const m = Math.floor(c.L.min * 6) + c.L.tag * 1e5; if (Z.spur.ab !== m || Z.spur.L !== c.L.fest) Z.spur = { ab: m, L: c.L.fest, l: c.karte === 'out' ? W.spuren(c.L) : [] }; return Z.spur.l; }
+function spuren(c) { const m = Math.floor(c.L.min * 6) + c.L.tag * 1e5; if (Z.spur.ab !== m || Z.spur.L !== c.L.fest) Z.spur = { ab: m, L: c.L.fest, l: oben(c) ? W.spuren(c.L) : [] }; return Z.spur.l; }
 function brandflecken(g, c) {
   for (const { ziel, seit } of Z.spur.l) { if (ziel.art === 'meer' || ziel.art === 'dach' || !drin(c.view, ...ziel.at, 3)) continue;
     const x = Math.round(ziel.at[0] * T), y = Math.round(ziel.at[1] * T), glut = clamp(1 - seit / 25_000);
@@ -186,10 +189,10 @@ function brandflecken(g, c) {
 // ---------- Über den Kronen ----------
 function kronen(g, c) {
   const L = c.L, G = W.gewitterVon(L), v = c.view, t = c.t;
-  if (c.karte === 'out') verbrannt(g, c);
-  if (!G) { haare(g, c); return; }
-  if (c.karte !== 'out') { if (c.hell?.drin) fenster(g, c, G); else { einschlag(g, c, G); himmelsbild(g, c, G); strahl(g, c, G); } haare(g, c); return; }
-  const K = c.W?.N?.G?.out, F = K && felder(K), A = imBild(v, F), weit = fern(g), wind = L.wind || { x: 0, y: -1, st: 0 }, kante = W.kanteY(G), wand = W.wandY(G);
+  if (oben(c)) verbrannt(g, c);
+  if (!G || weltDef().gewitter?.still?.(c.karte)) { haare(g, c); return; }
+  if (!oben(c)) { if (c.hell?.drin) fenster(g, c, G); else { einschlag(g, c, G); himmelsbild(g, c, G); strahl(g, c, G); } haare(g, c); return; }
+  const K = c.W?.N?.G?.[haupt()], F = K && felder(K, v), A = imBild(v, F), weit = fern(g), wind = L.wind || { x: 0, y: -1, st: 0 }, kante = W.kanteY(G), wand = W.wandY(G);
   if (G.akt === 'aufzug' && kante - M.KANTE.h * 3 / T < v.y1) { // der Schatten der Wolke läuft über den Platz
     const im = einmal('kante', M.wolkenkante), B = M.KANTE.b * 3, h = M.KANTE.h * 3, y = Math.round(kante * T) - h, unten = Math.max(v.y0 * T, y + h); g.globalAlpha = 0.34 * (1 - ss(6, 22, c.v?.cam ? c.v.cam.y / T - kante : 0));
     if (im && y + h > v.y0 * T) { g.imageSmoothingEnabled = false; for (let x = Math.floor(v.x0 * T / B) * B; x < v.x1 * T; x += B) g.drawImage(im, x, y, B, h); }
@@ -198,7 +201,7 @@ function kronen(g, c) {
   if (!weit) { const r = W.regenBei(G, (v.y0 + v.y1) / 2);
     if (r > 0.3 || G.akt === 'danach' && G.q < 0.25) { const s = G.akt === 'danach' ? 0.4 * (1 - G.q * 4) : Math.min(1, r); for (const [x, y, z] of A.rinnen) { if (!drin(v, x, y)) continue; const X = Math.round(x * T), Y = Math.round(y * T), w = Math.max(2, Math.round(5 * s)); g.fillStyle = '#6E98AC'; g.globalAlpha = 0.7; g.fillRect(X - (w >> 1), Y - 6, w, 28); g.fillStyle = '#F1FAFF'; g.globalAlpha = 0.95; for (let i = 0; i < 3; i++) g.fillRect(X - (w >> 1) + (i % 2), Y - 6 + mod(t / 9 + i * 10 + z * 40, 26), 2, 6); for (let i = 0; i < 3; i++) { const q = mod(t / 330 + i * 0.33 + z, 1); g.globalAlpha = 1 - q; g.fillRect(Math.round(X + (i - 1) * 11 * q), Math.round(Y + 22 - Math.sin(q * 3.1) * 8), 3, 3); } } g.globalAlpha = 1; }
     if (G.akt === 'danach' || G.akt === 'abzug') { const k = G.akt === 'abzug' ? 1 : 1 - ss(0.4, 0.9, G.q); if (k > 0) { g.fillStyle = '#DFF4FF'; const tr = (px, py, R, i) => { for (let j = 0; j < 2; j++) { const q = mod(t / 900 + rnd(i, j, H) * 5, 1.6); if (q > 1) continue; const a = rnd(i, j + Math.floor(t / 1440 + rnd(i, j, H) * 5 / 1.6), H + 50) * 6.28; g.globalAlpha = k; g.fillRect(Math.round(px + Math.cos(a) * R * 0.8), Math.round(py + Math.sin(a) * R * 0.7 + q * q * 34), 2, q > 0.92 ? 2 : 6); } }; for (const q of A.baeume) tr(...q); g.globalAlpha = 1; } }
-    if (G.akt === 'danach') { const k = ss(0.02, 0.1, G.q) * (1 - ss(0.5, 0.85, G.q)), im = einmal('dampf', () => M.fleck(255, 255, 255)); if (k > 0 && im) { for (let i = 0; i < 10; i++) { const q = mod(t / 5200 + rnd(i, H, 60), 1), z = Math.floor(t / 5200 + rnd(i, H, 60)), x = v.x0 + rnd(i, z, H + 61) * (v.x1 - v.x0), y = v.y0 + rnd(i, z, H + 62) * (v.y1 - v.y0); if (y > 190) continue; const s = 30 + q * 50; g.globalAlpha = 0.42 * k * Math.sin(q * Math.PI); for (let j = 0; j < 2; j++) g.drawImage(im, Math.round(x * T + Math.sin(q * 6 + i + j * 1.3) * 11 - s * 0.35), Math.round((y - q * 2.4 - j * 0.55 * (0.4 + q)) * T - s / 2), s * (0.8 - j * 0.14), s * 1.15); } g.globalAlpha = 1; } }
+    if (G.akt === 'danach') { const k = ss(0.02, 0.1, G.q) * (1 - ss(0.5, 0.85, G.q)), im = einmal('dampf', () => M.fleck(255, 255, 255)); if (k > 0 && im) { for (let i = 0; i < 10; i++) { const q = mod(t / 5200 + rnd(i, H, 60), 1), z = Math.floor(t / 5200 + rnd(i, H, 60)), x = v.x0 + rnd(i, z, H + 61) * (v.x1 - v.x0), y = v.y0 + rnd(i, z, H + 62) * (v.y1 - v.y0); if (y > 190 && daheim()) continue; const s = 30 + q * 50; g.globalAlpha = 0.42 * k * Math.sin(q * Math.PI); for (let j = 0; j < 2; j++) g.drawImage(im, Math.round(x * T + Math.sin(q * 6 + i + j * 1.3) * 11 - s * 0.35), Math.round((y - q * 2.4 - j * 0.55 * (0.4 + q)) * T - s / 2), s * (0.8 - j * 0.14), s * 1.15); } g.globalAlpha = 1; } }
   }
   const hagel = W.hagelt(G);
   if (hagel > 0.02) { g.fillStyle = '#FFFFFF'; const n = Math.round(54 * hagel), b = v.x1 - v.x0, h = v.y1 - v.y0; for (let i = 0; i < n; i++) { const len = 620, z = Math.floor(t / len + rnd(i, H, 70)), q = mod(t / len + rnd(i, H, 70), 1), x = (v.x0 + rnd(i, z, H + 71) * b) * T, y = (v.y0 + rnd(i, z, H + 72) * h) * T, s = weit ? 8 : 4 + (i % 3); if (q < 0.4) { const f = 1 - q / 0.4; g.globalAlpha = 0.9; g.fillRect(Math.round(x + f * 40), Math.round(y - f * 230), s, s + 7); } else { const f = (q - 0.4) / 0.6; g.globalAlpha = 1 - f * 0.4; g.fillRect(Math.round(x - f * 16 * (i % 2 ? 1 : -1)), Math.round(y - Math.abs(Math.sin(f * 6.28)) * 17 * (1 - f)), s, s); } } g.globalAlpha = 1; }
@@ -274,7 +277,7 @@ function himmelsbild(g, c, G) {
   const lege = (im, a) => { g.globalAlpha = a; for (let x = -ox; x < vw / P; x += M.WB) g.drawImage(im, Math.round(x * P), Math.round(y0), M.WB * P, hoch); };
   lege(wo.dunkel, 1);
   if (e > 0.02 && b) { // von innen beleuchtet, am hellsten dort, wo es zuckt
-    const f = c.karte === 'out' && b.ziel ? clamp((b.ziel.at[0] - v.x0) / (v.x1 - v.x0), 0.04, 0.96) : b.x, gl = einmal('hof', () => M.fleck(214, 226, 255)), s = (b.kraft > 0.6 ? 0.9 : 0.55) * vw;
+    const f = oben(c) && b.ziel ? clamp((b.ziel.at[0] - v.x0) / (v.x1 - v.x0), 0.04, 0.96) : b.x, gl = einmal('hof', () => M.fleck(214, 226, 255)), s = (b.kraft > 0.6 ? 0.9 : 0.55) * vw;
     lege(wo.hell, clamp(e * (b.art === 'leuchten' ? 1.5 : 1)) * (b.kraft > 0.6 ? 0.95 : 0.55)); if (gl) { g.globalAlpha = clamp(e * 1.3); g.drawImage(gl, f * vw - s / 2, y0 + hoch * 0.45 - s * 0.32, s, s * 0.64); }
     const im = Z.blitz?.b === b ? Z.blitz.bild?.hell : null; if (im && b.art !== 'leuchten' && !ruhig() && !trifft(v, Z.blitz.wo)) { const h = hoch * (0.5 + 0.42 * b.kraft), w = h * M.BB / M.BH * 1.3; g.globalAlpha = clamp(e * 1.7); g.imageSmoothingEnabled = true; g.drawImage(im, f * vw - w / 2, y0 + hoch * 0.2, w, h); }
   }
@@ -283,7 +286,7 @@ function himmelsbild(g, c, G) {
 
 // ---------- Drinnen: Der Blitz fällt durch die Fenster, an den Scheiben läuft das Wasser ----------
 function fenster(g, c, G) {
-  const l = FENSTER[c.karte], v = c.view, t = c.t, J = gleichjetzt(G, null), e = J ? J[2] : 0, d = W.dunkelBei(G, 110), r = W.regenBei(G, 110);
+  const l = FENSTER[c.karte], v = c.view, t = c.t, J = gleichjetzt(G, null), e = J ? J[2] : 0, d = W.dunkelBei(G, mitte(110)), r = W.regenBei(G, mitte(110));
   if (!l) return;
   for (const [i, [x0, y0, x1, y1, fuss]] of l.entries()) {
     if (x1 < v.x0 * T || x0 > v.x1 * T || fuss + 200 < v.y0 * T || y0 > v.y1 * T) continue;
@@ -308,7 +311,7 @@ export default {
   geht() { Z = frisch(); gemerkt = {}; },
   licht(c) { // Kerze in der Hand, glimmende Palmen
     const out = []; if (c.s?.an?.hand === 'chaos-kerze' && c.u) out.push([c.u.x, c.u.y, 5, [1, 0.72, 0.36], 0.75 + 0.1 * Math.sin(c.t / 130)]);
-    if (c.karte === 'out') for (const { ziel, seit } of Z.spur.l) if (ziel.palme && seit < 110_000) out.push([ziel.palme.x, ziel.palme.y, 5, [1, 0.5, 0.2], 0.8 * (1 - seit / 110_000)]);
+    if (oben(c)) for (const { ziel, seit } of Z.spur.l) if (ziel.palme && seit < 110_000) out.push([ziel.palme.x, ziel.palme.y, 5, [1, 0.5, 0.2], 0.8 * (1 - seit / 110_000)]);
     return out;
   },
 };

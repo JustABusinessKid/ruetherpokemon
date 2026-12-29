@@ -2,7 +2,7 @@
 // sehen denselben Blitz zur selben Zeit, und wer mitten hinein lädt, steht mitten darin. Zwei Quellen: das Ereignis chaos-sturm (zweimal die Woche, 90 Urlaubsminuten) und das
 // echte Unwetter (js/quest/ibiza-weather.js, showers). Das Bild dazu: ../bild/gewitter.js, was die Welt daraus macht: gewitter-welt.js.
 // uhr.js (himmelIm) und wind.js lesen diese Datei: Sie darf darum oben nichts aus uhr.js benutzen, nur zur Laufzeit.
-import { rnd, hashStr, REG } from '../kern.js';
+import { rnd, hashStr, REG, weltDef } from '../kern.js';
 import { ereignisZeiten, tagBeginn } from '../uhr.js';
 import { schauerBei, showers } from '../../quest/ibiza-weather.js';
 import { PALMEN } from '../bild/kronen.gen.js';
@@ -10,6 +10,11 @@ import { PALMEN } from '../bild/kronen.gen.js';
 export const GEWITTER = 'chaos-sturm', AKTE = ['aufzug', 'front', 'hoch', 'abzug', 'danach'], FELD_M = 2.5; // ein Feld der Karte = 2,5 m (tools/ibiza/frame.py)
 const H = hashStr('gewitter'), MIN = 5000, SCHALL = 343, STAUCH = 2; // STAUCH: Spielmaß, der Donner braucht nur die halbe Zeit
 export const PLAN = { aufzug: 0, front: 20, hoch: 28, abzug: 60, danach: 76, ende: 90 }, NACH = 45; // Urlaubsminuten nach Beginn; NACH: so lange dampft und tropft es hinterher
+// Eine zweite Welt bringt ihr eigenes Gewitter mit: weltDef().gewitter = { ziele (Form wie ZIELE), feldM, hoehe (Zeilen der Hauptkarte), plan (wie PLAN), zeiten(tag) → [{ von }],
+// bei(b, view, karte) → Einschlag im Bild | null, rufe (wie RUFE in gewitter-welt.js), still(karte) = dort sieht man nichts davon }. Ohne das gilt überall Ibiza
+const eigen = () => weltDef().gewitter, HOEHE = 224;
+export const feldM = () => eigen()?.feldM ?? FELD_M, hoehe = () => eigen()?.hoehe ?? HOEHE, planVon = () => eigen()?.plan ?? PLAN, zieleVon = () => eigen()?.ziele ?? ZIELE;
+const zeiten = tag => { const E = REG.ereignisse.get(GEWITTER); return eigen()?.zeiten(tag) ?? (E ? ereignisZeiten(E, tag) : []); };
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a || 1)); return t * t * (3 - 2 * t); };
 
 // ---------- Wo es einschlägt: echte Stellen der Karte, um jeden Hauptplatz vier, dazu abgelegene ----------
@@ -27,7 +32,6 @@ export const ZIELE = {
   westen: [Z('meer-west', 'Meer vor dem Palace', 'meer', 53, 201.5), Z('schirm-west', 'Sonnenschirm am Strand Palace', 'mast', 51.1, 196.3, 0.9), Z('sand-west', 'Sand am Strand Palace', 'platz', 46.5, 187.5), Z('tuch-west', 'Vergessenes Handtuch am Strand Palace', 'platz', 54.2, 192.4)],
   fern: [Z('mast', 'Fahnenmast an der Vorfahrt', 'mast', 94.8, 54.4, 2.4), Z('ableiter', 'Blitzableiter der Lobby', 'dach', 74.5, 57.5, 1.6), Z('tennis-nord', 'Tennisplatz', 'platz', 107, 27.5), Z('wing-3000', 'Dach von Flügel 3000', 'dach', 70, 107, 1.2), Z('savina', 'Dach des White Island', 'dach', 166, 116, 1.2), Z('badeinsel', 'Badeinsel', 'insel', 86.5, 203.5)],
 };
-const GEGEND = Object.keys(ZIELE);
 export const alleZiele = () => Object.values(ZIELE).flat();
 
 // ---------- Welches Gewitter läuft gerade? ----------
@@ -38,10 +42,11 @@ const mach = (key, saat, quelle, t, von) => {
   const akt = AKTE.findLast(a => t >= von[a]), i = AKTE.indexOf(akt), bis = akt === 'danach' ? von.aus : von[AKTE[i + 1]], len = von.abzug - von.hoch;
   return { key, saat, quelle, t, von, akt, q: clamp((t - von[akt]) / (bis - von[akt])), hagel: rnd(saat, H, 1) < 0.65 ? [von.hoch + len * 0.3, von.hoch + len * 0.3 + Math.min(60_000, len * 0.4)] : null };
 };
-const PLAN_MS = { ...Object.fromEntries(Object.entries(PLAN).map(([a, m]) => [a, m * MIN])), aus: (PLAN.ende + NACH) * MIN };
+let planFach = null;
+const planMs = () => { const P = planVon(); return planFach?.P === P ? planFach.ms : (planFach = { P, ms: { ...Object.fromEntries(Object.entries(P).map(([a, m]) => [a, m * MIN])), aus: (P.ende + NACH) * MIN } }).ms; };
 export function imPlan(tag, min) { // das Ereignis und seine Nachwirkung
-  const E = REG.ereignisse.get(GEWITTER), z = E && ereignisZeiten(E, tag).findLast(q => min >= q.von && min < q.von + PLAN.ende + NACH);
-  return z ? mach(`p${tag}:${Math.round(z.von)}`, tag * 7 + 3, 'plan', (min - z.von) * MIN, PLAN_MS) : null;
+  const z = zeiten(tag).findLast(q => min >= q.von && min < q.von + planVon().ende + NACH);
+  return z ? mach(`p${tag}:${Math.round(z.von)}`, tag * 7 + 3, 'plan', (min - z.von) * MIN, planMs()) : null;
 }
 const FRONT = 40_000, HOCH = 240_000; // echtes Unwetter: so lange läuft die Wand über die Karte · HOCH: von Hand gestelltes Wetter wiederholt sich alle vier Minuten
 export const echtVon = s => ({ aufzug: 0, front: s.build, hoch: s.build + FRONT, abzug: s.build + s.pour, danach: s.build + s.pour + s.ease, ende: s.build + s.pour + s.ease + s.drain, aus: s.build + s.pour + s.ease + s.drain });
@@ -50,7 +55,7 @@ export function gewitterVon(L) {
   if (gemerkt.L === L) return gemerkt.G;
   let G = L.fest && L.ereignisse && !L.ereignisse.includes(GEWITTER) ? null : imPlan(L.tag, L.min); // fest: Wetter von Hand gestellt; dann gilt es ohne Nachwirkung
   if (!G) {
-    const real = L.ms - (L.vor || 0), S = L.wetter?.phase !== 'clear' && !L.fest ? schauerBei(real) : null;
+    const real = L.ms - (L.vor || 0), S = L.wetter?.phase !== 'clear' && !L.fest && !eigen() ? schauerBei(real) : null;
     if (S) G = mach(`e${S.tag}:${S.i}`, S.tag * 31 + S.i, 'echt', S.t, echtVon(S.s));
     else if (L.wetter?.gewitter) { const n = Math.floor(real / HOCH), v = echtVon({ build: 60_000, pour: FRONT + HOCH, ease: 60_000, drain: 60_000 }); G = mach(`f${n}`, n, 'fest', v.hoch + real - n * HOCH, v); }
   }
@@ -68,12 +73,11 @@ export function himmelIm(tag, min) {
   if (akt === 'hoch') return { phase: 'pour', rain: 1, storm: 1, boe: 0.86 };
   return { phase: 'ease', rain: 1 - 0.88 * ss(0, 1, q), storm: 1 - ss(0, 0.8, q), boe: 0.7 - 0.45 * q };
 }
-export const naechstes = (tag, min = -1) => { for (let d = 0; d < 7; d++) for (const z of ereignisZeiten(REG.ereignisse.get(GEWITTER) || { id: '-', tage: [] }, tag + d)) if (d || z.von > min) return { tag: tag + d, in: d, von: z.von, da: z.von + PLAN.front }; return null; };
+export const naechstes = (tag, min = -1) => { for (let d = 0; d < 7; d++) for (const z of zeiten(tag + d)) if (d || z.von > min) return { tag: tag + d, in: d, von: z.von, da: z.von + planVon().front }; return null; };
 
 // ---------- Wolkenkante und Regenwand: beide kommen vom Meer (unten) und laufen über die Karte nach Norden ----------
-const HOEHE = 224;
-export const kanteY = G => (G.akt === 'aufzug' ? HOEHE + 10 - (HOEHE + 40) * ss(0.12, 0.85, G.q) : -99);       // Weltzeile (Felder), unter der die Wolke schon steht
-export const wandY = G => (G.akt === 'aufzug' ? 999 : G.akt === 'front' ? HOEHE + 8 - (HOEHE + 24) * G.q : -99); // Weltzeile, bis zu der die Regenwand gekommen ist
+export const kanteY = G => (G.akt === 'aufzug' ? hoehe() + 10 - (hoehe() + 40) * ss(0.12, 0.85, G.q) : -99);       // Weltzeile (Felder), unter der die Wolke schon steht
+export const wandY = G => (G.akt === 'aufzug' ? 999 : G.akt === 'front' ? hoehe() + 8 - (hoehe() + 24) * G.q : -99); // Weltzeile, bis zu der die Regenwand gekommen ist
 // Wie dunkel ist es an der Weltzeile y (0..1)? Unter der Wolke dämmrig, hinter der Wand grünschwarz
 export function dunkelBei(G, y) {
   if (!G) return 0;
@@ -106,7 +110,7 @@ export function blitze(G) {
   streue(V.aufzug + (V.front - V.aufzug) * 0.3, V.front - 1500, 17_000, 9500, [5200, 9500], 'leuchten');  // Wetterleuchten: zu weit weg für Donner
   streue(V.front, V.hoch, 5200, 1400, [4200, 7000], 'himmel');
   // Höhepunkt: Einschläge reihum durch die acht Gegenden (24 im Plan, also drei an jedem Hauptplatz), jede Stelle höchstens einmal, dazwischen zuckt der Himmel
-  const len = V.abzug - V.hoch, J = GEGEND.length, n = clamp(Math.floor(len / 6600), J, 4 * J), ab = Math.floor(R(1, 2) * J), je = GEGEND.map((g, j) => ZIELE[g].map((z, i) => [R(40 + j * 8 + i, 3), z]).sort((a, b) => a[0] - b[0]).map(z => z[1]));
+  const ZIEL = zieleVon(), GEGEND = Object.keys(ZIEL), len = V.abzug - V.hoch, J = GEGEND.length, n = clamp(Math.floor(len / 6600), J, 4 * J), ab = Math.floor(R(1, 2) * J), je = GEGEND.map((g, j) => ZIEL[g].map((z, i) => [R(40 + j * 8 + i, 3), z]).sort((a, b) => a[0] - b[0]).map(z => z[1]));
   let strom = R(1, 4) < 0.6;
   for (let i = 0; i < n; i++) { const ziel = je[(i + ab) % J][Math.floor(i / J)], s = strom && ziel.id === 'ableiter'; if (s) strom = false; dazu(V.hoch + (i + 0.25 + 0.5 * R(i, 11)) * len / n, 'einschlag', 0, { ziel, nach: 1 + Math.floor(R(i, 12) * 2), ...(s && { strom: true }) }); }
   streue(V.hoch, V.abzug, 1500, 900, [3600, 6400], 'himmel');
@@ -134,7 +138,7 @@ export function helligkeit(b, dt, sanft = false) {
 export const spruenge = (l, ab = 0.12) => { let n = 0; for (let i = 1; i < l.length; i++) if (l[i] - l[i - 1] > ab) n++; return n; }; // Prüfung: steile Anstiege in einer Reihe von Helligkeiten
 
 // ---------- Donner ----------
-export const entfernung = (b, x, y) => (b.ziel ? Math.max(8, Math.hypot(b.ziel.at[0] - x, b.ziel.at[1] - y) * FELD_M) : b.m); // Meter bis zum Hörer
+export const entfernung = (b, x, y) => (b.ziel ? Math.max(8, Math.hypot(b.ziel.at[0] - x, b.ziel.at[1] - y) * feldM()) : b.m); // Meter bis zum Hörer
 export const donnerNach = m => m / SCHALL / STAUCH * 1000;                                                                    // ms bis zum Donner
 export const donnerArt = m => (m > 9000 ? '' : m < 160 ? 'nah' : m < 2000 ? 'mittel' : 'fern');                               // '' = Wetterleuchten, man hört nichts
 export const zaehle = b => Math.max(1, Math.round(b.m / SCHALL)); // „einundzwanzig, zweiundzwanzig …“: Urlaubssekunden zwischen Blitz und Donner
@@ -143,8 +147,8 @@ export const zaehle = b => Math.max(1, Math.round(b.m / SCHALL)); // „einundzw
 // → [{ ziel, seit (ms) }]. Rein aus der Uhr: kein Spielstand, für beide gleich, am nächsten Morgen weg
 export function spuren(L) {
   const out = [], nimm = (G, t) => { for (const b of einschlaege(G)) if (b.t <= t) out.push({ ziel: b.ziel, seit: t - b.t }); };
-  if (!L.fest || L.ereignisse?.includes(GEWITTER)) for (const z of ereignisZeiten(REG.ereignisse.get(GEWITTER) || { id: '-', tage: [] }, L.tag)) if (L.min >= z.von + PLAN.hoch) nimm(mach(`p${L.tag}:${Math.round(z.von)}`, L.tag * 7 + 3, 'plan', 0, PLAN_MS), (L.min - z.von) * MIN);
-  if (!L.fest) { // echte Schauer: alles, was seit dem Beginn dieses Urlaubstags getroffen hat
+  if (!L.fest || L.ereignisse?.includes(GEWITTER)) for (const z of zeiten(L.tag)) if (L.min >= z.von + planVon().hoch) nimm(mach(`p${L.tag}:${Math.round(z.von)}`, L.tag * 7 + 3, 'plan', 0, planMs()), (L.min - z.von) * MIN);
+  if (!L.fest && !eigen()) { // echte Schauer: alles, was seit dem Beginn dieses Urlaubstags getroffen hat
     const real = L.ms - (L.vor || 0), ab = tagBeginn(L.tag) - (L.vor || 0), heute = Math.floor((real - new Date(real).getTimezoneOffset() * 60_000) / 86_400_000), null0 = heute * 86_400_000 + new Date(real).getTimezoneOffset() * 60_000;
     showers(heute).forEach((s, i) => { const t = real - null0 - s.at, v = echtVon(s); if (t > v.hoch && t < v.aus + 86_400_000) nimm({ key: `e${heute}:${i}`, saat: heute * 31 + i, von: v }, t); });
     return out.filter(x => real - x.seit >= ab);
