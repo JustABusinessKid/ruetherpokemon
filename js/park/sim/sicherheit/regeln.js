@@ -23,10 +23,10 @@ export const RAEUMUNG_ZIEL_MIN = 25;         // Detailbuch I
 export const RAEUMUNG_HOECHSTENS_MIN = 90;   // Annahme: länger wartet die Zentrale nicht auf die Zählung aus gaeste, dann geht das Team die Welten ab
 export const SANI_ZIEL_SEK = 180, BEREIT_ZIEL_SEK = 60;   // Auftrag 11
 export const BESUCHER_TAG = 8500;            // Detailbuch J: Hauptsaison
-export const OEFFNUNG = { auf: 540, zu: 1200, maschinenZu: 1320, hotelZu: 1380 };   // sim.md: 9 bis 20 Uhr, 22 Uhr, 23 Uhr
+export const OEFFNUNG = { auf: 540, zu: 1200, maschinenZu: 1320, hotelZu: 1380 };   // sim.md: 9 bis 20 Uhr, 22 Uhr, 23 Uhr. auf und zu sind die Vorgabe: Hat der Parkleiter andere Zeiten gesetzt (leitung), gilt z.oeffnung
 export const DIENST = { von: 390, bis: 1320 };   // Auftrag 13, Detailbuch H: Tagdienst von 6:30 (Früh) bis 22:00 Uhr (Spät). Nachts bleiben Sicherheit, Bereitschaft und Zentrale
 export const FRUEHSTUECK = 420;              // Auftrag 13: 7:00 Uhr öffnen die Cafés, die Hotelgäste gehen durch die Tore zwischen den Welten
-export const RUNDGANG = 510;                 // Auftrag 13: 8:30 Uhr geht der Betriebsleiter den Park ab
+export const RUNDGANG = 510;                 // Auftrag 13: 8:30 Uhr geht der Betriebsleiter den Park ab, eine halbe Stunde vor der Öffnung
 export const NOTFALL_HOEHER = 4;             // Auftrag 11: vier im Evakuierungsteam sind höher qualifiziert
 export const ZAUN_M = 2.8;                   // Auftrag 11
 
@@ -61,6 +61,7 @@ export const DURCHSAGEN = {
 };
 export const AUSGANG = { notgasseM: 3, torM: 9, proMeterSek: 1.3 };            // Auftrag 11: Notgassen 3 m; Tor wie die Dampfgasse; Personen je Meter und Sekunde
 
+export const stunde = (m) => (m % 60 ? uhr(m) : String(m / 60));   // im Satz: „um 20 Uhr“, „um 17:30 Uhr“
 export const uhr = (minute) => { const m = ((Math.round(minute) % 1440) + 1440) % 1440; return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
 
 // Zufall: fester Generator aus Seed und Schlüsseln. Zieht nicht aus ctx.rng, damit die Schrittweite und andere Module nichts verschieben.

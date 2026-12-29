@@ -20,7 +20,7 @@ export const NACHT = { 'Standardsicherheit': 20, 'Bereitschaftsteam': 10, 'Siche
 // Früh pausiert ab 14 Uhr in der Überlappung mit der Spätschicht, niemand in der Mittagsspitze von 12 bis 14 Uhr.
 export const PAUSE = [{ ab: 450, plaetze: 2 }, { ab: 300, plaetze: 6 }, { ab: 180, plaetze: 6 }, { ab: 180, plaetze: 6 }];
 export const PAUSE_MIN = 30;
-export const TOR_AUF = 540, TOR_ZU = 1200;   // Öffnung 9 bis 20 Uhr (Auftrag Kapitel 13, Sommerzeiten nach Annahme P1)
+export const TOR_AUF = 540, TOR_ZU = 1200;   // Öffnung 9 bis 20 Uhr (Auftrag Kapitel 13, Sommerzeiten nach Annahme P1): die Vorgabe. Was der Parkleiter gesetzt hat, steht in z.oeffnung (aus leitung)
 
 // Detailbuch H als Nachschlagetabelle: Bereich → { text, zahl }.
 export const H = Object.fromEntries(zeilen('H.').map(([b, a, n]) => [b.replace(/\*/g, ''), { text: a, zahl: ganz(n) }]));

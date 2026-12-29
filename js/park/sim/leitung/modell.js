@@ -43,19 +43,19 @@ export const KUECHEN_OFFEN = 0.25;                                           // 
 export const BESCHWERDE = { rate: 0.00024, dauer: 10 };                      // je Gast, Minute und Anteil Unzufriedenheit; Minuten je Antwort
 export const UMFRAGE = { fragen: ['Wie hat Ihnen der Tag gefallen?', 'Waren die Wartezeiten in Ordnung?', 'Stimmen Preis und Leistung?'], anteil: 0.12 };
 const H = 60;
-// Öffnungszeiten der Betriebe [von, bis] in Minuten, wo Detailbuch D nur Worte hat („abends“, „mittags“) oder nichts; null = Öffnung oder Schluss des Parks.
+// Öffnungszeiten der Betriebe [von, bis, Pause ab, Pause bis] in Minuten, wo Detailbuch D nur Worte hat („abends“, „mittags“) oder nichts; null = Öffnung oder Schluss des Parks.
 // Was D als Zahl nennt („7 bis 11 Uhr“, „ab 7 Uhr“, „bis 2 Stunden nach Parkschluss“), liest plan() dort, es geht vor.
 export const ZEITEN = {
-  kesselhaus: [11 * H, null], dampfkessel: [10 * H, null], 'schornstein-lounge': [null, null], 'kohlen-lore': [null, null],
+  kesselhaus: [11 * H, null], dampfkessel: [10 * H, null], 'schornstein-lounge': [null, null], 'kohlen-lore': [12 * H, 14 * H],   // mobile Stände (Auftrag Kapitel 12)
   hafenkneipe: [11 * H, 23 * H], kapitaenskajuete: [17 * H, 23 * H], 'markthalle-am-kai': [10 * H, null], 'eiskiosk-am-leuchtturm': [null, null],
-  tempelsaal: [17 * H, 22 * H], dschungelcamp: [11.5 * H, null], tempelbar: [18 * H, 23 * H], expeditionscafe: [null, null],
+  tempelsaal: [17 * H, 22 * H], dschungelcamp: [11.5 * H, null, 14.5 * H, 17 * H], tempelbar: [18 * H, 23 * H], expeditionscafe: [null, null],
   forschungsstation: [11.5 * H, 22 * H], eisbar: [12 * H, 23 * H], 'polarimbiss-und-forscherlunch': [10 * H, null], 'arktisches-cafe': [null, null],
   'hotelbar-im-hafenhotel': [16 * H, 23 * H],
   mechanikerladen: [null, null], schiffskammer: [null, null], tempelwaechter: [null, null], arktisstation: [null, null],
 };
 function plan(id, text = '') { // nach: Minuten nach Parkschluss
-  const [von, bis] = ZEITEN[id] ?? [null, null], fest = /(\d+) bis (\d+) Uhr/.exec(text), ab = /ab (\d+) Uhr/.exec(text), nach = /bis (\d+) Stunden nach Parkschluss/.exec(text);
-  return { von: fest ? fest[1] * H : ab ? ab[1] * H : von, bis: fest ? fest[2] * H : bis, nach: nach ? nach[1] * H : 0 };
+  const [von, bis, ...pause] = ZEITEN[id] ?? [null, null], fest = /(\d+) bis (\d+) Uhr/.exec(text), ab = /ab (\d+) Uhr/.exec(text), nach = /bis (\d+) Stunden nach Parkschluss/.exec(text);
+  return { von: fest ? fest[1] * H : ab ? ab[1] * H : von, bis: fest ? fest[2] * H : bis, nach: nach ? nach[1] * H : 0, pause };
 }
 
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -156,6 +156,8 @@ export const stufe = f => 1 + STUFEN.reduce((best, s, i) => (Math.abs(s - f) < M
 export const planzeit = (b, o) => ({ von: b.plan.von ?? o.von, bis: Math.min(b.plan.bis ?? o.bis + b.plan.nach, GRENZE.betrieb[1]) });
 // Geltende Öffnungszeit: was Christian gesetzt hat (s.von, s.bis), sonst der Plan; mindestens zwei Stunden
 export function offenzeit(b, s, o) { const p = planzeit(b, o), von = s.von ?? p.von; return { von, bis: Math.max(s.bis ?? p.bis, von + GRENZE.dauer) }; }
+// Hat der Betrieb in Minute m offen? Die Mittagspause gilt auch, wenn Christian die Zeiten verschiebt.
+export function hatOffen(b, s, o, m) { const { von, bis } = offenzeit(b, s, o), [ab, wieder] = b.plan.pause; return m >= von && m < bis && !(m >= ab && m < wieder); }
 // Durch Christians Zeit gerade zu, obwohl der Plan offen vorsieht, und zwar mehr als die Hälfte der geplanten Zeit: ein Managementfehler, kein Zeitplan
 export function ausgesperrt(b, s, o, m) {
   if (s.von == null && s.bis == null) return false;
@@ -166,8 +168,8 @@ export function ausgesperrt(b, s, o, m) {
 export function betriebsgewicht(betriebe, K, m, o) {
   let gastro = 0, shops = 0, anteil = 0, faktor = 0, kuechen = 0;
   for (const b of K.betriebe) {
-    const s = betriebe[b.id], { von, bis } = offenzeit(b, s, o);
-    if (m < von || m >= bis) continue;
+    const s = betriebe[b.id];
+    if (!hatOffen(b, s, o, m)) continue;
     const menge = b.anteil * s.f * absatz(s.f, ELAST[b.art], 0.2);
     if (b.art === 'gastro') { gastro += menge; kuechen += b.anteil; } else shops += menge;
     anteil += b.anteil; faktor += b.anteil * s.f;

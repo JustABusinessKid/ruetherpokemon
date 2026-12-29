@@ -7,7 +7,7 @@ import { RAEUME, WEGE, PLATZ, ZUGANG_OBEN, RUNDGANG } from './wege.gen.js';
 export const UMKLEIDE_MIN = 5, AUSGABE_MIN = 3;   // Umziehen und Kostümausgabe (eigene Annahme)
 export const KRANKENQUOTE = 0.03;                 // Krankmeldung je Kopf und Tag (eigene Annahme)
 export const LEIH_WEG = 5;                        // Minuten, bis ein Springer oder eine umgelenkte Kraft an der neuen Station steht (eigene Annahme)
-export const RUNDGANG_AB = 510, RUNDGANG_MIN = 30;// 8:30 Uhr, der Betriebsleiter geht den Park ab (Auftrag Kapitel 13)
+export const RUNDGANG_AB = 510, RUNDGANG_MIN = 30;// 8:30 Uhr, der Betriebsleiter geht den Park ab (Auftrag Kapitel 13); öffnet der Park zu einer anderen Zeit, eine halbe Stunde davor (p.rundgang)
 export const RAMPE = NR.rampe;                    // Einsatzort ohne eigene Köpfe: Wer dort prüft, ist von seiner Station abgeordnet
 const N = STATIONEN.length, UMK = RAEUME[RAUM('Umkleiden').name], UMK_AT = RAUM('Umkleiden').at, KANTINE_AT = STATIONEN[NR.kantine].at;
 const um = l => l.slice().reverse();
@@ -42,7 +42,7 @@ export function wegZur(si, gesperrt = []) {
 }
 
 export function neuPersonal() {
-  return { tag: 0, plan: STATIONEN.flatMap(s => s.soll), krank: new Array(N * 4).fill(0), krankAlt: new Array(N).fill(0), versatz: 0, versatzAlt: 0, leihen: [], gemeldet: {} };
+  return { tag: 0, plan: STATIONEN.flatMap(s => s.soll), krank: new Array(N * 4).fill(0), krankAlt: new Array(N).fill(0), versatz: 0, versatzAlt: 0, leihen: [], gemeldet: {}, laenger: new Array(N).fill(0), rundgang: RUNDGANG_AB };   // laenger: Minuten, die die Spätschicht nach 22 Uhr noch bleibt
 }
 
 // Krankmeldungen einer Schicht aus einem einzigen Wurf (Binomialverteilung, von unten aufsummiert): So zieht jeder Schichtplan gleich viele Zufallszahlen,
@@ -71,8 +71,9 @@ const krankVon = (p, si, x, uhr) => vonGestern(p, x, uhr) ? p.krankAlt[si] : p.k
 const wurfVon = (p, x, uhr) => vonGestern(p, x, uhr) ? p.versatzAlt : p.versatz;
 const istKrank = (v, i, n, k) => k > 0 && (i + v) % n < k;
 const pauseAb = (v, si, x, i) => SCHICHTEN[x].von + PAUSE[x].ab + ((i + v + si) % PAUSE[x].plaetze) * PAUSE_MIN;
-// Die Spätschicht bleibt an Stationen mit Nachtdienst, bis die Nachtschicht da ist (Übergabe am Platz, eigene Annahme).
-const bleibt = (p, si, x, ruest) => x === 2 && p.plan[si * 4 + 3] > 0 ? ruest : 0;
+// Die Spätschicht bleibt an Stationen mit Nachtdienst, bis die Nachtschicht da ist (Übergabe am Platz), und überall, bis ihr Betrieb oder der Park schließt: höchstens eine Stunde, um 23 Uhr ist alles zu (eigene Annahmen).
+export const SPAET_BIS = SCHICHTEN[2].bis;
+const bleibt = (p, si, x, ruest) => x === 2 ? Math.max(p.plan[si * 4 + 3] > 0 ? ruest : 0, p.laenger[si]) : 0;
 // Verliehene Köpfe: Sie fehlen an der eigenen Station ab dem Aufbruch und zählen an der neuen ab der Ankunft.
 const geliehen = (p, si, x, uhr, feld) => { let n = 0; for (const l of p.leihen) if (l[feld] === si && uhr < l.bis && (feld === 'nach' ? uhr >= l.ab : l.x === x && uhr >= l.los)) n += l.zahl; return n; };
 export const angekommenAn = (p, si, uhr) => geliehen(p, si, 0, uhr, 'nach');
@@ -118,7 +119,7 @@ export function leihe(p, uhr, von, nach, zahl, gesperrt, weg = LEIH_WEG) {
   for (let x = 0; x < 4 && rest > 0; x++) {
     const n = Math.min(rest, b.da[von * 4 + x]);
     if (n <= 0) continue;
-    const ende = uhr - minute + SCHICHTEN[x].bis - (x === 3 && minute < 720 ? 1440 : 0);
+    const ende = uhr - minute + SCHICHTEN[x].bis + bleibt(p, von, x, 0) - (x === 3 && minute < 720 ? 1440 : 0);
     if (ende <= uhr + weg) continue;
     p.leihen.push({ von, nach, x, zahl: n, los: uhr, ab: uhr + weg, bis: ende });
     rest -= n; geschickt += n;
@@ -196,7 +197,7 @@ export function personal(p, uhr, gesperrt = []) {
           if (d >= 0 && d < PAUSE_MIN) wo = d < hin ? ortAufWeg(w, w.fahrt * (1 - d / hin), true) : d >= PAUSE_MIN - hin ? ortAufWeg(w, w.fahrt * (1 - (PAUSE_MIN - d) / hin), false)
             : minute >= 420 && minute < 1380 ? { ort: KANTINE_AT, ebene: 'oben' } : { ort: UMK_AT, ebene: 'gang' };   // Kantine 7 bis 23 Uhr, sonst Pausenraum
           if (wo) wo.status = 'pause';
-          else if (s.id === 'bereichsleitung' && x === 0 && gesund === 0 && minute >= RUNDGANG_AB && minute < RUNDGANG_AB + RUNDGANG_MIN) wo = { ort: punktAuf(RUNDGANG.weg, (minute - RUNDGANG_AB) / RUNDGANG_MIN), ebene: 'oben', status: 'rundgang' };
+          else if (s.id === 'bereichsleitung' && x === 0 && gesund === 0 && minute >= p.rundgang && minute < p.rundgang + RUNDGANG_MIN) wo = { ort: punktAuf(RUNDGANG.weg, (minute - p.rundgang) / RUNDGANG_MIN), ebene: 'oben', status: 'rundgang' };
           else wo = { ort: amPlatz(si, i), ebene: s.raum ? 'gang' : 'oben', status: 'dienst' };
         }
         gesund++;

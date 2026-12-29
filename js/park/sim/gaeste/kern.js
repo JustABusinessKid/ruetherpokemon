@@ -85,20 +85,21 @@ const steh = (k, m, min) => { k.s = S.BUM; k.bis = m + min; };
 // ---------- Umfeld: was andere Module und die Uhr vorgeben ----------
 // Die einzige Stelle mit fremden Feldnamen (leitung, betrieb, sicherheit, bahnen). Fehlt ein Modul oder ein Feld, gilt der Auftrag.
 // U gilt nur während eines Aufrufs (tick, befehl) und wird jedes Mal neu gefüllt.
-const U0 = { eintritt: 0, von: 0, bis: 0, voll: 0, premium: 0, vip: 0, erwartet: 0, leitungTag: 0, gewitter: false, tagart: null, lenkt: false, sauber: new Float64Array(WELTEN.length), bahn: new Array(NO).fill(null), rate: new Float64Array(NO), offen: new Uint8Array(NO), steht: new Uint8Array(NO),
+const U0 = { eintritt: 0, von: 0, bis: 0, voll: 0, premium: 0, vip: 0, erwartet: 0, nachfrage: 0, leitungTag: 0, gewitter: false, tagart: null, lenkt: false, sauber: new Float64Array(WELTEN.length), bahn: new Array(NO).fill(null), rate: new Float64Array(NO), offen: new Uint8Array(NO), steht: new Uint8Array(NO),
   preis: new Float64Array(NO), ab: new Int16Array(NO), zu: new Int16Array(NO), aus: new Uint8Array(NO), satz: new Float64Array(NO), zimmer: HOTELS.map(h => h.zimmer) };
 const LEER = Object.freeze({}), zahlOder = (v, sonst) => typeof v === 'number' && v > 0 ? v : sonst, NAME = new Map(ORTE.map(o => [o.name, o.i]));
 const KUECHE = {}; for (const o of ORTE) if (o.kueche) (KUECHE[o.kueche] ||= []).push(o.i);      // Kennung in betrieb: alle Theken und Stände, die aus dieser Küche verkaufen
+const KOHLENLORE = 'Die Kohlen-Lore';      // hat keinen eigenen Ort: Ihre Wagen sind die mobilen Stände im Reich der Maschinen
 const KASSE = ORTE.map(o => o.typ === 'shop' ? 2 : o.typ === 'gastro' || o.typ === 'theke' || o.typ === 'stand' ? 1 : 0), PLANAB = ORTE.map(o => o.von), PLANZU = ORTE.map(o => o.bis);
 export function umfeld(z, ctx) {
   const L = ctx.lies('leitung'), B = ctx.lies('betrieb'), Bn = ctx.lies('bahnen'), Si = ctx.lies('sicherheit'), pr = L && L.preise || LEER, oe = L && L.oeffnung || LEER, U = U0;
   U.eintritt = zahlOder(pr.eintritt ?? pr.erwachsene, AUFTRAG.eintritt); const gastro = zahlOder(pr.gastro, AUFTRAG.gastro), shop = zahlOder(pr.shop, AUFTRAG.shop);
   U.von = zahlOder(oe.von, AUFTRAG.auf); U.bis = zahlOder(oe.bis, AUFTRAG.zu); U.voll = Math.min(AUFTRAG.voll, zahlOder(L && L.einlassgrenze, AUFTRAG.voll));
   const kt = L && L.kontingent || LEER; U.premium = kt.premium && kt.premium.plaetze >= 0 ? kt.premium.plaetze : AUFTRAG.premium; U.vip = kt.vip && kt.vip.plaetze >= 0 ? kt.vip.plaetze : AUFTRAG.vip;
-  U.tagart = L && typeof L.tagart === 'string' ? L.tagart : null; U.erwartet = L && L.gaeste && L.tag !== undefined ? zahlOder(L.gaeste.erwartet, 0) : 0; U.leitungTag = L ? L.tag : 0; U.lenkt = ctx.modus === 'casual';
+  U.tagart = L && typeof L.tagart === 'string' ? L.tagart : null; U.erwartet = L && L.gaeste && L.tag !== undefined ? zahlOder(L.gaeste.erwartet, 0) : 0; U.nachfrage = U.erwartet ? zahlOder(L.gaeste.nachfrage, 0) : 0; U.leitungTag = L ? L.tag : 0; U.lenkt = ctx.modus === 'casual';
   for (let i = 0; i < NO; i++) { U.preis[i] = KASSE[i] === 1 ? gastro : KASSE[i] === 2 ? shop : 0; U.ab[i] = PLANAB[i]; U.zu[i] = PLANZU[i]; U.aus[i] = 0; U.satz[i] = 1; U.bahn[i] = null; }
   for (let h = 0; h < HOTELS.length; h++) { const b = L && L.hotels && L.hotels[HOTELS[h].key]; U.zimmer[h] = b && b.belegt >= 0 ? b.belegt : HOTELS[h].zimmer; }
-  if (L && L.betriebe) for (const id in L.betriebe) { const b = L.betriebe[id], i = NAME.get(b.name); if (i === undefined) continue; if (b.von >= 0 && b.bis > b.von) { U.ab[i] = b.von; U.zu[i] = b.bis; } if (b.faktor > 0) U.preis[i] = (KASSE[i] === 2 ? AUFTRAG.shop : AUFTRAG.gastro) * b.faktor; }
+  if (L && L.betriebe) for (const id in L.betriebe) { const b = L.betriebe[id]; for (const i of b.name === KOHLENLORE ? KUECHE.kohlenlore : [NAME.get(b.name)]) if (i !== undefined) { if (b.von >= 0 && b.bis > b.von) { U.ab[i] = b.von; U.zu[i] = b.bis; } if (b.faktor > 0) U.preis[i] = (KASSE[i] === 2 ? AUFTRAG.shop : AUFTRAG.gastro) * b.faktor; } }
   const sb = B && B.sauberkeit; for (let w = 0; w < WELTEN.length; w++) { const v = sb && typeof sb === 'object' ? sb[WELTEN[w]] / 100 : typeof sb === 'number' ? (sb > 1 ? sb / 100 : sb) : NaN; U.sauber[w] = v >= 0 ? v : P.sauber; }
   if (B && B.betriebe) for (const id in B.betriebe) { const b = B.betriebe[id], st = B.stationen && B.stationen[id], aus = b.vonHand === 'zu' || b.ohneStrom || b.satz === 0 || st && st.soll > 0 && st.ist + (st.pause || 0) < 1; for (const i of KUECHE[id] || [NAME.get(b.name)]) if (i !== undefined) { if (aus) U.aus[i] = 1; if (b.satz >= 0) U.satz[i] = b.satz; } }   // von Hand geschlossen, ohne Strom, alles ausverkauft oder niemand im Dienst; satz: Anteil der Karte, den es noch gibt
   if (Bn) for (const o of FAHRT) U.bahn[o.i] = bahnWert(Bn, o);
@@ -109,11 +110,11 @@ export function umfeld(z, ctx) {
 const STILL = Object.freeze({ proStunde: 0, steht: true });
 const OZ = ORTE.map(o => o.typ === 'fahrt' ? 0 : o.typ === 'gastro' || o.typ === 'theke' ? 1 : o.typ === 'stand' ? 2 : o.typ === 'wc' || o.typ === 'hotel' ? 3 : 4);
 function uhr(z, U, m) {      // je Minute: was ist offen, wie viele Personen je Minute fertigt jeder Ort ab
-  const rm = z.rm ? 1 : 0, park = m >= U.von && m < U.bis && !rm ? 1 : 0, stand = m >= AUFTRAG.staende[0] && m < AUFTRAG.staende[1] && !rm ? 1 : 0, oq = z.oq, offen = U.offen, rate = U.rate;
+  const rm = z.rm ? 1 : 0, park = m >= U.von && m < U.bis && !rm ? 1 : 0, oq = z.oq, offen = U.offen, rate = U.rate;
   for (let i = 0; i < NO; i++) switch (OZ[i]) {
     case 0: { const b = U.bahn[i], steht = b !== null && b.steht; U.steht[i] = steht ? 1 : 0; z.ops[i] = steht ? 0 : b !== null ? b.proStunde : ORTE[i].proStunde; offen[i] = park && !steht ? 1 : 0; rate[i] = steht || rm || !(park || oq[i] > 0) ? 0 : z.ops[i] / 60 * (z.ozu[i] > m ? P.zusatz : 1); break; }
     case 1: { const o = ORTE[i], auf = m >= U.ab[i] && m < U.zu[i] && !U.aus[i] && !(o.pause && m >= o.pause[0] && m < o.pause[1]) && !rm; offen[i] = auf ? 1 : 0; rate[i] = auf || oq[i] > 0 ? RATE[i] : 0; break; }
-    case 2: { const auf = stand && !U.aus[i]; offen[i] = auf ? 1 : 0; rate[i] = auf || oq[i] > 0 ? RATE[i] : 0; break; }
+    case 2: { const auf = m >= U.ab[i] && m < U.zu[i] && !U.aus[i] && !rm; offen[i] = auf ? 1 : 0; rate[i] = auf || oq[i] > 0 ? RATE[i] : 0; break; }
     case 3: offen[i] = rm ? 0 : 1; break;
     default: offen[i] = park && m >= U.ab[i] && m < U.zu[i] ? 1 : 0;
   }
@@ -164,6 +165,7 @@ function kommt(z, k, achse) { z.eq[achse].push(k.id); z.n.vor += k.n; z.n.gekomm
 function ankunft(z, m, U) {       // Gäste erscheinen vor dem Tor und stellen sich an ihre Einlassachse
   const pl = z.pl;
   // pl.rest: wer heute noch nicht gekommen ist. Er verteilt sich auf den Rest der Kurve; verschiebt die Leitung die Öffnung am laufenden Tag, bleibt die Besucherzahl gleich.
+  if (U.nachfrage && U.leitungTag === z.tag && pl.soll > 0 && U.nachfrage !== pl.soll) { pl.rest *= U.nachfrage / pl.soll; pl.soll = U.nachfrage; }      // Preis, Wetter oder Saison ändern sich am laufenden Tag: Wer noch nicht da ist, überlegt es sich
   if (pl.rest > 0) { const schub = U.von - AUFTRAG.auf, f0 = anteilBis(m, schub), f1 = anteilBis(m + 1, schub), neu = f1 < 1 ? pl.rest * (f1 - f0) / (1 - f0) : pl.rest; pl.rest -= neu; if (!z.rm) pl.ank += neu; }      // wer während einer Räumung käme, kehrt um
   if (z.rm) return;
   while (pl.ank >= P.kohorte || pl.rest <= 0 && pl.ank >= .5) { const n = Math.min(P.kohorte, Math.round(pl.ank)); pl.ank -= n; const r = rnd(z), k = neueKohorte(z, r < P.anteil[0] ? 0 : r < P.anteil[0] + P.anteil[1] ? 1 : 2, n, m); k.tk = rnd(z) < P.jahreskarte ? 1 : 0; kommt(z, k, k.tk); }
@@ -462,7 +464,7 @@ export function minute(z, m, U, ctx) {
   if (z.fort) { let w = 0; for (let i = 0; i < ak.length; i++) if (ko[ak[i]].s !== S.WEG) ak[w++] = ak[i]; ak.length = w; z.fort = 0; }   // wer fort ist, wird nicht mehr durchlaufen
   ampel(z, m, U, ctx);
   if (z.n.drin > z.n.hoechst) { z.n.hoechst = z.n.drin; z.n.hoechstUm = m; }
-  if (m === AUFTRAG.show && !z.rm) ctx.melde({ art: 'gaeste-show', ort: 'Hafenbecken', schwere: 1, text: `Abendshow am Hafenbecken: ${z.ko.reduce((s, k) => s + (k.s === S.SHOW ? k.n : 0), 0)} Gäste schauen zu.` });
+  if (m === AUFTRAG.show && m < U.bis && !z.rm) ctx.melde({ art: 'gaeste-show', ort: 'Hafenbecken', schwere: 1, text: z.schutz ? 'Gewitter: Die Abendshow am Hafenbecken fällt aus.' : `Abendshow am Hafenbecken: ${z.ko.reduce((s, k) => s + (k.s === S.SHOW ? k.n : 0), 0)} Gäste schauen zu.` });
 }
 function raeumungEnde(z, ctx) { const r = z.rm; r.leer = r.sek; ctx.melde({ art: 'gaeste-geraeumt', ort: 'Park', schwere: 2, minuten: Math.round(r.sek / 6) / 10, text: `Park geräumt: ${r.n0} Gäste in ${(r.sek / 60).toFixed(1)} Minuten an den Sammelplätzen (Ziel ${AUFTRAG.raeumungZiel}).` }); }
 

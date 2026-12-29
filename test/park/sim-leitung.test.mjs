@@ -855,3 +855,8 @@ test('plus 70 Prozent am Deckel meldet keine Erhöhung', () => {
   assert.equal(druck(), 'Alles steht schon auf dem Dreifachen des Listenpreises, mehr geht nicht.');
   L.befehl(z, { art: 'listenpreis' }, ctx); assert.equal(druck(), 'Plus 70 Prozent auf alles.');
 });
+
+test('Bahn steht: Evakuieren steht nur zur Wahl, wenn jemand festsitzt', () => {
+  const lagen = LAGEN(), wahl = () => fuehle(ctxNeu({ lagen })).vorgaenge.find((v) => v.kennung === 'bahn-dive').optionen.map((o) => o.name); lagen.bahnen['bahn-dive'].status = 'stillstand';
+  lagen.bahnen['bahn-dive'].festsitzend = 14; assert.deepEqual(wahl(), ['Neustart', 'Evakuierung']); lagen.bahnen['bahn-dive'].festsitzend = 0; assert.deepEqual(wahl(), ['Neustart']);
+});

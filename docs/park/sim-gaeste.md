@@ -69,7 +69,7 @@ bei der Räumung führt es um volle Abschnitte herum. In beiden Modi sucht sich 
 
 ## Kennzahlen (`lage`)
 
-- `imPark`, `vorDemTor`, `gekommen`, `eingelassen`, `gegangen`, `abgewiesen`, `hotelgaeste`, `hotelgaesteUnterwegs` (auf dem Rückweg nach einer Räumung), `hoechststand`
+- `imPark`, `vorDemTor`, `gekommen`, `eingelassen`, `gegangen`, `abgewiesen`, `hotelgaeste`, `hotelgaesteUnterwegs` (auf dem Rückweg nach einer Räumung), `hoechststand`, `kommenNoch` (heute noch erwartet). Diese Zahlen gelten auch in `leitung`
 - `einlass`: `offen` (kommt gerade jemand hinein), `grund` (`zeit`, `tor`, `parkleiter`, `voll`, `raeumung` oder `null`), `stopp`, `gesperrt`, `wartezeit`
 - `verteilung`: `gassen`, `wartebereiche`, `fahrgeschaefte`, `restaurants`, `shopsHotelsService`
 - `bereiche[eingang|maschinen|hafen|dschungel|polar]`: `personen`, `aufWegen`, `flaeche`, `dichte`
@@ -93,7 +93,7 @@ Reihenfolge der Takte: `leitung` vor `gaeste` (sonst gilt am Tagesbeginn die Bes
 
 | Gelesen | Feld |
 |---|---|
-| `leitung` | `preise.eintritt` oder `.erwachsene`, `.gastro`, `.shop`; `oeffnung.von`, `.bis`; `einlassgrenze`; `kontingent.premium.plaetze`, `.vip.plaetze`; `gaeste.erwartet` und `tag`; `tagart`; `betriebe[].name`, `.von`, `.bis`, `.faktor` |
+| `leitung` | `preise.eintritt` oder `.erwachsene`, `.gastro`, `.shop`; `oeffnung.von`, `.bis`; `einlassgrenze`; `kontingent.premium.plaetze`, `.vip.plaetze`; `gaeste.erwartet` und `tag`; `tagart`; `betriebe[].name`, `.von`, `.bis`, `.faktor` („Die Kohlen-Lore“ meint die mobilen Stände im Reich der Maschinen); `gaeste.nachfrage`: Ändert sie sich am Tag, kommen entsprechend mehr oder weniger |
 | `betrieb` | `sauberkeit[welt]` (0 bis 100); `betriebe[].vonHand`, `.ohneStrom` (zu), `.satz` (Anteil der Bestellungen, der auf den Teller kommt: Nur er wird bezahlt, der Rest kostet Zufriedenheit, `P.zFehlt`; bei 0 ist zu); `stationen[betrieb].soll`, `.ist`, `.pause` (niemand im Dienst: kein Verkauf) |
 | `leitung` | `hotels[hafenhotel, polarhotel].belegt`: So viele Zimmer haben Hotelgäste. Ohne das Feld sind alle belegt |
 | `bahnen` | je Fahrgeschäft `status`, `proStunde` (Kennung `bahn-dive` usw. oder Name) |

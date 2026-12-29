@@ -31,7 +31,7 @@ Deshalb gibt es keine Schleife, und kein Ereignis kommt doppelt an. Eine Wirkung
 |---|---|---|---|
 | `bund` | `bund-tag` (Tagesbeginn) | `netze` | `wetter` nach der Tagessorte (`WETTER`) |
 | `bund` | `bund-tag` | `gaeste` | `tore`: gleicht Tore ab, die `sicherheit` beim Einstieg schon geschlossen hat |
-| `leitung` | `leitung-befehl` | Zielmodul | der Befehl selbst (Parkleiter, Stellvertreter, Automatik); bei einem Störfall mit dem Schritt, zu dem gefragt war |
+| `leitung` | `leitung-befehl` | Zielmodul | der Befehl selbst; an `sicherheit` dazu, wer entschieden hat (`durch`: Parkleiter, Stellvertreter, Betriebsleiter), und bei einem Störfall der Schritt, zu dem gefragt war |
 | `gaeste` | `gaeste-wartende`, `gaeste-fenster` (nur Simulation) | `leitung` | `vorlage`: Wasser verteilen? Zeitfenster neu vergeben? Hat die Zentrale die Bahn gestoppt, fragt ihr eigener Ablauf |
 | `bahnen` | `bahnen-offen` | `leitung` | `erledigt`: Die beiden Fragen sind vom Tisch |
 | `sicherheit` | `sicherheit-tor` | `gaeste` | `tore` |
@@ -41,11 +41,11 @@ Deshalb gibt es keine Schleife, und kein Ereignis kommt doppelt an. Eine Wirkung
 | `sicherheit` | `sicherheit-schutz-suchen`, `-schutz-ende` | `gaeste` | `schutz` an, aus |
 | `sicherheit` | `sicherheit-evakuierung` | `gaeste` | `raeumung` |
 | `sicherheit` | `sicherheit-park-offen`, `-raeumung-ende` | `gaeste` | `entwarnung` (die zweite nur, wenn noch eine Räumung läuft) |
-| `sicherheit` | `sicherheit-stromausfall`, `-strom-zurueck` | `netze` | `stoerung` `netz`, dasselbe mit `ende`; nichts, wenn `netze` den Ausfall selbst gemeldet hat |
+| `sicherheit` | `sicherheit-stromausfall`, `-strom-zurueck` | `netze` | `stoerung` `netz`, dasselbe mit `ende`; nichts, wenn der Park schon nicht mehr am Netz hängt (`strom.quelle`) |
 | `sicherheit` | `sicherheit-rohrbruch`, `-rohrbruch-behoben` | `netze` | `stoerung` `rohrbruch` an dem Gangstück; erst mit dem Fund, nicht schon beim ersten Alarm |
 | `sicherheit` | `sicherheit-kaelte-ausfall`, `-kaelte-zurueck` | `netze` | `stoerung` `anlage` Kälte A oder B |
 | `sicherheit` | `sicherheit-folge` | `betrieb` | `verderb` (verschleppter Stromausfall) oder `gang` zu (verschleppter Rohrbruch) |
-| `sicherheit` | `sicherheit-folge-ende` | `betrieb` | `gang` auf, um 20:00 Uhr |
+| `sicherheit` | `sicherheit-folge-ende` | `betrieb` | `gang` auf, nach Parkschluss |
 
 Kein Befehl: `sicherheit-fernstopp` und `-freigabe`. `bahnen` und `gaeste` lesen `sicherheit.gestoppt`; als Befehl entstünde eine zweite Sperre, die niemand löst. `betrieb` und `netze` wirken auf die anderen nur über ihre Lage.
 
@@ -53,53 +53,91 @@ Kein Befehl: `sicherheit-fernstopp` und `-freigabe`. `bahnen` und `gaeste` lesen
 
 | Von | Feld | Liest | Wozu |
 |---|---|---|---|
-| `leitung` | `oeffnung.von` | `bahnen` | Öffnung und Schluss der Fahrgeschäfte |
-| `leitung` | `oeffnung.von` | `gaeste` | Einlass und Heimweg |
+| `leitung` | `oeffnung` | `bahnen` | Öffnung und Schluss der Fahrgeschäfte |
+| `leitung` | `oeffnung` | `gaeste` | Einlass und Heimweg |
+| `leitung` | `oeffnung` | `sicherheit` | Rundgang, Tore, Streife, Tagdienst, Durchsagen, Reparatur nach Parkschluss |
+| `leitung` | `oeffnung` | `betrieb` | Rundgang, Takt der Reinigung, Nachschub, Ende der Spätschicht |
 | `leitung` | `preise.erwachsene` | `gaeste` | Zufriedenheit mit dem Preis |
 | `leitung` | `preise.gastro` | `gaeste` | Ausgaben beim Essen |
 | `leitung` | `preise.shop` | `gaeste` | Ausgaben in den Shops |
 | `leitung` | `betriebe.*.faktor` | `gaeste` | Preisniveau je Betrieb |
 | `leitung` | `betriebe.*.von` | `gaeste` | Öffnungszeit je Betrieb |
+| `leitung` | `betriebe.*.bis` | `gaeste` | Schluss je Betrieb |
+| `leitung` | `betriebe.*.von` | `betrieb` | Öffnungszeit der Küche |
+| `leitung` | `betriebe.*.bis` | `betrieb` | Schluss der Küche, so lange bleibt ihre Spätschicht |
 | `leitung` | `einlassgrenze` | `gaeste` | Einlassstopp |
 | `leitung` | `kontingent.premium.plaetze` | `gaeste` | Premium-Zugang |
+| `leitung` | `kontingent.vip.plaetze` | `gaeste` | VIP-Begleitung |
+| `leitung` | `tag` | `gaeste` | Zu welchem Tag die Besucherzahl gehört |
 | `leitung` | `gaeste.erwartet` | `gaeste` | Besucherzahl des Tages |
+| `leitung` | `gaeste.nachfrage` | `gaeste` | Besucherzahl nach einer Preisänderung mitten am Tag |
 | `leitung` | `tagart` | `gaeste` | Art des Tages |
-| `leitung` | `hotels.hafenhotel.belegt` | `gaeste` | Hotelgäste nach belegten Zimmern |
-| `leitung` | `hotels.polarhotel.belegt` | `betrieb` | Hotelwäsche nach belegten Zimmern |
-| `leitung` | `wetter` | `sicherheit` | Gewittertag |
+| `leitung` | `hotels.*.belegt` | `gaeste` | Hotelgäste nach belegten Zimmern |
+| `leitung` | `hotels.*.belegt` | `betrieb` | Hotelwäsche nach belegten Zimmern |
+| `leitung` | `wetter` | `sicherheit` | Gewittertag (als eigene Lage „wetter“) |
 | `netze` | `fahrgeschaefte.*.frei` | `bahnen` | Strom, Wasser und Antrieb da |
+| `netze` | `fahrgeschaefte.*.strom`, `fahrgeschaefte.*.wasser` | `bahnen` | Grund des Stillstands |
 | `netze` | `ortOhneStrom` | `betrieb` | Küche ohne Strom |
 | `netze` | `gaengeGesperrt` | `betrieb` | Umleitung im Servicegang |
 | `netze` | `strom.ok` | `sicherheit` | Störfall Stromausfall |
 | `netze` | `strom.quelle` | `sicherheit` | Ganzer Park ohne Netz oder nur ein Kabel |
 | `netze` | `kaelte.ok` | `sicherheit` | Störfall Kälteanlage |
+| `netze` | `anlagen.*.verschleiss` | `sicherheit` | Störfälle des Tages: mehr Verschleiß, mehr Ausfälle |
 | `netze` | `wartung.ausgefallen` | `leitung` | Entscheidung: Reparatur |
+| `netze` | `wartung.faellig` | `leitung` | Entscheidung: Wartung |
+| `netze` | `wartung.schaeden` | `leitung` | Entscheidung: Reparatur an einer Leitung |
+| `netze` | `strom.ok`, `notstrom.ok`, `kaelte.ok`, `waerme.ok`, `wasser.ok`, `trinkwasser.ok`, `daten.ok`, `wlan.ok` | `leitung` | Netz gestört: kostet Zufriedenheit |
 | `sicherheit` | `gestoppt` | `bahnen` | Stopp und Freigabe der Zentrale |
 | `sicherheit` | `gestoppt` | `gaeste` | Fahrgeschäft steht |
+| `sicherheit` | `gestoppt` | `leitung` | Nach dem Neustart fragt der Ablauf der Zentrale, nicht die Leitung |
 | `sicherheit` | `ablaeufe` | `gaeste` | Gewitter: keine Zusatzabfertigung |
 | `sicherheit` | `ablaeufe` | `leitung` | Entscheidung: Störfall |
+| `sicherheit` | `alarmstufe` | `leitung` | Zufriedenheit bei Gelb und Rot |
+| `sicherheit` | `alarmEmpfohlen` | `leitung` | Entscheidung: Alarmstufe zurücknehmen |
 | `sicherheit` | `zufriedenheit` | `leitung` | Punkte des Tages |
-| `sicherheit` | `gangSperren` | `betrieb` | Umleitung im Servicegang |
+| `sicherheit` | `gaengeGesperrt` | `betrieb` | Umleitung im Servicegang |
 | `betrieb` | `stationen.*.ist` | `bahnen` | Bedienstand besetzt |
-| `betrieb` | `stationen.*.ist` | `leitung` | Entscheidung: Springer |
+| `betrieb` | `stationen.*.soll`, `stationen.*.ist`, `stationen.*.pause` | `gaeste` | Küche ohne Personal: Hier isst niemand |
+| `betrieb` | `stationen` | `leitung` | Entscheidung: Springer |
 | `betrieb` | `betriebe.*.satz` | `gaeste` | Anteil der Bestellungen, der auf den Teller kommt (Ware und Köpfe) |
 | `betrieb` | `betriebe.*.ohneStrom` | `gaeste` | Küche kalt: Hier isst gerade niemand |
-| `betrieb` | `betriebe.*.ausverkauft` | `leitung` | Essen aus |
+| `betrieb` | `betriebe.*.vonHand` | `gaeste` | Von Hand geschlossen |
+| `betrieb` | `betriebe.*.ausverkauft` | `leitung` | Nur Küchen mit einer Karte zählen beim Essen |
+| `betrieb` | `betriebe.*.satz` | `leitung` | Essen aus: Anteil, der fehlt |
+| `betrieb` | `betriebe.*.ohneStrom` | `leitung` | Essen aus: Küche kalt |
+| `betrieb` | `lager` | `leitung` | Essen aus, wenn keine Küche meldet |
 | `betrieb` | `vorschlaege` | `leitung` | Entscheidung: Bestellung |
 | `betrieb` | `sauberkeit` | `gaeste` | Zufriedenheit mit der Sauberkeit |
+| `betrieb` | `sauberkeit` | `leitung` | Zufriedenheit mit der Sauberkeit |
+| `betrieb` | `toiletten` | `leitung` | Überfällige Toiletten zählen als schmutzig |
 | `bahnen` | `fahrgeschaefte.*.status` | `gaeste` | Fahrgeschäft fährt oder steht |
 | `bahnen` | `fahrgeschaefte.*.proStunde` | `gaeste` | Tempo der Schlange |
 | `bahnen` | `fahrgeschaefte.*.status` | `sicherheit` | Störfall Bahnstillstand |
+| `bahnen` | `fahrgeschaefte.*.festsitzend` | `sicherheit` | Stillstand mit Gästen an Bord: Dann führt die Zentrale den Ablauf |
+| `bahnen` | `fahrgeschaefte.*.anBord` | `sicherheit` | Zahl der Gäste im Ablauf Bahnstillstand |
+| `bahnen` | `fahrgeschaefte.*.defekt`, `fahrgeschaefte.*.grund` | `sicherheit` | Ursache im Ablauf Bahnstillstand |
+| `bahnen` | `fahrgeschaefte.*.sensoren.verschleiss` | `sicherheit` | Störfälle des Tages: mehr Verschleiß, mehr Ausfälle |
 | `bahnen` | `fahrgeschaefte.*.status` | `netze` | Last der Antriebe |
 | `bahnen` | `fahrgeschaefte.*.status` | `leitung` | Entscheidung: Neustart oder Räumung |
+| `bahnen` | `fahrgeschaefte.*.festsitzend` | `leitung` | Evakuieren steht nur zur Wahl, wenn jemand festsitzt |
+| `bahnen` | `fahrgeschaefte.*.wartezeit` | `leitung` | Zufriedenheit: Wartezeiten |
 | `gaeste` | `orte.*.schlange` | `bahnen` | Auslastung der Züge |
 | `gaeste` | `imPark` | `sicherheit` | Personenzählung, bei einer Räumung bis zum letzten Gast |
 | `gaeste` | `wege.*.dichte` | `sicherheit` | Störfall überfüllte Gasse |
 | `gaeste` | `essen` | `betrieb` | Portionen je Minute |
+| `gaeste` | `imPark` | `betrieb` | Hunger, solange gaeste keine Portionen nennt |
 | `gaeste` | `bereiche.*.personen` | `betrieb` | Schmutz, Abfall und Toiletten |
+| `gaeste` | `schutz.an` | `betrieb` | Bei Gewitter fällt die Abendshow aus |
+| `gaeste` | `raeumung` | `betrieb` | Bei einer Räumung fällt die Abendshow aus |
+| `gaeste` | `tag`, `imPark`, `gekommen`, `vorDemTor`, `eingelassen`, `abgewiesen`, `gegangen`, `kommenNoch`, `hoechststand`, `einlass` | `leitung` | Gästezählung am Tor |
+| `gaeste` | `umsatz` | `leitung` | Umsatz von Gastronomie und Shops |
 | `gaeste` | `hunger` | `leitung` | Zufriedenheit |
+| `gaeste` | `gedraenge.jetzt.dichte` | `leitung` | Zufriedenheit: Gedränge |
+| `gaeste` | `orte.*.typ`, `orte.*.wartezeit` | `leitung` | Wartezeit, wenn bahnen keine nennt |
 
-Ein Test prüft beide Tabellen gegen die Module: Ereignis, Befehl und Feld gibt es wirklich.
+`*` steht für jeden Eintrag; ein Feld ohne weitere Ebene steht für alles darunter. Ein Test liest mit: Jede Zeile wird von ihrem Leser gelesen, und was ein Modul beim Namen nennt, steht hier. Ein zweiter prüft, dass es Ereignis und Befehl wirklich gibt.
+
+**Wer zählt?** Gäste am Tor, im Park und den Umsatz von Gastronomie und Shops zählt `gaeste`; `leitung` übernimmt den Stand der Minute davor und rechnet nur selbst, wenn `gaeste` für diesen Tag nichts nennt. Eintritt, Hotels, Parken und Zufriedenheit rechnet `leitung`. Öffnungszeiten des Parks und der Betriebe setzt `leitung`, alle anderen richten sich danach.
 
 ## Lücken, die erst im Zusammenspiel auffielen
 
@@ -116,27 +154,41 @@ Ein Test prüft beide Tabellen gegen die Module: Ereignis, Befehl und Feld gibt 
 | Späte Antwort | eine Antwort des Stellvertreters traf die nächste Frage desselben Störfalls | gilt nur für den Schritt, zu dem gefragt war |
 | Hotels | alle Zimmer immer belegt | Hotelgäste und Hotelwäsche nach der Belegung aus `leitung` |
 | Fragen der Wartenden | in der Simulation nur ein Ereignis, niemand konnte antworten | liegen beim Parkleiter, die Antwort kommt bei den Gästen an |
+| Kabel durch, dann Ausfall im ganzen Park | `netze` erfuhr vom Ausfall nichts, die Küchen kochten weiter | 15 Küchen kalt, keine Bahn offen, nach 60 Minuten wieder am Netz |
+| Zwei Zählungen | `leitung` und `gaeste` zählten Gäste und Umsatz getrennt: bei Räumung, Stromausfall, Einlassgrenze, leeren Küchen und nach einer Preisänderung zwei Wahrheiten | eine Zählung, in jeder Minute gleich |
+| Preise mitten am Tag | `leitung` rechnete weniger Gäste, `gaeste` ließ alle herein | plus 70 % um 10:00 Uhr: 5.667 statt 7.650 Gäste |
+| Öffnung des Parks | nur `bahnen` und `gaeste` hielten sich an die Leitung | Tore, Zivilstreife, Rundgang, Tagdienst, Durchsage, Personal, Reinigung und Nachschub folgen, auch wenn die Zeit mitten am Tag geändert wird |
+| Öffnung eines Betriebs | die Küche hatte eigene Zeiten: Gäste vor besetzter, aber geschlossener Küche | eine Zeit für alle; die Spätschicht bleibt, bis ihr Betrieb schließt |
+| Küchenschluss | was in der letzten Viertelstunde bestellt war, stand auf keiner Rechnung | wird noch gekocht und gebucht (höchstens 45 Minuten); 5 von 15.729 Portionen am Tag nicht verbucht, um 23:00 Uhr geht die Küche heim |
+| Bahn steht | `bahnen` meldete 42 Gäste an Bord, die Zentrale 28 | eine Zahl und eine Ursache, beide aus `bahnen` |
+| Wer hat entschieden? | in der Meldung stand immer der Parkleiter | der Name dessen, der entschieden hat |
+| Fragen in Casual | `leitung` beantwortete Fragen, die die Zentrale selbst entscheidet, und bekam „Das ist schon entschieden.“ | solche Fragen liegen dort nicht mehr vor |
+| Abendshow bei Gewitter | „0 Gäste schauen zu“ | fällt aus, beide Module sagen es |
 | Karten und Zulauf | Kesselhaus, Tempelsaal und Eisbar ständig ausverkauft | Ware folgt dem gemessenen Zulauf, ein Andrang steht bis zu 20 Minuten als Bon an |
 
 ## Messwerte
 
-Rechner unter Fremdlast, Node 22. `node --test test/park/sim-bund.test.mjs` misst alles neu.
+Node 22, Rechner zu 24 bis 40 % mit anderem beschäftigt. `node --test test/park/sim-bund.test.mjs` misst alles neu.
 
 | Größe | Casual | Simulation, ohne eine einzige Entscheidung |
 |---|---|---|
-| ein Takt aller sechs samt Zustellung, im Mittel über 28 Tage (dt 1) | 0,42 ms, allein auf dem Rechner 0,33 ms; bei 96 bis 99 % Fremdlast 0,85 ms | 0,40 ms; allein 0,31 ms; unter Fremdlast 0,74 bis 0,84 ms |
-| 28 Tage in Minutenschritten | 16,7 s (unter Fremdlast 26,4 s) | 16,0 s (25,0 s) |
-| Speicherstand, höchster Wert (15:00 Uhr) | 159 kB | 166 kB |
+| ein Takt aller sechs samt Zustellung, im Mittel über 28 Tage (dt 1) | 0,40 ms | 0,38 ms |
+| 28 Tage in Minutenschritten | 16,1 s | 15,5 s |
+| Speicherstand, höchster Wert (15:00 Uhr) | 160 kB | 167 kB |
 | Verstöße in `pruefe()`, Seeds 1 bis 3, stündlich geprüft | 0 | 0 |
-| Gäste je Tag, Seeds 1 / 2 / 3 | 8.118 / 8.051 / 8.424 | 7.263 / 7.056 / 7.444 |
-| Zufriedenheit (`leitung`), Mittel | 98,3 / 98,4 / 98,5 | 72,6 / 69,1 / 70,2 |
-| Zufriedenheit, schwächster Tag | 94 / 95 / 95 | 68 / 58 / 63 |
-| letzter Tag: Gäste | 10.165 / 10.068 / 10.359 | 10.134 / 8.526 / 10.140 |
-| letzter Tag: offene Fahrgeschäfte um 15:00 Uhr | 13 / 14 / 14 | 12 / 14 / 13 |
+| Gäste je Tag, Seeds 1 / 2 / 3 | 8.093 / 8.045 / 8.397 | 7.283 / 7.069 / 7.447 |
+| Zufriedenheit (`leitung`), Mittel | 97,5 / 97,8 / 97,5 | 73,0 / 69,3 / 70,1 |
+| darin Abzug, weil der Stellvertreter entschied (höchstens 20 je Tag) | 0 | 20,0 / 19,7 / 19,9 |
+| Zufriedenheit, schwächster Tag | 94 / 93 / 95 | 67 / 59 / 63 |
+| Zufriedenheit der Gäste selbst (`gaeste`), Mittel | 93,9 / 94,1 / 93,4 | 94,8 / 94,9 / 94,6 |
+| letzter Tag: Gäste | 10.206 / 10.035 / 10.273 | 10.140 / 8.555 / 10.224 |
+| letzter Tag: offene Fahrgeschäfte um 15:00 Uhr | 13 / 14 / 14 | 12 / 14 / 14 |
 
-Beantwortet der Parkleiter in der Simulation jede Frage sofort (Seed 1, 28 Tage, 28 Fragen je Tag): Zufriedenheit 96,9, schwächster Tag 94, 8.089 Gäste je Tag. Ohne ihn sind es 18 bis 46 Fragen am Tag, die der Stellvertreter übernimmt.
+**Warum die Simulation ohne Entscheidungen schlechter dasteht:** Von den 24 bis 29 Punkten Abstand kommen 20 aus dem Abzug für den Stellvertreter, der Rest aus der laufenden Bewertung (im Mittel 91 statt 99). Aus der Zufriedenheit folgt der Ruf, aus dem Ruf die Besucherzahl (10 bis 12 % weniger) und daraus der Umsatz. Die Gäste im Park merken davon nichts: In `gaeste` sind sie sogar einen Punkt zufriedener; es sind 11 % weniger im Park, die Wartezeit ist etwa gleich (6,4 gegen 6,6 Minuten).
 
-Seed 1 läuft mit dt 1, Seed 2 und 3 mit dt 5. Ein Tag mit dt 1, 5 und 30: 7.225, 7.221 und 7.221 Gäste, Zufriedenheit der Gäste 96,9, 96,4 und 96,7.
+Beantwortet der Parkleiter in der Simulation jede Frage sofort (Seed 1, 28 Tage, 28 Fragen je Tag): Zufriedenheit 96,1, schwächster Tag 93, 8.065 Gäste je Tag. Ohne ihn sind es 18 bis 44 Fragen am Tag, 16 bis 38 davon übernimmt der Stellvertreter.
+
+Seed 1 läuft mit dt 1, Seed 2 und 3 mit dt 5. Ein Tag mit dt 1, 5 und 30: 7.211, 7.211 und 7.203 Gäste, Zufriedenheit der Gäste 96,7, 96,6 und 97,0.
 
 **Störfälle**, je einmal um 12:00 Uhr ausgelöst. „Normal“: Ablauf beendet, Netze gesund, keine Küche kalt, niemand auf der Flucht, höchstens eine Bahn weniger offen als vorher.
 
@@ -152,7 +204,7 @@ Seed 1 läuft mit dt 1, Seed 2 und 3 mit dt 5. Ein Tag mit dt 1, 5 und 30: 7.225
 | Volle Gasse | sicherheit, gaeste | 16 / 26 |
 | Räumung (es brennt wirklich) | sicherheit, bahnen, gaeste | 60 / 86 |
 
-Räumung um 14:00 Uhr mit 7.421 (Casual) und 7.533 Gästen (Simulation): Alarm Rot 14:05 / 14:20, Züge leer 14:12 / 14:28, Park leer 14:18 / 14:34, wieder offen 14:47 / 15:13.
+Räumung um 14:00 Uhr, bei Alarm Rot 7.421 (Casual) und 7.533 Gäste (Simulation) im Park: Alarm Rot 14:05 / 14:20, Züge leer 14:12 / 14:28, Park leer 14:18 / 14:34, wieder offen 14:45 / 15:11, Ablauf beendet 14:47 / 15:13.
 
 ## Ein gewöhnlicher Tag
 
@@ -160,25 +212,25 @@ Mittwoch, 3.2.2027, Seed 1, Schnee, minus ein Grad. Beide Spalten sind mitgeschr
 
 | Uhrzeit | Casual | Simulation, der Parkleiter rührt sich nicht |
 |---|---|---|
-| 0:00 | 429 Hotelgäste schlafen, 25 Krankmeldungen für heute | 383 Hotelgäste; in den Bewertungen steht der Bahnstillstand von gestern |
+| 0:00 | 429 Hotelgäste schlafen, 25 Krankmeldungen für heute | 381 Hotelgäste; in den Bewertungen steht der Bahnstillstand von gestern |
 | 1:00 bis 2:00 | Nachtübung an der Sturmbucht, Drohnenrunde, Evakuierungsübung der Nachtschicht | dasselbe |
 | 5:00 bis 5:29 | Lieferung an der Rampe: 43 Posten, einer zu knapp, alles eingelagert | dasselbe |
 | 6:40 | Vier Stationen fehlt jemand. Vier Springer gehen los | Fünf Fragen auf dem Tisch: Wer springt ein? |
 | 6:50 | Kantinenessen unter Meldebestand, ist bestellt | dieselbe Frage bleibt bis 8:50 Uhr liegen |
 | 7:00 | Tore zwischen den Welten auf, Frühstück in drei Cafés | dasselbe; um 7:10 Uhr schickt der Stellvertreter die Springer |
-| 8:30 | Rundgang, das Tor zum Eingang geht auf | dasselbe, Zufriedenheit 96 |
-| 9:00 | Das Stahltor öffnet, 13 von 14 Fahrgeschäften fahren, die Wildwasserbahn folgt um 9:33 Uhr | alle 14 fahren, Zufriedenheit 95 |
-| 9:45 | Die Legende des Nordlichts steht, niemand an Bord. Zentrale lässt neu starten, 10:14 Uhr offen | dieselbe Bahn steht, 42 Gäste an Bord. Zwei Fragen laufen ab, die Fahrgäste werden unruhig, 10:22 Uhr fährt sie wieder |
+| 8:30 | Rundgang, das Tor zum Eingang geht auf | dasselbe, Zufriedenheit 95 |
+| 9:00 | Das Stahltor öffnet, 13 von 14 Fahrgeschäften fahren, die Wildwasserbahn folgt um 9:33 Uhr | alle 14 fahren, Zufriedenheit 94 |
+| 9:45 | Die Legende des Nordlichts steht, 42 Gäste an Bord. Die Zentrale lässt neu starten, 10:06 Uhr fährt sie wieder | dieselbe Bahn, dieselben 42 Gäste. Zwei Fragen laufen ab, der Stellvertreter antwortet, 10:22 Uhr fährt sie wieder |
 | 10:25 | Ein Kind ist weg, nach 15 Minuten zurück bei den Eltern | nach 23 Minuten; die Eltern haben selbst gesucht. Zufriedenheit 78 |
-| 12:00 | 5.850 Gäste, Mittagsspitze, mobile Stände | 5.336 Gäste |
+| 12:00 | 5.822 Gäste, Mittagsspitze, mobile Stände | 5.334 Gäste |
 | 13:10 | Schichtwechsel, vier Springer | vier Fragen; der Stellvertreter schickt zwei davon in die Verwaltung |
-| 15:00 | 7.670 Gäste, der höchste Stand | 6.726 Gäste; an zwei Bahnen fehlt jemand, Hilfe kommt 15:30 Uhr |
+| 15:00 | 7.698 Gäste, der höchste Stand | 6.808 Gäste; an zwei Bahnen fehlt jemand, Hilfe kommt 15:30 Uhr |
 | 18:00 | Laternen und Feuerschalen | dasselbe |
 | 18:29 | Hafenrundfahrt steht 30 Minuten, der Bedienstand ist leer. Wasser, Snacks, neue Zeitfenster | dasselbe; zwei Fragen (Wasser? Neue Zeitfenster?) bleiben liegen, bis sie um 18:59 Uhr wieder fährt |
-| 19:30 | Abendshow, 1.830 Zuschauer | 1.814 Zuschauer |
+| 19:30 | Abendshow, 1.848 Zuschauer | 1.178 Zuschauer |
 | 20:00 | Parkschluss, Tore zwischen den Welten zu | dasselbe |
 | 20:15 bis 21:02 | Nachschub in die vier Teillager, Müll auf dem Rückweg, 21 Artikel bestellt | Nachschub dasselbe, bestellt wird erst um 22:30 Uhr |
-| 22:59 | Tagesbericht: 7.648 Gäste, 709.998 Euro, Zufriedenheit 100 | 6.808 Gäste, 632.898 Euro, Zufriedenheit 78 |
+| 22:59 | Tagesbericht: 7.637 Gäste, 699.495 Euro, Zufriedenheit 100 | 6.803 Gäste, 628.491 Euro, Zufriedenheit 78 |
 
 Casual: Der Tag läuft, gemeldet wird, was geschehen ist. Simulation: im Mittel rund 30 Fragen am Tag. Wer sie gleich beantwortet, liegt auf dem Stand von Casual (Messwert oben); sonst entscheidet nach der Frist der Stellvertreter, und jede Frist kostet Zufriedenheit. Zu ist der Park nie.
 
@@ -195,11 +247,16 @@ Casual: Der Tag läuft, gemeldet wird, was geschehen ist. Simulation: im Mittel 
 - `js/park/sim/index.js` und `js/park/simwelt.js` benutzen `bund.js` noch nicht; im Spiel ist der Verbund nicht gelaufen. Rechenzeit auf einem Handy ist nicht gemessen.
 - Verschleiß der 14 Fahrgeschäfte wird doppelt geführt: `bahnen` und `netze` haben je eine eigene Akte und einen eigenen Ausfall. Der Strom- oder Antriebsausfall aus `netze` hält die Bahn über `frei`, die Akten gleichen sich nicht ab.
 - `bahnen` und `sicherheit` rechnen die Dauer einer Räumung mit eigenen Annahmen (Volldampf 3,5 gegen 5,4 Minuten). Im Ablauf gilt `sicherheit`.
+- Premium- und VIP-Zugänge verkauft `leitung` nach eigener Formel (Zeile „verkauft“ und Umsatz); wie viele Premium-Gäste kommen, würfelt `gaeste`. Nur die Obergrenze ist dieselbe. Eintritt, Hotels und Parken rechnet `leitung` aus der gemeinsamen Gästezahl.
+- Die Zufriedenheit gibt es zweimal: `leitung` bewertet den Betrieb des Parks (Ruf, Leitstand), `gaeste` die Laune der Gäste. Eine schlecht geführte Simulation verschlechtert nur die erste spürbar.
+- `gaeste` nennt den Küchen den Schnitt der letzten Viertelstunde. Schließt eine Küche um 23:00 Uhr, bleiben bis zu 30 bestellte Portionen unverbucht.
+- Schließt der Park um 23:00 Uhr, trifft der Nachschub um 23:15 Uhr niemanden mehr an und fährt am nächsten Morgen vor der Öffnung. Die Spätschicht gibt ihre Kostüme trotzdem um 22:20 Uhr zurück.
+- Die Kohlen-Lore ist in `gaeste` kein eigener Ort, ihre Wagen sind die mobilen Stände im Reich der Maschinen. Ihre Ware reicht für die zwei Stunden nach Plan; wer sie von 10:00 bis 16:00 Uhr öffnet, verkauft ab 14:17 Uhr nichts mehr.
 - Nach einer Räumung kommen Tagesgäste nicht zurück, nur Hotelgäste. Am selben Tag füllt nur noch neuer Einlass den Park.
-- An Spitzentagen sind Dampfkessel, Kesselhaus und Kapitänskajüte spätabends ausverkauft.
+- An Spitzentagen fehlt spätabends etwas Ware, in 28 Tagen (Casual) im Kesselhaus 231 von 55.708 Portionen, im Tempelsaal 142 von 15.675, in der Kapitänskajüte 111 von 7.309.
 - Zugestellt wird nach dem Takt: Ein Befehl wirkt eine Schrittweite später. Mit dt 1 ist das eine Parkminute, mit dt 30 eine halbe Stunde. Störfälle sind mit dt 1 gemessen.
 - Die neun Störfälle sind einzeln geprüft, nicht jede Paarung. Stromausfall und Gewitter am selben Tag kommen in den 28-Tage-Läufen nur vor, wenn der Plan sie so würfelt.
 
 ## Prüfen
 
-`node --test test/park/sim-bund.test.mjs` (26 Tests, eine bis drei Minuten je nach Last).
+`node --test test/park/sim-bund.test.mjs test/park/sim-bund-nacharbeit.test.mjs` (41 Tests, eineinhalb bis vier Minuten je nach Last). Der erste Teil prüft Tabellen, 28 Tage je Modus und Seed, Speichern, Störfälle und Rechenzeit; der zweite hat je Zustellung und je Feld, das über Modulgrenzen wirkt, einen Test, der ohne diese Zeile scheitert.

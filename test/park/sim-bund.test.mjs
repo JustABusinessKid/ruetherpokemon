@@ -3,29 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { PARK } from './sim-hilfe.mjs';
+import { bund, um, uhr, werte, zahl } from './sim-bund-hilfe.mjs';
 import { alle, neu, stelleZu, BUND, LESEN, MODULE, REIHENFOLGE, WETTER } from '../../js/park/sim/bund.js';
 import { ARTEN, einsatz, trupp } from '../../js/park/sim/sicherheit/ablaeufe.js';
 import { ABLASS, fahrgeschaefte } from '../../js/park/sim/sicherheit/regeln.js';
 import { NOT } from '../../js/park/sim/bahnen/fahrt.js';
 import { EINTREFF, eintreff, schichten } from '../../js/park/sim/sicherheit/eintreff.js';
-
-const uhr = (m) => `${Math.floor(m / 60)}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
-const werte = (o) => Object.values(o), zahl = (l, f) => l.filter(f).length;
-/** Ein Verbund mit Mitschrift. bis(tag, minute) taktet bis vor diese Minute. */
-function bund({ modus = 'casual', seed = 1, stand, dt = 1, lies } = {}) {
-  const ereignisse = [], zu = [], ctx = { PARK, modus, seed, stand, lies, melde: (e) => ereignisse.push(e), zugestellt: (q) => zu.push(q) }, b = alle(ctx);
-  let u = 0;
-  return Object.assign(b, {
-    ctx, ereignisse, zu,
-    ab(tag, minute) { u = (tag - 1) * 1440 + minute; return b; },
-    bis(tag, minute, je) { for (const ende = (tag - 1) * 1440 + minute; u < ende; u += dt) { b.tick({ tag: Math.floor(u / 1440) + 1, minute: u % 1440, dt }); je?.(u % 1440, Math.floor(u / 1440) + 1); } return b; },
-    bahnen: () => werte(b.lies('bahnen').fahrgeschaefte), bahn: (name) => werte(b.lies('bahnen').fahrgeschaefte).find((f) => f.name === name),
-    ort: (name) => werte(b.lies('gaeste').orte).find((o) => o.name === name), kuechen: () => Object.entries(b.lies('betrieb').betriebe).filter(([, o]) => o.ohneStrom).map(([k]) => k),
-    ok(modul, befehl) { const a = b.befehl(modul, befehl); assert.ok(a.ok, a.text); return a; },
-  });
-}
-// Stand um 12 und 14 Uhr des ersten Tages: einmal gerechnet, jeder Test setzt ihn fort. Zeigt nebenbei, dass Laden überall geht.
-const mittag = {}, um = (minute, modus = 'casual') => bund({ modus, stand: mittag[minute] ??= JSON.parse(JSON.stringify(bund().bis(1, minute).speichern())) }).ab(1, minute);
 
 test('Tabelle: Jede Zeile nennt Module, die es gibt, ein Ereignis, das es gibt, und Befehle, die das Ziel kennt', () => {
   const text = Object.fromEntries(REIHENFOLGE.map((m) => [m, ['index', 'ablaeufe', 'schritt', 'kern'].map((d) => { try { return readFileSync(new URL(`../../js/park/sim/${m}/${d}.js`, import.meta.url), 'utf8'); } catch { return ''; } }).join('\n')]));
@@ -132,14 +115,15 @@ test('Fragen der Wartenden: In der Simulation liegen sie beim Parkleiter, seine 
   frage('wartende'); frage('fenster'); b.bis(1, 841); assert.equal(liegt().length, 2);
   b.ok('leitung', { art: 'entscheide', id: liegt().find((e) => e.text.includes('fenster')).id }); b.bis(1, 843); assert.ok(b.zu.some((q) => q.ereignis === 'leitung-befehl' && q.an === 'gaeste' && q.befehl.art === 'fenster' && q.befehl.ort === ort)); assert.equal(liegt().length, 1);
   b.z.post.push({ von: 'bahnen', e: { art: 'bahnen-offen', ort } }); b.bis(1, 844); assert.equal(liegt().length, 0); assert.deepEqual(b.pruefe(), []);
+  frage('fenster'); b.bis(1, 845); assert.equal(liegt().length, 1); b.z.post.push({ von: 'bahnen', e: { art: 'bahnen-offen', ort } }); b.bis(1, 846); assert.equal(liegt().length, 0);
   // Hat die Zentrale die Bahn gestoppt, fragt ihr eigener Ablauf.
-  b.ok('sicherheit', { art: 'fernstopp', bahn: ort }); b.bis(1, 845); frage('fenster'); b.bis(1, 846); assert.equal(liegt().length, 0);
+  b.ok('sicherheit', { art: 'fernstopp', bahn: ort }); b.bis(1, 847); frage('fenster'); b.bis(1, 848); assert.equal(liegt().length, 0);
 });
 
 test('Simulation, jede Frage sofort beantwortet: Der Park läuft wie in Casual', (t) => {
-  let offen = []; const b = alle({ PARK, modus: 'simulation', seed: 1, melde: (e) => { if (e.art === 'leitung-entscheidung') offen.push(e.id); } }), z = []; let fragen = 0;
+  let offen = [], wer = new Set(); const b = alle({ PARK, modus: 'simulation', seed: 1, melde: (e) => { if (e.art === 'leitung-entscheidung') offen.push(e.id); if (e.art === 'sicherheit-entschieden') wer.add(e.text.split(':')[0]); } }), z = []; let fragen = 0;
   for (let tag = 1; tag <= 7; tag++) for (let m = 0; m < 1440; m++) { b.tick({ tag, minute: m }); for (const id of offen) { fragen++; b.befehl('leitung', { art: 'entscheide', id }); } offen = []; if (m === 1195) z.push(b.lies('leitung').zufriedenheit.heute); }
-  assert.ok(Math.min(...z) >= 90, String(z)); t.diagnostic(`7 Tage, ${(fragen / 7).toFixed(0)} Fragen je Tag, Zufriedenheit ${z.join(', ')}`);
+  assert.ok(wer.has('Parkleiter') && !wer.has('Stellvertreter'), [...wer].join()); assert.ok(Math.min(...z) >= 90, String(z)); t.diagnostic(`7 Tage, ${(fragen / 7).toFixed(0)} Fragen je Tag, Zufriedenheit ${z.join(', ')}`);
 });
 
 test('Bahn geschlossen: Die Schlange löst sich auf und steht an anderen Fahrgeschäften', (t) => {
@@ -193,7 +177,7 @@ test('Jeder der neun Störfälle, einmal gezielt ausgelöst: welche Module reagi
   for (const modus of ['casual', 'simulation']) for (const art of ARTEN) {
     const b = um(720, modus), offen = zahl(b.bahnen(), (f) => f.status === 'offen'); b.ok('sicherheit', { art: 'ausloesen', ablauf: art, ...(art === 'raeumung' && { echt: true }) });
     let normal = null; const [muss, frist] = FAELLE[art];
-    b.bis(1, 720 + frist, (m) => { if (normal) return; const s = b.lies('sicherheit'), g = b.lies('gaeste'); if (m > 722 && !s.ablaeufe.some((a) => a.art === art) && b.lies('netze').strom.ok && b.lies('netze').wasser.ok && !b.kuechen().length && !g.schutz.an && !g.raeumung?.laeuft && zahl(b.bahnen(), (f) => f.status === 'offen') >= offen - 1) normal = m; });
+    b.bis(1, 720 + frist, (m) => { if (normal) return; const s = b.lies('sicherheit'), g = b.lies('gaeste'); if (m > 722 && !s.ablaeufe.some((a) => a.art === art) && b.lies('netze').strom.ok && b.lies('netze').wasser.ok && b.lies('netze').kaelte.ok && !b.kuechen().length && !g.schutz.an && !g.raeumung?.laeuft && zahl(b.bahnen(), (f) => f.status === 'offen') >= offen - 1) normal = m; });
     const module = [...new Set(b.ereignisse.filter((e) => !/programm|spruch|leitung-|betrieb-(besetzt|unterbesetzt|springer|kueche-knapp)|gaeste-show|netze-(sensor|wartung)/.test(e.art)).map((e) => e.modul))];
     assert.ok(normal, `${modus}, ${art}: nach ${frist} Minuten nicht wieder normal`); for (const m of muss) assert.ok(module.includes(m), `${modus}, ${art}: ${m} reagiert nicht (${module})`); assert.deepEqual(b.pruefe(), [], art);
     t.diagnostic(`${modus}, ${art}: ${module.join(', ')}; Befehle an ${[...new Set(b.zu.filter((q) => q.antwort.ok && q.ereignis !== 'leitung-befehl').map((q) => q.an))].join(', ') || 'niemanden'}; normal nach ${normal - 720} Minuten`);
@@ -203,12 +187,13 @@ test('Jeder der neun Störfälle, einmal gezielt ausgelöst: welche Module reagi
 // 28 Tage: Seed 1 in Minutenschritten (das ist auch die Messung), Seed 2 und 3 in Schritten von fünf Minuten.
 const MONAT = {};
 for (const seed of [1, 2, 3]) for (const modus of ['casual', 'simulation']) test(`28 Tage im Februar, ${modus}, Seed ${seed}`, (t) => {
-  const dt = seed === 1 ? 1 : 5, b = bund({ modus, seed, dt }), M = MONAT[modus + seed] = { gaeste: [], zufrieden: [], leitung: [], offen: [] }; let kb = 0, rechnen = 0, takte = 0, zuletzt = performance.now(), verstoesse = 0;
+  const dt = seed === 1 ? 1 : 5, b = bund({ modus, seed, dt }), M = MONAT[modus + seed] = { gaeste: [], zufrieden: [], leitung: [], offen: [], stellv: [], karte: { kesselhaus: [0, 0], tempelsaal: [0, 0], eisbar: [0, 0] } }; let kb = 0, rechnen = 0, takte = 0, zuletzt = performance.now(), verstoesse = 0;
   b.bis(29, 0, (m, tag) => {
     rechnen += performance.now() - zuletzt; takte++;
     if (m % 60 === 0) { const f = b.pruefe(); verstoesse += f.length; assert.deepEqual(f, [], `Tag ${tag}, ${uhr(m)}`); }
     if (m === 900) { kb = Math.max(kb, JSON.stringify(b.speichern()).length / 1000); M.offen.push(zahl(b.bahnen(), (f) => f.status === 'offen')); }
-    if (m === 1195) { M.gaeste.push(b.lies('gaeste').eingelassen); M.zufrieden.push(b.lies('gaeste').zufriedenheit.gesamt); M.leitung.push(b.lies('leitung').zufriedenheit.heute); }
+    if (m === 1195) { M.gaeste.push(b.lies('gaeste').eingelassen); M.zufrieden.push(b.lies('gaeste').zufriedenheit.gesamt); M.leitung.push(b.lies('leitung').zufriedenheit.heute); M.stellv.push(b.lies('leitung').zufriedenheit.abzugStellvertreter); }
+    if (m === 1380) for (const [k, n] of Object.entries(M.karte)) { const o = b.lies('betrieb').betriebe[k]; n[0] += o.verkauft; n[1] += o.entgangen; }
     zuletzt = performance.now();
   });
   const mittel = (l) => l.reduce((a, x) => a + x, 0) / l.length; Object.assign(M, { g: mittel(M.gaeste), z: mittel(M.zufrieden), l: mittel(M.leitung), kb, je: rechnen / takte, sek: rechnen / 1000 });
@@ -216,9 +201,20 @@ for (const seed of [1, 2, 3]) for (const modus of ['casual', 'simulation']) test
   // Weiche Härte: Jeden Tag kommen Gäste, am letzten Tag laufen Bahnen, Einlass und Küchen wie sonst.
   assert.ok(Math.min(...M.gaeste) > 3000 && Math.min(...M.leitung) > 30, JSON.stringify(M.leitung)); assert.ok(M.offen[27] >= (modus === 'casual' ? 11 : 8), 'letzter Tag: ' + M.offen[27]); assert.ok(M.gaeste[27] > 6000);
   const bilanz = b.lies('leitung').bilanz; assert.ok(bilanz, 'Monatsbilanz');
+  // Kesselhaus, Tempelsaal und Eisbar waren mit den alten Gewichten der Ware jeden Abend leer.
+  if (modus === 'casual') for (const [k, [verkauft, fehlt]] of Object.entries(M.karte)) assert.ok(verkauft > 5000 && fehlt < 0.02 * verkauft, `${k}: ${verkauft} verkauft, ${fehlt} ausverkauft`);
+  // Ein Stillstand, eine Zahl: Was die Zentrale über die Gäste an Bord sagt, sagt auch das Fahrgeschäft.
+  const an = (e) => (/niemand/.test(e.text) ? 0 : +/(\d+) Gäste an Bord/.exec(e.text)?.[1]), zeit = (e) => e.tag * 1440 + e.minute; let still = 0;
+  b.ereignisse.forEach((e, i) => { if (e.art !== 'bahnen-stillstand' && e.art !== 'bahnen-stoerung') return; const s = b.ereignisse.slice(i, i + 400).find((x) => x.art === 'sicherheit-schritt' && x.text.includes(e.ort) && x.text.includes('an Bord') && zeit(x) - zeit(e) < 6); if (s) { still++; assert.equal(an(s), an(e), e.text + ' / ' + s.text); } });
+  assert.ok(still > 0, 'kein Stillstand in 28 Tagen');
+  // Wer entscheidet, steht dabei. Ohne Parkleiter ist es nie der Parkleiter, und niemand entscheidet, was schon entschieden ist.
+  const wer = {}; for (const e of b.ereignisse) if (e.art === 'sicherheit-entschieden') { const [name] = e.text.split(':'); wer[name] = (wer[name] ?? 0) + 1; }
+  assert.deepEqual(Object.keys(wer).filter((n) => !(modus === 'casual' ? ['Zentrale'] : ['Zentrale', 'Stellvertreter', 'Schichtleitung']).includes(n)), []); if (modus !== 'casual') assert.ok(wer.Stellvertreter > 20);
+  // In Schritten von fünf Minuten kommt ganz selten die Schichtleitung dem Stellvertreter im selben Takt zuvor.
+  assert.ok(zahl(b.zu, (q) => q.an === 'sicherheit' && q.befehl.art === 'entscheid' && !q.antwort.ok) <= (modus !== 'casual' && dt > 1 ? 2 : 0));
   if (modus === 'casual') assert.ok(M.l >= 90 && M.z >= 88, `Casual kommt ohne Entscheidung gut durch: ${M.l}, ${M.z}`);
-  else { const c = MONAT['casual' + seed]; assert.ok(M.l <= c.l - 10 && M.g < c.g, `merklich schlechter: ${M.l} gegen ${c.l}`); assert.ok(M.l >= 50, 'nie gescheitert: ' + M.l); }
-  t.diagnostic(`${Math.round(M.g)} Gäste je Tag, Zufriedenheit leitung ${M.l.toFixed(1)} (schwächster Tag ${Math.min(...M.leitung)}), gaeste ${M.z.toFixed(1)}, letzter Tag ${M.gaeste[27]} Gäste und ${M.offen[27]} von 14 Fahrgeschäften offen; je Takt ${M.je.toFixed(3)} ms (dt ${dt}), 28 Tage ${M.sek.toFixed(1)} s, Speicherstand höchstens ${kb.toFixed(1)} kB; ${zahl(b.zu, () => true)} Befehle zugestellt`);
+  else { const c = MONAT['casual' + seed]; assert.ok(M.l <= c.l - 10 && M.g < c.g, `merklich schlechter: ${M.l} gegen ${c.l}`); assert.ok(M.l + mittel(M.stellv) < c.l - 2, 'schlechter auch ohne den Abzug für den Stellvertreter'); assert.ok(M.l >= 50, 'nie gescheitert: ' + M.l); }
+  t.diagnostic(`${Math.round(M.g)} Gäste je Tag, Zufriedenheit leitung ${M.l.toFixed(1)} (schwächster Tag ${Math.min(...M.leitung)}), gaeste ${M.z.toFixed(1)}, letzter Tag ${M.gaeste[27]} Gäste und ${M.offen[27]} von 14 Fahrgeschäften offen; je Takt ${M.je.toFixed(3)} ms (dt ${dt}), 28 Tage ${M.sek.toFixed(1)} s, Speicherstand höchstens ${kb.toFixed(1)} kB; ${zahl(b.zu, () => true)} Befehle zugestellt; ${still} Stillstände mit gleicher Gästezahl; entschieden: ${Object.entries(wer).map((x) => x.join(' ')).join(', ')}; Abzug für den Stellvertreter ${mittel(M.stellv).toFixed(1)} Punkte`);
 });
 
 test('Leistung: ein Takt aller sechs Module im Mittel unter 1 ms, 28 Tage unter 60 s', (t) => {

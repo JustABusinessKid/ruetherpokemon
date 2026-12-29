@@ -388,3 +388,10 @@ test('Gäste aus dem Modul gaeste: weniger Gäste, weniger Verbrauch; Wechsel de
   assert.deepEqual(B.pruefe(z, ctx), []);
   t.diagnostic(`Umsatz Gastronomie: ${Math.round(voll.z.w.umsatz)} Euro bei 10.000 Gästen (Vorgabe), ${Math.round(halb.z.w.umsatz)} Euro bei 5.000 aus ctx.lies('gaeste')`);
 });
+
+test('Viele Bestellungen auf einmal: Die Küche kocht nacheinander, bis zu zwanzig Minuten, danach geht der Rest verloren', () => {
+  const lauf = (portionen) => { const essen = { kesselhaus: 0 }, { ctx, z } = neu({ modus: 'casual', rng: GESUND, lagen: { gaeste: { imPark: 9000, essen } } }); bis(z, ctx, 1, 780); const vor = B.lage(z, ctx).betriebe.kesselhaus, stand = () => { const o = B.lage(z, ctx).betriebe.kesselhaus; return [o.verkauft - vor.verkauft, o.entgangen - vor.entgangen]; };
+    essen.kesselhaus = portionen; bis(z, ctx, 1, 781); essen.kesselhaus = 0; const gleich = stand(); bis(z, ctx, 1, 811); return [gleich, stand()]; };
+  const [[sofort], [am]] = lauf(1000), [[g], [e, fehlt]] = lauf(5 * sofort); assert.ok(sofort > 0 && am > 15 * sofort, `${sofort} in der Minute, ${am} am Ende`); assert.equal(g, sofort); assert.ok(Math.abs(e - 5 * sofort) <= 1 && fehlt === 0, `${5 * sofort} bestellt, ${e} verkauft, ${fehlt} verloren`);
+  const [, [viel, weg]] = lauf(100 * sofort); assert.ok(viel < 25 * sofort && weg > 70 * sofort, `${viel} verkauft, ${weg} verloren`);
+});

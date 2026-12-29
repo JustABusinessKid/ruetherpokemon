@@ -433,3 +433,8 @@ test('Hinweise zur Schnittstelle: lage liest kein anderes Modul, gaengeGesperrt 
   };
   const eins = lauf(1); for (const dt of [15, 30, 60]) assert.ok(lauf(dt) === eins, 'dt = ' + dt);
 });
+
+test('Räumung: Meldet gaeste nach 90 Minuten immer noch Gäste, geht das Team die Welten ab, und der Ablauf endet', () => {
+  const x = tag('casual', 780, { gaeste: { imPark: 12, raeumung: { laeuft: true } } }); assert.ok(x.tu({ art: 'raeumung' }).ok); x.weiter(80); assert.equal(x.lage().ablaeufe.filter((a) => a.art === 'raeumung').length, 1, 'nach 80 Minuten wird noch gewartet');
+  x.weiter(120); assert.deepEqual(x.lage().ablaeufe.filter((a) => a.art === 'raeumung'), []); assert.deepEqual(x.pruefe(), []);
+});

@@ -26,7 +26,7 @@ Kennungen: `bahn-dive`, `bahn-mlc`, `bahn-inka`, `bahn-familie`, `bahn-schweber`
 Jeder nimmt `bahn`; `schliessen`, `oeffnen`, `fernstopp`, `freigabe` auch `bahn: 'alle'`.
 
 **`lage`:** `{ fahrgeschaefte: { [kennung]: … }, offen, gesamt, proStunde, sollProStunde, inFahrt, festsitzend, gaesteHeute, gewitterKm, zentralSperre }`. Je Fahrgeschäft:
-`status, phase, grund, seit, zuege, zuegeMax, proStunde, soll, wartezeit, schlange, g { max, min, seit }, gaesteHeute, fahrtenHeute, ausfallMinuten, festsitzend, defekt, rest,
+`status, phase, grund, seit, zuege, zuegeMax, proStunde, soll, wartezeit, schlange, g { max, min, seit }, gaesteHeute, fahrtenHeute, ausfallMinuten, anBord, festsitzend, defekt, rest,
 sensoren { vibration (mm/s), temperatur (°C), verschleiss (0 bis 1) }, wartung ('', faellig, geplant, laeuft), raeumung { minuten, ziel }, personalSoll, plaetze, takt, groesse, aussen, ort`.
 
 **Status:** geschlossen, wartung, pruefung (Phase „Zwei Personen prüfen“, dann „Leerfahrt“), bereit (Freigabe erteilt), offen, stoerung (niemand an Bord), stillstand (Gäste an Bord,

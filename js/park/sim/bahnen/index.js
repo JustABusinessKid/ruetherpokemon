@@ -276,7 +276,7 @@ export function lage(z, ctx) {
     const r = z.b[f.id], je = r.s === 'offen' ? leistung(f.id, r.n, taktVon(f, r, U)).gaeste : 0, e = raeumung(f.id);
     if (je) { offen++; drin += anBord(r, f); } jetzt += je; fest += r.fest; gaeste += r.gaeste;
     fahrgeschaefte[f.id] = { id: f.id, name: f.name, ort: f.ort, status: r.s, phase: r.phase, grund: r.grund, seit: r.seit, zuege: r.n, zuegeMax: f.zuege, proStunde: Math.round(je), soll: f.tabelle, wartezeit: je ? r1(r.q / je * 60) : null, schlange: Math.round(r.q), g: { ...f.g },
-      plaetze: f.plaetze, takt: f.takt, groesse: f.groesse, aussen: f.aussen, personalSoll: personalSoll(ctx.PARK, f), gaesteHeute: Math.round(r.gaeste), fahrtenHeute: Math.floor(r.fahrten + 1e-6), ausfallMinuten: r.aus, festsitzend: r.fest, defekt: r.defekt ? r.defekt.teil : null,
+      plaetze: f.plaetze, takt: f.takt, groesse: f.groesse, aussen: f.aussen, personalSoll: personalSoll(ctx.PARK, f), gaesteHeute: Math.round(r.gaeste), fahrtenHeute: Math.floor(r.fahrten + 1e-6), ausfallMinuten: r.aus, anBord: r.s === 'offen' ? anBord(r, f) : r.fest, festsitzend: r.fest, defekt: r.defekt ? r.defekt.teil : null,
       rest: ['stoerung', 'stillstand', 'notstopp'].includes(r.s) && !r.auftrag ? null : r.rest, sensoren: sensoren(r), wartung: r.s === 'wartung' ? 'laeuft' : r.wart ? 'geplant' : r.ver >= P.warnung ? 'faellig' : '', raeumung: { minuten: e.minuten, ziel: e.ziel } };
   }
   return { fahrgeschaefte, offen, gesamt: LISTE.length, proStunde: Math.round(jetzt), sollProStunde: WARTENDE, inFahrt: drin, festsitzend: fest, gaesteHeute: Math.round(gaeste), gewitterKm: km, zentralSperre: LISTE.filter((f) => z.b[f.id].fern).length };

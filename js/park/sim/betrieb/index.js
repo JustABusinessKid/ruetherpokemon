@@ -5,8 +5,8 @@ import { PARK } from '../../daten.gen.js';
 import { STATIONEN, SCHICHTEN, SCHICHT_NR, NR, H, NACHT, KOEPFE, ARTIKEL, BETRIEBE, tabellenFehler, hole, mz, TOR_AUF, TOR_ZU } from './stationen.js';
 import { KANTEN, KNOTEN, ZUGAENGE, knotenBei } from './gaenge.js';
 import { RAEUME } from './wege.gen.js';
-import { neuPersonal, tagesbeginn as tagesbeginnPersonal, besetzung, luecke, leihe, kuerzeLeihen, unterwegsNach, wegZur, ortDer, personal as personalVon } from './personal.js';
-import { neuDienste, tagesbeginnDienste, minuteDienste, TOUR, fahre, angekommen, verkehrLage, reinigungLage, bahnLage, uhrzeit, PROGRAMM, VORRANG } from './dienste.js';
+import { neuPersonal, tagesbeginn as tagesbeginnPersonal, besetzung, luecke, leihe, kuerzeLeihen, unterwegsNach, wegZur, ortDer, personal as personalVon, SPAET_BIS, RUNDGANG_MIN } from './personal.js';
+import { neuDienste, tagesbeginnDienste, minuteDienste, TOUR, fahre, angekommen, verkehrLage, reinigungLage, bahnLage, uhrzeit, umVon, PROGRAMM, VORRANG } from './dienste.js';
 import { neuWare, tagesbeginnWare, minuteWare, TOUR_WARE, BEFEHL_WARE, ANSCHLUSS, betriebOffen, zahlVon, wareLage } from './ware.js';
 
 export const MODUL = 'betrieb';
@@ -28,7 +28,7 @@ export const BEFEHLE = {
 const TOUREN = { ...TOUR, ...TOUR_WARE };
 
 export function neu(park = PARK, seed = 1) {
-  return { modul: MODUL, fassung: 1, seed, uhr: -1, tag: 0, rev: 0, p: neuPersonal(), w: neuWare(), ...neuDienste() };
+  return { modul: MODUL, fassung: 1, seed, uhr: -1, tag: 0, rev: 0, oeffnung: { auf: TOR_AUF, zu: TOR_ZU }, p: neuPersonal(), w: neuWare(), ...neuDienste() };
 }
 
 // Besetzung zur letzten vollen Fünf-Minuten-Marke; abgeleitet aus dem Zustand, nicht Teil davon.
@@ -108,6 +108,20 @@ function kuechenStrom(z, ctx, uhr) {
   melde('kueche-wieder-da', 1, da, `Wieder am Strom: ${namen(da)}.`);
 }
 
+// Öffnungszeiten des Parks und der Betriebe aus leitung; ohne leitung gelten die Vorgaben. Die Mittagspause eines Betriebs (Dschungelcamp) bleibt.
+// Wo nach 22 Uhr noch offen ist, bleibt die Spätschicht: im Betrieb bis zu seinem Schluss, an allen anderen Stationen bis zum Schluss des Parks.
+function oeffnungszeiten(z, L) {
+  const gilt = q => q?.von >= 0 && q.bis > q.von, o = L?.oeffnung;
+  if (gilt(o)) z.oeffnung = { auf: o.von, zu: o.bis };
+  for (const q of Object.values(L?.betriebe ?? {})) {
+    const b = BETRIEBE.find(x => x.name === q.name);
+    if (b && gilt(q)) z.w.zeiten[b.id] = b.zeiten.length < 2 ? [[q.von, q.bis]] : [[q.von, Math.min(q.bis, b.zeiten[0][1])], [Math.max(q.von, b.zeiten[1][0]), q.bis]].filter(([von, bis]) => bis > von);
+  }
+  z.p.rundgang = z.oeffnung.auf - RUNDGANG_MIN;
+  const laenger = STATIONEN.map(s => Math.max(0, (s.betrieb ? z.w.zeiten[s.betrieb]?.at(-1)[1] ?? 0 : z.oeffnung.zu) - SPAET_BIS));
+  if (laenger.join() !== z.p.laenger.join()) { z.p.laenger = laenger; z.rev++; }
+}
+
 // Springt die Uhr weit, wandert der Stand um ganze Tage mit: Die übersprungenen Tage hat es nicht gegeben, alles Laufende (Bestellungen, Fahrten, Leihen) bleibt gleich fern.
 function verschiebe(z, tage) {
   const m = tage * 1440, w = z.w, rueck = (o, ...felder) => { if (o) for (const k of felder) if (o[k] >= 0) o[k] += m; };
@@ -129,8 +143,8 @@ export function tick(z, t, ctx) {
   if (z.uhr >= 0 && (z.uhr - start > 1440 || start - z.uhr > 2880)) verschiebe(z, Math.max(-Math.floor(z.uhr / 1440), Math.floor((start - z.uhr) / 1440)));
   let uhr = z.uhr < 0 ? start - start % 1440 : z.uhr;
   if (uhr >= ende) return;
-  sperren(z, ctx, uhr); kuechenStrom(z, ctx, uhr);
-  const gaeste = ctx.lies ? ctx.lies('gaeste') : null, hotels = ctx.lies?.('leitung')?.hotels;
+  const gaeste = ctx.lies ? ctx.lies('gaeste') : null, leitung = ctx.lies?.('leitung'), hotels = leitung?.hotels;
+  oeffnungszeiten(z, leitung); sperren(z, ctx, uhr); kuechenStrom(z, ctx, uhr);
   for (; uhr < ende; uhr++) minuteSchritt(z, uhr, ctx, gaeste, hotels);
   z.uhr = ende;
 }
@@ -209,7 +223,7 @@ export function lage(z, ctx) {
     if (fehlt && !s.springer) unterbesetzt.push(s.id);
   });
   return {
-    tag, minute, uhrzeit: uhrzeit(minute), offen: minute >= TOR_AUF && minute < TOR_ZU, laternen: minute >= 1080 || minute < 360, abendshow: minute >= 1170 && minute < 1185,
+    tag, minute, uhrzeit: uhrzeit(minute), offen: minute >= z.oeffnung.auf && minute < z.oeffnung.zu, laternen: minute >= 1080 || minute < 360, abendshow: minute >= 1170 && minute < 1185 && z.tat.abendshow !== 'ausgefallen',
     staende: { offen: minute >= 720 && minute < 840, zahl: STATIONEN.filter(s => s.stand).length, besetzt: STATIONEN.filter((s, i) => s.stand && b.ist[i] > 0).length },
     personal: { soll, ist, pause, krank, besetztePlaetze, amPlatz, unterbesetzt, koepfe: z.p.plan.reduce((a, n) => a + n, 0), sollKoepfe: KOEPFE, mittagsspitze: H['Zusammen'].zahl, nachts: Object.values(NACHT).reduce((a, n) => a + n, 0), leihen: z.p.leihen.filter(l => l.bis > uhr).map(l => ({ von: STATIONEN[l.von].id, nach: STATIONEN[l.nach].id, zahl: l.zahl, bis: uhrzeit(l.bis) })) },
     bereiche, stationen,
@@ -220,7 +234,7 @@ export function lage(z, ctx) {
     kantine: { offen: minute >= 420 && minute < 1380, essen: z.kantine.essen, ohneEssen: z.kantine.ohne },
     verkehr: verkehrLage(z, uhr),
     bahnen: bahnLage(z, minute), rundgang: z.rundgang && { ...z.rundgang, maengel: z.rundgang.maengel.slice() }, nacht: { ...z.nacht },
-    programm: PROGRAMM.map(q => ({ um: uhrzeit(q.art === 'anlieferung' ? z.w.fenster[0] : q.um), art: q.art, text: q.text, stand: z.tat[q.art] || 'offen', erledigt: z.tat[q.art] === 'erledigt' })),
+    programm: PROGRAMM.map(q => ({ um: uhrzeit(umVon(z, q)), art: q.art, text: q.text, stand: z.tat[q.art] || 'offen', erledigt: z.tat[q.art] === 'erledigt' })),
   };
 }
 const runden = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Math.round(v)]));
@@ -236,7 +250,7 @@ export function pruefe(z, ctx) {
     if (!(endlich(q.ort[0]) && endlich(q.ort[1])) || (q.ebene !== 'oben' && q.ebene !== 'gang')) f.push(`Person ohne Ort: ${q.id}`);
     if (q.status === 'dienst' || q.status === 'pause' || q.status === 'rundgang') gezaehlt[NR[q.station]]++;
     const s = SCHICHTEN[SCHICHT_NR[q.schicht]], t = q.schicht === 'nacht' && minute < 720 ? minute + 1440 : minute;
-    if (t < s.von || t >= s.bis + 60) f.push(`Person außerhalb ihrer Schicht im Park: ${q.id} um ${uhrzeit(minute)}`);
+    if (t < s.von || t >= s.bis + 60 + (q.schicht === 'spaet' ? Math.max(...z.p.laenger) : 0)) f.push(`Person außerhalb ihrer Schicht im Park: ${q.id} um ${uhrzeit(minute)}`);
   }
   STATIONEN.forEach((s, i) => {
     if (gezaehlt[i] !== b.ist[i] + b.pause[i]) f.push(`${s.name}: ${gezaehlt[i]} Personen am Platz, gezählt sind ${b.ist[i] + b.pause[i]}`);

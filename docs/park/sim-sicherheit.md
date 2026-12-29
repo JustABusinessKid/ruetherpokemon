@@ -152,7 +152,7 @@ Testbefehl: `node --test "test/park/*.test.mjs"` (58 Tests, 58 bestanden). `node
 | `raeumung` | `grund?` | Vollständige Räumung: Rot, alle Bahnen gestoppt, alle Tore offen. |
 | `durchsage` | `text` (frei oder Kennung `show`, `schluss`, `wetter`, `ponchos`), `ablauf?` | Durchsage. Nach einem verlorenen Kind wird nie gerufen: Solange eines vermisst wird, geht kein freier Text hinaus, nur die vier festen Durchsagen (`DURCHSAGEN` in `regeln.js`). |
 | `luftrettung` | `ablauf?` | Fordert die Luftrettung für einen laufenden medizinischen Notfall an, auch schon vor dem Befund. |
-| `entscheid` | `ablauf`, `wahl`, `schritt`? | Entscheidung in einem Ablauf. Mit `schritt` gilt sie nur, solange der Ablauf dort steht: Eine späte Antwort trifft nicht die nächste Frage. Egal von wem der Befehl kommt (Parkleiter, Stellvertreter, Automatik). |
+| `entscheid` | `ablauf`, `wahl`, `schritt`?, `durch`? | Entscheidung in einem Ablauf. Mit `schritt` gilt sie nur, solange der Ablauf dort steht: Eine späte Antwort trifft nicht die nächste Frage. `durch` (`parkleiter`, `stellvertreter`, `automatik`, sonst `parkleiter`) steht in der Meldung: „Stellvertreter: Neustart mit Leerfahrt.“ |
 | `ausloesen` | `ablauf: Art`, Einzelheiten | Löst einen Ablauf von Hand aus (Übung, Probe, „Ereignisse zum Auslösen“ aus Kapitel 13). Gewitter, Stromausfall, Kälteausfall und Räumung laufen nie doppelt. |
 
 Einzelheiten von `ausloesen` (alle freiwillig, geprüft; was nicht passt, wird mit Grund abgelehnt und ändert nichts): `kind` `sektor`; `bahn` `bahn` (Name oder Kennung); `medizin` `ort { x, y }`, `sektor`, `befund` (`leicht`, `ernst`, `kritisch`);
@@ -167,7 +167,7 @@ Team-Kennungen: `zentrale`, `b1a` `b1b` `b2a` `b2b` `b3a` `b3b` (Bereitschaft, z
 |---|---|
 | `alarmstufe`, `alarmText`, `alarmSeit`, `alarmGrund`, `alarmEmpfohlen`, `polizei` | Stufe, was laufende Abläufe brauchen (in Casual mit dem Gelb, das der Parkleiter selbst gesetzt hat), `alarmVonHand`, Polizei `keine` / `informiert` / `alarmiert` |
 | `besetzungFaktor`, `zusatzKraefte` | 2 und 20 bei Gelb und Rot |
-| `ablaeufe[]` | je Ablauf: `id`, `art`, `name`, `schwere`, `ort { name, x, y, sektor }`, `schritt`, `schrittNr`, `text`, `wer`, `schrittOrt`, `bis`, `restMin`, `eskalation`, `stufeSoll`, `mess`, `verlauf`; `vonSelbst`, `allein` (die Zentrale führt ihn ohne den Parkleiter); bei offener Frage `entscheidung { frage, optionen, vorgabe, stufe, frist, restMin, droht }`, `frist` ist im jeweiligen Modus die echte |
+| `ablaeufe[]` | je Ablauf: `id`, `art`, `name`, `schwere`, `ort { name, x, y, sektor }`, `schritt`, `schrittNr`, `text`, `wer`, `schrittOrt`, `bis`, `restMin`, `eskalation`, `stufeSoll`, `mess`, `verlauf`; `vonSelbst`, `allein` (die Zentrale führt ihn ohne den Parkleiter); bei offener Frage `entscheidung { frage, optionen, vorgabe, stufe, frist, restMin, droht, selbst }` (`selbst`: Die Zentrale antwortet, niemand sonst muss), `frist` ist im jeweiligen Modus die echte |
 | `offeneEntscheidungen` | Anzahl |
 | `teams[]` | `id`, `art`, `name`, `staerke`, `frei`, `imDienst`, `zivil`, `ort`, `aufgabe`, `ablauf` |
 | `sektoren[]`, `tore[]` | sechs Sektoren; sechs Tore mit `zustand` (`offen`, `schließt`, `zu`), `fluchttueren: true` |
@@ -194,7 +194,7 @@ Jedes Ereignis trägt `tag`, `minute` (genau, mit Bruchteil), `art`, `schwere`, 
 | `sicherheit-zeitfenster-neu` | `gaeste` | `bahn`, `bahnId` |
 | `sicherheit-umleitung`, `sicherheit-umleitung-ende` | `gaeste` | `weg`, `wegNr`, `ueber` |
 | `sicherheit-schutz-suchen`, `sicherheit-schutz-ende` | `gaeste` | Gewitter: Gäste in Hallen und Restaurants, danach wieder hinaus |
-| `sicherheit-folge`, `sicherheit-folge-ende` | `betrieb` | `folge` `kuehlware` (verdorbene Frischware) oder `gang` mit `stueck` (gesperrt bis 20:00 Uhr) |
+| `sicherheit-folge`, `sicherheit-folge-ende` | `betrieb` | `folge` `kuehlware` (verdorbene Frischware) oder `gang` mit `stueck` (gesperrt bis Parkschluss) |
 | `sicherheit-evakuierung`, `sicherheit-park-offen`, `sicherheit-raeumung-ende` | `gaeste` | `ausgaenge` (11), `sammelplaetze` (4 Namen); nach 20 Uhr entfällt `sicherheit-park-offen` |
 | `sicherheit-tor` | `gaeste` | `tore`, `zu` |
 | `sicherheit-stromausfall`, `sicherheit-strom-zurueck`, `sicherheit-rohrbruch`, `sicherheit-rohrbruch-behoben`, `sicherheit-kaelte-ausfall`, `sicherheit-kaelte-zurueck` | `netze` | `stueck`, `anlage` |
@@ -215,10 +215,10 @@ Für Leitstand und Tagebuch: `sicherheit-<art>` (Beginn), `sicherheit-schritt`, 
 - Umschalten geht jederzeit: Der Zustand kennt den Modus nicht, die Fälligkeit wird bei jedem Schritt aus `ctx.modus` gerechnet. Beim Wechsel zu Casual zieht die Zentrale die Alarmstufe im nächsten Schritt nach, hinauf wie hinunter.
 - Zur Härte „weich“ (neuere Fassung des Vertrags auf dem Hauptzweig): Der Stellvertreter aus `leitung` kann über `entscheid` eingreifen, `lage` nennt ihm Frist und Vorgabe.
   Greift niemand ein, endet jeder Ablauf trotzdem (Schichtleitung nach der dritten Frist). Nichts schließt den Park: Nach jeder Räumung öffnet er wieder. Keine Folge schließt am nächsten Tag eine Bahn oder einen Betrieb.
-- Nachts (22:00 bis 6:30) rücken Prävention, Evakuierungsteam und Sanitäter nicht aus, die Bereitschaft springt ein. Wer um 22 Uhr noch an einem Fall arbeitet, bringt ihn zu Ende.
+- Nachts (22:00 bis 6:30) rücken Prävention, Evakuierungsteam und Sanitäter nicht aus, die Bereitschaft springt ein. Wer um 22 Uhr noch an einem Fall arbeitet, bringt ihn zu Ende. Schließt der Park erst nach 22 Uhr, dauert ihr Dienst bis dahin.
 
 Routine der Zentrale in beiden Modi: 1:00 Nachtübung von Bereitschaft und Standardsicherheit, 2:00 Drohnenrunde, 5:00 bis 6:30 Poller Ost unten (Anlieferung),
-7:00 Tore zwischen den Welten auf (die Cafés öffnen für die Hotelgäste), 8:30 auch das Tor zum Eingang, 20:00 Tore zwischen den Welten zu (Hotelgäste bleiben in ihrer Welt), 22:30 Tor zum Eingang zu. Läuft dann eine Räumung, bleibt alles offen; was der Plan geschlossen hätte, schließt nach ihrem Ende.
+7:00 Tore zwischen den Welten auf (die Cafés öffnen für die Hotelgäste), 8:30 auch das Tor zum Eingang, 20:00 Tore zwischen den Welten zu (Hotelgäste bleiben in ihrer Welt), 22:30 Tor zum Eingang zu. Läuft dann eine Räumung, bleibt alles offen; was der Plan geschlossen hätte, schließt nach ihrem Ende. Die Uhrzeiten 8:30, 20:00 und 22:30 gelten bei einer Öffnung von 9 bis 20 Uhr; sonst öffnet das Tor zum Eingang eine halbe Stunde vor dem Park, die Tore zwischen den Welten schließen mit ihm, das Tor zum Eingang um 22:30 Uhr oder, wenn das später ist, eine halbe Stunde nach ihm (`leitung.oeffnung`, auch mitten am Tag geändert). Streife, Durchsage „schluss“ und Reparaturen nach Parkschluss richten sich ebenso danach; was der Zeitplan für eine Stunde ohne Gäste vorsah, entfällt.
 
 ## Die neun Abläufe
 
