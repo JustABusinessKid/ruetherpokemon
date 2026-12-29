@@ -10,8 +10,8 @@ Anleitung mit Kleinstbeispiel: docs/ibiza-welt.md, „Zusatzkarten: so geht es�
 Wohin geschrieben wird, sagt die Ablage (drei Angaben: Verzeichnis der Karten, Verzeichnis der Orte, Bildordner). Vorgabe ist IBIZA, also die Zeilen oben.
 Die Park-Welt hat eigene Verzeichnisse (PARK, Anleitung: docs/park/karten-umzug.md):
   js/park/karten/<id>.gen.js, js/park/orte/<id>.gen.js, js/park/karten/index.js, js/park/orte/index.js, art/park/karte-<id>/
-Dort ist welt.name Pflicht. Schalter für alles, was danach kommt: zusatz.park(). Für einen einzelnen Aufruf: backe(…, ablage=zusatz.PARK),
-schreibe(…, ablage=zusatz.PARK), raum(…, ablage=zusatz.PARK). Eine eigene Ablage ist ein dict wie IBIZA.
+Dort ist welt.name Pflicht, und jede Karte trägt mission.wetter (fehlt es, setzt schreibe WETTER ein). Schalter für alles, was danach kommt: zusatz.park().
+Für einen einzelnen Aufruf: backe(…, ablage=zusatz.PARK), schreibe(…, ablage=zusatz.PARK), raum(…, ablage=zusatz.PARK). Eine eigene Ablage ist ein dict wie IBIZA.
 
 Aus Python (eigene Backstrasse, z. B. tools/stadt/):
     import sys; sys.path.insert(0, "tools/ibiza"); import zusatz
@@ -41,8 +41,11 @@ BEGEHBAR = set(".,:_=+P")
 # Ablage: wohin Karten, Orte und Bilder kommen (Pfade ab ZIEL; {id} = Kennung der Karte). IBIZA ist die Vorgabe und das Verhalten von jeher.
 IBIZA = {"karten": "js/quest/karten", "orte": "js/ibiza/orte", "bilder": "art/ibiza/in-{id}"}
 # Park-Welt. Der Bildordner heißt nicht „in-<id>“: Daran erkennt js/quest/ibiza-leute.js (kartenId) die Karten, auf denen die Statisten des Resorts stehen.
-# streng: welt.name ist Pflicht (ohne Namen setzt mission() „Playa Rüther“ als place), und bake.dir muss der eigene Bildordner sein.
+# streng: welt.name ist Pflicht (ohne Namen setzt mission() „Playa Rüther“ als place), bake.dir muss der eigene Bildordner sein, und jede Karte trägt wetter.
 PARK = {"karten": "js/park/karten", "orte": "js/park/orte", "bilder": "art/park/karte-{id}", "streng": True}
+# mission.wetter geht dem Unwetterplan vor (js/quest/flut.js missionsWetter). Ohne das Feld zeigt js/quest/view.js auf jeder Mission „ibiza-…“, also auch auf jeder
+# Karte des Parks, Ibizas Unwetter samt Ansage „Gabrielle ist zurück“. WETTER = trocken; mission(…, wetter={…}) geht vor.
+WETTER = {"rain": 0, "dark": 0, "storm": 0}
 ABLAGE = IBIZA
 # Steht in den Park-Verzeichnissen hinter der Klammer (die der Ibiza-Welt haben genug Einträge zwischen Import- und letzter Eintragszeile)
 ABSTAND = (
@@ -151,6 +154,7 @@ def schreibe(kid, m, orte, ablage=None):
     if A.get("streng"):
         if not (m.get("welt") or {}).get("name"): fehler(f"{kid}: welt.name ist in dieser Ablage Pflicht (ohne Namen hieße die Karte „Playa Rüther“)")
         if m.get("bake") and m["bake"].get("dir") != A["bilder"].format(id=kid): fehler(f"{kid}: bake.dir {m['bake'].get('dir')!r} ist nicht der Bildordner dieser Ablage ({A['bilder'].format(id=kid)}); backe mit derselben Ablage rufen")
+        m.setdefault("wetter", dict(WETTER))
     rows = m["layouts"][0]["map"]; w, h = len(rows[0]), len(rows)
     aus = {}
     if kid not in orte: aus[kid] = {"name": m["name"], "map": kid, "rect": [0, 0, w - 1, h - 1], "kind": "karte", "tags": [], "spots": {}}
@@ -246,7 +250,7 @@ def raum(modul, kid, welt=None, schnell=False, ablage=None):
     r = bau[kid]()
     if not hasattr(r, "exit"): fehler(f"{kid}: Der Raum braucht einen Ausgang (Plan.exit)")
     for c, v in r.doors.items():
-        if v["enter"] == "out": fehler(f"{kid}: Tuer {c}: enter 'out' mit at (Meter) gibt es nur im Resort; nimm 'out:<x>,<y>' in Feldern der Resort-Karte")
+        if v["enter"] == "out": fehler(f"{kid}: Tuer {c}: enter 'out' mit at (Meter) gibt es nur im Resort; nimm " + ("'<karte>:<x>,<y>' in Feldern einer Karte des Parks" if (ablage or ABLAGE).get("streng") else "'out:<x>,<y>' in Feldern der Resort-Karte"))
     base, top = r.render()
     bake = backe(kid, (base, top), schnell=schnell, ablage=ablage)
     legend = {"x": {"name": "Ausgang", "enter": r.exit_to}, **{c: {"name": v.get("name", "Tür"), "enter": v["enter"]} for c, v in r.doors.items()}}

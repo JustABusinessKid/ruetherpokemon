@@ -5,11 +5,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, appendFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, readdirSync, writeFileSync, appendFileSync, renameSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import * as F from '../../js/ibiza/figuren.js';
+import { missionsWetter } from '../../js/quest/flut.js';
 import { KARTEN } from '../../js/park/karten/index.js';
 import { ZUSATZ_ORTE as ORTE } from '../../js/park/orte/index.js';
 
@@ -32,6 +33,8 @@ function pruefeKarte(id, m, karten, orte, wurzel = root) {
   assert.ok(W && typeof W === 'object', `${id}: welt fehlt (Eigenschaften der Karte)`);
   for (const k of Object.keys(W)) assert.ok(['frei', 'massstab', 'name', 'hin', 'zurueck', 'tuer', 'plan'].includes(k), `${id}: welt.${k} kennt der Rahmen nicht`);
   assert.ok(typeof W.name === 'string' && m.place === W.name, `${id}: welt.name ist im Park Pflicht und steht als place an der Mission (ohne welt.name setzt zusatz.py „Playa Rüther“)`); // Park: Pflicht
+  const wx = missionsWetter({ mission: m }); // Park: Ohne mission.wetter nimmt js/quest/view.js (wxFrame) für jede Mission „ibiza-…“ Ibizas Unwetterplan; 'build' und 'drain' lösen dort dessen Ansagen aus
+  assert.ok(wx && !['build', 'drain'].includes(wx.phase) && ['rain', 'dark', 'sun', 'storm'].every(k => wx[k] >= 0 && wx[k] <= 1), `${id}: wetter fehlt oder ist ungültig (im Park Pflicht, { rain, dark, storm } von 0 bis 1; sonst Ibizas Unwetter samt „Gabrielle ist zurück“). Nachtragen: python tools/park/umzug.py ${id}`);
   if (W.massstab != null) assert.ok(W.massstab > 0 && W.massstab < 50, `${id}: welt.massstab`);
   for (const k of ['name', 'hin', 'zurueck']) if (W[k] != null) assert.ok(typeof W[k] === 'string' && W[k].length > 2, `${id}: welt.${k}`);
   if (W.tuer) { const Z = karten[W.tuer.karte]; assert.ok(Z && F.gitter(Z).frei(...F.naheFrei(F.gitter(Z), W.tuer.at[0], W.tuer.at[1])), `${id}: welt.tuer zeigt auf kein begehbares Feld einer Karte des Parks (welt.tuer.karte ist hier Pflicht)`); } // Park: keine Vorgabe 'out'
@@ -90,7 +93,7 @@ function pruefeAlle(karten, orte, wurzel = root) {
 
 // ---------- Probekarten: nur hier, in keinem Verzeichnis ----------
 const tuer = (name, enter) => ({ art: 'q-tuerschild', name, ms: 150, n: 1e9, cd: 600, enter, quiet: true });
-const karte = (id, name, theme, rows, legend, welt) => ({ id: `ibiza-${id}`, name, place: welt.name, theme, timeMs: null, nofight: true, mirror: false, zoom: 1, objective: { type: 'reach', label: 'Erkunden' }, intro: '', hint: '',
+const karte = (id, name, theme, rows, legend, welt) => ({ id: `ibiza-${id}`, name, place: welt.name, theme, timeMs: null, nofight: true, mirror: false, zoom: 1, objective: { type: 'reach', label: 'Erkunden' }, intro: '', hint: '', wetter: { rain: 0, dark: 0, storm: 0 },
   texts: { success: '', fail: 'Vorschau beendet.' }, legend, labels: [], welt,
   layouts: [{ id: 'innen', name, gate: (y => [rows[y].indexOf('P'), y])(rows.findIndex(r => r.includes('P'))), map: rows, variants: [{ id: 'sommer', name: 'Sommertag', desc: '', enemies: [] }] }] });
 const PROBE = {
@@ -115,6 +118,9 @@ test('Verzeichnisse: jede Karte des Parks ist eine gültige Karte, ihre Orte lie
   kaputt('park', { ...P, welt: undefined }, /welt fehlt/);
   kaputt('park', { ...P, welt: { frei: true } }, /welt\.name ist im Park Pflicht/);
   kaputt('park', { ...P, place: 'Playa Rüther' }, /welt\.name ist im Park Pflicht/);
+  kaputt('park', { ...P, wetter: undefined }, /wetter fehlt/);
+  kaputt('park', { ...P, wetter: { phase: 'build' } }, /wetter fehlt/);
+  kaputt('park', { ...P, wetter: { rain: 'viel' } }, /wetter fehlt/);
   kaputt('park', { ...P, legend: { g: tuer('Abgang', 'gibt-es-nicht') } }, /gibt es nicht/);
   kaputt('park', { ...P, bake: { dir: 'art/ibiza/in-park', levels: 1 } }, /bake\.dir/);
   kaputt('park', { ...P, bake: { dir: 'art/park/karte-park', levels: 99 } }, /gebackenes Bild/);
@@ -149,6 +155,7 @@ test('Werkzeug tools/ibiza/zusatz.py mit der Park-Ablage: schreibt Karte, Orte, 
     assert.deepEqual(Object.keys(Kn).sort(), ['park-probe', 'park-raum'], 'zwei Karten: eine aus Daten, ein Raum des Raumbaukastens');
     pruefeAlle(Kn, On, tmp);
     assert.deepEqual([Kn['park-probe'].bake.dir, Kn['park-raum'].bake.dir, Kn['park-probe'].place, Kn['park-raum'].place], ['art/park/karte-park-probe', 'art/park/karte-park-raum', 'Probepark', 'Probepark']);
+    assert.deepEqual(Kn['park-probe'].wetter, { rain: 0, dark: 0, storm: 0 }, 'ohne Angabe trocken');
     assert.ok(On['park-raum.cardio']?.teil === 'park-raum' && On['park-raum.cardio'].spots.geraet?.length, 'Bereiche und Plätze des Raums wie in der Ibiza-Welt abgeleitet');
     for (const f of ['js/park/karten/index.js', 'js/park/orte/index.js']) assert.equal(leer(lies(f, tmp)), leer(lies(f)), `${f}: Das Werkzeug legt dasselbe leere Verzeichnis an, das im Repo steht`);
     for (const d of ['js/quest', 'js/ibiza', 'art/ibiza']) assert.ok(!existsSync(join(tmp, d)), `${d} bleibt unberührt`);
@@ -161,6 +168,7 @@ test('Werkzeug tools/park/umzug.py: zieht Karten vom alten Ort um, Probelauf und
     assert.deepEqual(Object.keys(Kn).sort(), ['park', 'park-gaenge']);
     pruefeAlle(Kn, On, A); // die umgezogenen Karten bestehen, was oben für jede Karte des Parks gilt (Bildordner, Türen zueinander, Orte)
     assert.deepEqual(On['park.platz'].spots.treff, [[5.5, 5.5]]);
+    assert.deepEqual([Kn.park.wetter, Kn['park-gaenge'].wetter], [{ rain: 0, dark: 0, storm: 0 }, { rain: 0, dark: 0.3, storm: 0 }], 'fehlendes Wetter trägt der Umzug nach, eigenes bleibt');
     const { KARTEN: Ki } = await lade(A, 'js/quest/karten/index.js'), { ZUSATZ_ORTE: Oi } = await lade(A, 'js/ibiza/orte/index.js');
     assert.deepEqual([Object.keys(Ki), Object.keys(Oi)], [['stadt-probe'], ['stadt-probe']], 'in den Verzeichnissen der Ibiza-Welt steht nur noch deren eigene Karte');
     assert.equal(Ki['stadt-probe'].bake.dir, 'art/ibiza/in-stadt-probe');
@@ -170,4 +178,40 @@ test('Werkzeug tools/park/umzug.py: zieht Karten vom alten Ort um, Probelauf und
     appendFileSync(join(A, 'js/quest/karten/index.js'), "// import k_park from './park.gen.js';\n");
     assert.throws(() => pruefeForm(Kn, A), /park steht auch in js\/quest\/karten\/index\.js/);
     assert.throws(() => pruefeForm({ park: Kn.park }, A), /nennen nicht dieselben Karten/);
+  }));
+
+// Der Ordner „fehler“ des Selbsttests: die Karten park und park-gaenge auf die alte Art, noch nicht umgezogen
+const umzug = (wurzel, ...args) => spawnSync('python', [join(root, 'tools/park/umzug.py'), ...args, '--wurzel', wurzel], { encoding: 'utf8', env: { ...process.env, PYTHONIOENCODING: 'utf-8' }, timeout: 240_000 });
+const dateien = wurzel => readdirSync(wurzel, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => join(f.parentPath, f.name)).sort();
+
+test('Werkzeug tools/park/umzug.py: Fehlen die Bilder einer Karte oder gehören sie zu einem anderen Stand, geschieht nichts', python,
+  werkzeug('park-umzug-bilder', [join(root, 'tools/park/umzug.py'), 'selbsttest'], tmp => {
+    const X = join(tmp, 'fehler'), bilder = join(X, 'art/ibiza/in-park'), weg = join(tmp, 'weg'), bleibt = (wie, was) => {
+      const vor = dateien(X), r = umzug(X, 'park');
+      assert.equal(r.status, 1, `${was}: ${r.stdout}`); assert.match(r.stderr, wie, was); assert.match(r.stderr, /Nichts geändert/); assert.deepEqual(dateien(X), vor, was);
+    };
+    renameSync(bilder, weg); bleibt(/Bilder fehlen: weder art\/ibiza\/in-park\/ noch art\/park\/karte-park\//, 'Bildordner fehlt an beiden Orten');
+    mkdirSync(bilder); bleibt(/passen nicht zu bake\.v/, 'Bildordner ist leer');
+    rmSync(bilder, { recursive: true }); renameSync(weg, bilder);
+    appendFileSync(join(bilder, 'base-0-0-0.webp'), 'x'); bleibt(/passen nicht zu bake\.v/, 'Bilder neu gebacken, Karte nicht');
+    writeFileSync(join(bilder, 'base-0-0-0.webp'), readFileSync(join(bilder, 'base-0-0-0.webp')).subarray(0, -1)); writeFileSync(join(bilder, 'schild.webp'), 'eigenes Bild der Karte');
+    assert.equal(umzug(X, 'park').status, 0, 'eigene Bilder neben den Bildstücken (park-wc) stören nicht'); assert.ok(existsSync(join(X, 'art/park/karte-park/schild.webp')));
+  }));
+
+test('Werkzeug tools/park/umzug.py: nennt nach jedem Lauf alle Stellen in Skripten, Tests und Anleitungen des Parks, die noch einen alten Ort nennen', python,
+  werkzeug('park-umzug-pfade', [join(root, 'tools/park/umzug.py'), 'selbsttest'], tmp => {
+    const X = join(tmp, 'fehler'), schreib = (p, zeilen) => { mkdirSync(join(X, p, '..'), { recursive: true }); writeFileSync(join(X, p), zeilen.join('\n')); };
+    schreib('tools/park/tueren.py', ['import zusatz', 'da = (ROOT / f"js/quest/karten/{ziel}.gen.js").exists()', 'zusatz.raum(M, kid)', 'd = f"art/ibiza/in-{kid}"']); // ohne zusatz.park() schreibt Zeile 3 an den alten Ort
+    schreib('tools/park/neu.py', ['import zusatz', 'zusatz.park()', 'zusatz.raum(M, kid)', 'zusatz.raum(M, kid)  # Bilder: art/park/karte-<id>']);
+    schreib('tools/park/groesse.mjs', ["statSync('js/quest/karten/park.gen.js');", '', "import('../../js/ibiza/orte/park.gen.js');"]);
+    schreib('test/park/innen/raum.test.mjs', ["import { KARTEN } from '../../../js/quest/karten/index.js';", "import { ORTE } from '../../../js/ibiza/orte.gen.js';", 'm.bake.dir === `art/ibiza/in-${id}`', "import * as K from '../../../js/ibiza/index.js';"]); // Zeile 4: K.ORTE, K.stellen
+    schreib('test/park/fremd.test.mjs', ['// lädt nie js/ibiza/index.js', "['art/ibiza/in-stadt', 'js/quest/karten/stadt.gen.js', 'js/ibiza/orte.gen.js']"]); // Karten der Ibiza-Welt ziehen nicht um
+    schreib('tools/park/render.py', ['"""für zusatz.backe(id, fenster)"""']); // Text, kein Aufruf
+    schreib('docs/park/raum.md', ['Backen: python tools/ibiza/zusatz.py raum tools/park/raum.py park-raum', 'python tools/ibiza/zusatz.py park raum tools/park/raum.py park-raum']);
+    schreib('js/park/paket/index.js', ["import { KARTEN } from '../../quest/karten/index.js';"]);
+    const soll = ['docs/park/raum.md: 1', 'js/park/paket/index.js: 1', 'test/park/innen/raum.test.mjs: 1, 3, 4', 'tools/park/groesse.mjs: 1, 3', 'tools/park/tueren.py: 2, 3, 4'];
+    for (const args of [['park', '--probe'], ['park'], ['park']]) { // Probelauf, Umzug, zweiter Aufruf
+      const r = umzug(X, ...args); assert.equal(r.status, 0, r.stderr);
+      assert.deepEqual(r.stdout.split('\n').map(z => z.trim()).filter(z => /^(docs|js|test|tools)\/\S+: \d/.test(z)), soll, args.join(' '));
+    }
   }));

@@ -4,7 +4,8 @@ Eine Karte, die tools/ibiza/zusatz.py auf die alte Art geschrieben hat, liegt hi
   js/quest/karten/<id>.gen.js, js/ibiza/orte/<id>.gen.js, je zwei Zeilen in js/quest/karten/index.js und js/ibiza/orte/index.js, art/ibiza/in-<id>/
 Nach dem Umzug liegt sie dort, wohin zusatz.py mit der Park-Ablage (zusatz.park()) sie gleich geschrieben hätte, Byte für Byte gleich:
   js/park/karten/<id>.gen.js, js/park/orte/<id>.gen.js, je zwei Zeilen in js/park/karten/index.js und js/park/orte/index.js, art/park/karte-<id>/
-Der Bildpfad in den gen-Dateien (bake.dir) wird dabei umgeschrieben. Sonst fasst das Werkzeug nichts an.
+Der Bildpfad in den gen-Dateien (bake.dir) wird dabei umgeschrieben, und eine Karte ohne wetter bekommt zusatz.WETTER. Sonst fasst das Werkzeug nichts an:
+Skripte, Tests und Anleitungen des Parks, die noch einen alten Ort nennen, zählt es am Ende jedes Laufs mit Datei und Zeile auf (alte_pfade).
 
     python tools/park/umzug.py park-gaenge              # eine Karte (oder mehrere Kennungen hintereinander)
     python tools/park/umzug.py alle                     # alle Karten am alten Ort, deren Kennung mit „park“ beginnt
@@ -13,7 +14,7 @@ Der Bildpfad in den gen-Dateien (bake.dir) wird dabei umgeschrieben. Sonst fasst
     python tools/park/umzug.py selbsttest <ordner>      # schreibt Probekarten in einen leeren Ordner und zieht sie um (test/park/karten.test.mjs)
 
 Ein zweiter Aufruf ändert nichts. Liegt eine Karte an beiden Orten (nach dem Umzug auf die alte Art neu geschrieben), ersetzt der alte Ort den neuen.
-Geprüft wird vor dem ersten Schritt: Stimmt bei einer Karte etwas nicht, geschieht bei keiner etwas."""
+Geprüft wird vor dem ersten Schritt, auch ob die Bilder da sind und zu bake.v passen: Stimmt bei einer Karte etwas nicht, geschieht bei keiner etwas."""
 import hashlib, json, pathlib, re, shutil, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent.parent
@@ -23,6 +24,11 @@ import zusatz
 ALT, NEU = zusatz.IBIZA, zusatz.PARK
 PARK_ID = re.compile(r"^park[a-z0-9-]*$")            # alles, was mit „park“ beginnt; dass es park oder park-<ziel> heißt („Feste Kennungen“), prüft test/park/karten.test.mjs
 lies = lambda p: p.read_text(encoding="utf-8")
+# Alte Orte in Skripten, Tests und Anleitungen, auch relativ (../../quest/karten/). Karten der Ibiza-Welt (in-stadt, karten/stadt.gen.js) bleiben dort und zählen nicht.
+ALTER_ORT = re.compile(r"(?:quest/karten|ibiza/orte)(?:/(?!(?!park|index\b)[a-z0-9])|(?![/\w.-]))|ibiza/in-(?!(?!park)[a-z0-9])|zusatz\.py raum\b"
+                       r"|(?:from |import\()['\"][./\w]*ibiza/index\.js")                  # Füllung der Ibiza-Welt: Ihr Ortsverzeichnis (ORTE, stellen, aussen) kennt den Park nach dem Umzug nicht mehr
+VORGABE = re.compile(r"zusatz\.(?:raum|schreibe|backe)\((?!.*ablage=)")       # schreibt an den alten Ort, solange das Skript zusatz.park() nicht ruft
+EIGEN = {"tools/park/umzug.py", "test/park/karten.test.mjs", "docs/park/karten-umzug.md", "docs/park/rahmen-entwurf.md", "js/park/orte/index.js"}   # beschreiben den Umzug selbst
 
 
 def fehler(text):
@@ -44,6 +50,24 @@ def _ohne(s, kid):
     for name in set(re.findall(rf"^import (\w+) from '\./{k}\.gen\.js';$", s, re.M)):
         s = re.sub(rf"^(?:import {name} from '\./{k}\.gen\.js';|[ \t]*(?:'{k}': |\.\.\.){name},)\n", "", s, flags=re.M)
     return s
+
+
+def alte_pfade(W):
+    """Stellen im Park, die noch einen alten Ort nennen -> [(Datei, [Zeilen])]"""
+    aus = []
+    for p in sorted(p for d in ("docs/park", "js/park", "test/park", "tools/park") for p in (W / d).rglob("*") if p.suffix in (".md", ".js", ".mjs", ".py") and not p.name.endswith(".gen.js")):
+        rel, s = p.relative_to(W).as_posix(), lies(p)
+        vorgabe = p.suffix == ".py" and re.search(r"^\s*import [^#\n]*\bzusatz\b", s, re.M) and "zusatz.park()" not in s
+        z = [i for i, t in enumerate(s.split("\n"), 1) if ALTER_ORT.search(t) or vorgabe and VORGABE.search(t)]
+        if z and rel not in EIGEN: aus.append((rel, z))
+    return aus
+
+
+def _stand(d):
+    """Kennzahl der Bildstücke eines Ordners, gerechnet wie bake.v in zusatz.backe. Eigene Bilder daneben (die Schilder in park-wc) zählen nicht."""
+    h = hashlib.sha256()
+    for f in sorted([*d.glob("base-*.webp"), *d.glob("top-*.webp")]): h.update(f.name.encode()); h.update(f.read_bytes())
+    return h.hexdigest()[:8]
 
 
 def kennungen(W):
@@ -74,12 +98,18 @@ def plan(W, kid):
         else:
             if m.get("id") != f"ibiza-{kid}": F.append(f"{rel(k)}: id der Mission muss ibiza-{kid} sein")
             if not (m.get("welt") or {}).get("name"): F.append(f"{rel(k)}: welt.name fehlt (im Park Pflicht, sonst heißt die Karte „Playa Rüther“); die Karte mit welt=dict(name=…) neu schreiben")
-            d = (m.get("bake") or {}).get("dir")
-            if d and um(d) != NEU["bilder"].format(id=kid): F.append(f"{rel(k)}: bake.dir {d} ist nicht der Bildordner der Karte")
+            b = m.get("bake"); da = ab if ab.is_dir() else nb
+            if b and um(b.get("dir") or "") != NEU["bilder"].format(id=kid): F.append(f"{rel(k)}: bake.dir {b.get('dir')} ist nicht der Bildordner der Karte")
+            elif b and not da.is_dir(): F.append(f"Bilder fehlen: weder {rel(ab)}/ noch {rel(nb)}/ gibt es, {rel(k)} nennt aber bake")
+            elif b and _stand(da) != b.get("v"): F.append(f"{rel(da)}/: Die Bildstücke passen nicht zu bake.v in {rel(k)} (Bilder fehlen, oder sie sind neu gebacken und die Karte nicht neu geschrieben)")
+    if F: return F, S
+    trocken = "" if "wetter" in m else f',"wetter":{zusatz.dump(zusatz.WETTER)}'                 # wie zusatz.schreibe mit der Park-Ablage: als letztes Feld
+    um_datei = {"orte": um, "karten": lambda s: um(s).rstrip().rstrip(";").removesuffix("}") + trocken + "};\n"}
+    nach = {"orte": "", "karten": ", trägt wetter nach" if trocken else ""}
     for t in ("karten", "orte"):
-        a, n = alt[t], neu[t]
-        if a.exists(): S.append((f"verschiebe {rel(a)} -> {rel(n)}" + (" (ersetzt die Datei dort)" if n.exists() else ""), lambda a=a, n=n: (_schreibe(n, um(lies(a))), a.unlink())))
-        elif n.exists() and um(lies(n)) != lies(n): S.append((f"schreibe den Bildpfad in {rel(n)} um", lambda n=n: _schreibe(n, um(lies(n)))))
+        a, n, neu_ = alt[t], neu[t], um_datei[t]
+        if a.exists(): S.append((f"verschiebe {rel(a)} -> {rel(n)}" + (" (ersetzt die Datei dort)" if n.exists() else "") + nach[t], lambda a=a, n=n, neu_=neu_: (_schreibe(n, neu_(lies(a))), a.unlink())))
+        elif neu_(lies(n)) != lies(n): S.append((f"schreibe {rel(n)} um (Bildpfad, wetter)", lambda n=n, neu_=neu_: _schreibe(n, neu_(lies(n)))))
     if ab.is_dir(): S.append((f"verschiebe {rel(ab)}/ -> {rel(nb)}/ ({sum(1 for _ in ab.iterdir())} Datei(en)" + (", ersetzt den Ordner dort)" if nb.exists() else ")"), lambda: _ordner(ab, nb)))
     for t in ("karten", "orte"):
         p = W / ALT[t] / "index.js"
@@ -106,7 +136,12 @@ def lauf(W, wer, probe=False):
             if not probe: tu()
             n += 1
     if not ids: print(f"Nichts zu tun: In {ALT['karten']}/, {ALT['orte']}/ und {pathlib.PurePosixPath(ALT['bilder']).parent}/ liegt keine Karte des Parks.")
-    elif n: print(f"{n} Schritt(e) " + ("im Probelauf, nichts geändert." if probe else "ausgeführt. Jetzt: node --test test/park/karten.test.mjs test/ibiza-welt/zusatzkarten.test.mjs"))
+    elif n: print(f"{n} Schritt(e) " + ("im Probelauf, nichts geändert." if probe else "ausgeführt. Jetzt: node --test \"test/park/*.test.mjs\" test/ibiza-welt/zusatzkarten.test.mjs"))
+    alte = alte_pfade(W)
+    if alte:
+        print(f"\nDiese Stellen nennen noch einen alten Ort (Datei: Zeilen). {ALT['karten']} -> {NEU['karten']}, {ALT['orte']} -> {NEU['orte']}, {ALT['bilder'].format(id='')} -> {NEU['bilder'].format(id='')},\n"
+              "js/ibiza/index.js -> js/park/index.js; Skripte rufen zusatz.park() nach dem Import, auf der Kommandozeile „zusatz.py park raum …“ (docs/park/karten-umzug.md, „Nach dem Umzug“):")
+        for f, z in alte: print(f"  {f}: {', '.join(map(str, z))}")
     return n
 
 
@@ -124,13 +159,14 @@ def selbsttest(ordner):
     K = {"stadt-probe": ("Probestadt", feld("", "..PP", "..PP", ""), None, dict(frei=True, name="Probestadt", hin="Nur im Test.")),
          "park": ("Probepark", feld("....####", "....####", ".....g", "", ".PP", ".PP"), {"g": {"name": "Abgang", "enter": "park-gaenge"}}, dict(frei=True, massstab=1.28, name="Probepark", hin="Nur im Test.")),
          "park-gaenge": ("Probegang", feld("x", "..PP", "..PP"), {"x": {"name": "Aufgang", "enter": "back"}}, dict(name="Probepark"))}
+    mehr = {"park-gaenge": dict(wetter=dict(rain=0, dark=0.3, storm=0))}                            # eigenes Wetter bleibt; die Karte park hat keins und bekommt zusatz.WETTER
     orte = {"park": {"park.platz": dict(name="Probeplatz", rect=[1, 4, 10, 6], kind="platz", tags=["treffpunkt"], teil="park", spots=dict(treff=[[5.5, 5.5]]))}}
 
     def baue(W, kid, ablage, grau=160, welt=None):
         zusatz.ZIEL = W
         name, rows, legend, w = K[kid]
         bake = zusatz.backe(kid, (Image.new("RGB", (len(rows[0]) * 32, len(rows) * 32), (120, grau, 110)), None), schnell=True, ablage=ablage)
-        zusatz.schreibe(kid, zusatz.mission(kid, name, rows, legend=legend, bake=bake, welt=w if welt is None else welt), orte.get(kid, {}), ablage=ablage)
+        zusatz.schreibe(kid, zusatz.mission(kid, name, rows, legend=legend, bake=bake, welt=w if welt is None else welt, **mehr.get(kid, {})), orte.get(kid, {}), ablage=ablage)
 
     A, N, X = O / "alt", O / "neu", O / "fehler"
     for kid in K: baue(A, kid, ALT)                                                                  # alles auf die alte Art
