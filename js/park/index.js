@@ -46,7 +46,7 @@ export const WELT = {
   licht: { becken: false, tag: { auf: 465, unter: 1050 }, fest, horizont, kante: 166 }, // Februar: Aufgang 07:45, Untergang 17:30; der Kanal leuchtet nicht als Schwimmbecken; eigene Lichtkarten, Wald am Horizont
   worte: {
     tasche: 'Tasche', band: 'Ausweis', tagebuch: 'Parkbuch', plan: 'Parkplan', neuerTag: 'Ein neuer Tag im Park.',
-    'programm-leer': 'Für heute ist alles gelaufen. Der Park läuft trotzdem.', warteorte: 'Auf einer Bank, einem Stuhl oder am Tresen.', 'kein-warteort': 'Zum Warten fehlt ein Platz: Bank, Stuhl oder Tresen.',
+    'programm-leer': 'Feste Termine stehen heute keine mehr an. Der Park läuft trotzdem.', warteorte: 'Auf einer Bank, einem Stuhl oder am Tresen.', 'kein-warteort': 'Zum Warten fehlt ein Platz: Bank, Stuhl oder Tresen.',
     'abreisen-text': 'Der Park läuft ohne euch weiter. Beim nächsten Mal geht es an derselben Stelle weiter.',
     ort: 'Imaginelane', gespeichert: 'Euer Stand ist gespeichert.',
   },

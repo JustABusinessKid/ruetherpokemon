@@ -1549,7 +1549,7 @@ export function createWelt(env0) {
         if (Vf.dabei(fig) && Vf.wagen()) maleFahrzeug(g, { zeichne: { form: 'caddy', farbe: '#FFFFFF' } }, x, y + 4 * US, t, US * 1.3); // die Security hat auch einen
         F.male(g, fig, p, x, y, t, api, US); if (K.aussen(karteId) && L.wetter.regen) F.maleSchutz(g, fig, p, x, y, US); if (p.haltung !== 'liegt') v.waten?.(p.x, p.y, US * 0.9); // ibiza:missionen: wer im Hochwasser steht, watet
         const nah = u && Math.hypot(p.x - u.x, p.y - u.y) < 7;
-        if (nah && fig.def.name && (fig.def.gesicht || fig.def.zeigName) && !(fig.lokal?.zu && trupps.some(T => von(T, 'akt')?.fig === fig)) /* aufgehalten: Da stehen die Sprechblasen */) v.label(x, y - 46 * US, fig.def.name, PAPER, 11);
+        if (nah && fig.def.name && (fig.def.gesicht || fig.def.zeigName) && !(fig.lokal?.zu && trupps.some(T => von(T, 'akt')?.fig === fig)) /* aufgehalten: Da stehen die Sprechblasen */) v.label(x, y - (fig.def.gesicht ? 58 : 46) * US /* über dem echten Gesicht, nicht darauf */, fig.def.name, PAPER, 11);
         if (startFig.has(fig.def.id)) zeichen(g, 'ausruf', x, y - 34 * US, t, false);
       }
       schichten('figuren', karteId, g, bildC(view, t));

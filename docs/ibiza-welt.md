@@ -558,7 +558,7 @@ figuren: [
 ```
 
 - **Aussehen:** `gesicht: '<rüther>'` (echtes Gesicht als Kopf; nur Rüthers, Moshe, Maita) oder `bild: 'ibiza-welt/<paket>/<name>'`
-  (PNG 64×64 der ganzen Figur: Tiere, besondere Gestalten) oder `look: { haut, haar, hemd, hose, kurz, hut: 'stroh' | 'kappe', brille,
+  (PNG 64×64 der ganzen Figur: Tiere, besondere Gestalten) oder `look: { haut, haar, hemd, hose, kurz, aermel (true: lang bis zur Hand, für die Winterjacke), hut: 'stroh' | 'kappe', brille,
   hand: <Ding-Form>, handFarbe, rot: 0..1 }` (was fehlt, würfelt der Seed). `als` am Planeintrag überschreibt es für die Dauer, dazu
   `als.bewegt`: `'wippt'` (trainiert), `'tanzt'`, `'jubelt'`, `'winkt'`, und `als.form: <Ding-Form>` (nur das Ding ist zu sehen).
   `zeigName: true` zeigt den Namen aus der Nähe (bei `gesicht` immer).

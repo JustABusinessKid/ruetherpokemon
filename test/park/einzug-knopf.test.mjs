@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { testWelt, fakeG } from './hilfe.mjs';
 import { F } from './einzug-spiel.mjs';
-import { REG } from '../../js/park/index.js';
+import { male } from '../../js/ibiza/figuren.js';
+import { REG, weltWort } from '../../js/park/index.js';
 
 test('Knopf im Kopf: der Name darf eine Funktion sein, fester Text bleibt', () => {
   const T = testWelt(), alt = REG.knoepfe; T.view();
@@ -31,3 +32,13 @@ test('Namen und Sprechblasen: Ein Name, der über die Gesichter der Gruppe nach 
   const oben = male({}, []); assert.equal(oben.length, 1); assert.ok(oben[0][2] < 112, 'über dem obersten Gesicht');
   assert.deepEqual(male({}, [{ x: 20, y: 88, w: 180, h: 18 }]), [], 'dort steht die Blase'); assert.equal(male({}, [{ x: 20, y: 20, w: 180, h: 18 }]).length, 1, 'eine Blase weiter oben stört nicht'); assert.equal(male(null, []).length, 1, 'alte Missionen: wie bisher');
 });
+test('Kleidung: aermel: true zeichnet die Arme in der Farbe der Jacke, die Hand bleibt frei; ohne bleibt alles, wie es war', () => {
+  const arme = look => { const l = [], g = fakeG(); g.fillRect = (x, y, w, h) => { if ((x === -10 || x === 8) && w === 2) l.push([g.fillStyle, h]); }; male(g, { def: { look: { haut: '#111111', hemd: '#222222', hose: '#333333', hut: '', brille: false, ...look } }, seed: 1 }, { haltung: 'steht', dx: 1 }, 0, 0, 0, { img: () => null }); return l; };
+  assert.deepEqual(arme({}), [['#111111', 8], ['#111111', 8]]); assert.deepEqual(arme({ aermel: true }), [['#111111', 8], ['#111111', 8], ['#222222', 6], ['#222222', 6]]);
+});
+test('Namen echter Gesichter stehen über dem Gesicht, gezeichnete Figuren behalten ihre Höhe', () => {
+  const T = testWelt(), v = T.view('park-lounge', 9, 9), da = {}; T.vor(1); T.vor(1); T.welt.zu(); v.label = (x, y, t) => { da[t] = y; };
+  Object.assign(T.welt.stand.flags, { 'ankunft-schritt': 2 }); T.vor(1); T.vor(1); T.welt.zu(); v.ebene.male('figuren', fakeG(), { x0: 0, y0: 0, x1: 21, y1: 13 }, T.e.t);
+  const y = id => F(T, id).y * 32 + 12; assert.equal(da['Eberhard von Rost'], undefined); assert.equal(da['Gitti Glück, Losfee'], y('einzug-losfee') - 46); const wer = ['hildegard', 'micha', 'ramona', 'viktor', 'christian'].find(p => F(T, `einzug-f-${p}-lounge`)); assert.ok(wer); assert.equal(Object.values(da).filter(q => q === y(`einzug-f-${wer}-lounge`) - 58).length, 1);
+});
+test('„Heute“ ohne Termine: Der Satz behauptet nicht, es sei schon etwas gelaufen', () => { assert.match(weltWort('programm-leer'), /Feste Termine stehen heute keine mehr an/); });
