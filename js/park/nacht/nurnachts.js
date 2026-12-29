@@ -125,7 +125,7 @@ export const schicht = {
     if (FX.dampf) for (const h of [0, 4, 8]) l.push([250.5, 295 - h, 4.5, [0.95, 0.97, 1], 0.9]);
     if (NACHT(c.L, 1650, 1670) && imBild(V, ...TEST, 5)) l.push([TEST[0], TEST[1] - 1, 3, [0.55, 1, 0.62], 0.8]);
     if (c.u && Object.values(c.s.an || {}).includes(LAMPE)) l.push([c.u.x, c.u.y - 0.2, 4.6, [1, 0.96, 0.82], 0.95]);
-    for (const ort of Object.keys(HELL)) if (c.s.merk[N('ole')]?.tag === c.L.tag && c.s.merk[N('ole')].ort === ort) { const [x, y] = MITTE[ort]; if (imBild(V, x, y, 16)) for (let i = 0; i < 7; i++) { const w = i / 6 * Math.PI * 2, d = i === 6 ? 0 : 8; l.push([x + Math.cos(w) * d, y + Math.sin(w) * d, 6.5, [1, 0.78, 0.45], 0.8]); } }
+    for (const ort of Object.keys(HELL)) if (c.s.merk[N('ole')]?.tag === c.L.tag && c.s.merk[N('ole')].ort === ort) { const [x, y] = MITTE[ort]; if (imBild(V, x, y, 16)) for (let i = 0; i < 7; i++) { const w = i / 6 * Math.PI * 2, d = i === 6 ? 0 : 8; l.push([x + Math.cos(w) * d, y + Math.sin(w) * d, 9, [1, 0.84, 0.55], 1]); } }
     return l;
   },
 };
