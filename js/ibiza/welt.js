@@ -1043,15 +1043,16 @@ export function createWelt(env0) {
     waehlbar(l, 'Umschauen', ortName ? `${ortName}. Antippen geht hin.` : 'Antippen geht hin.');
   }
   function heute() { // Tagesprogramm: Wer es liest, kennt danach die Orte darin
-    const k = kx(), l = Wege.programm(k).filter(z => Wege.hier(z, k)), s = S(); // nur die eigene Seite (Anlage oder Ibiza-Stadt)
+    const k = kx(), s = S(); let l = Wege.programm(k).filter(z => Wege.hier(z, k)); const alles = l.length; // nur die eigene Seite (Anlage oder Ibiza-Stadt)
     // >>> ibiza:missionen  Warum: Wo es etwas zu erleben gibt, erfuhr man nur, wenn man zufällig daran vorbeilief. paket.gehoert(k) → [{ jetzt, text, wann, ort }]
     const alle = [...K.REG.pakete.values()].flatMap(p => (p.gehoert?.(k) || []).map(g => ({ id: `${p.id}-gehoert`, paket: p.id, ...g }))); // ohne eigene Kennung trägt der Eintrag die seines Pakets
     // Erst die eigene Seite (zuerst, was auf dieser Karte liegt), dann der Weg hinüber und zurück (Paket ausflug), im Hotel dazu höchstens zwei Hinweise auf die Stadt
     const drueben = alle.filter(g => !Wege.hier(g, k)), weit = g => (ORTE[K.ortRef(g.ort, k)]?.map === karteId ? 0 : 1);
-    const gehoert = [...alle.filter(g => Wege.hier(g, k)).sort((a, b) => weit(a) - weit(b)), ...drueben.filter(g => g.paket === 'ausflug'), ...(K.fern(karteId) ? [] : drueben.filter(g => g.paket !== 'ausflug').slice(0, 2))];
+    let gehoert = [...alle.filter(g => Wege.hier(g, k)).sort((a, b) => weit(a) - weit(b)), ...drueben.filter(g => g.paket === 'ausflug'), ...(K.fern(karteId) ? [] : drueben.filter(g => g.paket !== 'ausflug').slice(0, 2))];
+    if (K.weltDef().heute) ({ gehoert, l } = Wege.eineSeite(gehoert, l, K.weltDef().heute));
     Wege.lerne(s, [...l, ...gehoert].map(z => z.ort).filter(Boolean));
     // <<<
-    zeige({ art: 'heute', gehoert: gehoert.map(g => ({ ...g, wo: Wege.nameVon(g.ort, s) })), tag: WT_NAME[K.WT[L.wt]], zeit: L.zeit, wetter: `${strandDa() && sonnig(L) && L.wind?.st === 2 ? 'Sonne · ' : ''}${WETTER_NAME(L)}` /* „nur bei Sonne“ steht gleich darunter und gilt auch bei Wind */, punkte: l.map(z => ({ id: z.id, von: K.hhmm(z.von), bis: K.hhmm(z.bis), name: z.name, wo: z.ort ? Wege.nameVon(z.ort, s) : '', ort: z.ort, laeuft: z.laeuft, aus: z.ausfall?.art === 'aus', ausfall: Wege.ausfallText(z.ausfall), merkt: s.einmal[`merken:${z.id}`] === L.tag })), warten: Wege.warteZiele(k) });
+    zeige({ art: 'heute', spaeter: K.weltDef().heute ? alles - l.reduce((n, z) => n + 1 + (z.auch?.length || 0), 0) : 0, gehoert: gehoert.map(g => ({ ...g, wo: Wege.nameVon(g.ort, s) })), tag: WT_NAME[K.WT[L.wt]], zeit: L.zeit, wetter: `${strandDa() && sonnig(L) && L.wind?.st === 2 ? 'Sonne · ' : ''}${WETTER_NAME(L)}` /* „nur bei Sonne“ steht gleich darunter und gilt auch bei Wind */, punkte: l.map(z => ({ id: z.id, von: K.hhmm(z.von), bis: K.hhmm(z.bis), name: z.name, wo: z.ort ? Wege.nameVon(z.ort, s) : '', ort: z.ort, laeuft: z.laeuft, aus: z.ausfall?.art === 'aus', auch: z.auch?.map(K.hhmm).join(', '), ausfall: Wege.ausfallText(z.ausfall), merkt: s.einmal[`merken:${z.id}`] === L.tag })), warten: Wege.warteZiele(k) });
   }
   function merken(id) { const s = S(), key = `merken:${id}`; if (s.einmal[key] === L.tag) delete s.einmal[key]; else s.einmal[key] = L.tag; heute(); }
   function plan(wahl = null) {
@@ -1770,7 +1771,9 @@ export function createWelt(env0) {
     get kulisse() { return kulKey; }, get reise() { return reise; }, get warten() { return warten; }, get raffer() { return raffer; }, get zeichen() { return zeichenL; }, get wachen() { return wach; }, get anliegen() { return anliegen; }, get jagd() { return Vf.laeuft; },
     sprich(id) { const fig = W && F.figur(W, id); if (fig) oeffneFigur(fig); return blatt; }, punkt(id) { const k = kx(), p = allePunkte().find(z => z.id === id), o = p && punktStelle(p, S()), q = p ? o && punktDa(p, o, k) : ((sichtAb = 0), punkteJetzt().find(z => z.p.id === id)); if (q) { sichtAb = 0; oeffnePunkt(q.p, q.x, q.y); } return blatt; } }; // wie ein Tipp: nur, wenn die Stelle gerade da ist
   // >>> ibiza:tauchen  Warum: Knöpfe der Pakete im Kopf der Welt (kern.js knoepfe). knoepfe() = die jetzt gültigen, knopf(id) drückt einen. Gibt eine wirkung-Funktion eine Funktion zurück, läuft die nach den Aufträgen (also nach dem Versetzen)
-  api.knoepfe = () => { if (!v || blatt) return []; const k = kx(); return (K.REG.knoepfe || []).filter(x => K.gilt(x.wenn, k)).map(x => ({ id: x.id, name: text(x.name, k) })); }; // name: Text oder k => Text („Weiter: Check-in“)
+  // weltDef().knoepfe { hoechstens, reihe: [Kennung …] }: Gelten mehr auf einmal, stehen nur die vordersten der Reihe da (was nicht darin steht, kommt danach)
+  const vorderste = (l, R = K.weltDef().knoepfe) => { if (!R) return l; const rang = x => (R.reihe.indexOf(x.id) + 1 || 1e3); return [...l].sort((a, b) => rang(a) - rang(b)).slice(0, R.hoechstens); };
+  api.knoepfe = () => { if (!v || blatt) return []; const k = kx(); return vorderste((K.REG.knoepfe || []).filter(x => K.gilt(x.wenn, k))).map(x => ({ id: x.id, name: text(x.name, k) })); }; // name: Text oder k => Text („Weiter: Check-in“)
   api.knopf = id => { const k = kx(), x = (K.REG.knoepfe || []).find(q => q.id === id); if (!x || !v || !K.gilt(x.wenn, k)) return false; const nach = typeof x.wirkung === 'function' ? x.wirkung(k) : void K.wirke(x.wirkung, k); fertig(k); if (typeof nach === 'function') nach(kx()); sichern(); ui?.hud(hud()); return true; };
   // <<<
   return api;

@@ -75,6 +75,15 @@ export function programm(k) {
   for (const a of ausfaelle(l)) if (!NICHT_IM_PROGRAMM.has(a.id)) { const z = out.find(q => q.id === a.id && q.von === a.von); if (z) z.ausfall = a; else if (!a.statt) out.push({ id: a.id, von: a.von, bis: a.bis, name: a.name, ort: null, ausfall: a }); else { const e = out.find(q => q.name === a.statt); if (e) e.ausfall = { ...a, name: e.name, fuer: a.name }; } }
   return out.map(z => ({ ...z, laeuft: l.min >= z.von && !['aus', 'spaeter'].includes(z.ausfall?.art) })).sort((a, b) => a.von - b.von || b.bis - a.bis);
 }
+// weltDef().heute { zeilen, breite, vorn: [Paket …] }: Das Blatt „Heute“ passt auf eine Handyseite. zeilen = so viele Textzeilen haben Platz, breite = Zeichen je Zeile. Derselbe
+// Punkt mehrmals am Tag steht einmal da (auch: die späteren Zeiten). Zuerst kommen drei Hinweise (die der Pakete vorn zuerst), dann Programmpunkte mit Ort, dann die ohne
+export function eineSeite(gehoert, l, { zeilen, breite, vorn = [] }) {
+  const hoch = (t, klein) => Math.ceil(t.length / breite) + (klein ? 1.2 : 0.5), da = []; let frei = zeilen; const passt = h => h <= frei && ((frei -= h), true);
+  for (const z of l) { const e = !z.ausfall && da.find(q => q.name === z.name && q.ort === z.ort && !q.ausfall); if (e) (e.auch ??= []).push(z.von); else da.push({ ...z }); }
+  const hin = g => passt(hoch(g.text, g.ort || g.wann)), H = [...gehoert].sort((a, b) => vorn.includes(b.paket) - vorn.includes(a.paket)), g = H.slice(0, 3).filter(hin);
+  const p = [...da.filter(z => z.ort), ...da.filter(z => !z.ort)].filter(z => passt(hoch(z.name, true)));
+  return { gehoert: [...g, ...H.slice(3).filter(hin)], l: p.sort((a, b) => a.von - b.von || b.bis - a.bis) };
+}
 // Was dazu im Programm steht: „fällt aus (Regen)“, „verlegt (Regen)“ …
 export const ausfallText = a => (!a ? '' : a.art === 'aus' ? `fällt aus (${a.grund})` : a.art === 'pause' ? `unterbrochen (${a.grund})` : a.art === 'spaeter' ? `erst ab ${hhmm(a.ab)} (${a.grund})` : a.fuer ? `statt ${a.fuer} (${a.grund})` : `verlegt (${a.grund})`);
 // Durchsage, wenn etwas neu ausfällt: höchstens zwei Namen je Art, nur was in den nächsten vier Stunden dran wäre
