@@ -169,6 +169,7 @@ def ueber():
                 if l is None or r is None or l + r > 13.5 or l + r < 4: continue
                 p, e = (x + nx * (l + .45), y + ny * (l + .45)), (x - nx * (r + .45), y - ny * (r + .45)); p, e = (p, e) if p[0] <= e[0] else (e, p)
                 if np.abs(np.hypot(tr[:, 0] / 32 - x, tr[:, 1] / 32 - y)).min() < 3.4 and j % 2 == 0: continue
+                if not K.tuerfrei(p, e, (1.4, .8)[j % 2]): continue
                 gesetzt.append((x, y)); o = dict(nach=(round(e[0], 2), round(e[1], 2)), seed=j, z=2)
                 if j % 2 == 0: out.append(("bau:ma_rohrbruecke", round(p[0], 2), round(p[1], 2), dict(**o, metall=("kupfer", "kupfer", "messing", "patina")[j // 2 % 4])))
                 else: out.append(("bau:ma_lampenkette", round(p[0], 2), round(p[1], 2), o))

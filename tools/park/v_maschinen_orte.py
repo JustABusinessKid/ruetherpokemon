@@ -43,17 +43,18 @@ def _setz_geteilt(base, top, im, fe, fx, fy, ax, ay):
 
 
 # ---------------------------------------------------------------- was im Fabrikhof, am Stahltor und auf den Plätzen fest ist (festes.py)
-TUERME = ((202, 347, 206, 351), (200, 353, 204, 357), (207, 352, 210, 355))       # die drei Türme der Kletterfabrik: x0, y0, x1, y1
+TUERME = ((202, 347, 206, 351), (200, 353, 204, 357), (208, 352, 211, 355))       # die drei Türme der Kletterfabrik: Grundriss x0, y0, x1, y1
+DECK = 44                                                                         # Deckhöhe in Pixeln: Der Turm steht im Bild so viel weiter oben als sein Grundriss, das Geländer noch 9 mehr
 KARUSSELL, WASSERSPIEL = (199.0, 341.4, 3.4), (197.0, 364.0, 2.2)                 # Mitte, Halbmesser
-RUTSCHEN = (((208.3, 347.4), (211.6, 348.0)), ((205.8, 356.5), (208.6, 359.4)), ((210.8, 355.6), (212.4, 358.6)))      # die unteren Hälften, wo man nicht mehr darunter durchpasst
+RUTSCHEN = (((208.3, 347.4), (211.6, 348.0)), ((205.8, 356.5), (208.6, 359.4)), ((210.95, 355.6), (211.6, 358.6)))      # die unteren Hälften, wo man nicht mehr darunter durchpasst
 NETZ = ((199.0, 348.8), (200.4, 346.4), (202.0, 346.4), (202.0, 349.0))
 FEUER = ((245, 300), (266, 300), (266, 317))                                      # Feuerschalen am Kesselplatz: Feld
 
 
 @functools.lru_cache(None)
 def fest_felder():
-    """{(x, y): Grund}: Felder unter Türmen, Rutschen, Karussell, Wasserspiel, Tortürmen, Lok und Feuerschalen"""
-    f = {(x, y): "turm" for a, b, c, e in TUERME for x in range(a, c) for y in range(b, e)}; f.update({(x, y): "turm" for x, y in K.felder(NETZ)})
+    """{(x, y): Grund}: Felder unter Türmen (Grundriss und das Deck, wie es im Bild steht), Rutschen, Karussell, Wasserspiel, Tortürmen, Lok und Feuerschalen"""
+    f = {(x, y): "turm" for a, b, c, e in TUERME for x in range(a, c) for y in range(math.ceil(b - (DECK + 9) / TP - .5), e)}; f.update({(x, y): "turm" for x, y in K.felder(NETZ)})
     for a, b in RUTSCHEN: f.update({(x, y): "turm" for x in range(190, 216) for y in range(340, 366) for t in [max(0, min(1, ((x + .5 - a[0]) * (b[0] - a[0]) + (y + .5 - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)))] if math.hypot(x + .5 - a[0] - t * (b[0] - a[0]), y + .5 - a[1] - t * (b[1] - a[1])) < .5})
     for (mx, my, r), n in ((KARUSSELL, "karussell"), (WASSERSPIEL, "wasserspiel")): f.update({(x, y): n for x in range(int(mx - r) - 1, int(mx + r) + 2) for y in range(int(my - r) - 1, int(my + r) + 2) if math.hypot(x + .5 - mx, y + .5 - my) < r + .1})
     f.update({(x, y): "stahltor" for x in (*range(269, 276), *range(283, 290)) for y in range(381, 385)}); f.update({(x, 384): "lok" for x in range(245, 254)}); f.update({p: "feuerschale" for p in FEUER}); return f
@@ -268,7 +269,7 @@ GEBAEUDE["tor-kohle"] = durchgang("tor-kohle", dict(stil="ma_backstein"), "ma_bl
 
 # ---------------------------------------------------------------- Mini-Fabrik
 def _pfosten(d, P):
-    for x, y in P: d.ellipse([x - 4, y - 3, x + 11, y + 6], fill=SCH); d.rectangle([x - 4, y - 14, x + 4, y + 3], fill=ROT[2], outline=INK); d.line([(x - 2, y - 13), (x - 2, y + 2)], fill=ROT[0]); d.rectangle([x - 5, y + 1, x + 5, y + 4], fill=EISEN[3], outline=INK)
+    for x, y in P: d.ellipse([x - 4, y - 3, x + 11, y + 6], fill=SCH); d.rectangle([x - 4, y - 24, x + 4, y + 3], fill=ROT[2], outline=INK); d.line([(x - 2, y - 23), (x - 2, y + 2)], fill=ROT[0]); d.rectangle([x - 5, y + 1, x + 5, y + 4], fill=EISEN[3], outline=INK)
 
 
 def _deck(d, x0, y0, x1, y1, h=22, boden=HOLZ):
@@ -292,7 +293,7 @@ def _kletterfabrik():
     """drei Türme auf Stelzen mit Brücken, drei Rutschen, Schornstein, Rad, Netz. Bild 640 x 640, Feldecke (200, 346) bei (160, 160) -> (Pfosten und Schatten, Aufbau)"""
     U, du = _blatt(640, 640); O, d = _blatt(640, 640); g = lambda x, y: (int(160 + (x - 200) * 32), int(160 + (y - 346) * 32)); A, B, C = TUERME
     for x0, y0, x1, y1 in (A, B, C): (a, b), (c, e) = g(x0, y0), g(x1, y1); du.rectangle([a + 16, b + 10, c + 18, e + 12], fill=SCH); _pfosten(du, [g(x, y) for x in (x0, x1) for y in (y0, y1)])
-    h = 44                                                                       # Deckhöhe über dem Boden: das Deck liegt 44 Pixel weiter oben im Bild
+    h = DECK
     def turm(q, dach):
         (a, b), (c, e) = g(q[0], q[1]), g(q[2], q[3]); _deck(d, a, b - h, c, e - h); mx = (a + c) // 2
         if dach == "haus":                                                        # kleine Fabrik mit Sheddach
@@ -310,7 +311,7 @@ def _kletterfabrik():
         for i in range(n + 1): t = i / n; x, y = ax + (bx - ax) * t, ay + (by - ay) * t; d.line([(x + nx, y + ny), (x - nx, y - ny)], fill=HOLZ[0 if i % 2 else 1], width=5)
         for s in (-1, 1): d.line([(ax + nx * s, ay + ny * s - 7), (bx + nx * s, by + ny * s - 7)], fill=INK, width=3); d.line([(ax + nx * s, ay + ny * s - 7), (bx + nx * s, by + ny * s - 7)], fill=CREME[1])
     y_ = lambda p: (g(*p)[0], g(*p)[1] - h)
-    _rutsche(d, y_((205.6, 348.2)), g(211.6, 348.0), (MESSING[0], MESSING[1], MESSING[1])); bruecke((203, 351), (202.4, 353)); bruecke((205.6, 350.4), (208, 352)); turm(A, "haus"); _rutsche(d, y_((203.4, 355.4)), g(208.6, 359.4), ((96, 168, 226), (52, 118, 188), (38, 92, 158))); turm(B, "zelt"); _rutsche(d, y_((209.4, 354.4)), g(212.4, 358.6), ((236, 120, 92), ROT[1], ROT[1])); turm(C, "rad"); bruecke((204, 354.2), (207, 353.8))
+    _rutsche(d, y_((205.6, 348.2)), g(211.6, 348.0), (MESSING[0], MESSING[1], MESSING[1])); bruecke((203, 351), (202.4, 353)); bruecke((205.6, 350.4), (209, 352)); turm(A, "haus"); _rutsche(d, y_((203.4, 355.4)), g(208.6, 359.4), ((96, 168, 226), (52, 118, 188), (38, 92, 158))); turm(B, "zelt"); _rutsche(d, y_((210.4, 354.4)), g(211.6, 358.6), ((236, 120, 92), ROT[1], ROT[1])); turm(C, "rad"); bruecke((204, 354.2), (208, 353.8))
     esse(O, d, *(g(205.2, 348.0)[0], g(205.2, 348.0)[1] - h + 8), 11, 54, 2, 16, 0); d = ImageDraw.Draw(O)
     x, y = g(200, 347.4); [d.line([(x + q, y - h + 6), (x + q - 40, y + 40)], fill=HOLZ[3], width=3) for q in (64, 50, 36, 22, 8)]; [d.line([(x + 64 - t * 40, y - h + 6 + t * 78), (x + 8 - t * 40, y - h + 6 + t * 78)], fill=HOLZ[2], width=3) for t in np.linspace(.05, 1, 7)]                                                              # Kletternetz
     return U, O
@@ -332,6 +333,11 @@ def _karussell():
     rad(d, g, g - h - 14, 17, MESSING, w0=.1); return U, O
 
 
+def spielgeraete(base, top, fe):
+    """die Körper des Fabrikhofs: Wasserspiel, Karussell, Kletterfabrik (festes.py misst daran, welche Felder sie verdecken)"""
+    fe.ding(base, top, "bau:ma_wasserspiel", *WASSERSPIEL[:2], R=70, seed=4); U, O = _karussell(); g = 132; m = KARUSSELL[:2]; _setz(base, U, fe, *m, g, g); _setz_geteilt(base, top, O, fe, *m, g, g); U, O = _kletterfabrik(); _setz(base, U, fe, 200, 346, 160, 160); _setz_geteilt(base, top, O, fe, 200, 346, 160, 160)
+
+
 def _minifabrik(base, top, fe):
     if not fe.sieht(186, 333, 216, 371, rand=4): return
     d = ImageDraw.Draw(base); u = K.orte()["mini-fabrik"]["umriss"]; P = fe.P(u); geh = F.begehbar()
@@ -339,7 +345,7 @@ def _minifabrik(base, top, fe):
         L = math.dist((ax, ay), (bx, by)); n = int(L * 32 / 14)
         for i in range(n): (x, y), w = fe.px(ax + (bx - ax) * (i + .5) / n, ay + (by - ay) * (i + .5) / n), math.atan2(by - ay, bx - ax); c, s = math.cos(w) * 7, math.sin(w) * 7; d.polygon([(math.floor(x + a * c - b * s + .5), math.floor(y + a * s + b * c + .5)) for a, b in ((-1, -.72), (1, -.72), (1, .72), (-1, .72))], fill=KLINK[1 + i % 3 % 2], outline=KLINK[4])
     for x, y, r, m, s in ((192.5, 353.5, 60, "messing", 1), (197.5, 358.5, 46, "kupfer", 2), (208.5, 362.5, 56, "eisen", 3)): fe.ding(base, top, "bau:ma_radplatte", x, y, R=r, metall=m, seed=s)
-    fe.ding(base, top, "bau:ma_wasserspiel", *WASSERSPIEL[:2], R=70, seed=4); U, O = _karussell(); g = 132; m = KARUSSELL[:2]; _setz(base, U, fe, *m, g, g); _setz_geteilt(base, top, O, fe, *m, g, g); U, O = _kletterfabrik(); _setz(base, U, fe, 200, 346, 160, 160); _setz_geteilt(base, top, O, fe, 200, 346, 160, 160)
+    spielgeraete(base, top, fe)
     for i in range(8): w = math.pi * i / 4; fe.leuchte(199 + 2.3 * math.cos(w), 340.8 + 2.1 * math.sin(w), "laterne", ("rot", "gelb")[i % 2], .9)
     for a, b in (((190.6, 336.4), (199.0, 340.0)), ((207.6, 334.8), (199.0, 340.0)), ((187.8, 356.4), (199.0, 340.0)), ((214.6, 346.8), (204.0, 346.2)), ((212.4, 365.4), (202.0, 353.0)), ((196.4, 369.4), (202.0, 353.0))): fe.ding(base, top, "gruen:wimpelkette", *a, nach=b, seed=int(a[0]))
 
@@ -351,7 +357,7 @@ def _schirm(base, top, fe, x, y, seed):
     im, d = _blatt(40, 40); d.ellipse([12, 14, 36, 32], fill=SCH); d.ellipse([9, 9, 29, 27], fill=MESSING[3], outline=INK); d.ellipse([11, 10, 27, 24], fill=CREME[1], outline=MESSING[3]); d.rectangle([14, 14, 17, 18], fill=ROT[1], outline=INK); d.ellipse([20, 15, 25, 20], fill=(255, 255, 255), outline=INK); _setz(base, im, fe, x, y, 19, 18); fe.ding(base, top, "gruen:sonnenschirm", x, y, typ="rot" if seed % 2 else "creme", streifen=True, R=36, seed=seed)
 
 
-BAEUME = [(248, 353), (257, 348), (282, 348), (283, 356), (274, 379), (260, 380), (284, 366)]
+BAEUME = [(248, 353), (261, 349), (282, 348), (283, 356), (274, 379), (260, 380), (284, 366)]
 TERRASSE = [(243, 317), (246, 319), (243, 313), (249, 321), (245, 316), (248, 318), (244, 310), (252, 322)]
 KANDELABER = [(254.3 + 11.6 * math.cos(math.pi * i / 4 + .39), 307.6 + 10.2 * math.sin(math.pi * i / 4 + .39)) for i in range(8)]
 STRAHLEN = [(265.5 + 10.4 * math.cos(math.pi * i / 4 + .39), 363.5 + 10.4 * math.sin(math.pi * i / 4 + .39)) for i in range(8)]

@@ -14,12 +14,14 @@ HALLEN = ((261, 405, 275, 414), (285, 405, 299, 414))                           
 ZEILE = 401                                                                       # Drehkreuze stehen auf dieser Linie
 GITTER = {261: (263, 266, 269, 272), 285: (287, 290, 293, 296)}                   # Spalten der Kupferrohre je Halle, die Reihen dazwischen sind zwei Felder breit
 
+SPERRE = (260, 299)                                                               # Feldspalten zwischen Haus und äußerem Torpfeiler: Querstangen, niemand geht am Drehkreuz vorbei
+
 
 def fest():
     """[(Grund, x, y)]: Felder, auf denen am Einlass und am Bushalt etwas Festes steht (festes.py)"""
     out = []
-    for _, sp, _, _ in ACHSEN: out += [("einlass", x, y) for x in sp for y in (397, 400)] + [("einlass", x, y) for x in sp[1:-1] for y in (394, 395, 401)]
-    out += [("gitter", x, y) for l in GITTER.values() for x in l for y in (406, 407, 411, 412)]
+    for _, sp, _, _ in ACHSEN: out += [("einlass", x, y) for x in sp for y in (397, 400)] + [("einlass", x, y) for x in sp[1:-1] for y in (394, 395, 401)] + [("einlass", x, y) for x in (sp[0], sp[-1]) for y in (398, 399)]      # die Torpfeiler ragen im Bild vier Felder hoch
+    out += [("gitter", x, y) for l in GITTER.values() for x in l for y in (406, 407, 411, 412)] + [("gitter", x, y) for x in SPERRE for y in range(397, 401)]
     return out + [("bus", int(x) + i, y) for x in BUCHTEN for i in range(-4, 5) for y in (412, 413)] + [("wartehaus", round(x) + i, y) for x in BUCHTEN for i in range(-4, 4) for y in (406, 407)]
 
 
@@ -71,6 +73,7 @@ def platz(base, top, fe):
     L = []
     for z, sp, met, f in ACHSEN:
         L += [(395, taschen, (x + .5, 394.9, i)) for i, x in enumerate(sp[1:-1])] + [(398, scanner, (a + .5, 397.9, b + .5, met)) for a, b in zip(sp, sp[1:]) if b - a > 1] + [(ZEILE, drehkreuz, (x + .5, ZEILE, met, z != "krone" or x > sp[1])) for x in sp[1:-1]] + [(ZEILE, portal, (sp[0] + .5, ZEILE - .05, sp[-1] + .5, z, met, f))]
+    L += [(y, querstange, (x, y)) for x in SPERRE for y in (397.9, 400.9)]
     for x0, y0, x1, y1 in HALLEN:
         L += [(y1 - .1, gitter, (x + .5, y, y + 1.8)) for x in GITTER[x0] for y in (y0 + 1.15, y0 + 6.15)] + [(y1 + .2, halle, (x0, y0, x1, y1))]
     L += [(y, absperr, (x, y)) for y in (415, 423) for x in list(range(248, 276, 3)) + list(range(285, 314, 3))]
@@ -151,9 +154,13 @@ def _mauer(d, x0, y0, x1, y1):
     d.line([(x1 - 2, y0 + 1), (x1 - 2, y1 - 1)], fill=D.ZIEGEL[3], width=2)
 
 
+def torpfeiler(base, top, fe, x0, x1, y):
+    for x in (x0, x1): pfeiler(base, top, fe, x, y, 92)
+
+
 def portal(base, top, fe, x0, y, x1, zeichen, met, f):
     """Einlassachse: zwei Backsteinpfeiler, genieteter Gitterträger, Medaillon mit Zeichen und kleinen Zahnrädern"""
-    pfeiler(base, top, fe, x0, y, 92); pfeiler(base, top, fe, x1, y, 92); (a, by), (b, _) = fe.px(x0, y), fe.px(x1, y); o = by - 104; d = ImageDraw.Draw(base); D.schatten(base, [(a + 48, by + 8), (b + 48, by + 8), (b + 48, by + 22), (a + 48, by + 22)], 70)
+    torpfeiler(base, top, fe, x0, x1, y); (a, by), (b, _) = fe.px(x0, y), fe.px(x1, y); o = by - 104; d = ImageDraw.Draw(base); D.schatten(base, [(a + 48, by + 8), (b + 48, by + 8), (b + 48, by + 22), (a + 48, by + 22)], 70)
     d = ImageDraw.Draw(top)
     for q, h, c in ((o, 7, met), (o + 27, 7, met)): d.rectangle([a + 13, q, b - 13, q + h], fill=c[2], outline=INK); d.line([(a + 14, q + 1), (b - 14, q + 1)], fill=c[0]); [d.point((v, q + 4), fill=c[4]) for v in range(a + 18, b - 13, 9)]
     for i, v in enumerate(range(a + 14, b - 28, 20)): d.line([(v, o + (8 if i % 2 else 26)), (v + 20, o + (26 if i % 2 else 8))], fill=met[3], width=4); d.line([(v, o + (8 if i % 2 else 26)), (v + 20, o + (26 if i % 2 else 8))], fill=met[1], width=2)
@@ -194,6 +201,13 @@ def gitter(base, top, fe, x, y0, y1):
         for q in (ay, (ay + by) // 2, by): d.rectangle([bx - 4, q - 4, bx + 4, q + 3], fill=D.STAHL[3], outline=INK); d.rectangle([bx - 2, q - 24, bx + 2, q], fill=D.STAHL[2], outline=INK)
         for h, c in ((10, D.STAHL), (23, D.KUPFER)): d.rectangle([bx - 2, ay - h, bx + 2, by - h], fill=c[2]); d.line([(bx - 2, ay - h), (bx - 2, by - h)], fill=c[0]); d.line([(bx + 2, ay - h), (bx + 2, by - h)], fill=c[4])
         for q in (ay, by): d.ellipse([bx - 5, q - 30, bx + 5, q - 20], fill=D.MESSING[1], outline=INK); d.point((bx - 2, q - 27), fill=(255, 250, 220))
+
+
+def querstange(base, top, fe, x, y):
+    """zwei Kupferrohre quer über eine Feldspalte, zwischen Hauswand und Torpfeiler"""
+    bx, by = fe.px(x, y); d = ImageDraw.Draw(base); D.schatten(base, [(bx + 6, by), (bx + 32, by), (bx + 40, by + 8), (bx + 14, by + 8)], 70)
+    for q in (bx + 5, bx + 26): d.rectangle([q - 4, by - 4, q + 4, by + 3], fill=D.STAHL[3], outline=INK); d.rectangle([q - 2, by - 28, q + 2, by], fill=D.STAHL[2], outline=INK)
+    for h, c in ((12, D.STAHL), (25, D.KUPFER)): d.rectangle([bx, by - h - 2, bx + 32, by - h + 2], fill=c[2], outline=INK); d.line([(bx + 1, by - h - 1), (bx + 31, by - h - 1)], fill=c[0])
 
 
 @functools.lru_cache(None)

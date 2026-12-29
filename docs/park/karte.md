@@ -34,7 +34,7 @@ Neu erzeugen: `export PYTHONIOENCODING=utf-8; python tools/park/spiel.py` (rund 
 | `P` | Startfeld 280/420 | `P` auf 280/420, 281/420, 280/421, 281/421 | Start 2 × 2 Felder, `gate` = 280/420 |
 | `T`, `#` einer Notgasse | fest | `.` | begehbar (1.631 Felder, siehe unten) |
 | `W` einer Notgasse | Wasser | `=` | Steg (20 Felder, nur Notausgang 3) |
-| `.`, `,`, `_` unter Festem | begehbar | `T` | fest (12.757 Felder, siehe „Festes auf begehbaren Feldern“) |
+| `.`, `,`, `_` unter Festem | begehbar | `T` | fest (12.799 Felder, siehe „Festes auf begehbaren Feldern“) |
 
 Die 96 Zeichen ab U+25A0 haben im Rahmen keine Bedeutung, kennen kein Groß und Klein und sind je eine UTF-16-Einheit (`rows[y][x]` bleibt ein Feld).
 Buchstaben und Ziffern reichen nicht: Die Engine belegt `D L C S K X V B Z Q O T W H P k i`, frei bleiben 45.
@@ -119,29 +119,31 @@ Sebi will nicht über Autos laufen. Was als fester Körper gezeichnet ist und di
 | `auto` | 9.956 | geparkte Wagen. Die Stellplätze sind dafür auf zwei Felder gerückt, jeder Wagen steht mittig auf einer Spalte, daneben bleibt ein Feld frei |
 | `insel` | 2.152 | Pflanzinseln zwischen den Stellplätzen |
 | `saeule` | 167 | Ladesäulen, Automaten, Stützen der Solardächer |
-| `einlass`, `gitter` | 52, 32 | Pfeiler, Drehkreuze, Taschentische und Scanner der drei Eingangsachsen; Leitgitter. Durchgänge zwischen zwei Säulen: zwei Felder |
+| `einlass`, `gitter` | 64, 40 | Pfeiler, Drehkreuze, Taschentische und Scanner der drei Eingangsachsen; Leitgitter, dazu Querstangen in den zwei Spalten zwischen den äußeren Torpfeilern und den Häusern. Durchgänge zwischen zwei Säulen: zwei Felder |
 | `bus`, `wartehaus` | 54, 48 | drei Busse, drei Wartehäuschen |
-| `turm`, `karussell`, `wasserspiel` | 60, 38, 16 | Fabrikhof |
+| `turm`, `karussell`, `wasserspiel` | 82, 38, 16 | Fabrikhof. Ein Kletterturm ist fest, so hoch er im Bild steht (Grundriss und Deck), nicht nur auf seinem Grundriss |
 | `stahltor`, `lok` | 40, 9 | Türme des Stahltors, soweit sie auf den Weg reichen; Dampflok an der Drehscheibe |
 | `stand`, `feuerschale` | 60, 7 | 15 Verkaufsstände zu 2 × 2 Feldern, Feuerschalen |
 | `tasche` | 66 | von Festem eingeschlossene Felder |
 
 - Begehbar bleiben: Flaches (Zahnradplatten, Kompass, Landeplatz, Zebrastreifen, Gleise), Kleines auf Feldecken (Laternen, Poller, Fässer, Baumstämme) und die Stellen `sitz` (dort sitzt eine Figur am Tisch).
 - Geprüft: alle 61 Türen, 27 Kulissentüren, 89 Orte, Sammelplätze und Notgassen vom Start aus erreichbar; keine Fahrspur und keine Gasse abgeschnitten; ein Paar nebeneinander kommt überall hin, wo es vorher hinkam, außer in die Lücken zwischen
-  zwei Autos und in 25 einzelne Nischenfelder. Engste Stelle der 27 Wege: 3,5 m.
+  zwei Autos und in 20 einzelne Nischenfelder. Engste Stelle der 27 Wege: 3,5 m. Ein Paar kommt auch an alle 61 Türen, an alle 27 Kulissentüren und durch alle zehn Notgassen (Test „Vor den Türen“).
+- **Gemessen am Bild:** Wo die Lage eines Körpers in Pixeln gerechnet ist (Spielgeräte im Fabrikhof, Torpfeiler, Einlass, Türme des Stahltors), zeichnet `festes.py` ihn auf leeren Grund und liest ab, welche Feldmitten er deckt (`gemessen()`, `PROBEN`).
+  Was gedeckt und trotzdem begehbar ist, steht in `festes.json` unter `unter` und als Liste `UNTER` im Test: fünf Felder unter zwei Hängebrücken und der oberen Hälfte der blauen Rutsche, sonst keins. Gegenprobe mit der Liste von vorher: 23 Felder im Fabrikhof, 12 in den Torpfeilern.
 - **Solardächer** sind durchscheinend (dünne Rahmen, Glas mit 29 % Deckung), man sieht Autos und Gruppe darunter; die Stützen stehen auf festen Feldern.
 
 ## Messwerte (29.12.2026)
 
-- **Raster:** 299.100 von 313.600 Feldern gleich der JSON; anders sind 1.651 Felder Notgasse, 12.757 Felder Festes, 61 Türzeichen, 27 Kulissentüren, 4 Startfelder. Kein weiteres.
+- **Raster:** 299.058 von 313.600 Feldern gleich der JSON; anders sind 1.651 Felder Notgasse, 12.799 Felder Festes, 61 Türzeichen, 27 Kulissentüren, 4 Startfelder. Kein weiteres.
 - **Türen:** 61 mit den Namen der JSON, jede grenzt an ein Gebäudefeld, jede vom Start aus erreichbar. 61 Kulisse, 0 mit `enter`.
 - **Kulissentüren:** 27 (Zeichen 62 bis 88 der Legende) führen in die Servicegänge `park-gaenge`: je ein festes Feld am Rand eines Bauwerks, Tabelle unten, Einzelheiten in `docs/park/gaenge.md`.
-- **Zu Fuß:** 146.214 begehbare Felder (239.557 m²), ein zusammenhängendes Netz. `F.gitter` sieht dieselben Felder, die 61 Türfelder und die 27 Kulissentüren.
+- **Zu Fuß:** 146.172 begehbare Felder (239.488 m²), ein zusammenhängendes Netz. `F.gitter` sieht dieselben Felder, die 61 Türfelder und die 27 Kulissentüren.
 - **Zählung:** 18 Defibrillatoren, 12 Tourniquet-Spender, 10 Notausgänge, 4 Sammelplätze, 6 Sektortore, 2 Serviceeingänge, 15 Stände, 27 Wege, 6 Plätze, 11 Unterkünfte, 18 Toiletten, 4 Informationen, 2 medizinische Stationen. Lage jeweils gleich der JSON (ein Hundertstel Feld Rundung).
 - **Gebäude:** 69 Orte mit Höhe, keine Überschneidung untereinander. Flächen und Anlagen ohne Höhe decken sich: Hafenhotel / Sturmbucht 11 m², Leuchtturm im Hafenbecken 215 m², Hafenbecken / Hafenrundfahrt 39 m², Schaltzentrale auf dem Kesselplatz 390 m².
 - **Bauten der Tabellen:** 84 von 84 mit der Mitte im Rechteck des gleichnamigen Orts, Höhen gleich.
 - **Flächen:** Umrisse im Raster gegen `flaeche_m2`: größte Abweichungen Zentralwerkstatt 447 statt 482 m², Stahltor 197 statt 211 m², Hafenkneipe 211 statt 198 m², Energiezentrale 452 statt 424 m². Bereiche: 51.528 statt 51.622, 37.519 statt 37.530, 55.615 statt 55.611, 27.810 statt 27.819, 6.211 statt 6.234 m².
-- **Pflaster in den vier Welten:** 14.745 Felder = **24.158 m²**, Auftrag 24.600 m², **−1,8 %** (−442 m²). Maschinen 9.440, Hafen 6.010, Dschungel 6.355, Polar 2.353 m². Dazu 53 Türfelder (87 m²). Auf der Spielkarte mit Notgassen und ohne Festes 26.149 m².
+- **Pflaster in den vier Welten:** 14.745 Felder = **24.158 m²**, Auftrag 24.600 m², **−1,8 %** (−442 m²). Maschinen 9.440, Hafen 6.010, Dschungel 6.355, Polar 2.353 m². Dazu 53 Türfelder (87 m²). Auf der Spielkarte mit Notgassen und ohne Festes 26.113 m².
   Darin sind 145 Felder (238 m²) Vorplatz vor dem Stahltor, die im Umriss des Reichs der Maschinen liegen. Spanne im Test: 5 %.
 - **Unbenanntes Pflaster:** Der Kai rund ums Hafenbecken (1.003 Felder, 1.643 m²) gehört zu keinem der 27 Wege und zu keinem Platz.
 - **Engste Stelle je Weg** (Sehne quer zur Linie, alle 0,25 Felder): kleinster Wert **3,5 m** neben einem Verkaufsstand (ohne die Stände 4,2 m, Zugang Pyramide). **Keine Stelle unter 3,5 m.** Alle 27 Werte gibt der Test aus.
@@ -196,7 +198,8 @@ Zum Vergleich: Stadtkarte 435 × 390 = 169.650 Felder, 212 kB; `park` hat 313.60
 
 `teil` holt die Lichter der übrigen Blöcke aus dem Temp-Ordner (`park-licht-*.json`, legt `all` an); fehlen sie, rechnet es sie nach. Wer Geometrie ändert, lässt zuerst `spiel.schreibe_notgassen()` (nur wenn sich die Notgassen ändern sollen), `festes.py` und `spiel.py`, dann `all` laufen.
 
-**Ergebnis:** 17.920 × 17.920 Pixel, 5 Stufen, **2.896 Bildstücke, 107,9 MB** in `art/ibiza/in-park/` (1.664 `base`, 1.232 `top`). Nachtlicht: 14.037 Fenster, 1.580 Lichter, 10 Kerzen, 177 kB. `test/park/bild.test.mjs` hält Vollständigkeit und 110 MB fest.
+**Ergebnis:** 17.920 × 17.920 Pixel, 5 Stufen, **2.896 Bildstücke, 107,9 MB** in `art/ibiza/in-park/` (1.664 `base`, 1.232 `top`). Nachtlicht: 14.036 Fenster, 1.579 Lichter, 10 Kerzen, 177 kB. `test/park/bild.test.mjs` hält Vollständigkeit und 110 MB fest.
+Zwei `top`-Stücke (`top-0-29-28`, `top-0-6-29`) sind ganz durchsichtig, je 52 Byte: Dort lag beim ersten Bake noch etwas. `bake.py` löscht keine Datei, es überschreibt sie durchsichtig; ein neuer Ordner hätte sie nicht.
 
 **Größe:** Der erste Bake hatte 148,7 MB: Stufe 0 nur 48 MB (Pixelkunst mit 16 bis 1.000 Farben je Stück), Stufe 1 aber 62 MB, weil das Mitteln zehntausende Zwischenfarben erfindet. Alle Stufen bleiben verlustfrei gepackt.
 Eine Palette je Stück (bis 28.12.2026) sparte zwar am meisten (88,6 MB), ließ aber jede Stückgrenze als Farbsprung stehen und verfärbte seltene Farben (Ringstraße, Autos, Waldwege, Polarhotel). Jetzt gilt überall dieselbe Regel:
@@ -213,26 +216,31 @@ Gemessen mit `bake.py stufen` (mittlere Farbe je Feld gegen Stufe 0; Sprung von 
 **Türen in die Servicegänge:** Alle 27 Kulissentüren sind gezeichnet (`k_kulisse.py`, Schritt `kulissen`): aus dem Stoff der Welt (Ziegel, Planken, Quader mit Moos, Bohlen unter Eis, Blech), zu erkennen an Fuge, Lichtspalt, Kartenleser mit grünem Punkt und Gummimatte; die vier Lifte haben zwei Flügel.
 Liegt der Boden im Norden (neun Türen), sieht man die Türseite des Hauses nicht: Dort liegt ein Abgang mit halb offener Klappe. Vier Türen sind verlegt, weil sie unter Schienen, Stahltor oder Verbindungsgang lagen (`gaenge_plan.UEBERDACHT`, `_schiene_darueber`): Kesselhaus 272/330, Dampfkessel 231/308, Haupteingang 286/380, Polarhotel 425/251.
 
-**Besuchertüren:** Alle 61 sind im Bild als Eingang zu erkennen. 46 haben einen Vorbau (`k_eingang.py`, letzter Zeichenschritt, vor Schienen und Rohrbrücken): erleuchtete Doppeltür im Türfeld, Vordach im Stoff der Welt, Tafel mit
-Bildzeichen, zwei Lampen, Läufer und Lichtschein in Gehrichtung. Das sind alle Türen auf Nord- und Schmalseiten und elf in schrägen Südfassaden. Bei drei Türen führt der einzige Weg nach Norden (Polarlichterhalle, Kassen, Medizinische
-Station 1): Dort sieht man den Vorbau von hinten, Tafel und Lampen zeigen zur Kamera, der Läufer führt nach oben weg. Die übrigen 15 haben ein Portal in der Fassade.
+**Besuchertüren:** Alle 61 sind im Bild als Eingang zu erkennen. 47 haben einen Vorbau (`k_eingang.py`, letzter Zeichenschritt, vor Schienen und Rohrbrücken): erleuchtete Doppeltür im Türfeld, Vordach im Stoff der Welt, Tafel mit
+Bildzeichen, zwei Lampen, Läufer und Lichtschein in Gehrichtung. Das sind alle Türen auf Nord- und Schmalseiten und zwölf in schrägen Südfassaden. Bei drei Türen führt der einzige Weg nach Norden (Polarlichterhalle, Kassen, Medizinische
+Station 1): Dort sieht man den Vorbau von hinten, Tafel und Lampen zeigen zur Kamera, der Läufer führt nach oben weg. Die übrigen 14 haben ein Portal in der Fassade. Die Winkel auf dem Läufer zeigen zur Tür.
+**Wohin eine Tür führt**, steht einmal, in `karte.hinaus()`: Bild (Läufer) und Spiel (Schlange, Treffpunkt) fragen dieselbe Regel, nach Norden nur bei den drei Türen ohne anderen Weg. Vorher hatten beide eine eigene, an 13 Türen lag die Schlange unter dem Vordach.
+Die zwei Felder nördlich einer Tür (Vordach und Tafel) sind für alle Stellen der Karte gesperrt. Leinen, Lampenketten, Rohrbrücken und Baumkronen halten Abstand zu Tür, Tafel und Läufer (`karte.tuerfrei()`).
 
 **Häuser:** 506 Kulissenhäuser (Maschinen 254, Hafen 177, Dschungel 57, Polar 18). Gemessen waren 721; 161 „Stein“-Häuser des Dschungels sind Felsmassive an derselben Stelle, 49 der Polarwelt Eisschollen mit Tannen (so zeigt es die Draufsicht), fünf stehen Schacht, Helix und der Polarwelt im Weg.
 Häuser unter einer Bahn enden 1,5 m tiefer als die Schiene (`render._bahn_ueber`).
 
 ### Im Browser (29.12.2026, Firefox über Playwright, 412 × 780, doppelte Auflösung)
 
-- Nach der Nachbesserung: zwölf Stellen angesehen (Parkplatz, Einlass, Bushalt, Fabrikhof, Brücke und Gasse der Notausgänge 3 und 4, sechs Türen), unter einem Solardach hindurch und zwischen den Autos gelaufen: Gruppe bleibt sichtbar, Konsole ohne Fehler.
+- Nach der zweiten Nachbesserung: dreizehn Stellen (Fabrikhof, Mini-Fabrik, Einlass, Polarlichterhalle, sieben Warteplätze vor Türen). Ein Tipp in den Zeltturm, auf einen Torpfeiler und auf eine Querstange führt daneben, die Gruppe steht zu dritt vor der Kulissentür 400/258, Konsole ohne Fehler.
+- Nach der ersten Nachbesserung: zwölf Stellen angesehen (Parkplatz, Einlass, Bushalt, Fabrikhof, Brücke und Gasse der Notausgänge 3 und 4, sechs Türen), unter einem Solardach hindurch und zwischen den Autos gelaufen: Gruppe bleibt sichtbar, Konsole ohne Fehler.
 - Gelaufen an Verteilerplatz, Kesselplatz, Hafenbecken, Dorfplatz: Konsole ohne Fehler, keine fehlende Datei. Kulissentür an der Kantine führt hinunter. Ganz herausgezoomt und „Plan“ zeigen die ganze Karte.
 - Bildrate beim Laufen 34 bis 36 Bilder/s, Median 30,9 ms, höchstens 34 ms. Das ist der Takt des Testbrowsers (leere Seite: Median 30,6 ms; Stadt und Resort im selben Lauf 33 bis 37). Ohne diese Bremse (`layout.frame_rate` 1000): Park 111 bis 172, Stadt 123 bis 152, Resort 118 bis 162 Bilder/s. Auf einem Handy ist nichts gemessen.
 
 ### Bekannte Schwächen der Bilder
 
 - **Alle Bereiche:** Das Nachtlicht liegt nur als Daten vor; `js/ibiza/bild/stadt.js` liest fest `../stadt/licht.gen.js`, für `park` gibt es keine Bildschicht. Nachts leuchten bis dahin nur die Stellen des Ortsverzeichnisses. Dampf, Feuer, Wasser stehen still. Über Häusern fehlen Stützen der Bahnen.
+- **Verdeckte Felder unter Bögen:** Wer unter einem Tor durchgeht, ist dort nicht zu sehen: Kühlhaustor (43 Felder ganz verdeckt), Tunnel zur Schlucht (21), Schmugglertor (14), Stahltor (10), Eisbogen vor der Polarlichterhalle (9), Wurzeltunnel (4). Darunter liegen die Treffpunkte der fünf Tore
+  und fünf der acht Warteplätze der Polarlichterhalle (der vierte bis achte). Zur Hälfte oder mehr verdeckt sind außerdem: Treffpunkt der Schlackengasse (Rohrbrücke), je ein hinterer Warteplatz an Dampfkessel, Gießhalle, Information Maschinen und Toiletten Kohlengasse, vier Sitzplätze, die Theken von Dampfkessel und Kassen, drei Stellen `stand`. Der erste Warteplatz ist an allen 61 Türen zu sehen.
 - **Reich der Maschinen:** Der Fabrikhof ist im Raster ganz begehbar; Türme, Karussell und Wasserspiel sind fest (`festes.py`), unter Rutschen und Kletternetz geht man durch. Der Verteilerplatz ist offener als in der Draufsicht (dort stehen Häuser, das Raster hat Pflaster). An der Grenze zu Hafen und Polar wechselt der Hofboden an einer geraden Linie.
 - **Hafenstadt:** Die Markthalle wirkt nur nach Süden offen. Die Turmgondel fehlt (Laufzeit). Der Leuchtturm steht in Schrägsicht, die Vorlage zeigt ihn von oben.
-- **Dschungel:** Kein sichtbarer Zugang zu „Hinter dem Wasserfall“, Wasserfallgrotte und Grabkammer. Beide Tunnel sind oben offen (sonst sähe man die Figuren nicht).
-- **Polarlichterwelt:** Zwei Häuser der Draufsicht am Dorfplatz (409/226 und 409/248) fehlen, sie stehen nicht in der JSON. Ein Verkaufsstand steht auf dem Bohlenlauf (350,8/236,7). Der Stand vor der Halle (403,9/257,8) ist zwei Felder nach Westen gerückt, die zwei Notfallkästen stehen links daneben (die JSON stellt sie in den Stand): Die Tür 406/258 ist frei.
+- **Dschungel:** Kein sichtbarer Zugang zu „Hinter dem Wasserfall“, Wasserfallgrotte und Grabkammer. Beide Tunnel sind zwischen Bögen und Wurzeln oben offen (sonst sähe man die Figuren nicht).
+- **Polarlichterwelt:** Zwei Häuser der Draufsicht am Dorfplatz (409/226 und 409/248) fehlen, sie stehen nicht in der JSON. Ein Verkaufsstand steht auf dem Bohlenlauf (350,8/236,7). Der Stand vor der Halle (403,9/257,8) steht ein Feld weiter westlich auf 402 bis 403/256 bis 257, die zwei Notfallkästen links daneben (die JSON stellt sie in den Stand): Die Tür 406/258 und die Kulissentür 400/258 sind beide zwei Felder breit frei.
 - **Umland und Betriebshof:** Die Zufahrt des Hotelparkplatzes endet ein Feld vor der Ringstraße. Neben der Karte zeigt die Ansicht das Meerblau des Resorts (`theme: 'ibiza'`).
 
 ## Was fehlt
@@ -241,10 +249,10 @@ Häuser unter einer Bahn enden 1,5 m tiefer als die Schiene (`render._bahn_ueber
 - **Ebene der Servicegänge:** gebaut, siehe `docs/park/gaenge.md`.
 - **Am Handy angesehen:** nein. Im Browser (Firefox, 412 × 780, doppelte Auflösung) am 29.12.2026: siehe „Im Browser“.
 - **Größe der Figuren** (`unitScale`): nicht gesetzt (1, wie in den Innenräumen mit 1,2 m je Feld; Resort und Stadt haben 1,2 bei 2,5 und 2 m je Feld).
-- **`test/ibiza-welt/langlauf.test.mjs`, „Urlaub 13“, schlägt fehl, seit `park` eingetragen ist** („Gespräche ohne Ende: Ousmane: »Der Dieb! Dass du dich hertraust!«“). Gesamtlauf des Bestands (3.230 Tests, auf einem Zwischenstand der Stellen): 3.229 bestanden. Auf dem Endstand neu gelaufen: `zusatzkarten`, `seite`, `rahmen` (23 von 23), die Tests, die die Zusatzkarten lesen (`bot`, `entdecken-orte`, `entdecken-tiere`, `fahndung-suche`, `figuren`, `stadt-karte`, `tunnel-karte`, `test/ibiza.test.mjs`: 67 von 67) und `langlauf` (3 von 4).
-  Der Bot zieht seine Abstecher aus allen Orten der Zusatzkarten (`test/ibiza-welt/bot.mjs` 15); mit 239 Orten mehr läuft er einen anderen Weg. Die Stelle selbst liegt auf der Karte `out` (Feld 85/18, Urlaubsminute 830),
-  nicht im Park: Das Gespräch bei Hausverbot (`js/ibiza/laeden/handel.js` 130) hat keine eigene Wahl; angehängt ist „In die Tasche greifen“ (`js/ibiza/einbruch/finger.js` 118), das wieder im selben Gespräch landet.
-  Der Bot wählt es vierzigmal. Ohne `park` (Stand d5aa0a12) läuft der Test durch, auch mit den Startwerten 14 bis 17. Nicht angefasst: `test/ibiza-welt/*`, die Pakete `laeden` und `einbruch`.
+- **`test/ibiza-welt/langlauf.test.mjs`, „Urlaub 13“, schlägt fehl, seit `park` eingetragen ist**, und zwar auf dem jetzigen Stand an der Zahl der Arten: Der Bot findet 27 Aktivitäten in 18 Arten, verlangt sind 24 in 20 (`langlauf.test.mjs` 22); Gespräche ohne Ende gibt es keine mehr (`sackgassen` leer). Gesamtlauf des Bestands (3.230 Tests, auf einem Zwischenstand der Stellen): 3.229 bestanden. Auf dem Endstand neu gelaufen: `zusatzkarten`, `seite`, `rahmen` (23 von 23), die Tests, die die Zusatzkarten lesen (`bot`, `entdecken-orte`, `entdecken-tiere`, `fahndung-suche`, `figuren`, `stadt-karte`, `tunnel-karte`, `test/ibiza.test.mjs`: 67 von 67) und `langlauf` (3 von 4).
+  Der Bot zieht seine Abstecher aus allen Orten der Zusatzkarten (`test/ibiza-welt/bot.mjs` 15); mit 239 Orten mehr läuft er einen anderen Weg.
+  Auf einem früheren Stand der Stellen blieb er dabei auf der Karte `out` (Feld 85/18, Urlaubsminute 830) in einem Gespräch hängen: Das Hausverbot (`js/ibiza/laeden/handel.js` 130) hat keine eigene Wahl, „In die Tasche greifen“ (`js/ibiza/einbruch/finger.js` 118) landet wieder im selben Gespräch.
+  Ohne `park` (Stand d5aa0a12) läuft der Test durch, auch mit den Startwerten 14 bis 17. Nicht angefasst: `test/ibiza-welt/*`, die Pakete `laeden` und `einbruch`.
 - **Fehler in `docs/park/STAND.md`:** Die Zeile „Wasserfallgrotte (kapsel, 1500 Euro, 329/181)“ nennt die Lage von „Hinter dem Wasserfall“; laut JSON und Auftrag liegt die Wasserfallgrotte bei 340/188. Die Zeile schreibt `tools/park/stand.py`.
 - **Vorlage:** `park-quelle/draufsicht.webp` misst 3.840 × 3.840 Pixel (6,857 Pixel je Feld), nicht 2.000 × 2.000.
 
@@ -388,13 +396,13 @@ Häuser unter einer Bahn enden 1,5 m tiefer als die Schiene (`render._bahn_ueber
 | `park.schiffskammer` | Die Schiffskammer | shop | shop, hafen | 164/227 bis 176/238 | tuer 1, schlange 2, verkauf 2, treff 1 |
 | `park.kontorhaus` | Kontorhaus · Anleger Hafenrundfahrt | attraktion | attraktion, hafen, station | 196/165 bis 211/180 | tuer 1, schlange 8, treff 1 |
 | `park.rafting-station` | Station Sturmbucht | attraktion | attraktion, hafen, wasserbahn, station | 150/228 bis 158/239 | tuer 1, schlange 8, treff 1 |
-| `park.eiskiosk` | Eiskiosk am Leuchtturm | gastro | gastro, hafen | 181/226 bis 188/233 | tuer 1, schlange 4, theke 1, sitz 2, treff 1 |
+| `park.eiskiosk` | Eiskiosk am Leuchtturm | gastro | gastro, hafen | 181/226 bis 188/233 | tuer 1, schlange 4, theke 1, sitz 4, treff 1 |
 | `park.wc-ha` | Toiletten Hafen | wc | wc, hafen | 192/148 bis 202/158 | tuer 1, schlange 2, treff 1 |
 | `park.dschungelcamp` | Dschungelcamp | gastro | gastro, dschungel | 293/188 bis 310/203 | tuer 1, schlange 4, theke 1, sitz 2, treff 1 |
 | `park.expeditionscafe` | Expeditionscafé | gastro | gastro, dschungel, fruehstueck | 269/122 bis 283/135 | tuer 1, schlange 4, theke 1, sitz 4, treff 1 |
 | `park.schweber-station` | Station Dschungel-Schweber | attraktion | attraktion, dschungel, station | 304/141 bis 317/155 | tuer 1, schlange 8, treff 1 |
 | `park.wc-ds` | Toiletten Dschungel | wc | wc, dschungel | 356/201 bis 365/209 | tuer 1, schlange 2, treff 1 |
-| `park.polarimbiss` | Polarimbiss · Forscherlunch | gastro | gastro, polar | 357/242 bis 367/252 | tuer 1, schlange 4, theke 1, sitz 4, treff 1 |
+| `park.polarimbiss` | Polarimbiss · Forscherlunch | gastro | gastro, polar | 357/242 bis 367/252 | tuer 1, schlange 4, theke 1, sitz 3, treff 1 |
 | `park.arktisches-cafe` | Arktisches Café | gastro | gastro, polar, fruehstueck | 374/219 bis 387/229 | tuer 1, schlange 4, theke 1, sitz 4, treff 1 |
 | `park.arktisstation` | Die Arktisstation | shop | shop, polar | 373/237 bis 386/251 | tuer 1, schlange 2, verkauf 2, treff 1 |
 | `park.forschungsstation` | Restaurant Forschungsstation | gastro | gastro, polar | 345/244 bis 357/258 | tuer 1, schlange 4, theke 1, sitz 3, treff 1 |

@@ -229,7 +229,7 @@ def wald():
             if lauf < 2: art = "krone" if ea < .30 else "krone.blau" if ea < .46 else "krone.hell" if ea < .54 or (lauf == 0 and ea > .88) else "banane" if lauf == 1 and ea > .90 else "palme"
             elif lauf == 2: art = "palme" if ea < .34 else "banane" if ea < .56 else "busch" if ea < .84 else "bluete"
             else: art = "farn" if ea < .60 else "busch" if ea < .88 else "bluete"
-            netz.setdefault((int(ex // Z), int(ey // Z)), []).append((ex, ey, er)); out.append((int(ex), int(ey), int(er), art, int(s[e])))
+            netz.setdefault((int(ex // Z), int(ey // Z)), []).append((ex, ey, er)); out += [(int(ex), int(ey), int(er), art, int(s[e]))] * K.tuerfrei((ex / TP, ey / TP), (ex / TP, ey / TP), .4 + er / TP)      # keine Krone über Tür, Tafel und Läufer
     return sorted(out, key=lambda e: (e[1] + e[2] * .5, e[0]))
 
 

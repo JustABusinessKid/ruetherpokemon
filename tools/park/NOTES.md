@@ -14,6 +14,7 @@ Bausteinen `k_*.py` zusammen, wie `tools/stadt/` die Stadt. Jeder Bereich hat **
   des Ortsverzeichnisses (`sitz`, `gecko`, `stand`). Flaches und alles in `top` darf überall liegen. Die Geometrie (Raster, Umrisse, Türen, Mittellinien) ist verbindlich.
 - **Steht doch ein fester Körper auf begehbaren Feldern** (Autos, Busse, Drehkreuze, Verkaufsstände, Türme und Karussell im Fabrikhof, Feuerschalen), meldet ihn sein Zeichner in `fest()`:
   `[(Grund, x, y), …]`, gerechnet aus denselben Zahlen wie das Bild. `python tools/park/festes.py` sammelt sie in `data/festes.json`, `spiel.py` macht sie auf der Spielkarte zu `T`; der Boden im Bild bleibt.
+  Rechnet der Zeichner in Pixeln oder steht der Körper höher als sein Grundriss, kommt er zusätzlich in `festes.PROBEN`: Dann misst `gemessen()` am Bild nach, und jedes gedeckte, begehbare Feld muss im Test stehen (`UNTER`).
   Danach die gezählte Liste `FESTES` in `test/park/karte.test.mjs` nachziehen. Fest ist, was die Mitte eines Felds verdeckt; Körper darum auf Felder rücken (Verkaufsstand: 2 × 2 Felder, `K.standplatz()`).
 - **Gleicher Aufruf, gleiches Bild.** Nichts aus dem Ausschnitt ableiten: kein Zufall ohne festen Startwert, kein „Mitte des Fensters“, Muster nach Weltpixeln (`X + fenster.x0`).
   Gebacken wird in Blöcken von 2048 Pixeln mit 224 Pixeln Rand. Nach Änderungen an `ZEICHNE` läuft `bake.py naht`.
@@ -127,7 +128,7 @@ stimmen die Einträge in `STIL["haus"]` nicht mehr. Nummer finden: `view … pla
 
 Eine Tür in einer sichtbaren Südfassade zeichnet das Haus (`tueren`). Alle anderen, auf Nord- und Schmalseiten, hinter Rohren, in schrägen Fassaden, bekommen einen **Vorbau** (`k_eingang.py`, letzter Schritt `eingaenge`,
 also vor Schienen und Rohrbrücken): erleuchtete Doppeltür im Türfeld, Vordach im Stoff der Welt, Tafel mit Bildzeichen, zwei Lampen, Läufer mit Winkeln und Lichtschein auf dem Weg davor. Wer einen will, trägt die Kennung in
-`k_eingang.TUEREN` ein; das Portal in der Fassade entfällt dann. Eine Tür auf Nord- oder Schmalseite ohne Eintrag bricht das Zeichnen ab. Der Läufer zeigt, wo es hinausgeht (`render.vorbauten`).
+`k_eingang.TUEREN` ein; das Portal in der Fassade entfällt dann. Eine Tür auf Nord- oder Schmalseite ohne Eintrag bricht das Zeichnen ab. Wo es hinausgeht, sagt `K.hinaus()`, für den Läufer im Bild und für Schlange und Treffpunkt im Spiel; die Winkel darauf zeigen zur Tür. Wer etwas über eine Gasse spannt oder eine Krone setzt, fragt vorher `K.tuerfrei(a, b)`.
 
 Der Grundriss bleibt der Umriss der JSON. Ein Körper zeigt seine Fassade innerhalb des Umrisses, das Dach wird um sie kürzer.
 

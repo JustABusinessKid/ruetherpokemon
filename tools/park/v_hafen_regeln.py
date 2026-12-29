@@ -151,7 +151,8 @@ def leinen(abstand=4.1):
         if p[0] > q[0]: p, q, hp, hq = q, p, hq, hp
         h = _h("leine", x, y); nass = z["wasser"][y, x]; art = (("waesche",) * 5 + ("laternen", "flaggen", "waesche"))[h % 8] if nass else ("flaggen", "takel", "laternen", "waesche", "netz", "wimpel", "laternen", "wimpel", "flaggen", "waesche", "takel", "netz")[h % 12]
         if art == "netz" and (L > 7.5 or abs(s) > .6): art = "laternen"
-        out.append(((round(p[0], 3), round(p[1] - hp, 3)), (round(q[0], 3), round(q[1] - hq, 3)), art, h % 97))
+        l = ((round(p[0], 3), round(p[1] - hp, 3)), (round(q[0], 3), round(q[1] - hq, 3)))
+        if K.tuerfrei(*l): out.append((*l, art, h % 97))
     return out
 
 
@@ -181,7 +182,7 @@ def masten():
         for g in sorted(range(0, 360, 15), key=lambda g: _h("strahl", x, y, g)):
             if any(min(abs(g - q), 360 - abs(g - q)) < 65 for q, _ in ziel) or 70 < g < 110: continue
             e = _wand(x, y, g)
-            if e: ziel.append((g, e))
+            if e and K.tuerfrei((x, y - 4), e): ziel.append((g, e))
             if len(ziel) == 3: break
         if len(ziel) >= 2: out.append((x, y, 118 + _h("hoch", x, y) % 40, [e for _, e in ziel], _h("ms", x, y) % 60))
     return sorted(out, key=lambda e: e[1])

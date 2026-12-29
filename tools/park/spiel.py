@@ -226,7 +226,7 @@ def schreibe_notgassen():
     text = json.dumps(N, ensure_ascii=False, separators=(",", ":"))
     text = text.replace('"gassen":[', '"gassen":[\n').replace('},{"nr"', '},\n{"nr"').replace('"lies_mich":[', '"lies_mich":[\n ').replace('","', '",\n "', 2)
     K.NOTGASSEN.write_text(text + "\n", encoding="utf-8", newline="\n")
-    K.notgassen.cache_clear(); K.spielraster.cache_clear()
+    K.notgassen.cache_clear(); K.spielraster.cache_clear(); K.hinaus.cache_clear()
     return N
 
 
@@ -282,11 +282,6 @@ def _hilfen(rows):
                         if d <= r and (best is None or d < best[0]): best = (d, fx + dx, fy + dy)
         return best and best[1:]
 
-    def vor(x, y):
-        """Feld vor einer Tür und die Richtung von ihr weg: wo gegenüber das Haus steht, sonst wo am meisten Platz ist"""
-        l = [(rows[y - dy][x - dx] == "#", sum(geh(x + dx * k, y + dy * k) for k in range(1, 7)), dx, dy) for dx, dy in NACHBARN if geh(x + dx, y + dy)]
-        return max(l)[2:] if l else None
-
     def reihe(x, y, dx, dy, n, tabu):
         """bis zu n freie Felder hintereinander ab (x, y): geradeaus, an einer Wand biegt die Reihe ab"""
         out = []
@@ -305,7 +300,7 @@ def _hilfen(rows):
             for p in l[len(l) * i // n:] if l else []:
                 if all(max(abs(p[0] - q[0]), abs(p[1] - q[1])) >= abstand for q in out): out.append(p); tabu.add(p); break
         return out
-    return geh, nah, vor, reihe, rand
+    return geh, nah, reihe, rand
 
 
 M = lambda p: [p[0] + 0.5, p[1] + 0.5]                 # Feld -> Stelle in seiner Mitte
@@ -317,7 +312,7 @@ def _platz(K_, felder, geh, nah, rand, tabu=None):
     frei = [p for p in felder if geh(*p)]
     if not frei: return {}
     cx, cy = sum(p[0] + 0.5 for p in frei) / len(frei), sum(p[1] + 0.5 for p in frei) / len(frei)
-    t = nah(cx, cy, 12, lambda x, y: geh(x, y) and (x, y) in set(frei)); S = {}
+    drin = set(frei) - tabu; t = nah(cx, cy, 12, lambda x, y: all((x + a, y + b) in drin for a in (-1, 0, 1) for b in (-1, 0, 1))); S = {}       # rundum frei: hier steht die ganze Gruppe
     if t: S["treff"] = [M(t)]; tabu.add(t)
     fest = lambda x, y: not geh(x, y) and K_[y][x] not in TUERZEICHEN
     S["sitz"] = [M(p) for p in rand(frei, fest, (cx, cy), tabu, 6, 4)]
@@ -346,11 +341,12 @@ def orte(karte=None):
     """Ortsverzeichnis der Karte „park“: {kennung: {name, rect, kind, tags, teil, spots}} und die Einträge des Plans. Reihenfolge: Karte, Orte der JSON
     (zuerst die fünf Bereiche), Plätze ohne Umriss in der JSON, Wege mit ihren Stücken, Notausgänge, Sammelplätze, Serviceeingänge."""
     karte = karte or spielkarte(); rows = karte["rows"]; R = K.raster(); B = benannt(); I = K.infra(); N = K.notgassen()
-    geh, nah, vor, reihe, rand = _hilfen(rows)
+    geh, nah, reihe, rand = _hilfen(rows); platz_da = lambda x, y: all(geh(x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1))      # rundum frei: hier steht die ganze Gruppe
     kid = lambda k: f"{K.KARTE}.{k}"
     zonen = lambda pts: list(dict.fromkeys(z for z in (K.zone_von(*p[:2]) for p in pts) if z))
     out = {K.KARTE: dict(name=K.A["name"], rect=[0, 0, W - 1, H - 1], kind="park", tags=["park", "draussen"], spots={})}
     plan = []; tuer = {t["kennung"]: t for t in K.tueren()}
+    dach = {(t["feld"][0], t["feld"][1] - n) for t in K.tueren() if K.hinaus()[t["kennung"]][1] >= 0 for n in (1, 2)}      # dort hängen Vordach und Tafel der Vorbauten (k_eingang): Wer da stünde, wäre nicht zu sehen
     # 1. die 89 Orte der JSON
     for k, o in K.orte().items():
         art = o["art"]; text = f"{o['name']}\n{o['info']}"
@@ -358,18 +354,20 @@ def orte(karte=None):
         if art == "zone": tags.append("welt")
         if "betrieb" in tags: tags.append("backstage")
         tags = list(dict.fromkeys(tags))
-        S = {a: [list(p) for p in l] for a, l in o["stellen"].items()}; tabu = set(); t = tuer.get(k); eigen = lambda x, y, k=k: R[y][x] == "#" and B.get((x, y)) == k
+        S = {a: [list(p) for p in l] for a, l in o["stellen"].items()}; tabu = set(dach); t = tuer.get(k); eigen = lambda x, y, k=k: R[y][x] == "#" and B.get((x, y)) == k
         mitte = None
         if t:                                                # Tür: Stelle tuer mit dem Ziel, das sie später bekommt; davor Schlange, Theke, Sitze je nach Art
-            x, y = t["feld"]; S["tuer"] = [[x + 0.5, y + 0.5, K.raumkarte(k)]]; d = vor(x, y)
+            x, y = t["feld"]; S["tuer"] = [[x + 0.5, y + 0.5, K.raumkarte(k)]]; d = K.hinaus()[k]
             n = 8 if "warten" in tags else SCHLANGE.get(art, 0)
-            if d and n: S["schlange"] = [M(p) for p in reihe(x + d[0], y + d[1], d[0], d[1], n, tabu)]
+            if n: S["schlange"] = [M(p) for p in reihe(x + d[0], y + d[1], d[0], d[1], n, tabu)]
             wand = [(x + dx, y + dy) for dy in range(-12, 13) for dx in range(-12, 13)]
             if art == "gastro" or k in ("kassen",) or "Information" in o["name"]: S["theke"] = [M(p) for p in rand(sorted(wand, key=lambda p: math.hypot(p[0] - x, p[1] - y))[:60], eigen, (x + 0.5, y + 0.5), tabu, 1, 1)]
             r = o["rect"]; ums_haus = [(a, b) for b in range(r[1] - 2, r[3] + 3) for a in range(r[0] - 2, r[2] + 3)]
-            if art == "gastro": S["sitz"] = [M(p) for p in rand(ums_haus, eigen, ((r[0] + r[2] + 1) / 2, (r[1] + r[3] + 1) / 2), tabu, 6, 2)]
-            if art == "shop": S["verkauf"] = [M(p) for p in rand(sorted(wand, key=lambda p: math.hypot(p[0] - x, p[1] - y))[:80], eigen, (x + 0.5, y + 0.5), tabu, 2, 2)]
-            mitte = nah(x + 0.5 + 2 * (d[0] if d else 0), y + 0.5 + 2 * (d[1] if d else 0), 6, lambda a, b: geh(a, b) and (a, b) not in tabu)
+            if art == "gastro":                               # an der eigenen Hauswand; steht dort überall die Schlange (Eiskiosk), eine Reihe davor
+                um_haus = ((r[0] + r[2] + 1) / 2, (r[1] + r[3] + 1) / 2); zweite = lambda a, b, eigen=eigen: any(eigen(a + dx, b + dy) for dx, dy in NACHBARN)
+                S["sitz"] = [M(p) for p in rand(ums_haus, eigen, um_haus, tabu, 6, 2) or rand(ums_haus, zweite, um_haus, tabu, 6, 2)]
+            if art == "shop": S["verkauf"] = [M(p) for p in rand(sorted(wand, key=lambda p: math.hypot(p[0] - x, p[1] - y))[:120], eigen, (x + 0.5, y + 0.5), tabu, 2, 1)]
+            mitte = nah(x + 0.5 + 2 * d[0], y + 0.5 + 2 * d[1], 6, lambda a, b: geh(a, b) and (a, b) not in tabu)
         if art == "platz" or k == "hafenbecken":
             feld_ = K.felder(o["umriss"])
             if art == "platz": S.update(_platz(rows, feld_, geh, nah, rand, tabu))
@@ -378,7 +376,7 @@ def orte(karte=None):
                 cx, cy = (o["rect"][0] + o["rect"][2]) / 2, (o["rect"][1] + o["rect"][3]) / 2
                 S["aussicht"] = [[p[0] + 0.5, p[1] + 0.5, "hafen"] for p in rand(kai, lambda a, b: R[b][a] == "W" and (a, b) in wasser, (cx, cy), tabu, 4, 8)]
         elif art != "zone" and not mitte:                     # ohne Tür: Treffpunkt am nächsten freien Feld zur Mitte (Anlagen, Tore, Parkplätze)
-            r = o["rect"]; mitte = nah((r[0] + r[2] + 1) / 2, (r[1] + r[3] + 1) / 2, 14)
+            r = o["rect"]; mitte = nah((r[0] + r[2] + 1) / 2, (r[1] + r[3] + 1) / 2, 14, platz_da) or nah((r[0] + r[2] + 1) / 2, (r[1] + r[3] + 1) / 2, 14)
         if mitte and "treff" not in S: S["treff"] = [M(mitte)]
         out[kid(k)] = dict(name=o["name"], rect=o["rect"], kind=KIND.get(art, art), tags=tags, teil=K.KARTE, spots={a: l for a, l in S.items() if l})
         if art in PLAN and k != "betrieb" and "Personal" not in o["name"]:
@@ -387,7 +385,7 @@ def orte(karte=None):
     mf = K.orte()["mini-fabrik"]; vp = verteilerplatz()
     for k, name, feld_, rect, mehr in (("fabrikhof", "Fabrikhof", K.felder(mf["umriss"]), mf["rect"], ["kinder"]),
                                        ("verteilerplatz", "Verteilerplatz", vp, [min(p[0] for p in vp), min(p[1] for p in vp), max(p[0] for p in vp), max(p[1] for p in vp)], ["eingang"])):
-        tabu = {(int(p[0]), int(p[1])) for l in out[kid("mini-fabrik")]["spots"].values() for p in l}
+        tabu = dach | {(int(p[0]), int(p[1])) for l in out[kid("mini-fabrik")]["spots"].values() for p in l}
         out[kid(k)] = dict(name=name, rect=rect, kind="themenplatz", tags=["park", "platz", "maschinen", *mehr], teil=K.KARTE, spots=_platz(rows, feld_, geh, nah, rand, tabu))
         plan.append([kid(k), name, "weg"])
     # 3. die 27 Wege: je Weg ein Ort (Rechteck um die ganze Linie) und je Teilstück ein Bereich mit knappem Rechteck (teil = der Weg): Die Anzeige nennt den kleinsten Ort

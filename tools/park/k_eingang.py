@@ -2,7 +2,7 @@
 
     vorbau(base, top, x, y, vor, welt, bild, farbe=None)     x, y = linke obere Ecke des Türfelds in Bildpixeln, vor = (ax, ay) wohin man hinausgeht
 
-Teile: Läufer und Lichtschein auf dem Boden davor, im Türfeld eine erleuchtete Doppeltür (base), darüber Rahmen, Vordach und Tafel mit Bildzeichen (top), zwei Lampen.
+Teile: Läufer mit Winkeln zur Tür hin und Lichtschein auf dem Boden davor, im Türfeld eine erleuchtete Doppeltür (base), darüber Rahmen, Vordach und Tafel mit Bildzeichen (top), zwei Lampen.
 Führt die Tür nach Norden, sieht man den Vorbau von hinten: Dach, Tafel und Lampen, davor (oben im Bild) Läufer und Lichtschein."""
 import functools
 from PIL import Image, ImageDraw
@@ -19,7 +19,7 @@ WC, INFO, ARZT = ("hf_wc", (44, 86, 130)), ("info", (30, 104, 84)), ("kreuz", (3
 # Türen mit Vorbau: Kennung -> (Bildzeichen, Tafelfarbe). Alle Türen auf Nord- und Schmalseiten, dazu die in schrägen Fassaden, die man dort nicht erkennt (dann ohne eigenes Portal in der Fassade)
 TUEREN = {"giesshalle": ("flamme", None), "turbinenhalle": ("zahnrad", None), "schmugglergrotte": ("hf_laterne", None), "pyramide": ("sonne", (150, 60, 40)), "polarhalle": ("flocke", None), "polarhotel": ("bett", (150, 46, 40)),
           "lager": ("koffer", None), "energie": ("zahnrad", None), "kassen": ("karte", None), "medizin-1": ARZT, "familien-station": ("familie", None), "mechanikerladen": ("hammer", None), "schornstein-lounge": ("tasse", (92, 58, 34)),
-          "dampfkessel": ("brot", None), "kesselhaus": ("burger", None), "markthalle": ("fisch", None), "hafenkneipe": ("krug", (128, 62, 34)), "schiffskammer": ("hf_kompass", None), "kontorhaus": ("schiff", None), "eiskiosk": ("eis", (206, 96, 128)),
+          "dampfkessel": ("brot", None), "kesselhaus": ("burger", None), "markthalle": ("fisch", None), "hafenkneipe": ("krug", (128, 62, 34)), "schiffskammer": ("hf_kompass", None), "kontorhaus": ("schiff", None), "rafting-station": ("schiff", None), "eiskiosk": ("eis", (206, 96, 128)),
           "dschungelcamp": ("besteck", None), "schweber-station": ("gondel", (30, 104, 104)), "polarimbiss": ("besteck", (176, 116, 40)), "arktisstation": ("hemd", (150, 46, 40)), "forschungsstation": ("fisch", (60, 48, 42)),
           "warte-dive": ("flamme", None), "warte-mlc": ("zahnrad", None), "premium-lounge": ("krone", (44, 36, 40)), "medizin-2": ARZT, **{k: INFO for k in ("info-ha", "info-ds", "info-po")},
           **{"wc-" + k: WC for k in ("ma", "ma2", "ma4", "ma5", "ma6", "ha", "ha2", "ha3", "ha5", "ds", "ds2", "ds3", "ds4", "po")}}
@@ -44,7 +44,7 @@ def _boden(base, cx, cy, vor, l, rand):
     for r, a in ((42, 34), (31, 40), (20, 46)): d.ellipse([m[0] - r, m[1] - r * .8, m[0] + r, m[1] + r * .8], fill=(255, 214, 120, a + (42 - r) * 2))
     KW._rand(base, im, int(cx - 90), int(cy - 90)); d = ImageDraw.Draw(base); d.rectangle(box(10, 66, 13), fill=l, outline=INK); d.rectangle(box(14, 62, 10), outline=rand); e = tuple(int(c * .82) for c in l)
     for t in range(20, 60, 8): d.line([q(t, -8), q(t, 8)], fill=e)
-    for t in (24, 40): d.line([q(t, -7), q(t + 9, 0), q(t, 7)], fill=rand, width=2)                                                  # Winkel zeigen von der Tür weg, man erkennt den Weg
+    for t in (24, 40): d.line([q(t + 9, -7), q(t, 0), q(t + 9, 7)], fill=rand, width=2)                                              # Winkel zeigen zur Tür: hier geht es hinein
 
 
 def _dach(d, art, f, g, x0, x1, o, u):

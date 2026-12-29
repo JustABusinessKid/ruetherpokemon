@@ -8,6 +8,7 @@ kein Wert wird abgetippt.
     K.spielraster()                        dasselbe mit den Notgassen aus data/notgassen.json (Grundlage des Bilds)
     K.festes()                             [(x, y, Grund)]: was auf begehbaren Feldern fest gezeichnet ist; auf der Spielkarte T
     K.tueren()                             61 × {feld [x, y], name, kennung}; spätere Innenkarte: K.raumkarte(kennung) = "park-<kennung>"
+    K.hinaus()                             Kennung -> (dx, dy): wohin man aus der Tür tritt
     K.orte()                               89 × kennung -> {name, art, bereich, zone, rect, umriss (Felder), flaeche, hoehe, info, stellen}
     K.zonen()                              fünf Bereiche: kennung -> Umriss in Feldern; K.zone_von(x, y) -> kennung | None; K.zonenfeld()[y][x]
     K.felder(umriss)                       Felder, deren Mitte im Umriss liegt; K.in_polygon(umriss, x, y)
@@ -72,6 +73,21 @@ def spielraster():
             assert rows[y][x] == vorher, f"Notgasse {g['nr']}: Feld {x}/{y} ist {rows[y][x]!r}, erwartet {vorher!r} (JSON geändert? python tools/park/spiel.py neu laufen lassen)"
             rows[y][x] = "=" if vorher == "W" else "."
     return ["".join(r) for r in rows]
+
+
+@functools.lru_cache(None)
+def hinaus():
+    """Kennung -> (dx, dy): wohin man aus jeder der 61 Türen tritt. Eine Regel für Bild und Spiel: Dorthin liegt der Läufer des Vorbaus (render.vorbauten), dort stehen Schlange und Treffpunkt (spiel.orte).
+    Nach Norden nur, wo es keinen anderen Weg gibt (den Vorbau sähe man von hinten, und wer davor steht, stünde unter seinem Dach); sonst vom Haus weg, sonst dorthin, wo am meisten Weg liegt"""
+    R = spielraster(); frei = lambda x, y: 0 <= x < W and 0 <= y < H and R[y][x] not in "#TWD"
+    return {t["kennung"]: max((q >= 0, not frei(x - p, y - q), sum(frei(x + p * n, y + q * n) for n in range(1, 7)), p, q) for p, q in ((0, 1), (1, 0), (-1, 0), (0, -1)) if frei(x + p, y + q))[3:] for t in tueren() for x, y in [t["feld"]]}
+
+
+def tuerfrei(a, b, d=.8):
+    """Hängt die Strecke a-b (Felder) nirgends näher als d an einer Tür, der Tafel darüber oder dem Läufer davor (k_eingang)? Leinen, Lampenketten und Rohrbrücken fragen hier, sonst bliebe der Eingang unlesbar"""
+    ex, ey = b[0] - a[0], b[1] - a[1]; q = ex * ex + ey * ey or 1
+    def nah(x, y): t = min(1, max(0, ((x - a[0]) * ex + (y - a[1]) * ey) / q)); return math.hypot(x - a[0] - t * ex, y - a[1] - t * ey) < d
+    return not any(nah(x + .5 + u, y + .5 + v) for t in tueren() for x, y in [t["feld"]] for dx, dy in [hinaus()[t["kennung"]]] for u, v in ((0, -.3), (0, -1.6), (dx * 1.2, dy * 1.2), (dx * 1.9, dy * 1.9)))
 
 
 def tueren():
@@ -157,8 +173,8 @@ def staende():
     return [feld(p) for p in D["staende"]]
 
 
-# Stand -> verschobener Platz: an der Polarlichterhalle zwei Felder nach Westen (vor der Tür 406/258 bleibt es frei), am Kühlhaustor zwei nach Süden (der Bogen bleibt frei), am Tempel, im Lotsengang und in der Seitengasse der Hafenstadt an den Rand (daneben bleiben die 3,5 m Gasse des Auftrags)
-STAND_WEG = {3: (402, 258), 7: (331, 295), 6: (285, 108), 10: (222, 158), 12: (215, 217)}
+# Stand -> verschobener Platz: an der Polarlichterhalle ein Feld nach Westen (vor der Tür 406/258 bleiben drei Felder frei, vor der Kulissentür 400/258 zwei), am Kühlhaustor zwei nach Süden (der Bogen bleibt frei), am Tempel, im Lotsengang und in der Seitengasse der Hafenstadt an den Rand (daneben bleiben die 3,5 m Gasse des Auftrags)
+STAND_WEG = {3: (403, 258), 7: (331, 295), 6: (285, 108), 10: (222, 158), 12: (215, 217)}
 
 
 def standplatz():

@@ -38,11 +38,11 @@ const FESTES = {
   auto: 9956,         // geparkte Wagen auf den vier Parkplätzen (die Lücke dazwischen bleibt frei)
   insel: 2152,        // Pflanzinseln zwischen den Stellplätzen
   saeule: 167,        // Ladesäulen, Parkscheinautomaten und die Stützen der Solardächer
-  einlass: 52,        // Pfeiler, Drehkreuze, Taschentische und Scanner an den drei Eingangsachsen
-  gitter: 32,         // Leitgitter vor dem Einlass
+  einlass: 64,        // Pfeiler, Drehkreuze, Taschentische und Scanner an den drei Eingangsachsen
+  gitter: 40,         // Leitgitter vor dem Einlass, Querstangen zwischen den äußeren Torpfeilern und den Häusern
   bus: 54,            // drei Busse am Haltestreifen
   wartehaus: 48,      // drei Wartehäuschen (Gründach und Glaswand)
-  turm: 60,           // Klettertürme im Fabrikhof
+  turm: 82,           // Klettertürme im Fabrikhof: Grundriss und Deck, dazu Netz und untere Rutschenhälften
   karussell: 38,      // Karussell im Fabrikhof
   wasserspiel: 16,    // Wasserspiel im Fabrikhof
   stahltor: 40,       // Türme des Stahltors, soweit sie auf den Weg reichen
@@ -50,6 +50,11 @@ const FESTES = {
   feuerschale: 7,     // Feuerschalen
   stand: 60,          // 15 Verkaufsstände, je 2 x 2 Felder (K.standplatz())
   tasche: 66          // von Festem eingeschlossen, zu Fuß nicht mehr erreichbar
+};
+// Gemessen am gezeichneten Körper (tools/park/festes.py, gemessen()): Felder, deren Mitte er im Bild verdeckt und auf denen man trotzdem geht. Nur hier, und nur weil man darunter durchgeht
+const UNTER = {
+  fabrikhof: [[204, 355], [205, 352], [206, 349], [206, 352], [207, 352]], // zwei Hängebrücken und die obere Hälfte der blauen Rutsche
+  torpfeiler: [], einlass: [], stahltor: []
 };
 const FEST = lies('tools/park/data/festes.json'), festes = new Map(Object.entries(FEST.felder).flatMap(([was, l]) => l.flatMap(([y, a, b]) => Array.from({ length: b - a + 1 }, (_, i) => [`${a + i},${y}`, was]))));
 
@@ -74,6 +79,7 @@ test('Raster: Feld für Feld das Raster der JSON, bis auf Notgassen, Türzeichen
   assert.deepEqual(anders, [], 'abweichende Felder');
   assert.deepEqual([n.gasse, n.tuer, n.start, n.kulisse], [gasse.size, 61, 4, 27]);
   assert.deepEqual(fest, FESTES, 'Festes je Grund');
+  assert.deepEqual(FEST.unter, UNTER, 'vom Bild verdeckt und doch begehbar');
   assert.deepEqual(karte.layouts[0].gate, A.startfeld, 'Start am Startfeld der JSON');
   // Zeichen: nur die des Rahmens, dazu je Tür eines der Legende
   const zeichen = new Set(rows.join(''));
@@ -132,6 +138,27 @@ test('Türen: 61 mit den Namen der JSON, jede an ihrem Feld, an ihrem Gebäude, 
   }
   assert.equal(Object.keys(karte.doors).length, 61);
   t.diagnostic(`Türen: 61, davon ${zu} ohne Innenraum (Kulisse) und ${61 - zu} mit enter`);
+});
+
+test('Vor den Türen: ein Paar nebeneinander kommt an jede Tür, jede Kulissentür und durch jede Notgasse; Schlange und Treffpunkt liegen frei, nichts steht unter einem Vordach', t => {
+  // Felder, die ein Block von 2 x 2 Feldern vom Start aus überdeckt
+  const block = (x, y) => geh(x, y) && geh(x + 1, y) && geh(x, y + 1) && geh(x + 1, y + 1), los = karte.layouts[0].gate, q = [los], war = new Set([los.join()]), zwei = new Set();
+  for (const [x, y] of q) { for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) zwei.add(`${x + a},${y + b}`); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (block(x + a, y + b) && !war.has(`${x + a},${y + b}`)) { war.add(`${x + a},${y + b}`); q.push([x + a, y + b]); } }
+  const an = (x, y) => [-1, 0, 1].some(b => [-1, 0, 1].some(a => zwei.has(`${x + a},${y + b}`))); // auch über Eck: Die Tür der Pyramide liegt schon in der JSON in einer Ecke
+  assert.deepEqual(A.tueren.filter(d => !an(...d.feld)).map(d => d.name), [], 'Türen, vor denen nur einer Platz hat');
+  assert.deepEqual(Object.entries(karte.gangtueren).filter(([, p]) => !an(...p)).map(([k]) => k), [], 'Kulissentüren, vor denen nur einer Platz hat');
+  for (const g of N.gassen) for (const [x, y] of [...g.mitte, ...g.mitte_aussen]) assert.ok(zwei.has(`${x},${y}`), `Notgasse ${g.nr}: ${x}/${y}`);
+  // Vordach und Tafel eines Vorbaus hängen über den zwei Feldern nördlich der Tür (tools/park/k_eingang.py). Hinaus geht es nur dort nach Norden, wo kein anderes Feld frei ist
+  const FIGUR = ['schlange', 'theke', 'verkauf', 'sitz', 'treff', 'stand'], alle = FIGUR.flatMap(a => stellen(a).map(p => [a, Math.floor(p[0]), Math.floor(p[1])])); let nord = 0;
+  for (const d of A.tueren) {
+    const [x, y] = d.feld, O = ORTE[`park.${d.fuehrt_nach}`].spots, sued = [[1, 0], [-1, 0], [0, 1]].some(([a, b]) => geh(x + a, y + b));
+    if (O.schlange) { const [a, b] = O.schlange[0].map(Math.floor); assert.equal(Math.abs(a - x) + Math.abs(b - y), 1, `${d.name}: Die Schlange beginnt vor der Tür`); if (sued) assert.ok(b >= y, `${d.name}: Der erste Warteplatz liegt unter dem Vordach`); }
+    if (sued) assert.deepEqual(alle.filter(([, a, b]) => a === x && (b === y - 1 || b === y - 2)), [], `${d.name}: Stellen unter dem Vordach`); else nord++;
+  }
+  assert.equal(nord, 3, 'Polarlichterhalle, Kassen, Medizinische Station 1');
+  for (const a of ['schlange', 'treff', 'theke', 'verkauf']) for (const p of stellen(a)) assert.ok(erreicht(Math.floor(p[0]), Math.floor(p[1])), `${a} bei ${p} steht in etwas Festem`);
+  for (const k of ['fabrikhof', 'mini-fabrik']) { const [x, y] = ORTE[`park.${k}`].spots.treff[0].map(Math.floor); for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) assert.ok(erreicht(x + a, y + b), `${k}: Am Treffpunkt hat die Gruppe keinen Platz`); }
+  t.diagnostic(`zwei Felder breit erreichbar: ${zwei.size} Felder, 61 Türen, 27 Kulissentüren, 10 Notgassen; ${nord} Türen führen nur nach Norden`);
 });
 
 test('Kulissentüren: 27 Gegentüren der Servicegänge, jede ein festes Feld an einem Bauwerk mit Boden davor, vom Start aus erreichbar, kein neuer Durchgang, nicht im Plan', t => {

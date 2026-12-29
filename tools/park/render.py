@@ -580,7 +580,7 @@ def _kulissen(fe, base, top):
     im Hafen und in der Polarlichterwelt (Feldecke; Maschinen und Dschungel zeichnen ihre selbst)"""
     for art, l, dx in (("defi", K.infra()["defibrillatoren"], 0), ("tourniquet", K.infra()["tourniquetspender"], 1)):
         for x, y in l:
-            u = next((X - 2 for X, Y in K.standplatz() if abs(x - X) < 4 and abs(y - Y) < 3), round(x))                                                     # die JSON stellt sie in einen Verkaufsstand: links daneben
+            u = next((X - 3 for X, Y in K.standplatz() if abs(x - X) < 4 and abs(y - Y) < 3), round(x))                                                     # die JSON stellt sie in einen Verkaufsstand: links daneben, dazwischen bleibt ein Feld frei
             if F.bereich_von(x, y) in ("hafen", "polar") and fe.drin(x, y, 3): fe.ding(base, top, "bau:ma_retter", u + dx - (u != round(x)), round(y), art=art); fe.leuchte(u + dx - (u != round(x)), round(y) - 1.2, "schrift", "gruen" if art == "defi" else "rot", b=18, h=22)
     for t in gaenge_plan.TUEREN:
         (x, y), (u, v) = t["park"], t["davor"]
@@ -591,11 +591,11 @@ def _kulissen(fe, base, top):
 # ---------------------------------------------------------------- 9. Vorbauten an den Türen, die in keiner sichtbaren Südfassade sitzen
 @functools.lru_cache(None)
 def vorbauten():
-    """[(Kennung, x, y, (ax, ay))]: Türfeld und Richtung hinaus, möglichst nicht nach Norden (sonst sieht man den Vorbau von hinten), vom Haus weg, sonst dorthin, wo am meisten Weg liegt"""
-    g = F.begehbar(); T = {tuple(t["feld"]) for t in K.tueren()}; frei = lambda x, y: 0 <= x < F.W and 0 <= y < F.H and bool(g[y, x]) and (x, y) not in T; out = []
+    """[(Kennung, x, y, (ax, ay))]: Türfeld und Richtung hinaus (K.hinaus())"""
+    out = []
     for k, x, y, s in tuerlage():
         assert s == "o" or k in KE.TUEREN, f"Tür {k} braucht einen Vorbau (k_eingang.TUEREN)"
-        if k in KE.TUEREN: out.append((k, x, y, max(((q >= 0, not frei(x - p, y - q), sum(frei(x + p * n, y + q * n) for n in range(1, 7)), p, q) for p, q in ((0, 1), (1, 0), (-1, 0), (0, -1)) if frei(x + p, y + q)))[3:]))
+        if k in KE.TUEREN: out.append((k, x, y, K.hinaus()[k]))
     return out
 
 
