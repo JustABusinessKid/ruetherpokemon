@@ -1,6 +1,7 @@
 // Parkleitung: Zahlen und Formeln, reine Funktionen ohne Zustand. Begründung jeder Formel: docs/park/sim-leitung.md.
 // „Dokument“: wörtlich aus Auftrag (Kapitel 2, 3, 12, 13) oder Detailbuch (F, H, J), steht nicht in PARK. Was PARK enthält
 // (Betriebe und ihre Uhrzeiten, Premium-Plätze, Zimmer, Unterkünfte, Stellplätze, Durchsatz der Bahnen, Personal), liest kenn() dort. „Annahme“: hat dieses Modul entschieden.
+import { EINLASS_JE_STUNDE, SPITZENTAG, anteilBis } from '../einlass.js';
 
 // ---------- Dokument ----------
 export const LISTE = { erwachsene: 59, kinder: 42, familie: 185, jahreskarte: 150, premium: 45, vip: 200, parken: 6 }; // Euro
@@ -8,7 +9,7 @@ export const PREISNAME = { erwachsene: 'Eintritt Erwachsene', kinder: 'Eintritt 
 export const VIP_PLAETZE = 5;                                                // am Tag; die Premium-Plätze stehen in PARK
 export const SAISON = { hauptsaison: 8500, nebensaison: 3500, event: 6500 }; // Gäste am Tag
 export const GLEICHZEITIG = 10000;                                           // Spitzentag: Gäste gleichzeitig, Einlassstopp
-export const EINLASS_JE_MINUTE = 1800 / 60;                                  // drei Einlassachsen, zusammen 1.800 je Stunde
+export const EINLASS_JE_MINUTE = EINLASS_JE_STUNDE / 60;                     // drei Einlassachsen zusammen (Wert und Begründung: ../einlass.js)
 export const AUSGABE = { gastro: 24, shops: 12 };                            // Euro je Gast
 export const ZIMMERPREIS = { hafenhotel: 220, polarhotel: 340 };             // Euro im Schnitt
 export const VERTEILUNG = { wege: 4100, warten: 3600, flaeche: 24600 };      // Spitzentag: Gäste auf Gassen und Plätzen, in Wartebereichen; m² Gassen und Plätze
@@ -103,10 +104,12 @@ export const absatz = (faktor, e, boden = 0.1) => clamp(1 - e * (faktor - 1), bo
 export const treue = zufriedenheit => clamp(1 - 0.005 * (100 - zufriedenheit), 0.8, 1);    // Zufriedenheit der Vortage
 
 // Ankunft an den Kassen: Dreieck von 30 Minuten vor Öffnung bis 150 Minuten vor Schluss, Spitze 75 Minuten nach Öffnung.
+// Am Spitzentag gilt die Kurve aus ../einlass.js, mit der Öffnung verschoben.
 // Geliefert wird, welcher Teil der noch Ausstehenden in Minute m kommt: Wer da ist, kommt nicht noch einmal, wenn sich die Öffnungszeit am Tag ändert.
 const dreieck = (x, a, c, b) => (x <= a ? 0 : x >= b ? 1 : x < c ? (x - a) ** 2 / ((b - a) * (c - a)) : 1 - (b - x) ** 2 / ((b - a) * (b - c)));
-export function ankunft(m, o) { const a = o.von - 30, c = o.von + 75, b = o.bis - 150, bisher = dreieck(m, a, c, b); return bisher < 1 ? (dreieck(m + 1, a, c, b) - bisher) / (1 - bisher) : 0; }
-export const ankunftVorbei = (m, o) => m >= o.bis - 150;
+const bisZur = (m, o, spitze) => (spitze ? anteilBis(SPITZENTAG.kurve, m - o.von + OEFFNUNG.von) : dreieck(m, o.von - 30, o.von + 75, o.bis - 150));
+export function ankunft(m, o, spitze) { const bisher = bisZur(m, o, spitze); return bisher < 1 ? (bisZur(m + 1, o, spitze) - bisher) / (1 - bisher) : 0; }
+export const ankunftVorbei = (m, o, spitze) => bisZur(m, o, spitze) >= 1;
 export const LETZTER_EINLASS = 60, GEDULD = 45, FREIGABE = 200;                           // Minuten vor Schluss; ab dieser Wartezeit kehren Ankommende um; freie Plätze, ab denen ein Einlassstopp endet
 // Abgang: Anteil der Gäste im Park, der in Minute m geht. Bis viereinhalb Stunden nach Öffnung keiner, dann steigend bis Parkschluss
 // (ein Fünftel der Frühen bleibt bis zum Schluss), danach leert sich der Park.

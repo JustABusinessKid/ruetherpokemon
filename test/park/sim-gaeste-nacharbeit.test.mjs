@@ -16,7 +16,7 @@ const park = (tagart = 'spitze', { modus = 'simulation', seed = 7, lagen = {} } 
     lauf: (von, bis, { tag = 1, dt = 5, jede } = {}) => { for (let m = von; m < bis; m += dt) { const n = Math.min(dt, bis - m); G.tick(z, { tag, minute: m, dt: n }, ctx); if (jede) jede(m + n); } return p; } };
   p.tu({ art: 'tagart', wert: tagart }); return p; };
 const ab = name => A.findIndex(a => a.n === name), ort = (p, name) => p.lage().orte.find(o => o.name === name), hm = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
-const mittag = opt => { const p = park('spitze', opt).lauf(0, 720); p.tu({ art: 'gaeste', wert: 10000 }); return p; };
+const mittag = (opt, art = 'spitze') => { const p = park(art, opt).lauf(0, 720); p.tu({ art: 'gaeste', wert: 10000 }); return p; };
 
 test('1: Die Räumung öffnet jeden Ausgang, auch gesperrte und das geschlossene Stahltor', t => {
   const p = mittag(); assert.ok(p.tu({ art: 'sperren', weg: 'Notgasse 5' }).ok); assert.ok(p.tu({ art: 'tore', zu: true, tor: 0 }).ok); p.tu({ art: 'raeumung' });
@@ -47,8 +47,8 @@ test('3: Der Regler lehnt unsinnige Werte ab und schickt niemanden heim', t => {
   for (const nr of [4294967299, 2.9, 'x', null]) assert.equal(p.tu({ art: 'stand', nr, nach: 'Dorfplatz' }).ok, false, `Stand ${nr}`);
   const a = p.tu({ art: 'gaeste', wert: 4000 }); assert.ok(a.ok); const gehen = p.z.ko.filter(k => k.en === -1).reduce((s, k) => s + k.n, 0); assert.match(a.text, new RegExp(`${gehen} davon gehen`)); assert.ok(n - gehen <= 4000 && n - gehen > 4000 - P.kohorte);
   // Der Regler setzt einen Stand, keine Differenz: gleich wieder hoch, und niemand geht
-  assert.ok(p.tu({ art: 'gaeste', wert: '8000' }).ok); assert.equal(p.z.ko.filter(k => k.en === -1).length, 0); p.lauf(720, 735); assert.ok(p.lage().imPark > 7500, `15 Minuten später ${p.lage().imPark}`); assert.deepEqual(p.verstoesse(), []);
-  t.diagnostic(`von ${n} auf 4.000: „${a.text}“; danach auf 8.000: um 12:15 ${p.lage().imPark} im Park`);
+  assert.ok(p.tu({ art: 'gaeste', wert: '10000' }).ok); assert.equal(p.z.ko.filter(k => k.en === -1).length, 0); p.lauf(720, 735); assert.ok(p.lage().imPark > 9500, `15 Minuten später ${p.lage().imPark}`); assert.deepEqual(p.verstoesse(), []);
+  t.diagnostic(`von ${n} auf 4.000: „${a.text}“; danach auf 10.000: um 12:15 ${p.lage().imPark} im Park`);
 });
 
 test('4: Eine Änderung der Öffnungszeit am laufenden Tag lässt die Besucherzahl gleich', t => {
@@ -115,7 +115,7 @@ test('9: Leere, sinnlose und mehrdeutige Namen treffen nichts', () => {
 });
 
 test('10 und 11: Einlass sagt die Wahrheit, als Antwort und in der Lage', t => {
-  const p = park('spitze').lauf(0, 540); let m = 540; while (!p.z.ein.stopp) p.lauf(m, ++m, { dt: 1 }); const n = p.z.n.eingelassen, a = p.tu({ art: 'einlass', offen: true }); assert.equal(a.ok, false); assert.match(a.text, /Einlassstopp/); p.lauf(m, m + 10); assert.equal(p.z.n.eingelassen, n);
+  const p = park('spitze').lauf(0, 540); let m = 540; while (!p.z.ein.stopp && m < 900) p.lauf(m, ++m, { dt: 1 }); assert.ok(p.z.ein.stopp, 'am Spitzentag hält der Einlass'); const n = p.z.n.eingelassen, a = p.tu({ art: 'einlass', offen: true }); assert.equal(a.ok, false); assert.match(a.text, /Einlassstopp/); p.lauf(m, m + 10); assert.equal(p.z.n.eingelassen, n);
   p.tu({ art: 'einlass', offen: false }); const b = p.tu({ art: 'einlass', offen: true }); assert.ok(b.ok); assert.match(b.text, /freigegeben.*Einlassstopp/); assert.equal(p.lage().einlass.grund, 'voll');
   const q = park('haupt'); assert.equal(q.tu({ art: 'einlass', offen: true }).ok, false, 'nachts'); assert.equal(q.lage().einlass.grund, 'zeit');
   // Den ganzen Tag jede Minute: Sagt die Lage „zu“, kommt in der nächsten Minute niemand hinein; sagt sie „offen“ und warten Gäste, kommt in fünf Minuten jemand
@@ -125,7 +125,7 @@ test('10 und 11: Einlass sagt die Wahrheit, als Antwort und in der Lage', t => {
 });
 
 test('12: Eine Umleitung des Personals endet auch nach einer Räumung', () => {
-  const p = mittag({ modus: 'casual' }), ziel = ab('Ankergasse 3'); let n = 0;
+  const p = mittag({ modus: 'casual' }, 'neben'), ziel = ab('Ankergasse 3'); let n = 0;      // Nebensaison: Der Regler holt sieben von zehn Gästen frisch in den Park, sie stehen noch ohne Zeitfenster
   for (const k of p.z.ko) if (k.s === 2 && n < 48 && k.vz < 0 && k.gr < 0 && A[k.ab].welt !== 'eingang') { p.z.pers[k.ab] -= k.n; k.ab = ziel; p.z.pers[ziel] += k.n; k.bis = 760; n++; }
   p.lauf(720, 724, { dt: 1 }); assert.deepEqual(p.lage().gedraenge.umleitungen, [ziel]); p.tu({ art: 'raeumung' }); p.lauf(724, 745, { dt: 1 }); assert.equal(p.lage().imPark, 0); p.tu({ art: 'entwarnung' }); p.lauf(745, 760); assert.deepEqual(p.lage().gedraenge.umleitungen, []); assert.ok(p.ev.some(e => e.art === 'gaeste-umleitung-ende'));
 });
