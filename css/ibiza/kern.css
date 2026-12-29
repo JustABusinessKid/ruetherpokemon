@@ -57,6 +57,7 @@
 .iw-band-blau { color: #fff; background: #2b6fd1; }
 .iw-band-gold { background: var(--gold); }
 .iw-text { margin: 0 0 8px; }
+.iw-suche { width: 100%; min-height: 40px; margin-bottom: 8px; padding: 4px 10px; font: 700 16px/1.2 var(--font-body); color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 0; } /* Ort suchen (16px: das Handy zoomt sonst hinein) */
 .iw-blatt h4 { margin: 10px 0 4px; font: 700 15px/1 var(--font-pixel); }
 .iw-rede { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 8px; }
 .iw-kopf { flex: none; width: 56px; height: 56px; image-rendering: pixelated; background: var(--paper-2); border: 2px solid var(--ink); box-shadow: var(--shadow-sm); }
@@ -139,6 +140,8 @@
 .iw-planbox { display: flex; justify-content: center; }
 .iw-plan { position: relative; overflow: hidden; width: 100%; max-width: 460px; aspect-ratio: 1; border: 3px solid var(--ink); background: #78A25A; }
 .iw-plan canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.iw-planbox.nah { display: block; width: 100%; max-width: 460px; aspect-ratio: 1; margin: 0 auto; overflow: auto; touch-action: pan-x pan-y; border: 3px solid var(--ink); }
+.iw-planbox.nah .iw-plan { width: 300%; max-width: none; border: 0; }
 .iw-planwahl p { margin: 6px 0 0; }
 .iw-orte { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 8px; }
 .iw-orte button { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 40px; padding: 3px 6px; font-size: 12px; }

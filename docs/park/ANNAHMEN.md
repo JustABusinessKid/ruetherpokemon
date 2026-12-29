@@ -116,6 +116,20 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | E15 | `einzug`: Alle fünf Rüthers sind bei jedem Schritt dabei, Moshe ab dem Stahltor. Kleidung im Februar: lange Hosen, lange Ärmel | `js/park/einzug/familie.js` |
 | E16 | `einzug`: Bordkarten gibt es für die fünf Rüthers und jeden, der sonst noch in der Gruppe ist | `js/park/lounge/index.js` `KARTEN_ZAHL` |
 | E17 | `lounge`: Die gebuchte Reisegruppe wartet vor den Drehkreuzen, nicht am Stahltor: Dort stehen Übergabe und Finale | `js/park/lounge/index.js` |
+| parkapp-1 | Ein Tipp auf ein Gebäude der Außenkarte zeigt zuerst die Infokarte, „Hineingehen“ führt hinein. Ein Tipp genau auf die Tür geht wie bisher ohne Umweg hinein | `js/park/parkapp/haus.js` |
+| parkapp-2 | Alles aus der App (Vorbestellung, Premium, VIP, Essen am reservierten Tisch) steht in Euro auf einer Rechnung. Bezahlt wird in einem Stück, von Hand oder in der Nacht, mit dem Preisniveau 0,025 (30 € sind rund 1.100 Sats). Reichen die Sats nicht, bleibt sie ohne weitere Folge stehen | `daten.js` `PREISNIVEAU`, `essen.js` `zahle` |
+| parkapp-3 | Höchstens drei Zeitfenster zugleich, mit Premium fünf. Premium: Fenster in fünf bis fünfzehn Minuten, kein Tisch ist voll, Lounge. VIP: sofort hinein, Tour durch Gänge und Zentrale. Beides gilt bis zum Tageswechsel | `fenster.js`, `vip.js` |
+| parkapp-4 | Steht eine Bahn, rückt das Fenster mit; nach 20 Minuten gibt die App eins für die Bahn mit der kürzesten Schlange, zuerst in derselben Welt | `fenster.js` `vergib` |
+| parkapp-5 | Vorbestelltes bleibt 45 Minuten warm, macht danach halb so satt und ist nach zwei Stunden weg. Der reservierte Tisch wird 30 Minuten gehalten | `essen.js` |
+| parkapp-6 | Allergene und die vegetarischen Gerichte für Hafenkneipe, Kapitänskajüte und Markthalle sind gesetzt (das Detailbuch verlangt sie, nennt aber keine). Hat ein Lokal eine eigene Karte mit Europreisen, gilt deren Karte | `daten.js` `ESSEN`, `VEG`, `speisen` |
+| parkapp-7 | Dresscode im Tempelsaal: Wer nichts Schickes trägt, bekommt eine Leihjacke. Abgewiesen wird niemand | `essen.js` |
+| parkapp-8 | Schatzsuche: sieben Siegel in fester Reihenfolge, zwei Tipps je Rätsel, Belohnung 2.000 Sats und die Mütze des Kapitäns, einmal je Spielstand | `schatz.js` |
+| parkapp-9 | Die App kennt vom ersten Tag an alle 122 Orte des Plans; getarnte Kulissentüren stehen weiterhin nicht darin | `index.js` `alleOrte` |
+| parkapp-10 | Sind Premium oder VIP für heute vergeben (Kontingent des Rechenkerns `leitung`) oder ist der Park zu, verkauft die App die Karte für morgen; sie gilt vom Tageswechsel an. Höchstens eine Karte im Voraus | `app.js` `kontingent`, `kaufe` |
+| parkapp-11 | Rückt ein Zeitfenster über eine Viertelstunde vor Parkschluss hinaus, geht es zurück und kostet nichts. Zwei Fenster liegen nie auf derselben Zeit, das spätere rückt zehn Minuten weiter | `fenster.js` `naechster` |
+| parkapp-12 | Gebaute Blöcke ohne eigenen Namen (Häuserzeilen, Dickicht, Eis) zeigen eine Karte ihrer Welt mit den zwei nächsten benannten Häusern | `haus.js` `KULISSE` |
+| parkapp-13 | Die Schatzkiste steht bei Enno auf dem Steg am Leuchtturm (9 bis 21 Uhr), das Siegel des Eises in der vereisten Hälfte der Klimaschleuse, weil die Eisspalte auf der Dschungelseite der Mauer liegt | `schatz.js` `KISTE`, `PUNKTE` |
+| parkapp-14 | In der Polarwelt holt man Vorbestelltes an der Kasse im Gastraum ab, die Abholfenster dort liegen in Küche und Spülküche | `daten.js` `LOKALE` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
