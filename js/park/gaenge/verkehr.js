@@ -15,7 +15,7 @@ const ART = { technik: 'kart', sicherheit: 'kart', ware: 'transporter', reinigun
 const zieh = (anteile, r) => { let s = 0; for (const n of Object.values(anteile)) s += n; r *= s; for (const [k, n] of Object.entries(anteile)) if ((r -= n) < 0) return k; return Object.keys(anteile)[0]; };
 
 export function verkehr(zufall) { // zufall() → 0 bis 1
-  const V = { autos: [], ab: 0, nr: 0 };
+  const V = { autos: [], ab: 0, nr: 0, ruf: null }; // ruf: Klasse des Fahrzeugs, das jemand bestellt hat
   // Eine Fahrt, die an p vorbeiführt: Start gut außer Sicht, sonst sähe man ihn erscheinen
   function fahrt(p, gesperrt, klasse) {
     const hier = amGang(p).kante;
@@ -35,11 +35,11 @@ export function verkehr(zufall) { // zufall() → 0 bis 1
     V.ab -= dt;
     const rettung = V.autos.some(f => f.klasse === 'rettung');
     if (V.ab <= 0) {
-      const f = V.autos.length < menge(um.min) || (um.einsatz && !rettung) ? fahrt(um.p, um.gesperrt || [], um.einsatz && !rettung ? 'rettung' : zieh(mischung(um.min, um.tore), zufall())) : null;
-      if (f) V.autos.push(f); V.ab = f ? 2 + zufall() * 4 : 0.7;
+      const f = V.autos.length < menge(um.min) || (um.einsatz && !rettung) || V.ruf ? fahrt(um.p, um.gesperrt || [], um.einsatz && !rettung ? 'rettung' : V.ruf || zieh(mischung(um.min, um.tore), zufall())) : null;
+      if (f) { V.autos.push(f); if (f.klasse === V.ruf) V.ruf = null; } V.ab = f ? 2 + zufall() * 4 : 0.7;
     }
     const alle = um.eigen ? [...V.autos, um.eigen] : V.autos, aus = [];
-    for (const f of V.autos) for (const was of schritt(f, dt, { andere: alle, zu: um.zu, leute: um.leute })) { if (was === 'da') f.da = true; aus.push({ auto: f, was }); }
+    for (const f of V.autos) if (f.raus > 0) { f.raus -= dt; f.v = 0; } /* ausgestiegen, besieht den Schaden */ else for (const was of schritt(f, dt, { andere: alle, zu: um.zu, leute: um.leute, weste: um.weste })) { if (was === 'da') f.da = true; aus.push({ auto: f, was }); }
     for (const f of V.autos) if (f.still > 25 && Math.hypot(f.x - um.p[0], f.y - um.p[1]) > 24) f.da = true; // steht außer Sicht fest: vergessen
     return aus;
   };

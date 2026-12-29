@@ -1,1 +1,15 @@
-/* Park-Welt, Paket „gaenge“: Servicegänge. Alle Klassen beginnen mit .pw-gaenge- */
+/* Paket gaenge: Anzeige beim Kartfahren (js/park/bild/gaenge.js) */
+.pw-gaenge-fahrt { position: absolute; left: 0; right: 0; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 4; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 0 10px; pointer-events: none; }
+.pw-gaenge-fahrt[hidden] { display: none; }
+.pw-gaenge-fahrt button { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; width: 92px; height: 92px; border-radius: 50%; border: 3px solid #1f2a33; font: inherit; font-weight: 800; font-size: 16px; color: #1f2a33; box-shadow: 0 4px 0 #1f2a33; background: #f6e7c4; }
+.pw-gaenge-fahrt .pw-gaenge-gas { background: #7cc576; }
+.pw-gaenge-fahrt .pw-gaenge-bremse { background: #e2705c; }
+.pw-gaenge-fahrt button.an { transform: translateY(4px); box-shadow: none; filter: brightness(0.86); }
+.pw-gaenge-tacho { flex: 1; min-width: 0; max-width: 170px; margin-bottom: 4px; padding: 6px 8px 8px; text-align: center; color: #f6e7c4; background: rgba(20, 28, 34, 0.92); border: 3px solid #1f2a33; border-radius: 12px; }
+.pw-gaenge-tacho b { font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.pw-gaenge-tacho i { font-style: normal; font-size: 13px; margin-left: 4px; opacity: 0.8; }
+.pw-gaenge-tacho span { display: block; min-height: 2.4em; margin-top: 2px; font-size: 13px; line-height: 1.2; font-weight: 700; }
+.pw-gaenge-tacho em { display: block; height: 6px; border-radius: 3px; background: #3a464f; overflow: hidden; }
+.pw-gaenge-tacho u { display: block; height: 100%; background: #7cc576; }
+.pw-gaenge-tacho u.leer { background: #e2705c; }
+.pw-gaenge-fahrt.zuschnell .pw-gaenge-tacho b { color: #ff8a72; }

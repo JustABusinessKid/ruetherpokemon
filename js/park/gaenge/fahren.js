@@ -19,7 +19,7 @@ export function vorrang(f, o) { // true: o fährt zuerst
   return quer < -0.35;
 }
 /**
- * Ein Schritt eines Fahrzeugs. um: { andere: [Fahrzeug …], zu: nr => true (Brandtor im Weg), leute: [[x, y] …] }
+ * Ein Schritt eines Fahrzeugs. um: { andere: [Fahrzeug …], zu: nr => true (Brandtor im Weg), leute: [[x, y] …], weste: Warnweste, man sieht sie von Weitem }
  * → Liste dessen, was dabei geschah: 'da', 'quietscht', 'hupt', 'rempelt', { schritt: Zugang } (zu schnell vorbei), { tor: nr } (steht davor), 'vorbei' (überholt)
  */
 export function schritt(f, dt, um = {}) {
@@ -40,7 +40,7 @@ export function schritt(f, dt, um = {}) {
     for (let l = 0.4; l <= weit; l += 0.6) { const q = stelle(f.weg, f.s + l, f.quer); if (!beruehrt({ art: f.art, ...q }, o, 0.12)) continue; const mit = Math.cos(o.w - q.w); f.wegen = o; vor(l - 0.8, mit > 0.3 ? o.v * mit : 0, f.gas || mit < -0.3 ? NOT : BREMST); if (mit < -0.3 && v0 > 1 && o.quer < 0) aus.push('hupt'); /* da kommt einer auf der falschen Seite */ break; }
   }
   // Fußgänger auf der Spur: anhalten, zweimal hupen; nach vier Sekunden schiebt er sich durch ('schiebt': Die Welt lässt die Leute zur Seite gehen)
-  let fuss = false; if (!(f.um > 0)) for (const [x, y] of um.leute || []) { const rx = x - f.x, ry = y - f.y, l = rx * dx + ry * dy; if (l > 0 && l < 7 && Math.abs(-rx * dy + ry * dx) < A.b / 2 + 0.35) { fuss = true; vor(l - A.l / 2 - 0.9, 0, NOT); } }
+  let fuss = false; if (!(f.um > 0)) for (const [x, y] of um.leute || []) { const rx = x - f.x, ry = y - f.y, l = rx * dx + ry * dy; if (l > 0 && l < (um.weste ? 16 : 11) && Math.abs(-rx * dy + ry * dx) < A.b / 2 + 0.35) { fuss = true; hart ||= !um.weste; vor(l - A.l / 2 - (um.weste ? 1.8 : 0.9), 0, um.weste ? BREMST : NOT); } }
   if (fuss && v0 < 0.3) { const t = f.steht || 0; f.steht = t + dt; for (const h of [0.8, 2.6]) if (t < h && f.steht >= h) aus.push('hupt'); if (f.steht > 4) { f.um = 4; f.steht = 0; aus.push('schiebt'); } } else if (!fuss && v0 > 1.5) f.steht = 0;
   if (f.um > 0) { f.um -= dt; grenze = Math.min(grenze, 1.4); }
   const links = f.gas && vorne && (vorne.neben || vorne.v < v0 + 1) && !(gegen && f.spur !== 'links');
