@@ -3,8 +3,9 @@
 import { PARK } from '../../daten.gen.js';
 import { NETZ, WELT } from './netz.js';
 
+// hallenAnteil: Teil der Grundfläche einer Halle, auf dem bei Gewitter Gäste stehen (eine Person je m²); hallenDauer: Minuten, bis sie wieder nach draußen sehen.
 // Annahmen G8 an einer Stelle: Quadratmeter je Sitzplatz, je Kunde im Shop und je Person in den Toiletten; Sitzplätze der Hotelbar; Gäste je Minute an einer Theke und an einem Stand; Minuten im Shop, auf der Toilette, im Hotel, in der Lounge, am Infopunkt; Plätze am Infopunkt.
-export const ANNAHMEN_ORTE = { sitzflaeche: 2.5, shopflaeche: 3, wcflaeche: 1.5, hotelbar: 40, theke: 3, stand: 1.5, shopDauer: 12, wcDauer: 4, hotelDauer: 60, loungeDauer: 25, infoDauer: 6, infoPlaetze: 30 }, N = ANNAHMEN_ORTE;
+export const ANNAHMEN_ORTE = { sitzflaeche: 2.5, shopflaeche: 3, wcflaeche: 1.5, hotelbar: 40, theke: 3, stand: 1.5, shopDauer: 12, wcDauer: 4, hotelDauer: 60, loungeDauer: 25, infoDauer: 6, infoPlaetze: 30, hallenAnteil: 1 / 3, hallenDauer: 10 }, N = ANNAHMEN_ORTE;
 const zeilen = (gruppe, anfang) => PARK.tabellen[gruppe].find(t => t.ueber.startsWith(anfang)).zeilen;
 const zahl = s => parseInt(String(s).replace(/\./g, ''), 10) || 0;
 const abVon = key => NETZ.tueren[key] ?? NETZ.nah[key];
@@ -72,9 +73,12 @@ for (const [key, o] of Object.entries(PARK.orte)) {
 export const STAND0 = ORTE.length;                                   // die 15 mobilen Stände: Lage im Zustand (versetzbar), offen 12 bis 14 Uhr
 NETZ.staende.forEach((ab, n) => dazu({ name: `Mobiler Stand ${n + 1}`, typ: 'stand', art: 'stand', kueche: NETZ.abschnitte[ab].welt === 'maschinen' ? 'kohlenlore' : null, key: null, ab, haus: null, kap: 0, rate: N.stand, dauer: 0, von: 720, bis: 840 }));
 
+// Schutz vor dem Gewitter: Vorräume und Wartehallen der fünf großen Hallen. Betreten nur, solange die Durchsage der Zentrale gilt (Befehl schutz).
+for (const key of ['giesshalle', 'turbinenhalle', 'schmugglergrotte', 'pyramide', 'polarhalle']) dazu({ name: 'Schutz: ' + PARK.orte[key].name, typ: 'halle', key, ab: abVon(key), haus: key, kap: Math.round(PARK.orte[key].flaeche * N.hallenAnteil), dauer: N.hallenDauer, von: 0, bis: 1440 });
+
 export const NO = ORTE.length;
 export const nachTyp = typ => ORTE.filter(o => o.typ === typ);
-export const FAHRT = nachTyp('fahrt'), FREIE = nachTyp('frei'), ESSEN = ORTE.filter(o => o.typ === 'gastro' || o.typ === 'theke' || o.typ === 'stand'), LAEDEN = nachTyp('shop'), WCS = nachTyp('wc'), HOTELS = nachTyp('hotel'), INFOS = nachTyp('info');
+export const FAHRT = nachTyp('fahrt'), FREIE = nachTyp('frei'), ESSEN = ORTE.filter(o => o.typ === 'gastro' || o.typ === 'theke' || o.typ === 'stand'), LAEDEN = nachTyp('shop'), WCS = nachTyp('wc'), HOTELS = nachTyp('hotel'), INFOS = nachTyp('info'), HALLEN = nachTyp('halle');
 export const LOUNGE = ORTE.find(o => o.typ === 'lounge');
 export const SCHLANGE = o => o.typ === 'fahrt' || o.typ === 'theke' || o.typ === 'stand';   // Orte mit Warteschlange nach Durchsatz
 
@@ -89,5 +93,5 @@ export function bahnWert(lage, o) {
   else if (quelle && typeof quelle === 'object') e = quelle[o.id] || quelle[o.name] || quelle[o.id.replace('bahn-', '')] || Object.values(quelle).find(x => x && typeof x === 'object' && (x.id === o.id || glatt(x.name || '') === glatt(o.name)));
   if (!e || typeof e !== 'object') return null;
   const steht = typeof e.status === 'string' && STEHT.test(e.status.toLowerCase()) || e.proStunde === 0;
-  return { proStunde: steht ? 0 : (e.proStunde > 0 ? e.proStunde : o.proStunde), steht };
+  return { proStunde: steht ? 0 : (e.proStunde > 0 ? e.proStunde : o.proStunde), steht, zu: e.status === 'geschlossen' || e.status === 'wartung' };   // zu: mit Absicht, hier fährt heute so bald nichts
 }

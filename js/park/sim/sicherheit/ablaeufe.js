@@ -4,8 +4,8 @@
 // K ist der Kontext aus index.js (Teams, Meldungen, Alarmstufe, Bahnen). Texte sind kurz, deutsch und ohne Marken.
 import { SEKTOREN, WELTEN, sektorVon, ortAn, abstand, feldMeter, mitte } from './geo.js';
 import {
-  aus, zwischen, uhr, fahrgeschaefte, punkte, GEHEN, AUSGANG, OEFFNUNG,
-  GEWITTER_KM, GEWITTER_RUHE_MIN, GENERATOR_SEK, ROHR_REPARATUR_MIN, HALLE_GRAD, DICHTE_GELB, DICHTE_ROT, RAEUMUNG_ZIEL_MIN, SANI_ZIEL_SEK, EVAKUIERUNG, GRENZEN,
+  aus, zwischen, uhr, stunde, fahrgeschaefte, punkte, GEHEN, AUSGANG,
+  GEWITTER_KM, GEWITTER_RUHE_MIN, GENERATOR_SEK, ROHR_REPARATUR_MIN, HALLE_GRAD, DICHTE_GELB, DICHTE_ROT, RAEUMUNG_ZIEL_MIN, RAEUMUNG_HOECHSTENS_MIN, SANI_ZIEL_SEK, EVAKUIERUNG, ABLASS, GRENZEN,
 } from './regeln.js';
 import { EINTREFF, eintreff, gangVerzug, anfahrt, ortAus } from './eintreff.js';
 
@@ -51,6 +51,17 @@ export function evakuierung(PARK, bahn, stelle, kraefte = 4, gesperrt = []) {
   return { anSek, min: rund(min(sek)), hoehe };
 }
 
+/**
+ * Wie viele vom Evakuierungsteam an eine stehende Bahn fahren: vier, und zwei mehr, solange das Zeitziel sonst nicht hält, höchstens das ganze Team (12).
+ * Am Turm holt niemand die Gäste oben ab: Die Gondel sinkt mit dem Notablass zum Einstieg (dieselben Werte wie in bahnen), das Team steigt unten zu.
+ */
+export function einsatz(PARK, bahn, stelle, kraefte, gesperrt = []) {
+  const b = bahnNach(PARK, bahn), turm = b.name === 'Leuchtturm der Winde', oben = b.stellen[stelle].hoehe;
+  const e = evakuierung(PARK, bahn, turm ? 0 : stelle, kraefte, gesperrt);
+  return { ...e, hoehe: Math.abs(oben), min: turm ? rund(e.min + Math.max(0, ABLASS.nachSek + oben / ABLASS.ms - e.anSek) / 60) : e.min };
+}
+export function trupp(PARK, bahn, stelle, gesperrt) { let n = 4; while (n < 12 && einsatz(PARK, bahn, stelle, n, gesperrt).min > bahnNach(PARK, bahn).evakMin) n += 2; return n; }
+
 /** Einzelheiten, die ausloesen annimmt: je Feld die Prüfung (Rückgabe: der Wert, undefined = geht nicht) und was erlaubt ist. */
 const WELT = [(P, v) => (WELTEN.includes(v) ? v : undefined), WELTEN.join(', ')], JANEIN = [(P, v) => (typeof v === 'boolean' ? v : undefined), 'true oder false'];
 const spanne = ([von, bis]) => [(P, v) => (Number.isFinite(v) && v >= von && v <= bis ? v : undefined), `${von} bis ${bis}`];
@@ -77,6 +88,9 @@ export function einzelheiten(PARK, art, b) {
 }
 
 const BEFUND = { leicht: 'Kreislauf, ansprechbar, keine Lebensgefahr', ernst: 'Verdacht auf Bruch und Gehirnerschütterung, muss ins Krankenhaus', kritisch: 'Herzstillstand, der Defibrillator hat geschockt, Kreislauf wieder da' };
+
+/** Warten auf den Parkschluss. Verlängert der Parkleiter inzwischen die Öffnung, wartet der Schritt weiter. */
+const BIS_SCHLUSS = { dauer: (a, K) => Math.max(0, K.z.oeffnung.zu - (K.zeit % 1440)), warte: (a, K) => K.offen() };
 
 export const ABLAEUFE = {
   // ───────────────────────────── 1. Verlorenes Kind ─────────────────────────────
@@ -123,15 +137,17 @@ export const ABLAEUFE = {
   bahn: {
     name: 'Bahnstillstand', schwere: 3, schwer: true,
     neu(K, r, w) {
-      const b = bahnNach(K.PARK, w.bahn) ?? aus(r, fahrgeschaefte(K.PARK)), wurf = r(), stelle = zwischen(r, 0, b.stellen.length - 1);
-      return { ort: b.ort, bahn: b.name, bahnId: b.id, plaetze: b.plaetze, zielMin: b.evakMin, einheit: b.einheit, stelleNr: stelle, stelle: b.stellen[stelle].name,
-        befund: wurf < 0.35 ? 'frei' : wurf < 0.65 ? 'unsicher' : 'defekt', klappt: r() < 0.5, pruefMin: zwischen(r, 6, 12), sperreMin: zwischen(r, 45, 120) };
+      // Was bahnen weiß, gilt: wer an Bord sitzt und was kaputt ist. Aus dem Zeitplan trifft es eine Bahn, in der gerade jemand sitzt. Ohne das Modul: eine volle Einheit, Ursache offen.
+      const lage = Object.values(K.ctx.lies('bahnen')?.fahrgeschaefte ?? {}), von = (f) => lage.find((o) => o.name === f.name), alle = fahrgeschaefte(K.PARK), besetzt = alle.filter((f) => von(f)?.anBord > 0);
+      const b = bahnNach(K.PARK, w.bahn) ?? aus(r, besetzt.length ? besetzt : alle), o = von(b), wurf = r(), stelle = zwischen(r, 0, b.stellen.length - 1);
+      return { ort: b.ort, bahn: b.name, bahnId: b.id, plaetze: b.plaetze, anBord: o?.anBord ?? b.plaetze, ursache: o?.defekt ?? (o?.festsitzend > 0 && o.grund ? o.grund : null), zielMin: b.evakMin, einheit: b.einheit, stelleNr: stelle, stelle: b.stellen[stelle].name,
+        befund: w.befund ?? (wurf < 0.35 ? 'frei' : wurf < 0.65 ? 'unsicher' : 'defekt'), klappt: r() < 0.5, pruefMin: zwischen(r, 6, 12), sperreMin: zwischen(r, 45, 120) };
     },
     // Weich: Die Bahn öffnet am nächsten Tag pünktlich, der Fehler kostet Überstunden und Ruf.
     folge: (a) => ({ art: 'bahn-pruefung', bahn: a.daten.bahn, bahnId: a.daten.bahnId, wert: -1, ueberstunden: 16, text: `Sonderprüfung nach dem verschleppten Stillstand: Zwei Techniker haben die Nacht an ${a.daten.bahn} verbracht, 16 Überstunden. Die Bahn öffnet pünktlich.` }),
     schritte: [
       { id: 'halt', wer: ['Zentrale: Bahnstatus', 'Bedienstand'], dauer: () => 0.5, ein: (a, K) => K.stoppe([a.daten.bahn], 'Stillstand', a),
-        text: (a) => `Die Blocksicherung hält ${a.daten.bahn} sicher an. ${a.daten.einheit} steht ${a.daten.stelle}, ${a.daten.plaetze} Gäste an Bord.` },
+        text: (a) => `Die Blocksicherung hält ${a.daten.bahn} sicher an. ${a.daten.einheit} steht ${a.daten.stelle}, ${!a.daten.anBord ? 'an Bord ist niemand' : `${a.daten.anBord > a.daten.plaetze ? 'insgesamt ' : ''}${a.daten.anBord} Gäste an Bord`}.` },
       { id: 'durchsage', wer: ['Bedienstand'], dauer: () => 1, text: () => 'Durchsage vom Bedienstand an die Fahrgäste: Alle bleiben sitzen, die Bügel bleiben zu, Hilfe ist unterwegs.' },
       { id: 'technik', wer: ['Technik: Bahnen (2)'], dauer: (a) => a.daten.pruefMin,
         text: (a) => `Zwei Techniker fahren mit dem Kart hin und prüfen ${a.daten.pruefMin} Minuten lang.` },
@@ -141,11 +157,11 @@ export const ABLAEUFE = {
           optionen: () => [{ id: 'ja', text: 'Ja, aus dem Zusatzbestand im Dampfkessel' }, { id: 'nein', text: 'Nein' }],
           frist: 8, vorgabe: () => 'ja',
           verfall: ['Im Wartebereich wird gemurrt.', 'Die ersten Gäste verlangen ihr Geld zurück.', 'Die Schichtleitung lässt Wasser ausgeben.'],
-          nach(a, K, wahl) { K.zuf(wahl === 'ja' ? 1 : -1); if (wahl === 'ja') K.melde({ art: 'sicherheit-wasser-snacks', ziel: 'betrieb', schwere: 1, ort: a.ort.name, text: `Wasser und Snacks für die Wartenden an ${a.daten.bahn}.` }); },
+          nach(a, K, wahl) { K.zuf(wahl === 'ja' ? 1 : -1); if (wahl === 'ja') K.melde({ art: 'sicherheit-wasser-snacks', ziel: 'betrieb', schwere: 1, bahn: a.daten.bahn, ort: a.ort.name, text: `Wasser und Snacks für die Wartenden an ${a.daten.bahn}.` }); },
         } },
       { id: 'weiter', wer: ['Parkleiter', 'Technik: Bahnen'],
         frage: {
-          text: (a) => `Befund der Technik: ${{ frei: 'Sensor hatte einen Aussetzer, die Bahn ist in Ordnung', unsicher: 'Ursache unklar, ein Neustart kann klappen', defekt: 'Bremse defekt, kein Neustart möglich' }[a.daten.befund]}. Neustart oder Evakuierung?`,
+          text: (a) => `Befund der Technik: ${a.daten.ursache ?? { frei: 'Sensor hatte einen Aussetzer', unsicher: 'Ursache unklar', defekt: 'Bremse defekt' }[a.daten.befund]}, ${{ frei: 'die Bahn ist in Ordnung', unsicher: 'ein Neustart kann klappen', defekt: 'kein Neustart möglich' }[a.daten.befund]}. Neustart oder Evakuierung?`,
           optionen: (a) => [...(a.daten.befund === 'defekt' ? [] : [{ id: 'neustart', text: 'Neustart mit Leerfahrt' }]), { id: 'evakuierung', text: `Geführte Evakuierung über den Steg (Zeitziel ${a.daten.zielMin} Minuten)` }],
           frist: 6, vorgabe: (a) => (a.daten.befund === 'frei' ? 'neustart' : 'evakuierung'), not: () => 'evakuierung',
           verfall: ['Die Fahrgäste werden unruhig.', 'Ein Fahrgast klagt über den Kreislauf.', 'Die Schichtleitung ordnet die Evakuierung an.'],
@@ -155,15 +171,15 @@ export const ABLAEUFE = {
         ein(a) { a.daten.neustartOk = a.daten.befund === 'frei' || a.daten.klappt; if (!a.daten.neustartOk) a.fehler++; },
         text: (a) => (a.daten.neustartOk ? 'Neustart: Die Fahrgäste kommen in die Station. Leerfahrt, dann Freigabe im System.' : 'Der Neustart schlägt fehl. Die Bahn steht weiter. Jetzt bleibt nur die Evakuierung.'),
         dann: (a) => (a.daten.neustartOk ? 'zeitfenster' : 'evakuierung') },
-      { id: 'evakuierung', wer: ['Notfall- und Evakuierungsteam (4)', 'Bedienpersonal'],
+      { id: 'evakuierung', wer: ['Notfall- und Evakuierungsteam (4 bis 12)', 'Bedienpersonal'],
         ein(a, K) {
-          const n = K.binde(a, 'notfall', 4, a.ort), e = evakuierung(K.PARK, a.daten.bahn, a.daten.stelleNr, n, K.z.gangSperren);
-          a.daten.evakuiert = true; a.daten.helfer = n ? `Das Notfall- und Evakuierungsteam ist nach ${e.anSek} Sekunden da und` : 'Das Evakuierungsteam ist nicht frei. Das Bedienpersonal';
+          const n = K.binde(a, 'notfall', trupp(K.PARK, a.daten.bahn, a.daten.stelleNr, K.z.gangSperren), a.ort), e = einsatz(K.PARK, a.daten.bahn, a.daten.stelleNr, n, K.z.gangSperren);
+          a.daten.evakuiert = true; a.daten.helfer = n ? `Das Notfall- und Evakuierungsteam ist mit ${n} Kräften nach ${e.anSek} Sekunden da und` : 'Das Evakuierungsteam ist nicht frei. Das Bedienpersonal';
           a.mess.evakAnSek = e.anSek; a.mess.evakHoeheM = rund(e.hoehe); a.mess.evakMin = e.min; a.mess.evakZielMin = a.daten.zielMin; K.stufeSoll(a, 'gelb');
           if (e.min > a.daten.zielMin) K.zuf(-1);
         },
         dauer: (a) => a.mess.evakMin,
-        text: (a) => `${a.daten.helfer} führt ${a.daten.plaetze} Gäste über Steg und Treppe hinunter. Gerechnet: ${de(a.mess.evakMin)} Minuten ab der Anordnung, Zeitziel ${a.daten.zielMin}${a.mess.evakMin > a.daten.zielMin ? ': nicht gehalten' : ''}.` },
+        text: (a) => `${a.daten.helfer} ${a.daten.anBord ? `führt ${a.daten.anBord} Gäste über Steg und Treppe hinunter` : 'geht die Strecke ab, an Bord ist niemand'}. Gerechnet: ${de(a.mess.evakMin)} Minuten ab der Anordnung${a.daten.anBord > a.daten.plaetze ? ' je Einheit' : ''}, Zeitziel ${a.daten.zielMin}${a.mess.evakMin > a.daten.zielMin ? ': nicht gehalten' : ''}.` },
       { id: 'zeitfenster', wer: ['Zentrale: Bahnstatus'], dauer: () => 2,
         ein: (a, K) => K.melde({ art: 'sicherheit-zeitfenster-neu', ziel: 'gaeste', schwere: 1, bahn: a.daten.bahn, bahnId: a.daten.bahnId, ort: a.ort.name, text: `Zeitfenster für ${a.daten.bahn} werden neu vergeben.` }),
         text: (a) => `Die Zeitfenster der Wartenden an ${a.daten.bahn} werden neu vergeben.` },
@@ -281,6 +297,7 @@ export const ABLAEUFE = {
         dauer: (a, K) => 10 * K.langsam(a),
         text: (a, K) => `Ruhige Durchsage und Hinweis in der App: Gäste gehen in Hallen und Restaurants. Prävention und Standardsicherheit lenken.${K.langsam(a) > 1 ? ' Ohne doppelte Besetzung dauert das länger.' : ''}` },
       { id: 'abwarten', wer: ['Zentrale: Bahnstatus'], dauer: (a, K) => Math.max(0, a.daten.letzterBlitz + GEWITTER_RUHE_MIN - K.zeit), ein: (a, K) => K.loese(a),
+        aus: (a, K) => K.melde({ art: 'sicherheit-schutz-ende', ziel: 'gaeste', schwere: 1, ort: 'Park', text: 'Das Gewitter ist vorbei. Die Gäste kommen aus den Hallen.' }),
         text: (a) => `Das Gewitter zieht durch. Letzter Blitz im Umkreis um ${uhr(a.daten.letzterBlitz)} Uhr. Freigabe frühestens um ${uhr(a.daten.letzterBlitz + GEWITTER_RUHE_MIN)} Uhr: ${GEWITTER_RUHE_MIN} Minuten ohne Blitz.` },
       { id: 'freigabe', wer: ['Parkleiter'],
         frage: {
@@ -308,7 +325,8 @@ export const ABLAEUFE = {
         ein(a, K) { a.daten.netzDa = K.zeit + a.daten.ausMin; K.stoppe(a.daten.alle, 'Stromausfall', a); K.stufeSoll(a, 'gelb'); K.melde({ art: 'sicherheit-stromausfall', ziel: 'netze', schwere: 3, ort: 'Energiezentrale', text: 'Netz ausgefallen.' }); },
         text: () => 'Das Netz ist weg. Der Batteriepuffer hält Zentrale und Notlicht.' },
       { id: 'generator', wer: ['Technik: Energie'], dauer: () => 1, wo: (a, K) => punkte(K.PARK).energie, text: () => `Nach ${GENERATOR_SEK} Sekunden laufen beide Generatoren. Notstrom für Zentrale, Medizin, Notlicht, Hotels und Kälte.` },
-      { id: 'halt', wer: ['Bedienstände', 'Zentrale: Bahnstatus'], dauer: () => 2, text: (a) => `Alle Bahnen stehen im sicheren Halt. ${a.daten.zuege} Züge stehen auf der Strecke (${a.daten.haengt.map((h) => h.bahn).join(', ')}), die übrigen in den Stationen.` },
+      { id: 'halt', wer: ['Bedienstände', 'Zentrale: Bahnstatus'], dauer: () => 2, text: (a) => `Alle Bahnen stehen im sicheren Halt. ${a.daten.zuege} Züge stehen auf der Strecke (${a.daten.haengt.map((h) => h.bahn).join(', ')}), die übrigen in den Stationen.`,
+        aus: (a, K) => K.stoppe(a.daten.alle.filter((b) => !a.daten.haengt.some((h) => h.bahn === b)), 'Stromausfall, geräumt', a) },   // in den Stationen steigen die Gäste aus
       { id: 'reihenfolge', wer: ['Parkleiter', 'Technik: Energie'],
         frage: {
           text: () => 'Die Technik kann zuschalten. In welcher Reihenfolge?',
@@ -339,7 +357,8 @@ export const ABLAEUFE = {
           a.mess.evakMin = rund(Math.max(...trupps)); a.daten.helfer = n ? 'Das Notfall- und Evakuierungsteam' : 'Das Bedienpersonal';
         },
         dauer: (a) => a.mess.evakMin,
-        text: (a) => `${a.daten.helfer} räumt ${a.daten.zuege} Züge über die Stege. Gerechnet: ${de(a.mess.evakMin)} Minuten.` },
+        text: (a) => `${a.daten.helfer} räumt ${a.daten.zuege} Züge über die Stege. Gerechnet: ${de(a.mess.evakMin)} Minuten.`,
+        aus: (a, K) => K.stoppe(a.daten.haengt.map((h) => h.bahn), 'Stromausfall, geräumt', a) },
       { id: 'netz', wer: ['Technik: Energie'], dauer: (a, K) => Math.max(0, a.daten.netzDa - K.zeit), wo: (a, K) => punkte(K.PARK).energie,
         text: (a) => `Die Technik behebt den Fehler. Das Netz ist um ${uhr(a.daten.netzDa)} Uhr zurück. Die Generatoren laufen nach und schalten dann ab.`,
         aus: (a, K) => K.melde({ art: 'sicherheit-strom-zurueck', ziel: 'netze', schwere: 1, ort: 'Energiezentrale', text: 'Netz wieder da.' }) },
@@ -381,7 +400,7 @@ export const ABLAEUFE = {
           verfall: ['Die Technik wartet auf den Auftrag.', 'Der Nachschub für die Küchen staut sich an der Sperre.', 'Die Schichtleitung beauftragt die Reparatur.'],
         },
         dann: (a) => (a.wahl.wann === 'nachts' ? 'warten' : 'reparatur') },
-      { id: 'warten', wer: ['Technik: Wasser'], dauer: (a, K) => Math.max(0, OEFFNUNG.zu - (K.zeit % 1440)), text: () => 'Der Gang bleibt gesperrt. Die Reparatur beginnt nach Parkschluss um 20 Uhr.' },
+      { id: 'warten', wer: ['Technik: Wasser'], ...BIS_SCHLUSS, text: (a, K) => `Der Gang bleibt gesperrt. Die Reparatur beginnt nach Parkschluss um ${stunde(K.z.oeffnung.zu)} Uhr.` },
       { id: 'reparatur', wer: ['Technik: Wasser (3)'], dauer: () => ROHR_REPARATUR_MIN, text: () => `Die Technik setzt ein neues Rohrstück ein: ${ROHR_REPARATUR_MIN} Minuten.` },
       { id: 'freigabe', wer: ['Technik: Wasser', 'Zentrale'], dauer: () => 3, text: () => 'Druckprobe bestanden. Ventile auf, Gang frei.',
         aus(a, K) { K.sperreGang(a.daten.stueck, false); K.melde({ art: 'sicherheit-rohrbruch-behoben', ziel: 'netze', schwere: 1, stueck: a.daten.stueck, ort: a.ort.name, text: 'Wasserkreislauf wieder dicht.' }); } },
@@ -414,12 +433,13 @@ export const ABLAEUFE = {
       { id: 'doppelt', wer: ['Technik: Gebäude (alle)'], dauer: () => 40,
         ein(a, K) { a.fehler++; a.mess.halleGrad = HALLE_GRAD + 4; K.zuf(-3); K.melde({ art: 'sicherheit-kaelte-ausfall', ziel: 'netze', schwere: 3, anlage: a.daten.andere, ort: a.ort.name, text: 'Beide Kälteanlagen ausgefallen.' }); },
         text: (a) => `Auch Anlage ${a.daten.andere} fällt aus. Die Halle wird wärmer: ein Grad je zehn Minuten, die Eisbar schließt. Die Technik bringt in 40 Minuten eine Anlage zurück: Höchstwert ${HALLE_GRAD + 4} Grad.`,
+        aus: (a, K) => K.melde({ art: 'sicherheit-kaelte-zurueck', ziel: 'netze', schwere: 1, anlage: a.daten.andere, ort: a.ort.name, text: `Kälteanlage ${a.daten.andere} läuft wieder.` }),
         dann: () => 'reparatur' },
-      { id: 'warten', wer: ['Technik: Gebäude'], dauer: (a, K) => Math.max(0, OEFFNUNG.zu - (K.zeit % 1440)), text: (a) => `Anlage ${a.daten.andere} fährt bis Parkschluss allein. Die Halle bleibt bei ${HALLE_GRAD} Grad.` },
+      { id: 'warten', wer: ['Technik: Gebäude'], ...BIS_SCHLUSS, text: (a) => `Anlage ${a.daten.andere} fährt bis Parkschluss allein. Die Halle bleibt bei ${HALLE_GRAD} Grad.` },
       { id: 'reparatur', wer: ['Technik: Gebäude (2)'], dauer: (a) => a.daten.reparaturMin,
         text: (a) => `Die Technik tauscht den Verdichter von Anlage ${a.daten.anlage}: ${a.daten.reparaturMin} Minuten.${a.mess.halleGrad > HALLE_GRAD ? ' Die Halle kühlt wieder ab.' : ` Die Halle bleibt bei ${HALLE_GRAD} Grad.`}` },
       { id: 'probelauf', wer: ['Technik: Gebäude'], dauer: () => 10, text: () => 'Probelauf. Beide Anlagen laufen, jede trägt wieder allein die volle Last. Die Abwärme heizt Hotels und Wartebereiche.',
-        aus: (a, K) => K.melde({ art: 'sicherheit-kaelte-zurueck', ziel: 'netze', schwere: 1, ort: a.ort.name, text: 'Beide Kälteanlagen laufen.' }) },
+        aus: (a, K) => K.melde({ art: 'sicherheit-kaelte-zurueck', ziel: 'netze', schwere: 1, anlage: a.daten.anlage, ort: a.ort.name, text: 'Beide Kälteanlagen laufen.' }) },
       { id: 'abschluss', wer: ['Zentrale: Leitung'], dauer: () => 1, text: (a) => `Höchste Hallentemperatur im Ablauf: ${a.mess.halleGrad} Grad. Protokoll geschrieben.` },
     ],
   },
@@ -514,6 +534,7 @@ export const ABLAEUFE = {
         },
         text: () => 'Alarmstufe Rot. Polizei und Feuerwehr sind alarmiert. Alle Bahnen fahren in die Station und stoppen. Ruhige Durchsage, alle Ausgänge und Sektortore sind offen.' },
       { id: 'raeumung', wer: ['Notfall- und Evakuierungsteam (12)', 'Standardsicherheit', 'Präventionsteam'], dauer: (a) => a.mess.raeumMin, wo: (a, K) => punkte(K.PARK).sammel,
+        warte: (a, K) => K.nochImPark() > 0 && K.zeit - a.daten.rotAb < RAEUMUNG_HOECHSTENS_MIN,   // gaeste zählt noch jemanden im Park
         text: (a, K) => `${a.mess.gaeste} Gäste gehen durch ${K.PARK.sicherheit.notausgaenge.length} Notausgänge und das Stahltor zu den vier Sammelplätzen West, Nord, Ost und Süd. Gerechnet: ${de(a.mess.raeumMin)} Minuten Weg, dazu der Vorlauf. Zielzeit ab dem Alarm: ${RAEUMUNG_ZIEL_MIN}.` },
       { id: 'kontrolle', wer: ['Notfall- und Evakuierungsteam (12)'], dauer: () => 10, ein(a, K) { a.mess.draussenNachMin = rund(K.zeit - a.daten.rotAb); },
         text: (a, K) => `${a.daten.ersatz ? 'Die Bereitschaft' : 'Das Evakuierungsteam'} geht alle Welten ab: ${Object.values(K.PARK.orte).filter((o) => o.art === 'wc').length} Toiletten, Wartebereiche, Kinderbereiche, Unterkünfte. Zählung an den Sammelplätzen.` },

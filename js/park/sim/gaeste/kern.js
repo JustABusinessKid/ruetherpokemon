@@ -3,7 +3,7 @@
 // Gerechnet wird immer in ganzen Parkminuten (bei einer Räumung in sechs Schritten zu 10 Sekunden): dt = 1 und dt = 30 liefern dasselbe.
 import { EINLASS_JE_STUNDE, SPITZENTAG, anteilBis } from '../einlass.js';
 import { NETZ, A, K, NA, NK, WELT, WELTEN, VORP, bisMitte, quer, VT, IFL, KAP, FLUSS, V0, tabelle, BASIS, DIST } from './netz.js';
-import { ORTE, NO, STAND0, FAHRT, FREIE, ESSEN, LAEDEN, WCS, HOTELS, INFOS, LOUNGE, SCHLANGE, GASTRO_ART, bahnWert } from './orte.js';
+import { ORTE, NO, STAND0, FAHRT, FREIE, ESSEN, LAEDEN, WCS, HOTELS, INFOS, HALLEN, LOUNGE, SCHLANGE, GASTRO_ART, bahnWert } from './orte.js';
 
 // Zahlen des Auftrags (Kapitel 2, 3, 11, 12, 13, 16; Detailbuch C17, I, J). Preise und Öffnung kommen sonst aus dem Modul leitung.
 export const AUFTRAG = { voll: 10000, einlassProStunde: EINLASS_JE_STUNDE, wartezone: 800, eintritt: 59, gastro: 24, shop: 12, auf: 540, zu: 1200, show: 1170, showDauer: 15,
@@ -19,7 +19,7 @@ export const P = {
   hungerVoll: 300, wcAlle: 150, pauseAlle: [150, 210, 190], shopAnteil: 0.7, showLust: 0.6, fahrtLust: 0.12,
   zusatz: 1.15, zusatzDauer: 60, premiumAnteil: 0.2, rufTempo: 1.5, reaktion: [2, 3], raeumDichte: 3.9, preisWeg: 300, thekeGeduld: 20, stillWasser: 10, stillGeduld: [20, 40], fensterNeu: 20, fensterGeduld: 60,
   fluchttuer: 2.4, haustuer: 2.4, hallentuer: 40, umleitung: 6, sperre: 50, meiden: 20, einlassWieder: 200, showUmkreis: 70, umweg: 1.3,
-  basis: 70, zKurz: 0.04, zLang: 0.25, zStill: 0.5, zTor: 0.1, zGelb: 0.15, zRot: 0.8, zFahrt: 2.5, zEssen: 2, zShow: 3, zShop: 1, zHunger: 1.5, zKeinPlatz: 0.5, zFenster: 3, zPreis: 3, zEintritt: 20, zSauber: 8, zWasser: 3, sauber: 0.9,
+  basis: 70, zKurz: 0.04, zLang: 0.25, zStill: 0.5, zTor: 0.1, zGelb: 0.15, zRot: 0.8, zFahrt: 2.5, zEssen: 2, zShow: 3, zShop: 1, zHunger: 1.5, zKeinPlatz: 0.5, zFenster: 3, zPreis: 3, zEintritt: 20, zSauber: 8, zWasser: 3, zFehlt: 8, sauber: 0.9,
   verteilung: [0.41, 0.36, 0.09, 0.09, 0.05],                         // Regler: Gassen, Wartebereiche, Fahrgeschäfte, Restaurants, Shops und Service (Auftrag Kapitel 2)
 };
 export const S = { VOR: 0, GEH: 1, BUM: 2, ANST: 3, FAHR: 4, ESS: 5, LADEN: 6, WC: 7, HAUS: 8, SHOW: 9, THEKE: 10, WEG: 11, RAUS: 12 };
@@ -87,20 +87,23 @@ const steh = (k, m, min) => { k.s = S.BUM; k.bis = m + min; };
 // ---------- Umfeld: was andere Module und die Uhr vorgeben ----------
 // Die einzige Stelle mit fremden Feldnamen (leitung, betrieb, sicherheit, bahnen). Fehlt ein Modul oder ein Feld, gilt der Auftrag.
 // U gilt nur während eines Aufrufs (tick, befehl) und wird jedes Mal neu gefüllt.
-const U0 = { eintritt: 0, von: 0, bis: 0, voll: 0, premium: 0, vip: 0, erwartet: 0, leitungTag: 0, gewitter: false, tagart: null, lenkt: false, sauber: new Float64Array(WELTEN.length), bahn: new Array(NO).fill(null), rate: new Float64Array(NO), offen: new Uint8Array(NO), steht: new Uint8Array(NO),
-  preis: new Float64Array(NO), ab: new Int16Array(NO), zu: new Int16Array(NO), aus: new Uint8Array(NO) };
+const U0 = { eintritt: 0, von: 0, bis: 0, voll: 0, premium: 0, vip: 0, erwartet: 0, nachfrage: 0, leitungTag: 0, gewitter: false, tagart: null, lenkt: false, sauber: new Float64Array(WELTEN.length), bahn: new Array(NO).fill(null), rate: new Float64Array(NO), offen: new Uint8Array(NO), steht: new Uint8Array(NO),
+  preis: new Float64Array(NO), ab: new Int16Array(NO), zu: new Int16Array(NO), aus: new Uint8Array(NO), satz: new Float64Array(NO), zimmer: HOTELS.map(h => h.zimmer) };
 const LEER = Object.freeze({}), zahlOder = (v, sonst) => typeof v === 'number' && v > 0 ? v : sonst, NAME = new Map(ORTE.map(o => [o.name, o.i]));
+const KUECHE = {}; for (const o of ORTE) if (o.kueche) (KUECHE[o.kueche] ||= []).push(o.i);      // Kennung in betrieb: alle Theken und Stände, die aus dieser Küche verkaufen
+const KOHLENLORE = 'Die Kohlen-Lore';      // hat keinen eigenen Ort: Ihre Wagen sind die mobilen Stände im Reich der Maschinen
 const KASSE = ORTE.map(o => o.typ === 'shop' ? 2 : o.typ === 'gastro' || o.typ === 'theke' || o.typ === 'stand' ? 1 : 0), PLANAB = ORTE.map(o => o.von), PLANZU = ORTE.map(o => o.bis);
 export function umfeld(z, ctx) {
   const L = ctx.lies('leitung'), B = ctx.lies('betrieb'), Bn = ctx.lies('bahnen'), Si = ctx.lies('sicherheit'), pr = L && L.preise || LEER, oe = L && L.oeffnung || LEER, U = U0;
   U.eintritt = zahlOder(pr.eintritt ?? pr.erwachsene, AUFTRAG.eintritt); const gastro = zahlOder(pr.gastro, AUFTRAG.gastro), shop = zahlOder(pr.shop, AUFTRAG.shop);
   U.von = zahlOder(oe.von, AUFTRAG.auf); U.bis = zahlOder(oe.bis, AUFTRAG.zu); U.voll = Math.min(AUFTRAG.voll, zahlOder(L && L.einlassgrenze, AUFTRAG.voll));
   const kt = L && L.kontingent || LEER; U.premium = kt.premium && kt.premium.plaetze >= 0 ? kt.premium.plaetze : AUFTRAG.premium; U.vip = kt.vip && kt.vip.plaetze >= 0 ? kt.vip.plaetze : AUFTRAG.vip;
-  U.tagart = L && typeof L.tagart === 'string' ? L.tagart : null; U.erwartet = L && L.gaeste && L.tag !== undefined ? zahlOder(L.gaeste.erwartet, 0) : 0; U.leitungTag = L ? L.tag : 0; U.lenkt = ctx.modus === 'casual';
-  for (let i = 0; i < NO; i++) { U.preis[i] = KASSE[i] === 1 ? gastro : KASSE[i] === 2 ? shop : 0; U.ab[i] = PLANAB[i]; U.zu[i] = PLANZU[i]; U.aus[i] = 0; U.bahn[i] = null; }
-  if (L && L.betriebe) for (const id in L.betriebe) { const b = L.betriebe[id], i = NAME.get(b.name); if (i === undefined) continue; if (b.von >= 0 && b.bis > b.von) { U.ab[i] = b.von; U.zu[i] = b.bis; } if (b.faktor > 0) U.preis[i] = (KASSE[i] === 2 ? AUFTRAG.shop : AUFTRAG.gastro) * b.faktor; }
+  U.tagart = L && typeof L.tagart === 'string' ? L.tagart : null; U.erwartet = L && L.gaeste && L.tag !== undefined ? zahlOder(L.gaeste.erwartet, 0) : 0; U.nachfrage = U.erwartet ? zahlOder(L.gaeste.nachfrage, 0) : 0; U.leitungTag = L ? L.tag : 0; U.lenkt = ctx.modus === 'casual';
+  for (let i = 0; i < NO; i++) { U.preis[i] = KASSE[i] === 1 ? gastro : KASSE[i] === 2 ? shop : 0; U.ab[i] = PLANAB[i]; U.zu[i] = PLANZU[i]; U.aus[i] = 0; U.satz[i] = 1; U.bahn[i] = null; }
+  for (let h = 0; h < HOTELS.length; h++) { const b = L && L.hotels && L.hotels[HOTELS[h].key]; U.zimmer[h] = b && b.belegt >= 0 ? b.belegt : HOTELS[h].zimmer; }
+  if (L && L.betriebe) for (const id in L.betriebe) { const b = L.betriebe[id]; for (const i of b.name === KOHLENLORE ? KUECHE.kohlenlore : [NAME.get(b.name)]) if (i !== undefined) { if (b.von >= 0 && b.bis > b.von) { U.ab[i] = b.von; U.zu[i] = b.bis; } if (b.faktor > 0) U.preis[i] = (KASSE[i] === 2 ? AUFTRAG.shop : AUFTRAG.gastro) * b.faktor; } }
   const sb = B && B.sauberkeit; for (let w = 0; w < WELTEN.length; w++) { const v = sb && typeof sb === 'object' ? sb[WELTEN[w]] / 100 : typeof sb === 'number' ? (sb > 1 ? sb / 100 : sb) : NaN; U.sauber[w] = v >= 0 ? v : P.sauber; }
-  if (B && B.betriebe) for (const id in B.betriebe) { const b = B.betriebe[id], i = NAME.get(b.name), st = B.stationen && B.stationen[id]; if (i !== undefined && (b.vonHand === 'zu' || st && st.soll > 0 && st.ist + (st.pause || 0) < 1)) U.aus[i] = 1; }   // von Hand geschlossen oder niemand im Dienst
+  if (B && B.betriebe) for (const id in B.betriebe) { const b = B.betriebe[id], st = B.stationen && B.stationen[id], aus = b.vonHand === 'zu' || b.ohneStrom || b.satz === 0 || st && st.soll > 0 && st.ist + (st.pause || 0) < 1; for (const i of KUECHE[id] || [NAME.get(b.name)]) if (i !== undefined) { if (aus) U.aus[i] = 1; if (b.satz >= 0) U.satz[i] = b.satz; } }   // von Hand geschlossen, ohne Strom, alles ausverkauft oder niemand im Dienst; satz: Anteil der Karte, den es noch gibt
   if (Bn) for (const o of FAHRT) U.bahn[o.i] = bahnWert(Bn, o);
   U.gewitter = !!(Si && (Si.gewitter || Array.isArray(Si.ablaeufe) && Si.ablaeufe.some(a => a.art === 'gewitter')));
   if (Si && Array.isArray(Si.gestoppt)) for (const g of Si.gestoppt) { const i = NAME.get(g.bahn); if (i !== undefined && ORTE[i].typ === 'fahrt') U.bahn[i] = STILL; }      // Fernstopp der Zentrale
@@ -109,11 +112,11 @@ export function umfeld(z, ctx) {
 const STILL = Object.freeze({ proStunde: 0, steht: true });
 const OZ = ORTE.map(o => o.typ === 'fahrt' ? 0 : o.typ === 'gastro' || o.typ === 'theke' ? 1 : o.typ === 'stand' ? 2 : o.typ === 'wc' || o.typ === 'hotel' ? 3 : 4);
 function uhr(z, U, m) {      // je Minute: was ist offen, wie viele Personen je Minute fertigt jeder Ort ab
-  const rm = z.rm ? 1 : 0, park = m >= U.von && m < U.bis && !rm ? 1 : 0, stand = m >= AUFTRAG.staende[0] && m < AUFTRAG.staende[1] && !rm ? 1 : 0, oq = z.oq, offen = U.offen, rate = U.rate;
+  const rm = z.rm ? 1 : 0, park = m >= U.von && m < U.bis && !rm ? 1 : 0, oq = z.oq, offen = U.offen, rate = U.rate;
   for (let i = 0; i < NO; i++) switch (OZ[i]) {
     case 0: { const b = U.bahn[i], steht = b !== null && b.steht; U.steht[i] = steht ? 1 : 0; z.ops[i] = steht ? 0 : b !== null ? b.proStunde : ORTE[i].proStunde; offen[i] = park && !steht ? 1 : 0; rate[i] = steht || rm || !(park || oq[i] > 0) ? 0 : z.ops[i] / 60 * (z.ozu[i] > m ? P.zusatz : 1); break; }
     case 1: { const o = ORTE[i], auf = m >= U.ab[i] && m < U.zu[i] && !U.aus[i] && !(o.pause && m >= o.pause[0] && m < o.pause[1]) && !rm; offen[i] = auf ? 1 : 0; rate[i] = auf || oq[i] > 0 ? RATE[i] : 0; break; }
-    case 2: offen[i] = stand; rate[i] = stand || oq[i] > 0 ? RATE[i] : 0; break;
+    case 2: { const auf = m >= U.ab[i] && m < U.zu[i] && !U.aus[i] && !rm; offen[i] = auf ? 1 : 0; rate[i] = auf || oq[i] > 0 ? RATE[i] : 0; break; }
     case 3: offen[i] = rm ? 0 : 1; break;
     default: offen[i] = park && m >= U.ab[i] && m < U.zu[i] ? 1 : 0;
   }
@@ -142,13 +145,13 @@ export function leeren(z) {
 export function tagBeginn(z, t, ctx, U) {
   for (let i = 0; z.rm && z.rm.leer == null && i < 240; i++) minute(z, 1440 + i, U, ctx);      // eine Räumung über Mitternacht wird zu Ende gerechnet
   const { sp, spa, spx, tore, rm } = z, offen = z.ein.offen;
-  z.tag = t.tag; z.rz = (Math.imul(z.seed | 0, 2654435761) + Math.imul(t.tag, 40503) + Math.floor(ctx.rng() * 2147483647)) | 0; leeren(z);
+  z.schutz = 0; z.tag = t.tag; z.rz = (Math.imul(z.seed | 0, 2654435761) + Math.imul(t.tag, 40503) + Math.floor(ctx.rng() * 2147483647)) | 0; leeren(z);
   if (U.tagart) z.tagart = U.tagart;
   const spitze = z.tagart === 'spitze', preis = Math.max(0.4, Math.min(1.3, 1 - P.preisDehnung * (U.eintritt / AUFTRAG.eintritt - 1)));
   const soll = U.erwartet && U.leitungTag === t.tag ? Math.round(U.erwartet) : Math.round(spitze ? SPITZENTAG.karten * Math.min(1, SPITZENTAG.andrang * preis) : (AUFTRAG.besucher[z.tagart] || AUFTRAG.besucher.haupt) * preis);      // die Leitung kennt Wetter, Ruf und Preise des Tages; fehlt sie, wirkt nur der Eintritt
   const premium = Math.min(U.premium, Math.round(soll * U.premium / AUFTRAG.besucher.haupt / 10) * 10), vip = Math.min(U.vip, soll);
   z.pl = { soll, rest: Math.max(0, soll - premium - vip) * (1 - anteilBis(kurve(spitze), t.minute - U.von + AUFTRAG.auf)), ank: 0, premium, vip, spitze };      // beginnt der Lauf mitten am Tag, fehlen die, die schon dagewesen wären
-  HOTELS.forEach((h, hi) => { let rest = Math.round(h.zimmer * P.zimmer); while (rest > 0) { const n = Math.min(P.kohorte, rest), k = neueKohorte(z, rnd(z) < .6 ? 0 : 1, n, 0); rest -= n;
+  HOTELS.forEach((h, hi) => { let rest = Math.round(U.zimmer[hi] * P.zimmer); while (rest > 0) { const n = Math.min(P.kohorte, rest), k = neueKohorte(z, rnd(z) < .6 ? 0 : 1, n, 0); rest -= n;
     k.s = S.HAUS; k.o = h.i; k.ab = h.ab; k.ho = hi + 1; k.tk = 1; k.we = h.welt; ausstatten(z, k, 0, U); k.zp = 0; k.en = 9999; k.bis = 420 + ((rnd(z) * 100) | 0); k.h0 = k.bis - 200; k.w0 = k.bis - 60; k.m0 = k.bis; k.bu *= 1.5; z.oin[h.i] += n; z.n.drin += n; z.n.hotel += n; z.ak.push(k.id); } });
   // Nichts regelt sich von selbst: Was der Parkleiter gesperrt, gestoppt oder geräumt hat, gilt am neuen Tag weiter. In Casual räumt das Personal auf und meldet es.
   // Die Sektortore bleiben in beiden Modi, wie sie stehen: Den Torplan führt die Zentrale (Modul sicherheit).
@@ -164,6 +167,7 @@ function kommt(z, k, achse) { z.eq[achse].push(k.id); z.n.vor += k.n; z.n.gekomm
 function ankunft(z, m, U) {       // Gäste erscheinen vor dem Tor und stellen sich an ihre Einlassachse
   const pl = z.pl;
   // pl.rest: wer heute noch nicht gekommen ist. Er verteilt sich auf den Rest der Kurve; verschiebt die Leitung die Öffnung am laufenden Tag, bleibt die Besucherzahl gleich.
+  if (U.nachfrage && U.leitungTag === z.tag && pl.soll > 0 && U.nachfrage !== pl.soll) { pl.rest *= U.nachfrage / pl.soll; pl.soll = U.nachfrage; }      // Preis, Wetter oder Saison ändern sich am laufenden Tag: Wer noch nicht da ist, überlegt es sich
   if (pl.rest > 0) { const c = kurve(pl.spitze), x = m - U.von + AUFTRAG.auf, f0 = anteilBis(c, x), f1 = anteilBis(c, x + 1), neu = f1 < 1 ? pl.rest * (f1 - f0) / (1 - f0) : pl.rest; pl.rest -= neu; if (!z.rm) pl.ank += neu; }      // wer während einer Räumung käme, kehrt um
   if (z.rm) return;
   while (pl.ank >= P.kohorte || pl.rest <= 0 && pl.ank >= .5) { const n = Math.min(P.kohorte, Math.round(pl.ank)); pl.ank -= n; const r = rnd(z), k = neueKohorte(z, r < P.anteil[0] ? 0 : r < P.anteil[0] + P.anteil[1] ? 1 : 2, n, m); k.tk = rnd(z) < P.jahreskarte ? 1 : 0; kommt(z, k, k.tk); }
@@ -228,6 +232,7 @@ function orteTakt(z, m, U, ctx) {
     const pm = proMinute(z, i); z.orf[i] = Math.min(z.orf[i] + P.rufTempo * pm, P.kohorte + P.rufTempo * pm);      // gerufen wird gleichmäßig, damit nicht alle zugleich kommen
     for (let p = 0; p < v.length && p < 12 && U.rate[i] > 0 && m < U.bis - AUFTRAG.vorlauf;) { const k = z.ko[v[p]]; if (z.orf[i] < k.n || !voraus(z, i, k.n)) break; if (k.gr >= 0 || k.s === S.ESS && k.bis > m + AUFTRAG.vorlauf + 5) { p++; continue; } v.splice(p, 1); z.ovp[i] -= k.n; k.vz = -1; rufe(z, k, i, m + AUFTRAG.vorlauf); z.orf[i] -= k.n; if (k.s === S.BUM) k.bis = m; }   // wer noch lange beim Essen sitzt, wird übersprungen und bleibt vorn
     if (U.steht[i]) { if (z.ost[i] < 0) z.ost[i] = m; z.osm[i]++;
+      if (U.bahn[i].zu && (z.oq[i] > 0 || m < U.bis && mitFenster(z, i) > 0)) { fensterNeu(z, o, m, ctx, m < U.bis ? 'Geschlossen: Das Personal vergibt' : 'schluss'); continue; }      // mit Absicht zu (Parkleiter, Wartung, Parkschluss): Niemand wartet auf eine Bahn, die nicht mehr fährt
       const seit = m - z.ost[i], betroffen = seit === P.fensterNeu || seit === P.fensterGeduld ? mitFenster(z, i) : 0;
       if (betroffen > 0 && seit === P.fensterNeu) { if (U.lenkt) fensterNeu(z, o, m, ctx, 'Das Personal vergibt'); else ctx.melde({ art: 'gaeste-fenster', ort: o.name, schwere: 2, personen: betroffen, text: `${o.name} steht seit ${P.fensterNeu} Minuten, ${betroffen} Gäste haben dort ein Zeitfenster oder stehen an. Zeitfenster neu vergeben?` }); }
       else if (betroffen > 0) fensterNeu(z, o, m, ctx, '');
@@ -245,7 +250,7 @@ export function fensterNeu(z, o, m, ctx, wer) {
     if (steht) { merke(z, k, i, m); verlasse(z, k); k.s = S.BUM; }
     if (k.vz === i) k.vz = -1; if (k.gr === i) { z.ount[i] -= k.n; k.gr = -1; if (k.s === S.GEH && k.tu === i) k.s = S.BUM; }
     if (k.s === S.BUM) k.bis = m; }
-  z.ov[i].length = 0; z.ovp[i] = 0;
+  z.ov[i].length = 0; z.ovp[i] = 0; if (wer === 'schluss') return n;
   ctx.melde({ art: 'gaeste-fenster-neu', ort: o.name, schwere: 1, personen: n, text: wer ? `${wer} die Zeitfenster für ${o.name} neu: ${n} Gäste wählen ein anderes Fahrgeschäft.` : `${n} Gäste geben ihr Zeitfenster für ${o.name} auf. Dort geht seit ${P.fensterGeduld} Minuten nichts.` });
   return n;
 }
@@ -269,8 +274,9 @@ function schlange(z, k, m, U) {      // steht eine Kohorte vorn, steigt sie ein 
   else if (o.typ !== 'fahrt' && U.rate[i] <= 0) { verlasse(z, k); k.s = S.BUM; k.bis = m; }
 }
 function zahle(z, k, U, o) {
-  const g = GASTRO_ART[o.art], preis = U.preis[o.i] * g[1]; z.esn[o.i] += k.n; k.bu -= preis; k.ag += preis; z.geld.gastro += preis * k.n; k.zb += P.zEssen * g[1] / .6; k.zp += P.zPreis * Math.max(0, U.preis[o.i] / AUFTRAG.gastro - 1);
-  k.h0 = g[2] >= P.hungerVoll ? z.minute : Math.min(z.minute, Math.max(k.h0, z.minute - P.hungerVoll) + g[2]);
+  const g = GASTRO_ART[o.art], da = U.satz[o.i], preis = U.preis[o.i] * g[1] * da; z.esn[o.i] += k.n; if (da < 1) k.zh += P.zFehlt * (1 - da);      // Was aus ist, steht nicht auf dem Teller und nicht auf der Rechnung
+  k.bu -= preis; k.ag += preis; z.geld.gastro += preis * k.n; k.zb += P.zEssen * g[1] / .6 * da; k.zp += P.zPreis * Math.max(0, U.preis[o.i] / AUFTRAG.gastro - 1);
+  k.h0 = g[2] >= P.hungerVoll ? z.minute : Math.min(z.minute, Math.max(k.h0, z.minute - P.hungerVoll) + g[2] * da);
 }
 
 // ---------- Ankommen und Entscheiden ----------
@@ -301,6 +307,7 @@ function ankommen(z, k, m, U, ctx) {
   }
 }
 function fertig(z, k, m, U, ctx) {  // eine Fahrt, ein Essen, ein Aufenthalt endet: zurück auf den Weg vor der Tür
+  if (z.schutz && k.s === S.HAUS && ORTE[k.o].typ === 'halle' && m < U.bis && m < k.en && k.gr < 0 && m - k.h0 < P.hungerVoll * .9) { k.bis = m + ORTE[k.o].dauer; return; }      // draußen blitzt es noch
   if (k.s !== S.BUM && k.s !== S.SHOW) { z.oin[k.o] -= k.n;
     if (z.rm) { k.s = S.RAUS; return; }
     z.pers[k.ab] += k.n; k.o = -1; }
@@ -312,7 +319,7 @@ function essenWahl(z, k, m, U, hunger, nurWelt) {
   let b = null, bs = Infinity; const gross = hunger >= 0.75;
   for (const o of ESSEN) { const i = o.i; if (!U.offen[i] || nurWelt && o.welt !== nurWelt || k.bu < U.preis[i] * GASTRO_ART[o.art][1]) continue;
     if (o.nurHotelBis && m < o.nurHotelBis && !k.ho || o.nurHotelAb && m >= o.nurHotelAb && !k.ho) continue;
-    if (o.typ === 'gastro' ? z.oin[i] + z.ores[i] + k.n > o.kap : (z.oq[i] + z.ores[i] + k.n) / RATE[i] > P.thekeGeduld) continue;
+    if (o.typ === 'gastro' ? z.oin[i] + z.ores[i] + k.n > o.kap * U.satz[i] : (z.oq[i] + z.ores[i] + k.n) / RATE[i] > P.thekeGeduld * U.satz[i]) continue;      // kommt die Küche nicht nach oder fehlt Ware, bleiben Tische frei
     const satt = GASTRO_ART[o.art][2] >= P.hungerVoll, s = DIST[k.ab][abOrt(z, o)] + (satt === gross ? 0 : 160) + (U.preis[i] / AUFTRAG.gastro - 1) * P.preisWeg + rnd(z) * 80; if (s < bs) { bs = s; b = o; } }
   return b;
 }
@@ -349,7 +356,7 @@ export function waehle(z, k, m, U, ctx) {
     if (!k.gs && k.sz && !zu && kannShop(k, U)) { k.gs = 1; if (zuOrt(z, k, naechster(z, k, LAEDEN, U))) return; }      // der Ausgang führt am Shop vorbei
     if (zu && k.gs < 2 && (m - k.h0) / P.hungerVoll > .7 && m < 1290 && rnd(z) < .25) { k.gs = 2; if (zuOrt(z, k, essenWahl(z, k, m, U, 1, 1))) return; }   // Maschinen bis 22 Uhr
     if (los(z, k, VORP, -3, 1)) return; return steh(k, m, 5); }
-  if (k.sh && m >= AUFTRAG.show - 30 && m < AUFTRAG.show + 8) { const ab = showPlatz(z); if (ab >= 0 && los(z, k, ab, -2)) return; }
+  if (k.sh && !z.schutz && m >= AUFTRAG.show - 30 && m < AUFTRAG.show + 8) { const ab = showPlatz(z); if (ab >= 0 && los(z, k, ab, -2)) return; }
   if (m - k.w0 >= P.wcAlle) { if (zuOrt(z, k, naechster(z, k, WCS, U, eigen))) return; k.w0 += 5; k.zs += .3; }      // alles besetzt: in fünf Minuten noch einmal
   const hunger = (m - k.h0) / P.hungerVoll;
   if (m >= k.hv && hunger >= (m >= 690 && m < 840 ? .5 : m >= 1050 && m < 1170 ? .8 : .9)) { if (zuOrt(z, k, essenWahl(z, k, m, U, hunger, eigen))) return; k.hv = m + 8; if (hunger > 1.1) k.zh += P.zHunger; }   // nichts frei: in acht Minuten noch einmal
@@ -358,6 +365,7 @@ export function waehle(z, k, m, U, ctx) {
     if (!k.gs && k.sz && m >= k.sz && kannShop(k, U) && zuOrt(z, k, naechster(z, k, LAEDEN, U))) return;
     if (rnd(z) < .004 && zuOrt(z, k, naechster(z, k, INFOS, U))) return;
     if (zuOrt(z, k, fahrtWahl(z, k, m, U))) return;
+    if (z.schutz) { if (zuOrt(z, k, naechster(z, k, HALLEN, U))) return; return steh(k, m, 5); }      // Gewitter: in die nächste Halle mit Platz; ist keine frei, unterstellen und wieder fragen
   }
   const ab = bummelZiel(z, k, eigen); if (ab >= 0 && ab !== k.ab && los(z, k, ab, -1, eigen ? 1 : 0)) return;
   steh(k, m, 8);
@@ -385,6 +393,18 @@ function ampel(z, m, U, ctx) {
   if (neuerStand) wegeKey(z);
 }
 
+// ---------- Gewitter ----------
+// Durchsage der Zentrale: Wer draußen ist, geht in Hallen, Restaurants und Bahnen unter Dach; wer an einer stehenden Bahn wartet, wählt neu. Ende: Die Hallen leeren sich in einer Viertelstunde.
+export function schutz(z, m, ctx, an) {
+  z.schutz = an ? 1 : 0; let n = 0;
+  if (an) for (const o of FAHRT) if (z.ost[o.i] >= 0 && mitFenster(z, o.i) > 0) fensterNeu(z, o, m, ctx, 'Gewitter: Das Personal vergibt');
+  for (const k of z.ko) {
+    if (an && (k.s === S.BUM || k.s === S.SHOW)) { k.bis = m; n += k.n; } else if (an && k.s === S.GEH && (k.tu === -1 || k.tu === -2)) { steh(k, m, 0); n += k.n; }
+    else if (!an && k.s === S.HAUS && ORTE[k.o].typ === 'halle') { k.bis = m + ((rnd(z) * 15) | 0); n += k.n; } }
+  return n;
+}
+export const hallen = z => HALLEN.reduce((s, o) => ({ personen: s.personen + z.oin[o.i], plaetze: s.plaetze + o.kap }), { personen: 0, plaetze: 0 });
+
 // ---------- Räumung ----------
 const FELDER = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) * NETZ.feld;
 export const sammelMeter = e => FELDER(NETZ.ausgaenge[e].at, NETZ.sammelplaetze[NETZ.ausgaenge[e].sammel].at);      // Luftlinie vom Ausgang zu seinem Sammelplatz
@@ -393,7 +413,7 @@ const heimwegDraussen = (e, hi) => Math.ceil((sammelMeter(e) + FELDER(NETZ.samme
 export const keinAusgang = (z, dazu = []) => NETZ.ausgaenge.every(a => z.sp[a.ab] === 2 || dazu.includes(a.ab));
 export function raeumungStart(z, m) {
   const auf = NETZ.ausgaenge.filter((a, e) => z.sp[a.ab] === 2 || e === 0 && z.tore[0]).map(a => a.name); for (const { ab } of NETZ.ausgaenge) z.sp[ab] = z.spa[ab] = z.spx[ab] = 0; z.tore[0] = 0; wegeKey(z);      // alle Ausgänge offen, auch vorher gesperrte und das Stahltor
-  z.rk = []; z.n.rueck = 0;
+  z.rk = []; z.n.rueck = 0; z.schutz = 0;
   const r = z.rm = { ab: m, geoeffnet: auf, sek: 0, n0: z.n.drin, raus: null_(NETZ.ausgaenge.length), zuletzt: null_(NETZ.ausgaenge.length), voll: null_(NETZ.ausgaenge.length), stau: null_(NETZ.ausgaenge.length), sammel: null_(NETZ.sammelplaetze.length), leer: null, vorTor: z.n.vor };
   for (const q of z.eq) q.length = 0;
   for (const i of ORTE.keys()) { z.ov[i].length = 0; z.ovp[i] = z.ount[i] = z.ores[i] = z.oq[i] = 0; z.oan[i] = z.oab[i] = z.opa[i] = z.opb[i] = 0; z.okr[i] = 0; }
@@ -446,7 +466,7 @@ export function minute(z, m, U, ctx) {
   if (z.fort) { let w = 0; for (let i = 0; i < ak.length; i++) if (ko[ak[i]].s !== S.WEG) ak[w++] = ak[i]; ak.length = w; z.fort = 0; }   // wer fort ist, wird nicht mehr durchlaufen
   ampel(z, m, U, ctx);
   if (z.n.drin > z.n.hoechst) { z.n.hoechst = z.n.drin; z.n.hoechstUm = m; }
-  if (m === AUFTRAG.show && !z.rm) ctx.melde({ art: 'gaeste-show', ort: 'Hafenbecken', schwere: 1, text: `Abendshow am Hafenbecken: ${z.ko.reduce((s, k) => s + (k.s === S.SHOW ? k.n : 0), 0)} Gäste schauen zu.` });
+  if (m === AUFTRAG.show && m < U.bis && !z.rm) ctx.melde({ art: 'gaeste-show', ort: 'Hafenbecken', schwere: 1, text: z.schutz ? 'Gewitter: Die Abendshow am Hafenbecken fällt aus.' : `Abendshow am Hafenbecken: ${z.ko.reduce((s, k) => s + (k.s === S.SHOW ? k.n : 0), 0)} Gäste schauen zu.` });
 }
 function raeumungEnde(z, ctx) { const r = z.rm; r.leer = r.sek; ctx.melde({ art: 'gaeste-geraeumt', ort: 'Park', schwere: 2, minuten: Math.round(r.sek / 6) / 10, text: `Park geräumt: ${r.n0} Gäste in ${(r.sek / 60).toFixed(1)} Minuten an den Sammelplätzen (Ziel ${AUFTRAG.raeumungZiel}).` }); }
 

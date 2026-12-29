@@ -2,7 +2,7 @@
 // Gästestrom auf dem Wegenetz: Ankunft und Einlass, Zeitfenster und Warteschlangen, Essen, Shops, Toiletten, Abendshow, Gedränge, Räumung, Sektortore.
 import { NETZ, A, NA, WELTEN, VORP, V0, erreichtAusgang, AMPEL, pfad } from './netz.js';
 import { ORTE, STAND0, SCHLANGE, FAHRT, ANNAHMEN_ORTE } from './orte.js';
-import { AUFTRAG, P, S, ARTEN, umfeld, verteilung, leeren, tagBeginn, minute, regler, raeumungStart, raeumungAus, keinAusgang, sammelMeter, einlassGrund, wasser, fensterNeu, mitFenster, wegeKey, zufrieden, abOrt,
+import { AUFTRAG, P, S, ARTEN, umfeld, verteilung, leeren, tagBeginn, minute, regler, raeumungStart, raeumungAus, keinAusgang, sammelMeter, einlassGrund, wasser, fensterNeu, mitFenster, wegeKey, zufrieden, abOrt, schutz, hallen,
   naechsteKante, abschnittMeter, ZUBRINGER } from './kern.js';
 import { PARK } from '../../daten.gen.js';
 
@@ -17,6 +17,7 @@ export const BEFEHLE = {
   fenster: 'Zeitfenster eines stehenden Fahrgeschäfts neu vergeben: { ort }. Wer dort gebucht hat oder ansteht, wählt sofort ein anderes.',
   stand: 'Mobilen Stand versetzen: { nr: 1 bis 15, nach: Name oder Nummer eines Abschnitts }',
   wasser: 'Wasser und Snacks an Wartende verteilen: { ort }. Nur an einem stehenden Fahrgeschäft, einmal je Stillstand.',
+  schutz: 'Gewitter: { an: true | false } schickt alle, die draußen sind, in Hallen und Restaurants oder wieder hinaus',
   durchsage: 'Durchsage: { text, meiden: Name oder Nummer eines Abschnitts } (ohne meiden nur die Ansage; mit meiden gehen Gäste 20 Minuten lang außen herum)',
   tore: 'Sektortore schließen oder öffnen: { zu: true | false, tor: Nummer 0 bis 5, Name oder Liste davon } (ohne tor alle). Fluchttüren bleiben begehbar.',
   raeumung: 'Vollständige Räumung auslösen: {} (ruhige Durchsage, alle Ausgänge offen, auch gesperrte, vier Sammelplätze)',
@@ -26,7 +27,7 @@ export const BEFEHLE = {
 };
 
 export function neu(park, seed = 1) {
-  const z = { v: 1, seed: seed | 0, rz: seed | 0, tag: 0, minute: 0, tagart: 'haupt', st: [...NETZ.staende] };
+  const z = { v: 1, seed: seed | 0, rz: seed | 0, tag: 0, minute: 0, tagart: 'haupt', schutz: 0, st: [...NETZ.staende] };
   leeren(z); return z;
 }
 
@@ -81,6 +82,8 @@ export function befehl(z, b, ctx) {
       if (z.owa[o.i]) return nein(`An ${o.name} ist bei diesem Stillstand schon verteilt.`); if (!z.oq[o.i]) return nein(`An ${o.name} wartet niemand.`); return { ok: true, text: `Wasser und Snacks für ${wasser(z, o, ctx, false)} Wartende an ${o.name}.` }; }
     case 'fenster': { const o = fahrtVon(b.ort); if (!o) return nein('Dieses Fahrgeschäft gibt es nicht.'); if (z.ost[o.i] < 0) return nein(`${o.name} fährt. Die Zeitfenster rücken von selbst nach.`); if (!mitFenster(z, o.i)) return nein(`Für ${o.name} hat niemand ein Zeitfenster.`);
       return { ok: true, text: `Zeitfenster für ${o.name} neu vergeben: ${fensterNeu(z, o, m, ctx, 'Der Parkleiter vergibt')} Gäste wählen ein anderes Fahrgeschäft.` }; }
+    case 'schutz': { const an = b.an !== false; if (an === !!z.schutz) return nein(an ? 'Die Gäste sind schon auf dem Weg in die Hallen.' : 'Niemand steht wegen eines Gewitters in den Hallen.'); if (an && z.rm) return nein('Die Räumung läuft.'); const n = schutz(z, m, ctx, an), text = an ? `${n} Gäste suchen Schutz in Hallen und Restaurants.` : `${n} Gäste kommen aus den Hallen zurück.`;
+      ctx.melde({ art: 'gaeste-schutz', an, ort: 'Park', schwere: an ? 2 : 1, personen: n, text }); return { ok: true, text }; }
     case 'durchsage': { const text = typeof b.text === 'string' ? b.text.trim() : '', l = b.meiden == null ? [] : abschnitte(z, { meiden: b.meiden }); if (!text) return nein('Die Durchsage braucht einen Text.'); if (b.meiden != null && !l.length) return nein('Den Abschnitt, den die Gäste meiden sollen, gibt es nicht.');
       for (const a of l) if (!z.sp[a]) { z.sp[a] = 1; z.spx[a] = m + P.meiden; } if (l.length) wegeKey(z);
       ctx.melde({ art: 'gaeste-durchsage', ort: l.length ? A[l[0]].n : 'Park', abschnitte: l, schwere: 1, text }); return { ok: true, text: l.length ? `Durchsage läuft. Gäste meiden ${P.meiden} Minuten lang: ${namen(l)}.` : 'Durchsage läuft.' }; }
@@ -100,6 +103,7 @@ export function befehl(z, b, ctx) {
 // ---------- Kennzahlen ----------
 const r2 = v => Math.round(v * 100) / 100, r1 = v => Math.round(v * 10) / 10;
 const ampelName = ['gruen', 'gelb', 'rot'], ampelVon = d => d >= AMPEL[1] ? 2 : d >= AMPEL[0] ? 1 : 0;
+const WEGTEILE = PARK.wege.map((w, wi) => A.flatMap((a, i) => a.wg.filter(x => x[0] === wi).slice(0, 1).map(x => [i, x[1]])));      // je Weg: Abschnitte mit ihrer Fläche auf diesem Weg
 export function lage(z) {      // liest nur den eigenen Zustand, nie andere Module: So kann jedes Modul beim Rechnen seiner Lage diese hier lesen
   const pers = z.pers, m = z.minute;
   const zeile = i => { const d = pers[i] / A[i].fl; return { nr: i, name: A[i].n, art: A[i].art, welt: A[i].welt, personen: pers[i], dichte: r2(d), ampel: ampelName[ampelVon(d)], tagesMax: r2(z.md[i]), sperre: ['frei', 'umleitung', 'gesperrt'][z.sp[i]] }; };
@@ -109,7 +113,7 @@ export function lage(z) {      // liest nur den eigenen Zustand, nie andere Modu
   for (const o of ORTE) { const w = bereiche[A[abOrt(z, o)].welt]; w.personen += z.oin[o.i] + (o.typ === 'fahrt' ? z.oq[o.i] : 0); }
   for (const w of Object.values(bereiche)) { w.personen += w.aufWegen; w.flaeche = Math.round(w.flaeche); w.dichte = r2(w.aufWegen / w.flaeche); }
   // Dichte eines Wegs ist die seines dichtesten Abschnitts (dort steht die Menge); dichteMittel verteilt auf den ganzen Weg
-  const wege = PARK.wege.map((w, wi) => { let p = 0, fl = 0, d = 0; const teil = []; A.forEach((a, i) => { const t = a.wg.find(x => x[0] === wi); if (!t) return; p += pers[i] * t[1] / a.fl; fl += t[1]; if (t[1] >= a.fl * .2) { teil.push(i); if (pers[i] / a.fl > d) d = pers[i] / a.fl; } });
+  const wege = PARK.wege.map((w, wi) => { let p = 0, fl = 0, d = 0; const teil = []; for (const [i, m2] of WEGTEILE[wi]) { const f = A[i].fl; p += pers[i] * m2 / f; fl += m2; if (m2 >= f * .2) { teil.push(i); if (pers[i] / f > d) d = pers[i] / f; } }
     if (!fl) { const i = NETZ.wegMitte[wi]; d = pers[i] / A[i].fl; return { nr: wi, name: w.name, personen: 0, flaeche: 0, dichte: r2(d), dichteMittel: r2(d), ampel: ampelName[ampelVon(d)], abschnitte: [i] }; }
     return { nr: wi, name: w.name, personen: Math.round(p), flaeche: Math.round(fl), dichte: r2(d), dichteMittel: r2(p / fl), ampel: ampelName[ampelVon(d)], abschnitte: teil }; });
   const orte = ORTE.map(o => { const i = o.i, e = { nr: i, name: o.name, typ: o.typ, welt: WELTEN[o.welt], abschnitt: abOrt(z, o), offen: !!z.oof[i], schlange: z.oq[i], drin: z.oin[i] };
@@ -124,7 +128,7 @@ export function lage(z) {      // liest nur den eigenen Zustand, nie andere Modu
   const gaeste = z.n.eingelassen + z.n.hotel, je = v => zn ? r1(v / zn) : 0, md = z.md.reduce((b, d, i) => A[i].art !== 'notgasse' && i !== VORP && d > z.md[b] ? i : b, 0), jetztMax = pers.reduce((b, p, i) => i !== VORP && p / A[i].fl > pers[b] / A[b].fl ? i : b, 0);
   const r = z.rm, grund = einlassGrund(z);
   return {
-    tag: z.tag, minute: m, tagart: z.tagart, imPark: z.n.drin, vorDemTor: z.n.vor, gekommen: z.n.gekommen, eingelassen: z.n.eingelassen, hotelgaeste: z.n.hotel, hotelgaesteUnterwegs: z.n.rueck, gegangen: z.n.gegangen, abgewiesen: z.n.abgewiesen, hoechststand: z.n.hoechst, hoechststandUm: z.n.hoechstUm,
+    tag: z.tag, minute: m, tagart: z.tagart, imPark: z.n.drin, vorDemTor: z.n.vor, gekommen: z.n.gekommen, kommenNoch: Math.max(0, Math.round(z.pl.rest + z.pl.ank + z.pl.premium + z.pl.vip)), eingelassen: z.n.eingelassen, hotelgaeste: z.n.hotel, hotelgaesteUnterwegs: z.n.rueck, gegangen: z.n.gegangen, abgewiesen: z.n.abgewiesen, hoechststand: z.n.hoechst, hoechststandUm: z.n.hoechstUm,
     einlass: { offen: !grund, grund, stopp: !!z.ein.stopp, gesperrt: !z.ein.offen, proStunde: AUFTRAG.einlassProStunde, wartezeit: z.ein.wz, wartezone: AUFTRAG.wartezone, laengsteWartezeit: z.sum.torMax },
     verteilung: verteilung(z), bereiche, plaetze: abschnitte.filter(a => a.art === 'platz'), wege, abschnitte, orte,
     gedraenge: { gelb: z.amp.filter(a => a === 1).length, rot: z.amp.filter(a => a === 2).length, jetzt: { name: A[jetztMax].n, dichte: r2(pers[jetztMax] / A[jetztMax].fl) }, tagesMax: { name: A[md].n, dichte: r2(z.md[md]) }, umleitungen: z.sp.map((s, i) => s === 1 ? i : -1).filter(i => i >= 0), sperren: z.sp.map((s, i) => s === 2 ? i : -1).filter(i => i >= 0) },
@@ -134,6 +138,7 @@ export function lage(z) {      // liest nur den eigenen Zustand, nie andere Modu
     ausgaben: { gastro: gaeste ? r2(z.geld.gastro / gaeste) : 0, shop: gaeste ? r2(z.geld.shop / gaeste) : 0, ausgangswert: { gastro: AUFTRAG.gastro, shop: AUFTRAG.shop } }, umsatz: { gastro: Math.round(z.geld.gastro), shop: Math.round(z.geld.shop) },
     tore: NETZ.tore.map((t, i) => ({ nr: i, name: t.name, zu: !!z.tore[i], schliesstInSekunden: AUFTRAG.torSekunden, fluchttueren: true })),
     staende: z.st.map((ab, i) => ({ nr: i + 1, abschnitt: ab, name: A[ab].n, schlange: z.oq[STAND0 + i] })),
+    schutz: { an: !!z.schutz, ...hallen(z) },
     raeumung: r ? { laeuft: r.leer == null, seitMinuten: r1(r.sek / 60), leerNachMinuten: r.leer == null ? null : r1(r.leer / 60), ziel: AUFTRAG.raeumungZiel, gaesteZuBeginn: r.n0, geoeffnet: r.geoeffnet, nochImPark: z.n.drin,
       ausgaenge: NETZ.ausgaenge.map((a, e) => ({ name: a.name, personen: r.raus[e], letzteNachMinuten: r1(r.zuletzt[e] / 60), breite: a.breite, meterZumSammelplatz: Math.round(sammelMeter(e)), sammelplatz: NETZ.sammelplaetze[a.sammel].name, engstelle: { ort: a.art === 'not' ? `${A[a.ab].n} (${A[a.ab].l} m lang, ${a.breite} m breit)` : `Stahltor (${a.breite} m)`, hoechstInGasse: a.art === 'not' ? r.voll[e] : 0, dichteDavor: r2(r.stau[e]), davor: A[ZUBRINGER[e]].n } })),
       sammelplaetze: NETZ.sammelplaetze.map((s, i) => ({ name: s.name, personen: r.sammel[i], letzteNachMinuten: r1(Math.max(0, ...NETZ.ausgaenge.map((a, e) => a.sammel === i && r.raus[e] ? r.zuletzt[e] / 60 + sammelMeter(e) / V0 / 60 : 0))) })) } : null,

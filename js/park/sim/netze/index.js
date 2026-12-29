@@ -275,6 +275,7 @@ export function lage(z, ctx) {
     wasserwerte: { ph: r2(wa.ph), truebung: r2(wa.tr), chlor: r2(wa.cl), druck: r2(wa.druck), durchfluss: Math.round(wa.fluss), pegel: r1(wa.volumen / S.wasserM3 * 100), zisterne: Math.round(wa.zisterne), leck: Math.round(wa.leck) },
     gaenge: { gesperrt: gesperrt.map(e => ({ kante: e.id, von: S.kn[e.a], bis: S.kn[e.b] })) },
     gaengeGesperrt: [...new Set(gesperrt.map(e => S.gangNb.get(S.paarKey(e.a, e.b))))],   // Nummern in PARK.gaenge.stuecke, so liest es das Modul betrieb
+    ortOhneStrom: fehlt.strom + abgeschaltet.strom ? S.v.filter((c, i) => !z.hat[i]).map(c => c.id) : [],   // Kennungen wie in verbraucher; betrieb liest daraus, welche Küche kalt bleibt
     heute: Object.fromEntries(Object.entries(z.heute).map(([n, x]) => [n, r1(x)])),
   };
   for (const N of S.liste) { wert[N.key].schaeden = defekt(N.key); wert[N.key].abgeschaltet = abgeschaltet[N.key]; }

@@ -129,6 +129,7 @@ Termine lehnt `befehl` ab, ohne den Zustand zu ändern; `wetter` übergeht, was 
 - `anlagen[id]`: `{ name, gruppe, ok, verschleiss, vibration, temperatur, auftrag, akte }`
 - `fahrgeschaefte[Name]`: `{ id, strom, wasser, anlage, frei }` für das Modul `bahnen`
 - `gaenge.gesperrt`: gesperrte Gangstücke mit Endpunkten; `gaengeGesperrt`: dieselben als Nummern in `PARK.gaenge.stuecke`
+- `ortOhneStrom`: Kennungen aller Verbraucher ohne Strom (leer, wenn alle versorgt sind); `betrieb` liest daraus, welche Küche kalt bleibt
 - `heute`: Tageszähler (Bezug, Einspeisung, Photovoltaik, Kraftstoff verbraucht und getankt, Kälte, Abwärme, Kessel, Leck, Trinkwasser, Verbraucherminuten ohne Strom, Halle Minimum und Maximum)
 
 `verbraucher`, `wartung`, `anlagen`, `fahrgeschaefte` entstehen erst beim Lesen und zeigen den Stand dieses Augenblicks. Weitere Funktionen:
@@ -161,7 +162,8 @@ Felder: `art, ort, schwere, text, tag, minute`, dazu `sek`, `stufe`, `kante`, `a
 | `sicherheit` | `sicherheit-kaelte-ausfall`, `-kaelte-zurueck` mit `anlage` A oder B | `stoerung { was: 'anlage', anlage: 'kaelte-a' }`, mit `ende: true` |
 | `bahnen` | `lage().fahrgeschaefte[Kennung] { name, status }`, eigener Befehl `wartung { bahn }` | alle 14 erkannt, nach Kennung oder Name (Lauf mit dem echten Modul, Arbeitsstand ohne Commit); die 14 Fahrgeschäfte haben auch hier Verschleiß und Akte (`fahrgeschaefte[Name].frei`) |
 
-Die Übersetzung der Ereignisse in Befehle gehört in `js/park/sim/index.js` und ist hier nicht gebaut.
+Die Übersetzung der Ereignisse in Befehle steht in `js/park/sim/bund.js` (`docs/park/sim-bund.md`). Ein Schnitt in einer Stichleitung löst seitdem keinen Ablauf für den ganzen Park mehr aus:
+`sicherheit` sieht an `strom.quelle` = `netz`, dass nur ein Kabel durch ist.
 
 ## Rechnung in Kürze
 
@@ -174,7 +176,7 @@ Die Übersetzung der Ereignisse in Befehle gehört in `js/park/sim/index.js` und
   Antriebe, 58 kW beheizte Wartebereiche). Die Kälte regelt auf 13 Grad, soweit ihre Leistung reicht. In kalten Nächten heizt die Fernwärme.
 - **Wärme.** Bedarf: Hotels 1,2 W/m²K Geschossfläche gegen 20 Grad plus 0,4 kW Warmwasser je Zimmer, Wartebereiche 4 W/m²K gegen 18 Grad
   zur Öffnungszeit, Halle. Deckung: Abwärme (Kälte mal 1,29), Pufferspeicher 2.000 kWh, elektrischer Spitzenkessel 1.300 kW.
-- **Wasser.** Kreislauf 10.902 m³. Zwei von drei Pumpen zu 450 m³/h laufen (nachts eine). Trübung, Chlor, pH als Bilanz aus Eintrag,
+- **Wasser.** Kreislauf 10.902 m³. Zwei von drei Pumpen zu 450 m³/h laufen (nachts eine; nach Parkschluss beide, bis die letzte Wasserfahrt steht). Trübung, Chlor, pH als Bilanz aus Eintrag,
   Umwälzung und Dosierung. Zisterne 600 m³ speist Verluste nach (höchstens 200 m³/h); unter 15 % läuft Trinkwasser über einen freien Auslauf
   zu, höchstens der Rest des Hausanschlusses (80 m³/h minus Verbraucher und Lecks). Unter 50 % Pegel schalten die Pumpen ab, ab 60 % wieder
   ein. Ohne Pumpen läuft ein Leck mit 30 % seiner Menge mal Pegel. Es leckt nur, was noch Wasser bekommt: nichts hinter einem

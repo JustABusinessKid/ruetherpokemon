@@ -13,7 +13,7 @@ const kante = E.zelle * E.feld;
 
 /**
  * Zeiten und Wege für einen Punkt in Metern. Liegt er in einem Bau, zählt die nächste begehbare Zelle plus die Luftlinie dorthin.
- * bereit: Sekunden je Bereitschaftsraum, sani: Sekunden je Station, defi und station: Nummer und Weg in Metern, naw: Notarztwagen.
+ * bereit: Sekunden je Bereitschaftsraum, streife: Sekunden je Zivilstreife (nur solange der Park offen ist), sani: Sekunden je Station, defi und station: Nummer und Weg in Metern, naw: Notarztwagen.
  */
 export function eintreff(x, y) {
   const s = schichten(), cx = Math.max(0, Math.min(E.breite - 1, Math.floor(x / kante))), cy = Math.max(0, Math.min(E.hoehe - 1, Math.floor(y / kante)));
@@ -32,6 +32,7 @@ export function eintreff(x, y) {
   const rp = E.rettungspunkte.map((p, i) => ({ i, sek: p.ringSek + a.umweg * Math.hypot(p.at[0] - x, p.at[1] - y) / (a.schrittKmh / 3.6) })).sort((p, q) => p.sek - q.sek)[0];
   return {
     bereit: ['b1', 'b2', 'b3'].map((k) => (ok ? s[k][c] + Math.ceil(luft / a.fussBereit) : Infinity)),
+    streife: ['z1', 'z2', 'z3'].map((k) => (ok ? s[k][c] + Math.ceil(luft / a.fussBereit) : Infinity)),
     sani: ['s1', 's2'].map((k) => (ok ? s[k][c] * 2 + Math.ceil(luft / a.fussSani) : Infinity)),
     defi: { nr: ok ? s.nah[c] & 31 : -1, wegM: ok ? s.defiWeg[c] * 2 + Math.round(luft) : Infinity },
     station: { nr: ok ? s.nah[c] >> 5 : -1, wegM: ok ? s.statWeg[c] * 4 + Math.round(luft) : Infinity },
@@ -75,10 +76,11 @@ export function gangVerzug(PARK, gesperrt) {
 
 /** Kurzfassung für den Leitstand. */
 export function eintreffLage() {
-  const b = E.mess.bereit, s = E.mess.sani;
+  const b = E.mess.bereit, d = E.mess.bereitTag, s = E.mess.sani;
   return {
     zelleM: kante, breite: E.breite, hoehe: E.hoehe, hubSek: FAHRT.hubSek,
     bereitZielSek: b.ziel, bereitAnteilPark: b.park.anteil, bereitMaxParkSek: b.park.max, bereitMaxOrt: b.park.maxOrt.name, bereitZellenUeber: b.ueber.park.length, bereitAnteilKarte: b.karte.anteil, bereitMaxKarteSek: b.karte.max,
+    tagsAnteilPark: d.park.anteil, tagsMaxParkSek: d.park.max, tagsMaxOrt: d.park.maxOrt.name, tagsZellenUeber: d.ueberPark, streifen: E.streifen.map((p) => p.name),   // offen: mit den drei Zivilstreifen
     saniZielSek: s.ziel, saniAnteilPark: s.park.anteil, saniMaxParkSek: s.park.max, saniZellenUeber: s.ueber.park.length, saniAnteilKarte: s.karte.anteil,
   };
 }

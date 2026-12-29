@@ -87,7 +87,7 @@ test('Abschnitte: Sturz der Maschine und Volldampf wie im Auftrag', (t) => {
   assert.ok(steil < -0.99, 'der Sturz ist nicht senkrecht'); assert.ok(STRECKEN['bahn-dive'].mess.tiefe <= -5);
   const tempoBei = (s) => P.v[(((Math.round(s / P.ds) - P.q0) % P.m) + P.m) % P.m] * 3.6;
   t.diagnostic(`Volldampf: erster Launch ${r2(tempoBei(a[0].von))} auf ${r2(tempoBei(a[0].bis))} km/h (Auftrag 0 auf 72), zweiter ${r2(tempoBei(a[1].von))} auf ${r2(tempoBei(a[1].bis))} km/h (Auftrag 45 auf 97)`);
-  assert.equal(tempoBei(a[0].von), 0); assert.ok(Math.abs(tempoBei(a[0].bis) - 72) < 0.5); assert.ok(Math.abs(tempoBei(a[1].bis) - 97) < 0.5);
+  assert.equal(tempoBei(a[0].von), 0); assert.ok(Math.abs(tempoBei(a[0].bis) - 72) < 0.5); assert.ok(Math.abs(tempoBei(a[1].von) - 45) < 0.5); assert.ok(Math.abs(tempoBei(a[1].bis) - 97) < 0.5);
 });
 
 const K = lies('data/imaginelane-karte.json'), R = K.aussen.raster, zeichen = (x, y) => (R[Math.floor(y / F)] || '')[Math.floor(x / F)] || '#';

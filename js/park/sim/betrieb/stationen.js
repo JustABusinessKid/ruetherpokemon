@@ -20,7 +20,7 @@ export const NACHT = { 'Standardsicherheit': 20, 'Bereitschaftsteam': 10, 'Siche
 // Früh pausiert ab 14 Uhr in der Überlappung mit der Spätschicht, niemand in der Mittagsspitze von 12 bis 14 Uhr.
 export const PAUSE = [{ ab: 450, plaetze: 2 }, { ab: 300, plaetze: 6 }, { ab: 180, plaetze: 6 }, { ab: 180, plaetze: 6 }];
 export const PAUSE_MIN = 30;
-export const TOR_AUF = 540, TOR_ZU = 1200;   // Öffnung 9 bis 20 Uhr (Auftrag Kapitel 13, Sommerzeiten nach Annahme P1)
+export const TOR_AUF = 540, TOR_ZU = 1200;   // Öffnung 9 bis 20 Uhr (Auftrag Kapitel 13, Sommerzeiten nach Annahme P1): die Vorgabe. Was der Parkleiter gesetzt hat, steht in z.oeffnung (aus leitung)
 
 // Detailbuch H als Nachschlagetabelle: Bereich → { text, zahl }.
 export const H = Object.fromEntries(zeilen('H.').map(([b, a, n]) => [b.replace(/\*/g, ''), { text: a, zahl: ganz(n) }]));
@@ -103,12 +103,14 @@ dazu('springer-fahrt', 'Springer Fahrgeschäfte', FG, 'betrieb', { r: 'Umkleiden
 // --- Gastronomie: die 17 Betriebe aus Detailbuch D -------------------------------------------------------------------
 const GA = 'Restaurants, Bars, Cafés';
 // Betrieb → [Kennung, Ort, Gewicht]: Das Gewicht teilt die Köpfe der Welt auf ihre Betriebe und den Umsatz auf die Betriebe (eigene Annahme).
+// Letzte Zahlen je Betrieb: Gewicht für die Köpfe und, wo es abweicht, für die Ware. Das zweite folgt den Bestellungen aus gaeste (Verbund, docs/park/sim-bund.md):
+// Kesselhaus, Tempelsaal und Eisbar waren sonst jeden Abend leer, Schornstein-Lounge, Dschungelcamp und Forschungsstation blieben auf ihrer Ware sitzen.
 const ZUORDNUNG = {
-  'Kesselhaus': ['kesselhaus', { o: 'kesselhaus' }, 11], 'Der Dampfkessel': ['dampfkessel', { o: 'dampfkessel' }, 7], 'Schornstein-Lounge': ['schornstein', { o: 'schornstein-lounge' }, 4],
+  'Kesselhaus': ['kesselhaus', { o: 'kesselhaus' }, 11, 13], 'Der Dampfkessel': ['dampfkessel', { o: 'dampfkessel' }, 7], 'Schornstein-Lounge': ['schornstein', { o: 'schornstein-lounge' }, 4, 2],
   'Die Kohlen-Lore': ['kohlenlore', { o: 'kesselplatz' }, 2], 'Hafenkneipe': ['hafenkneipe', { o: 'hafenkneipe' }, 10], 'Kapitänskajüte': ['kajuete', { o: 'kapitaenskajuete' }, 4],
-  'Markthalle am Kai': ['markthalle', { o: 'markthalle' }, 13], 'Eiskiosk am Leuchtturm': ['eiskiosk', { o: 'eiskiosk' }, 5], 'Tempelsaal': ['tempelsaal', { o: 'pyramide', i: 'Tempelsaal' }, 5],
-  'Dschungelcamp': ['dschungelcamp', { o: 'dschungelcamp' }, 14], 'Tempelbar': ['tempelbar', { o: 'pyramide', i: 'Tempelbar' }, 2], 'Expeditionscafé': ['expeditionscafe', { o: 'expeditionscafe' }, 9],
-  'Forschungsstation': ['forschungsstation', { o: 'forschungsstation' }, 10], 'Eisbar': ['eisbar', { o: 'polarhalle', i: 'Eisbar' }, 3], 'Polarimbiss und Forscherlunch': ['polarimbiss', { o: 'polarimbiss' }, 6],
+  'Markthalle am Kai': ['markthalle', { o: 'markthalle' }, 13], 'Eiskiosk am Leuchtturm': ['eiskiosk', { o: 'eiskiosk' }, 5], 'Tempelsaal': ['tempelsaal', { o: 'pyramide', i: 'Tempelsaal' }, 5, 8],
+  'Dschungelcamp': ['dschungelcamp', { o: 'dschungelcamp' }, 14, 11], 'Tempelbar': ['tempelbar', { o: 'pyramide', i: 'Tempelbar' }, 2], 'Expeditionscafé': ['expeditionscafe', { o: 'expeditionscafe' }, 9],
+  'Forschungsstation': ['forschungsstation', { o: 'forschungsstation' }, 10, 8], 'Eisbar': ['eisbar', { o: 'polarhalle', i: 'Eisbar' }, 3, 7], 'Polarimbiss und Forscherlunch': ['polarimbiss', { o: 'polarimbiss' }, 6, 4],
   'Arktisches Café': ['arktiscafe', { o: 'arktisches-cafe' }, 4], 'Hotelbar im Hafenhotel': ['hotelbar', { o: 'hafenhotel' }, 6],
 };
 // Letzte Bestellung je Welt (Minuten): Maschinen 2 Stunden nach Parkschluss (Auftrag), Hafen und Polar bis zum Ende der Spätschicht für Hotelgäste, Dschungel mit dem Park.
@@ -130,7 +132,7 @@ export const BETRIEBE = zeilen('D.').map(([name, weltName, angebot, text]) => {
   const z = ZUORDNUNG[name];
   if (!z) throw new Error('Betrieb aus Detailbuch D ohne Zuordnung: ' + name);
   const welt = kennung(weltName), karte = (angebot.includes(',') ? angebot.split(', ') : angebot.split(' und ')).map(a => a.replace(/^dazu /, '')).filter(a => !KEINE_WARE.test(a));
-  return { id: z[0], name, welt, karte, text, zeiten: zeitenVon(text, welt, name), ref: z[1], gewicht: z[2], edel: /Einladung|Dresscode/.test(text), zusatz: z[0] === 'dampfkessel' };   // Zusatzbestand: Detailbuch D, letzter Punkt unter der Tabelle
+  return { id: z[0], name, welt, karte, text, zeiten: zeitenVon(text, welt, name), ref: z[1], gewicht: z[2], ware: z[3] ?? z[2], edel: /Einladung|Dresscode/.test(text), zusatz: z[0] === 'dampfkessel' };   // Zusatzbestand: Detailbuch D, letzter Punkt unter der Tabelle
 });
 for (const w of WELTEN) {
   const b = BETRIEBE.filter(x => x.welt === w && x.id !== 'hotelbar'), koepfe = teile(aus(GA, new RegExp(GROSS[w] + ' (\\d+)')), b.map(x => x.gewicht));
@@ -219,10 +221,10 @@ export const GAESTE_MAX = 1.5;
 const imDienst = (s, m) => s.soll.reduce((n, k, x) => n + (m >= SCHICHTEN[x].von + 15 && m < SCHICHTEN[x].bis ? k : 0), 0);
 
 export const ARTIKEL = [];
-{ const summe = BETRIEBE.reduce((n, b) => n + b.gewicht, 0);
+{ const summe = BETRIEBE.reduce((n, b) => n + b.ware, 0);
   for (const b of BETRIEBE) {
     b.station = NR[b.id]; b.artikel = [];
-    b.anteil = b.gewicht / summe;                                                     // Anteil am Gastronomie-Umsatz des Tages
+    b.anteil = b.ware / summe;                                                        // Anteil am Gastronomie-Umsatz des Tages
     b.hunger = 0; for (let m = 0; m < 1440; m++) if (offenNachPlan(b, m)) b.hunger += hunger(m);
     for (const name of b.karte) {
       const kat = (BEREICH.find(([, re]) => re.test(name)) || ['kuehl'])[0], preis = PREIS[kat] * (b.edel ? EDEL : 1);

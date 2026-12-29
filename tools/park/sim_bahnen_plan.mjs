@@ -43,6 +43,7 @@ export const PLAN = {
     teile: [
       ['halt', [414, 460, 1.8], [430, 486, 2], { tempo: 3, dauer: 2, name: 'Fahrt zur Startposition' }],
       ['launch', [430, 486, 2], [382, 486, 2.3], { ziel: 72 / 3.6, name: 'Erster Launch im Tunnel' }],
+      ['schub', [338.8, 419.5, 11.7], [352, 413, 12.1], { tempo: 45 / 3.6, auf: 2.5, name: 'Dampfstoß vor dem zweiten Launch' }],   // vom Hallenboden herauf bleiben von 72 km/h nur 38; der kurze Schub bringt den Zug auf die 45, mit denen der zweite Launch beginnt
       ['launch', [352, 413, 12.1], [389, 371, 10.4], { ziel: 97 / 3.6, name: 'Zweiter Launch über den Dächern' }],
       ['bremse', [413, 366, 9.2], [410, 396, 9.5], { tempo: 4, name: 'Schlussbremse' }],
       ['bremse', [410, 396, 9.5], [399, 408, 9.6], { tempo: 4, name: 'Warteposition vor der Halle' }],

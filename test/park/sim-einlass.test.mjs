@@ -58,11 +58,11 @@ test('Samstag und Sonntag aus dem Kalender, jedes Wetter, auch mit dem schlechte
 });
 
 test('Werktag, Nebensaison und Event bleiben, was sie sind: Tageszahl gleich, kein Stopp, kurze Wartezeit', t => {
-  // Mittag: gaeste zählt rund 500 Hotelgäste mit; der Rahmen folgt aus der Ankunftskurve (72 Prozent bis 12 Uhr), leitung rechnet ohne sie und mit ihrem Dreieck (54 Prozent)
+  // Mittag: gaeste zählt rund 500 Hotelgäste mit; der Rahmen folgt aus der Ankunftskurve (72 Prozent bis 12 Uhr), leitung rechnet ohne sie und mit ihrem Dreieck (54 Prozent). Laufen beide zusammen, zählt nur gaeste: leitung nennt dessen Stand, hier höchstens fünf Minuten alt (gl)
   for (const [art, soll] of [['haupt', 8500], ['neben', 3500], ['event', 6500]]) { const zahlen = { gaeste: [], leitung: [] }, warten = [];
     for (const mit of Object.keys(MIT)) for (const seed of SEEDS) for (const modus of MODI) { const r = tag(mit, art, { seed, modus, wetter: 'sonne' }), wo = `${art}, ${mit}, Seed ${seed}, ${modus}`;
       if (r.g) { assert.equal(r.g.n.gekommen, soll, wo); assert.equal(r.g.n.eingelassen, soll, wo); assert.ok(Math.abs(r.mittag.gaeste - r.g.n.hotel - 0.72 * soll) < 0.02 * soll, `${wo}: ${r.mittag.gaeste}`); assert.ok(r.g.sum.torMax <= 15, `${wo}: ${r.g.sum.torMax} Minuten`); assert.equal(r.voll, 0, wo); zahlen.gaeste.push(r.mittag.gaeste); warten.push(r.g.sum.torMax); }
-      if (r.l) { assert.equal(r.l.bericht.gaeste, soll, wo); assert.ok(Math.abs(r.mittag.leitung - 0.536 * soll) < 0.02 * soll, `${wo}: ${r.mittag.leitung}`); assert.ok(r.l.bericht.kasseMinuten <= 15, wo); zahlen.leitung.push(r.mittag.leitung); }
+      if (r.l) { assert.equal(r.l.bericht.gaeste, soll, wo); if (r.g) assert.ok(Math.abs(r.mittag.leitung - r.mittag.gaeste) <= 5 * EINLASS_JE_MINUTE, `${wo}: ${r.mittag.leitung} statt ${r.mittag.gaeste}`); else assert.ok(Math.abs(r.mittag.leitung - 0.536 * soll) < 0.02 * soll, `${wo}: ${r.mittag.leitung}`); assert.ok(r.l.bericht.kasseMinuten <= 15, wo); zahlen.leitung.push(r.mittag.leitung); }
       assert.equal(r.wann('gaeste-einlassstopp') + r.wann('leitung-einlassstopp'), 0, wo); }
     t.diagnostic(`${art}, ${soll} am Tag: um 12 Uhr gaeste ${Math.min(...zahlen.gaeste)} bis ${Math.max(...zahlen.gaeste)}, leitung ${Math.min(...zahlen.leitung)} bis ${Math.max(...zahlen.leitung)}; längste Wartezeit am Tor ${Math.max(...warten)} Minuten`); }
 });

@@ -3,12 +3,13 @@
 // Gelesen wird nach dem Auszug in docs/park/sim.md und nach dem Arbeitsstand der Module vom 28.12.2026.
 // Listen und Verzeichnisse gelten gleich; fehlt ein Feld oder ein ganzes Modul, bleibt der Wert null und die Leitung rechnet mit ihrer
 // Vorgabe (modell.js: vorgabe).
-//   bahnen      je Fahrgeschäft { status, wartezeit }                                  → Ausfall, Wartezeit; Stillstand ist eine Entscheidung
+//   bahnen      je Fahrgeschäft { status, wartezeit, festsitzend }                     → Ausfall, Wartezeit; Stillstand ist eine Entscheidung, Evakuierung nur, wenn jemand an Bord ist
 //   gaeste      gedraenge.jetzt.dichte oder abschnitte[].dichte; orte[].wartezeit; hunger (0 bis 1) → Gedränge, Wartezeit (wenn bahnen keine nennt), Hunger
+//               Gästezahlen, Kasse und Umsatz liest index.js (zaehlwerk) in jedem Takt
 //   betrieb     stationen { soll, ist, pause, fehlt, bereich }, darunter die Springer; vorschlaege[] oder lager { bestand, meldebestand }; sauberkeit (0 bis 100 Prozent, Zahl oder je Bereich); toiletten.ueberfaellig;
-//               betriebe { ausverkauft[] }                                              → Besetzung, Bestellung, Sauberkeit, Essen aus
+//               betriebe { ausverkauft[], satz (Anteil der Karte, den es noch gibt), ohneStrom } → Besetzung, Bestellung, Sauberkeit, Essen aus
 //   netze       je Netz { ok }; wartung { ausgefallen[], faellig[], schaeden[] { netz, kante, auftrag } }; anlagen { name, auftrag } → Netzausfall; Reparatur und fällige Wartung sind Entscheidungen
-//   sicherheit  alarmstufe, alarmEmpfohlen; zufriedenheit (Punkte des Tages); ablaeufe[] { id, schritt, entscheidung: { frage, optionen, vorgabe } }; gestoppt[] { bahn }
+//   sicherheit  alarmstufe, alarmEmpfohlen; zufriedenheit (Punkte des Tages); ablaeufe[] { id, schritt, entscheidung: { frage, optionen, vorgabe, selbst: Die Zentrale antwortet selbst, hier liegt nichts vor } }; gestoppt[] { bahn }
 //                                                                                      → Alarm, Störfälle; eine offene Frage und eine Alarmstufe über dem Bedarf sind Entscheidungen
 //   wetter      { sorte } oder { gewitter, regen, schnee }                              → Wetter des Tages, wenn es jemand vorgibt
 const STEHT = /still|st(ö|oe?)r|defekt|ausfall|notstopp/i;                                        // braucht eine Entscheidung
@@ -54,7 +55,7 @@ export function fuehle(ctx) {
       f.ausfall = anteil(fahrten, ([, o]) => FAEHRT_NICHT.test(o.status));
       const w = fahrten.filter(([, o]) => !FAEHRT_NICHT.test(o.status) && zahl(o.wartezeit)).map(([, o]) => o.wartezeit);
       if (w.length) f.wartezeit = mittel(w);
-      for (const [n, o] of fahrten) if (STEHT.test(o.status) && !zentrale.has(n) && !zentrale.has(o.name)) vor('neustart', n, `${o.name ?? n} steht (${o.status})`, [['Neustart', { bahn: n }], ['Evakuierung', { bahn: n }, 'evakuierung']], { sorte: 'bahn', fall: true });
+      for (const [n, o] of fahrten) if (STEHT.test(o.status) && !zentrale.has(n) && !zentrale.has(o.name)) vor('neustart', n, `${o.name ?? n} steht (${o.status})`, [['Neustart', { bahn: n }], ...(o.festsitzend === 0 ? [] : [['Evakuierung', { bahn: n }, 'evakuierung']])], { sorte: 'bahn', fall: true });
     }
   }
 
@@ -94,7 +95,7 @@ export function fuehle(ctx) {
     // überfällige Toiletten zählen voll: ist ein Drittel überfällig, gilt der Park höchstens als zu zwei Dritteln sauber
     if (Array.isArray(wc?.ueberfaellig) && wc.anlagen > 0) f.sauberkeit = Math.min(f.sauberkeit ?? 1, 1 - wc.ueberfaellig.length / wc.anlagen);
     const kuechen = liste(P.betriebe).filter(([, o]) => Array.isArray(o.ausverkauft));
-    if (kuechen.length) f.essenAus = anteil(kuechen, ([, o]) => o.ausverkauft.length > 0);
+    if (kuechen.length) f.essenAus = mittel(kuechen.map(([, o]) => (o.ohneStrom ? 1 : zahl(o.satz) ? 1 - klemm(o.satz) : +(o.ausverkauft.length > 0))));
     else if (lager.length) f.essenAus = anteil(lager, ([, o]) => o.bestand <= 0);
   }
 
@@ -116,7 +117,7 @@ export function fuehle(ctx) {
     for (const [n, o] of liste(S.ablaeufe)) {
       const e = o.entscheidung, wahl = ding(e) && Array.isArray(e.optionen) ? e.optionen.slice().sort((x, y) => (y.id === e.vorgabe) - (x.id === e.vorgabe)) : [];
       // je Schritt ein eigener Anlass: fragt derselbe Ablauf später noch einmal, liegt er wieder vor. Die Vorgabe des Ablaufs steht vorn.
-      vor('stoerfall', `${n}#${o.schritt ?? 0}`, (ding(e) && e.frage) || `${o.name ?? n}: Entscheidung nötig`, wahl.length ? wahl.map(w => [String(w.text ?? w.id), { ablauf: n, wahl: w.id }]) : [['', { ablauf: n, wahl: e?.vorgabe }]], { ort: o.ort?.name ?? n, fall: n, entscheiden: !!(e || o.wartet) });
+      vor('stoerfall', `${n}#${o.schritt ?? 0}`, (ding(e) && e.frage) || `${o.name ?? n}: Entscheidung nötig`, wahl.length ? wahl.map(w => [String(w.text ?? w.id), { ablauf: n, wahl: w.id }]) : [['', { ablauf: n, wahl: e?.vorgabe }]], { ort: o.ort?.name ?? n, fall: n, entscheiden: !!(e && !e.selbst || o.wartet) });
     }
   }
 

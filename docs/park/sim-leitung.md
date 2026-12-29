@@ -56,7 +56,7 @@ mit Frist, Stellvertreter (Simulation) und Automatik (Casual); Sprüche der Fami
 
 | `art` | Felder |
 |---|---|
-| `leitung-befehl` | `ziel` und `modul`, `befehl`, `von` (`parkleiter`, `stellvertreter`, `automatik`). `js/park/sim/index.js` ruft damit `befehl()` des Zielmoduls |
+| `leitung-befehl` | `ziel` und `modul`, `befehl`, `von` (`parkleiter`, `stellvertreter`, `automatik`), `anlass` (Schlüssel der Entscheidung, bei einem Störfall `Ablauf#Schritt`). `js/park/sim/bund.js` ruft damit `befehl()` des Zielmoduls |
 | `leitung-selbst` | `befehl`, `von`, `id`, `ort`: eine Entscheidung in eigener Sache (Betrieb öffnen), schon ausgeführt, nicht weiterreichen |
 | `leitung-entscheidung` | `id`, `modul`, `sorte`, `ort`, `text`, `frist` in Minuten |
 | `leitung-stellvertreter` | `id`, `modul`, `sorte`, `abzug` |
@@ -69,7 +69,7 @@ mit Frist, Stellvertreter (Simulation) und Automatik (Casual); Sprüche der Fami
 - `modus`, `tag`, `minute`, `offen`, `oeffnung`, `einlass` (`offen`, `stopp`, `zu`), `einlassgrenze`, `saison`, `tagart` (Wort des Moduls `gaeste`), `wetter`, `satsJeEuro`
 - `preise`, `sats`, `listenpreise` (dazu `gastro` und `shop`: Ausgabe je Gast zum Preisniveau der Betriebe), `preisnamen`, `preisindex`
 - `betriebe[id]`: `name`, `art`, `ort`, `stufe`, `faktor`, `von`, `bis` (geltende Zeit), `offen` (17 Gastronomie, 4 Shops)
-- `kontingent`, `gaeste` (`heute`, `erwartet`: schon gekommen und noch zu erwarten, am Abend gleich eingelassen und abgewiesen, `imPark`, `kasse`, `kasseMinuten`, `abgewiesen`), `auslastung`, `auslastungSpitze`
+- `kontingent`, `gaeste` (`heute`, `erwartet`: schon gekommen und noch zu erwarten, am Abend gleich eingelassen und abgewiesen, `imPark`, `kasse`, `kasseMinuten`, `abgewiesen`; `nachfrage`: wie viele nach Preis, Wetter und Ruf heute kommen wollen), `auslastung`, `auslastungSpitze`
 - `umsatz`: `heute`, `heuteSats`, `monat`, `monatSats`, `sparten` (Eintritt, Parken, Premium, VIP, Gastronomie, Shops, Hotels); `hotels`
 - `zufriedenheit`: `jetzt`, `heute`, `abzuege`, `abzugNamen`, `abzugStellvertreter`; `qualitaet`: Fragen und Noten der Umfrage, Testbesuch, Beschwerden
 - `entscheidungen[]`: `id`, `modul`, `sorte`, `ort`, `text`, `frist` (Minuten bis zum Stellvertreter), `faelligTag`, `faelligMinute`, `optionen`
@@ -196,7 +196,7 @@ Die Zufriedenheit ist nicht gleich gemessen: Vorher zählte `leitung` nur ihre e
 | L1 | Mischung der Käufe: 38 % Erwachsene einzeln, 10 % Kinder einzeln, 36 % auf Familienkarten zu vier Personen, Rest Jahreskarten und unter 3; 0,4 % kaufen eine Jahreskarte; 70 % mit dem Auto, 3,2 je Auto | `modell.js` `MIX` |
 | L2 | Tag 1 ist Montag, der 1.2.2027; Samstag und Sonntag sind Spitzentage | `index.js` `beginne` |
 | L3 | Wetter im Februar: 45 % Sonne, 25 % Regen, 25 % Schnee, 5 % Gewitter | `modell.js` `WETTERLOS` |
-| L4 | Öffnungszeiten der Betriebe, wo Detailbuch D nur Worte hat („abends“ ab 16 bis 18 Uhr, „mittags“ ab 11 oder 11:30 Uhr); ohne Angabe wie der Park; „bis 2 Stunden nach Parkschluss“ endet spätestens um 23 Uhr | `modell.js` `ZEITEN` |
+| L4 | Öffnungszeiten der Betriebe, wo Detailbuch D nur Worte hat („abends“ ab 16 bis 18 Uhr, „mittags“ ab 11 oder 11:30 Uhr); ohne Angabe wie der Park; „bis 2 Stunden nach Parkschluss“ endet spätestens um 23 Uhr. Die Kohlen-Lore hat von 12 bis 14 Uhr offen, wie ihre Wagen; das Dschungelcamp macht von 14:30 bis 17 Uhr Pause | `modell.js` `ZEITEN` |
 | L5 | Umsatz der Gastronomie nach Kräften je Welt, in einer Welt zu gleichen Teilen; Shops zu gleichen Teilen | `modell.js` `kenn` |
 | L6 | 1.100 Sats je Euro als Ausgangswert | `modell.js` `SATS_JE_EURO` |
 | L7 | Elastizitäten, Belegung, Fristen, Abzüge, Grenzen der Stellgrößen, Schwellen der Wertung; ein Betrieb gilt als zu, wenn Christians Zeit weniger als die Hälfte der geplanten deckt | `modell.js`, `index.js` `WERTUNG` |
@@ -210,8 +210,11 @@ Die Zufriedenheit ist nicht gleich gemessen: Vorher zählte `leitung` nur ihre e
   gelesen wird. Sonst rechnet `gaeste` den Tag mit eigenen Zahlen und der Tagesart des Vortags (im Probelauf gemessen).
 - `leitung.lage` liest kein anderes Modul. `sicherheit.lage` und `gaeste.lage` lasen sich im ersten Probelauf gegenseitig (Endlosschleife); mit einem
   festen Stand je Modul in `ctx.lies` tritt das nicht auf.
-- `gaeste` rechnet Umsatz und Zufriedenheit auch selbst. Für den Leitstand gelten nach dem Vertrag die Zahlen der Leitung.
-- `betriebszeit` wirkt hier und in `gaeste`, in `betrieb` nicht: Küchen verbrauchen dort nach dem eigenen Plan weiter Ware.
+- Läuft `gaeste`, zählt es: Gäste am Tor und im Park, Kasse, Abgewiesene, Umsatz der Gastronomie und der Shops übernimmt `leitung` aus dessen Lage (Stand der Minute davor). Die Formeln oben für Ankunft, Kasse, Abgang und diese beiden Umsätze gelten nur ohne `gaeste`. Die Zufriedenheit rechnen beide: `leitung` für den Ruf des Parks, `gaeste` für die Laune der Gäste.
+- Eine Preisänderung am Tag wirkt über `gaeste.nachfrage` (wie viele heute kommen wollen) auf den Einlass.
+- `betriebszeit` und `oeffnung` gelten in allen Modulen (`docs/park/sim-bund.md`).
+- „Essen aus“ kommt aus `betriebe[].satz` und `ohneStrom`: Es zählt, was auf dem Teller fehlt, nicht, wie viele Artikel ausverkauft sind.
+- Störfälle, die die Zentrale selbst entscheidet (`entscheidung.selbst`), legt `leitung` niemandem vor. Evakuieren steht nur zur Wahl, wenn jemand festsitzt.
 - Bestellvorschläge aus `betrieb` sind eine gemeinsame Entscheidung. Bleibt nach dem Bestellen ein Vorschlag stehen, wird nach weiteren Artikeln erst am
   nächsten Tag wieder gefragt (mit künstlicher Lage gesehen, im Verbund nicht gesondert geprüft).
 - `test/park/sim-hilfe.mjs` gibt es je Modul in eigener Fassung mit anderen Namen.
