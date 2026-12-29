@@ -540,6 +540,7 @@ figuren: [
         legt: { form: 'handtuch', farbe: '#F28FB0', bis: '18:00', name: 'Hildegards Handtuch' } },
       { von: '10:30', ort: 'lobby-palace.salinas', platz: 'sitz' },
       { von: '13:00', ort: 'bossa', platz: 'theke', voll: { ort: 'pool-palace' } },             // kein Hocker frei: dann dorthin
+      { von: '19:00', ort: 'the-stage', at: [118, 96] },                                        // genau dieses Feld am Ort
       { von: '21:30', weg: true },                                                              // nicht in der Welt
     ],
     nah: [ … ], plausch: [ … ], rede: [ … ] },                                                  // Bausteine 2 und 12
@@ -1433,6 +1434,7 @@ diesem Abschnitt widersprechen, gilt dieser.
 
 - Bedingung `gestern` (auch in Tagesabläufen): Ereignis oder Themenabend lief am Vortag. `weltlauf/danach.js` nutzt sie für den Morgen
   nach Stromausfall, Streik, Magenverstimmung und Fluglotsenstreik.
+- Knöpfe im Kopf (`knoepfe`): `name` darf `k => Text` sein („Weiter: Check-in“).
 - Posten: `rechnung: <Sats>` = geht auf die Zimmerrechnung und zeigt seinen Preis (Minibar), statt „inklusive“. Hat die Karte einen `zettel`, gilt das auch für
   Posten mit `euro`: Nichts wird beim Servieren abgebucht, das Paket schreibt selbst an (Strandclubs).
 - Wachen: `nebenbei: true` = will nur etwas fragen (Besitzer, Porträt, Moshe), seit dem 23.12.2026 per Sprechblase statt Blatt (Baustein 17). Ernste Wachen gehen vor, und angesprochen zählt nicht als
