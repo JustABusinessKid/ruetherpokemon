@@ -568,6 +568,8 @@ figuren: [
 - **Planeintrag:** `von` und genau eines aus `ort` (+ `platz`, `was`, `reihe`, `haltung`) · `im: 'wasser'` (schwimmt im Becken des
   Orts) · `runde: [ort, …]` + `takt` · `schlange: '<schlange>'` (Baustein 15) · `mit: '<figur>'` · `weg: true`. Dazu `wenn`
   (Bedingung der Welt), `als`, `tut` (Text für `tut`-Bedingungen und als Antwort, wenn die Figur keine `rede` hat), `tags`.
+  `at: [[x, y], …]` neben `ort` oder `runde` = feste Felder statt eines Platzes: Jeder Eintrag nimmt das nächste (jede Station
+  einer Runde eines, wer mit `mit` dabei ist das danach); sind alle vergeben, steht die Figur irgendwo im Ort.
 - **Plätze nimmt, wer zuerst kommt.** Der Rahmen verteilt je Ort und Art nach Ankunftszeit (`von`): Wer früher da ist, hat den Platz,
   solange er bleibt (oder sein Ding dort liegt). Gemalte Gäste (`belegt`) sitzen schon. Wer an einen Ort zurückkehrt, bekommt seinen
   Platz von vorhin, wenn er noch frei ist. `reihe: 1` wünscht die erste Reihe. Ist nichts frei: `voll: { ort, platz }` als Ausweg,

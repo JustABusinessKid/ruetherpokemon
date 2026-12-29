@@ -89,6 +89,17 @@ test('Zu zweit: der Begleiter tut, was Hildegard tut, auf dem Platz neben ihr; i
   assert.equal(F.ablagen(W, um('19:00'), 'out').length, 0, 'abends ist alles weggeräumt');
 });
 
+test('Feste Felder: at am Planeintrag verteilt die genannten Felder reihum, auch an den Begleiter und die Stationen einer Runde; danach irgendwo im Ort', () => {
+  const O = K.ORTE['pool-palace'], G = N.G.out, felder = []; for (let y = O.rect[1]; y <= O.rect[3] && felder.length < 4; y++) for (let x = O.rect[0]; x < O.rect[2] && felder.length < 4; x += 2) if (G.frei(x, y) && G.frei(x + 1, y)) felder.push([x, y], [x + 1, y]);
+  K.installPaket({ id: 'fest', figuren: [
+    { id: 'fest-a', look: {}, tag: [{ von: '05:30', weg: true }, { von: '09:00', ort: 'pool-palace', at: felder.slice(0, 2) }, { von: '12:00', runde: ['pool-palace'], takt: 30, at: felder.slice(2) }, { von: '14:00', weg: true }] },
+    { id: 'fest-b', look: {}, tag: [{ von: '05:30', weg: true }, { von: '09:00', mit: 'fest-a' }, { von: '12:00', weg: true }] }] });
+  const W = F.baue(KARTEN, K.ORTE, N), wo = (id, zeit) => { const e = F.figur(W, id).plan.filter(x => !x.weg && x.von <= zeit && x.bis > zeit)[0]; return [Math.floor(e.x), Math.floor(e.y)]; };
+  assert.deepEqual([wo('fest-a', 600), wo('fest-b', 600)], felder.slice(0, 2), 'nebeneinander');
+  assert.deepEqual([wo('fest-a', 725), wo('fest-a', 755)], felder.slice(2), 'jede Station der Runde eines');
+  const [x, y] = wo('fest-a', 785); assert.ok(x >= O.rect[0] && x <= O.rect[2] && y >= O.rect[1] && y <= O.rect[3], 'sind alle vergeben: irgendwo im Ort');
+});
+
 test('Schlange: wer früher kommt, steht weiter vorn; alle rücken vor; die Gruppe stellt sich hinten an und kann sich vordrängeln', () => {
   K.installPaket({ id: 'reihe', figuren: [{ id: 'reihe-gast', n: 8, versatz: 30, look: {}, tag: [{ von: '05:30', weg: true }, { von: '06:10', schlange: 'probe-la-sal' }, { von: '07:00', ort: 'la-sal', platz: 'sitz' }] }] });
   const W = F.baue(KARTEN, K.ORTE, N), Q = W.schlangen.get('probe-la-sal'), drin = L => W.figs.map(f => F.stand(W, f, L)).filter(p => p?.e.schlange);
