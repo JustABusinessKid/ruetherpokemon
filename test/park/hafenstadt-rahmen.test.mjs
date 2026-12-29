@@ -8,15 +8,16 @@ import * as K from '../../js/ibiza/kern.js';
 import { figur, stand, male } from '../../js/ibiza/figuren.js';
 import { ausfaelle, setWetter } from '../../js/ibiza/uhr.js';
 import leben from '../../js/park/bild/leben.js';
-import { umriss } from '../../js/park/bild/lagen.js';
+import '../../js/park/bild/lagen.js';
 
 test('hell().turmAus: Der Leuchtturm geht aus, der Rest leuchtet weiter', () => {
   const c = hell => ({ L: { min: 1180, tag: 3, wetter: {} }, t: 1e6, view: { x0: 170, y0: 180, x1: 194, y1: 220 }, hell: { dunkel: 0.9, feuer: 1, ...hell } });
   const an = leben.licht(c({})), aus = leben.licht(c({ turmAus: true }));
   assert.equal(an.length - aus.length, 12, 'zwei Kegel zu sechs Punkten'); assert.deepEqual(leben.licht(c({ ohneStrom: true })), aus);
 });
-test('hell().schnee: Der Umriss wandert mit dem Ausschnitt mit', () => {
-  assert.equal(umriss([[1, 2], [3, 2], [3, 4]], 0.5), 'polygon(16.0px 32.0px,48.0px 32.0px,48.0px 64.0px)');
+test('hell().schnee: Der Wintertraum legt Schnee auf alle Außenkarten, auch ohne Schneewetter; sonst entscheidet das Wetter', () => {
+  const Q = readFileSync(new URL('../../js/park/bild/lagen.js', import.meta.url), 'utf8'), decke = new Function(`return ${/decke = (c => [^;]+);/.exec(Q)[1]}`)(), c = (d, k) => ({ L: { wetter: { decke: d } }, hell: k ? { schnee: { k } } : {} }); // eine Zeile der Schicht, sie selbst läuft nur im Browser
+  assert.equal(decke(c(0)), 0); assert.equal(decke(c(0.4)), 0.4); assert.equal(decke(c(0, 0.92)), 0.92); assert.equal(decke(c(1, 0.92)), 1);
 });
 test('blick().zoom: Die Kamera zieht auf den Ausschnitt der Schicht und lässt ihn sonst in Ruhe', () => {
   const V = readFileSync(new URL('../../js/quest/view.js', import.meta.url), 'utf8'), k = /function camera\(\) \{[\s\S]*?\r?\n  \}\r?\n/.exec(V)?.[0]; assert.ok(k, 'camera() in js/quest/view.js'); // läuft nur im Browser: Der Test holt die Funktion aus der Quelle und führt sie aus

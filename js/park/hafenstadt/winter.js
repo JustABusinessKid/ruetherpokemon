@@ -1,4 +1,4 @@
-// Park-Welt, Paket „hafenstadt“: Wintertraum. Steht der Merker eigentuemer-jahreszeit auf 'winter' (auch 'wintertraum'), liegt die Hafenstadt im Schnee, auf dem Hansaplatz steht der Baum, und von 14 bis 22 Uhr ist
+// Park-Welt, Paket „hafenstadt“: Wintertraum. Steht der Merker eigentuemer-jahreszeit auf 'winter' (auch 'wintertraum'), liegt der ganze Park im Schnee, auf dem Hansaplatz steht der Baum, und von 14 bis 22 Uhr ist
 // Weihnachtsmarkt: drei Buden, Heizpilze, Tassen mit Pfand. Gezeichnet in ../bild/hafenstadt-winter.js. Bezahlt wird über den Eigentümerzettel (Karten mit zettel).
 import { H, WINTER, MARKT, WMARKT, TUCH, MUETZE, an, davor, w } from './hilfe.js';
 import { jahr, FLAGGE as MERKER } from '../jahreszeit/jahr.js';

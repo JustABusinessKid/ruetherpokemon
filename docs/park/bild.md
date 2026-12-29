@@ -14,6 +14,8 @@ Stand 29.12.2026, Branch `pk-bau-bild`. Die Schichten hängen über das Grundpak
 | `js/park/bild/hoehen.js` | Höhenkarte (vier Punkte je Feld) für die Schatten im Blitz |
 | `js/park/bild/wetter.js` | Regen und Schneefall in je drei Tiefen, Wolkenschatten, Frostnebel; auf jeder Karte unter freiem Himmel. `wetter()` meldet dafür `ohneRegen`, sonst malte `js/quest/ibiza-weather.js` den Regen ein zweites Mal |
 | `js/park/bild/himmel.js` | Waldkante am Horizont, Polarlicht |
+| `js/park/bild/leuchtturm.js` | Nacht und Abendshow hinter dem Glas von Laternenraum und Gondel |
+| `js/park/jahreszeit/schmuck.js` | was jede Jahreszeit überall im Park zeigt, siehe `jahreszeit.md` |
 | `js/park/bild/karten.gen.js`, `art/park/karte-lage-*` | erzeugt von `tools/park/wetterkarte.py`: 39 MB Schnee, 16 MB Umland, 13 MB Nässe, 2,5 MB Dachkarten, 1,5 MB Nacht. Nicht im Vorrat des Service Workers |
 
 ## Regeln

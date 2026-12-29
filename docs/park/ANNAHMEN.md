@@ -278,6 +278,8 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | pk-z-jahr 5 | Es gibt eine Abendshow (`hafenstadt`, `showMinute(L)`, Bedingung `showDa(k, vor)`). Suite, erste Reihe der Krämers, Dachrestaurant, Lampenraum und Gondel zeigen dieselbe Minute. Wer zwei Sekunden stehen bleibt, dem zieht die Kamera auf; ein Schritt beendet es. Schließt der Park vor 19:30 Uhr (Frühling), fällt sie mit Ansage aus | `js/park/bild/hafenstadt-show.js`, `js/park/bild/leuchtturm.js`, `js/park/hotels/bild.js` |
 | pk-z-jahr 6 | Am Leuchtturm dreht ein Lichtstrahl (Paket `bild`), der zweite an der Gondel ist weg. Die Nachtfahrt für Hotelgäste beginnt eine halbe Stunde nach dem Parkschluss statt fest um 20:30 Uhr | `js/park/bild/bahnen.js`, `js/park/bahnen/index.js` |
 | pk-z-jahr 7 | Laternenzug und Spuk hängen am Ereignis `jahreszeit-betrieb`: Es gilt vor dem Schluss, ohne Räumung und ohne Gewitter. Eiswand, Polarhalle, Fotostellen und Schleusentechnik richten sich ebenfalls nach dem Schluss statt nach 20 Uhr | `js/park/jahreszeit/index.js`, `betrieb(k)` in `js/park/simwelt.js` |
+| pk-z-jahr 8 | Im Wintertraum liegt Schnee im ganzen Park, nicht mehr nur im Umriss der Hafenstadt (ersetzt P75): Sonst war die Jahreszeit in drei Welten nicht zu erkennen. Der Weihnachtsmarkt bleibt in der Hafenstadt. Begründung im Spiel: die Schneekanonen | `js/park/bild/hafenstadt-winter.js`, `js/park/bild/lagen.js` |
+| pk-z-jahr 9 | Jede Jahreszeit schmückt alle vier Welten: Bäume, Leinen, Sachen an den Wänden, Boden, Lichtfarbe. Der Februar bleibt unberührt, Nadelbäume der Polarwelt auch | `js/park/jahreszeit/schmuck.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
