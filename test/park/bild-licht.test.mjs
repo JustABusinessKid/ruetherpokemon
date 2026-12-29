@@ -84,6 +84,6 @@ test('Wo Schnee fällt, ist der Himmel zu: weder Mond noch Sterne noch Polarlich
 
 test('Alle Bildschichten der Außenkarte laufen ohne DOM, ohne zu werfen', () => {
   const g = new Proxy({}, { get: (o, k) => (k === 'getTransform' ? () => ({ a: 1 }) : o[k] ?? (() => {})), set: (o, k, v) => ((o[k] = v), true) });
-  const c = { L: L(1200, { wind: { x: 1, y: 0, kraft: 0.3, st: 1 } }), t: 5000, echt: 5000, view: { x0: 240, y0: 300, x1: 262, y1: 340 }, karte: 'park', hell: licht('park', L(1200)), W: null, kx: () => null, v: null };
+  const c = { L: L(1200, { wind: { x: 1, y: 0, kraft: 0.3, st: 1 } }), t: 5000, echt: 5000, view: { x0: 240, y0: 300, x1: 262, y1: 340 }, karte: 'park', hell: licht('park', L(1200)), W: null, kx: () => null, v: { st: { objs: [], legend: {} } } };
   for (const s of SCHICHTEN) if (!s.karten || s.karten.includes('park')) for (const f of ['boden', 'figuren', 'kronen']) s[f]?.(g, c);
 });
