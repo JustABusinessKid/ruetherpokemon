@@ -49,6 +49,7 @@ export function naechsteOeffnung(ort, k) { // Minute, ab der es heute (wieder) o
 export function schliesst(ort, k) { for (let m = Math.ceil((k.l.min + 0.01) / 5) * 5; m < TAG1; m += 5) if (!offen(ort, um(k, m))) return m; return null; }
 export const zeitText = (ort, k) => {
   if (!ortDaten(ort === '@zimmer' ? k.s.flags.zimmer : ort)) return '';
+  for (const p of REG.pakete.values()) { const t = p.zeitText?.(ort, k); if (t != null) return t; } // zweite Welt: Ihre Zeiten stehen im Rechenkern, nicht im Ortsverzeichnis (null = nicht unser Ort)
   if (offen(ort, k)) { const z = schliesst(ort, k); return z ? `bis ${hhmm(z)}` : 'offen'; }
   const a = naechsteOeffnung(ort, k); return a ? `ab ${hhmm(a)}` : 'heute zu';
 };

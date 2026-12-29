@@ -60,7 +60,7 @@ export function createUi(stage, welt) {
       <div class="iw-wahl">${b.wahl.length ? b.wahl.map((o, i) => `<button data-a="wahl" data-i="${i}" class="${o.aus ? 'aus' : ''}${o.mission ? ' gold' : ''}${o.icon ? ' mit' : ''}">${ikon(o.icon)}<span>${esc(o.text)}${o.klein ? `<small>${esc(o.klein)}</small>` : ''}${o.aus && o.grund ? `<small>${esc(o.grund)}</small>` : ''}</span></button>`).join('') : `<button data-a="weiter" class="primary">${b.dann ? 'Weiter' : 'Alles klar'}</button>`}</div>`,
     // >>> ibiza:liegen  Warum: Ruf als Wort statt als nackte Zahl, sobald ein Paket Worte liefert (kern.js rufWort); hier und im Tagebuch
     karte: b => `${kopf(b.name, b.ruf != null ? `<span class="iw-ruf">Ruf: ${esc(rufWort(REG.karten.get(b.id)?.ruf, b.ruf))}</span>` : '')}${b.text ? `<p class="iw-text">${esc(b.text)}</p>` : ''}
-      <ul class="iw-posten">${b.posten.map(p => `<li class="${p.aus ? 'aus' : ''}"><button data-a="bestell" data-id="${esc(p.id)}">${p.bild ? `<img src="art/${esc(p.bild)}.png" alt="">` : ''}<span><b>${esc(p.name)}${p.neu ? '<i class="iw-neu">neu</i>' : ''}</b><small>${esc(p.aus && p.grund ? p.grund : p.text)}</small></span><em>${p.nimmt ? esc(p.nimmt) : p.euro != null ? `${fmt(p.euro)} €<br>${fmt(p.sats || p.rechnung)} Sats` : p.sats ? `${fmt(p.sats)} Sats` : p.rechnung ? `${fmt(p.rechnung)} Sats<br>${/* >>> ibiza:lokale  Warum: In der Stadt läuft die Bestellung auf den Zettel am Tisch, nicht aufs Zimmer. karte.zettel: 'auf den Zettel' = Text unter dem Preis eines Postens mit rechnung */ esc(REG.karten.get(b.id)?.zettel || 'aufs Zimmer') /* <<< */}` : 'inklusive'}</em></button></li>`).join('')}</ul>
+      <ul class="iw-posten">${b.posten.map(p => `<li class="${p.aus ? 'aus' : ''}"><button data-a="bestell" data-id="${esc(p.id)}">${p.bild ? `<img src="art/${esc(p.bild)}.png" alt="">` : ''}<span><b>${esc(p.name)}${p.neu ? '<i class="iw-neu">neu</i>' : ''}</b><small>${esc(p.aus && p.grund ? p.grund : p.text)}</small></span><em>${p.nimmt ? esc(p.nimmt) : p.euro != null ? `${p.euro.toLocaleString('de-DE', { minimumFractionDigits: p.euro % 1 ? 2 : 0 })} €<br>${fmt(p.sats || p.rechnung)} Sats` : p.sats ? `${fmt(p.sats)} Sats` : p.rechnung ? `${fmt(p.rechnung)} Sats<br>${/* >>> ibiza:lokale  Warum: In der Stadt läuft die Bestellung auf den Zettel am Tisch, nicht aufs Zimmer. karte.zettel: 'auf den Zettel' = Text unter dem Preis eines Postens mit rechnung */ esc(REG.karten.get(b.id)?.zettel || 'aufs Zimmer') /* <<< */}` : 'inklusive'}</em></button></li>`).join('')}</ul>
       ${b.trinkgeld ? '<div class="iw-fuss"><button data-a="trinkgeld">Trinkgeld geben (100 Sats)</button></div>' : ''}`,
     // <<<
     warte: b => `${kopf(b.name)}<p class="iw-text">${esc(b.text)}</p><div class="iw-bar"><i></i></div>`,
@@ -88,7 +88,7 @@ export function createUi(stage, welt) {
     plan: b => { const w = b.orte.find(o => o.ort === b.wahl); return `${kopf(b.titel || weltWort('plan', 'Hotelplan'))}<div class="iw-planbox${planNah ? ' nah' : ''}"></div>${weltWort('plan-suche') ? `<div class="iw-fuss"><button data-a="plannah" aria-pressed="${planNah}">${planNah ? 'Ganzer Plan' : 'Näher heran'}</button></div>` : ''}${b.ebenen?.length ? `<div class="iw-fuss iw-ebenen" role="group" aria-label="Ebenen">${b.ebenen.map(e => `<button data-a="ebene" data-id="${esc(e.id)}" class="${ebenenAn.has(e.id) ? 'gold' : ''}" aria-pressed="${ebenenAn.has(e.id)}"><i style="background:${farbe(e.farbe)}"></i>${esc(e.name)}</button>`).join('')}</div>` : '' /* Schalterzeile: eine Ebene je Knopf (wege.js planEbenen) */}
       ${w ? `<div class="iw-planwahl"><p><b>${esc(w.name)}</b>${w.zeit ? ` · ${esc(w.zeit)}` : ''} · ${w.m} m</p><div class="iw-fuss"><button data-a="hin" data-id="${esc(w.ort)}" class="primary">Hinlaufen</button><button data-a="zeigweg" data-id="${esc(w.ort)}">Weg zeigen</button></div></div>` : `<p class="iw-text">${b.orte.length ? 'Ort antippen: auf dem Plan oder in der Liste.' : 'Noch leer. Der Plan füllt sich mit jedem Ort, den ihr seht.'}</p>`}
       ${weltWort('plan-suche') ? `<input class="iw-suche" type="search" data-suche placeholder="${esc(weltWort('plan-suche'))}" aria-label="${esc(weltWort('plan-suche'))}" value="${esc(suche)}">` : '' /* nur, wo die Welt es nennt: Der Parkplan hat 122 Orte */}
-      <ul class="iw-orte">${b.orte.map(o => `<li><button data-a="planort" data-id="${esc(o.ort)}" class="${o.ort === b.wahl ? 'gold' : ''}"><i style="background:${farbe(o.farbe)}"></i><span>${esc(o.name)}</span><small>${esc(o.zeit)}</small></button></li>`).join('')}</ul>${b.rest ? `<p class="iw-text">${b.rest} Orte fehlen noch. ${b.ohneZug ? 'Hingehen oder fragen.' : 'Hingehen, fragen oder Bummelzug fahren.'}</p>` : ''}`; },
+      <ul class="iw-orte">${b.orte.map(o => `<li><button data-a="planort" data-id="${esc(o.ort)}" class="${o.ort === b.wahl ? 'gold' : ''}"><i style="background:${farbe(o.farbe)}"></i><span>${esc(o.name)}</span><small>${esc(o.zeit)}</small></button></li>`).join('')}</ul>${weltWort('plan-suche') ? '<p class="iw-text" data-leer hidden>Kein Ort heißt so.</p>' : ''}${b.rest ? `<p class="iw-text">${b.rest} Orte fehlen noch. ${b.ohneZug ? 'Hingehen oder fragen.' : 'Hingehen, fragen oder Bummelzug fahren.'}</p>` : ''}`; },
     zustaende: b => {
       const lage = l => (l.length ? `<ul class="iw-lage">${l.map(z => `<li class="${esc(z.art)}"><b>${b.leute.some(p => p.an && p.not === z.id) ? notBild(z.id) : ''}${esc(z.name)}</b><p>${esc(z.text)}</p>${z.hilft?.length ? `<div class="iw-fuss">${z.hilft.map(d => `<button data-a="fuer" data-id="${esc(d.id)}" data-wer="${esc(b.wer)}" class="gold">Geben: ${esc(d.name)}</button>`).join('')}</div>` : ''}</li>`).join('')}</ul>` : ''), balken = l => `<div class="iw-werte">${l.map(w => `<span><b>${esc(w.name)}</b><span class="iw-bar klein"><i style="width:${w.v}%"></i></span></span>`).join('')}</div>`;
       return `${kopf(b.leute.length ? `Wie geht es ${b.name}?` : 'Wie geht es uns?')}${b.leute.length ? `<div class="iw-reiter" role="tablist">${b.leute.map(l => `<button data-a="befinden" data-wer="${esc(l.id)}" role="tab" aria-selected="${l.an}" aria-label="${esc(l.name)}" class="${l.an ? 'gold' : ''}">${gesicht(l.id)}${l.not ? notBild(l.not) : ''}</button>`).join('')}</div>` : ''}
@@ -115,9 +115,10 @@ export function createUi(stage, welt) {
     blattEl.dataset.seite = b?.art === 'eigen' ? `${b.form}:${b.seite}` : '';
     blattEl.classList.toggle('hidden', !b);
     blattEl.className = `iw-blatt${b ? ` iw-b-${b.art}${b.form ? ` iw-f-${b.form}` : ''}` : ' hidden'}`;
+    if (b?.wahl && b.art === 'plan') suche = ''; // vor dem Zeichnen: Das Feld zeigt sonst noch das alte Wort
     blattEl.innerHTML = b ? RENDER[b.art]?.(b) || '' : '';
     blattEl.querySelector('.iw-wen')?.scrollIntoView({ block: 'nearest' }); // „Für wen?“ klappt unter dem Ding auf: nie unter dem Rand
-    if (b?.art === 'plan') { if (b.wahl) suche = ''; if (suche) siebe(); malePlan(b); }
+    if (b?.art === 'plan') { if (suche) siebe(); malePlan(b); }
     if (b?.art === 'eigen') { REG.blaetter.get(b.form).male?.(blattEl, b); blattEl.scrollTop = bleibt; }
     b?.knoten?.quelle?.male?.(blattEl.querySelector('.iw-gemalt')); // ibiza:fahndung, siehe gemalt
   }
@@ -182,7 +183,7 @@ export function createUi(stage, welt) {
       zeigeTest();
     }
   });
-  const siebe = () => { const w = suche.trim().toLowerCase(); for (const li of blattEl.querySelectorAll('.iw-orte li')) li.hidden = !!w && !li.textContent.toLowerCase().includes(w); };
+  const siebe = () => { const w = suche.trim().toLowerCase(), l = [...blattEl.querySelectorAll('.iw-orte li')]; for (const li of l) li.hidden = !!w && !li.textContent.toLowerCase().includes(w); const leer = blattEl.querySelector('[data-leer]'); if (leer) leer.hidden = !w || l.some(li => !li.hidden); };
   el.addEventListener('input', e => { if (e.target.dataset?.suche != null) { suche = e.target.value; siebe(); } const g = e.target.dataset?.wert; if (g) welt.stelle({ werte: { [g]: +e.target.value } }); });
   for (const ev of ['pointerdown', 'pointerup', 'pointermove']) for (const x of [blattEl, $('.iw-raus'), $('.iw-uhr'), $('.iw-zust'), $('.iw-wegzu'), $('.iw-leute')]) x.addEventListener(ev, e => e.stopPropagation()); // Tipps im Blatt sind keine Befehle auf der Karte
 
@@ -194,7 +195,7 @@ export function createUi(stage, welt) {
     fortschritt(k, t = null, vor = true) { const i = blattEl.querySelector('.iw-bar:not(.klein) i'); if (i) i.style.width = `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%`; const s = t != null && blattEl.querySelector('.iw-stand'); if (s && s.textContent !== t) s.textContent = t; const v = blattEl.querySelector('[data-a="akt"][data-id="vor"]'); if (v) v.hidden = !vor; },
     bebt(ms = 500) { if (!root) return; root.classList.add('iw-bebt'); setTimeout(() => root?.classList.remove('iw-bebt'), ms); }, // Effekt „bebt“
     hud(h) {
-      const key = JSON.stringify(h);
+      const key = JSON.stringify([h, welt.knoepfe?.()]); // auch die Knöpfe der Pakete: Sie kommen und gehen mit jedem Blatt
       if (key === hudKey) return;
       hudKey = key;
       // Wen man steuert: Gold = gewählt, Balken = so weit ist er, Ausrufezeichen = etwas wartet auf ihn. „Alle“ holt die Gruppe zusammen

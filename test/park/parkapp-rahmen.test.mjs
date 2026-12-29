@@ -3,10 +3,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testWelt } from './hilfe.mjs';
 import * as K from '../../js/ibiza/kern.js';
+import * as Wege from '../../js/ibiza/wege.js';
 
 const P = K.installPaket({ id: 'blattprobe',
   blaetter: { 'blattprobe-a': { baue: (k, x) => ({ seite: x.seite || 'start', um: Math.floor(k.l.min), min: 7, text: 'Probe' }), html: b => b.seite, tu: (k, was, w, x) => { if (was === 'zu') return null; if (was === 'fort') { K.wirke({ blatt: { id: 'blattprobe-b', n: 3 } }, k); return x; } K.wirke({ zaehle: 'blattprobe-n' }, k); return { seite: w }; } },
     'blattprobe-b': { baue: (k, x) => ({ seite: 'b', n: x.n }), html: () => '', tu: () => undefined } },
+  zeitText: ort => (ort === 'park-kesselhaus' ? 'Probe' : null),
   haus: (k, h) => (h.x === 9 ? { blatt: { id: 'blattprobe-b', n: h.enter } } : null) });
 const los = () => { const T = testWelt({ wetter: 'schoen' }); T.view(undefined, undefined, undefined, 2); T.welt.stelle({ zeit: '10:00' }); T.vor(1); return T; };
 
@@ -25,3 +27,8 @@ test('Tipp auf ein Gebäude: Das Paket bekommt Feld und Tür; sagt es nichts, ge
   assert.equal(T.welt.haus(-1, 4, 'gibt-es-nicht'), false);
 });
 test('Kennung eines Blatts beginnt mit dem Paket', () => { assert.throws(() => K.installPaket({ id: 'blattprobe2', blaetter: { 'fremd-a': { baue: () => ({}), html: () => '' } } }), /muss mit/); assert.ok(P); });
+test('Zeit neben einem Ort: Was ein Paket nennt, geht vor; null heißt „nicht mein Ort“', () => {
+  const T = los(), k = T.welt.kontext();
+  assert.equal(Wege.zeitText('park-kesselhaus', k), 'Probe');
+  assert.equal(Wege.zeitText('park-kesselhaus.gastraum', k), 'offen', 'nennt kein Paket etwas, gilt das Ortsverzeichnis'); assert.equal(Wege.zeitText('gibt-es-nicht', k), '');
+});

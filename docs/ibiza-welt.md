@@ -1717,8 +1717,8 @@ Schlüssel in `worte`, die der Rahmen liest: `tasche` (Knopf der Leiste und Übe
 `baue(k, x)` gibt das Modell aus reinen Daten zurück (`seite` darin hält beim Neuzeichnen die Rollstelle; belegt sind nur `art`, `form`, `x`, `eigenMin`), `html(modell, { esc, kopf, fmt })`
 den Text, `male(element, modell)` malt danach in Zeichenflächen. Ein Knopf `data-a="eigen" data-id="<was>" data-w="<wert>"` ruft `tu(k, was, wert, x)`: neues `x`, `null` = zu. Jede
 Weltminute baut sich das Blatt neu. **Tipp auf ein Gebäude:** `haus(k, { x, y, karte, enter })` am Paket gibt eine Wirkung zurück (oder nichts: dann geht es wie bisher hinein); die Tür selbst führt immer
-hinein. **Geführte Kamera:** `blick(karte)` einer Schicht darf neben `x`, `y` auch `zoom` nennen. **Plan:** Nennt die Welt das Wort `plan-suche`, hat ihr Plan ein Suchfeld und „Näher heran“
-(dreifacher Ausschnitt zum Schieben). Test: `test/park/parkapp-rahmen.test.mjs`.
+hinein. **Geführte Kamera:** `blick(karte)` einer Schicht darf neben `x`, `y` auch `zoom` nennen. **Plan:** Nennt die Welt das Wort `plan-suche`, hat ihr Plan ein Suchfeld (ohne Treffer: „Kein Ort heißt so.“, nach der Wahl eines Orts leer) und „Näher heran“
+(dreifacher Ausschnitt zum Schieben). **Zeit neben einem Ort** (Plan, `wege.js` `zeitText`): `zeitText(ort, k)` am Paket gibt den Text zurück, `''` = keine Angabe, `null` = nicht mein Ort, dann gilt das Ortsverzeichnis. Test: `test/park/parkapp-rahmen.test.mjs`.
 
 **Weitere Haken.**
 
