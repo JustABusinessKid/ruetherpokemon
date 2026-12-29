@@ -5,6 +5,7 @@ import { rnd } from '../../ibiza/kern.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { ORTE as STELLEN } from '../sim/gaeste/index.js';
 import { geo, in_, neueGruppe, setzeWeg, wurf, ruecke, schicke, zielVon, zielNeu, losVon, VORP, ACHSEN } from './menge.js';
+import { stelleIn } from './abstand.js';
 
 const LANG = { fahrt: 24, theke: 14, stand: 8, gastro: 8, wc: 6, shop: 4, info: 3, einlass: 0 /* so lang wie seine Reihe */ };                  // so viele Köpfe stehen draußen höchstens
 const TEIL = { fahrt: 0.22, theke: 0.5, stand: 0.5 };                                              // Anteil der Wartenden, der draußen steht
@@ -33,7 +34,7 @@ export function stelleAn(M, G, R, frei, zu = () => false) {
     const p0 = start[0]; if (!in_(R, p0[0], p0[1])) return; neu.add(key); let S = M.schlangen.get(key);
     const pl = plaetze(key, start, LANG[typ] ?? 40, frei, weg); soll = Math.min(pl.length, Math.round(soll));
     if (!S) { M.schlangen.set(key, S = { key, typ, ziel, plaetze: pl, leute: [], naechst: M.takt + 1500, je }); while (S.leute.length < soll) stell(M, S, neueGruppe(M).koepfe, true); }
-    S.soll = soll; S.zu = steht; S.je = je;
+    S.soll = Math.min(soll, S.plaetze.length); S.zu = steht; S.je = je;
   };
   for (const T of geo().tueren) {
     const l = T.stellen.map(o => G.orte[o.i]).filter(Boolean), start = ORTE[`park.${T.key}`].spots.schlange, o = l.reduce((a, b) => (b.schlange > (a?.schlange ?? -1) ? b : a), null), typ = T.stellen.find(s => s.i === o?.nr)?.typ; if (!o) continue;
@@ -60,10 +61,10 @@ export function rueckeAuf(M, dt, frei, einheiten, einlass = null) {
       else if (losVon(M, g, frei, koepfe[0].x, koepfe[0].y)) { for (const k of koepfe) { k.fig.def = { look: { ...k.fig.def.look, hand: 'tuete' } }; k.fig.look = k.fig.vorrat = null; } M.gruppen.push(g); } // am Stand: mit etwas in der Hand weiter
     }
     if (M.takt >= (S.ruf || 0)) { S.ruf = M.takt + 1600 + 1200 * wurf(M);
-      if (S.leute.length < S.soll) { const [x, y] = S.plaetze[Math.min(S.leute.length, S.plaetze.length - 1)], g = S.typ === 'einlass' || S.typ === 'kasse' ? null : M.gruppen.filter(g => !g.fest && !g.dann && !g.draussen && !g.wartet && g.ab >= 0 && Math.hypot(g.x - x, g.y - y) < 16).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; if (g) { g.wartet = true; if (!schicke(M, g, S.ziel.key ? S.ziel : { ...S.ziel, key: S.key }, frei)) g.wartet = false; } }
-      else if (S.leute.length > S.soll + 4 && S.typ !== 'einlass') { const g = neueGruppe(M, 'paar'); g.koepfe = S.leute.splice(-2); g.koepfe.forEach((k, i) => { k.seit = i ? 0.35 : -0.35; }); if (losVon(M, g, frei, g.koepfe[0].x, g.koepfe[0].y)) M.gruppen.push(g); } // gibt auf
+      if (S.leute.length < Math.min(S.soll, S.plaetze.length)) { const [x, y] = S.plaetze[Math.min(S.leute.length, S.plaetze.length - 1)], g = S.typ === 'einlass' || S.typ === 'kasse' ? null : M.gruppen.filter(g => !g.fest && !g.dann && !g.draussen && !g.wartet && g.ab >= 0 && Math.hypot(g.x - x, g.y - y) < 16).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0]; if (g) { g.wartet = true; if (!schicke(M, g, S.ziel.key ? S.ziel : { ...S.ziel, key: S.key }, frei)) g.wartet = false; } }
+      else if ((S.leute.length > S.soll + 4 || S.leute.length > S.plaetze.length) && S.typ !== 'einlass') { const g = neueGruppe(M, 'paar'); g.koepfe = S.leute.splice(-2); g.koepfe.forEach((k, i) => { k.seit = i ? 0.35 : -0.35; }); if (losVon(M, g, frei, g.koepfe[0].x, g.koepfe[0].y)) M.gruppen.push(g); } // gibt auf
     }
-    S.leute.forEach((k, i) => { const p = S.plaetze[Math.min(i, S.plaetze.length - 1)]; k.tx = p[0]; k.ty = p[1]; const v = S.plaetze[klemm(i - 2, 0, S.plaetze.length - 1)]; k.schaut = i > 1 && Math.abs(v[0] - p[0]) > 0.3 ? v[0] - p[0] : 0; ruecke(k, 1.5, dt, einheiten); });
+    S.leute.forEach((k, i) => { const p = stelleIn(S, i); k.tx = p[0]; k.ty = p[1]; const v = S.plaetze[klemm(i - 2, 0, S.plaetze.length - 1)]; k.schaut = i > 1 && Math.abs(v[0] - p[0]) > 0.3 ? v[0] - p[0] : 0; ruecke(k, 1.5, dt, einheiten); });
   }
 }
 export const anstehend = M => { let n = 0; for (const S of M.schlangen?.values() || []) n += S.leute.length; return n; };

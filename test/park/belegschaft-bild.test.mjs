@@ -8,7 +8,7 @@ import { setSimulation, park } from '../../js/park/simwelt.js';
 import { lage, WER, POOL } from '../../js/park/belegschaft/bild.js';
 import { lage as auskunft } from '../../js/park/belegschaft/reden.js';
 import { clean, mein } from '../../js/park/belegschaft/stand.js';
-import { S } from '../../js/park/belegschaft/stellen.js';
+import { S, stationBei } from '../../js/park/belegschaft/stellen.js';
 
 function hin(karte, zeit, x, y) {
   const T = testWelt(), g = KARTEN[karte].layouts[0].gate; T.welt.stelle({ zeit }); const v = T.view(karte, x ?? g[0] + 0.5, y ?? g[1] + 0.5); v.st.objs = []; v.st.legend = {};
@@ -20,8 +20,7 @@ const sprich = (T, a) => { const p = wo(T, a); T.v.u.x = p.x + 1; T.v.u.y = p.y;
 const nimm = (T, r) => { const i = T.welt.blatt.wahl.findIndex(o => r.test(o.text)); assert.ok(i >= 0, `${r} fehlt: ${T.welt.blatt.wahl.map(o => o.text)}`); T.welt.waehle(i); return T.welt.blatt?.text || ''; };
 
 test('Mittags im Kesselhaus: Jeder steht an seinem Platz, in der Kleidung seiner Welt, keiner auf einem anderen', () => {
-  const T = hin('park-kesselhaus', '12:00'), M = lage(); assert.ok(M.an.size >= 6, `${M.an.size} Leute`);
-  const da = F.sichtbar(T.welt.figuren, T.welt.lage, 'park-kesselhaus', null, { n: 0 });
+  const T = hin('park-kesselhaus', '12:00'), M = lage(), da = F.sichtbar(T.welt.figuren, T.welt.lage, 'park-kesselhaus', null, { n: 0 }); assert.ok(M.an.size >= 3 && da.length >= 8, `${M.an.size} aus dem Vorrat, ${da.length} Leute`); // die benannten der Küche zählen mit
   for (const a of M.an.values()) { const p = wo(T, a); assert.ok(Math.hypot(p.x - a.q.x, p.y - a.q.y) < 0.6); assert.ok(a.e.als.teile.length > 3); assert.ok(/^\S+ \S+$/.test(a.fig.def.name)); }
   da.forEach((a, i) => da.slice(i + 1).forEach(b => assert.ok(Math.hypot(a.p.x - b.p.x, a.p.y - b.p.y) > 0.4, `${a.fig.def.id} und ${b.fig.def.id} stehen aufeinander`)));
   assert.equal(M.an.size + M.geher.length + M.frei.length, POOL);
@@ -61,11 +60,12 @@ test('Pause in der Kantine: Eine halbe Stunde lang sitzen nie zwei auf einem Stu
     l.forEach((a, j) => l.slice(j + 1).forEach(b => assert.ok(Math.hypot(a.p.x - b.p.x, a.p.y - b.p.y) > 0.45, `${T.welt.lage.zeit}: ${a.fig.def.id} auf ${b.fig.def.id} bei ${a.p.x} ${a.p.y}`))); }
   assert.ok(n > 40, `${n} in der Kantine`);
 });
-test('Verwaltung: Unten und oben arbeiten verschiedene Leute, und beim Treppensteigen wechselt keiner den Platz', () => {
-  const T = hin('park-zentrale', '12:00'), leute = () => new Map([...lage().an.values()].filter(a => a.q.p.station === 'verwaltung').map(a => [a.q.p.id, `${a.q.ort}`])), auf = karte => { const g = KARTEN[karte].layouts[0].gate, v = T.view(karte, g[0], g[1]); v.st.objs = []; v.st.legend = {}; T.v = v; for (const e of ['boden', 'figuren']) v.ebene.male(e, fakeG(), { x0: 0, y0: 0, x1: 40, y1: 40 }, T.e.t); T.welt.takt(16); };
-  const eg = leute(); auf('park-zentrale-og1'); const og = leute(); auf('park-zentrale'); const wieder = leute();
-  assert.ok(eg.size >= 5 && og.size >= 5, `${eg.size} ${og.size}`); for (const p of og.keys()) assert.ok(!eg.has(p), `${p} unten und oben`); for (const p of wieder.keys()) assert.ok(!og.has(p), p);
-  const namen = T.welt.figuren.figs.filter(f => f.def.station === 'verwaltung' && F.stand(T.welt.figuren, f, T.welt.lage, { n: 0 })).length; assert.equal(eg.size + og.size + namen, park(T.welt.kontext()).lies('betrieb').stationen.verwaltung.ist);
+test('Kesselhaus: Unten und oben arbeiten verschiedene Leute, beim Treppensteigen wechselt keiner den Platz, und wer einen Namen hat, zählt mit', () => {
+  const T = hin('park-kesselhaus', '12:00'), leute = () => new Map([...lage().an.values()].filter(a => a.q.p.station === 'kesselhaus').map(a => [a.q.p.id, `${a.q.ort}`])), auf = karte => { const g = KARTEN[karte].layouts[0].gate, v = T.view(karte, g[0], g[1]); v.st.objs = []; v.st.legend = {}; T.v = v; for (const e of ['boden', 'figuren']) v.ebene.male(e, fakeG(), { x0: 0, y0: 0, x1: 40, y1: 40 }, T.e.t); T.welt.takt(16); };
+  const eg = leute(); auf('park-kesselhaus-og1'); const og = leute(); auf('park-kesselhaus'); const wieder = leute();
+  assert.ok(eg.size >= 3 && og.size >= 1, `${eg.size} ${og.size}`); for (const p of og.keys()) assert.ok(!eg.has(p), `${p} unten und oben`); for (const p of wieder.keys()) assert.ok(!og.has(p), p);
+  const namen = id => T.welt.figuren.figs.filter(f => { const p = !f.def.pool && f.def.tags?.includes('personal') && F.stand(T.welt.figuren, f, T.welt.lage, { n: 0 }); return p && (f.def.station || stationBei(p.karte, p.x, p.y)) === id; }).length, ist = id => park(T.welt.kontext()).lies('betrieb').stationen[id].ist; assert.equal(eg.size + og.size + namen('kesselhaus'), ist('kesselhaus'));
+  const V = hin('park-zentrale', '12:00'), vorrat = [...lage().an.values()].filter(a => a.q.p.station === 'verwaltung').length; assert.ok(V && vorrat <= Math.max(0, ist('verwaltung') - namen('verwaltung')), `${vorrat} neben ${namen('verwaltung')} benannten in der Verwaltung`);
 });
 test('Ines fährt mit: Gespräch, Arbeit am Pult, sie ist solange fort, danach erzählt sie davon', () => {
   const T = hin('park-turbinenhalle', '07:30'), fig = T.welt.figuren.figs.find(f => f.def.id === 'belegschaft-ines'), da = () => F.stand(T.welt.figuren, fig, T.welt.lage); T.welt.stand.tasche.generalschluessel = 1;

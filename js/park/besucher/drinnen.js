@@ -5,6 +5,7 @@ import { KARTEN as ZUSATZKARTEN } from '../karten/index.js';
 import { dichte, schlange, offen, licht } from '../simwelt.js';
 import { findPath } from '../../quest/path.js';
 import { neueGruppe, setzeWeg, richte, ruecke, wurf } from './menge.js';
+import { stelleIn } from './abstand.js';
 import { hashStr, rnd } from '../../ibiza/kern.js';
 
 const klemm = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), NICHT = /^park$|gaenge|^park-(u-|zentrale|werkstatt|lager|energie|kantine|sanitaet|lounge$|eiskiosk|leuchtturm-(gondel|og1)|info-|medizin-)|hotel/, HINTEN = /\.(lager|kueche|spuel|kuehl|technik|personal|pause)/;
@@ -91,8 +92,8 @@ export function drinnen(M, dt, e) { // e = { frei, einheiten, breit, hoch, beset
   }
   M.gruppen = M.gruppen.filter(g => { if (g.fort) { if (g.tisch) g.tisch.g = null; if (g.platz) g.platz.g = null; } return !g.fort; });
   for (const Q of H.reihen) {
-    const stell = n => { for (const k of neueGruppe(M).koepfe) if (n-- > 0) { const p = Q.plaetze[Q.leute.length]; k.x = p[0]; k.y = p[1]; Q.leute.push(k); } };
-    if (e.sofort) while (Q.leute.length < Q.soll) stell(Q.soll - Q.leute.length);
+    const stell = n => { for (const k of neueGruppe(M).koepfe) if (n-- > 0) { const p = stelleIn(Q, Q.leute.length); k.x = p[0]; k.y = p[1]; Q.leute.push(k); } };
+    if (e.sofort) while (Q.leute.length < Math.min(Q.soll, Q.plaetze.length)) stell(Math.min(Q.soll, Q.plaetze.length) - Q.leute.length);
     if (!Q.zu && Q.leute.length && M.takt >= Q.naechst) { // vorn geht es weiter: zum Einstieg, zu einem freien Tisch oder mit der Tüte hinaus
       Q.naechst = M.takt + Q.je * (0.7 + 0.6 * wurf(M)); const g = neueGruppe(M, 'paar'), k = g.koepfe = Q.leute.splice(0, Math.min(Q.leute.length, Q.id && Q.id !== 'kassen' ? 2 : 1)); k.forEach((q, i) => { q.seit = i * 0.3; q.hinten = i * 0.5; }); g.quer = 0;
       const T = Q.typ === 'gastro' && H.karte !== 'park-wc' && frei(P.tische).find(T => T.wo === Q.wo), z = T ? [T.x, T.y] : Q.ziel.length ? Q.ziel[Math.floor(wurf(M) * Q.ziel.length)] : tuer(k[0].x, k[0].y), l = e.sieht(k[0].x, k[0].y) && weg([k[0].x, k[0].y], z);
@@ -100,10 +101,10 @@ export function drinnen(M, dt, e) { // e = { frei, einheiten, breit, hoch, beset
     }
     const hin = M.gruppen.reduce((n, g) => n + (g.reihe === Q ? g.koepfe.length : 0), 0), fehlt = Q.soll - Q.leute.length - hin;
     if (M.takt >= (Q.ruf || 0)) { Q.ruf = M.takt + 1200 + 900 * wurf(M);
-      if (fehlt > 0) { const p = Q.plaetze[Q.leute.length], g = neueGruppe(M); if (!e.sieht(p[0], p[1])) stell(fehlt); else { g.koepfe = g.koepfe.slice(0, fehlt); g.dann = 'reihe'; g.reihe = Q; herein(p, g); } }
-      else if (fehlt < -3) { const g = neueGruppe(M, 'paar'); g.koepfe = Q.leute.splice(-2); g.koepfe.forEach((q, i) => { q.seit = i * 0.4; q.hinten = 0; }); g.x = g.koepfe[0].x; g.y = g.koepfe[0].y; hinaus(g); if (!g.fort) M.gruppen.push(g); } // gibt auf
+      if (fehlt > 0 && Q.leute.length + hin < Q.plaetze.length) { const p = Q.plaetze[Q.leute.length], g = neueGruppe(M); if (!e.sieht(p[0], p[1])) stell(fehlt); else { g.koepfe = g.koepfe.slice(0, fehlt); g.dann = 'reihe'; g.reihe = Q; herein(p, g); } }
+      else if (Q.leute.length && (fehlt < -3 || Q.leute.length > Q.plaetze.length)) { const g = neueGruppe(M, 'paar'); g.koepfe = Q.leute.splice(-2); g.koepfe.forEach((q, i) => { q.seit = i * 0.4; q.hinten = 0; }); g.x = g.koepfe[0].x; g.y = g.koepfe[0].y; hinaus(g); if (!g.fort) M.gruppen.push(g); } // gibt auf
     }
-    Q.leute.forEach((k, i) => { const p = Q.plaetze[Math.min(i, Q.plaetze.length - 1)], v = Q.plaetze[klemm(i - 1, 0, Q.plaetze.length - 1)]; k.tx = p[0]; k.ty = p[1]; k.schaut = v[0] - p[0]; ruecke(k, 1.5, dt, e.einheiten); });
+    Q.leute.forEach((k, i) => { const p = stelleIn(Q, i), v = Q.plaetze[klemm(i - 1, 0, Q.plaetze.length - 1)]; k.tx = p[0]; k.ty = p[1]; k.schaut = v[0] - p[0]; ruecke(k, 1.5, dt, e.einheiten); });
   }
   if (M.takt < H.ab && !e.sofort) return; H.ab = M.takt + 900;
   const fuelle = (l, teil, tu) => { const nach = new Map(); for (const T of l) { if (!nach.has(T.wo)) nach.set(T.wo, []); nach.get(T.wo).push(T); }

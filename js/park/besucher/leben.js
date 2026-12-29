@@ -5,6 +5,7 @@ import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { parkuhr, BAHNEN } from '../simwelt.js';
 import { A, VORP } from '../sim/gaeste/netz.js';
 import { geo, in_, neueGruppe, kopf, schicke, losVon, setzeAuf, setzeWeg, querfeldein, zielVon, naechsterWeg, treffer, aufZeichen, ZEICHEN, wurf, richte, KIND, DRAUSSEN } from './menge.js';
+import { eng } from './abstand.js';
 import { gespraech, stand, thema, fakten, erledigt, lobRuf, FRIST } from './reden.js';
 
 const H = hashStr('besucher-leben'), ENG = 13, NAH = 5; // so weit reicht der Finger: Wer weiter weg tippt, will gehen und nicht reden
@@ -145,7 +146,7 @@ let gesagt = [];
 export function satz(M, l) { const neu = l.filter(t => !gesagt.includes(t)), da = neu.length ? neu : l.filter(t => !gesagt.slice(-2).includes(t)), t = da[Math.floor(wurf(M) * da.length)] || null; if (t) gesagt = [...gesagt.filter(q => q !== t), t].slice(-8); return t; }
 export function zurufe(M, c, u) {
   if (M.takt < (M.rufAb ?? 4000)) return; M.rufAb = M.takt + 9000 + 5000 * wurf(M); if (!u) return;
-  const nah = g => Math.hypot(g.x - u.x, g.y - u.y) < 6 && Math.hypot(g.x - u.x, g.y - u.y) > 1.2, l = M.gruppen.filter(g => /steht|sitzt|geht/.test(g.z) && !g.sonder && !g.folgt && g.koepfe.length && nah(g)); for (const S of alle(M)) { const k = S.leute.find(nah); if (k) l.push(ausReihe(M, S, k)); }
+  const nah = g => Math.hypot(g.x - u.x, g.y - u.y) < 6 && Math.hypot(g.x - u.x, g.y - u.y) > 1.2, l = M.gruppen.filter(g => /steht|sitzt|geht/.test(g.z) && !g.sonder && !g.folgt && g.koepfe.length && nah(g) && (g.z !== 'geht' || !eng(g.x, g.y, 0.8)) /* wer geht, bleibt zum Rufen stehen: nicht mitten in anderen */); for (const S of alle(M)) { const k = S.leute.find(nah); if (k) l.push(ausReihe(M, S, k)); }
   const g = M.klage?.beschwerde && in_(M.view, M.klage.x, M.klage.y) ? M.klage : l[Math.floor(wurf(M) * l.length)]; if (!g) return; const k = c.kx(), th = thema(M, g, k), t = satz(M, th === 'lob' ? lobRuf(M, g, k) : KURZ[th] || []);
   const q = g.koepfe[0], hoch = mitZeichen(g, k) ? (ZEICHEN.unten + ZEICHEN.hoch - 30) / 32 : 0; if (t) { c.blase({ x: q.x, y: q.y - hoch }, t); if (g.z === 'geht') g.halt = Math.max(g.halt, M.takt + 2800); } // hat er ein Zeichen, steht die Blase darüber (welt.js zeichnet sie 34 Punkte über den Füßen). Sie steht fest: Wer geht, bleibt so lange stehen
 }

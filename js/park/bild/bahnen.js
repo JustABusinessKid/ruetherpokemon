@@ -9,6 +9,7 @@ import * as M from '../bahnen/malen.js';
 import * as K from '../bahnen/kulisse.js';
 import { FALL, PRESSE, SPRUCH, STRECKE, TON } from '../bahnen/szenen.js';
 import { schlange } from '../simwelt.js';
+import { reihe } from '../besucher/bild.js';
 import { sanft } from './leben.js';
 
 const T = 32, GEMALT = new Set(['inka', 'familie', 'schweber', 'rafting', 'rundfahrt', 'grabkammern', 'wildwasser']); // dort steht schon ein Fahrzeug im gebackenen Bild
@@ -173,6 +174,7 @@ function maleVolk(g, c) {
   if (!wartend.length && trage <= jetzt) return; const belegt = F && F.karte === c.karte ? [] : c.v.st.units.map(u => [u.x, u.y]), G = c.kx()?.gerade?.().map(t => t.akt).find(a => a?.reihe);
   for (const { b, n } of wartend) { // vor der Gruppe stehen so viele, wie ihr Blatt sagt, auch wenn die Simulation gerade einen ganzen Zug voll eingelassen hat
     const wir = b.halle === c.karte && G?.reihe.x === b.x, echte = b.halle !== c.karte ? [] : wir ? [0, 1, 2, 3, 4, 5].map(i => K.platz(b.x, b.halle, i, G.vorne)) : c.W?.schlangen.get(b.id)?.slots.slice(0, 6) || [], W = b.halle === c.karte ? wagen(b) : null;
+    const gaeste = reihe(b.id); if (gaeste) K.maleBecher(g, gaeste, W?.becher, jetzt); else // in den Hallen stehen die Gäste des Pakets besucher an: Sie kommen durch die Tür, rücken auf, steigen ein und reden. Hier bekommen sie nur ihre Becher
     K.maleWartende(g, c.ORTE, b.x, c.karte, c.view, wir ? Math.max(n, Math.ceil(K.stelleDerGruppe(b.x, b.halle))) : n, c.L.min, [...belegt, ...echte], jetzt, api, W?.becher);
     if (W) K.maleVersorgung(g, b.x, b.halle, W, jetzt, api); else runden.delete(b.x);
   }

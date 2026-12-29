@@ -66,7 +66,7 @@ export default [
       { id: 'kueche-dach-k1', name: 'Sektbar auf dem Dach', ort: 'park-kapitaenskajuete-og1.sektbar', platz: 'theke', i: 2, zeichen: 'glas', klein: true, tun: { karte: 'kueche-dach' } },
     ],
     personal: [
-      { k: 'empfang', name: 'Frau Harmsen', ort: 'park-kapitaenskajuete.gastraum', was: 'empfang', tut: 'empfängt Gäste', look: { hemd: '#28304A', hose: '#28304A', haar: '#3A2A1E' }, als: { hand: 'klemmbrett' }, nah: 'Guten Abend. Fünfzehn Plätze, einer davon wackelt. Den bekommt Christian.',
+      { k: 'empfang', name: 'Frau Harmsen', ort: 'park-kapitaenskajuete.austernbar', was: 'austernbar', tut: 'öffnet Austern' /* an der Tür steht Kapitän Hansen mit der Tischliste (parkapp-tisch-kajuete) */, look: { hemd: '#28304A', hose: '#28304A', haar: '#3A2A1E' }, als: { hand: 'teller' }, nah: 'Guten Abend. Fünfzehn Plätze, einer davon wackelt. Den bekommt Christian.',
         sagt: ['Fünfzehn Plätze, zwanzig Meter Leinen. Suchen Sie sich einen Tisch.', 'Ohne Reservierung, ja. Mit Benehmen, bitte.'], wahl: [
           { text: 'Was ist oben auf dem Dach?', wenn: { nicht: dachGast }, sagt: k => (heuteGegessen('kueche-kajuete')(k) ? 'Die Einladung fehlt Ihnen noch, das Essen nicht mehr. Gehen Sie in die Küche zu Levke, sie schreibt die Karten selbst.' : 'Zwölf Plätze, nur auf Einladung. Die Einladung schreibt Küchenchefin Levke, und die schreibt nur für Gäste, die heute unten gegessen haben. Also erst ein Tisch hier, dann die Küche.') },
           { text: 'Wir haben eine Einladung.', wenn: { hat: 'kueche-einladung' }, sagt: 'Tatsächlich. Der Aufzug ist links am Hummerbecken, oben wartet Herr Tammo.' }] },

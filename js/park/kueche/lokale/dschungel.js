@@ -121,7 +121,7 @@ export default [
     personal: [
       { k: 'theke', name: 'Doktor Pfeiffer', ort: 'park-expeditionscafe.theke', was: 'theke', tut: 'kocht Feldkaffee', look: { hemd: '#C9B48A', hose: '#6B4A2E', hut: 'stroh', brille: true, haar: '#C9C4BC' }, als: { hand: 'glas', handFarbe: '#6B4226' }, nah: 'Ah, Expeditionsteilnehmer! Zahlen oder verschollen?', plausch: [['Doktor, die Kanne lebt!', 'Notieren Sie das.']],
         sagt: ['Ich forsche seit dreißig Jahren. Seit zwei davon an der Kaffeemaschine.', 'Die Schlucht ist entdeckt, der Tempel auch. Bleibt das zweite Frühstück.'], wahl: [{ text: 'Was haben Sie entdeckt?', sagt: ['Einen Käfer. Er hat jetzt meinen Namen. Er hat sich nicht gewehrt.', 'Dass Menschen nach zehn Metern Schlucht nach der Toilette fragen. Sie ist links.'] }] },
-      { k: 'kellner', name: 'Praktikantin Lotte', ort: 'park-expeditionscafe.gastraum', platz: null, tut: 'kartiert die Tische', runde: ['park-expeditionscafe.gastraum', 'park-expeditionscafe.theke'], takt: 8, look: { hemd: '#C9B48A', hose: '#6B4A2E', haar: '#6B4226' }, als: { hand: 'klemmbrett' }, sagt: ['Tisch drei ist unerforscht. Da sitzt seit elf derselbe Mann.', 'Ich bekomme hier Kaffee und Punkte. Hauptsächlich Kaffee.'] },
+      { k: 'kellner', name: 'Praktikantin Lotte', ort: 'park-expeditionscafe.gastraum', platz: null, tut: 'kartiert die Tische', runde: ['park-expeditionscafe.gastraum'], takt: 9, look: { hemd: '#C9B48A', hose: '#6B4A2E', haar: '#6B4226' }, als: { hand: 'klemmbrett' }, sagt: ['Tisch drei ist unerforscht. Da sitzt seit elf derselbe Mann.', 'Ich bekomme hier Kaffee und Punkte. Hauptsächlich Kaffee.'] },
     ] },
 ];
 export const extra = {

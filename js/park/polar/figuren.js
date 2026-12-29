@@ -60,7 +60,7 @@ export const figuren = [
     tag: [nachts, { von: '08:55', ort: `${H}.forschungslager`, platz: 'personal', was: 'betreuung', tut: 'hält Funkwache' }, { von: '20:15', weg: true }], rede: nilsRede, nah: [{ r: 3.5, einmal: 'tag', sagt: 'Psst. Ich höre gerade Rauschen.' }] },
   // ---------- Gäste ----------
   { id: P('frierer-1'), name: 'Herr in Badehose', bild: BILD('frierer-1'), tags: ['gast', P('frierer')],
-    tag: [nachts, { von: '10:20', ort: 'park.weg-eisspalte', at: [[404, 198], [405, 198]], tut: 'schwitzt noch' }, { von: '10:50', ort: 'park.dorfplatz', at: [[403, 229], [404, 229]], tut: 'zittert' }, { von: '13:30', ort: 'park-arktisstation.kleidung', at: [[3, 8], [4, 8]], tut: 'probiert Pullover' }, { von: '14:10', ort: 'park-arktisches-cafe.lounge', platz: 'sitz', tut: 'taut auf' }, { von: '16:30', weg: true }],
+    tag: [nachts, { von: '10:20', ort: 'park.weg-eisspalte', at: [404, 198], tut: 'schwitzt noch' }, { von: '10:50', ort: 'park.dorfplatz', at: [403, 229], tut: 'zittert' }, { von: '13:30', ort: 'park-arktisstation.kleidung', at: [3, 8], tut: 'probiert Pullover' }, { von: '14:10', ort: 'park-arktisches-cafe.lounge', platz: 'sitz', tut: 'taut auf' }, { von: '16:30', weg: true }],
     nah: [{ wenn: { tut: 'zittert' }, r: 4, einmal: 'tag', sagt: 'Im Dschungel w-waren es v-vierundzwanzig Grad!' }],
     rede: [
       { wenn: { merk: { schoko: true } }, sagt: 'Ihre Schokolade hat uns gerettet. Meine Frau hat meine gleich mitgetrunken. Ich habe nichts gesagt. Aber ich hätte wieder gekonnt.' },

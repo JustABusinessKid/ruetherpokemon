@@ -5,11 +5,12 @@ import { A, VORP, AMPEL } from '../sim/gaeste/netz.js';
 import { HOECHST, neueMenge, schritt, zielVon, TORPLATZ, naechsterWeg, geo } from './menge.js';
 import { stelleAn, rueckeAuf, anstehend } from './schlangen.js';
 import { KARTEN, neuesHaus, zahlen, drinnen } from './drinnen.js';
+import { ordne, eng } from './abstand.js';
 import * as Leben from './leben.js';
 
 export let M = neueMenge();
 const sicht = { x0: 0, y0: 0, x1: 0, y1: 0 };
-let min = -1, gesamt = null, liste = [], N = null, G0 = null, leute = null, fest = null, wo = null, stand = null, sofort = false, besetzt = null, faellig = null;
+let min = -1, gesamt = null, liste = [], N = null, G0 = null, leute = null, fest = null, wo = null, stand = null, sofort = false, besetzt = null, faellig = null, figuren = () => [];
 export const frei = (x, y) => N.frei(Math.floor(x), Math.floor(y)), sichtAuf = V => { fest = V; }, neu = () => { M = neueMenge(); min = -1; gesamt = G0 = null; }; // Tests: ein anderer Ausschnitt als der um die Gruppe
 
 // Gedränge. Gerechnet wird es an zwei Stellen: Dichte und Ampel je Abschnitt (gaeste) und der Störfall „Überfüllte Gasse“ der Zentrale (sicherheit), der an sieben von vierzehn Tagen kommt und seine Dichte
@@ -45,12 +46,16 @@ function minute(k, x, y) {
 export const lageJetzt = () => G0;
 
 export function rechne(dt, k = null) {
-  if (!G0) return; M.view = sicht; const e = { frei, u: leute[0], sofort }; if (faellig) { M.minute = faellig; faellig = null; }
-  if (M.haus) { drinnen(M, Math.min(dt, 100), { frei, einheiten: leute, breit: N.w, hoch: N.h, besetzt, sofort, sieht: (x, y) => x > sicht.x0 - 1 && x < sicht.x1 + 1 && y > sicht.y0 - 1 && y < sicht.y1 + 1 }); sofort = false; if (M.minute) { Leben.minute(M, M.minute, G0, e); M.minute = null; } return; }
+  if (!G0) return; M.view = sicht; const e = { frei, u: leute[0], sofort }, neuDa = sofort; if (faellig) { M.minute = faellig; faellig = null; }
+  if (M.haus) { drinnen(M, Math.min(dt, 100), { frei, einheiten: leute, breit: N.w, hoch: N.h, besetzt, sofort, sieht: (x, y) => x > sicht.x0 - 1 && x < sicht.x1 + 1 && y > sicht.y0 - 1 && y < sicht.y1 + 1 }); sofort = false; if (M.minute) { Leben.minute(M, M.minute, G0, e); M.minute = null; } ordnung(neuDa); return; }
   const R = { x0: sicht.x0 - 6, y0: sicht.y0 - 6, x1: sicht.x1 + 6, y1: sicht.y1 + 6 }, um = M.um; dt = Math.min(dt, 100);
   if (!um || um.x0 !== R.x0 || um.y0 !== R.y0 || um.x1 !== R.x1 || um.y1 !== R.y1) { M.um = R; stelleAn(M, G0, R, frei); if (k) Leben.sonderleute(M, k(), G0, e); }
-  schritt(M, dt, { view: sicht, frei, einheiten: leute, schlange: anstehend(M) }); rueckeAuf(M, dt, frei, leute); if (M.minute) { Leben.minute(M, M.minute, G0, e); M.minute = null; } sofort = false;
+  schritt(M, dt, { view: sicht, frei, einheiten: leute, schlange: anstehend(M) }); rueckeAuf(M, dt, frei, leute); if (M.minute) { Leben.minute(M, M.minute, G0, e); M.minute = null; } sofort = false; ordnung(neuDa);
 }
+// Dreimal in der Sekunde: Keiner steht in einem anderen (./abstand.js)
+function ordnung(neuDa) { if (neuDa || M.takt >= (M.ordAb || 0)) { M.ordAb = M.takt + 330; ordne(M, figuren(), leute, frei, neuDa, g => { if (M.haus) M.haus.hinaus?.(g); else g.bis = 0; }); } }
+/** Wer in der Halle bei dieser Bahn ansteht, von vorn: die Köpfe, oder null, wo keiner gezeigt wird. Die Bahn (js/park/bild/bahnen.js) malt dann keine eigene Menge */
+export const reihe = id => M.haus?.reihen.find(Q => Q.id === id)?.leute ?? null;
 export const AUS = [18, 35, 3]; // halbe Breite, Höhe über und unter den Füßen: Weiter ragt kein Gast hinaus
 // Firefox braucht für hundert Bilder aus hundert kleinen Leinwänden dreimal so lang wie für den Zuschnitt aus einer. Darum liegen die fertigen Bilder (figuren.js vorrat) hier auf einem Blatt, je Zelle ein
 // Ausschnitt AUS, und kopiert wird nur das Rechteck, in dem etwas ist. Liefert [x, y auf dem Blatt, Breite, Höhe, Versatz zu den Füßen x, y]
@@ -64,7 +69,7 @@ export default {
   id: 'besucher', karten: ['park', ...KARTEN],
   geht: neu,
   takt(c, dt) {
-    const u = c.u; if (!u || !c.W) return; if (wo !== c.karte || stand !== c.s) { if (stand !== c.s) gasse = null; if (stand) Leben.vergiss(M, stand); neu(); sofort = true; wo = c.karte; stand = c.s; } N = c.W.N.G[wo]; besetzt = (x, y) => c.W && F.besetztBei(c.W, c.L, wo, [x, y]); leute = c.v.st.units;
+    const u = c.u; if (!u || !c.W) return; if (wo !== c.karte || stand !== c.s) { if (stand !== c.s) gasse = null; if (stand) Leben.vergiss(M, stand); neu(); sofort = true; wo = c.karte; stand = c.s; } N = c.W.N.G[wo]; besetzt = (x, y) => c.W && (F.besetztBei(c.W, c.L, wo, [x, y]) || eng(x, y, 0.45, true)); figuren = () => F.sichtbar(c.W, c.L, wo, { x0: sicht.x0 - 7, y0: sicht.y0 - 7, x1: sicht.x1 + 7, y1: sicht.y1 + 7 }, { n: 0 }, leute).filter(o => !o.p.geht && o.p.haltung !== 'schwimmt').map(o => o.p); leute = c.v.st.units;
     const V = fest || (c.view.x1 > c.view.x0 ? c.view : { x0: Math.floor(u.x) - 7, y0: Math.floor(u.y) - 12, x1: Math.floor(u.x) + 7, y1: Math.floor(u.y) + 12 }); sicht.x0 = Math.floor(V.x0); sicht.y0 = Math.floor(V.y0); sicht.x1 = Math.ceil(V.x1); sicht.y1 = Math.ceil(V.y1);
     if (Math.floor(c.L.min) !== min) { min = Math.floor(c.L.min); faellig = c.kx(); G0 = minute(faellig, u.x, u.y); M.um = null; if (gasse?.laeuft && Leben.funk(faellig, gasse)) c.fertig(faellig); }
     rechne(dt, c.kx); if (!G0) return; const an = !M.haus && Leben.mitlaufen(M, u, Math.min(dt, 100), frei); if (an) Leben.angekommen(M, an, frei, c); Leben.zurufe(M, c, u);

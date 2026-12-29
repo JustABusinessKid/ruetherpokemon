@@ -17,9 +17,9 @@ const kapitaen = {
     { von: '12:30', ort: 'park.hafenbecken', platz: 'aussicht', reihe: 1, tut: 'schaut das Wasser streng an' },
     { von: '14:00', ort: 'park-leuchtturm.einstieg', platz: 'sprachrohr', tut: 'spricht ins Sprachrohr' },
     { von: '18:15', ort: 'park.hafenbecken', platz: 'aussicht', reihe: 1, tut: 'prüft den Wind mit dem Finger' },
-    { von: '19:50', ort: 'park-hafenkneipe.shanty', platz: 'sitz', tut: 'taut auf' },
+    { von: '19:50', ort: 'park-hafenkneipe.gastraum', platz: 'sitz', nr: 22 /* am Tisch vor dem Chor */, tut: 'taut auf' },
     { von: '22:30', ort: 'park-leuchtturm-og1.ausguck', platz: 'personal', was: 'kapitaen-sturmwind', tut: 'hält Nachtwache' },
-    { von: '05:30', vorrang: true, wenn: { ereignis: SHOWAUS }, ort: 'park-hafenkneipe.shanty', platz: 'sitz', tut: 'schaut beleidigt aus dem Fenster' },
+    { von: '05:30', vorrang: true, wenn: { ereignis: SHOWAUS }, ort: 'park-hafenkneipe.gastraum', platz: 'sitz', nr: 22, tut: 'schaut beleidigt aus dem Fenster' },
     { von: '05:30', vorrang: true, wenn: { ereignis: [RAEUM, ZU] }, ort: 'park.leuchtturm', at: [STEG], tut: 'zählt, ob alle von Bord sind' },
     { von: '05:30', vorrang: true, wenn: { ereignis: H('akt-finale') }, ort: 'park.leuchtturm', at: [STEG], tut: 'verbeugt sich', als: { bewegt: 'winkt' } },
     { von: '05:30', vorrang: true, wenn: { alle: [{ ereignis: WINTER }, { ereignis: [H('einlass'), SHOW] }] }, ort: 'park.leuchtturm', at: [STEG], tut: 'ruft den Sturm', als: { bewegt: 'jubelt', ansicht: 'winter' } },
@@ -79,6 +79,7 @@ const petersen = F('petersen', 'Frau Petersen', { ...TRACHT(), haar: '#D8D2C4', 
       { text: 'Ein Pflaster', wenn: einmal('pflaster'), wirkung: { einmal: H('pflaster'), erholung: 4, laune: 2 }, sagt: 'Mit Anker drauf. Sie klebt es fest, pustet und sagt: „Bis zur Hochzeit.“ Zu wessen, sagt sie nicht.' },
       { text: 'Sonnencreme', wenn: einmal('creme'), wirkung: { einmal: H('creme'), laune: 3 }, sagt: 'Faktor fünfzig, im Februar. „Wasser blendet“, sagt sie. „Der Kapitän hat Sonnenbrand auf den Ohren. Seit 1998.“ Ihr glänzt jetzt.' },
       { text: 'Wohin mit dem Kinderwagen?', sagt: 'Gleich südlich der Tür, blaues Schild, sechs Plätze. Wagen 14 quietscht, der gehört aber keinem.', wirkung: { flag: { 'ziel-ort': H('f-wagen') } } },
+      { text: 'Sitzen Sie nicht auch im Hotel?', sagt: '„Das ist meine Schwester. Sie hat die Schlüssel, ich habe die Pflaster. Wir sehen uns ähnlich. Sie sagt das nicht gern.“' },
       { text: 'Wann ist die Abendshow?', sagt: '19:30 Uhr am Hafenbecken, 15 Minuten. Ab fünf nach sieben stehen die Leute. Ganz vorn steht man nass.', wirkung: { kennt: 'park.hafenbecken', flag: { 'ziel-ort': 'park.hafenbecken' } } }, ...schalter] }] });
 
 // Der Zweite an der Information: Fundsachen und Ladekabel. Er redet leise und findet alles, nur nicht sein eigenes Telefon
@@ -129,7 +130,7 @@ const rike = F('taucherin', 'Rike, Taucherin', { hemd: '#28282F', hose: '#28282F
     { text: 'Eins davon klingelt', sagt: 'Ihr geht ran. „Mama“ will wissen, ob ihr warm angezogen seid. Rike hält den Daumen hoch. Ihr sagt ja.', wirkung: w(fund('taucherin'), einmal('rike'), { laune: 7 }) }] },
     { sagt: ['Um halb acht drückt die Pumpe auf neun Meter. Wer dann über der Düse schwimmt, ist auch auf neun Metern.', 'Unten wohnt übrigens einer. Kapsel. Er winkt jeden Morgen.'] }] });
 
-const kater = { id: H('kater'), name: 'Bootsmann', zeigName: true, bild: bild('kater'), versatz: 0, tags: ['tier'], tag: [{ von: '05:30', ort: 'park.hafenkneipe', platz: 'treff', tut: 'schläft offiziell nicht' }, { von: '19:50', ort: 'park-hafenkneipe.shanty', platz: null, tut: 'sitzt beim Kapitän' }, { von: '05:30', vorrang: true, wenn: { ereignis: MARKT }, ort: 'park.hafenbecken', at: [[209, 203]], tut: 'prüft die Ware' }],
+const kater = { id: H('kater'), name: 'Bootsmann', zeigName: true, bild: bild('kater'), versatz: 0, tags: ['tier'], tag: [{ von: '05:30', ort: 'park.hafenkneipe', platz: 'treff', tut: 'schläft offiziell nicht' }, { von: '19:50', ort: 'park-hafenkneipe.gastraum', at: [9, 12], tut: 'sitzt beim Kapitän' }, { von: '05:30', vorrang: true, wenn: { ereignis: MARKT }, ort: 'park.hafenbecken', at: [[209, 203]], tut: 'prüft die Ware' }],
   vor: davor(['park', [209, 203], [209, 205]], ['park', [154, 182], [156, 184]]), nah: [{ wenn: { hat: H('hering') }, r: 5, kommt: true, einmal: 'tag', sagt: 'Mrrau. (Er hat den Hering gesehen, bevor ihr ihn hattet.)' }, { r: 2, einmal: 'tag', sagt: 'Mrr.' }],
   rede: [{ sagt: k => (k.s.merk[H('kater')]?.freund ? 'Bootsmann hebt das Kinn. Für andere tut er das nicht.' : 'Ein Kater mit Augenklappe. Laut Kapitän hat er schon ein Schiff durch einen Sturm gebracht. Er widerspricht nicht.'), wahl: [
     hering('Er nimmt ihn, trägt ihn drei Schritte weg und frisst mit dem Rücken zu euch. Dann kommt er zurück und setzt sich auf euren Fuß. Das ist ein Vertrag.', fund('kater'), { merke: { freund: 1 }, laune: 9, tagebuch: 'Der Kater Bootsmann hat sich auf unseren Fuß gesetzt. Man steht dann eben.' }, { effekt: { art: 'steigt', was: 'herz', n: 5 } }),
