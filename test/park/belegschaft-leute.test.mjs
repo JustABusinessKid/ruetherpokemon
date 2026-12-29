@@ -87,6 +87,11 @@ test('Die Kantine: Tagesgericht je Wochentag, Currywurst nur freitags nach der E
   sag(T, 'broemme', /Freitag ist Currywurst/); for (let i = 0; i < 7; i++) { const f = T.welt.lage.wt === 4; assert.equal(gibt().includes('wurst'), f); tagWeiter(T, '12:30'); }
   T.welt.stelle({ zeit: '23:30' }); T.vor(0); assert.equal(kantineOffen(T.k()), false); T.welt.stand.merk[wer('oksana')] = { wahl: 'suppe', seit: T.welt.lage.tag - 1 }; assert.deepEqual(gibt(), ['suppe']);
 });
+test('Dienstplan: Fehlt jemand, gibt es einen Springer oder den Weg dorthin; die Palette steht da, wenn geliefert wurde', () => {
+  const T = welt('12:30'), k = T.k(), D = REG.punkte.get(id('tafel-kantine')).rede.find(e => e.id === 'dienst'), da = D.wahl.filter(o => !o.wenn || o.wenn(k)); assert.match(D.sagt(k), /Zu wenige|besetzt/); assert.ok(da.length >= 2, D.sagt(k));
+  const hin = da.find(o => /einspringen bei/.test(texte(o.text, k))); assert.ok(hin); hin.wirkung(k); assert.ok(ORTE[k.s.flags['ziel-ort']]);
+  const p = REG.punkte.get(id('palette')); for (let t = T.welt.lage.tag; T.welt.lage.tag === t;) T.vor(5); assert.ok(T.welt.lage.min < 340 && p.wenn(T.k()), T.welt.lage.zeit); T.vor(60); assert.equal(p.wenn(T.k()), false);
+});
 test('Betriebsfest: am nächsten Montag um halb neun geht in der Kantine die Musik an', () => {
   const T = welt('12:00'); sag(T, 'klaas', /Nächsten Montag/); const tag = T.welt.stand.flags[id('fest-tag')]; assert.ok(tag >= T.welt.lage.tag && tag <= T.welt.lage.tag + 7);
   while (T.welt.lage.tag < tag) tagWeiter(T); assert.equal(T.welt.lage.wt, 0); T.welt.stelle({ zeit: '20:29' }); T.vor(0); for (let i = 0; i < 5; i++) T.vor(1); assert.ok(T.welt.lage.ereignisse.includes(id('fest')), T.welt.lage.zeit);

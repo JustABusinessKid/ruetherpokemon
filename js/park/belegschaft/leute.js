@@ -21,7 +21,7 @@ export const FORT = new Map();
 export const fort = (kurz, k, minuten) => FORT.set(id(kurz), k.l.ms + minuten * 5000);
 
 // Beim Betriebsfest ist jeder in der Kantine, die Hälfte tanzt; nur wer nachts arbeitet, arbeitet. Feste Felder, jeder nimmt das nächste (figuren.js vorrang + at); vorrang gilt nur für die, die nach ihrem Plan da sind, darum der erste Eintrag
-const TANZ = [[15, 3], [13, 3], [15, 5], [15, 7], [15, 9], [14, 10], [12, 10], [10, 10], [11, 3], [11, 8], [9, 8]], TISCH = [[16, 2], [18, 2], [20, 2], [17, 4], [19, 4], [21, 4], [16, 7], [18, 7], [20, 7], [17, 10], [19, 10]];
+const TANZ = [[15, 3], [13, 3], [15, 5], [15, 7], [15, 9], [14, 10], [12, 10], [14, 4], [11, 3], [21, 9], [20, 11]], TISCH = [[16, 2], [18, 2], [20, 2], [17, 4], [19, 4], [21, 4], [16, 7], [18, 7], [20, 7], [17, 10], [19, 10]];
 let gast = 0;
 const fest = look => { const tanzt = gast++ % 2 === 0; const da = { von: '20:15', wenn: { ereignis: id('fest') }, ort: 'park-kantine.gastraum' }; return [da, { ...da, vorrang: true, at: tanzt ? TANZ : TISCH, haltung: tanzt ? 'steht' : 'sitzt', tut: 'feiert', als: { ...look, hand: tanzt ? null : 'krug', handFarbe: '#E0A030', ...(tanzt && { bewegt: 'tanzt' }) } }]; };
 

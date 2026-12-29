@@ -7,20 +7,21 @@ import { KNOTEN } from '../sim/betrieb/gaenge.js';
 import { anzug } from './kleidung.js';
 import { enten } from './hinten.js';
 
-const M = 1.28, V = 9, RECHTS = 0.78, SITZE = 8, TAKT = 2.2, KARTE = 'park-gaenge'; // Meter je Feld, Felder je Sekunde, Spur rechts der Mitte, Sekunden zwischen zwei Wagen
+const M = 1.28, V = 9, RECHTS = 0.78, SITZE = 8, TAKT = 2.2, KARTE = 'park-gaenge', PLATZ = [1, 4, 7, 2, 5, 0, 3, 6]; // Meter je Feld, Felder je Sekunde, Spur rechts der Mitte, Sekunden zwischen zwei Wagen
 export const ABFAHRT = [[397, 'frueh', 1], [547, 'haupt', 1], [787, 'spaet', 1], [899, 'frueh', -1], [1319, 'spaet', -1], [1327, 'nacht', 1]], DAUER = 30; // Minute, Schicht, hin oder zurück
 export const bahnAus = l => { const p = l.filter((q, i) => !i || Math.hypot(q[0] - l[i - 1][0], q[1] - l[i - 1][1]) > 0.05), cum = [0]; for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1])); return { p, cum, l: cum.at(-1) }; };
 export function auf({ p, cum, l }, s) { // Punkt und Richtung, rechts der Mitte; in Kurven weich
   const roh = t => { const c = Math.max(0, Math.min(l, t)); let i = 1; while (i < cum.length - 1 && cum[i] < c) i++; const n = cum[i] - cum[i - 1] || 1, k = (c - cum[i - 1]) / n; return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * k, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * k]; };
   const [ax, ay] = roh(s - 1.1), [bx, by] = roh(s + 1.1), n = Math.hypot(bx - ax, by - ay) || 1, dx = (bx - ax) / n, dy = (by - ay) / n, [x, y] = roh(s); return { x: x - dy * RECHTS, y: y + dx * RECHTS, dx, dy };
 }
-/** Die Wagen eines Schichtwechsels: je Zugang und Kleidung zu acht, die weitesten zuerst. leute = personal(k), z = Stand des Moduls betrieb */
+/** Die Wagen eines Schichtwechsels: je Zugang zu acht, nach Kleidung geordnet, die Ziele gemischt. leute = personal(k), z = Stand des Moduls betrieb */
 export function kolonne(z, leute, schicht, richtung) {
   const g = new Map(), wege = new Map();
-  for (const q of leute) { if (q.id.split(':')[1] !== schicht) continue; const w = wege.get(q.station) || wege.set(q.station, weg(z, q.station)).get(q.station); if (w.aussen || !w.zugang || w.unten.length < 4) continue; const key = `${w.zugang}|${q.kleid}`; (g.get(key) || g.set(key, { unten: w.unten, l: [] }).get(key)).l.push(q); }
+  for (const q of leute) { if (q.id.split(':')[1] !== schicht) continue; const w = wege.get(q.station) || wege.set(q.station, weg(z, q.station)).get(q.station); if (w.aussen || !w.zugang || w.unten.length < 4) continue; const key = w.zugang; (g.get(key) || g.set(key, { unten: w.unten, l: [] }).get(key)).l.push(q); }
   const out = [];
-  for (const [key, { unten, l }] of g) for (let i = 0; i < l.length; i += SITZE) { const wer = l.slice(i, i + SITZE); if (wer.length < 3) continue; const p = unten.slice(1).map(([x, y]) => [x / M, y / M]); out.push({ id: `${key}|${i}`, wer: wer.map(q => anzug(q.kleid, q.id)), bahn: bahnAus(richtung < 0 ? p.reverse() : p), s: 0, v: 0 }); }
-  return out.sort((a, b) => b.bahn.l - a.bahn.l || (a.id < b.id ? -1 : 1)).map((w, i) => ({ ...w, ab: i * TAKT }));
+  for (const { l } of g.values()) l.sort((a, b) => (a.kleid < b.kleid ? -1 : a.kleid > b.kleid ? 1 : 0));
+  for (const [key, { unten, l }] of g) for (let i = 0, je = Math.ceil(l.length / Math.ceil(l.length / SITZE)); i < l.length; i += je) { const wer = l.slice(i, i + je); if (wer.length < 3) continue; const p = unten.slice(1).map(([x, y]) => [x / M, y / M]); out.push({ id: `${key}|${i}`, wer: wer.reduce((a, q, j) => { a[PLATZ[j]] = anzug(q.kleid, q.id); return a; }, []), bahn: bahnAus(richtung < 0 ? p.reverse() : p), s: 0, v: 0 }); }
+  return out.sort((a, b) => hashStr(a.id) - hashStr(b.id)).map((w, i) => ({ ...w, ab: i * TAKT }));
 }
 
 let S = null; // { was: Tag und Schicht, l: Wagen, ware: Fahrtnummer → Wagen, min }

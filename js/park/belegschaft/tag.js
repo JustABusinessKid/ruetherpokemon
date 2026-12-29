@@ -1,7 +1,7 @@
 // Belegschaft: was man anfassen kann. Tafeln (Schwarzes Brett, Dienstplan, Tagesplan), leere Stellen, Kantine, Paletten, Mützen, dazu der Tag: Schichten, Rundgang, Fest.
 import { REG, hat, wirke } from '../../ibiza/kern.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
-import { park, parkuhr } from '../simwelt.js';
+import { parkuhr } from '../simwelt.js';
 import { S, PLAN, luecke } from './stellen.js';
 import { istKoch } from './kleidung.js';
 import { NAMEN, id, merk, ortName, ruf, seit, wahl, woJetzt } from './leute.js';
@@ -25,8 +25,11 @@ const BRETT = [
 ];
 // ---------- Dienstplan ----------
 const knappe = k => (betrieb(k)?.personal.unterbesetzt ?? []).map(s => ({ s, n: fehlt(k, s) })).sort((a, b) => b.n - a.n);
-const DIENST = [{ id: 'dienst', nur: true, sagt: k => { const b = betrieb(k); if (!b) return 'Der Dienstplan ist leer.'; const P = b.personal, l = knappe(k); return `Im Haus sind ${zahl(P.ist)}, davon ${zahl(P.pause)} in der Pause. Krank: ${zahl(P.krank)}. Soll zur Mittagsspitze: ${P.mittagsspitze}, nachts ${P.nachts}. ${l.length ? `Zu wenige sind es hier: ${l.slice(0, 5).map(x => `${S[x.s].name} (${x.n})`).join(', ')}${l.length > 5 ? ` und ${l.length - 5} weitere` : ''}.` : 'Alle Stationen sind besetzt.'} ${eins(springer(k, 'dive') + springer(k, 'mechanikerladen'), 'Springer ist', 'Springer sind')} frei.`; },
-  wahl: [...[0, 1, 2].map(i => ({ wenn: k => chef(k) && !!knappe(k)[i] && springer(k, knappe(k)[i].s) > 0, text: k => `Springer zu „${S[knappe(k)[i].s].name}“`, sagt: 'Der Zettel ist noch warm, da rennt schon einer los.', wirkung: k => { if (schicke(k, knappe(k)[i].s)) ruf(k, 1); }, weiter: 'dienst' })),
+const HAEUSER = Object.keys(PLAN).filter(s => luecke(s) && !/^(springer|zentrale|bereit|direktion|verwaltung|bereichsleitung)/.test(s));
+const LADEN = Object.keys(S).find(s => S[s].bereich === 'Shops' && !S[s].springer), mitSpringer = k => knappe(k).filter(x => springer(k, x.s) > 0), hingehen = k => knappe(k).filter(x => HAEUSER.includes(x.s) && !(springer(k, x.s) > 0));
+const DIENST = [{ id: 'dienst', nur: true, sagt: k => { const b = betrieb(k); if (!b) return 'Der Dienstplan ist leer.'; const P = b.personal, l = knappe(k); return `Im Haus sind ${zahl(P.ist)}, davon ${zahl(P.pause)} in der Pause. Krank: ${zahl(P.krank)}. Soll zur Mittagsspitze: ${P.mittagsspitze}, nachts ${P.nachts}. ${l.length ? `Zu wenige sind es hier: ${l.slice(0, 5).map(x => `${S[x.s].name} (${x.n})`).join(', ')}${l.length > 5 ? ` und ${l.length - 5} weitere` : ''}.` : 'Alle Stationen sind besetzt.'} Springer frei: ${springer(k, 'volldampf')} für Bahnen, Küchen und Bars, ${springer(k, LADEN)} für die Shops.`; },
+  wahl: [...[0, 1].map(i => ({ wenn: k => chef(k) && !!mitSpringer(k)[i], text: k => `Springer zu „${S[mitSpringer(k)[i].s].name}“`, sagt: 'Der Zettel ist noch warm, da rennt schon einer los.', wirkung: k => { if (schicke(k, mitSpringer(k)[i].s)) ruf(k, 1); }, weiter: 'dienst' })),
+    ...[0, 1].map(i => ({ wenn: k => !!hingehen(k)[i], text: k => `Selbst einspringen bei „${S[hingehen(k)[i].s].name}“`, sagt: 'Den Punkten nach. Dort steht ein Schild, wo sonst einer steht.', wirkung: k => { k.s.flags['ziel-ort'] = draussen(PLAN[hingehen(k)[i].s].orte[0][0]); } })),
     { text: 'Zurück zur Tafel.', weiter: 'tafel' }] }];
 // ---------- Tagesplan: was die Simulation heute abarbeitet ----------
 const TAGESPLAN = [{ id: 'heute', nur: true, sagt: k => { const l = betrieb(k)?.programm ?? [], n = l.findIndex(x => !x.erledigt), um = parkuhr(k)?.zeit; if (!l.length) return 'Heute steht hier nichts.'; const z = n < 0 ? l.slice(-3) : l.slice(Math.max(0, n - 1), n + 4); return `Es ist ${um} Uhr. ${z.map(x => `${x.um} ${x.text}${x.erledigt ? ' Abgehakt.' : ''}`).join(' ')}`; }, wahl: [{ text: 'Zurück zur Tafel.', weiter: 'tafel' }] }];
@@ -36,10 +39,16 @@ const tafel = (n, wo) => ({ id: id(`tafel-${n}`), name: 'Tafel der Belegschaft',
 
 // ---------- Leere Stellen: wo jemand fehlt, steht ein Schild an seinem Platz ----------
 export const hier = { knapp: 0 }; // Station, in deren Räumen die Gruppe steht, wenn dort jemand fehlt (je Minute, on.minute)
-const HAEUSER = Object.keys(PLAN).filter(s => luecke(s) && !/^(springer|zentrale|bereit|direktion|verwaltung|bereichsleitung)/.test(s));
+// Das Schild selbst steht auf dem Tresen, über der gebackenen Karte (Ding und Figur lägen darunter). Welche stehen, sagt die Minute
+let stehen = { minute: -1, karte: '', l: [] };
+export const schilder = { id: 'belegschaft-schilder', kronen(g, c) {
+  const m = Math.floor(c.L.min), T = c.TILE; if (stehen.minute !== m || stehen.karte !== c.karte) { const k = c.kx(); stehen = { minute: m, karte: c.karte, l: HAEUSER.filter(s => luecke(s).karte === c.karte && fehlt(k, s) > 0).map(luecke) }; }
+  for (const { x, y } of stehen.l) if (x > c.view.x0 - 1 && x < c.view.x1 + 1 && y > c.view.y0 - 1 && y < c.view.y1 + 1) { const R = (f, a, b, w, h) => { g.fillStyle = f; g.fillRect(Math.round(x * T) + a, Math.round(y * T) + b, w, h); };
+    R('rgba(16,22,26,.3)', -12, 9, 26, 3); R('#1E2A22', -13, -8, 26, 18); R('#E4572E', -12, -7, 24, 16); R('#F7F3E8', -10, -4, 20, 9); R('#1E2A22', -8, -2, 16, 1); R('#1E2A22', -8, 1, 11, 1); R('#C9441F', -12, 7, 24, 2); }
+} };
 const EINSATZ = { koch: ['Ihr rührt, wendet und tragt. Einer von euch sagt „heiß“, der andere fasst trotzdem hin.', 'Dreißig Teller raus, einer zurück. Der war für Tisch neun, und Tisch neun sagt danke.'], bahn: ['Bügel zu, Daumen hoch, weg. Beim dritten Zug sitzt es.', 'Eine halbe Stunde lang fährt hier alles, weil ihr da seid.'], sonst: ['Ihr steht da, wo sonst einer steht, und tut, was er tut. Es ist mehr, als es aussieht.', 'Eine halbe Stunde. Der Rücken sagt: zwei.'] };
 const typ = s => (S[s]?.bereich === 'Fahrgeschäfte' ? 'bahn' : istKoch(luecke(s)?.rolle) ? 'koch' : 'sonst');
-const luecken = HAEUSER.map(s => { const q = luecke(s), n = S[s].name; return { id: id(`fehlt-${s}`), karte: q.karte, at: [q.x, q.y], name: 'Hier fehlt jemand', zeichen: 'hand', zeichne: { form: 'schild', farbe: '#E4572E' }, wenn: k => fehlt(k, s) > 0, rede: [
+const luecken = HAEUSER.map(s => { const q = luecke(s), n = S[s].name; return { id: id(`fehlt-${s}`), karte: q.karte, at: [q.x, q.y], name: 'Hier fehlt jemand', zeichen: 'hand', art: 'machen', wenn: k => fehlt(k, s) > 0, rede: [
   { sagt: k => `Ein Schild: „Bin gleich zurück“. Dahinter niemand. Bei „${n}“ ${fehlt(k, s) === 1 ? 'fehlt einer' : `fehlen ${fehlt(k, s)}`}, und das merkt man: Alles dauert länger, und wer da ist, rennt.`, wahl: [
     { text: 'Selbst einspringen (halbe Stunde).', tun: { aktivitaet: id(`einspringen-${typ(s)}`) }, wirkung: k => { merk(k, 'dienst').wo = s; } },
     { text: k => `Einen Springer rufen (${springer(k, s)} frei).`, wenn: k => chef(k), zeige: 'immer', sperre: 'Springer schicken darf nur die Leitung.', sagt: k => (merk(k, 'dienst').ok ? 'Verstanden. Er ist unterwegs, durch die Gänge, das geht schnell.' : 'Alle Springer sind schon verteilt. Morgen früh kann die Personalabteilung jemanden einstellen.'), wirkung: k => { const ok = schicke(k, s); merk(k, 'dienst').ok = ok; if (ok) ruf(k, 1); } },
@@ -67,7 +76,7 @@ export const punkte = [
   tafel('umkleiden', { karte: 'park-gaenge', at: [358.5, 377.5] }), tafel('kantine', { karte: 'park-kantine', at: [15.5, 8.5] }), tafel('verwaltung', { ort: 'park-zentrale.empfang', platz: 'geraet', was: 'prospekte' }),
   { id: id('kantine-theke'), ort: 'park-kantine.ausgabe', platz: 'buffet', was: 'food', name: 'Ausgabe', zeichen: 'teller', wenn: () => !fremd(), tun: { karte: KARTE.id } },
   ...luecken,
-  { id: id('palette'), ort: 'park-lager.rampe', platz: 'palette', jede: true, name: 'Frischware', zeichen: 'hand', zeichne: { form: 'koffer', farbe: '#C9A24A', gross: 1.6 }, wenn: k => k.l.min < 370 && !!betrieb(k)?.warenweg.schritt, rede: [{ sagt: k => `Palette mit Frischware, ${park(k).lies('betrieb').warenweg.schritt}. Bis sechs muss alles unten sein, sonst taut es. Zwei Leute, viele Kisten.`, wahl: [{ text: 'Mit anpacken.', tun: { aktivitaet: id('anpacken') } }, { text: 'Im Weg stehen.', sagt: 'Das macht schon einer.' }] }] },
+  { id: id('palette'), ort: 'park-lager.rampe', platz: 'palette', jede: true, name: 'Frischware', zeichen: 'hand', wenn: k => k.l.min < 375 && (betrieb(k)?.warenweg.heute.angeliefert ?? 0) > 0, rede: [{ sagt: 'Eine Palette Frischware, um fünf gekommen. Jemand muss sie abladen, bevor der Salat müde wird. Zwei Leute, viele Kisten.', wahl: [{ text: 'Mit anpacken.', tun: { aktivitaet: id('anpacken') } }, { text: 'Im Weg stehen.', sagt: 'Das macht schon einer.' }] }] },
   muetze(1, 'park.kesselplatz', 'sitz', 3, 'Unter der Bank am Kesselplatz. Noch warm. Nein, das ist der Dampf.'), muetze(2, 'park.fabrikhof', 'sitz', 2, 'Auf dem Fabrikhof. Jemand hat Popcorn darin gesammelt.'), muetze(3, 'park.verteilerplatz', 'sitz', 4, 'Am Verteilerplatz. Eine Taube schaut euch nach.'), { ...muetze(4, 'park-giesshalle', 'sitz', 0, 'In der Gießhalle, sauber zusammengelegt. Der war ordentlich und vergesslich.') },
   { id: id('zeichnung'), ort: 'park.tor', platz: 'treff', name: 'Kinderzeichnungen', zeichen: 'stern', klein: true, zeichne: { form: 'schild', farbe: '#FFE58A' }, wenn: k => ['haengt', 'wand'].includes(wahl(k, 'samuel')) && seit(k, 'samuel') >= 1, tun: { sagt: k => (wahl(k, 'samuel') === 'wand' ? 'Vierzehn Bilder vom Tor. Auf neun steht Samuel davor, einmal mit Flügeln. Auf einem seid ihr. Ihr habt sehr viele Zähne.' : 'Das Tor, drei Farben, und davor ein Mann, drei Meter groß. Er sagt auf dem Bild „Guten Morgen“. Rechts unten: „für samuel“.') } },
   { id: id('boot'), ort: 'park-kontorhaus.anleger', platz: 'einstieg', name: 'Bootsschild', zeichen: 'stern', klein: true, zeichne: { form: 'schild', farbe: '#9fd0ea' }, wenn: k => !!BOOTE[wahl(k, 'fiete')], tun: { sagt: k => `Am Bug steht in weißer Farbe „${BOOTE[wahl(k, 'fiete')]}“. Darunter, durchgestrichen, eine Sieben.` } },

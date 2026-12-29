@@ -14,7 +14,7 @@ test('Schichtwechsel: Die Wagen fahren mit Leuten in Weltkleidung los, nie inein
     T.bild(100); const l = flotte().l.filter(w => w.q && w.s > 0 && w.s < w.bahn.l);
     for (const a of l) { n++; if (G.frei(a.q.x, a.q.y)) frei++; naechster = Math.min(naechster, Math.hypot(a.q.x - T.v.u.x, a.q.y - T.v.u.y)); for (const b of l) if (a !== b && a.s > 6 && b.s > 6 && a.q.dx * b.q.dx + a.q.dy * b.q.dy > 0.9) assert.ok(Math.hypot(a.q.x - b.q.x, a.q.y - b.q.y) > 1.5, `Bild ${i}: ${a.id} in ${b.id}`); }
   }
-  assert.ok(flotte().l.length > 15, `${flotte().l.length} Wagen`); assert.ok(flotte().l.every(w => w.wer.length >= 3 && w.wer.length <= 8)); assert.ok(naechster > 0.9, `${naechster} Felder an der Gruppe`); assert.ok(frei / n > 0.9, `${frei} von ${n} auf befahrbarem Boden`);
+  assert.ok(flotte().l.length > 15, `${flotte().l.length} Wagen`); assert.ok(flotte().l.every(w => w.wer.filter(Boolean).length >= 3 && w.wer.length <= 8)); assert.ok(naechster > 0.9, `${naechster} Felder an der Gruppe`); assert.ok(frei / n > 0.9, `${frei} von ${n} auf befahrbarem Boden`);
   T.v.u.x = 340.5; T.v.u.y = 392.5; for (let i = 0; i < 700; i++) T.bild(100); assert.ok(flotte().l.filter(w => w.s >= w.bahn.l).length > 10, 'sie kommen an');
 });
 test('Wer später dazukommt, sieht die Wagen da, wo sie jetzt sind; außerhalb des Schichtwechsels fährt keiner', () => {
