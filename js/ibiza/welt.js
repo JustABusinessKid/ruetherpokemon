@@ -496,10 +496,10 @@ export function createWelt(env0) {
     pose.sitz ||= pose.pl; pose.wer = us.map(u => u.i); pose.pl = us.map((u, j) => (j === i ? { x: b.x, y: b.y, art: 'steht' } : pose.pl[j]?.art === 'steht' ? { ...(pose.sitz[Math.min(j, pose.sitz.length - 1)]) } : { x: u.x, y: u.y }));
     haltePose();
   }
-  // In einer Vorstellung (Aktivität mit blick: { karte, at }) steht das Bild zwischen Sitzplatz und Bühne, bei einem Auftritt auf der Bühne; unten liegt das Blatt
+  // In einer Vorstellung (Aktivität mit blick: { karte, at }, mit oder ohne bis) steht das Bild zwischen Sitzplatz und Bühne, bei einem Auftritt auf der Bühne; unten liegt das Blatt
   function blick() {
     for (const x of SCHICHTEN) { const p = x.blick?.(karteId, fuehrer()?.id); if (p) return p; } // eine Bildschicht führt die Kamera (eigene Partie auf dem Sportplatz), solange man den steuert, der spielt
-    const B = akt?.bis && pose && K.REG.aktivitaeten.get(akt.id).blick, u = fuehrer(), b = B && stelle(B), a = pose?.sitz?.[0] || u;
+    const B = akt && pose && K.REG.aktivitaeten.get(akt.id).blick, u = fuehrer(), b = B && stelle(B), a = pose?.sitz?.[0] || u;
     if (!b || !u || b.karte !== karteId) return null;
     const g = pose.sitz ? 0.8 : 0.5; return { x: a.x + (b.x - a.x) * g, y: a.y + (b.y - a.y) * g + (blatt?.art === 'rede' ? 4 : 1.5) };
   }
@@ -577,6 +577,7 @@ export function createWelt(env0) {
       if (o === karteId || !K.istDicht(o)) continue;
       const z = K.zugang(o, k);
       if (z.ok) continue;
+      if (letztOk && ORTE[o] && letztOk.x >= ORTE[o].rect[0] && letztOk.x < ORTE[o].rect[2] + 1 && letztOk.y >= ORTE[o].rect[1] && letztOk.y < ORTE[o].rect[3] + 1) continue; // war erlaubt drin, als die Regel kippte (Séparée um elf): Er darf bleiben und hinausgehen, nur nicht wieder hinein
       if (letztOk) { setzeGruppe(letztOk.x, letztOk.y); ziel = null; reise = null; ortNeu(); if (echt >= dichtAb) { dichtAb = echt + 2500; tuerZu(o, z); } }
       return;
     }
