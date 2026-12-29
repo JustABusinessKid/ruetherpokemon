@@ -21,10 +21,12 @@ test('Gäste mit Zimmer: nachts im eigenen Bett, vor sieben in der Lobby, tags u
   p = um('19:35'); assert.equal(p.karte, HAUS); assert.ok(p.y > 142, 'auf der Terrasse'); T.welt.stelle({ zeit: '19:35', wetter: 'regen' }); T.vor(1); assert.equal(wo(T, id).karte, ORTE[zimmer].map, 'bei Regen an der Galerie'); p = um('23:20'); assert.ok(p.karte === ORTE[zimmer].map && p.haltung === 'liegt');
 });
 test('Bewohnte Zimmer: so viele wie die Leitung belegt, ohne Simulation gut gebucht; hinein kommt man nur in leere', () => {
-  const T = frisch('12:00', [`${HAUS}.lobby`, 'treff', 0]), zahl = () => ZIMMER.filter(o => o.startsWith(HAUS) && belegt(T.welt.kontext(), o)).length;
-  const h = n => () => ({ z: S(T).pakete.sim, tick() {}, lies: m => (m === 'leitung' ? { hotels: { hafenhotel: { zimmer: 150, belegt: n }, polarhotel: { zimmer: 80, belegt: 40 } } } : null), befehl() {}, pruefe: () => [], speichern() {} });
+  let stoerung = false; const T = frisch('12:00', [`${HAUS}.lobby`, 'treff', 0]), zahl = () => ZIMMER.filter(o => o.startsWith(HAUS) && belegt(T.welt.kontext(), o)).length;
+  const h = n => () => ({ z: S(T).pakete.sim, tick() {}, lies: m => (m === 'leitung' ? { hotels: { hafenhotel: { zimmer: 150, belegt: n }, polarhotel: { zimmer: 80, belegt: 40 } } } : m === 'sicherheit' && stoerung ? { ablaeufe: [{ id: 1, art: 'vermisst', name: 'Vermisstes Kind', schwere: 1, ort: { x: 200, y: 200, name: 'Kai', sektor: 'hafen' }, schritt: 'suche', schrittNr: 1, schritte: 3, text: '', wer: [], restMin: 9, entscheidung: null }] } : null), befehl() {}, pruefe: () => [], speichern() {} });
   const echt = zahl(); assert.ok(echt >= 30 && echt < 150, `mit Simulation: ${echt}`);
   ohne(null, () => { assert.ok(zahl() >= 118 && zahl() <= 126, `ohne: ${zahl()}`); assert.ok(sprich(T, 'hotels-petersen').text.includes('gut gebucht')); });
+  for (const n of [60, 90, 150]) ohne(h(n), () => { assert.ok(Math.abs(zahl() - n) <= 3, `Leitung meldet ${n}: ${zahl()}`); assert.ok(sprich(T, 'hotels-petersen').text.includes(`${n} von 150`)); });
+  stoerung = true; ohne(h(90), () => { assert.match(sprich(T, 'hotels-petersen').text, /Vermisstes Kind/); assert.ok(Math.abs(zahl() - 90) <= 3); }); T.welt.zu();
   const zu = ZIMMER.find(o => !BEWOHNT[o] && belegt(T.welt.kontext(), o)), auf = ZIMMER.find(o => !belegt(T.welt.kontext(), o));
   assert.equal(K.zugang(zu, T.welt.kontext()).ok, false); assert.match(K.zugang(zu, T.welt.kontext()).grund, /nicht stören/); assert.ok(K.istDicht(zu) && (!auf || K.zugang(auf, T.welt.kontext()).ok)); assert.ok(K.zugang(SUITE, T.welt.kontext()).ok, 'die eigene Suite immer');
 });

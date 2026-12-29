@@ -47,7 +47,7 @@ const minuten = t => { const [h, m] = t.split(':').map(Number), x = h * 60 + m; 
 const daheim = (k, o) => { const e = BEWOHNT[o]?.tag.filter(e => minuten(e.von) <= k.l.min).at(-1); return e?.ort === o ? e : null; };
 
 // ---------- Bewohnte Zimmer: so viele, wie die Leitung des Parks heute belegt hat ----------
-const RANG = {}; for (const h of ['hafenhotel', 'polarhotel']) ZIMMER.filter(o => hausVon(o) === h).sort((a, b) => hashStr(a) - hashStr(b)).forEach((o, i) => { RANG[o] = i; });
+const RANG = {}; for (const h of ['hafenhotel', 'polarhotel']) ZIMMER.filter(o => hausVon(o) === h).sort((a, b) => !BEWOHNT[a] - !BEWOHNT[b] || hashStr(a) - hashStr(b)).forEach((o, i) => { RANG[o] = i; });
 export const haeuser = k => park(k)?.lies('leitung')?.hotels ?? null;
 export const belegt = (k, o) => !!BEWOHNT[o] || RANG[o] < (haeuser(k)?.[hausVon(o)]?.belegt ?? (hausVon(o) === 'hafenhotel' ? 120 : 64)); // ohne Simulation: gut gebucht
 const orte = Object.fromEntries(ZIMMER.map(o => [o, { dicht: true, zugang: [{ wenn: k => !belegt(k, o), sonst: BEWOHNT[o] ? `${ORT_IST[o].name}. Hier wohnt jemand.` : `${ORT_IST[o].name}. Am Griff hängt ein Schild: „Bitte nicht stören.“ Der Generalschlüssel passt. Der Anstand nicht.` }] }]));
