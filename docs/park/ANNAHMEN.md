@@ -88,6 +88,18 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P58 | `pk-bau-bild`: Nach Parkschluss liegt das Wasser schwarz und still, ab 7 Uhr wird es wieder blau. Die beiden Wasserfälle bleiben hell | `js/park/bild/licht.js` `ZEITEN.ruhe` |
 | P59 | `pk-bau-bild`: Das Pflaster wird in einer Viertelstunde nass und trocknet in gut einer Stunde. Wo Schnee fällt, ist der Himmel zu: kein Mond, keine Sterne, kein Polarlicht | `js/park/wetter.js` `naesseAm`, `js/park/bild/licht.js` `hell` |
 | P60 | `pk-bau-bild`: Auf den beiden Dachkarten liegt ringsum die Stadt aus der Außenkarte, unscharf und dunkler, weil sie tiefer liegt | `tools/park/wetterkarte.py` `daecher()` |
+| E1 | `einzug`: Die Ziehung findet in der Lounge statt, am Modell. Los Nummer 274, Losfee Gitti Glück | `js/park/einzug/auftakt.js` |
+| E2 | `einzug`: Die alte Direktion heißt Eberhard von Rost, dazu Frau Kessel und Herr Kolben. Sie verlost den Park, weil im Februar sonst Wartung ist | `auftakt.js` |
+| E3 | `einzug`: Die Wartung im Februar entfällt ganz oder läuft nachts. Beides ist nur ein Merker, die Simulation rechnet gleich | `einzug-wartung` |
+| E4 | `einzug`: Beim Festakt stehen vier Namen zur Wahl, heraus kommt immer Rütherland | `auftakt.js` |
+| E5 | `einzug`: Das Schild hängt unter dem Träger des Stahltors, vorher „Imaginelane“, danach „Rütherland“ | `js/park/einzug/tor.js` |
+| E6 | `einzug`: Vorgabe ohne Wahl ist Casual. Die erste Entscheidung ist der Eintritt für Erwachsene, Kinder und Familien zugleich | `js/park/einzug/stunde.js` |
+| E7 | `einzug`: Die erste Bahn hängt an der gebuchten Welt: Volldampf, Sturmbucht, Familienachterbahn, Flug über die Arktis | `js/park/einzug/schritt.js` `WELTEN` |
+| E8 | `einzug`: Das Finale beginnt am 28.2.2027 nach dem Kalender des Handys, zwischen 9 und 23 Uhr Parkzeit; wer später kommt, bekommt es dann. Zwei Tage vorher steht es unter „Heute“. Von Rost gibt den Schlüssel zurück, der Park läuft weiter | `js/park/einzug/finale.js` |
+| E9 | `lounge`: Zurück zum Flughafen fährt Uwe, Detlefs Bruder, vom Haupteingang. Ersetzt P30 | `js/park/lounge/index.js` |
+| E10 | `lounge`: Übergepäck kostet 12 Euro, eine Schicht am Schalter bringt 600 Sats, beide Fahrten dauern 35 Minuten | `js/park/lounge/index.js` |
+| E11 | `lounge`: Eine gebuchte Reisegruppe setzt für den nächsten Tag die Saison der Leitung (Chor: Event, Schulklassen: Hauptsaison, Schaffner: Nebensaison), einmal am Tag | `js/park/lounge/index.js` `GRUPPEN` |
+| E12 | `lounge`: Der Lounge-Zettel ist eine eigene Rechnung, bezahlt bei Detlef oder Uwe, nie Zwang | `lounge-rechnung` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
