@@ -1,7 +1,7 @@
 // Park-Welt, Paket „polar“: Kennungen, Spielstand und Bedingungen, die alle Dateien des Pakets benutzen.
 import { REG, wirke, satsJeEuro } from '../../ibiza/kern.js';
-import { zeiten } from '../bild/licht.js';
-import { park } from '../simwelt.js';
+import { schale, OLE, feuerschluss } from '../bild/licht.js';
+import { park, schluss } from '../simwelt.js';
 import { sektorVon } from '../sim/sicherheit/geo.js';
 import { PARK } from '../daten.gen.js';
 
@@ -36,11 +36,12 @@ export const stelle = k => k.stehen?.()?.[0] || null; // [x, y] dessen, der vora
 export const imOrt = (k, ...o) => o.some(id => k.orte.has(id));
 export const beiMaschinen = (x, y) => sektorVon(PARK, x * PARK.karte.feld, y * PARK.karte.feld) === 'maschinen'; // das Rechteck von park.polar reicht bis in die Kohlengasse, dort ist es warm
 
-// Vier Feuerschalen am Dorfplatz und das große Feuer unten am Steg: [x, y der Flamme (FEUER in js/park/bild/karten.gen.js), Feld davor]. Sie brennen von 18:00 bis 20:30 Uhr
-// (js/park/bild/licht.js). Die Feuer im abgezäunten Schnee und im Reich der Maschinen gehören nicht dazu: Da kommt keiner hin
-export const SCHALEN = [[386.5, 230.19, [386, 232]], [405.5, 230.19, [405, 232]], [405.5, 245.19, [405, 247]], [407.59, 249.09, [405, 248]], [386.5, 245.19, [388, 246]]];
-export const brennt = l => zeiten(l.min).feuer > 0.5;
-export const amFeuer = (k, r = 3.4) => { if (k.karte !== 'park' || !brennt(k.l)) return false; const q = stelle(k); return !!q && SCHALEN.some(([x, y]) => Math.hypot(x - q[0], y - q[1]) < r); };
+// Vier Feuerschalen am Dorfplatz und das große Feuer unten am Steg: [x, y der Flamme (FEUER in js/park/bild/karten.gen.js), Feld davor]. Ole zündet sie ab 18:00 Uhr eine nach der anderen an
+// und löscht sie so ab einer halben Stunde nach Parkschluss (js/park/bild/licht.js OLE, schale). Die Feuer im abgezäunten Schnee und im Reich der Maschinen gehören nicht dazu: Da kommt keiner hin
+export const SCHALEN = [[386, 232], [405, 232], [405, 247], [405, 248], [388, 246]].map((vor, i) => [...OLE.feuer[i], vor]);
+export const brennt = (k, i = null) => (i == null ? SCHALEN.some((_, n) => brennt(k, n)) : schale(i, k.l.min, schluss(k.s)) > 0.5);
+export const feuerAus = k => feuerschluss(schluss(k.s)); // ab dieser Minute löscht Ole
+export const amFeuer = (k, r = 3.4) => { if (k.karte !== 'park' || !brennt(k)) return false; const q = stelle(k); return !!q && SCHALEN.some(([x, y], i) => Math.hypot(x - q[0], y - q[1]) < r && brennt(k, i)); };
 
 // Halle: Grad aus der Simulation (Soll 13); ohne Simulation 13
 export const grad = k => { const v = park(k)?.lies('netze')?.kaelte?.halle; return Number.isFinite(v) ? v : 13; };

@@ -271,6 +271,9 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | monat 5 | `pk-x-monat`: Belohnungen: Super-Münzen und Parkdirektoren in sieben Etappen (Ankunft, Umtaufe, 3 und 10 Parktage, 7 Fahrgeschäfte, 60 Entdeckungen, Schlüsselübergabe). Wer am 28.2. über Mitternacht im Park bleibt oder die App dort schließt, bekommt sie samt den Erfolgen beim Abreisen oder beim nächsten Start | `js/jahr/park.js` `ETAPPEN` |
 | monat 6 | `pk-x-monat`: Der Wegweiser auf der Heimatkarte nennt die Entfernung zum Ziel des Charterflugs (50,62 N, 9,05 O). Den Park gibt es nicht, dort ist ein Acker | `js/jahr/park.js` `ORT` |
 | monat 7 | `pk-x-monat`: „Im Februar“ und die Rangliste zählen alle Parktage, auch wenn es durch Schlafen mehr als 28 werden. Der Monat zählt selbst mit, weil die Simulation nur die letzten 28 behält | `js/jahr/park.js` `stand`, `buche` |
+| pk-z-jahr 1 | Es gibt einen Parkschluss für alles: `schluss(s)` in `js/park/simwelt.js` (Leitung, sonst Zeit der Jahreszeit). Laternen, Feuer, Wasser, Schwungrad, Dampfpfeife und Nachtschicht richten sich danach; Feuer brennen immer bis mindestens 18:30 Uhr, auch wenn der Park um 17 Uhr schließt | `js/park/bild/licht.js`, `js/park/maschinen/takt.js`, `js/park/nacht/nacht.js` |
+| pk-z-jahr 2 | Der Merker `eigentuemer-jahreszeit` wird nur über `jahr(s)` gelesen (`js/park/jahreszeit/jahr.js`); fehlt er, ist Februar, nicht Wintertraum. Der Leitstand bietet alle fünf Zustände an | `js/park/leitstand/seiten.js` |
+| pk-z-jahr 3 | Der Laternenwart der Nacht heißt Wilko, Ole ist der Feuermann im Polardorf (Ole, der Page im Hafenhotel, bleibt) | `js/park/nacht/schicht.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

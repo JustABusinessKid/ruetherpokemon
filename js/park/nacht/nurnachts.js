@@ -21,7 +21,7 @@ const fuchsNaeher = (k, sagt) => {
   wirke(n === 3 ? { sats: 900, sagt: 'Er läuft los, bleibt stehen, schaut. Hinter der Bank scharrt er etwas frei: Münzen, ein ganzer Haufen, glatt geschleckt. Neunhundert Sats. Er hat die ganze Zeit gesammelt.', tagebuch: 'Der Fuchs vom Hansaplatz hat uns seinen Schatz gezeigt. Wir haben ihm versprochen, niemandem die Bank zu nennen.' } : { sagt }, k);
 };
 // Alle Viertelstunde eine andere Stelle auf dem Platz. Feste Felder: Wer nur einen Platz nimmt, geht jedes Mal an denselben zurück
-export const SCHNUERT = [[173, 105], [177, 108], [181, 111], [178, 115], [173, 117], [169, 114], [168, 109], [172, 108], [176, 113], [180, 107]];
+export const SCHNUERT = [[173, 105], [178, 104], [183, 111], [178, 115], [175, 116], [169, 113], [168, 109], [170, 107], [177, 111], [181, 107]];
 const fuchs = { id: FU, name: 'Fuchs', bild: B('fuchs'), tags: ['tier'], nachts: true,
   tag: [{ von: '05:30', weg: true }, ...Array.from({ length: 28 }, (_, i) => ({ von: hhmm(1310 + i * 15), ort: 'park.hansaplatz', at: SCHNUERT[i % SCHNUERT.length], wenn: [TROCKEN, { nicht: { ereignis: N('hell-hansaplatz') } }], tut: 'schnürt' })), { von: '21:50', weg: true, wenn: { nicht: TROCKEN } }, { von: '04:55', weg: true }, NOCH_NICHT],
   nah: [{ wenn: k => naehe(k) >= 2, r: 5, sagt: 'Er bleibt stehen und wartet auf euch.', einmal: 'tag' }, { r: 2.4, sagt: '…', flieht: 5, einmal: 'besuch', wenn: k => naehe(k) < 1 }],
@@ -137,7 +137,7 @@ const EINTRAEGE = [
   ['dunkel', 'Alles aus', 'Eine Fahrt ohne eine einzige Lampe im Park.', 'Swantje kann den Park ausschalten. Man muss nur fragen.'], ['kart', 'Gangmeister', 'Kalle geschlagen, im Gang, bei Nacht.', 'Unter dem Park, im Kart-Depot, ab neun.'],
   ['suppe', 'Dörtes Suppe', 'Linsen aus der Thermoskanne.', 'Dörte im Kart-Depot teilt. Einmal pro Nacht.'], ['uebung', 'Alle draußen', 'Vier Leute mit einem Satz bewegt.', 'Zwei Uhr, Kesselplatz.'],
   ['drohne', 'Von oben', 'Der Park, wie ihn nur Enno sieht.', 'Halb vier, Verteilerplatz.'], ['fundkiste', 'Rosis Kiste', 'Jede Nacht etwas, das einem von uns gehört.', 'Rosis Kolonne schrubbt ab halb elf die Plätze, am Hansaplatz fängt sie an.'],
-  ['laterne', 'Ein heller Platz', 'Der letzte Platz mit Licht. Den habt ihr ausgesucht.', 'Ole stellt die Laternen klein, sobald der Park zu ist.'], ['funk', 'Kapitel im Funk', 'Herr Lüttich liest, und der Park hält still.', 'Zwanzig vor drei am Stahltor.'],
+  ['laterne', 'Ein heller Platz', 'Der letzte Platz mit Licht. Den habt ihr ausgesucht.', 'Wilko stellt die Laternen klein, sobald der Park zu ist.'], ['funk', 'Kapitel im Funk', 'Herr Lüttich liest, und der Park hält still.', 'Zwanzig vor drei am Stahltor.'],
   ['fuchs', 'Der Rote', 'Er kommt, wenn die Leute gehen.', 'Hansaplatz, wenn es dort dunkel und trocken ist.'], ['eule', 'Die Eule', 'Sie prüft, ob ihr zählen könnt.', 'Auf einem Pfosten am Tempelplatz.'],
   ['stein', 'Stilles Wasser', 'Fünf Ringe und ein doppelter Leuchtturm.', 'Auf dem Steg im Hafenbecken, sobald der Park zu ist.'], ['schatten', 'Vierzig Meter Hase', 'Im Kegel vom Leuchtturm ist jeder groß.', 'Auf dem Steg vor dem Leuchtturm.'],
   ['schiene', 'Die singende Schiene', 'Man hört, was am anderen Ende fährt.', 'Vor der Gießhalle, Ohr nach unten.'], ['selbsttest', 'Selbsttest', 'Die Maschinen sehen nach, ob sie noch da sind.', 'Fabrikhof, um halb vier.'],

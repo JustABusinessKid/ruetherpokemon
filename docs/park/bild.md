@@ -18,8 +18,9 @@ Stand 29.12.2026, Branch `pk-bau-bild`. Die Schichten hängen über das Grundpak
 
 ## Regeln
 
-- **Uhr der Lichter** (`ZEITEN`): Fenster ab der Dämmerung bis 21:00–23:40 Uhr, Laternen und Feuer ab 18:00 Uhr. Um 20:00 Uhr, bei Parkschluss, gehen die Laternen auf niedrige Stufe, das Wasser wird bis 20:30 Uhr schwarz und still; um
-  20:30 Uhr gehen die Feuer aus. Am Tag liegen die Schalen kalt da.
+- **Uhr der Lichter** (`ZEITEN`): Fenster ab der Dämmerung bis 21:00–23:40 Uhr, Laternen und Feuer ab 18:00 Uhr. Mit dem Parkschluss (`schluss(s)` in `js/park/simwelt.js`: was die
+  Leitung sagt, sonst die Zeit der Jahreszeit) gehen die Laternen auf niedrige Stufe, das Wasser wird in dreißig Minuten schwarz und still; eine halbe Stunde nach dem Schluss gehen die Feuer aus. Die fünf Feuer am Dorfplatz
+  macht Ole zu Fuß an und aus (`OLE`, `schale(i, min, zu)`), auch in der Lichtkarte. Am Tag liegen die Schalen kalt da.
 - **Wege sind geräumt** (P57): Schnee liegt auf Dächern, Beeten, Kronen, Möbeln und auf den benannten Bauten außerhalb des Baukastens. Auf Wegen, Plätzen und Fahrbahnen bleiben ein Wall am Rand und ein Schleier in der Fläche.
 - **Himmel:** Wo Schnee fällt, ist er zu. Kein Mond, keine Sterne, kein Polarlicht.
 - **Blitz:** Im selben Gewitter trifft er keine Stelle zweimal. Bahnen und Zentrale rechnen mit derselben Blitzortung (`gewitterKm`, nur zwischen erstem und letztem Blitz gesetzt): beide handeln unter 20 Kilometern, frei wird 30 Minuten nach

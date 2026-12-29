@@ -1,4 +1,4 @@
-// Park-Welt, Paket „nacht“: die Nachtschicht zu Fuß. Herr Lüttich am Tor weiß, was los ist, und liest um 02:40 im Funk vor; Ole stellt die Laternen klein und lässt
+// Park-Welt, Paket „nacht“: die Nachtschicht zu Fuß. Herr Lüttich am Tor weiß, was los ist, und liest um 02:40 im Funk vor; Wilko stellt die Laternen klein und lässt
 // einen Platz hell; Rosis Kolonne schrubbt und findet; Addi fährt den Müll. Swantje, Dörte, Kalle, Enno und Frau Brandmeier stehen bei ihrer Sache.
 import { wirke, hat } from '../../ibiza/kern.js';
 import { park, parkuhr } from '../simwelt.js';
@@ -31,11 +31,11 @@ const luettich = {
       { text: 'Was liest du da?', sagt: 'Einen Krimi. Um zwanzig vor drei lese ich ein Stück in den Funk. Verboten ist das nicht, es hat nur nie einer gefragt.' }, TSCHUESS] }],
 };
 
-// ---------- Ole, Laternenwart ----------
+// ---------- Wilko, Laternenwart (Kennung ole; der Ole im Schnee gehört dem Paket polar) ----------
 export const hellId = ort => N(`hell-${ort.split('.')[1]}`);
 const dran = k => (HELL[k.bei] ? k.bei : oleDran(k.l.min));
 const ole = {
-  id: N('ole'), name: 'Ole', zeigName: true, look: { hemd: '#5E6B3A', hose: '#4A4038', haar: '#DADDE2', hut: 'kappe', hand: 'lampe' }, tags: ['personal', 'nachtschicht'], nachts: true,
+  id: N('ole'), name: 'Wilko', zeigName: true, look: { hemd: '#5E6B3A', hose: '#4A4038', haar: '#DADDE2', hut: 'kappe', hand: 'lampe' }, tags: ['personal', 'nachtschicht'], nachts: true,
   tag: [{ von: '05:30', weg: true }, ...Object.entries(HELL).map(([ort, [, von]]) => ({ von, ort, platz: 'treff', tut: 'stellt klein' })), { von: '22:45', ort: 'park.kesselplatz', at: [251, 299], tut: 'stellt klein', wenn: { ereignis: SPAET } }, { von: '22:45', weg: true }, { von: '00:30', weg: true }, NOCH_NICHT],
   nah: [{ r: 5, sagt: ['Eine nach der anderen. Sonst erschrecken die Fledermäuse.', 'Klein, nicht aus. Aus ist für Leute, die nichts vorhaben.'], einmal: 'tag' }],
   rede: [

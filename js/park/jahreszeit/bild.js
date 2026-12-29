@@ -1,8 +1,7 @@
 // Park-Welt, Paket „jahreszeit“: was man davon sieht. Das Rad im Büro; am Verteilerplatz das Beet, die Leine, die Kürbisse oder der Baum und ein Tuch mit dem Namen;
-// Blütenblätter, Glühwürmchen, Laub oder Funkeln über dem ganzen Park; in der Sommernacht Laternen auf den Kanälen. Bleibt der Park länger auf, bleiben die Laternen hell.
+// Blütenblätter, Glühwürmchen, Laub oder Funkeln über dem ganzen Park; in der Sommernacht Laternen auf den Kanälen.
 import { rnd } from '../../ibiza/kern.js';
 import { fahrt } from '../sim/bahnen/index.js';
-import { parkuhr } from '../simwelt.js';
 import { JAHR, jahr, werk, NAECHSTE } from './jahr.js';
 
 const RAD = [270.5, 192.7], WERK = [268.5, 375], TUCH = [269.6, 378.2] /* zwischen dem Mitmach-Stück und Frau Lohse: weiter oben liegen die Schienen der Bahn darüber, weiter rechts eine Baumkrone */, FELD = 1.28, SPUKPLATZ = [[253.5, 300.5], [198.5, 350.5], [280.5, 385.5], [265.5, 363.5]]; // da spuken die Zusatzkräfte: grünes Licht von unten
@@ -66,9 +65,4 @@ export const schicht = {
     if (z.id === 'sommer' && nachtLicht(c)) for (let i = laternen(c) - 1; i >= 0; i--) { const p = schwimmt(c)[i]; if (drin(V, ...p, 2)) l.push([...p, 3, i >= N0 ? [1, 0.6, 0.75] : [1, 0.8, 0.45], 0.85]); }
     return l;
   },
-  hell(l, L, karte) { // Der Park hat länger auf (Jahreszeit oder Leitstand): Laternen und Feuer brennen voll, die Pumpen laufen, bis der Letzte draußen ist
-    return karte === 'park' && !l.ohneStrom && L.min >= 1190 && L.min < schicht.zu ? { ...l, lampen: Math.max(l.lampen || 0, 1), feuer: Math.max(l.feuer || 0, 1), ruhe: 0 } : l;
-  },
-  zu: 1200,
-  takt(c) { const m = Math.floor(c.L.min); if (m !== schicht.m) { schicht.m = m; schicht.zu = (c.kx && parkuhr(c.kx())?.zu) ?? jahr(c.s).zeit[1]; } },
 };

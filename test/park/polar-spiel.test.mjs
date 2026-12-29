@@ -121,14 +121,16 @@ test('Polar: Entdeckungen am Ort haben eine Handlung mit Folge', () => {
   const N = an('23:30', H, 40, 42); N.vor(1); assert.ok(hat(N, 'nachtlicht'));
 });
 
-test('Polar: Feuerschalen von 18:00 bis 20:30 Uhr, davor sagt die Schale, wann', () => {
-  assert.ok(!brennt({ min: 1079 }) && brennt({ min: 1085 }) && brennt({ min: 1225 }) && !brennt({ min: 1235 }));
+test('Polar: Feuerschalen brennen, sobald Ole da war, bis eine halbe Stunde nach Parkschluss; davor sagt die Schale, wann', () => {
+  const um = (min, jahr) => ({ l: { min }, s: { flags: jahr ? { 'eigentuemer-jahreszeit': jahr } : {}, pakete: {} } }), an5 = (min, jahr) => SCHALEN.filter((_, i) => brennt(um(min, jahr), i)).length;
+  assert.deepEqual([1079, 1083, 1087, 1091, 1095, 1099, 1229, 1235, 1243, 1251, 1258, 1267].map(m => an5(m)), [0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0], 'eins nach dem anderen, an und aus');
+  assert.deepEqual([1300, 1409, 1447].map(m => an5(m, 'halloween')), [5, 5, 0]); assert.deepEqual([1109, 1147].map(m => an5(m, 'fruehling')), [5, 0]);
   assert.equal(SCHALEN.length, 5); const G = an('12:00', 'park', 396, 240).welt.figuren.N.G.park;
   for (const [i, [x, y, vor]] of SCHALEN.entries()) {
     assert.ok(FEUER.some(([fx, fy, , , an]) => an && Math.hypot(fx / 32 - x, fy / 32 - y) < 0.05), `${i}: Dort steht auf der Karte ein Feuer`); assert.ok(!beiMaschinen(x, y), `${i}: liegt in der Polarlichterwelt`);
     const d = Math.hypot(vor[0] + 0.5 - x, vor[1] + 0.5 - y); assert.ok(G.frei(...vor) && d > 1.4 && d < 3.4, `${i}: davor ist Platz, nicht im Feuer und nah genug zum Wärmen (${d})`);
     for (const [zeit, art] of [['19:00', 'akt'], ['12:00', 'rede']]) { // antippen wie mit dem Finger
-      const T = an(zeit, 'park', ...vor), u = T.welt.tipp(x, y); assert.ok(u, `${i}: der Tipp trifft`); for (let n = 0; n < 8 && !T.welt.blatt; n++) T.welt.takt(250); assert.equal(T.welt.blatt?.art, art, `Schale ${i} um ${zeit}`);
+      const T = an(zeit, 'park', ...vor), u = T.welt.tipp(x, y); assert.ok(u, `${i}: der Tipp trifft`); const bis = () => { for (let n = 0; n < 8 && !T.welt.blatt; n++) T.welt.takt(250); }; bis(); if (T.welt.blatt?.name === 'Wen oder was?') { waehle(T, /^(Feuerschale|Großes Feuer)$/); bis(); } /* ein Gast steht davor */ assert.equal(T.welt.blatt?.art, art, `Schale ${i} um ${zeit}`);
       if (art === 'rede') { assert.match(T.welt.blatt.text, /18 Uhr/); continue; }
       T.welt.takt(500); const q = T.welt.kontext().stehen(); assert.ok(q.every(([a, b]) => Math.hypot(a - x, b - y) > 1), `${i}: Keiner steht in der Schale`);
       if (!i) { for (let n = 0; n < 400 && !hat(T, 'feuer'); n++) { T.welt.takt(500); T.e.t += 500; } assert.ok(hat(T, 'feuer')); }
@@ -191,4 +193,13 @@ test('Polar: Texte halten, was sie sagen: Bohrzeit, Skulptur, Logbuch, Wechsel d
   const S = an('13:00', H, 81, 25); S.welt.punkt('polar-skulptur'); assert.match(S.welt.blatt.text, /Bär/); assert.ok(K.stellen(`${H}.eisbar`, 'geraet', 'eisskulptur')[0][0] === 82.5, 'der Bär steht an der ersten Stelle (tools/park/innen_polar_halle.py)'); waehle(S, /natürlich/); assert.equal(S.welt.blatt.name, 'Runa', 'Runa kommt selbst');
   const L = an('12:00', H, 48, 22); L.welt.punkt('polar-logbuch'); assert.match(L.welt.blatt.text, /Tag 42[^.]*\. Danach ist Platz/); assert.match(polar.sammlungen[ALBUM].eintraege.find(e => e.id === 'polar-e-logbuch').text, /Tag 42/);
   assert.match(JSON.stringify(polar.figuren.find(f => f.id === 'polar-fotografin').rede), /alle zwanzig Minuten/); const a = decke({ min: 720, ms: 0, tag: 3 }), b = decke({ min: 740, ms: 0, tag: 3 }); assert.notEqual(a.farbe, b.farbe);
+});
+
+test('Polar: Ole steht am Feuer, wenn es angeht und wenn es ausgeht, auch zu Halloween; danach ist er weg', () => {
+  for (const [jahr, aus] of [[null, 1230], ['halloween', 1410]]) {
+    const T = an('17:58', 'park', 397, 238), wo = id => F.stand(T.welt.figuren, F.figur(T.welt.figuren, id), T.welt.lage); if (jahr) { T.welt.stelle({ flag: { 'eigentuemer-jahreszeit': jahr } }); T.vor(1); zu(T); }
+    const k = () => T.welt.kontext(), an5 = () => SCHALEN.map((_, i) => brennt(k(), i)); let war = an5(); const wechsel = [];
+    for (const [von, bis] of [[1079, 1102], [aus - 1, aus + 45]]) { T.welt.stelle({ zeit: K.hhmm(von) }); T.vor(0.1); zu(T); war = an5(); while (T.welt.lage.min < bis) { T.vor(0.2); zu(T); const jetzt = an5(); jetzt.forEach((b, i) => { if (b !== war[i]) { const q = wo('polar-ole'), f = wo('polar-frost'); wechsel.push(b); assert.ok(q && Math.hypot(q.x - SCHALEN[i][0], q.y - SCHALEN[i][1]) < 3.6, `${jahr}: Feuer ${i} geht ${b ? 'an' : 'aus'} um ${T.welt.lage.zeit}, Ole ist ${q && Math.hypot(q.x - SCHALEN[i][0], q.y - SCHALEN[i][1]).toFixed(1)} Felder weg`); assert.ok(f && Math.hypot(f.x - q.x, f.y - q.y) < 6, 'Frost geht mit'); } }); war = jetzt; } }
+    assert.deepEqual(wechsel, [...Array(5).fill(true), ...Array(5).fill(false)]); assert.ok(!wo('polar-ole') && !wo('polar-frost'), 'Feierabend');
+  }
 });

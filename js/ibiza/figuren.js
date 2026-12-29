@@ -333,7 +333,7 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
         // <<<
         const Q = t.schlange ? W.schlangen.get(t.schlange) : null, ort = Q ? Q.ort : t.ort, O = ORTE[ort], G = O ? N.G[O.map] : Q ? N.G[Q.karte] : null, von = ab(t.von);
         if (t.weg || !G) { fig.plan.push({ von, weg: true, wenn: t.wenn, ei: t.ei, vorrang: !!t.vorrang }); continue; }
-        const E = { von, bis: Math.min(ENDE, ab(t.bis)), ort, raum: O?.teil || null, karte: Q ? Q.karte : O.map, x: 0, y: 0, zx: 0, zy: 0, platz: null, pi: -1, haltung: 'steht', als: t.als, tut: t.tut, tags: t.tags, wenn: st?.[2] || t.wenn, ei: t.ei, ti: t.ti, heim: !!t.heim, vorrang: !!t.vorrang, fest: st,
+        const E = { von, bis: Math.min(ENDE, ab(t.bis)), ort, raum: O?.teil || null, karte: Q ? Q.karte : O.map, x: 0, y: 0, zx: 0, zy: 0, platz: null, pi: -1, haltung: 'steht', als: t.als, tut: t.tut, tags: t.tags, wenn: st?.[2] || t.wenn, ei: t.ei, ti: t.ti, heim: !!t.heim, vorrang: !!t.vorrang, fest: st, eigen: !!st && liste, sofort: !!t.sofort,
           schlange: Q ? Q.id : null, legt: t.legt || null, neben: t.neben || (def.zusammen && i > 0 ? `${def.id}#0` : null), im: t.im || null, will: t };
         E.e = E; fig.plan.push(E); // e = der Planeintrag selbst (Aussehen, Tätigkeit), auch unterwegs
         if (Q) { fig.hatSchlange = true; Q.glieder.push({ fig, E }); } else if (t.platz) anspruch.push({ fig, E, t });
@@ -386,7 +386,7 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
     if (E.weg) continue;
     const G = N.G[E.karte], Q = E.schlange && W.schlangen.get(E.schlange), O = ORTE[E.ort];
     if (Q) { const s = Q.slots[Math.min(Q.slots.length - 1, Q.glieder.findIndex(g => g.E === E))] || Q.slots[0]; E.x = s[0]; E.y = s[1]; }
-    else if (E.fest) { E.x = E.fest[0] + 0.5 + (E.neben && !E.vorrang ? 0.9 : 0); E.y = E.fest[1] + 0.5; }
+    else if (E.fest) { E.x = E.fest[0] + 0.5 + (E.neben && !E.eigen ? 0.9 : 0) /* aus der Liste hat jeder sein Feld schon */; E.y = E.fest[1] + 0.5; }
     else if (E.pi < 0) {
       const nass = E.im === 'wasser' ? punktIn(G, O.rect, fig.seed, E.ei * 31 + E.ti, G.wasser) : null, b = E.im === 'wasser' && !nass ? stellen(E.ort, 'becken')[0] : null;
       const xy = nass || (b ? [b[0] - 0.5 + (rnd(fig.seed, E.ei, 5) - 0.5) * 2.4, b[1] - 0.5 + (rnd(fig.seed, E.ei, 6) - 0.5) * 1.6] : punktIn(G, O.rect, fig.seed, E.ei * 31 + E.ti, G.frei, fahrbahn(E.karte, G)));
@@ -487,6 +487,7 @@ function abschnitt(W, fig, L, alt) {
   const spanne = eilt ? 14_000 : schauer ? 120_000 : e.ziele && !lageNeu ? 150_000 : /wartet/.test(e.tut || '') ? 20_000 : 60_000;
   if (pj.aus) c.start = start;
   else if (fig.def.zusammen) c.start = start + rnd(hashStr(fig.def.id), i) * spanne + fig.i * 500;
+  else if (e.sofort) c.start = start; // geht auf die Minute los: Daran hängt etwas im Bild (Ole zündet die Feuer an, js/park/polar)
   else c.start = start + rnd(fig.seed, i) * (e.neben ? 4000 : spanne) + (e.neben && !lageNeu ? 700 : 0);
   c.ende = c.start + c.legs.reduce((s, l) => s + l.ms, 0);
   return c;

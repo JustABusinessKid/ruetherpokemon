@@ -86,7 +86,7 @@ const farbe = f => k => { const d = oben(k); return d.form !== 'krone' && d.farb
 const TAG = { zeit: ['08:00', '17:00'] }, DAEMMERT = { eins: [{ zeit: ['16:45', '21:00'] }, { zeit: ['06:45', '08:15'] }] };
 const AUS = { karte: H, at: [63, 40] };
 const motive = [
-  motiv('feuer', { karte: 'park', at: [388, 232] }, k => brennt(k.l)), motiv('kompass', { karte: 'park', at: [398, 240] }, { alle: [TAG, { nicht: { wetter: 'schnee' } }] }), motiv('cafe', { karte: 'park', at: [382, 232] }, DAEMMERT),
+  motiv('feuer', { karte: 'park', at: [388, 232] }, k => brennt(k, 0)), motiv('kompass', { karte: 'park', at: [398, 240] }, { alle: [TAG, { nicht: { wetter: 'schnee' } }] }), motiv('cafe', { karte: 'park', at: [382, 232] }, DAEMMERT),
   motiv('schleuse', { karte: 'park', at: [401, 210] }, TAG), motiv('spalte', { karte: 'park', at: [403, 254] }, k => zeiten(k.l.min).lampen > 0.4), motiv('schneefall', { karte: 'park', at: [400, 230] }, { wetter: 'schnee' }), motiv('kohle', { karte: 'park', at: [338, 287] }, DAEMMERT),
   ...FARBEN.map(f => motiv(f, AUS, farbe(f))), motiv('krone', AUS, k => { const d = oben(k); return d.form === 'krone' && d.an > 0.1; }),
   motiv('wand', { karte: H, at: [55, 52] }, k => kletterer(k.l).some(q => q.klettert && q.art === 'wand')), motiv('rentier', { karte: H, at: [18, 51] }, k => oben(k).an > 0.95), motiv('raupe', { karte: H, at: [13, 73] }, farbe('blau')),
