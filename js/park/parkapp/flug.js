@@ -5,20 +5,36 @@ import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { st, parkname } from './daten.js';
 
 export const DAUER = 90, UNTEN = 60; // Sekunden: die ganze Fahrt, ab hier unter der Erde
-// [Sekunde, Ort oder Feld, Ausschnitt (kleiner = weiter weg)]
-const OBEN = [[0, 'park.tor', 0.95], [4, 'park.tor', 0.42], [9, 'park.kesselplatz', 0.4], [14.5, 'park.giesshalle', 0.38], [17, 'park.tor-hafen', 0.42], [20.5, 'park.hafenbecken', 0.38], [23, 'park.leuchtturm', 0.5], [28.5, 'park.hansaplatz', 0.38], [37, 'park.pyramide', 0.32], [41.5, 'park.inka-station', 0.4], [52.5, 'park.polarhalle', 0.32], [56.5, 'park.dorfplatz', 0.5], [60, 'park.kulissentuer-polarlichterhalle', 1.3]]; // nirgends schneller als rund 25 Felder je Sekunde
+// [Sekunde, Ort oder Feld, Ausschnitt (kleiner = weiter weg)]. Zweimal derselbe Ort heißt: Die Kamera bleibt stehen, solange der Satz dazu läuft
+const OBEN = [[0, 'park.tor', 0.95], [3, 'park.tor', 0.42], [7.7, 'park.kesselplatz', 0.4], [9.2, 'park.kesselplatz', 0.4], [15, 'park.giesshalle', 0.38], [16.5, 'park.giesshalle', 0.4], [18.4, 'park.tor-hafen', 0.42], [21.6, [181, 201], 0.4], [24.6, [181, 201], 0.4], [29.8, 'park.hansaplatz', 0.38], [31.3, 'park.hansaplatz', 0.38],
+  [41.7, 'park.pyramide', 0.34], [44.2, 'park.pyramide', 0.34], [53.5, 'park.polarhalle', 0.34], [55.5, 'park.polarhalle', 0.34], [58, 'park.kulissentuer-polarlichterhalle', 0.6], [60, 'park.kulissentuer-polarlichterhalle', 1.3]]; // nirgends schneller als rund 28 Felder je Sekunde
 // unten den Gängen nach, sonst flöge die Kamera durch die Erde
-const TIEF = [[60, 'park-gaenge.zugang-polarlichterhalle', 1.3], [62, [386, 303], 0.6], [64, 'park-gaenge.lift-polar', 0.45], [66.5, 'park-gaenge.kreuzung-b1', 0.45], [69, 'park-gaenge.zentrallager', 0.45], [71.5, 'park-gaenge.kreuzung-m5', 0.42], [73.5, 'park-gaenge.kreuzung-m4', 0.42], [75, 'park-gaenge.kreuzung-m3', 0.42], [77.5, 'park-gaenge.kreuzung-m2', 0.45], [79, 'park-gaenge.bahnwerkstatt', 0.55], [81.5, 'park-gaenge.kreuzung-m1', 0.42], [83, [199, 246], 0.42], [85, [223, 204], 0.42], [86, 'park-gaenge.kreuzung-h3', 0.45], [88, 'park-gaenge.sicherheitszentrale', 0.6], [90, 'park-gaenge.buero', 0.8]];
+const TIEF = [[60, 'park-gaenge.zugang-polarlichterhalle', 1.3], [61.2, [386, 303], 0.6], [62, [386, 303], 0.6], [63.7, 'park-gaenge.lift-polar', 0.45], [65.6, 'park-gaenge.kreuzung-b1', 0.45], [67.8, 'park-gaenge.zentrallager', 0.45], [68.6, 'park-gaenge.zentrallager', 0.45], [70.8, 'park-gaenge.kreuzung-m5', 0.42], [72.3, 'park-gaenge.kreuzung-m4', 0.42], [73.3, 'park-gaenge.kreuzung-m3', 0.42], [75.2, 'park-gaenge.kreuzung-m2', 0.45],
+  [76.1, 'park-gaenge.bahnwerkstatt', 0.55], [76.9, 'park-gaenge.bahnwerkstatt', 0.55], [79.2, 'park-gaenge.kreuzung-m1', 0.42], [80.3, [199, 246], 0.42], [82.2, [223, 204], 0.42], [83.4, 'park-gaenge.kreuzung-h3', 0.45], [85.8, 'park-gaenge.sicherheitszentrale', 0.6], [86.8, 'park-gaenge.sicherheitszentrale', 0.65], [88.4, 'park-gaenge.buero', 0.75], [90, 'park-gaenge.buero', 0.8]];
+/** [Sekunde, Text, wovon der Satz handelt]: Der Satz beginnt, wenn der Ort ins Bild kommt (test/park/parkapp-welt.test.mjs rechnet es nach) */
 export const KAPITEL = [
-  [0, k => `Willkommen in ${parkname(k)}. Durch dieses Tor kommen bis zu 1.800 Menschen in der Stunde.`], [5, () => 'Das Reich der Maschinen. Es dampft, es hämmert, es riecht nach Burger.'], [10.5, () => 'Die Gießhalle. Durch das Dach fährt der Sturz der Maschine nach oben, und dann nicht mehr nach oben.'],
-  [16, () => 'Durch das Schmugglertor in den Hafen. Unterwegs wird es zwei Jahrhunderte feuchter.'], [19.5, () => 'Das Hafenbecken, abends die Bühne der Show. Daneben der Leuchtturm, 65 Meter.'], [25, () => 'Der Hansaplatz. Hier streiten sich Möwen und Fischbrötchen.'],
-  [31, () => 'Das Dschungelabenteuer. In der Pyramide fahren zwei Bahnen, darunter mixt jemand Cocktails.'], [43, () => 'Die Polarlichterwelt. Draußen Schnee, in der Halle 13 Grad, immer Nacht und immer Nordlicht.'], [57, () => 'Und jetzt dorthin, wo sonst keiner hinkommt.'],
-  [61, () => 'Unter dem Park: 14 Brandabschnitte, eigene Straßen. Hier kommt die Kälte für die Polarwelt her.'], [66.5, () => 'Das Zentrallager. Alles, was oben auf einem Teller liegt, lag vorher hier.'], [72, () => 'Eigene Kreuzungen, eigene Schilder. Die Karts haben hier Vorfahrt, sagen die Karts.'], [77, () => 'Die Achterbahnwerkstatt. Jeder Zug wird jede Nacht angefasst.'],
-  [83.5, () => 'Die Sicherheitszentrale. Hier sieht man jeden, auch die, die gerade in der Nase bohren.'], [87, () => 'Und das Büro des Eigentümers. Der Stuhl ist noch warm.'],
+  [0, k => `Willkommen in ${parkname(k)}. Durch dieses Tor kommen bis zu 1.800 Menschen in der Stunde.`, 'park.tor'],
+  [5.6, () => 'Das Reich der Maschinen. Es dampft, es hämmert, es riecht nach Burger.', 'park.kesselplatz'],
+  [13, () => 'Die Gießhalle. Durch das Dach fährt der Sturz der Maschine nach oben, und dann nicht mehr nach oben.', 'park.giesshalle'],
+  [19.5, () => 'Durch das Schmugglertor in den Hafen. Abends spielt hier die Show, der Leuchtturm misst 65 Meter.', 'park.hafenbecken'],
+  [27.7, () => 'Der Hansaplatz. Hier streiten sich Möwen und Fischbrötchen.', 'park.hansaplatz'],
+  [34.2, () => 'Jetzt über die Mauer in den Dschungel. Es wird wärmer, sagt der Prospekt.', 'park.dschungel'],
+  [39.3, () => 'Die Pyramide, 40 Meter hoch. Zwei Bahnen fahren darin, darunter mixt jemand Cocktails.', 'park.pyramide'],
+  [47, () => 'Weiter in die Polarlichterwelt. Ab hier liegt Schnee, auch im Juli.', 'park.polar'],
+  [50.8, () => 'Die Polarlichterhalle: 13 Grad, immer Nacht und immer Nordlicht.', 'park.polarhalle'],
+  [56.4, () => 'Und jetzt durch diese Tür. Dahinter kommt sonst keiner.', 'park.kulissentuer-polarlichterhalle'],
+  [60.2, () => 'Unter dem Park. Hier kommt die Kälte für die Polarwelt her.', 'park-gaenge.kaeltezentrale'],
+  [63.6, () => '14 Brandabschnitte, eigene Straßen, eigene Schilder.'],
+  [66.4, () => 'Das Zentrallager. Alles, was oben auf einem Teller liegt, lag vorher hier.', 'park-gaenge.zentrallager'],
+  [70.2, () => 'An den Kreuzungen haben die Karts Vorfahrt. Sagen die Karts.'],
+  [74.9, () => 'Die Achterbahnwerkstatt. Jeder Zug wird jede Nacht angefasst.', 'park-gaenge.bahnwerkstatt'],
+  [78.9, () => 'Quer unter dem Hafen durch. Wenn es tropft, gehört es zum Thema.'],
+  [84, () => 'Die Sicherheitszentrale. Hier sieht man jeden, auch beim Nasebohren.', 'park-gaenge.sicherheitszentrale'],
+  [87.4, () => 'Und das Büro des Eigentümers. Der Stuhl ist noch warm.', 'park-gaenge.buero'],
 ];
 const mitte = o => (Array.isArray(o) ? o : (r => [(r[0] + r[2] + 1) / 2, (r[1] + r[3] + 1) / 2])(ORTE[o].rect));
-const bahn = (P, i, u, a) => { // weich durch jeden Punkt: das Tempo an einem Punkt ist die Strecke über beide Nachbarn durch die Zeit dafür
-  const q = n => P[Math.max(0, Math.min(P.length - 1, n))], v = n => (mitte(q(n + 1)[1])[a] - mitte(q(n - 1)[1])[a]) / (q(n + 1)[0] - q(n - 1)[0]), d = q(i + 1)[0] - q(i)[0], w = u * u;
+const bahn = (P, i, u, a) => { // weich durch jeden Punkt und nie darüber hinaus: Wo die Kamera umkehrt oder stehen bleibt, ist ihr Tempo null, sonst das harmonische Mittel der Strecken davor und danach
+  const q = n => P[Math.max(0, Math.min(P.length - 1, n))], weg = n => (n < 0 || n > P.length - 2 ? 0 : (mitte(P[n + 1][1])[a] - mitte(P[n][1])[a]) / (P[n + 1][0] - P[n][0])), v = n => { const s = weg(n - 1), t = weg(n); return s * t > 0 ? 2 * s * t / (s + t) : 0; }, d = q(i + 1)[0] - q(i)[0], w = u * u;
   return (2 * w * u - 3 * w + 1) * mitte(q(i)[1])[a] + (w * u - 2 * w + u) * d * v(i) + (3 * w - 2 * w * u) * mitte(q(i + 1)[1])[a] + (w * u - w) * d * v(i + 1);
 };
 /** Kamera zur Sekunde t: { karte, x, y, zoom } */

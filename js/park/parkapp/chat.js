@@ -1,15 +1,15 @@
 // Park-Welt, Paket „parkapp“: der Familienchat. Er reagiert auf das, was gerade los ist (Wetter, Störfälle, Fahrten, Fotos, Hunger), fragt nach und merkt sich die Antwort.
 // Vorrat und Reihenfolge kommen aus Tag und rnd(): Beide Spieler lesen am selben Parktag dieselben Fragen.
 import { wirke, rnd, gilt, hashStr } from '../../ibiza/kern.js';
-import { BAHNEN, bahnLage, st, neu, jetzt, uhr, sag, bahn } from './daten.js';
+import { BAHNEN, bahnLage, parkzeiten, st, neu, jetzt, uhr, sag, bahn } from './daten.js';
 import { stoerfaelle } from '../simwelt.js';
 import { spendiere } from './essen.js';
 
 export const NAME = { hildegard: 'Hildegard', christian: 'Christian', micha: 'Micha', ramona: 'Ramona', viktor: 'Viktor', moshe: 'Moshe', maita: 'Maita', ich: 'Du', park: 'Parkfunk' };
 const kurz = k => { const l = BAHNEN.map(b => ({ b, q: bahnLage(k, b) })).filter(x => x.q.offen && x.q.min != null).sort((a, c) => a.q.min - c.q.min); return { erste: l[0], letzte: l.at(-1) }; };
-// Fragen und Meldungen des Tages: { id, ab, bis (Minuten), wenn, wer, text, wahl: [{ text, dann: [wer, text], wirkung }] }. text darf mit k rechnen
+// Fragen und Meldungen des Tages: { id, ab, bis (Minuten, danach stimmt der Text nicht mehr), wenn, wer, text, wahl: [{ text, dann: [wer, text], wirkung }] }. text darf mit k rechnen
 export const VORRAT = [
-  { id: 'aufstehen', ab: 540, bis: 660, wer: 'hildegard', text: 'Seid ihr schon im Park? Ich stehe seit halb neun am Tor. Es ist noch zu, aber ich stehe vorn.', wahl: [{ text: 'Sind unterwegs', dann: ['hildegard', 'Gut. Ich halte euch einen Platz frei. Zwei, wenn der Mann neben mir geht.'], wirkung: { laune: 2 } }, { text: 'Wir haben Zeitfenster', dann: ['hildegard', 'Fenster. Früher hatte man eine Schlange und einen Klappstuhl.'], wirkung: { laune: 1 } }] },
+  { id: 'aufstehen', ab: 512, bis: 660, wer: 'hildegard', text: k => (jetzt(k) < parkzeiten(k)[0] ? 'Seid ihr schon im Park? Ich stehe seit halb neun am Tor. Es ist noch zu, aber ich stehe vorn.' : 'Seid ihr schon im Park? Ich war um halb neun am Tor und als Erste drin. Der Zweite war enttäuscht.'), wahl: [{ text: 'Sind unterwegs', dann: ['hildegard', 'Gut. Ich halte euch einen Platz frei. Zwei, wenn der Mann neben mir geht.'], wirkung: { laune: 2 } }, { text: 'Wir haben Zeitfenster', dann: ['hildegard', 'Fenster. Früher hatte man eine Schlange und einen Klappstuhl.'], wirkung: { laune: 1 } }] },
   { id: 'essen', ab: 690, bis: 900, wer: 'hildegard', text: 'Habt ihr was gegessen?', wahl: [{ text: 'Ja', dann: ['hildegard', 'Was Richtiges?'], wirkung: { laune: 1 } }, { text: 'Nein', dann: ['hildegard', 'Hab ich mir gedacht. Im Kesselhaus steht was für euch im Fenster, bezahlt ist es auch.'], wirkung: k => spendiere(k, 'Hildegard') }] },
   { id: 'kuerzeste', ab: 600, bis: 1080, wenn: k => !!kurz(k).erste, wer: 'christian', text: 'Kurze Frage vom Chef: Welche Bahn hat gerade die kürzeste Schlange? Ich hab gewettet.', wahl: [
     { text: k => kurz(k).erste?.b.name ?? 'Die Rundfahrt', dann: ['christian', 'Stimmt. 500 Sats für dich, der Rest ist Geschäftsgeheimnis.'], wirkung: { sats: 500, laune: 3 } }, { text: k => kurz(k).letzte?.b.name ?? 'Alle voll', dann: ['christian', 'Stimmt nicht. Es steht sogar in der App. In meiner App.'], wirkung: { laune: -1 } }] },
@@ -27,7 +27,7 @@ export const VORRAT = [
 ];
 // Was auf ein Ereignis hin geschrieben wird: Anlass → [wer, Text] (x trägt die Einzelheiten)
 const ANLASS = {
-  verpasst: x => [['hildegard', `Ihr hattet doch ein Fenster für ${x.bahn}? Pünktlichkeit ist auch nur Wollen.`], ['christian', `${x.bahn} ist ohne euch gefahren. Ich hab gewinkt.`]],
+  verpasst: x => [['hildegard', `Ihr hattet doch ein Fenster für „${x.bahn}“? Pünktlichkeit ist auch nur Wollen.`], ['christian', `${x.bahn} ist ohne euch gefahren. Ich hab gewinkt.`]],
   foto: x => [['ramona', 'Das Licht ist furchtbar. Ihr seid trotzdem schön.'], ['micha', `Auf dem Foto von ${x.bahn} sieht man, wer die Augen zu hat.`], ['hildegard', 'Das kommt an den Kühlschrank.'], ['viktor', 'Ich sehe da jemanden schreien. Ich nenne keine Namen.']],
   bestellt: x => [['viktor', `${x.was}? Bestell zwei. Ich komme vorbei.`], ['hildegard', 'Bestellt per Handy. Und wer deckt den Tisch?']],
   schatz: () => [['micha', 'Ihr habt die Schatzsuche geschafft? Ich hänge seit Stunden beim ersten Rätsel. Sagt nichts.'], ['christian', 'Der Schatz gehört streng genommen mir. Ich verzichte. Heute.']],
@@ -46,7 +46,7 @@ export function heute(tag) {
 }
 export function takt(k) {
   const m = jetzt(k), e = k.s.einmal;
-  for (const { q, um } of heute(k.l.tag)) if (m >= um && m < um + 60 && e[`parkapp-chat-${q.id}`] !== k.l.tag && gilt(q.wenn, k)) { e[`parkapp-chat-${q.id}`] = k.l.tag; post(k, q.wer, text(q.text, k), { wahl: q.id }); sag(k, `Familienchat: ${NAME[q.wer]} schreibt.`); break; } // eine je Minute
+  for (const { q, um } of heute(k.l.tag)) if (m >= um && m < Math.min(um + 60, q.bis) && e[`parkapp-chat-${q.id}`] !== k.l.tag && gilt(q.wenn, k)) { e[`parkapp-chat-${q.id}`] = k.l.tag; post(k, q.wer, text(q.text, k), { wahl: q.id }); sag(k, `Familienchat: ${NAME[q.wer]} schreibt.`); break; } // eine je Minute
   for (const a of stoerfaelle(k)) { const key = `parkapp-stoer-${String(a.id).slice(0, 24)}`; if (e[key] !== k.l.tag) { e[key] = k.l.tag; post(k, 'park', `${a.name}${a.ort?.name ? `, ${a.ort.name}` : ''}. ${a.text}`); } }
 }
 /** Die offenen Antworten auf eine Nachricht */

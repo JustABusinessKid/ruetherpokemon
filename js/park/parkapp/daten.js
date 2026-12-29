@@ -47,7 +47,7 @@ export function bahnLage(k, b) {
 }
 
 // ---------- Lokale ----------
-// id = Betrieb im Rechenkern; ort = wo es liegt, holt = wo die Abholung steht (eigene Abholfenster, Detailbuch D), tisch = hier wird reserviert
+// id = Betrieb im Rechenkern; ort = wo es liegt, holt = wo die Abholung steht (eigene Abholfenster, Detailbuch D), steht = an welcher Stelle dort (in der Polarwelt liegt das Fenster hinter der Küche, da kommt kein Gast hin), tisch = hier wird reserviert
 const L = (id, ort, holt, x = {}) => ({ id, ort, holt, ...x });
 export const LOKALE = [
   L('schornstein', 'park-schornstein-lounge', 'park-schornstein-lounge.theke'), L('kesselhaus', 'park-kesselhaus', 'park-kesselhaus.theke'), L('dampfkessel', 'park-dampfkessel', 'park-dampfkessel.gastraum'),
@@ -55,8 +55,8 @@ export const LOKALE = [
   L('kajuete', 'park-kapitaenskajuete', 'park-kapitaenskajuete.abholfenster', { tisch: 'park-kapitaenskajuete', plaetze: 'tisch' }),
   L('expeditionscafe', 'park-expeditionscafe', 'park-expeditionscafe.theke'), L('dschungelcamp', 'park-dschungelcamp', 'park-dschungelcamp.buffet'), L('tempelbar', 'park-pyramide-ug', 'park-pyramide-ug.abholung'),
   L('tempelsaal', 'park-pyramide.tempelsaal', 'park-pyramide.abholung', { tisch: 'park-pyramide.tempelsaal', plaetze: 'tisch', schick: true }),
-  L('polarimbiss', 'park-polarimbiss', 'park-polarimbiss.kueche'), L('arktiscafe', 'park-arktisches-cafe', 'park-arktisches-cafe.spuelkueche'), L('eisbar', 'park-polarhalle.eisbar', 'park-polarhalle.eisbar'),
-  L('forschungsstation', 'park-forschungsstation', 'park-forschungsstation.ausgabe', { tisch: 'park-forschungsstation', plaetze: 'tisch' }),
+  L('polarimbiss', 'park-polarimbiss', 'park-polarimbiss.gastraum', { steht: 'kasse' }), L('arktiscafe', 'park-arktisches-cafe', 'park-arktisches-cafe.theke', { steht: 'kasse' }), L('eisbar', 'park-polarhalle.eisbar', 'park-polarhalle.eisbar'),
+  L('forschungsstation', 'park-forschungsstation', 'park-forschungsstation.ausgabe', { steht: 'kasse', tisch: 'park-forschungsstation', plaetze: 'tisch' }),
 ].map(l => { const b = BETRIEBE.find(q => q.id === l.id); return { ...l, name: b.name, welt: b.welt, text: b.text, zeiten: b.zeiten, edel: b.edel }; });
 export const lokal = id => LOKALE.find(l => l.id === id);
 export const haeuser = l => l.ort.split('.')[0].replace(/^park-/, '').replace(/-(ug|og\d)$/, '');
@@ -71,7 +71,7 @@ const ESSEN = {
   'schornstein:fruehstueck': S('Gluten Milch Ei', 'Bis elf. Danach schaut die Bedienung streng.', true), 'schornstein:kaffee': S('Milch', 'So schwarz wie der Schornstein.', true, { satt: 3, laune: 5 }), 'schornstein:kuchen': S('Gluten Milch Ei Nüsse', 'Streusel in Kohlengröße.', true), 'schornstein:waffeln': S('Gluten Milch Ei', 'Mit Zahnradmuster.', true),
   'hafenkneipe:seemannskost': S('Fisch Ei Senf', 'Labskaus. Sieht aus wie Sturm, schmeckt nach zu Hause.'), 'hafenkneipe:fisch': S('Fisch Gluten', 'Heute Morgen noch schlecht gelaunt.'), 'hafenkneipe:bier-vom-fass': S('Gluten', 'Vom Fass, mit Haltung gezapft.', true, { pegel: 14, laune: 5 }),
   'markthalle:maritimes-street-food-an-kleinen-staenden': S('Fisch Krebstiere Gluten', 'Eine Tüte quer durch die Stände.'), 'eiskiosk:getraenke': S('', 'Im Kanalwasser gekühlt, die Flasche ist dicht.', true, { satt: 2, laune: 4 }), 'eiskiosk:eis': S('Milch', 'Im Februar. Aus Prinzip.', true, { satt: 6, laune: 7 }),
-  'kajuete:hummer': S('Krebstiere Milch', 'Mit Werkzeug.'), 'kajuete:garnelen': S('Krebstiere', 'In Knoblauch, der es ernst meint.'), 'kajuete:austern': S('Weichtiere', 'Christian schluckt, Viktor schaut weg.'), 'kajuete:frischer-fisch': S('Fisch Milch', 'Der Kellner nennt ihn beim Vornamen.'),
+  'kajuete:hummer': S('Krebstiere Milch', 'Mit Werkzeug.'), 'kajuete:garnelen': S('Krebstiere', 'In Knoblauch, der es ernst meint.'), 'kajuete:austern': S('Weichtiere', 'Sechs Stück. Man kaut nicht, man nickt.'), 'kajuete:frischer-fisch': S('Fisch Milch', 'Der Kellner nennt ihn beim Vornamen.'),
   'tempelsaal:menue-mit-hummus-und-dukkah': S('Sesam Nüsse Gluten', 'Vier Gänge, kein Tier.', true), 'tempelsaal:lamm-mit-berbere': S('Senf', 'Scharf genug für eine Mumie.'), 'tempelsaal:tajine': S('Nüsse Sellerie', 'Der Deckel wird am Tisch gelüftet. Applaus ist erlaubt.'),
   'tempelsaal:sauerbraten-nordafrikanisch': S('Sellerie Senf', 'Das Rheinland war kurz in Kairo.'), 'tempelsaal:suesswasserfisch': S('Fisch', 'Vom Nil, sagt die Karte. Vom Händler, sagt die Küche.'), 'tempelsaal:datteln-und-feigen': S('Nüsse', 'Zum Schluss. Oder als Ausrede.', true),
   'dschungelcamp:buffet': S('Gluten Soja Nüsse', 'Ein Teller, aber er darf hoch sein.'), 'dschungelcamp:spiesse': S('Soja', 'Vom Grill. Es sind wirklich Spieße.'), 'dschungelcamp:currys': S('Senf Nüsse', 'Mit Gemüse und Kokosmilch.', true), 'dschungelcamp:ganze-fruechte': S('', 'Ananas mit Schale. Ein Messer liegt bei.', true),
@@ -100,11 +100,18 @@ export function lokalLage(k, l) {
   const Z = sim(k, 'betrieb')?.betriebe?.[l.id]?.zeiten?.map(z => z.split(' bis ').map(t => +t.slice(0, 2) * 60 + +t.slice(3))) ?? l.zeiten, m = jetzt(k), o = offen(k, l.name) ?? { offen: Z.some(([a, b]) => m >= a && m < b), grund: `Geöffnet von ${Z.map(([a, b]) => `${uhr(a)} bis ${uhr(b)}`).join(' und von ')} Uhr.` };
   return { offen: o.offen, grund: o.grund, zeiten: Z, heute: Z.some(([, b]) => m < b - 20), frei: dichte(k, l.name)?.frei ?? null };
 }
+/** Was der Parkplan neben einen Ort schreibt (js/ibiza/wege.js zeitText): „bis 20:00“, „ab 17:00“, „offen“ (immer), „zu“; '' = dazu weiß der Rechenkern nichts, null = kein Ort der Außenkarte */
+export function zeitText(ort, k) {
+  if (!ort.startsWith('park.')) return null;
+  const key = ort.slice(5), o = offen(k, ort), l = LOKALE.find(q => haeuser(q) === key), b = Object.values(sim(k, 'leitung')?.betriebe ?? {}).find(q => q.ort === key), m = jetzt(k);
+  const Z = l ? lokalLage(k, l).zeiten : b ? [[b.von, b.bis]] : [], t = Z.find(q => m < q[1]);
+  return !o ? '' : t && m < t[0] ? `ab ${uhr(t[0])}` : !o.offen || (Z.length && !t) ? 'zu' : t ? `bis ${uhr(t[1])}` : 'offen';
+}
 
 // ---------- Stand ----------
-// fenster { nr, bahn, um, ruf, zu (seit wann die Bahn steht) } · best { nr, lokal, was: [[Speise, Zahl]], um, da } · tisch { lokal, um, n, da } · karte { art, tag } · rechnung [{ was, euro, tag }]
+// fenster { nr, bahn, um, ruf, zu (seit wann die Bahn steht) } · best { nr, lokal, was: [[Speise, Zahl]], um, da } · tisch { lokal, um, n, da } · karte { art, tag }, vor = schon für morgen gebucht · rechnung [{ was, euro, tag }]
 // fotos { nr, bahn, kam, tag, min, wer, chat } · chat { nr, wer, text, tag, min, foto, wahl (Kennung der offenen Frage) } · zahl: gesehene Fahrten · neu: ungelesen · flug { karte, x, y }
-export const leer = () => ({ fenster: [], best: [], tisch: null, karte: null, rechnung: [], fotos: [], chat: [], zahl: {}, flug: null, neu: 0, nr: 0, tag: -1 });
+export const leer = () => ({ fenster: [], best: [], tisch: null, karte: null, vor: '', rechnung: [], fotos: [], chat: [], zahl: {}, flug: null, neu: 0, nr: 0, tag: -1 });
 export const st = k => (k.s.pakete.parkapp ||= leer());
 export const neu = k => ++st(k).nr;
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v), z = (v, d = 0) => (Number.isFinite(v) ? v : d), w = (v, n = 60) => (typeof v === 'string' ? v.slice(0, n) : ''), liste = (v, n, f) => (Array.isArray(v) ? v : []).filter(plain).map(f).filter(Boolean).slice(-n);
@@ -114,7 +121,7 @@ export function clean(raw) {
   s.fenster = liste(r.fenster, 9, f => bahn(f.bahn) && { nr: z(f.nr), bahn: f.bahn, um: z(f.um), ruf: f.ruf === true, zu: z(f.zu) });
   s.best = liste(r.best, 6, b => { const was = (Array.isArray(b.was) ? b.was : []).filter(q => Array.isArray(q) && typeof q[0] === 'string' && q[1] > 0).map(q => [q[0].slice(0, 60), Math.min(9, Math.floor(z(q[1], 1)))]).slice(0, 12); return lokal(b.lokal) && was.length && { nr: z(b.nr), lokal: b.lokal, was, um: z(b.um), da: b.da === true }; });
   s.tisch = plain(r.tisch) && lokal(r.tisch.lokal)?.tisch ? { lokal: r.tisch.lokal, um: z(r.tisch.um), n: Math.max(1, Math.min(6, z(r.tisch.n, 2))), ruf: r.tisch.ruf === true, da: r.tisch.da === true } : null;
-  s.karte = plain(r.karte) && ['premium', 'vip'].includes(r.karte.art) ? { art: r.karte.art, tag: z(r.karte.tag, -1), tour: z(r.karte.tour) } : null;
+  s.karte = plain(r.karte) && ['premium', 'vip'].includes(r.karte.art) ? { art: r.karte.art, tag: z(r.karte.tag, -1), tour: z(r.karte.tour) } : null; s.vor = ['premium', 'vip'].includes(r.vor) ? r.vor : '';
   s.rechnung = liste(r.rechnung, 60, q => q.euro > 0 && { was: w(q.was, 90), euro: z(q.euro), tag: z(q.tag) });
   s.fotos = liste(r.fotos, 24, f => bahn(f.bahn) && { nr: z(f.nr), bahn: f.bahn, kam: f.kam === 2 ? 2 : 1, tag: z(f.tag), min: z(f.min), wer: (Array.isArray(f.wer) ? f.wer : []).filter(q => WER.includes(q)).slice(0, 4), chat: f.chat === true });
   s.chat = liste(r.chat, 40, c => WER.includes(c.wer) && w(c.text, 240) && { nr: z(c.nr), wer: c.wer, text: w(c.text, 240), tag: z(c.tag), min: z(c.min), foto: z(c.foto), wahl: w(c.wahl, 40) });

@@ -1,7 +1,7 @@
 // Park-Welt, Paket „parkapp“: die Park-App in der Tasche, der Plan mit allen Orten, die Infokarte der Gebäude und die Kamerafahrt (docs/park/parkapp.md).
 import { wirke } from '../../ibiza/kern.js';
 import { KARTEN } from '../karten/index.js';
-import { clean, st, sag, euro } from './daten.js';
+import { clean, st, sag, euro, zeitText } from './daten.js';
 import * as F from './fenster.js';
 import * as E from './essen.js';
 import * as S from './schatz.js';
@@ -19,6 +19,7 @@ export default {
   clean,
   blaetter: BLAETTER,
   haus: haken,
+  zeitText,
   schichten: [FL.schicht, tour],
   knoepfe: [{ id: 'parkapp-knopf', name: 'App', wenn: k => !neues(k) && !FL.fliegt(), wirkung: app }, { id: 'parkapp-neu', name: 'App: neue Nachricht', wenn: neues, wirkung: { blatt: { id: 'parkapp-app', seite: 'chat' } } }],
   figuren: [...F.EINLASS, ...E.ABHOLUNG, ...E.PLATZANWEISER, ...S.FIGUREN, ...VIP],
@@ -40,6 +41,7 @@ export default {
     },
     tag(k) { // die Nacht räumt auf: Rechnung, abgelaufene Fenster, Bestellungen, Tisch, Tageskarte, Leihjacke
       const s = st(k), offen = E.offeneSumme(k); s.fenster = []; s.best = []; s.tisch = null; if (s.karte && s.karte.tag !== k.l.tag) s.karte = null;
+      if (s.vor) { s.karte = { art: s.vor, tag: k.l.tag, tour: 0 }; sag(k, `App: ${s.vor === 'vip' ? 'VIP' : 'Premium'} ist für euch freigeschaltet und gilt den ganzen Tag.`); s.vor = ''; }
       for (const e of Object.keys(k.s.einmal)) if (e.startsWith('parkapp-stoer-') && k.s.einmal[e] !== k.l.tag) delete k.s.einmal[e];
       if (offen) { const t = E.zahle(k, true); sag(k, t ? `App: Rechnung von gestern, ${t}` : `App: Die Rechnung über ${euro(offen)} steht noch offen. Dafür fehlen gerade Sats.`); }
       if (k.s.tasche['parkapp-leihjacke']) { wirke({ nimm: { 'parkapp-leihjacke': k.s.tasche['parkapp-leihjacke'] } }, k); sag(k, 'Jemand vom Tempelsaal hat nachts die Leihjacke abgeholt. Sehr leise, sehr höflich.'); }

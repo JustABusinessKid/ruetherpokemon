@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { los } from './parkapp-hilfe.mjs';
+import { ORTE } from './hilfe.mjs';
+import * as F from '../../js/ibiza/figuren.js';
 import { LOKALE, speisen, satsVon, uhr } from '../../js/park/parkapp/daten.js';
 import { TISCHE } from '../../js/park/parkapp/essen.js';
 
@@ -25,7 +27,7 @@ test('Zu spät: erst kalt, dann räumt die Küche ab; einpacken geht', () => {
   um = bestell(); while (min(T) <= um + 122) T.vor(1); assert.equal(T.st().best.length, 0); assert.ok(T.e.gesagt.some(t => /selbst gegessen/.test(t)));
 });
 test('Jede Abholfigur steht zur Öffnungszeit an ihrem Fenster und spricht', () => {
-  for (const l of LOKALE) { const [a, b] = l.zeiten.at(-1), z = Math.min(Math.max(a + 30, 545), b - 20); const T = los({ zeit: uhr(z) }); const f = T.welt.figuren.figs.find(q => q.id === `parkapp-holt-${l.id}` || q.def.id === `parkapp-holt-${l.id}`); assert.ok(f, l.id); T.hin(l.holt, 'abholung'); const r = T.rede(`parkapp-holt-${l.id}`); assert.ok(r.text, l.id); T.sag('In der App bestellen'); assert.equal(T.welt.blatt.form, 'parkapp-app'); assert.equal(T.welt.blatt.id, l.id); }
+  for (const l of LOKALE) { const [a, b] = l.zeiten.at(-1), z = Math.min(Math.max(a + 30, 545), b - 20); const T = los({ zeit: uhr(z) }); const f = T.welt.figuren.figs.find(q => q.id === `parkapp-holt-${l.id}` || q.def.id === `parkapp-holt-${l.id}`); assert.ok(f, l.id); const p = F.stand(T.welt.figuren, f, T.welt.lage), O = ORTE[l.holt]; assert.ok(p && p.karte === O.map && p.x >= O.rect[0] && p.x <= O.rect[2] + 1 && p.y >= O.rect[1] && p.y <= O.rect[3] + 1, `${l.id}: ${JSON.stringify([p?.karte, p?.x, p?.y])} statt ${l.holt}`); assert.ok(!/küche/i.test(O.name), `${l.id} holt man in der Küche ab`); T.hin(l.holt, l.steht || 'abholung'); const r = T.rede(`parkapp-holt-${l.id}`); assert.ok(r.text, l.id); T.sag('In der App bestellen'); assert.equal(T.welt.blatt.form, 'parkapp-app'); assert.equal(T.welt.blatt.id, l.id); }
 });
 test('Tisch: reservieren, Dresscode mit Leihjacke, zum Tisch, Karte auf die Rechnung; die Nacht holt die Jacke', () => {
   const T = los({ zeit: '16:30' }); T.app('tisch', { lokal: 'tempelsaal' }); const z = T.welt.blatt.zeiten; assert.ok(z.length > 4); assert.ok(z.some(t => t.voll) && z.some(t => !t.voll)); const um = z.find(t => !t.voll).um;
@@ -38,7 +40,7 @@ test('Tisch: reservieren, Dresscode mit Leihjacke, zum Tisch, Karte auf die Rech
 });
 test('Tisch verfällt nach einer halben Stunde; Premium findet immer einen', () => {
   const T = los({ zeit: '16:30' }); T.app('tisch', { lokal: 'kajuete' }); const um = T.welt.blatt.zeiten.find(t => !t.voll).um; T.tu('reserviere', um); T.welt.zu(); while (min(T) < um + 32) T.vor(1); assert.equal(T.st().tisch, null); assert.ok(T.e.gesagt.some(t => /weitergegeben/.test(t)));
-  T.app('tickets'); T.tu('kaufe', 'premium'); for (const l of TISCHE) { T.app('tisch', { lokal: l.id }); assert.ok(T.welt.blatt.zeiten.every(t => !t.voll), l.id); }
+  const P = los({ zeit: '10:30' }); P.app('tickets'); P.tu('kaufe', 'premium'); assert.equal(P.st().karte?.art, 'premium'); P.welt.zu(); P.welt.stelle({ zeit: '16:30' }); P.vor(1); let n = 0; for (const l of TISCHE) { P.app('tisch', { lokal: l.id }); n += P.welt.blatt.zeiten.length; assert.ok(P.welt.blatt.zeiten.every(t => !t.voll), l.id); } assert.ok(n > 12, 'Zeiten sind da'); // gekauft wird morgens: Nachmittags ist das Kontingent weg
 });
 test('Premium und VIP: Preis auf der Rechnung, fünf Fenster, kurze Wartezeit, Lounge, Tour mit Begleitung unter die Erde', () => {
   const T = los({ zeit: '11:00' }); T.app('tickets'); assert.equal(T.welt.blatt.premium.euro, 45); assert.equal(T.welt.blatt.vip.euro, 200); T.tu('kaufe', 'premium'); assert.equal(T.st().rechnung[0].euro, 45); T.bild();

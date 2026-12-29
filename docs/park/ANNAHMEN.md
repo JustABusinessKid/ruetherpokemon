@@ -97,6 +97,11 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | parkapp-7 | Dresscode im Tempelsaal: Wer nichts Schickes trägt, bekommt eine Leihjacke. Abgewiesen wird niemand | `essen.js` |
 | parkapp-8 | Schatzsuche: sieben Siegel in fester Reihenfolge, zwei Tipps je Rätsel, Belohnung 2.000 Sats und die Mütze des Kapitäns, einmal je Spielstand | `schatz.js` |
 | parkapp-9 | Die App kennt vom ersten Tag an alle 122 Orte des Plans; getarnte Kulissentüren stehen weiterhin nicht darin | `index.js` `alleOrte` |
+| parkapp-10 | Sind Premium oder VIP für heute vergeben (Kontingent des Rechenkerns `leitung`) oder ist der Park zu, verkauft die App die Karte für morgen; sie gilt vom Tageswechsel an. Höchstens eine Karte im Voraus | `app.js` `kontingent`, `kaufe` |
+| parkapp-11 | Rückt ein Zeitfenster über eine Viertelstunde vor Parkschluss hinaus, geht es zurück und kostet nichts. Zwei Fenster liegen nie auf derselben Zeit, das spätere rückt zehn Minuten weiter | `fenster.js` `naechster` |
+| parkapp-12 | Gebaute Blöcke ohne eigenen Namen (Häuserzeilen, Dickicht, Eis) zeigen eine Karte ihrer Welt mit den zwei nächsten benannten Häusern | `haus.js` `KULISSE` |
+| parkapp-13 | Die Schatzkiste steht bei Enno auf dem Steg am Leuchtturm (9 bis 21 Uhr), das Siegel des Eises in der vereisten Hälfte der Klimaschleuse, weil die Eisspalte auf der Dschungelseite der Mauer liegt | `schatz.js` `KISTE`, `PUNKTE` |
+| parkapp-14 | In der Polarwelt holt man Vorbestelltes an der Kasse im Gastraum ab, die Abholfenster dort liegen in Küche und Spülküche | `daten.js` `LOKALE` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

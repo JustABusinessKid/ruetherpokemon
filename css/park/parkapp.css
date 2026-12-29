@@ -132,3 +132,4 @@
 .pw-parkapp-weit { height: 8px; background: var(--paper-2); border: 2px solid var(--ink); }
 .pw-parkapp-weit i { display: block; height: 100%; background: var(--gold); }
 .q-screen:has(.iw-f-parkapp-flug) :is(.iw-hud, .iw-leiste, .iw-leute, .q-zoom) { visibility: hidden; } /* nur der Park im Bild */
+.q-screen.q-welt:has(.iw-f-parkapp-app) .q-msg { top: auto; right: 24px; bottom: 22px; left: 22px; pointer-events: none; } /* die App füllt den Schirm: Meldungen unten im Gerät, nicht über den ersten Einträgen */

@@ -73,7 +73,7 @@ const setzen = l => [{ wirkung: k => { tisch(k, l.id).da = true; wirke({ zaehle:
 const HEMD = { maschinen: '#6B3A22', hafen: '#33507A', dschungel: '#8C7A4A', polar: '#5B8CA0' }, LEUTE = ['Uli', 'Marlies', 'Kemal', 'Birte', 'Jonte', 'Fiete', 'Alma', 'Tarek', 'Nele', 'Samira', 'Ruben', 'Hedda', 'Mats', 'Runa', 'Ole'];
 const strich = m => uhr(Math.min(1735, m)), dienst = (l, wo) => { const Z = l.zeiten, tag = [{ von: '05:30', weg: true }]; Z.forEach(([a, b], i) => { tag.push({ von: strich(Math.max(345, a - 20)), ...wo }); if (!Z[i + 1] || Z[i + 1][0] - b > 60) tag.push({ von: strich(b + 20), weg: true }); }); return tag; };
 export const ABHOLUNG = LOKALE.map((l, i) => ({
-  id: `parkapp-holt-${l.id}`, name: `${LEUTE[i]} · Abholung`, zeigName: true, tags: ['personal'], look: { hemd: HEMD[l.welt], hand: 'tablett' }, tag: dienst(l, { ort: l.holt, platz: 'abholung', tut: 'packt Bestellungen' }),
+  id: `parkapp-holt-${l.id}`, name: `${LEUTE[i]} · Abholung`, zeigName: true, tags: ['personal'], look: { hemd: HEMD[l.welt], hand: 'tablett' }, tag: dienst(l, { ort: l.holt, platz: l.steht || 'abholung', tut: 'packt Bestellungen' }),
   nah: [{ wenn: k => !!fertig(k, l.id), r: 5, sagt: 'Bestellung aus der App? Steht hier.', einmal: 'besuch' }],
   rede: [
     { wenn: k => !!fertig(k, l.id) && kalt(k, fertig(k, l.id)), sagt: k => `${namen(k, fertig(k, l.id))}. Das stand seit ${uhr(fertig(k, l.id).um)} Uhr hier und hat aufgehört zu dampfen.`, wahl: [{ text: 'Trotzdem essen', wirkung: k => gegessen(k, fertig(k, l.id)), sagt: 'Tapfer. Lauwarm heißt in feinen Häusern „Raumtemperatur“.' }, { text: 'Einpacken', wirkung: tuete(l.id), sagt: 'In die Tüte. Kälter wird es nicht.' }] },

@@ -6,7 +6,7 @@ import { st, hatKarte, parkname } from './daten.js';
 
 const TOUR = [
   { ort: 'park-gaenge.zentrallager', text: 'Durch diese Tür geht sonst keiner. Hier unten liegt alles, was oben gegessen, getragen oder geworfen wird. Bitte nichts davon.' },
-  { ort: 'park-gaenge.kaeltezentrale', text: 'Die Kältezentrale. Dreizehn Grad für die Polarwelt, minus acht für die Eisbar. Wer hier arbeitet, macht im Sommer Urlaub.' },
+  { ort: 'park-gaenge.kaeltezentrale', text: 'Die Kältezentrale. Dreizehn Grad für die Polarlichterhalle, noch weniger für die Eisbar. Wer hier arbeitet, macht im Sommer Urlaub.' },
   { ort: 'park-gaenge.bahnwerkstatt', text: 'Die Achterbahnwerkstatt. Jede Schraube hat eine Nummer. Die Nummer 7 hat einen Namen.' },
   { ort: 'park-gaenge.serverraum', text: 'Der Serverraum. Hier wohnt die App. Bitte nicht den blauen Stecker ansehen, Micha war schon da.' },
   { ort: 'park-gaenge.sicherheitszentrale', text: 'Und die Zentrale. Jede Kamera, jedes Tor, jeder verlorene Handschuh. Ihr dürft einmal „Achtung“ ins Mikrofon sagen. Einmal.' },
@@ -14,7 +14,7 @@ const TOUR = [
 const ENDE = 9; // st.karte.tour: 0 noch nicht, 1 bis 5 diese Station, ENDE vorbei
 const nach = n => k => { if (st(k).karte) st(k).karte.tour = n; wirke({ versetze: { ort: TOUR[n - 1].ort } }, k); };
 const schluss = k => { if (st(k).karte) st(k).karte.tour = ENDE; };
-const rede = n => (n < TOUR.length ? [{ sagt: TOUR[n - 1].text, wahl: [{ text: 'Zur nächsten Station', wirkung: nach(n + 1) }, { text: 'Hier aussteigen', wirkung: schluss, sagt: 'Gern. Hinaus kommt ihr an jeder Kulissentür, hinein nur mit mir.' }] }] : [
+const rede = n => (n < TOUR.length ? [{ sagt: TOUR[n - 1].text, wahl: [{ text: 'Zur nächsten Station', wirkung: nach(n + 1) }, { text: 'Hier aussteigen', wirkung: schluss, sagt: 'Gern. Hinaus kommt ihr an jeder Kulissentür. Mit dem Generalschlüssel auch wieder hinein, aber dann ohne meine Geschichten.' }] }] : [
   { sagt: TOUR[n - 1].text, wahl: [{ text: '„Achtung“ sagen', wirkung: k => { schluss(k); wirke({ zaehle: 'parkapp-tour', laune: 12, tagebuch: 'VIP-Tour durch Servicegänge und Zentrale gemacht.', ton: 'alarm' }, k); }, sagt: 'Der ganze Park hat kurz geschaut.', weiter: 'hoch' }] },
   { id: 'hoch', nur: true, sagt: 'Der Lift bringt euch wieder ans Licht.', wahl: [{ text: 'Nach oben', wirkung: { versetze: { ort: 'park.verteilerplatz', platz: 'treff' } } }, { text: 'Wir bleiben noch unten' }] }]);
 let da = 0; // an dieser Station hat sie schon gesprochen

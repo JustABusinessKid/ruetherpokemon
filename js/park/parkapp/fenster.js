@@ -6,17 +6,18 @@ import { schreibt } from './chat.js';
 
 const RUTSCH = 20; // so lange rückt ein Fenster mit einer stehenden Bahn mit, dann wird neu vergeben (wie im Rechenkern „gaeste“)
 export const hoechstens = k => (hatKarte(k, 'premium') ? 5 : 3);
-const zehn = m => Math.ceil(m / 10) * 10;
+const zehn = m => Math.ceil(m / 10) * 10, letzter = k => parkzeiten(k)[1] - FENSTER; // später beginnt keins mehr, sonst reichte es über den Parkschluss
+/** Der erste Beginn ab um, zu dem kein anderes Fenster gehört (zwei zur selben Zeit gehen nicht); null = heute nicht mehr */
+const naechster = (k, f, um) => { while (st(k).fenster.some(q => q !== f && q.um === um)) um += 10; return um <= letzter(k) ? um : null; };
 /** Die nächsten freien Zeitfenster einer Bahn, in Minuten des Tages. Premium wartet nie länger als eine Viertelstunde, VIP gar nicht */
 export function plaetze(k, b) {
-  const [auf, zu] = parkzeiten(k), m = Math.max(auf, jetzt(k)), q = bahnLage(k, b), rein = hatKarte(k, 'vip') ? 0 : hatKarte(k, 'premium') ? 5 : Math.max(VORLAUF, q.rein), erst = hatKarte(k, 'vip') ? m : zehn(m + rein);
-  const weg = new Set(st(k).fenster.map(f => f.um)); // zwei Fenster zur selben Zeit gehen nicht
-  return [0, 20, 40, 60, 90, 120, 180, 240].map(d => erst + d).filter(um => um <= zu - FENSTER && !weg.has(um));
+  const m = Math.max(parkzeiten(k)[0], jetzt(k)), q = bahnLage(k, b), rein = hatKarte(k, 'vip') ? 0 : hatKarte(k, 'premium') ? 5 : Math.max(VORLAUF, q.rein), erst = hatKarte(k, 'vip') ? m : zehn(m + rein);
+  return [0, 20, 40, 60, 90, 120, 180, 240].map(d => erst + d).filter(um => naechster(k, null, um) === um);
 }
 export function buche(k, id, um) {
   const s = st(k), b = bahn(id);
   if (!b || !plaetze(k, b).includes(um)) return 'Dieses Zeitfenster ist gerade weg. Nimm das nächste.';
-  if (s.fenster.some(f => f.bahn === id)) return `Für ${b.name} habt ihr schon ein Zeitfenster.`;
+  if (s.fenster.some(f => f.bahn === id)) return `Für „${b.name}“ habt ihr schon ein Zeitfenster.`;
   if (s.fenster.length >= hoechstens(k)) return `Mehr als ${hoechstens(k)} Zeitfenster zugleich gibt die App nicht her.`;
   s.fenster.push({ nr: neu(k), bahn: id, um, ruf: um - jetzt(k) <= VORLAUF, zu: 0 }); s.fenster.sort((a, c) => a.um - c.um);
   wirke({ zaehle: 'parkapp-gebucht' }, k);
@@ -35,23 +36,24 @@ export function takt(k) {
   for (const f of [...s.fenster]) {
     const b = bahn(f.bahn), q = m >= f.um - VORLAUF && bahnLage(k, b);
     if (q && !q.offen && m < zu) {
-      if (!f.zu) { f.zu = m; sag(k, `${b.name} steht gerade. Euer Zeitfenster rückt mit.`); }
-      f.um = Math.max(f.um, m + VORLAUF); f.ruf = false;
+      if (!f.zu) { f.zu = m; sag(k, `„${b.name}“ steht gerade. Euer Zeitfenster rückt mit.`); }
+      const um = naechster(k, f, Math.max(f.um, m + VORLAUF)); if (um == null) { storniere(k, f.nr); sag(k, `App: „${b.name}“ fährt heute wohl nicht mehr. Euer Zeitfenster ist zurückgegeben, gekostet hat es nichts.`); continue; }
+      f.um = um; f.ruf = false;
       if (m - f.zu >= RUTSCH) vergib(k, f);
       continue;
     }
-    if (f.zu && q?.offen) { f.zu = 0; sag(k, `${b.name} fährt wieder. Neues Zeitfenster: ${uhr(f.um)} Uhr.`); }
-    if (m > f.um + FENSTER) { storniere(k, f.nr); sag(k, `App: Das Zeitfenster für ${b.name} ist verfallen. Ein neues kostet nichts.`); schreibt(k, 'verpasst', { bahn: b.name }); wirke({ zaehle: 'parkapp-verpasst' }, k); }
+    if (f.zu && q?.offen) { f.zu = 0; sag(k, `„${b.name}“ fährt wieder. Neues Zeitfenster: ${uhr(f.um)} Uhr.`); }
+    if (m > f.um + FENSTER) { storniere(k, f.nr); sag(k, `App: Das Zeitfenster für „${b.name}“ ist verfallen. Ein neues kostet nichts.`); schreibt(k, 'verpasst', { bahn: b.name }); wirke({ zaehle: 'parkapp-verpasst' }, k); }
     else if (!f.ruf && m >= f.um - VORLAUF) { f.ruf = true; zeigHin(k, b); sag(k, `App: ${b.name}, euer Zeitfenster beginnt um ${uhr(f.um)} Uhr. Der App-Einlass wartet in der Station.`); wirke({ ton: 'bells' }, k); }
     else if (m === f.um) sag(k, `App: ${b.name}, der App-Einlass ist bis ${uhr(f.um + FENSTER)} Uhr für euch offen.`);
   }
 }
 function vergib(k, f) { // die offene Bahn mit der kürzesten Wartezeit, für die man noch kein Fenster hat
   const s = st(k), alt = bahn(f.bahn), l = BAHNEN.filter(b => b !== alt && !kommt(k, b.id)).map(b => ({ b, q: bahnLage(k, b) })).filter(x => x.q.offen).sort((x, y) => (x.b.welt !== alt.welt) - (y.b.welt !== alt.welt) || (x.q.min ?? 99) - (y.q.min ?? 99))[0];
-  if (!l) return;
+  const um = naechster(k, f, zehn(jetzt(k) + VORLAUF)); if (!l || um == null) return; // nichts Besseres da: Es rückt weiter mit
   if (k.s.flags['ziel-ort'] === alt.einlass) delete k.s.flags['ziel-ort'];
-  f.bahn = l.b.id; f.um = zehn(jetzt(k) + VORLAUF); f.zu = 0; f.ruf = false; s.fenster.sort((a, c) => a.um - c.um);
-  sag(k, `App: ${alt.name} steht noch immer. Ihr habt jetzt ${l.b.name} um ${uhr(f.um)} Uhr.`);
+  f.bahn = l.b.id; f.um = um; f.zu = 0; f.ruf = false; s.fenster.sort((a, c) => a.um - c.um);
+  sag(k, `App: „${alt.name}“ steht noch immer. Ihr habt jetzt „${l.b.name}“ um ${uhr(f.um)} Uhr.`);
 }
 
 // ---------- Der App-Einlass: an jeder Bahn eine Figur mit Lesegerät ----------
