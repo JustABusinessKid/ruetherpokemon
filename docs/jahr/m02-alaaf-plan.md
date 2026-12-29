@@ -1,5 +1,7 @@
 # m02 Februar 2027: „Alaaf & Ahoi“ (Karneval + Zingst), abgenommener Plan (wörtlich aus dem Gesprächsprotokoll)
 
+Karneval 2027 am 28.12.2026 gestrichen; die Ostsee-Kur liegt im Mai (docs/jahr/m05-zingst.md).
+
 ## Kopf
 
 - **Quelle:** Gesprächsprotokoll der Sitzung `a0f2e9c1-c8cc-4ae0-81d1-36da286fa1d2` (JSONL, lokal, nicht im Repo). Alle Zeitstempel in UTC. Nachrichten vom 2026-12-13, 16:23:17Z bis 18:20:16Z; Protokollzeilen 179, 191, 209, 221, 226, 231, 242, 247, 264, 269, 289, 294, 341, 1668, 1673, 1684, 1787, 1792, 1810.

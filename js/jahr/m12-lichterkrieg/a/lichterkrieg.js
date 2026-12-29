@@ -111,7 +111,7 @@ const plaetzchen = {
     c: { ...TELLER, art: 'q-schublade', name: 'Kommode in der Diele', say: 'Neben dem Katalog vom Küstenbengel. Mit Eselsohren.' },
     t: laerm(art('klingel'), 'Türklingel der Rubberts', 'DING DONG! Spielt „Jingle Bells“. Alle vier Strophen.', 'Geklingelt und weg. Statistisch gesehen bin ich nie hier gewesen.', 12),
     f: fund(fremd('m11-blackout', 'q-kuehlschrank'), 'Kühlschrank der Rubberts', 'Fischplatte. Auf jedem Fach. Beschriftet bis Ostern.'),
-    g: fund(fremd('m02-alaaf', 'q-handtuch'), 'Sofa mit Handtuch', 'Reserviert. Im eigenen Wohnzimmer. Seit sechs Uhr früh.'),
+    g: fund(fremd('m05-zingst', 'q-handtuch'), 'Sofa mit Handtuch', 'Reserviert. Im eigenen Wohnzimmer. Seit sechs Uhr früh.'),
   },
   layouts: karte('nachbarn', 'Zwei Häuser, zwei Vorgärten', P => P
     .put('p', [4, 2]).put('a', [28, 2]).put('b', [40, 2]).put('c', [28, 13]).put('t', [37, 15]).put('f', [45, 6]).put('g', [28, 6])

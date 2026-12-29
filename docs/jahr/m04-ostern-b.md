@@ -10,8 +10,8 @@ Fenster des Monats: 26.3.–30.4.2027. Teilfenster `ostern` 26.3.–5.4., `putz`
 - Inventar `troedel` (feste Kennung): Jedes `give: { troedel: n }` einer Mission wird im nächsten Sekundentakt ins Album geklebt.
   Wie viele Stücke die Missionen geben, entscheidet A. Das Album hat 24 Stücke; an Stops gibt es höchstens zwei am Tag (25 Tage).
 - Varianten `oster` und `putz` (feste Kennungen) sind angelegt; A darf sie in Belohnungen nennen.
-- Februar (m02): Die Fastenzeit-Sperre für „Werfen mit Dosenbier“ bis einschließlich 27.3. gehört laut `docs/jahr-2027.md` (16) dem
-  Februar. Der April liefert nur die Stärkung am Ostersonntag. Fehlt die Sperre im Februar, ist der Wurf vorher nicht gesperrt.
+- „Werfen mit Dosenbier“ ist vor Ostern nicht gesperrt. Der April liefert nur die Stärkung am Ostersonntag, seit dem 28.12.2026 unter
+  dem Namen „Osterfrühschoppen“ (im Plan stand sie als Fastenbrechen; die Sperre davor entfiel mit dem Karneval 2027).
 - Mai (m05): Das Geburtstagsgeschenk „Trödelstück“ (Beispiel in `docs/jahr-2027.md` (13)) wird auch nach dem April-Fenster eingeklebt.
 
 ## Was gebaut ist
@@ -19,7 +19,7 @@ Fenster des Monats: 26.3.–30.4.2027. Teilfenster `ostern` 26.3.–5.4., `putz`
 | Planpunkt | Datei, Kennung | Test |
 |---|---|---|
 | 1 Eiersuche: Rüther stecken auf der Karte in bemalten Eiern (Farbe = Seltenheit), jedes zehnte ist ein Oster-Rüther | Spawn-Marker `css/jahr/m04-ostern-b.css` (`[data-jahr~="ostern"] .spawn-icon`), Bilder `ei-*.png`; Variante `oster` (`share: 0.1`, `teil: 'ostern'`); Zähler `sys.eier`/`sys.hasen` in `system.on.catch`; Banner | `m04-ostern-b-system`: „Varianten“, „Eiersuche“, „Deko“ |
-| 2 Christians Fastenbrechen: Ostersonntag 24 h doppelter Dosenbier-Schaden, Fanfaren-Banner | `staerken` (28.3., Faktor 2), `banner`, Fanfare in `system.tick` (einmal, Ton `win`, Meldung), Ticker, Sprüche | `-kampf`: „Christians Fastenbrechen“; `-system`: „Fastenbrechen“, „Deko“ |
+| 2 Christians Osterfrühschoppen: Ostersonntag 24 h doppelter Dosenbier-Schaden, Fanfaren-Banner | `staerken` (28.3., Faktor 2), `banner`, Fanfare in `system.tick` (einmal, Ton `win`, Meldung), Ticker, Sprüche | `-kampf`: „Christians Osterfrühschoppen“; `-system`: „Osterfrühschoppen“, „Deko“ |
 | 6 Arena „Osterinsel“, Boss „Der Ur-Moai“ (Hildegards Gesicht in Stein) | Arena `m04-osterinsel` (bleibt, Ort Rapa Nui, Haunebu-Ziel), Boss `m04-moai`: Steinblick (schnell), „Junge, komm mal her“ (Betäubung 2,5 s), „Familientreffen der Köpfe“ (Christian-Moai und Micha-Moai schlagen 10 s mit), „Sonntagsbraten“ (Heilung 55), Wut „Der Stein reißt“ mit Bildwechsel auf das echte Gesicht; Gratis-Charter nur 26.3.–5.4. über `charter` (`m04-osterflug`) | `-kampf`: „Arenen“, drei Tests „Ur-Moai“, „Kampf bis zum Sieg und bis zur Niederlage“ |
 | 7 Aprilscherz 1.4.: Übernahme-Screen mit Moshe als CEO, Shop +50 %, Power-Ups und Fähigkeiten +50 %, 10 Sats Servicegebühr je Stop, alle 2 Minuten ein Moshe-Clip (Überspringen ab 20 s) | `price`, `band`, `stops` (`fee: 10`, „Servicegebühr“), `clip`, Popup in `system.tick`; Aufpreis für Power-Ups und Fähigkeiten über den Notausgang `aufpreis` | `-system`: zwei Tests „Aprilscherz“, „Notausgang aufpreis“ |
 | 8 Vertauschte Gesichter am 1.4. | `css/jahr/m04-ostern-b.css` (`[data-jahr~="aprilscherz"] img[src$="sprites/<rüther>.png"]`): jedes `<img>` eines Rüthers zeigt das echte Gesicht eines anderen | `-system`: „Deko“ (fünf Regeln, keiner sich selbst, keiner fehlt) |
@@ -28,7 +28,7 @@ Fenster des Monats: 26.3.–30.4.2027. Teilfenster `ostern` 26.3.–5.4., `putz`
 | 16 System „Trödelalbum“: 24 Stücke aus Missionen und Stops, volle Seiten geben Sats, volles Album einen legendären Oster-Rüther | `js/jahr/m04-ostern/b/troedel.js` (Stücke, Seiten, `sortiere`, Screen), `system` in `welt.js`, Bogen `troedel.png`, sync-Feld `troedel` | `-system`: drei Tests „Trödelalbum“, „Spielstand“, „Online-Welt“ |
 | 17 Varianten Oster-Rüther (Hasenohren) und Putz-Rüther (Kopftuch, Gummihandschuhe), eigene Dex-Zeilen | `skins` `oster`, `putz`; Overlays `skin-oster.png`, `skin-putz.png`, `.x-oster`, `.x-putz` | `-system`: „Varianten“ |
 | 18 Deko: Ostereier an den Markern, danach Putzeimer, Wäscheleinen über den Arenen, Sperrmüllhaufen statt Dosenbier-Stops | CSS unter `[data-jahr~="ostern"]` und `[data-jahr~="putz"]` (`deko-eier`, `deko-eimer`, `deko-leine`), `stops` im Frühjahrsputz („Sperrmüllhaufen“, `icon-sperrmuell.png`) | `-system`: „Deko“ |
-| 19 Erfolge | `m04-fastenbrechen`, `m04-eiersucher`, `m04-moai` („Stein erweicht“), `m04-sperrmuell`, `m04-fenster`, `m04-album` | `-system`: „Zeitfenster“, „Eiersuche“, „Fastenbrechen“, „Trödelalbum“, „Spielstand“ |
+| 19 Erfolge | `m04-fruehschoppen`, `m04-eiersucher`, `m04-moai` („Stein erweicht“), `m04-sperrmuell`, `m04-fenster`, `m04-album` | `-system`: „Zeitfenster“, „Eiersuche“, „Osterfrühschoppen“, „Trödelalbum“, „Spielstand“ |
 | Rüther Wrapped | `wrapped`: Karten `m04-troedel`, `m04-eier` | `-system`: „Rüther Wrapped“ |
 | Grafik | `art/jahr/m04-ostern/b/make.py` (ein Skript, 21 Bilder) | Kontaktbogen angesehen; Dateien geprüft durch `pruefeB` |
 
@@ -38,10 +38,10 @@ Shop-Artikel.
 ## Eigene Entscheidungen (im Plan offen)
 
 - **Erfolg statt „Schokohase geschmolzen“:** „Stein erweicht“ für den ersten Sieg über den Ur-Moai.
-- **Bedingungen der Erfolge:** Fastenbrechen = am Ostersonntag ein Arenasieg mit Christian im Team; Eiersucher = 20 Fänge zu Ostern;
+- **Bedingungen der Erfolge:** Osterfrühschoppen = am Ostersonntag ein Arenasieg mit Christian im Team; Eiersucher = 20 Fänge zu Ostern;
   Sperrmüll-König = 30 Sperrmüllhaufen; Viktors Fenster offen = Mission geschafft; Trödelalbum voll = 24 Stücke.
 - **Erfolge erscheinen erst an ihrem Tag** (`ERFOLGE[].ab`, Getter `achievements`): am Karfreitag nur Eiersucher und Stein erweicht,
-  Fastenbrechen ab 28.3., die Frühjahrsputz-Erfolge ab 6.4. bzw. 20.4. Sonst stünde der Frühjahrsputz schon am 26.3. im Profil.
+  Osterfrühschoppen ab 28.3., die Frühjahrsputz-Erfolge ab 6.4. bzw. 20.4. Sonst stünde der Frühjahrsputz schon am 26.3. im Profil.
 - **Viktor-Regel:** „macht er gegen den Mief halben Schaden“ wörtlich gelesen: Viktors eigener Schaden (Tippen und Spezial) halbiert
   (`dealt: 0.5`). Das Gift seines Giftgases wirkt voll.
 - **Regel am Ur-Moai:** Hildegard ist gegen „Junge, komm mal her“ immun (ihr eigener Spruch). Im Plan steht keine Regel für ihn.
@@ -100,7 +100,7 @@ Jeweils `?debug=1&slot=7&date=…`, im Debug-Menü „Alle Rüthers fangen“.
    Fang, Kampf und Dex (`--skin-inset` in `.x-oster` bei Bedarf anpassen). Banner „Eiersuche“. Event-Screen: Arena „Osterinsel“ und
    Charter „Osterinsel“; hinfliegen, Schild antippen, Kampf: Kulisse, Steinblick, Hand-Requisit, die zwei Moai-Helfer mit Gesichtern,
    Braten steigt auf, ab halber HP wechselt das Bild auf das gerissene mit Hildegards echtem Gesicht.
-2. `date=2027-03-28T12:00`: Meldung und Ton „Fastenbrechen“, Banner; im Kampf macht „Werfen mit Dosenbier“ doppelten Schaden.
+2. `date=2027-03-28T12:00`: Meldung und Ton „Osterfrühschoppen“, Banner; im Kampf macht „Werfen mit Dosenbier“ doppelten Schaden.
 3. `date=2027-04-01T12:00`: Übernahme-Popup, Kopfzeile im Shop, Preise ×1,5, Stop mit „Servicegebühr: −10 Sats“, nach 2 Minuten der
    Clip (Überspringen ab 20 s). Vertauschte Gesichter in Sammlung, Karte, Kampf, Fang (CSS `content` auf `<img>`; in Chrome und der
    Android-App erwartet, in Firefox ungeprüft; Gesichter, die die Quest-Engine auf die Leinwand malt, bleiben unvertauscht).

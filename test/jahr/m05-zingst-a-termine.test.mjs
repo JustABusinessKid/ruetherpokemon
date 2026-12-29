@@ -141,7 +141,7 @@ test('Zingst komplett: alle fünf Missionen, ein legendärer Ostsee-Rüther nach
   const inst = J.claimPick(save, 'm05-zingst', 'hildegard');
   assert.deepEqual([inst.id, inst.rarity, inst.skin], ['hildegard', 'legendaer', 'ostsee']);
   const back = migrate(JSON.parse(JSON.stringify(save)));
-  assert.deepEqual([back.jahr['m05-zingst'].ev.fin, back.jahr['m02-alaaf']], [{ 'm02-zingst': true }, undefined], 'übersteht Speichern und Laden; im Stand des Februars steht nichts');
+  assert.deepEqual(back.jahr['m05-zingst'].ev.fin, { 'm02-zingst': true }, 'übersteht Speichern und Laden');
   assert.deepEqual(MONAT.b.skins.map(x => x.id), ['ostsee'], 'die Variante der Belohnung legt derselbe Monat an');
   setClock(null);
 });

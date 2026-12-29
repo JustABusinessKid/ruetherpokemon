@@ -30,12 +30,12 @@ const ruhe = () => new Promise(r => setTimeout(r, 0));
 test('Spielstand: frischer Stand, Grenzen, kaputte und bearbeitete Stände, übersteht Speichern und Laden', () => {
   const leer = { rufZ: 0, zusagen: 0 };
   for (const x of [null, undefined, 'x', 5, [], {}, { rufZ: 'oft', zusagen: NaN }]) assert.deepEqual(clean(x), leer);
-  assert.deepEqual(clean({ rufZ: 7.9, zusagen: 1e9, koelsch: 4, fremd: 1 }), { rufZ: 7, zusagen: 1e6 });
+  assert.deepEqual(clean({ rufZ: 7.9, zusagen: 1e9, fremd: 1 }), { rufZ: 7, zusagen: 1e6 });
   const save = fresh(); env(save);
   at('2027-05-12T12:00');
   J.emit('quest', { id: 'camping', result: 'success', first: false, summary: {} });
   const back = migrate(JSON.parse(JSON.stringify(save)));
-  assert.deepEqual([back.jahr['m05-zingst'].sys, back.jahr['m02-alaaf']], [{ rufZ: 1, zusagen: 0 }, undefined], 'der Zähler liegt im Stand von m05-zingst');
+  assert.deepEqual(back.jahr['m05-zingst'].sys, { rufZ: 1, zusagen: 0 }, 'der Zähler liegt im Stand von m05-zingst');
   const kaputt = JSON.parse(JSON.stringify(save));
   kaputt.jahr['m05-zingst'].sys = { rufZ: [], zusagen: -3 };
   assert.deepEqual(migrate(kaputt).jahr['m05-zingst'].sys, leer);
@@ -50,7 +50,7 @@ test('Stefan ruft „Heute Abend Küstenbengel?“: ab 11.5. dauerhaft nach jede
   J.apiFor(J.monat('m05-mai')).state.stufen = [5, 10, 20];
   const mission = () => J.emit('quest', { id: 'camping', result: 'success', first: false, summary: {} });
   for (const tag of ['2027-02-11T10:00', '2027-02-20T10:00', '2027-05-10T20:00']) { at(tag); mission(); mission(); mission(); J.tick(); }
-  assert.deepEqual([log.filter(x => x.startsWith('popup')), sys(save)?.rufZ, save.jahr?.['m02-alaaf']], [[], undefined, undefined], 'vor der Ostsee-Kur ruft er nicht, auch nicht im Februar');
+  assert.deepEqual([log.filter(x => x.startsWith('popup')), sys(save)?.rufZ], [[], undefined], 'vor der Ostsee-Kur ruft er nicht, auch nicht im Februar');
   at('2027-05-11T10:00'); mission(); mission(); J.tick();
   assert.deepEqual(log.filter(x => x.startsWith('popup')), []);
   mission(); log.antwort = 0; J.tick(); await ruhe();

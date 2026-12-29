@@ -261,7 +261,7 @@ const derKeller = {
     { fertig: st => obj(st, 'l')[0].count >= 3, ziele: st => tragen(st, 'dosen', offen(st, 'p'), obj(st, 'l'), 3 - obj(st, 'l')[0].count), text: (st, z) => (z?.ch === 'l' ? 'Dosen wegbringen: Leergut im Kellergang' : 'Dosen abtragen: Pyramide, Partykeller') },
   ] }),
   labels: [[8.5, 1.6, 'Waschküche'], [21, 1.6, 'Heizungsraum'], [43, 1.6, 'Vorratskeller'], [12, 12.6, 'Kellergang'], [24, 17.6, 'Partykeller'], [42, 17.6, 'Werkstatt']],
-  intro: 'Frühjahrsputz, Finale: Auf der Bitcoin-Heizung liegt der Staub von drei Bullenmärkten, im Partykeller steht seit Aschermittwoch Christians Dosenbier-Pyramide. Hildegard kontrolliert persönlich. Mit weißem Handschuh.',
+  intro: 'Frühjahrsputz, Finale: Auf der Bitcoin-Heizung liegt der Staub von drei Bullenmärkten, im Partykeller steht seit Silvester Christians Dosenbier-Pyramide. Hildegard kontrolliert persönlich. Mit weißem Handschuh.',
   hint: 'Staubt die drei Lamellen der Heizung ab und bringt dann die Dosen ins Leergut.',
   tipps: [
     { id: 'wedel', sagt: 'Jede Lamelle braucht einen frischen Staubwedel.', wann: { hand: 'wedel' } },
@@ -282,8 +282,8 @@ const derKeller = {
     },
     christian: {
       sus: ['Moment. Wer fasst meine Dosen an?'],
-      talk: ['Die Pyramide bleibt. Das ist ein Wertspeicher.', 'Plus 70 Prozent Höhe seit Aschermittwoch. Das baut man nicht ab.', 'Die Heizung schürft. Staub ist nur ungenutzte Hashrate.', 'Das hab ich bei der Deutschen Bank gelernt: Bestände hält man.'],
-      reset: ['Wer baut hier ab? Die kommt wieder hin. Dose für Dose.', 'Meine Pyramide! Die stand seit Aschermittwoch.', 'Unterste Reihe zehn, dann neun. So schwer ist das nicht.'],
+      talk: ['Die Pyramide bleibt. Das ist ein Wertspeicher.', 'Plus 70 Prozent Höhe seit Silvester. Das baut man nicht ab.', 'Die Heizung schürft. Staub ist nur ungenutzte Hashrate.', 'Das hab ich bei der Deutschen Bank gelernt: Bestände hält man.'],
+      reset: ['Wer baut hier ab? Die kommt wieder hin. Dose für Dose.', 'Meine Pyramide! Die stand seit Silvester.', 'Unterste Reihe zehn, dann neun. So schwer ist das nicht.'],
       calm: ['Die Pyramide steht. Der Kurs auch.'],
     },
     tante: { talk: ['Die Hildegard hat gesagt, ich soll mitgucken. Also guck ich.', 'Bei uns im Keller kann man vom Boden essen. Wollt ich nur sagen.', 'Ist das Staub oder ist das schon Bitcoin?'] },

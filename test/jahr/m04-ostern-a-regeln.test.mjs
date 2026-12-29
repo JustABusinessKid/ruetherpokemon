@@ -47,7 +47,7 @@ test('m04 Termine: vor Karfreitag unsichtbar, Ostern 26.3. bis 5.4. (Karfreitag,
   assert.deepEqual(J.eventView(save, MON, OSTERN).chapters.map(c => c.missions.map(q => q.id)), [['m04-eierversteck']]);
   at('2027-03-27T23:59'); assert.equal(state(OSTERN, 'm04-fruehstueck'), 'hidden');
   at('2027-03-28T00:00'); assert.deepEqual(alle().slice(0, 3), ['open', 'open', 'hidden'], 'Ostersonntag: das Frühstück');
-  at('2027-03-29T00:00'); assert.deepEqual(alle().slice(0, 3), ['open', 'open', 'open'], 'Ostermontag: das Osterfeuer (Dosenbier seit dem Fastenbrechen wieder frei)');
+  at('2027-03-29T00:00'); assert.deepEqual(alle().slice(0, 3), ['open', 'open', 'open'], 'Ostermontag: das Osterfeuer');
   at('2027-04-05T23:59'); assert.deepEqual([J.eventVisible(MON, OSTERN), alle().slice(0, 3)], [true, ['open', 'open', 'open']], 'Nachspielen bis zum Ende der Eiersuche');
   at('2027-04-06T00:00');
   assert.deepEqual([J.eventVisible(MON, OSTERN), J.eventVisible(MON, PUTZ)], [false, true]);

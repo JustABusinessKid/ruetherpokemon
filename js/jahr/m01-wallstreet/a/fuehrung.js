@@ -1,4 +1,4 @@
-// Rüther GO × Wall Street, Agent A: Bausteine für die Führung in Schritten (js/quest/schritte.js), auch für den Februar (m02-alaaf).
+// Rüther GO × Wall Street, Agent A: Bausteine für die Führung in Schritten (js/quest/schritte.js), auch für die Ostsee-Kur (m05-zingst).
 //   tragen({ paare: [{ sache, q, z }], holen, bringen })  ein Schritt „Sache holen, hinbringen“, so oft wie nötig: q = Quelle, z = Zielobjekt oder 'P'
 //     (Plattform). Erst holt jeder freie Rüther etwas, dann wird abgeliefert. Suchgruppen als Quelle zeigen nur die nächste ungeöffnete Stelle.
 //     holen und bringen: Text oder (st, objekt) => Text. Abgenommen oder rückgängig gemacht: Der Schritt führt von selbst zurück zur Quelle.

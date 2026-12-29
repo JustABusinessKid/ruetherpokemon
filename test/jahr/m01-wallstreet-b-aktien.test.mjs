@@ -191,7 +191,7 @@ test('Wall-Street-Insider-Brief: Moshes Anzeige im Shop, 2.000 Sats, sagt den Ku
   // morgen ist die Ausgabe alt, es gibt eine neue; am letzten Tag gibt es kein Morgen mehr
   at('2027-01-13T09:00'); assert.deepEqual([EXT.shop(save)[0].off, depotHtml(api()).includes('morgen um 12 Uhr')], ['', false]);
   at('2027-01-31T09:00'); assert.deepEqual([EXT.shop(save)[0].off, EXT.band(), A.briefTipps('2027-01-31'), J.buyShop(save, 'm01-brief', 1).ok], ['Vergriffen', null, [], false]);
-  at('2027-02-01T09:00'); assert.deepEqual(EXT.shop(save).filter(i => i.jahr === M.id), [], 'nach dem Januar nicht mehr im Shop'); // dort steht jetzt der Artikel des Februars
+  at('2027-02-01T09:00'); assert.deepEqual(EXT.shop(save).filter(i => i.jahr === M.id), [], 'nach dem Januar nicht mehr im Shop');
   // an einem Tag mit Kurssturz gehört die Kopfzeile dem Shop-Rabatt des echten BTC-Kurses, der Brief bleibt im Shop
   at('2027-01-12T09:00');
   assert.equal(b.band({ ...J.zeit(M), kurs: { rabatt: 12 } }), null);
@@ -258,7 +258,7 @@ test('Depotwert in der Online-Rangliste: geht als sync-Feld mit der normalen Mel
   assert.deepEqual(spalte, [rang.map(p => (p.nickname === 'Adolf' ? `Depot ${A.fmt(wert)} Sats` : ''))]);
   // nach dem Januar meldet niemand mehr ein Depot, die Spalte ist weg
   at('2027-02-03T12:00');
-  // (im Februar gibt es die Spalte des Februars, den Kölsch-Zähler: geprüft wird, dass kein Depot mehr gemeldet und keins mehr angezeigt wird, auch nicht das von Adolf)
+  // (geprüft wird, dass kein Depot mehr gemeldet und keins mehr angezeigt wird, auch nicht das von Adolf)
   assert.deepEqual([J.syncFields()?.depot, EXT.board().flatMap(f => rang.map(f)).filter(s => s.startsWith('Depot'))], [undefined, []]);
 });
 
@@ -316,7 +316,7 @@ test('Börsenschluss: am 31.1. um Mitternacht wird jedes Depot zum Schlusskurs i
   assert.deepEqual([leer.sats, sys(leer).aus, log4], [1000, true, ['save']]);
   // wer im Januar nie da war, hat keinen Stand: Der Sekundentakt fasst den Spielstand nicht an (api.peek in js/jahr/kern.js, die gemeinsame Form von „Stand lesen, ohne ihn anzulegen“)
   const nie = fresh(1000), log5 = env(nie);
-  J.tick(); J.tick(); J.emit('catch', { id: 'viktor', rarity: 'normal' }); J.emit('quest', { id: 'm02-zoch', result: 'success', summary: {} });
+  J.tick(); J.tick(); J.emit('catch', { id: 'viktor', rarity: 'normal' }); J.emit('quest', { id: 'm03-lambo', result: 'success', summary: {} });
   assert.deepEqual([nie.jahr?.[M.id], log5, api().peek()], [undefined, [], null]);
   assert.deepEqual([api().peek(), M.id in (nie.jahr || {})], [null, false], 'api.peek liest nur');
   assert.equal(api().state, nie.jahr[M.id].sys); assert.equal(api().peek().sys, nie.jahr[M.id].sys, 'gibt es den Stand, ist es derselbe wie api.state');

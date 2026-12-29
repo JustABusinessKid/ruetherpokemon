@@ -24,7 +24,7 @@ const zurPlattform = st => ({ type: 'move', to: { x: st.spots[0].x + 0.5, y: st.
 const objs = (st, chars) => st.objs.filter(o => o.kind === 'obj' && chars.includes(o.ch));
 const dist = (p, q) => Math.hypot(p.x - (q.x + (Number.isInteger(q.x) ? 0.5 : 0)), p.y - (q.y + (Number.isInteger(q.y) ? 0.5 : 0)));
 // Spielt mit Einheit 0: entscheide(st, u) liefert den nächsten Befehl, sobald sie nichts zu tun hat oder ihr etwas abgenommen wurde;
-// sofort(st, u) darf jederzeit dazwischen. Trägt sie etwas, das klirrt (Kölschkranz, Kasse), läuft sie in Etappen wie ein Spieler.
+// sofort(st, u) darf jederzeit dazwischen. Trägt sie etwas, das klirrt (Kasse), läuft sie in Etappen wie ein Spieler.
 function spiele(st, entscheide, { maxMs = 900_000, sofort = null } = {}) {
   const log = {}, u = st.units[0];
   let last = -1e9, trug = null;

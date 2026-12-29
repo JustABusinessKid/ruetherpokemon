@@ -1,13 +1,13 @@
-// Ostsee-Kur in Zingst (2027-05-11 bis 2027-05-28): die Missionen. Der Block stand im ersten Plan im Februar hinter dem Karneval
-// (m02-alaaf) und ist in den Mai gezogen. Seine Kennungen tragen weiter das Kürzel m02 (Registry js/jahr/index.js: kuerzel).
-// Karten: a/zingst.js. Mit dem Karneval geteilt und dort geblieben: Gegnertypen und Schauplätze (js/jahr/m02-alaaf/a/schauplatz.js,
-// je Monat ein Teil), Raum-Baukasten (js/jahr/m02-alaaf/a/bau.js), Grafik (art/jahr/m02-alaaf/a/). Übergabe: docs/jahr/m05-zingst.md.
+// Ostsee-Kur in Zingst (2027-05-11 bis 2027-05-28): die Missionen. Die Kur stand im ersten Plan im Februar und ist in den Mai gezogen;
+// ihre Kennungen tragen weiter das Kürzel m02 (Registry js/jahr/index.js: kuerzel).
+// Karten: a/zingst.js, Gegnertypen und Schauplätze: a/schauplatz.js, Raum-Baukasten: a/bau.js, Grafik: art/jahr/m05-zingst/a/
+// (Skript zeichnen.py). Übergabe: docs/jahr/m05-zingst.md.
 import { ZINGST } from './a/zingst.js';
-import { TEILE } from '../m02-alaaf/a/schauplatz.js';
+import { ENEMIES, THEMES, THEME_BG } from './a/schauplatz.js';
 
 export default {
   missions: ZINGST,
-  ...TEILE.zingst, // enemies, themes, themeBg
+  enemies: ENEMIES, themes: THEMES, themeBg: THEME_BG,
   // ohne from/to: Das Event läuft im Fenster des Monats
   events: [{
     id: 'm02-zingst', title: 'Ostsee-Kur in Zingst', intro: 'Nach dem Vatertag braucht die Familie Erholung, und Stefan hat schon alles gebucht. Mit seinen Eltern.',

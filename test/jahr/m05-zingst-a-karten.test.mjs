@@ -11,9 +11,9 @@ import { createQuest, tick, visibleCone, ENEMY_TYPES } from '../../js/quest/engi
 import { THEMES } from '../../js/quest/draw.js';
 import { makeFighter } from '../../js/battle.js';
 import { RUETHERS, RUETHER_BY_ID } from '../../js/data.js';
-import { ENEMIES, THEMES as ORTE } from '../../js/jahr/m02-alaaf/a/schauplatz.js';
+import { ENEMIES, THEMES as ORTE } from '../../js/jahr/m05-zingst/a/schauplatz.js';
 
-const a = monat('m05-zingst').a, KARNEVAL = monat('m02-alaaf').a, M = Object.fromEntries(a.missions.map(m => [m.id, m]));
+const a = monat('m05-zingst').a, M = Object.fromEntries(a.missions.map(m => [m.id, m]));
 const datei = p => existsSync(fileURLToPath(new URL(`../../${p}`, import.meta.url)));
 const IDS = ['m02-tisch', 'm02-strandkorb', 'm02-fischbroetchen', 'm02-kurkonzert', 'm02-abschied'];
 const NACHBARN = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -38,11 +38,10 @@ test('Fünf Missionen mit den festen Kennungen, Pflichtfeldern, Schauplatz und m
   assert.deepEqual(a.missions.filter(m => m.mirror !== false).map(m => m.id), ['m02-tisch'], 'nur „Ein Tisch für die Rubberts“ wird gespiegelt (Plan: Karte, Variante und Spiegelung gewürfelt)');
   assert.deepEqual(M['m02-tisch'].layouts.map(l => l.id), ['futterkutter', 'kuestenbengel'], 'zwei Karten: Futterkutter und Küstenbengel');
   assert.ok(Number.isFinite(M['m02-tisch'].lat) && Number.isFinite(M['m02-tisch'].lon), 'Ziel des Haunebu-Flugs (dauerhafte Mission)');
-  // Größe: die beiden 12.000er (Zoch kapern im Karneval, Das Abschiedsessen hier) sind die großen Karten, über beide Monate
-  const alle = Object.fromEntries([...KARNEVAL.missions, ...a.missions].map(m => [m.id, m]));
-  const flaeche = id => Math.max(...alle[id].layouts.map(l => l.map.length * l.map[0].length));
-  assert.equal(Object.keys(alle).length, 9);
-  for (const id of Object.keys(alle)) if (!['m02-zoch', 'm02-abschied'].includes(id)) assert.ok(flaeche(id) < flaeche('m02-zoch') && flaeche(id) < flaeche('m02-abschied'), `${id} ist kleiner als die großen Missionen`);
+  // Größe: Das Abschiedsessen (12.000 Sats) ist die große Karte der Kur
+  const flaeche = id => Math.max(...M[id].layouts.map(l => l.map.length * l.map[0].length));
+  assert.equal(Object.keys(M).length, 5);
+  for (const id of Object.keys(M)) if (id !== 'm02-abschied') assert.ok(flaeche(id) < flaeche('m02-abschied'), `${id} ist kleiner als das Finale`);
 });
 
 test('Spaß-Bausteine: je Mission eine Ablenkung oder ein Zeitfenster, Fundstücke mit Spruch, niemand wird zurückgeworfen', () => {
@@ -112,9 +111,10 @@ test('Figuren und Schauplätze: eigene Typen mit Bild und Sprüchen, Schauplätz
   }
   assert.deepEqual(Object.keys(a.enemies), ['m02-kellner', 'm02-moewe', 'm02-vermieter', 'm02-kurgast', 'm02-kurdirektor'], 'nur die Figuren der Kur');
   assert.deepEqual(Object.keys(a.themes), ['m02-strand', 'm02-lokal', 'm02-kurpark']);
-  // die geteilte Datei js/jahr/m02-alaaf/a/schauplatz.js ist restlos auf die zwei Monate verteilt
-  assert.deepEqual([...Object.keys(KARNEVAL.enemies), ...Object.keys(a.enemies)].sort(), Object.keys(ENEMIES).sort());
-  assert.deepEqual([...Object.keys(KARNEVAL.themes), ...Object.keys(a.themes)].sort(), Object.keys(ORTE).sort());
+  // js/jahr/m05-zingst/a/schauplatz.js enthält genau die Figuren und Schauplätze der Kur, sie hängen unverändert im Monat
+  assert.deepEqual([a.enemies, a.themes], [ENEMIES, ORTE]);
+  for (const id of Object.keys(ENEMIES)) assert.equal(ENEMY_TYPES[id], ENEMIES[id], id);
+  for (const id of Object.keys(ORTE)) assert.equal(THEMES[id], ORTE[id], id);
   assert.equal(a.enemies['m02-moewe'].flying, true);
   assert.equal(a.enemies['m02-moewe'].opt.confiscate, true, 'Möwen sind fliegende Diebe');
   assert.equal(a.enemies['m02-kellner'].quits, true, 'der Kellner lässt sich mit „Feierabend!“ kündigen');
@@ -122,7 +122,7 @@ test('Figuren und Schauplätze: eigene Typen mit Bild und Sprüchen, Schauplätz
     assert.ok(datei(a.themeBg[id]), `${id}: Kulisse`);
     // jeden Maler auf einer kleinen Karte ausführen: Er darf nur px und fillRect benutzen und nichts werfen
     const g = { fillStyle: '', n: 0, fillRect() { this.n++; } }, K = { px: (gg, c, x, y, w = 1, h = 1) => { assert.match(c, /^#[0-9a-f]{6}$/i, `${id}: Farbe ${c}`); assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= 16 && y + h <= 16, `${id}: Pixel außerhalb der Kachel (${x},${y},${w},${h})`); gg.n++; }, hash: (x, y, k = 0) => ((x * 7 + y * 13 + k * 31) % 97) / 97 };
-    const st = { w: 8, h: 8, tiles: Array(64).fill('.'), mirror: false, layout: { wagen: [2, 2, 5, 5], holz: [[0, 0, 3, 7]], sand: [[4, 0, 7, 7]] } };
+    const st = { w: 8, h: 8, tiles: Array(64).fill('.'), mirror: false, layout: { holz: [[0, 0, 3, 7]], sand: [[4, 0, 7, 7]] } };
     const T0 = { p1: '#b08250', p2: '#7d5530' };
     for (const f of Object.values(t.paint || {})) for (let y = 1; y < 7; y++) for (let x = 1; x < 7; x++) f(g, { ...T0, ...t }, st, x, y, K);
     if (t.paint) assert.ok(g.n > 0, `${id}: Maler malt`);

@@ -1,9 +1,8 @@
 // Ostsee-Kur in Zingst (m05-zingst): Arena und Boss. Nur Daten (Bausteine der Kampf-Engine: docs/jahr-2027.md, „Attacken-Bausteine“).
-// Seebrücke Zingst (ab 11.5., bleibt): Die Möwe. Dazu die dauerhaften Stefan-Ergänzungen. Die Bilder liegen weiter beim Karneval, aus
-// dessen Monat die Kur gezogen ist (art/jahr/m02-alaaf/b/, Skript alaaf.py).
+// Seebrücke Zingst (ab 11.5., bleibt): Die Möwe. Dazu die dauerhaften Stefan-Ergänzungen. Bilder: art/jahr/m05-zingst/b/ (Skript zingst.py).
 import { SPRUECHE } from '../../figuren.js';
 
-export const ART = 'art/jahr/m02-alaaf/b/';
+export const ART = 'art/jahr/m05-zingst/b/';
 const PLATTE = `${ART}fx-fischplatte.png`, MOEWE = 'art/q-moewe.png';
 
 export const BOSSE = {

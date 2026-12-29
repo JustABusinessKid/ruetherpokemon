@@ -380,7 +380,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // ibiza:missionen: Trefferflächen in tippen.js (Figuren fingen weit herausgezoomt Tipps daneben ab)
     const f = TILE * zoom, alles = [], consider = (art, ref, wx, wy, vor = 0) => { const s = toScreen(wx, wy); alles.push({ art, ref, x: s.x, y: s.y, vor }); };
     if (list) { for (const t of list) consider('target', t, t.x * TILE, t.y * TILE); return treffer(alles, sx, sy, f); }
-    // >>> jahr:m02-alaaf-a  Warum: Stehen mehrere Rüther vor dem Ziel, das die Führung zeigt (regie.ziel), fächern ihre Gesichter darüber auf, und jeder
+    // >>> jahr:zusammenfuehrung  Warum: Stehen mehrere Rüther vor dem Ziel, das die Führung zeigt (regie.ziel), fächern ihre Gesichter darüber auf, und jeder
     // Tipp aufs Ziel wählte nur einen anderen Rüther. Das gezeigte Ziel geht jetzt vor wie eine Tür; ohne Führung ändert sich nichts.
     // Ist das Ziel kein Objekt (Ladefläche), fängt dort kein anderer Rüther den Tipp ab, solange der Gemeinte gewählt ist; ihn wählt man unten.
     const ziel = st.regie?.ziel, zeigt = o => ziel?.id != null && ziel.id === o.id;
@@ -1040,7 +1040,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
         case 'fireSpotted':
           for (let k = 0; k < 2; k++) ring(e.x, e.y, 1.6, RED, 800, k * 250);
           if (e.enemies?.length) say({ e: e.enemies[0] }, e.say);
-          msg(st.mission.texts?.spotted || 'Ein Ranger hat das Feuer gesehen und kommt löschen. Weg da!', 2600); // Jahr 2027: texts.spotted, wenn kein Ranger löscht (Brandwache am Nubbel)
+          msg(st.mission.texts?.spotted || 'Ein Ranger hat das Feuer gesehen und kommt löschen. Weg da!', 2600); // Jahr 2027: texts.spotted, wenn kein Ranger löscht
           sfx.play('warn');
           break;
         case 'bark':
@@ -1834,7 +1834,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
         // brennt dauerhaft: Krone verkohlt in 3 Stufen, Flammen, Rauchsäule, Funken; beim Anzünden ein Flämmchen am Stamm
         const a = o.done ? age(o.litAt) : 0, burnt = o.done ? Math.min(3, 1 + Math.floor(a / 4000)) : 0, lit = st.units.find(u => u.busy?.obj === o.id);
         shadow(x, y + 13, 28);
-        // >>> jahr:m02-alaaf-a  Warum: Was brennt, ist nicht immer ein Baum (Nubbel, Osterfeuer, Strohballen). mission.fire.art = Bild statt q-tree.
+        // >>> jahr:zusammenfuehrung  Warum: Was brennt, ist nicht immer ein Baum (Osterfeuer, Strohballen). mission.fire.art = Bild statt q-tree.
         const treeArt = `art/${st.mission.fire?.art || 'q-tree'}.png`;
         sprite(burnt ? variant(treeArt, 'tint', '#2a1a10', burnt * 0.15) : img(treeArt), x, y - 8, 44);
         // <<<
@@ -2802,7 +2802,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     // Cutscene-Kulissen laden nebenbei (groß, erst später gebraucht)
     for (const src of [...(catcher.kieser ? ['art/bg-kieser.png', 'art/boss-bernd.png'] : []), ...(catcher.video ? ['art/bg-video.png'] : []), ...(catcher.fine ? ['art/bg-ranger.png'] : [])]) loadImg(src);
     if (catcher.video) warmVideo(videoSrc(pickVideo(st.setup.seed, 1))); // v13 §3: erstes Video der Reihenfolge in den Laufzeit-Cache
-    const extra = [...Object.values(st.legend).map(D => D.art), ...Object.values(st.things).map(D => D.art), M.padArt, M.fire?.art /* jahr:m02-alaaf-a: Bild der brennenden Ziele vorladen */, M.soap ? 'q-soap' : null, ...(M.regie?.bilder || []) /* ibiza:missionen */, Object.values(st.legend).some(D => D.kind === 'search' && !D.art) ? 'q-kiste' : null].filter(Boolean).map(a => `art/${a}.png`);
+    const extra = [...Object.values(st.legend).map(D => D.art), ...Object.values(st.things).map(D => D.art), M.padArt, M.fire?.art /* Bild der brennenden Ziele vorladen */, M.soap ? 'q-soap' : null, ...(M.regie?.bilder || []) /* ibiza:missionen */, Object.values(st.legend).some(D => D.kind === 'search' && !D.art) ? 'q-kiste' : null].filter(Boolean).map(a => `art/${a}.png`);
     const foes = [...st.enemies.map(e => ENEMY_TYPES[e.type].face).filter(Boolean).map(face), // echte Gesichter der Rüther-Hindernisse
       ...st.enemies.map(e => ENEMY_TYPES[e.type].sprite).filter(Boolean).map(a => `art/${a}.png`), ...(M.vehicle?.art ? [`art/${M.vehicle.art}.png`] : [])]; // Jahr 2027: Figuren der Monate, Fahrzeug
     await Promise.all([...ART, ...extra, ...foes, ...(M.regie?.gesichter || []).map(face) /* ibiza:missionen */, ...st.units.map(u => face(u.id))].map(loadImg));

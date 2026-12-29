@@ -1,5 +1,6 @@
 // Adventskalender Jahr 2, Türen 1 bis 12: Januar (Wall Street) bis Mai (Worringen). Jede Tür führt an einen Ort aus 2027 zurück und
 // hat dort eine kurze Weihnachtsmission mit einem Kniff. Schauplätze, Gegnertypen und Bilder stammen aus dem jeweiligen Monat.
+// Die Türen 3 bis 5 führen nach Zingst (Ostsee-Kur im Mai, Kennungen mit dem Kürzel m02); sie stehen vor den Türen des März.
 import { bleib, objekte, offen, tragen, tuer } from './tuer.js';
 import { art, fremd, fund, laerm } from './bau.js';
 
@@ -123,20 +124,20 @@ tuer(2, { ruether: 'hildegard' }, {
   }],
 });
 
-// ---------- 3 · Februar · Alter Markt: der Kranz Kölsch macht langsam ----------
-const KRANZ = { id: 'kranz', slow: 0.7, label: 'Kranz Kölsch' };
+// ---------- 3 · Mai · Zingst, Kurpark: die Kurordnung macht langsam ----------
+const ORDNER = { id: 'kurordnung', slow: 0.7, label: 'Kurordnung, drei Ordner' };
 tuer(3, { ruether: 'hildegard' }, {
-  name: 'Kamelle im Advent', place: 'Köln, Alter Markt', theme: 'm02-veedel',
-  objective: { type: 'bring', thing: 'kamelle', n: 2, label: 'Zwei Beutel Weihnachtskamelle holen', art: fremd('m02-alaaf', 'q-kamelle') },
-  intro: 'Am Alten Markt steht ein Weihnachtsmarkt, aber die Jecken sind geblieben: Sie werfen Printen statt Kamelle. Hildegard will zwei Beutel für den bunten Teller.',
-  hint: 'Zwei Beutel aus der Kiste zum Start tragen, einen nach dem anderen oder jeder einen.',
-  schritte: [tragen({ sache: 'kamelle', holen: 'c', holt: 'Beutel holen: Kamelle-Kiste, oben links', bringt: 'Zum Start tragen: unten rechts' })],
-  tipps: [{ sagt: 'Der Köbes hängt jedem, den er erwischt, einen Kranz Kölsch an. Damit läuft man langsamer.', wann: { gegner: 'm02-koebes' } }],
-  texts: { success: 'Zwei Beutel Printen, hart wie im Februar die Kamelle. Hildegard legt sie auf den bunten Teller. Dort liegen sie bis Ostern.', fail: 'Der bunte Teller bleibt halb leer.' },
-  things: { kamelle: { art: fremd('m02-alaaf', 'q-kamelle'), label: 'Beutel Weihnachtskamelle', slow: 0.9 } },
+  name: 'Adventssingen im Kurpark', place: 'Zingst, Kurpark an der Konzertmuschel', theme: 'm02-kurpark', winter: true,
+  objective: { type: 'bring', thing: 'heft', n: 2, label: 'Zwei Liederhefte holen', art: fremd('m05-zingst', 'q-noten') },
+  intro: 'Die Kurkapelle gibt ihr Adventskonzert: dasselbe Programm wie im Mai, nur mit Glöckchen. Hildegard will mitsingen und braucht zwei Liederhefte, eins für sich und eins für den Jungen.',
+  hint: 'Zwei Liederhefte vom Notenständer zum Start tragen, eins nach dem anderen oder jeder eins.',
+  schritte: [tragen({ sache: 'heft', holen: 'c', holt: 'Heft holen: Notenständer, oben links', bringt: 'Zum Start tragen: unten rechts' })],
+  tipps: [{ sagt: 'Der Kurdirektor drückt jedem, den er erwischt, die Kurordnung in die Hand: drei Ordner. Damit läuft man langsamer.', wann: { gegner: 'm02-kurdirektor' } }],
+  texts: { success: 'Zwei Liederhefte, vierzehn Strophen. Hildegard singt alle, auch die, die es nicht gibt. Die Kapelle spielt dazu den Radetzkymarsch. Mit Glöckchen.', fail: 'Hildegard summt mit. Ohne Text.' },
+  things: { heft: { art: fremd('m05-zingst', 'q-noten'), label: 'Liederheft', slow: 0.9 } },
   legend: {
-    c: { art: fremd('m02-alaaf', 'q-kamelle'), name: 'Kamelle-Kiste vom Zoch', ms: 2000, gives: 'kamelle', quiet: true, say: 'Übrig seit Rosenmontag. Printen halten ewig.' },
-    f: fund(fremd('m02-alaaf', 'q-nubbel'), 'Der Nubbel', 'Er hängt wieder. Mit Nikolausmütze. Schuld ist er trotzdem an allem.'),
+    c: { art: fremd('m05-zingst', 'q-noten'), name: 'Notenständer der Kurkapelle', ms: 2000, gives: 'heft', quiet: true, say: '„Stille Nacht“, Fassung für Tuba. Vierzehn Strophen.' },
+    f: fund(fremd('m05-zingst', 'q-kasse'), 'Kurtaxe-Kasse', 'Drei Euro am Tag, auch im Advent. Gerade im Advent.'),
   },
   gate: [9, 18],
   map: [
@@ -164,23 +165,23 @@ tuer(3, { ruether: 'hildegard' }, {
     '############',
   ],
   varianten: [{
-    id: 'schunkeln', name: 'Schunkeln am Glühweinstand', desc: 'Der Köbes läuft mit dem Kranz quer über den Platz, zwei Jecken schunkeln an den Stehtischen.',
+    id: 'konzert', name: 'Adventskonzert', desc: 'Der Kurdirektor geht mit der Kurordnung quer durch den Park, zwei Kurgäste sitzen auf ihren Klappstühlen und hören zu.',
     enemies: [
-      { type: 'm02-koebes', at: [7, 15], dir: 270, tag: KRANZ, patrol: [[7, 15, 2000], [7, 6, 2000], [3, 6, 2000]] },
-      { type: 'm02-jeck', at: [4, 11], dir: 0, look: [0, 270] },
-      { type: 'm02-jeck', at: [6, 3], dir: 180, look: [180, 90] },
+      { type: 'm02-kurdirektor', at: [7, 15], dir: 270, tag: ORDNER, patrol: [[7, 15, 2000], [7, 6, 2000], [3, 6, 2000]] },
+      { type: 'm02-kurgast', at: [4, 11], dir: 0, look: [0, 270] },
+      { type: 'm02-kurgast', at: [6, 3], dir: 180, look: [180, 90] },
     ],
   }, {
-    id: 'sitzung', name: 'Weihnachtssitzung', desc: 'Zwei Köbesse, ein Kranz für jeden. Der Jeck an der Kiste verteidigt die Printen.',
+    id: 'zugabe', name: 'Zugabe', desc: 'Der Kurdirektor prüft unten die Kurkarten, der Strandkorbvermieter kassiert oben die Stuhlmiete. Ein Kurgast am Notenständer blättert für die Kapelle um.',
     enemies: [
-      { type: 'm02-koebes', at: [2, 12], dir: 0, tag: KRANZ, patrol: [[2, 11, 3500], [4, 13, 1500]] },
-      { type: 'm02-koebes', at: [9, 2], dir: 90, tag: KRANZ, patrol: [[9, 2, 2500], [9, 7, 2500]] },
-      { type: 'm02-jeck', at: [2, 5], dir: 0, takt: { a: 3000, b: 5000, dir: 90 } },
+      { type: 'm02-kurdirektor', at: [2, 12], dir: 0, tag: ORDNER, patrol: [[2, 11, 3500], [4, 13, 1500]] },
+      { type: 'm02-vermieter', at: [9, 2], dir: 90, patrol: [[9, 2, 2500], [9, 7, 2500]] },
+      { type: 'm02-kurgast', at: [2, 5], dir: 0, takt: { a: 3000, b: 5000, dir: 90 } },
     ],
   }],
 });
 
-// ---------- 4 · Februar · Zingst, Strand: Möwen nehmen ab ----------
+// ---------- 4 · Mai · Zingst, Strand: Möwen nehmen ab ----------
 tuer(4, { ruether: 'micha' }, {
   name: 'Strandtanne', place: 'Zingst, Strand an der Seebrücke', theme: 'm02-strand',
   objective: { type: 'do', label: 'Drei Kugeln an die Strandtanne hängen', art: art('kugel') },
@@ -191,9 +192,9 @@ tuer(4, { ruether: 'micha' }, {
   texts: { success: 'Drei Kugeln, eine Tanne, und der Wind hat sie sofort schief gedreht. Die Möwen sitzen drumherum und warten, dass eine herunterfällt.', fail: 'Die Tanne bleibt kahl.' },
   things: { kugel: { art: art('kugel'), label: 'Christbaumkugel' } },
   legend: {
-    c: { art: fremd('m02-alaaf', 'q-strandkorb'), name: 'Strandkorb der Rubberts', ms: 1500, gives: 'kugel', quiet: true, tall: true, say: 'Reserviert bis März. Mit Handtuch und Kugelkarton.' },
+    c: { art: fremd('m05-zingst', 'q-strandkorb'), name: 'Strandkorb der Rubberts', ms: 1500, gives: 'kugel', quiet: true, tall: true, say: 'Reserviert bis März. Mit Handtuch und Kugelkarton.' },
     t: { art: 'q-tanne-steht', name: 'Strandtanne', ms: 2000, needs: 'kugel', n: 3, goal: true, quiet: true, tall: true, done: 'Hängt!', say: 'Schief ist die von allein.' },
-    f: fund(fremd('m02-alaaf', 'q-sandburg'), 'Sandburg im Schnee', 'Jemand hat einen Schneemann draufgesetzt. Mit Fischbrötchen als Nase.'),
+    f: fund(fremd('m05-zingst', 'q-sandburg'), 'Sandburg im Schnee', 'Jemand hat einen Schneemann draufgesetzt. Mit Fischbrötchen als Nase.'),
   },
   gate: [3, 19],
   map: [
@@ -236,7 +237,7 @@ tuer(4, { ruether: 'micha' }, {
   }],
 });
 
-// ---------- 5 · Februar · Zingst, Futterkutter: Teller loswerden ----------
+// ---------- 5 · Mai · Zingst, Futterkutter: Teller loswerden ----------
 const ABLAGE = { ablage: true, needs: 'teller', ms: 500, quiet: true };
 tuer(5, { ruether: 'viktor' }, {
   name: 'Weihnachtsfeier der Rubberts', place: 'Zingst, Futterkutter', theme: 'm02-lokal',

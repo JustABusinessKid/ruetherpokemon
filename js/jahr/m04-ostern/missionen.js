@@ -77,8 +77,8 @@ export default {
   themeBg: { 'm04-pclager': 'art/bg-pcsale.png', 'm04-schanze': 'art/bg-esstisch.png', 'm04-ps3lager': 'art/bg-pcsale.png', 'm04-vorrat': 'art/bg-haus.png', 'm04-wohnung': 'art/bg-haus.png' },
   abilities: {}, // der Plan nennt für April keine neue Fähigkeit
   events: [{
-    // Teil 1: Ostern. Karfreitag das Eierversteck, Ostersonntag das Frühstück, Ostermontag das Osterfeuer XXL (Christians Dosenbier ist
-    // erst seit dem Fastenbrechen am Ostersonntag wieder frei). Nachspielen bis zum Ende der Eiersuche am 5.4.
+    // Teil 1: Ostern. Karfreitag das Eierversteck, Ostersonntag das Frühstück, Ostermontag das Osterfeuer XXL.
+    // Nachspielen bis zum Ende der Eiersuche am 5.4.
     id: 'm04-osterfest', title: 'Ostern', intro: 'Von Karfreitag bis Ostermontag: Eier verstecken, pünktlich frühstücken, den Bruch anzünden.', face: 'hildegard', from: '2027-03-26', to: '2027-04-05',
     chapters: [{ id: 'ostern', title: 'Karfreitag bis Ostermontag', missions: ['m04-eierversteck', 'm04-fruehstueck', 'm04-osterfeuer'] }],
     missions: {
