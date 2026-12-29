@@ -75,6 +75,13 @@ test('Öffnungszeiten, Lager und Störung kommen aus der Simulation; ohne sie ge
   } finally { setSimulation(); }
 });
 
+test('Hildegards langer Tisch: Madame Zineb führt um sechs hin, ungeladen nur im Sakko; wem Hildegard Bescheid gesagt hat, der geht durch', () => {
+  const saal = T => zugang('park-pyramide.tempelsaal', T.welt.kontext()).ok, neu = () => { const T = testWelt({ team: ['christian', 'micha'] }); T.v = T.view('park-pyramide', 14, 16); zeit(T, '18:00'); T.vor(1); return T; };
+  const A = neu(); assert.equal(saal(A), false); A.welt.sprich('kueche-tempelsaal-maitre'); waehl(A, 'Zu Hildegard, an den langen'); assert.equal(saal(A), false, 'noch ohne Sakko');
+  waehl(A, 'Sakkos leihen'); assert.equal(saal(A), true); waehl(A, 'Zu Hildegard, bitte'); assert.ok(Math.hypot(A.v.u.x - 8, A.v.u.y - 9) < 2, 'steht am langen Tisch'); assert.equal(summe(A.welt.kontext()), 0);
+  const B = neu(); (B.welt.stand.merk['bekannte-hildegard'] ||= {}).auftrag = B.welt.lage.tag; assert.equal(saal(B), true); zeit(B, '19:20'); B.vor(1); assert.equal(saal(B), false, 'danach gilt wieder das Buch');
+});
+
 test('Tempelsaal: Tisch bei Madame Zineb, Sakko von der Garderobe, dann die Karte; ohne beides nennt sie den nächsten Schritt', () => {
   const T = testWelt(); zeit(T, '11:00'); T.view('park-pyramide', 8, 17, 3); let k = T.welt.kontext();
   T.welt.sprich('kueche-tempelsaal-maitre'); waehl(T, 'Tisch um'); T.welt.zu(); assert.equal(amTisch(T.welt.kontext()), false); const um = tisch(T.welt.kontext(), 'tempelsaal').um;
