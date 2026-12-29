@@ -41,6 +41,6 @@ Die Welt draußen, dazu die Information Dschungel und Vorhalle und Galerie der P
 ## Fehlt
 
 - Zoom der Kamera am See: `blick()` gibt `zoom` zurück, wirksam erst mit einer Ansicht, die es liest (Strang `bahnen`).
-- Fährt `bahnen` die Boote der Wildwasserbahn selbst am See, sind zwei Boote zu sehen; dann das Boot in `sturz()` abschalten.
+- `bahnen` (Strang `pk-x-bahnen`, `js/park/bild/bahnen.js`) lässt eigene Boote über die Fassade fahren: Nach dem Zusammenführen sind zwei zu sehen, und ihr Takt passt nicht zu Gischt, Schrei und Foto. Das Boot hier zeichnet die eine Zeile `if (Z.faehrt) malBoot(…)` in `boden()`; der Takt steckt in `sturz(L)`.
 - Forscherlager und Krokodilboote sind auf der Karte nicht begehbar; die Punkte dort werden vom Weg aus bedient.
 - Fahrten, Küche und Läden der Dschungelhäuser kommen aus den genannten Paketen.
