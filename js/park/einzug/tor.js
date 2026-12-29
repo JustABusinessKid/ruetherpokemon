@@ -43,8 +43,12 @@ function feuerwerk(g, d) {
     const t = (d - k * 380) / 1900; if (t < 0 || t > 1 || k * 380 > DAUER.feuerwerk - 2300) continue;
     const x = (273.5 + zufall(k, 1) * 12) * T, y = (379.5 + zufall(k, 2) * 5) * T, f = ['#F2C94C', '#E0634C', '#3FC1B0', '#F28FB0', '#8FD0FF', '#FFFFFF'][k % 6], auf = Math.min(1, t / 0.18);
     if (t < 0.18) { R(g, '#FFE9A8', x - 1, y + (1 - auf) * 190, 3, 9); continue; } // die Rakete steigt
-    const q = (t - 0.18) / 0.82, r = (40 + zufall(k, 3) * 46) * (1 - (1 - q) ** 3); g.globalAlpha = 1 - q * q;
-    for (let i = 0; i < 26; i++) { const w = (i / 26) * Math.PI * 2, s = r * (i % 2 ? 1 : 0.6); R(g, i % 5 ? f : '#FFFFFF', x + Math.cos(w) * s, y + Math.sin(w) * s + q * q * 34, 4, 4); }
+    const q = (t - 0.18) / 0.82, r = 62 + zufall(k, 3) * 56;
+    if (q < 0.12) for (const [b, a] of [[26, 0.3], [15, 0.5], [7, 1]]) { g.globalAlpha = a * (1 - q / 0.12); for (let z = -b; z < b; z += 3) { const h = Math.sqrt(b * b - z * z); R(g, '#FFF6D8', x - h, y + z, h * 2, 3); } } // der Knall
+    for (let j = 3; j >= 0; j--) { // vier Bilder derselben Funken, die älteren blasser und kleiner: ein Schweif
+      const p = Math.max(0, q - j * 0.05), n = 1 - (1 - p) ** 3, b = 5 - j; g.globalAlpha = (1 - q * q) * (1 - j * 0.24);
+      for (let i = 0; i < 40; i++) { const w = (i / 40) * Math.PI * 2 + k, s = r * n * (i % 3 === 0 ? 0.45 : i % 3 === 1 ? 0.75 : 1); if (q > 0.55 && zufall(i, Math.floor(d / 90) + k) < 0.4) continue; /* glitzert aus */ R(g, i % 3 ? f : '#FFFFFF', x + Math.cos(w) * s - b / 2, y + Math.sin(w) * s + p * p * 38 - b / 2, b, b); }
+    }
   }
   g.globalAlpha = 1;
 }
@@ -72,7 +76,7 @@ export default {
   boden(g, c) { if (fest(c) && da(c, 250, 290, 260, 297)) buehne(g, c); },
   kronen(g, c) {
     if (!da(c, 270, 374, 289, 391)) return;
-    const d = seit(c, 'tor'), f = seit(c, 'feuerwerk'); if (d >= 0) raeder(g, c, d); schilder(g, c); if (f >= 0) feuerwerk(g, f);
+    const d = seit(c, 'tor'), f = seit(c, 'feuerwerk'); if (d >= 0 || f >= 0) raeder(g, c, d >= 0 ? d : DAUER.tor); schilder(g, c); /* zum Feuerwerk bleiben die Räder bis zum Schluss im Licht */ if (f >= 0) feuerwerk(g, f);
   },
   licht: c => (da(c, 270, 374, 289, 391) && c.s?.flags?.['eigentuemer-umbenannt'] ? [[278, 387.4, 3, [1, 0.82, 0.5], 0.6], [281, 387.4, 3, [1, 0.82, 0.5], 0.6]] : []),
   hell(l, L, karte) { // zum Feuerwerk wird es Abend, egal wie spät es ist

@@ -237,7 +237,7 @@ def _(d):  # Podest von schräg oben, Wimpel, Rückwand; das Schild hängt die S
 
 
 # ---------- Räder des Stahltors, aus der Karte geschnitten ----------
-def schnitt(name, mx, my, rad, farbe):
+def schnitt(name, mx, my, rad, farbe, gerade=False):
     im = Image.new("RGBA", (448, 384), (0, 0, 0, 0)); x0, y0 = 273 * 32, 379 * 32
     for a in range(x0 // 512, (x0 + 447) // 512 + 1):
         for b in range(y0 // 512, (y0 + 383) // 512 + 1):
@@ -248,10 +248,14 @@ def schnitt(name, mx, my, rad, farbe):
         for x in range(rad * 2):
             q, (cr, cg, cb, ca) = ((x + .5 - rad) ** 2 + (y + .5 - rad) ** 2) ** .5, px[x, y]
             if q > rad or ca < 200 or (q > rad * .84 and not farbe(cr, cg, cb)): px[x, y] = (0, 0, 0, 0)
+    alt = im.copy().load()  # angeschnittene Zähne kommen von gegenüber (nur bei gerader Zahl von Zähnen)
+    for y in range(rad * 2):
+        for x in range(rad * 2):
+            if gerade and not alt[x, y][3]: px[x, y] = alt[rad * 2 - 1 - x, rad * 2 - 1 - y]
     im.save(PARK / f"einzug/{name}.png", optimize=True); fertig.append(f"einzug/{name}")
-schnitt("rad", 207, 178, 76, lambda a, b, c: a > b * 1.25 and b < 150)
+schnitt("rad", 207, 178, 76, lambda a, b, c: a > b * 1.5 and a > 90, True)  # nur Kupfer: Gold dahinter und der Träger darunter bleiben weg
 schnitt("zahnrad-gold", 46, 186, 31, lambda a, b, c: a > c * 1.3)
-schnitt("zahnrad-grau", 81, 147, 24, lambda a, b, c: True)
+schnitt("zahnrad-grau", 81, 147, 24, lambda a, b, c: abs(a - c) < 40 and a > 95)
 
 if len(sys.argv) > 1:
     M = Image.new("RGB", (8 * 108, ((len(fertig) + 7) // 8) * 100), (128, 144, 128))
