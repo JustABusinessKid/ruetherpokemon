@@ -74,7 +74,8 @@ test('Etage 5: Der Flur führt an den Zimmern vorbei. Wer im Flur steht, ist in 
   const [x, , text] = geh(25, 60); assert.notEqual(x, 25.5); assert.match(text, /Bitte nicht stören/);
 });
 test('Lounge und Übergabe: Vom Betrieb des Parks hört man in Frankfurt nichts, und vor dem Festakt sucht niemand einen Kinderwagen', () => {
-  const s = spiel(); assert.ok(s.bis(q => !schritt(q.k()))); assert.deepEqual(s.T.e.gesagt.filter(t => /Durchsage|Kinderwagen|Schichtwechsel|Herr Klemm/.test(t)), []);
+  let n = 0; const s = spiel(); assert.ok(s.bis(q => { assert.ok(!schritt(q.k()) || !q.T.welt.knoepfe().some(x => /App|Leitstand/.test(x.name)), 'vor der Übergabe keine Park-App und kein Leitstand'); if (schritt(q.k())) n = q.T.e.gesagt.length; return !schritt(q.k()); })); assert.deepEqual(s.T.e.gesagt.slice(0, n).filter(t => /Durchsage|Kinderwagen|Schichtwechsel|Herr Klemm|Park-App|Familienchat/.test(t)), []);
+  s.T.vor(1); assert.ok(s.T.e.gesagt.some(t => /Park-App ist da/.test(t)));
 });
 test('Der Leitstand gehört Herrn Klemm: Das Pult der Suite führt zu ihm, danach zur Tafel; umgeschaltet wird bei ihm oder dort; der Rundgang lässt sich beenden', () => {
   const T = testWelt(); T.view('park-hafenhotel-og5', 10, 144); Object.assign(T.welt.stand.flags, { 'einzug-schritt': 2, 'eigentuemer-umbenannt': true }); T.vor(1); T.vor(1); T.welt.zu();
@@ -99,6 +100,12 @@ test('Alter Stand: Wer schon im Park war, bevor es den Auftakt gab, bekommt ihn 
   assert.equal(s.k().karte, 'park-lounge'); assert.match(T.e.gesagt.join('\n'), /gehört euch noch gar nicht/); assert.doesNotMatch(T.e.gesagt.join('\n'), /Ohne Gewinn/); T.welt.zu(); assert.equal(T.welt.knoepfe()[0]?.name, 'Weiter: Das Gewinnlos');
   assert.ok(s.bis(q => !schritt(q.k()))); assert.equal(s.flags()['eigentuemer-umbenannt'], true); assert.equal(T.welt.stand.tasche.generalschluessel, 1);
   s.flags()['einzug-schritt'] = 0; T.welt.vorlauf(); assert.equal(schritt(s.k()), 0, 'zweites Betreten fängt nicht von vorn an');
+});
+test('Alter Stand mit allem: umbenannt, Klemm kennt ihn, Modus, Tafel, fünf Fahrten. Getauft, vorgestellt, gefragt und gefahren wird trotzdem genau einmal, im Auftakt', () => {
+  const s = spiel({ alt: { flags: { 'eigentuemer-umbenannt': true, 'eigentuemer-da': 'ja', 'eigentuemer-folgt': true, 'sim-modus': 'simulation', 'eigentuemer-lounge': 'zu' }, tasche: { 'leitstand-tafel': 1 }, zaehler: { 'bahnen-mlc': 5, 'akt:bahnen-mlc-fahrt': 5 } } }), T = s.T, S = T.welt.stand;
+  for (const f of ['eigentuemer-umbenannt', 'eigentuemer-da', 'eigentuemer-folgt', 'sim-modus', 'eigentuemer-lounge']) assert.equal(S.flags[f], undefined, f); assert.ok(!S.tasche['leitstand-tafel']);
+  assert.ok(s.bis(q => schritt(q.k()) === 8)); assert.ok(!S.flags['eigentuemer-umbenannt']); assert.ok(s.bis(q => !schritt(q.k()))); assert.equal(S.flags['eigentuemer-umbenannt'], true);
+  assert.ok(s.bis(q => !stunde(q.k()), [/^Casual/], 6000)); assert.equal(s.texte.filter(t => /Führen Sie ihn selbst/.test(t)).length, 1); assert.equal(S.flags['sim-modus'], 'casual'); assert.equal(S.tasche['leitstand-tafel'], 1); assert.equal(S.zaehler['akt:bahnen-mlc-fahrt'], 6);
 });
 test('Stahltor: Wer vor der Übergabe hindurchläuft, wird zurückgepfiffen; ist der Hebel umgelegt, darf er', () => {
   const s = spiel(); assert.ok(s.bis(q => schritt(q.k()) === 7)); s.T.welt.zu(); s.v.u.y = 380; for (let i = 0; i < 20 && s.v.u.y < 388; i++) s.takt(1000);

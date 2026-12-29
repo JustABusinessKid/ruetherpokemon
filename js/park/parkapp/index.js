@@ -1,6 +1,7 @@
 // Park-Welt, Paket „parkapp“: die Park-App in der Tasche, der Plan mit allen Orten, die Infokarte der Gebäude und die Kamerafahrt (docs/park/parkapp.md).
 import { wirke } from '../../ibiza/kern.js';
 import { KARTEN } from '../karten/index.js';
+import { schritt } from '../einzug/schritt.js';
 import { clean, st, sag, euro, zeitText } from './daten.js';
 import * as F from './fenster.js';
 import * as E from './essen.js';
@@ -21,7 +22,7 @@ export default {
   haus: haken,
   zeitText,
   schichten: [FL.schicht, tour],
-  knoepfe: [{ id: 'parkapp-knopf', name: 'App', wenn: k => !neues(k) && !FL.fliegt(), wirkung: app }, { id: 'parkapp-neu', name: 'App: neue Nachricht', wenn: neues, wirkung: { blatt: { id: 'parkapp-app', seite: 'chat' } } }],
+  knoepfe: [{ id: 'parkapp-knopf', name: 'App', wenn: k => !schritt(k) && !neues(k) && !FL.fliegt(), wirkung: app }, { id: 'parkapp-neu', name: 'App: neue Nachricht', wenn: neues, wirkung: { blatt: { id: 'parkapp-app', seite: 'chat' } } }],
   figuren: [...F.EINLASS, ...E.ABHOLUNG, ...E.PLATZANWEISER, ...S.FIGUREN, ...VIP],
   punkte: S.PUNKTE,
   karten: E.TISCHKARTEN,
@@ -35,6 +36,7 @@ export default {
   },
   on: {
     minute(k) {
+      if (schritt(k)) return; // Lounge, Übergabe, Festakt: Die App gibt es, wenn der Park euch gehört
       if (st(k).tag !== k.l.tag) { alleOrte(k); st(k).tag = k.l.tag; }
       if (!k.s.flags['parkapp-da']) { wirke({ flag: { 'parkapp-da': true }, gib: { 'parkapp-handy': 1 } }, k); sag(k, 'Die Park-App ist da. Oben links auf „App“ tippen, oder in der Tasche.'); }
       F.takt(k); E.takt(k); P.takt(k); C.takt(k);
