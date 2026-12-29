@@ -70,6 +70,10 @@ test('Fahrzeuglift: zu Fuß geht die Tür erst nach acht Sekunden Hub auf; mit d
   assert.ok(N.welt.knoepfe().some(k => k.id === 'gaenge-lift'), 'und kann wieder hinunter');
 });
 
+test('Fahrzeuglift ohne laufendes Bild: kein Hub, die Tür geht sofort auf', () => {
+  const T = gang('10:00', 186, 326), ziel = `park:${LIFTE[0].oben.join()}`; R.u = null; R.hub = null; assert.equal(T.welt.darfDurch(ziel, { nochmal() {} }), true); assert.equal(R.hub, null);
+});
+
 test('Jeder der vier Lifte ist als Ziel zu wählen, das Kart hält so, dass der Knopf „Lift“ da ist', () => {
   for (const z of ZIELE.filter(q => q.art === 'fahrzeuglift')) { const T = gang(); rein(T); ruhig(); los(z); Object.assign(R.eigen, { s: Math.max(0, R.eigen.weg.len - 8) }); T.sek(12); assert.ok(!R.eigen.faehrt, z.name); assert.ok(T.welt.knoepfe().some(k => k.id === 'gaenge-lift'), `${z.name}: ${R.eigen.x}, ${R.eigen.y}`); }
 });

@@ -27,8 +27,7 @@ const liftTuer = ziel => LIFTE.find(l => ziel === `park:${l.oben[0]},${l.oben[1]
 function vorTuer(k, { ziel, nochmal }) {
   const l = typeof ziel === 'string' && liftTuer(ziel); if (!l || !nochmal || k.karte !== UNTEN && k.karte !== 'park') return true;
   if (R.durch === ziel) { R.durch = null; return true; } // der Hub ist vorbei
-  if (!R.hub) hebe(l, k.karte === UNTEN, () => { R.durch = ziel; nochmal(); });
-  return false;
+  return !R.hub && !hebe(l, k.karte === UNTEN, () => { R.durch = ziel; nochmal(); }); // ohne laufendes Bild (R.u) gibt es keinen Hub: Dann geht die Tür sofort auf
 }
 const nachtruhe = k => { const u = parkuhr(k), m = u?.minute ?? k.l.min % 1440; return m < 540 || m >= 1200; }; // Karts fahren oben nur, solange keine Gäste da sind
 const stelle = k => { const u = R.u; return u && amLift(k.karte, u.x, u.y); };

@@ -133,10 +133,10 @@ const strich = (g, a, b, f, d) => { g.strokeStyle = f; g.lineWidth = d; g.beginP
 const sichtbar = (v, a, b) => Math.max(a[0], b[0]) > v.x0 - 2 && Math.min(a[0], b[0]) < v.x1 + 2 && Math.max(a[1], b[1]) > v.y0 - 2 && Math.min(a[1], b[1]) < v.y1 + 2;
 export const roentgen = {
   id: 'gaenge-roentgen', karten: ['park'], takt(c, dt) { takt(c, dt); if (c.s.flags['eigentuemer-roentgen'] && c.u) { R.V.takt(Math.min(dt, 100) / 1000, { p: [c.u.x, c.u.y], min: R.min, leute: [], zu: nr => R.tor[nr] > 0.25, gesperrt: R.sperren, einsatz: R.einsatz, tore: R.tore }); if (c.echt >= rohreAb) { rohreAb = c.echt + 5000; rohre = rohrnetz(c.kx()); } } }, geht() { rohreAb = 0; R.hub = null; },
-  figuren(g, c) { const id = inKart(c.s); for (const q of geparkt(c.s, c.L, 'park')) if (im(c.view, q.x, q.y)) maleAuto(g, KARTS[q.id].art || 'gruppe', q.x, q.y, q.w, { farbe: KARTS[q.id].farbe, t: c.t }); const m = id && c.s.fzg[id]; if (m && c.u) maleAuto(g, KARTS[id].art || 'gruppe', c.u.x, c.u.y, m.w || 0, { farbe: KARTS[id].farbe, t: c.t, faehrt: true }); },
+  figuren(g, c) { if (!c.s) return; const id = inKart(c.s); for (const q of geparkt(c.s, c.L, 'park')) if (im(c.view, q.x, q.y)) maleAuto(g, KARTS[q.id].art || 'gruppe', q.x, q.y, q.w, { farbe: KARTS[q.id].farbe, t: c.t }); const m = id && c.s.fzg[id]; if (m && c.u) maleAuto(g, KARTS[id].art || 'gruppe', c.u.x, c.u.y, m.w || 0, { farbe: KARTS[id].farbe, t: c.t, faehrt: true }); },
   kronen(g, c) {
     if (R.hub) maleHub(g, c, R.hub);
-    if (!c.s.flags['eigentuemer-roentgen'] || !c.view) return;
+    if (!c.s?.flags['eigentuemer-roentgen'] || !c.view) return;
     const v = c.view; g.fillStyle = 'rgba(8,20,34,0.62)'; g.fillRect(v.x0 * T, v.y0 * T, (v.x1 - v.x0) * T, (v.y1 - v.y0) * T); g.lineCap = 'round';
     for (const K of KANTEN) { const a = KNOTEN[K.a], b = KNOTEN[K.b]; if (sichtbar(v, a, b)) { strich(g, a, b, 'rgba(120,205,235,0.55)', 4.1 * T); strich(g, a, b, 'rgba(20,42,60,0.92)', 3.8 * T); } }
     for (const q of RAUM) if (q.r[2] > v.x0 && q.r[0] < v.x1 && q.r[3] > v.y0 && q.r[1] < v.y1) { g.fillStyle = 'rgba(28,62,86,0.9)'; g.fillRect(q.r[0] * T, q.r[1] * T, (q.r[2] - q.r[0] + 1) * T, (q.r[3] - q.r[1] + 1) * T); g.strokeStyle = 'rgba(120,205,235,0.8)'; g.lineWidth = 2; g.strokeRect(q.r[0] * T, q.r[1] * T, (q.r[2] - q.r[0] + 1) * T, (q.r[3] - q.r[1] + 1) * T); c.v?.label?.((q.r[0] + q.r[2] + 1) / 2 * T, (q.r[1] + q.r[3] + 1) / 2 * T, q.name, '#CFEFFF', 11); }
