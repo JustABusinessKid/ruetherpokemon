@@ -356,7 +356,7 @@ Köpfe sind bedienbar (`entdecken/sprinkler.js`). Nass wird nur, wer im Strahl s
 **Sportplätze** (`gaeste/sport.js` rechnet, `bild/sport.js` malt). Jede Partie folgt nur aus Tag und Zufallssaat (`partien(tag)`,
 `simVon(P)`), Stand, Ball und Laufwege nur aus der Uhr. Tennisliga und Playa-Cup laufen vormittags, spätnachmittags und unter Flutlicht,
 sonntags ist Finale. Eigene Partien (Duell, Einspringen) stehen in `eigen`: nur auf diesem Gerät, nur eine zugleich.
-Schnittstellen: `blick(karte, wer)` einer Bildschicht führt die Kamera, aber nur für den Rüther, der spielt; mit `zoom` neben `x`, `y` wählt sie auch den Ausschnitt (0.1 bis 2.4, am Ende selbst auf 1 zurück). `tuer(ziel, karte)` einer Bildschicht
+Schnittstellen: `blick(karte, wer)` einer Bildschicht führt die Kamera, aber nur für den Rüther, der spielt; mit `zoom` neben `x`, `y` wählt sie auch den Ausschnitt (weich; endet `zoom` oder bricht die Schicht ab, kommt der eigene Ausschnitt von selbst zurück). `tuer(ziel, karte)` einer Bildschicht
 hält die Türen zu, solange sie ein Spiel führt (gibt den Satz zurück, der dann erscheint; Rennen im Servicegang). `geht()` einer Bildschicht wird
 in `betritt` bei jedem Kartenwechsel und Missionsstart gerufen; wer Figuren über `fig.lokal` führt, muss sie dort hergeben. Aktivitäten der
 Form `dauer` kennen `solange` (Bedingung, die laufend gilt; sonst `abbruch` und Ende), `umzug` (Meldung dazu) und `einer: true` (nur der
@@ -1312,7 +1312,7 @@ tut nichts); nach dem Zusammenführen prüft `test/ibiza-welt/rahmen.test.mjs` (
 | Schlangen | `gastro-la-sal` (vor dem La Sal, Kopf an der Außentür) |
 | Zustände | `zimmer-geduscht` (auf Zeit, nach der Dusche), `zimmer-schick` |
 | Merker (`flag`) | `zimmer` = Kennung des eigenen Zimmers (setzt das Grundpaket: `wing-3000.zimmer-3102`); `zimmer-safe` (Sats im Safe); `strand-stufe` (Vertrag aus Moshes Seminar: 1 Bronze, 2 Silber, 3 Gold) |
-| Merker der Bedienung | `ziel-ort` (Wegweiser), `ankunft-schritt` (1 bis 3, danach fort); einmal: `ankunft-da`, `ankunft-fertig` |
+| Merker der Bedienung | `ziel-ort` (Wegweiser: ein Ort oder die Kennung eines Punkts mit `karte` und `at`, dann führt die Spur bis genau vor ihn), `ankunft-schritt` (1 bis 3, danach fort); einmal: `ankunft-da`, `ankunft-fertig` |
 | Online-Art | `ibiza-liege` (`liegen`) |
 | Missionen | Startpunkte `missionen-<name>`, Quest-Kennungen `iw-<name>` |
 
