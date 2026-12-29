@@ -81,6 +81,19 @@ import o_park_lager from './park-lager.gen.js';
 import o_park_energie from './park-energie.gen.js';
 import o_park_wc from './park-wc.gen.js';
 import o_park_lounge from './park-lounge.gen.js';
+import o_park_u_maschinenkammer from './park-u-maschinenkammer.gen.js';
+import o_park_u_dschungelversteck from './park-u-dschungelversteck.gen.js';
+import o_park_u_unterwasserkapsel from './park-u-unterwasserkapsel.gen.js';
+import o_park_u_wasserfall from './park-u-wasserfall.gen.js';
+import o_park_u_herz_der_pyramide from './park-u-herz-der-pyramide.gen.js';
+import o_park_u_untergrundgrotte from './park-u-untergrundgrotte.gen.js';
+import o_park_u_kanalgrotte from './park-u-kanalgrotte.gen.js';
+import o_park_u_wurzelhoehle from './park-u-wurzelhoehle.gen.js';
+import o_park_u_wasserfallgrotte from './park-u-wasserfallgrotte.gen.js';
+import o_park_u_grabkammer from './park-u-grabkammer.gen.js';
+import o_park_u_eishoehle from './park-u-eishoehle.gen.js';
+import o_park_u_reserve_1 from './park-u-reserve-1.gen.js';
+import o_park_u_reserve_2 from './park-u-reserve-2.gen.js';
 export const ZUSATZ_ORTE = {
   ...o_stadt,
   ...o_stadt_club,
@@ -162,4 +175,17 @@ export const ZUSATZ_ORTE = {
   ...o_park_energie,
   ...o_park_wc,
   ...o_park_lounge,
+  ...o_park_u_maschinenkammer,
+  ...o_park_u_dschungelversteck,
+  ...o_park_u_unterwasserkapsel,
+  ...o_park_u_wasserfall,
+  ...o_park_u_herz_der_pyramide,
+  ...o_park_u_untergrundgrotte,
+  ...o_park_u_kanalgrotte,
+  ...o_park_u_wurzelhoehle,
+  ...o_park_u_wasserfallgrotte,
+  ...o_park_u_grabkammer,
+  ...o_park_u_eishoehle,
+  ...o_park_u_reserve_1,
+  ...o_park_u_reserve_2,
 };
