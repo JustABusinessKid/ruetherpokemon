@@ -33,11 +33,13 @@ export function minute(k) {
   if (hier && m === 1365) { wirke({ ton: 'bells' }, k); sag(k, 'Der Gong. Noch eine Viertelstunde, dann ist Ruhe im Haus.'); }
   if (m >= 1380 && m < 1385 && k.orte.has(BAR) && k.s.einmal['hotels-feierabend'] !== k.l.tag) wirke({ einmal: 'hotels-feierabend', komm: ['hotels-barkeeper-1'], tun: { frei: true, gleich: true, rede: FEIERABEND } }, k);
 }
+const UHR = k => `${Math.floor(k.l.min / 60) % 24} Uhr ${String(Math.floor(k.l.min % 60)).padStart(2, '0')}`;
+const VOSS = { name: 'Herr Voss, Nachtportier', rede: [{ sagt: k => `Er schließt auf, sieht auf die Uhr, dann auf euch, dann in sein Buch. „${UHR(k)}. ${(k.s.zaehler['hotels-spaet'] || 0) > 2 ? 'Familie Rüther. Ich habe die Zeile schon vorgeschrieben.' : 'Familie Rüther. Grund der Verspätung?'}“`, wahl: [
+  { text: '„Dienstlich.“', wirkung: { ruf: { hotel: 1 } }, sagt: 'Er schreibt: „Dienstlich.“ Dahinter ein Fragezeichen. Ein sehr kleines.' }, { text: '„Es war schön draußen.“', wirkung: { laune: 3 }, sagt: 'Er schreibt lange. Dann: „Das nehme ich so auf. Kommt selten vor.“' }, { text: 'Auf Zehenspitzen vorbei', wirkung: { ruf: { hotel: -1 } }, sagt: '„Ich sehe Sie“, sagt er. „Alle.“' }] }] };
 // Nach elf durch die Haustür: Der Nachtportier schreibt es auf
 export function betrete(k, ort) {
   if (ort !== HAUS || k.l.min < 1380 || k.s.einmal['hotels-spaet'] === k.l.tag) return;
-  wirke({ einmal: 'hotels-spaet', zaehle: 'hotels-spaet', tagebuch: 'Nach elf ins Hotel gekommen. Herr Voss hat aufgeschlossen, geseufzt und es eingetragen.' }, k);
-  sag(k, 'Herr Voss schließt auf. Er sieht auf die Uhr, dann auf euch, dann in sein Buch.');
+  wirke({ einmal: 'hotels-spaet', zaehle: 'hotels-spaet', tagebuch: 'Nach elf ins Hotel gekommen. Herr Voss hat aufgeschlossen, geseufzt und es eingetragen.', komm: ['hotels-nachtportier'], tun: { frei: true, gleich: true, rede: VOSS } }, k);
 }
 
 // ---------- Drei Kordeln, drei Gastgeber ----------

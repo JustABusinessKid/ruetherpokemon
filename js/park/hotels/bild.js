@@ -4,7 +4,8 @@ import { rnd, hashStr, stellen } from '../../ibiza/kern.js';
 import { tageslicht } from '../../ibiza/licht.js';
 import { wetter } from '../wetter.js';
 import { sanft } from '../bild/leben.js';
-import { HAUS } from './gemein.js';
+import { HAUS, P } from './gemein.js';
+import { VERSTECK } from './verstecke.js';
 
 const T = 32, H = hashStr('hotels-bild'), klemm = v => Math.max(0, Math.min(1, v)), rampe = (m, a, b) => klemm((m - a) / (b - a)), U = id => `park-u-${id}`;
 const R = (g, f, x, y, b, h) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(b)), Math.max(1, Math.round(h))); };
@@ -120,4 +121,23 @@ const hafen = {
   },
   hell: (l, L, karte) => (karte === HAUS && !l.ohneStrom ? { ...l, dunkel: Math.max(l.dunkel || 0, tageslicht(L.min).lampen) } : l), // drinnen ist es hell, aber die Lichter der Terrasse zählen
 };
-export default { schichten: [raeume, hafen] };
+// ---------- Die Wäschesäcke vor den Verstecken: groß genug, dass man im Vorbeigehen stutzt ----------
+const SAECKE = Object.entries(VERSTECK).map(([id, { sack: [karte, x, y] }]) => ({ id, karte, x: (x + 0.5) * T, y: (y + 0.95) * T }));
+const LEIB = [[-9, -4, 18], [-12, -8, 24], [-13, -12, 26], [-13, -16, 26], [-11, -20, 22], [-7, -23, 14]]; // Zeilen von unten nach oben: x, y, Breite
+const saecke = {
+  id: 'hotels-saecke', karten: [...new Set(SAECKE.map(q => q.karte))],
+  figuren(g, c) {
+    const v = c.view, t = sanft() ? 0 : c.t;
+    for (const q of SAECKE) {
+      if (q.karte !== c.karte || q.x < (v.x0 - 1) * T || q.x > (v.x1 + 1) * T || q.y < (v.y0 - 1) * T || q.y > (v.y1 + 2) * T || P(c.kx()).da[q.id]) continue;
+      const w = Math.sin(t / 700 + q.x) * 1.6; g.globalAlpha = 0.28; R(g, '#101820', q.x - 14, q.y - 2, 30, 5); g.globalAlpha = 1;
+      for (const [x, y, b] of LEIB) R(g, '#1B1B22', q.x + x - 2, q.y + y - 2, b + 4, 8); R(g, '#1B1B22', q.x - 9, q.y - 34, 18, 9);
+      for (const [x, y, b] of LEIB) { R(g, '#F4EFE4', q.x + x, q.y + y, b, 4); R(g, '#CFC6B4', q.x + x + b - 5, q.y + y, 5, 4); }
+      R(g, '#F4EFE4', q.x - 7, q.y - 32, 14, 6); R(g, '#CFC6B4', q.x + 3, q.y - 32, 4, 6); R(g, '#B3432B', q.x - 7, q.y - 26, 14, 3); // zugebunden, oben schaut ein Zipfel heraus
+      R(g, '#2B4C7E', q.x - 11, q.y - 14, 19, 3); R(g, '#2B4C7E', q.x - 12, q.y - 9, 20, 2); // Streifen des Hotels
+      R(g, '#B3432B', q.x + 7, q.y - 25, 5 + w / 2, 1); R(g, '#1B1B22', q.x + 9 + w, q.y - 25, 12, 10); R(g, '#F2C230', q.x + 11 + w, q.y - 23, 8, 6); R(g, '#1B1B22', q.x + 12 + w, q.y - 21, 5, 1); R(g, '#1B1B22', q.x + 12 + w, q.y - 19, 4, 1); // der Zettel baumelt
+      const f = (t / 2600 + q.x) % 1; if (f < 0.16) { const s = 5 * Math.sin(f / 0.16 * Math.PI); R(g, '#FFFFFF', q.x - 8 - s, q.y - 18, s * 2 + 1, 1); R(g, '#FFFFFF', q.x - 8, q.y - 18 - s, 1, s * 2 + 1); }
+    }
+  },
+};
+export default { schichten: [raeume, hafen, saecke] };

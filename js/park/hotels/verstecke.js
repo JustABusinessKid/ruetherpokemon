@@ -54,7 +54,7 @@ export const VERSTECK = {
     frueh: { name: 'Wasser am Kai', text: 'Wenn oben die Pumpen anlaufen, steigt der Kanal um eine Handbreit. Dann ist er da, der Morgen.', zeichen: 'tropfen', haltung: 'steht', min: 10, wirkt: { laune: 8 }, ende: 'Füße ins Wasser gehalten. Vier Grad. Alle sagen, es geht.', wirkung: { ton: 'wave', effekt: { art: 'spritzt', gruppe: true, n: 8 } } } },
   wasserfall: {
     klang: { rauschen: { laut: 0.8, tief: 2400 } },
-    nr: 5, name: 'Hinter dem Wasserfall', welt: 'Dschungelabenteuer', preis: 4000, sack: ['park', 262, 123], ziel: 'park.weg-der-vergessene-tempel-2',
+    nr: 5, name: 'Hinter dem Wasserfall', welt: 'Dschungelabenteuer', preis: 4000, sack: ['park', 262, 121], ziel: 'park.weg-der-vergessene-tempel-2',
     zettel: 'Zwei Kissen, nass. Immer nass. Abgeben: Weg zum vergessenen Tempel, die Steinplatte neben dem Wasser. Wer trocken ankommen will, kommt nach halb neun: Dann läuft der Fall mit halber Kraft.',
     tor: { sonst: 'Hinter dem Wasser ist eine Steinplatte. Man kommt hin. Nur nicht trocken: Bis halb neun läuft der Wasserfall mit voller Kraft.', wenn: { zeit: uhr('20:30', '08:30') }, wahl: id => [
       { text: 'Augen zu und durch', sagt: 'Es ist kalt, es ist laut, und dann ist man dahinter.', wirkung: durch(id, { nass: 100, laune: 2, ton: 'wave', effekt: { art: 'spritzt', gruppe: true, n: 20 } }) }, warte('20:30')] },
