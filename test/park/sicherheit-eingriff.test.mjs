@@ -4,15 +4,16 @@ import assert from 'node:assert/strict';
 import { testWelt, fakeG } from './hilfe.mjs';
 import { REG, cleanStand, rede, waehle } from '../../js/ibiza/kern.js';
 import { park, licht } from '../../js/park/simwelt.js';
-import { ARTEN, FRAGEN, faelle, fall, frageZu, entscheide, fach, gestern, clean } from '../../js/park/sicherheit/lage.js';
-import { nachtag, HELI } from '../../js/park/sicherheit/szene.js';
-import { spiel } from '../../js/park/sicherheit/buehne.js';
+import { ARTEN, FRAGEN, faelle, fall, frageZu, entscheide, fach, gestern, clean, jetzt } from '../../js/park/sicherheit/lage.js';
+import { nachtag, HELI, PLAETZE, SAMMEL } from '../../js/park/sicherheit/szene.js';
+import { aufWeg } from '../../js/ibiza/figuren.js';
+import { spiel, stand } from '../../js/park/sicherheit/buehne.js';
 import { besatzung, punkte, wand, maleWand, planEbenen } from '../../js/park/sicherheit/zentrale.js';
 import { VORRAT } from '../../js/park/sicherheit/figuren.js';
 import { drohnen, takt as fliege, fliegt } from '../../js/park/sicherheit/drohnen.js';
 import bild, { flug } from '../../js/park/sicherheit/bild.js';
 
-const welt = (zeit = '10:00', at = []) => { const T = testWelt({ wetter: 'schoen' }); T.view(...at); T.welt.stelle({ zeit }); T.vor(1); T.vor(1); return T; };
+const welt = (zeit = '10:00', at = []) => { const T = testWelt({ wetter: 'schoen' }); T.v = T.view(...at); T.welt.stelle({ zeit }); T.vor(1); T.vor(1); return T; };
 const K = T => T.welt.kontext(), los = (T, art, w = {}) => { const r = park(K(T)).befehl('sicherheit', { art: 'ausloesen', ablauf: art, ...w }); assert.ok(r.ok, `${art}: ${r.text}`); T.vor(0.2); return fall(K(T), art); };
 const zuEnde = (T, id, max = 300) => { for (let i = 0; i < max; i++) { T.vor(1); const a = fach(T.e.save).akten.find(x => x.id === id); if (a) return a; } throw new Error('läuft noch'); };
 const texte = T => T.welt.blatt?.wahl.map(o => o.text) ?? [], tippe = (T, t) => { const i = T.welt.blatt.wahl.findIndex(o => typeof t === 'string' ? o.text === t : t.test(o.text)); assert.ok(i >= 0, `„${t}“ fehlt: ${texte(T).join(' | ')}`); T.welt.waehle(i); };
@@ -62,6 +63,25 @@ test('Hubschrauber: kommt zur Minute der Landung, steht, fliegt wieder; dazu Lö
   for (let i = 0; i < 200 && fall(K(T), f0.id); i++) { T.vor(0.5); const k = K(T), S = spiel(k, k.l, k.s), h = S.fahrten.find(o => o.form === 'heli'); lf += S.fahrten.some(o => o.form === 'feuerwehr'); if (h) { const q = flug(h, S.um); if (q) { heli++; if (q.hoch === 0) { unten++; assert.ok(Math.abs(h.x - HELI.x) < 0.1); } } } }
   assert.ok(heli > unten && unten >= 4 && lf >= 4, `${heli} Bilder in der Luft oder am Boden, ${unten} am Boden, ${lf} mit Löschzug`);
   assert.equal(flug({ landung: 10, ab: 15 }, 5), null); assert.equal(flug({ landung: 10, ab: 15 }, 20), null);
+});
+
+test('Landeplatz: Wer im Kreis steht, wird von der Feuerwehr hinausgebracht, bevor der Hubschrauber unten ist; bei Alarmstufe Rot nimmt einen der Sicherheitsdienst mit', () => {
+  const T = welt('14:00', ['park', 430.5, 376.5]), f = los(T, 'medizin', { befund: 'kritisch' }); entscheide(K(T), f, 'transport', 'luftrettung'); let vor = null;
+  for (let i = 0; i < 400 && fall(K(T), f.id) && !T.v.ging.length; i++) { T.vor(0.1); T.welt.takt(300); if (T.welt.blatt) { vor = fall(K(T), f.id).d.landung - jetzt(T.welt.lage, T.e.save); assert.match(T.welt.blatt.text, /hinter die Absperrung/); tippe(T, 'Wir gehen mit.'); } }
+  assert.ok(vor > 0, `${vor} Minuten vor der Landung`); assert.ok(Math.hypot(T.v.u.x - HELI.x, T.v.u.y - HELI.y) > 8.5, 'steht hinter der Absperrung');
+  const U = welt('14:00', ['park', PLAETZE[0].x, PLAETZE[0].y]), g = los(U, 'raeumung', { echt: true }); entscheide(K(U), g, 'ausloesen', 'raeumen'); let satz = '';
+  for (let i = 0; i < 900 && fall(K(U), g.id) && !satz; i++) { U.vor(0.1); U.welt.takt(300); if (U.welt.blatt) { satz = U.welt.blatt.text; tippe(U, 'Wir gehen mit.'); } }
+  assert.match(satz, /Alarmstufe Rot/); U.vor(0.1); assert.ok(SAMMEL.some(p => Math.hypot(p.x - U.v.u.x, p.y - U.v.u.y) < 4), 'steht am Sammelplatz');
+});
+
+test('Wagen halten vor der Familie an und fahren weiter, wenn sie Platz macht', () => {
+  const T = welt('14:00', ['park', 440.5, 372.5]), f = los(T, 'medizin', { befund: 'kritisch' }); entscheide(K(T), f, 'transport', 'notarzt'); T.v = T.view('park', f.ort.x, f.ort.y); let gewartet = 0, danach = 0, steht = null;
+  for (let i = 0; i < 900 && fall(K(T), f.id) && danach < 9; i++) {
+    T.welt.takt(300); const o = stand.fahrten.find(q => q.form === 'notarzt'); if (!o) continue;
+    if (!steht && o.faehrt && o.w.len - o.s > 8) { const q = aufWeg(o.w, Math.min(1, (o.s + 5) / o.w.len)); [T.v.u.x, T.v.u.y] = q; steht = q; }
+    if (o.wartet) { gewartet++; assert.ok(Math.hypot(o.px - T.v.u.x, o.py - T.v.u.y) > 0.8, 'hält davor'); if (gewartet === 8) { T.v.u.x += 9; T.v.u.y += 9; } } else if (gewartet) danach++;
+  }
+  assert.ok(gewartet >= 8 && danach > 3, `${gewartet} Takte gewartet, danach ${danach} gefahren`);
 });
 
 test('Am Tag danach: Zu jeder Art und jeder Wahl steht jemand am Ort und sagt etwas Eigenes; gutes und schlechtes Ende unterscheiden sich', () => {

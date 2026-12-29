@@ -1,7 +1,7 @@
 // Paket sicherheit: Reden und Mithelfen. Der Knopf „Funk“, jede zuständige Figur vor Ort und die Zentrale führen dasselbe Gespräch: Was ist los, was kommt als Nächstes, was sollen
 // wir tun. Eine Antwort gilt sofort oder, wenn die Frage erst noch kommt, sobald sie dran ist (lage.js entscheide). Ohne Antwort entscheidet die Zentrale selbst.
-import { faelle, fall, wichtigster, frageZu, entscheide, fach, HILFSBEREIT } from './lage.js';
-import { davor } from './szene.js';
+import { faelle, fall, wichtigster, frageZu, entscheide, fach, HILFSBEREIT, jetzt } from './lage.js';
+import { davor, ENERGIE, HELI, SAMMEL } from './szene.js';
 
 let gewaehlt = null, antwort = ''; // der Fall, über den gerade gefunkt wird, und was auf die letzte Wahl zu sagen ist
 export const rolle = new Map(); // Kennung der Figur → ihre Rolle auf der Bühne (buehne.js trägt ein und aus)
@@ -50,7 +50,7 @@ export const redeGast = saetze => [
 ];
 
 // ---------- Der Knopf „Funk“ ----------
-const ziel = f => { const o = davor(f.bei?.karte ? f.bei : f.ort); return { at: { karte: o.karte, x: o.x, y: o.y + 1 }, name: f.name }; };
+const ziel = f => { const o = f.art === 'strom' ? ENERGIE : davor(f.bei?.karte ? f.bei : f.ort); return { at: { karte: o.karte, x: o.x, y: o.y + 1 }, name: f.name }; };
 const quelle = { id: FUNK, name: 'Zentrale', bild: 'park/sicherheit/funk', ohneMerk: true, rede: [{ id: 'lage',
   sagt: k => { const f = um(k); return f ? `${f.name}, ${f.ort.name}. Schritt ${f.nr} von ${f.von}. ${lagebericht(k, f)}` : 'Hier Zentrale. Es ist ruhig. Das meinen wir als gute Nachricht.'; },
   wahl: [...wahl,
@@ -62,4 +62,17 @@ const fragt = k => faelle(k).some(f => { const q = frageZu(k, f); return q && !q
 export const knoepfe = [
   { id: 'sicherheit-entscheiden', name: 'Funk: entscheiden', wenn: fragt, wirkung: k => { const f = faelle(k).filter(x => { const q = frageZu(k, x); return q && !q.gewaehlt; }).sort((a, b) => !!b.frage - !!a.frage || b.schwere - a.schwere)[0]; funke(k, f?.id); } },
   { id: 'sicherheit-funk', name: 'Funk', wenn: k => faelle(k).length > 0 && !fragt(k), wirkung: k => funke(k) },
+];
+
+// ---------- Aus dem Weg ----------
+// Unter dem Hubschrauber und in einem Park, der geräumt wird, bleibt keiner stehen: Wer dort Dienst hat, ruft, kommt her und nimmt die Familie mit
+const landet = k => { const f = fall(k, 'medizin'), t = jetzt(k.l, k.s), L = f?.d.landung; return !!f && f.wahl.transport === 'luftrettung' && L != null && t > L - 6 && t < L + 5.5; };
+const raus = k => { const f = fall(k, 'raeumung'); return !!f?.d.geraeumt && ['rot', 'raeumung'].includes(f.schritt) && k.karte === 'park' && !SAMMEL.some(p => weit(p, k) < 16); };
+const weit = (p, k) => { const [x, y] = k.stehen()[0] ?? [0, 0]; return Math.hypot(p.x - x, p.y - y); };
+const sammeln = k => { const p = [...SAMMEL].sort((a, b) => weit(a, k) - weit(b, k))[0]; k.meld.push({ art: 'auftrag', was: 'versetze', v: { karte: p.karte, at: [p.x, p.y + 2] } }); };
+export const wachen = [
+  { id: 'sicherheit-landeplatz', tags: ['sicherheit-feuer'], orte: ['park.heli'], wenn: landet, r: 14, frist: 0.8, pause: 12, ruft: 'Runter vom Kreis!',
+    folge: { rede: [{ sagt: 'Hier landet gleich einer. Der Wind von oben wirft Erwachsene um. Kommen Sie mit hinter die Absperrung, da sieht man es auch besser.', wahl: [{ text: 'Wir gehen mit.', wirkung: { versetze: { karte: 'park', at: [HELI.x, HELI.y + 9.5] } } }] }] } },
+  { id: 'sicherheit-raus', tags: ['sicherheit'], wenn: raus, r: 7, frist: 1.5, pause: 240, ruft: 'Hier entlang, bitte!',
+    folge: { rede: [{ sagt: 'Alarmstufe Rot. Alle gehen. Auch die, denen er gehört.', wahl: [{ text: 'Wir gehen mit.', wirkung: sammeln }, { text: 'Wir gehen als Letzte.', sagt: 'Dann schauen Sie in jede Toilette. Da ist immer noch einer.' }] }] } },
 ];

@@ -1,11 +1,12 @@
 // Paket sicherheit: die Besetzung. Auf der Bühne (buehne.js) steht ein Vorrat von Leuten, die ihr Plan nirgends hat (weg: true): Sie kommen, wenn es einen Störfall gibt, und gehen danach.
 // In der Zentrale, den Bereitschaftsräumen, den Sanitätsstationen und auf dem Drohnendach stehen dieselben Berufe nach Dienstplan (zentrale.js).
 import { redeDienst, redeGast } from './funk.js';
+import { GAESTE } from './szene.js';
 
 const WEG = [{ von: '05:30', weg: true }];
 export const KLEID = {
   dienst: { hemd: '#24344F', hose: '#28282F', hut: 'kappe', brille: false }, zivil: { hemd: '#6E7F5A', hose: '#5B4A3A', hut: '', brille: false }, bereit: { hemd: '#4A5568', hose: '#2E3440', hut: '', brille: false }, technik: { hemd: '#2F6FB0', hose: '#26435F', hut: 'kappe', brille: false },
-  evak: { hemd: '#F2782E', hose: '#28282F', hut: 'kappe', brille: false }, sani: { hemd: '#D83A34', hose: '#F4EFE4', hut: '', brille: false }, notarzt: { hemd: '#F4EFE4', hose: '#D83A34', hut: '', brille: true }, feuer: { hemd: '#2B2D33', hose: '#2B2D33', hut: 'kappe', brille: false },
+  evak: { hemd: '#F2782E', hose: '#28282F', hut: 'kappe', brille: false }, sani: { hemd: '#D83A34', hose: '#F4EFE4', hut: '', brille: false }, notarzt: { hemd: '#F4EFE4', hose: '#D83A34', hut: '', brille: true }, feuer: { hemd: '#B8923A', hose: '#2B2D33', hut: 'kappe', brille: false },
   polizei: { hemd: '#2B4C9E', hose: '#1E2A44', hut: 'kappe', brille: false }, info: { hemd: '#E3B23C', hose: '#28282F', hut: '', brille: false }, koch: { hemd: '#FFFFFF', hose: '#4A4A52', hut: 'kappe', brille: false }, presse: { hemd: '#8A6D9E', hose: '#3B3340', hut: '', brille: true }, aufsicht: { hemd: '#7C8591', hose: '#3A3F47', hut: '', brille: true },
 };
 const NAME = { dienst: 'Sicherheitsdienst', zivil: 'Sicherheit in Zivil', bereit: 'Bereitschaft', technik: 'Technik', evak: 'Evakuierungsteam', sani: 'Sanitäter', notarzt: 'Notarzt', feuer: 'Feuerwehr', polizei: 'Polizei', info: 'Parkkraft', koch: 'Küchenkraft', presse: 'Reporterin', aufsicht: 'Aufsichtsbehörde',
@@ -31,6 +32,6 @@ const EIGEN = {
 };
 EIGEN.kindbild = EIGEN.kind;
 const BILD = { kind: 'park/sicherheit/kind', kindbild: 'park/sicherheit/kind-bild', kindzwei: 'park/sicherheit/kind-zwei' };
-const gastrolle = r => r === 'gast' || r === 'neugier' || !!EIGEN[r];
-export const buehnenleute = Object.entries(VORRAT).flatMap(([r, n]) => Array.from({ length: n }, (_, i) => ({ id: `sicherheit-${r}-${i}`, name: NAME[r], ohneMerk: true, tags: gastrolle(r) ? ['gast'] : ['personal', 'sicherheit'], tag: WEG, ...(BILD[r] ? { bild: BILD[r] } : { look: { ...KLEID[r] } }), rede: gastrolle(r) ? redeGast(EIGEN[r] ?? GAST) : redeDienst })));
+const gastrolle = r => GAESTE.has(r);
+export const buehnenleute = Object.entries(VORRAT).flatMap(([r, n]) => Array.from({ length: n }, (_, i) => ({ id: `sicherheit-${r}-${i}`, name: NAME[r], ohneMerk: true, tags: gastrolle(r) ? ['gast'] : ['personal', 'sicherheit', ...(r === 'feuer' ? ['sicherheit-feuer'] : [])], tag: WEG, ...(BILD[r] ? { bild: BILD[r] } : { look: { kurz: false, hut: '', ...(gastrolle(r) && { hut: i % 3 ? '' : 'kappe' }), ...KLEID[r] } }), rede: gastrolle(r) ? redeGast(EIGEN[r] ?? GAST) : redeDienst })));
 export const NAMEN = NAME;

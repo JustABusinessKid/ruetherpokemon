@@ -72,7 +72,7 @@ function maleHeli(g, c, o, um, unten) {
 // Ein eigener Weg zum dunklen Raum: js/park/bild/licht.js malt ihn, sobald ein Ereignis mit ohneStrom läuft. Es steht nie auf dem Programm (chance 0), hier wird es nur der Schicht gereicht
 export const DUNKEL = 'sicherheit-dunkel';
 let raum = null, haeuser = [], geschaut = -1e9, schirme = [], umJetzt = 0, frage = new Set(), liste = [], tafel = null;
-const WAND = (() => { const O = ORTE['park-gaenge.sicherheitszentrale'], [x, y, , b, h] = O.spots.bildschirm[0]; return { karte: O.map, x, y, b, h }; })();
+const WAND = (() => { const O = ORTE['park-gaenge.sicherheitszentrale'], [x, y] = O.spots.bildschirm[0]; return { karte: O.map, x, y: y - 0.45, b: 3.36, h: 1.68 }; })(); // das große Feld in der Mitte der gemalten Bildschirmwand
 const HAUS = Object.entries(ORTE).filter(([, O]) => O.map === 'park' && O.spots?.tuer && O.rect[2] - O.rect[0] > 3).map(([id, O]) => ({ id, O, tuer: O.spots.tuer }));
 const SCHIRME = Map.groupBy ? Map.groupBy(Object.values(ORTE).filter(O => O.spots?.bildschirm), O => O.map) : new Map();
 if (!Map.groupBy) for (const O of Object.values(ORTE)) if (O.spots?.bildschirm) SCHIRME.set(O.map, [...(SCHIRME.get(O.map) ?? []), O]);

@@ -5,7 +5,7 @@ import { park, dichte } from '../simwelt.js';
 import { DURCHSAGEN, fahrgeschaefte } from '../sim/sicherheit/regeln.js';
 import { faelle, fall, frageZu, fach, schicke, FELD } from './lage.js';
 import { funke } from './funk.js';
-import { PLAETZE } from './szene.js';
+import { PLAETZE, TOR } from './szene.js';
 import { KLEID, NAMEN } from './figuren.js';
 import { drohnen, fliegt } from './drohnen.js';
 
@@ -18,6 +18,7 @@ const URTEIL = { sauber: 'sauber', holprig: 'holprig', verschleppt: 'zu langsam'
 
 // ---------- Lagewand ----------
 const FARBE = { 1: '#F2C94C', 2: '#F2C94C', 3: '#F2994A', 4: '#FF5A4A' }, TEAMFARBE = { bereitschaft: '#8FC4FF', praevention: '#9BD48A', standard: '#6FA0D8', sanitaeter: '#FF8A80', notfall: '#F2994A' };
+const WELTFARBE = ['#A8623A', '#3A6E9E', '#3C7E4E', '#7FA6BC', '#A8904A']; // Maschinen, Hafen, Dschungel, Polar, Eingang
 let plan = null;
 /** Was auf der Wand steht: Stufe, Störfälle, Teams, Tore, Drohnen, Gäste. Koordinaten in Feldern der Karte park. */
 export function wand(k) {
@@ -28,13 +29,13 @@ export function wand(k) {
 const RAND = { x0: 60, y0: 30, x1: 500, y1: 430 }; // Ausschnitt in Feldern: der Park mit Ringstraße
 /** Malt die Wand in ein Rechteck. Die Wege liegen als fertiges Bild bereit, bewegt sind nur Punkte. */
 export function maleWand(g, D, x, y, b, h, t = 0, schrift = false) {
-  const R = (c, X, Y, B, H) => { g.fillStyle = c; g.fillRect(Math.round(X), Math.round(Y), Math.max(1, Math.round(B)), Math.max(1, Math.round(H))); }, oben = schrift ? 26 : 0, unten = schrift ? 54 : 0, m = Math.min(b / (RAND.x1 - RAND.x0), (h - oben - unten) / (RAND.y1 - RAND.y0)), ox = x + (b - (RAND.x1 - RAND.x0) * m) / 2, oy = y + oben, P = o => [ox + (o.x - RAND.x0) * m, oy + (o.y - RAND.y0) * m];
+  const R = (c, X, Y, B, H) => { g.fillStyle = c; g.fillRect(Math.round(X), Math.round(Y), Math.max(1, Math.round(B)), Math.max(1, Math.round(H))); }, oben = schrift ? 26 : 0, unten = schrift ? 54 : 0, my = (h - oben - unten) / (RAND.y1 - RAND.y0), mx = b / (RAND.x1 - RAND.x0), m = Math.min(mx, my), P = o => [x + (o.x - RAND.x0) * mx, y + oben + (o.y - RAND.y0) * my]; // der Plan füllt die Fläche, an der Wand in die Breite gezogen
   R('#0B1420', x, y, b, h); if (!D) return;
   const w = { gruen: '#2F9E62', gelb: '#E0B02E', rot: '#D8402E' }[D.stufe]; R(w, x, y, b, schrift ? 4 : 2);
   g.save(); g.beginPath(); g.rect(x, y, b, h); g.clip(); g.lineCap = 'round';
-  plan ??= PARK.wege.map(q => ({ b: q.breite / FELD, l: q.linie.map(([X, Y]) => ({ x: X / FELD, y: Y / FELD })) }));
-  for (const q of plan) { g.strokeStyle = '#274058'; g.lineWidth = Math.max(1, q.b * m); g.beginPath(); q.l.forEach((o, i) => g[i ? 'lineTo' : 'moveTo'](...P(o))); g.stroke(); }
-  const e = Math.max(1.5, 4 * m), puls = 0.5 + 0.5 * Math.sin(t / 320);
+  plan ??= PARK.wege.map(q => { const l = q.linie.map(([X, Y]) => ({ x: X / FELD, y: Y / FELD })), a = l[l.length >> 1], d = [...PLAETZE, TOR].map(p => Math.hypot(p.x - a.x, p.y - a.y)); return { b: q.breite / FELD, l, c: WELTFARBE[d.indexOf(Math.min(...d))] }; });
+  for (const q of plan) { g.strokeStyle = q.c; g.lineWidth = Math.max(1, q.b * m * (schrift ? 1.6 : 1)); g.beginPath(); q.l.forEach((o, i) => g[i ? 'lineTo' : 'moveTo'](...P(o))); g.stroke(); }
+  const e = Math.max(1.6, 4 * m), puls = 0.5 + 0.5 * Math.sin(t / 320);
   for (const o of D.tore) { const [X, Y] = P(o); R(o.zu ? '#FF5A4A' : '#4E7A5E', X - e, Y - e / 2, 2 * e, e); }
   for (const o of D.teams) { const [X, Y] = P(o); R(TEAMFARBE[o.art], X - e / 2, Y - e / 2, e, e); if (o.fort) { g.strokeStyle = TEAMFARBE[o.art]; g.lineWidth = 1; g.strokeRect(X - e, Y - e, 2 * e, 2 * e); } }
   for (const o of D.drohnen) if (o.oben) { const [X, Y] = P(o); g.strokeStyle = '#E8F4FF'; g.lineWidth = 1; g.beginPath(); g.moveTo(X - e, Y - e); g.lineTo(X + e, Y + e); g.moveTo(X + e, Y - e); g.lineTo(X - e, Y + e); g.stroke(); }
@@ -87,19 +88,19 @@ const PULT = {
 const an = (ort, platz, was, i) => ({ ort, platz, was, ...(i != null && { i }) });
 const schicht = (id, def, tags, tagsueber, nachts) => [ // Ablösung um 6 und um 18 Uhr: Der Platz ist nie leer
   { ...def, id: `sicherheit-${id}`, tag: [{ von: '05:30', weg: true }, { von: '06:00', ...tags, tut: tagsueber }, { von: '18:00', weg: true }] }, { ...def, id: `sicherheit-${id}-nacht`, nachts: true, tag: [{ von: '05:30', ...tags, tut: nachts }, { von: '06:00', weg: true }, { von: '18:00', ...tags, tut: nachts }] }];
-const pult = Object.entries(PULT).flatMap(([was, p]) => schicht(`pult-${was}`, { name: p.name, ohneMerk: true, tags: ['personal', 'sicherheit'], look: { ...KLEID.dienst, hut: '' }, rede: p.rede }, an(Z, 'personal', was), ...p.tut));
+const pult = Object.entries(PULT).flatMap(([was, p]) => schicht(`pult-${was}`, { name: p.name, ohneMerk: true, tags: ['personal', 'sicherheit'], look: { kurz: false, ...KLEID.dienst, hut: '' }, rede: p.rede }, an(Z, 'personal', was), ...p.tut));
 
 // ---------- Bereitschaft: 4 + 3 + 3, dazu Sanitäter und die Pilotin ----------
 const raumTeams = n => k => lage(k)?.teams.filter(t => t.id.startsWith(`b${n}`)) ?? [];
 const ANDERS = ['Karte, Kaffee, Kart. In der Reihenfolge, die der Funk erlaubt.', 'Wir tragen Zivil, damit keiner merkt, dass etwas ist. Merkt doch einer, dass etwas ist, tragen wir trotzdem Zivil.', 'In sechzig Sekunden sind wir überall im Park. Vierundvierzig, wenn keiner im Gang steht.', 'Das Kart schafft zwanzig. An den Türen fahren wir Schritt. Dahinter stehen immer Kinder.'];
-const bereit = [1, 2, 3].flatMap(n => Array.from({ length: n === 1 ? 4 : 3 }, (_, i) => ({ id: `sicherheit-raum${n}-${i}`, name: NAMEN.bereit, ohneMerk: true, nachts: true, tags: ['personal', 'sicherheit'], look: { ...KLEID.bereit, hemd: ['#4A5568', '#6B5B4B', '#3F6B5C', '#7A4B4B'][i] },
+const bereit = [1, 2, 3].flatMap(n => Array.from({ length: n === 1 ? 4 : 3 }, (_, i) => ({ id: `sicherheit-raum${n}-${i}`, name: NAMEN.bereit, ohneMerk: true, nachts: true, tags: ['personal', 'sicherheit'], look: { kurz: false, ...KLEID.bereit, hemd: ['#4A5568', '#6B5B4B', '#3F6B5C', '#7A4B4B'][i] },
   tag: [{ von: '05:30', ort: `park-gaenge.bereitschaft-${n}`, platz: 'personal', i, tut: ['prüft das Kart', 'liest Karten, legt keine', 'schnürt die Schuhe neu', 'hört Funk'][i] }, { von: '05:30', weg: true, wenn: { ereignis: i < 2 ? ['sicherheit-raeumung'] : ['sicherheit-raeumung', 'sicherheit-gedraenge'] } }],
   rede: [{ id: 'start', sagt: k => { const T = raumTeams(n)(k), fort = T.filter(t => t.ablauf || !/^Bereitschaft am Kart/.test(t.aufgabe)); return `${fort.length ? `Ein Trupp ist draußen: ${fort[0].aufgabe}.` : 'Beide Karts geladen, beide Trupps da.'} ${ANDERS[(n + i) % 4]}`; }, wahl: [{ text: 'Was ist gerade los?', wenn: k => faelle(k).length > 0, wirkung: k => funke(k) }, { text: 'Danke, dass ihr da seid.', sagt: 'Dafür sitzen wir hier. Sitzen ist der schwere Teil.' }, { text: 'Schon gut.' }] }] })));
 const SANI = [['park-medizin-1.anmeldung', 0, 1], ['park-medizin-1.notfall', 0, 1], ['park-medizin-2.bereitschaft', 0, 2], ['park-medizin-2.bereitschaft', 1, 2]];
-const sani = SANI.map(([ort, i, n], j) => ({ id: `sicherheit-station${n}-${j % 2}`, name: NAMEN.sani, ohneMerk: true, nachts: true, tags: ['personal', 'sicherheit'], look: { ...KLEID.sani },
+const sani = SANI.map(([ort, i, n], j) => ({ id: `sicherheit-station${n}-${j % 2}`, name: NAMEN.sani, ohneMerk: true, nachts: true, tags: ['personal', 'sicherheit'], look: { kurz: false, ...KLEID.sani },
   tag: [{ von: '05:30', ort, platz: 'personal', was: 'sanitaeter', i, tut: j % 2 ? 'zählt Verbandpäckchen' : 'desinfiziert, was schon sauber ist' }], rede: [{ id: 'start', sagt: k => { const f = fall(k, 'medizin'), s = lage(k)?.teams.find(t => t.id === `s${n}`); return f && s?.ablauf ? `Der Kollege ist draußen: ${f.ort.name}. ${f.text}` : ['Heute bisher: elf Blasen, ein Wespenstich im Februar, eine Splitterangst.', 'Unter drei Minuten sind wir überall. Meistens reicht dann ein Pflaster. Manchmal reicht Zuhören.', 'Achtzehn Defibrillatoren hängen im Park. Aufmachen darf sie jeder. Sie reden mit einem und sagen, was zu tun ist.', 'Wer hier liegt, bekommt eine Decke und seine Ruhe. In der Reihenfolge.'][j]; },
     wahl: [{ text: 'Wie geht es weiter?', wenn: k => !!fall(k, 'medizin'), wirkung: k => funke(k, fall(k, 'medizin').id) }, { text: 'Kennt ihr den nächsten Rettungspunkt?', sagt: 'Steht auf jedem blauen Schild. Am Telefon die Nummer sagen, dann findet der Wagen euch, auch wenn ihr euch nicht findet.' }, { text: 'Danke.' }] }] }));
-const pilotin = { id: 'sicherheit-drohnenpilotin', name: 'Drohnenpilotin', ohneMerk: true, tags: ['personal', 'sicherheit'], look: { ...KLEID.dienst, hemd: '#4E7A9E', brille: true }, tag: [{ von: '05:30', weg: true }, { von: '08:00', ort: 'park-zentrale-og2.drohnenstation', platz: 'personal', tut: 'schaut in den Himmel und auf einen Bildschirm, abwechselnd', als: { hand: 'handy' } }, { von: '20:30', weg: true }],
+const pilotin = { id: 'sicherheit-drohnenpilotin', name: 'Drohnenpilotin', ohneMerk: true, tags: ['personal', 'sicherheit'], look: { kurz: false, ...KLEID.dienst, hemd: '#4E7A9E', brille: true }, tag: [{ von: '05:30', weg: true }, { von: '08:00', ort: 'park-zentrale-og2.drohnenstation', platz: 'personal', tut: 'schaut in den Himmel und auf einen Bildschirm, abwechselnd', als: { hand: 'handy' } }, { von: '20:30', weg: true }],
   rede: [{ id: 'start', sagt: k => (fliegt(k.l) ? drohnen.stand.map(d => `Drohne ${d.nr}: ${d.fall ? `über dem Einsatz, ${d.wo}` : d.wo}.`).join(' ') : 'Beide stehen. Bei Gewitter, dichtem Schnee und Nebel bleiben sie unten. Ich eigentlich auch.'), wahl: [{ text: 'Was können die?', sagt: 'Sehen und melden. Mehr nicht. Sie halten keinen auf, sie rufen keinem etwas zu, und Gesichter erkennen sie auch nicht. Dafür sind Menschen da.' }, { text: 'Was sehen sie gerade?', sagt: k => { const f = faelle(k).find(x => x.ort.karte === 'park'), v = vollste(k); return f ? `${f.ort.name}: ${f.text}` : `Dächer, Tauben und ${v.n}. Da ist am meisten los.`; } }, { text: 'Danke.' }] }] };
 export const besatzung = [...pult, ...bereit, ...sani, pilotin];
 

@@ -59,7 +59,7 @@ export function takt(c) {
   if (c.W !== W || c.karte !== karte) neu(c);
   if (c.echt - ab < TAKT && c.echt >= ab) return; ab = c.echt;
   const k = c.kx(), S = spiel(k, c.L, c.s), u = c.u, L = c.L, nah = (o, d = WEIT) => o.karte === karte && Math.hypot(o.x - u.x, o.y - u.y) < d;
-  stand.um = S.um; stand.seit = L.ms; stand.faelle = S.ids; stand.dinge = S.dinge.filter(o => nah(o)); suchen = 3;
+  seither = Math.max(0, Math.min(1, S.um - (stand.um ?? S.um))); stand.um = S.um; stand.seit = L.ms; stand.faelle = S.ids; stand.dinge = S.dinge.filter(o => nah(o)); suchen = 3;
   stand.fahrten = fahre(S.fahrten.filter(o => o.karte === karte), S.um, u);
   const soll = new Map(), jetztDa = new Set(); for (const q of S.leute) if (!q.weg && nah(q) && !soll.has(q.key)) { soll.set(q.key, q); jetztDa.add(q.fall); }
   // Mitte der Szene: Wer steht, schaut dorthin
@@ -116,15 +116,21 @@ function strecke(von, nach) {
 }
 const RUECK = 1.6; // Felder: Über so ein Stück wird die Richtung gemittelt, sonst zuckt der Wagen an jeder Ecke
 function auf(w, s) { const p = F.aufWeg(w, Math.max(0, Math.min(1, s / w.len))), q = F.aufWeg(w, Math.max(0, Math.min(1, (s - RUECK) / w.len))), n = F.aufWeg(w, Math.max(0, Math.min(1, (s + RUECK) / w.len))); return { px: p[0], py: p[1], wx: n[0] - q[0] || 1, wy: n[1] - q[1] }; }
+let seither = 0; const verzug = new Map(); // Wagen → Parkminuten hinter dem Plan: Er hält, wenn die Familie im Weg steht, höchstens zwei (dann ist sie gewarnt genug)
+function rollt(o, w, s, tempo, u) {
+  const v = verzug.get(o.key) ?? 0; s -= v * tempo; if (s < 0) return null; if (s >= w.len) return { ...o, ...auf(w, w.len), px: o.x, py: o.y, faehrt: false, da: true };
+  const wart = v < 2 && [0.5, 2, 3.5].some(d => { const q = auf(w, s + d); return Math.hypot(q.px - u.x, q.py - u.y) < 2; }); if (wart) verzug.set(o.key, v + seither);
+  return { ...o, ...auf(w, s), w, s, tempo: wart ? 0 : tempo, faehrt: true, wartet: wart };
+}
 function fahre(l, um, u) {
+  for (const key of verzug.keys()) if (!l.some(o => o.key === key)) verzug.delete(key);
   return l.map(o => {
     if (o.form === 'heli') return o;
     const steht = { ...o, px: o.x, py: o.y, wx: 1, wy: 0, faehrt: false }; if (o.steht) return steht;
     const von = o.start ?? o.kommt ?? herkunft(o, o.key), tempo = o.tempo * MS / 1000; // Felder je Parkminute
-    if (o.geht && um >= o.gehtSeit) { const w = strecke(o, o.geht); if (!w) return steht; const s = (um - o.gehtSeit) * tempo; return s >= w.len ? null : { ...o, ...auf(w, s), w, s, tempo, faehrt: true }; }
+    if (o.geht && um >= o.gehtSeit) { const w = strecke(o, o.geht); if (!w) return steht; const q = rollt(o, w, (um - o.gehtSeit) * tempo, tempo, u); return q?.da ? null : q; }
     const w = strecke(von, o); if (!w) return um - o.seit > 3 ? steht : null;
-    const s = o.nah ? w.len - o.nah + Math.max(0, um - o.seit - (o.halb ?? 0)) * tempo : o.an != null ? w.len - (o.an - um) * tempo : (um - o.seit) * tempo;
-    return s < 0 ? null : s >= w.len ? { ...o, ...auf(w, w.len), px: o.x, py: o.y, faehrt: false } : { ...o, ...auf(w, s), w, s, tempo, faehrt: true };
+    return rollt(o, w, o.nah ? w.len - o.nah + Math.max(0, um - o.seit - (o.halb ?? 0)) * tempo : o.an != null ? w.len - (o.an - um) * tempo : (um - o.seit) * tempo, tempo, u);
   }).filter(o => o && Math.hypot((o.px ?? o.x) - u.x, (o.py ?? o.y) - u.y) < WEIT + (o.form === 'heli' ? 40 : 0));
 }
 /** Wo ein fahrender Wagen in diesem Bild ist (zwischen zwei Takten). */

@@ -43,6 +43,7 @@ function richtung(linie, o) {
 const entlang = (o, [rx, ry], vor, quer = 0) => ({ ...o, x: o.x + rx * vor - ry * quer, y: o.y + ry * vor + rx * quer });
 const DECKE = { hand: 'handtuch', handFarbe: '#B4543C' }, TEE = { hand: 'glas', handFarbe: '#C98A3C' }, HANDY = { hand: 'handy' }, BRETT = { hand: 'klemmbrett' }, LAMPE = { hand: 'lampe' };
 
+export const GAESTE = new Set(['gast', 'neugier', 'patient', 'mutter', 'vater', 'kind', 'kindbild', 'kindzwei']);
 const SZENEN = {
   // 1. Verlorenes Kind: Kamera, dann jemand in Zivil, nie eine Durchsage
   kind({ f, F, ist, war, halb, nach, hilfe }) {
@@ -66,9 +67,9 @@ const SZENEN = {
   // 2. Bahnstillstand: Technik, Wasser für die Wartenden, Neustart oder Treppe
   bahn({ f, F, D, V, ist, war, nach, t, hilfe, frei }) {
     const St = stationVon(f.d.bahn) ?? davor(f.ort), T = frei(haltAn(f.d.bahn, f.d.stelleNr) ?? St, 12) ?? St, raus = f.d.evakuiert || war('evakuierung'), wasser = f.wahl.wasser === 'ja', ende = nach != null;
-    F('info', 'bedienung', um(St, -1.2, 0.4), ende ? 'schreibt neue Zeitfenster aus' : ist('halt', 'durchsage') ? 'spricht ins Mikrofon: Bleiben Sie sitzen, wir sehen Sie' : 'hält den Hörer am Ohr und nickt', { als: BRETT, leiter: !war('technik') });
+    F('info', 'bedienung', um(St, -1.2, 0.4), ende ? 'schreibt neue Zeitfenster aus' : ist('halt', 'durchsage') ? 'spricht ins Mikrofon: Bleiben Sie sitzen, wir sehen Sie' : 'hält den Hörer am Ohr und nickt', { als: BRETT, leiter: !ende });
     if (!ende || !raus) for (let i = 0; i < 5; i++) F('gast', `wartet${i}`, um(St, 1.4 + i * 0.95, 0.8 + (i % 2) * 0.5), wasser ? 'trinkt Wasser aus dem Zusatzbestand' : war('wasser') ? 'schaut auf die Uhr, dann auf die Bahn, dann auf euch' : 'wartet und schaut nach oben', { als: wasser ? { hand: 'glas', handFarbe: '#9fd0ea' } : i % 2 ? HANDY : {} });
-    if (wasser) D('wasserkisten', 'kisten', um(St, 2.2, 2.4));
+    if (wasser) D('wasserkisten', 'kisten', um(St, -3.2, 1.4));
     if (war('technik')) {
       V('kart', 'kart', um(T, 2.6, 1.2), { seit: f.start + 1, tempo: FAEHRT });
       F('technik', 't0', um(T, -0.4, 0.7), ende && raus ? 'schraubt weiter, bis es stimmt' : 'leuchtet die Schiene ab', { tempo: RENNT, als: LAMPE, leiter: !raus }); F('technik', 't1', um(T, 0.8, 1), ist('neustart') ? 'zählt laut von drei herunter' : 'liest Zahlen von einem Kästchen ab', { tempo: RENNT, als: BRETT });
@@ -79,7 +80,7 @@ const SZENEN = {
       for (let i = 0; i < 4; i++) F('evak', `e${i}`, um(T, [-4.6, -1.4, -3.4, 0.2][i], [1.6, 0.4, 2.2, 1.8][i]), ['nimmt jeden an der Hand, der unten ankommt', 'öffnet Bügel für Bügel von Hand', 'zählt mit: Keiner bleibt sitzen', 'sagt jedem denselben Satz: Eine Stufe nach der anderen'][i], { tempo: RENNT, leiter: i === 0, weg: ende && nach > 6 });
       if (!ende) for (let i = 0; i < 6; i++) F('gast', `raus${i}`, um(St, -2 + i * 0.9, 2.4), hilfe ? 'hat eine Decke um und einen Tee in der Hand' : 'geht über Steg und Treppe hinunter', { strom: um(T, -4, 1.6), folge: i, als: hilfe ? TEE : DECKE });
       else for (let i = 0; i < 5; i++) F('gast', `raus${i}`, um(St, -2 + i, 2.4), ['erzählt es schon am Telefon, mit doppelter Höhe', 'lacht zu laut', 'will gleich noch einmal', 'trinkt den Tee in einem Zug', 'umarmt die Treppe'][i], { als: i ? TEE : HANDY });
-      D('decken', 'decken', um(St, -3.4, 2.2)); D('absperrung', 'sperre', um(St, -0.2, 0.2));
+      D('decken', 'decken', um(St, -3.4, 3)); D('absperrung', 'sperre', um(St, -0.2, 0.2));
     }
     if (ist('zeitfenster') || (ende && !raus)) F('gast', 'app', um(St, 6.4, 1.2), 'hat ein neues Zeitfenster auf dem Handy', { als: HANDY });
   },
@@ -88,11 +89,11 @@ const SZENEN = {
   medizin({ f, F, D, V, ist, war, halb, nach, t, hilfe, um: m }) {
     const P = f.ort.karte === 'park' ? davor(f.ort) : f.ort, S1 = STATIONEN.find(s => s.name === f.mess?.station) ?? STATIONEN[naechste(STATIONEN, P)], ende = nach != null, weg = f.d.weg ?? f.wahl.transport, wagenDa = (f.mess?.nawSek ?? 150) / 60;
     const naw = ist('notarzt') || ist('luftrettung'), fort = ende || war('landung') || war('betreuung') || ist('station') || (ist('notarzt') && t > wagenDa + 4) || (ist('luftrettung') && t > wagenDa + 4), zuHeli = weg === 'luftrettung';
-    if (!fort) F('patient', 'patient', P, war('sanitaeter') ? 'wird versorgt. Der Brustkorb hebt und senkt sich' : 'liegt da und atmet', { haltung: 'liegt' });
-    if (!ende || nach < 4) F('info', 'helfer', um(P, -1.2, 0.3), war('sanitaeter') ? 'hat das Richtige getan und merkt es erst jetzt' : 'hilft, bis Hilfe da ist: ansprechen, Atem prüfen, dableiben', { haltung: war('sanitaeter') ? 'steht' : 'sitzt', tempo: RENNT });
-    if (ist('ersthelfer', 'sanitaeter', 'versorgung')) { F('dienst', 'defi', um(P, -1.9, 1.1), `hat Defibrillator Nr. ${f.mess?.defiNr ?? 1} geholt. Er bleibt zu, zum Glück`, { tempo: RENNT, als: { hand: 'koffer', handFarbe: '#3CA050' } }); D('werkzeug', 'koffer', um(P, 1.3, 1)); }
+    if (!fort) { if (war('sanitaeter')) V('trage', 'liege', P, { steht: true }); F('patient', 'patient', um(P, 0.72, 0.12), war('sanitaeter') ? 'wird versorgt. Der Brustkorb hebt und senkt sich' : 'liegt da und atmet', { haltung: 'liegt' }); } // figuren.js legt den Körper links neben die Stelle
+    if (!ende || nach < 4) F('info', 'helfer', um(P, -1.6, 0.4), war('sanitaeter') ? 'hat das Richtige getan und merkt es erst jetzt' : 'hilft, bis Hilfe da ist: ansprechen, Atem prüfen, dableiben', { haltung: war('sanitaeter') ? 'steht' : 'sitzt', tempo: RENNT });
+    if (ist('ersthelfer', 'sanitaeter', 'versorgung')) { F('dienst', 'defi', um(P, -2.6, 1.1), `hat Defibrillator Nr. ${f.mess?.defiNr ?? 1} geholt. Er bleibt zu, zum Glück`, { tempo: RENNT, als: { hand: 'koffer', handFarbe: '#3CA050' } }); D('werkzeug', 'koffer', um(P, -0.5, 1.5)); }
     const sani = war('ersthelfer') && !fort;
-    if (sani) { F('sani', 's0', um(P, 0.3, -0.7), 'misst, spricht, misst', { tempo: RENNT, haltung: ist('ersthelfer', 'sanitaeter') ? 'steht' : 'sitzt', leiter: true }); F('sani', 's1', um(P, 1.3, 0.1), 'hält die Hand und sagt, was als Nächstes kommt', { tempo: RENNT }); }
+    if (sani) { F('sani', 's0', um(P, 0.3, -0.7), 'misst, spricht, misst', { tempo: RENNT, haltung: ist('ersthelfer', 'sanitaeter') ? 'steht' : 'sitzt', leiter: true }); F('sani', 's1', um(P, 1.4, 0.2), 'hält die Hand und sagt, was als Nächstes kommt', { tempo: RENNT }); }
     if (sani) D('sichtschutz', 'schutz', um(P, 0, -1.6));
     // Wer dazugehört, steht nie allein daneben
     const mit = f.d.begleitung, B = ende || ist('betreuung', 'abschluss') ? um(P, 1.6, 1.4) : um(P, 2.1, 0.9);
@@ -100,16 +101,16 @@ const SZENEN = {
     if (mit === 'mit zwei Kindern') { F('kind', 'k0', B, hilfe ? 'baut mit euch einen Turm aus Bechern' : 'schaut nicht hin, weil jemand mit ihm redet'); F('kindzwei', 'k1', um(B, 0.8, 0.3), hilfe ? 'hat den Turm umgeworfen und lacht' : 'fragt, ob das ein richtiger Krankenwagen ist'); }
     if (mit !== 'allein' && (sani || war('betreuung') || ende)) F('zivil', 'betreut', um(B, 0.5, 1), mit === 'mit Partner' ? 'bleibt dabei und organisiert die Fahrt' : 'kniet bei den Kindern und bleibt, bis die Oma da ist', { haltung: 'sitzt', tempo: RENNT });
     if (mit === 'allein' && (war('betreuung') || ende)) F('zivil', 'betreut', um(P, 0.6, 0.6), 'telefoniert die Angehörigen durch, bis jemand abnimmt', { als: HANDY });
-    if (sani) for (let i = 0; i < 3; i++) F('neugier', `n${i}`, um(P, 4.6 + i * 0.8, 1.6 + (i % 2) * 0.7), hilfe ? 'geht weiter. Es gibt hier nichts zu sehen' : 'bleibt stehen, obwohl es hier nichts zu gucken gibt', { weg: hilfe, als: hilfe ? {} : HANDY });
+    if (sani) for (let i = 0; i < 3; i++) F('neugier', `n${i}`, um(P, 4.6 + i * 0.8, 1.6 + (i % 2) * 0.7), hilfe ? 'geht weiter. Es gibt hier nichts zu sehen' : 'bleibt stehen, obwohl es hier nichts zu gucken gibt', { weg: hilfe || naw, als: hilfe ? {} : HANDY });
     if (ist('station')) { const o = { seit: f.seit, tempo: GEHT, marke: halb ? 'an' : 'ab', nah: halb ? 14 : 0, halb: (t + (f.rest ?? 0)) / 2, start: P }; V('trage-voll', 'trage', S1, o); F('sani', 's0', um(S1, -0.9, 0.5), 'schiebt und schaut nur auf den Patienten', { ...o, leiter: true }); F('sani', 's1', um(S1, 0.9, 0.5), 'geht nebenher und redet weiter', o); }
     if (naw) {
-      const ab = wagenDa + 4; V('notarzt', 'naw', um(P, 3.4, -0.4), { seit: f.seit, an: f.seit + wagenDa, tempo: SCHRITT, blau: true, kommt: TOR, geht: t > ab ? (zuHeli ? HELI : TOR) : null, gehtSeit: f.seit + ab });
-      if (t > wagenDa && t < ab) { F('notarzt', 'arzt', um(P, 0, 1), 'fragt drei Dinge und weiß Bescheid', { tempo: RENNT, start: um(P, 3, 0.4) }); if (t > wagenDa + 1) V('trage', 'trage', um(P, 1.7, 0.4), { steht: true }); }
+      const ab = wagenDa + 4; V('notarzt', 'naw', um(P, 4.4, -0.6), { seit: f.seit, an: f.seit + wagenDa, tempo: SCHRITT, blau: true, kommt: TOR, geht: t > ab ? (zuHeli ? HELI : TOR) : null, gehtSeit: f.seit + ab });
+      if (t > wagenDa && t < ab) { F('notarzt', 'arzt', um(P, 0.5, 1.1), 'fragt drei Dinge und weiß Bescheid', { tempo: RENNT, start: um(P, 3, 0.4) }); }
       F('dienst', 'gasse', um(P, 5.4, -1.4), 'macht dem Wagen eine Gasse frei', { als: { bewegt: 'winkt' } });
     }
     const d = f.d.landung == null ? -9 : m - f.d.landung; // Minuten seit der Landung
     if (zuHeli && (ist('luftrettung', 'landung') || (d > -9 && d < 8))) {
-      V('feuerwehr', 'lf', um(HELI, -9, 5.5), { seit: f.seit, tempo: FAEHRT, blau: true, kommt: WACHE });
+      V('feuerwehr', 'lf', um(HELI, 9, -6), { seit: f.seit, tempo: FAEHRT, blau: true, kommt: WACHE });
       F('feuer', 'f0', um(HELI, -7, 2), 'hält den Landeplatz frei', { tempo: RENNT, leiter: true }); F('feuer', 'f1', um(HELI, 6.5, 4), d < 0 ? 'weist mit beiden Armen ein' : 'duckt sich unter dem Wind der Rotoren', { tempo: RENNT, als: { bewegt: d < 0 ? 'winkt' : null } });
       D('strahler', 'l0', um(HELI, -5, -5)); D('strahler', 'l1', um(HELI, 5, -5)); D('absperrung', 'a0', um(HELI, 0, 8));
       if (d < 4 && (ist('landung') || d > 0)) V('notarzt', 'naw2', um(HELI, 7.4, -1.4), { steht: true, blau: true });
@@ -184,6 +185,7 @@ const SZENEN = {
     if (ist('lenken', 'abfluss', 'aufheben') || (nach != null && nach < 3)) for (const s of [-1, 1]) {
       F('dienst', `d${s}`, entlang(P, r, s * 5.4, 0.6), 'winkt mit dem ganzen Arm: hier herum', { tempo: RENNT, als: { bewegt: 'winkt' }, leiter: true }); F('zivil', `z${s}`, entlang(P, r, s * 4.6, -0.8), 'sagt leise: Zwei Schritte zurück, dann geht es', { tempo: RENNT }); D('umleitung', `u${s}`, entlang(P, r, s * 6.2, -0.6), { links: s > 0 }); D('absperrung', `a${s}`, entlang(P, r, s * 6, 0.4));
     }
+    if (ist('messung', 'umleiten')) F('zivil', 'mitte', entlang(P, r, 3.4, 0), 'zählt Köpfe und gibt die Zahl leise durch', { als: HANDY, leiter: true });
     if (ist('gedraenge')) F('zivil', 'mitte', entlang(P, r, 3.4, 0), 'macht mit beiden Armen eine Lücke', { leiter: true });
   },
 
@@ -219,6 +221,7 @@ export function szene(f, S) {
   const nach = S.nach ?? null, schritt = f.schritt;
   // ist: der laufende Schritt · war: Dieser Schritt hat schon begonnen (auch wenn er noch läuft)
   SZENEN[f.art]({ f, F, D, V, t, um: S.um, nach, hilfe: !!S.hilfe, frei, ist: (...l) => nach == null && l.includes(schritt), war: s => (nach != null ? (gewesen.size ? gewesen.has(s) : true) : gewesen.has(s) || (gewesen.size === 0 && ids.indexOf(s) <= n)), halb: f.rest != null && t > 0 && t >= f.rest });
+  if (nach == null && !leute.some(q => q.leiter)) { const q = leute.find(q => !GAESTE.has(q.rolle)); if (q) q.leiter = true; } // wer die offene Frage stellt: immer jemand vom Personal
   return { leute, dinge, fahrten };
 }
 

@@ -3,14 +3,14 @@
 //   figuren.js: Besetzung der Bühne · funk.js: Gespräch, Mithelfen, Knopf „Funk“ · zentrale.js: Lagewand, fünf Plätze, Bereitschaft, Sanitäter, Plan-Ebenen · drohnen.js
 import { EREIGNIS, minute, clean } from './lage.js';
 import { ABLAEUFE } from '../sim/sicherheit/ablaeufe.js';
-import { aktivitaeten, knoepfe } from './funk.js';
+import { aktivitaeten, knoepfe, wachen } from './funk.js';
 import { buehnenleute } from './figuren.js';
 import { besatzung, punkte, planEbenen } from './zentrale.js';
 import bild, { DUNKEL } from './bild.js';
 
 export default {
   id: 'sicherheit',
-  figuren: [...besatzung, ...buehnenleute], punkte, aktivitaeten, knoepfe, planEbenen, clean,
+  figuren: [...besatzung, ...buehnenleute], punkte, aktivitaeten, knoepfe, wachen, planEbenen, clean,
   // Sie stehen nie auf dem Programm: lage.js löst sie aus, solange der Ablauf der Zentrale läuft. Andere Pakete fragen sie ab (docs/park/welt.md „Feste Kennungen“)
   ereignisse: [...Object.entries(EREIGNIS).map(([art, id]) => ({ id, name: ABLAEUFE[art].name, chance: 0, still: true })), { id: DUNKEL, name: 'Kein Strom', chance: 0, still: true, ohneStrom: true }],
   on: { minute },

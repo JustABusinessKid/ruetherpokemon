@@ -19,7 +19,7 @@ const K = T => T.welt.kontext(), los = (T, art, w = {}) => { const r = park(K(T)
 test('Paket: Pflichtprüfungen des Rahmens', () => pruefePaket('sicherheit'));
 
 test('Drehbuch: jeder Störfall in jedem Schritt, mit jeder Wahl: genug Leute, Bilder da, Stellen endlich, Texte ohne Lücke', () => {
-  const T = welt(), W = T.welt.figuren ?? null; let schritte = 0; const formen = new Set(), leer = [];
+  const T = welt(), W = T.welt.figuren ?? null; let schritte = 0; const formen = new Set(), leer = [], ohne = new Set();
   for (const art of ARTEN) {
     const ids = ABLAEUFE[art].schritte.map(s => s.id), f0 = los(T, art, art === 'raeumung' ? { echt: true } : {});
     assert.ok(f0, art);
@@ -29,12 +29,13 @@ test('Drehbuch: jeder Störfall in jedem Schritt, mit jeder Wahl: genug Leute, B
       const S = szene(f, { um, nach: nach ? 1 : null, hilfe }), was = `${art}/${schritt}`; schritte++;
       if (!S.leute.length) leer.push(was);
       assert.equal(new Set(S.leute.map(q => q.key)).size, S.leute.length, `${was}: zwei Leute mit derselben Kennung`);
+      if (!nach && frageZu(K(T), f) && !S.leute.some(q => q.leiter)) ohne.add(was);
       for (const q of S.leute) { assert.ok(VORRAT[q.rolle], `${was}: Rolle ${q.rolle}`); assert.ok(Number.isFinite(q.x) && Number.isFinite(q.y) && q.karte, `${was}: ${q.key}`); assert.ok(q.tut && !/undefined|NaN|null/.test(q.tut), `${was}: ${q.key} „${q.tut}“`); }
       for (const o of [...S.dinge, ...S.fahrten]) { assert.ok(Number.isFinite(o.x) && Number.isFinite(o.y), `${was}: ${o.key}`); formen.add(o.form); }
     }
     T.welt.stelle({ zeit: '10:00' });
   }
-  assert.deepEqual(leer, [], 'jeder Schritt zeigt jemanden'); assert.ok(schritte > 400);
+  assert.deepEqual([...ohne], [], 'steht eine Frage an, steht dort einer, der sie stellt (Fragezeichen)'); assert.deepEqual(leer, [], 'jeder Schritt zeigt jemanden'); assert.ok(schritte > 400);
   for (const f of formen) assert.ok(['wasser', 'strahl', 'rauch', 'frost', 'tropfen', 'warnlicht'].includes(f) || datei(`art/park/sicherheit/${f}.png`), `Bild ${f}`);
 });
 

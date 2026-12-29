@@ -58,11 +58,11 @@ def drohne():
 
 
 def trage(voll):
-    im, d = neu(84, 40); d.rounded_rectangle([4, 6, 80, 34], 4, fill=ORANGE, outline=INK, width=2); d.rounded_rectangle([8, 9, 76, 31], 3, fill=W, outline=S2)
-    for x in (10, 74): d.rectangle([x - 4, 2, x + 2, 6], fill=INK); d.rectangle([x - 4, 34, x + 2, 38], fill=INK)
+    im, d = neu(56, 30); d.rounded_rectangle([3, 5, 52, 24], 3, fill=ORANGE, outline=INK, width=2); d.rounded_rectangle([6, 8, 49, 21], 2, fill=W, outline=S2)
+    for x in (8, 48): d.rectangle([x - 3, 2, x + 1, 5], fill=INK); d.rectangle([x - 3, 24, x + 1, 27], fill=INK)
     if voll:
-        d.ellipse([60, 13, 75, 28], fill=(232, 184, 148), outline=INK); d.pieslice([64, 12, 77, 29], -90, 90, fill=(92, 64, 44)); d.rounded_rectangle([12, 10, 58, 30], 5, fill=(214, 178, 74), outline=INK); d.line([(16, 14), (54, 14)], fill=(250, 226, 140), width=2)
-        for x in (26, 44): d.rectangle([x, 8, x + 4, 32], fill=DUNKEL)
+        d.ellipse([38, 9, 49, 20], fill=(232, 184, 148), outline=INK); d.pieslice([41, 9, 50, 20], -90, 90, fill=(92, 64, 44)); d.rounded_rectangle([8, 8, 37, 21], 4, fill=(214, 178, 74), outline=INK); d.line([(11, 11), (34, 11)], fill=(250, 226, 140), width=2)
+        for x in (17, 28): d.rectangle([x, 6, x + 3, 23], fill=DUNKEL)
     return im
 
 
