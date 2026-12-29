@@ -4,11 +4,12 @@
 //   modus(k)           → 'casual' | 'simulation' · umschalten mit der Wirkung { flag: { 'sim-modus': 'simulation' } }
 //   vorfaelle(k)       → die letzten Ereignisse [{ tag, minute, modul, art, ort, schwere, text }], das jüngste zuletzt
 //   parkzeit(l, tag0)  → { tag, minute } der Simulation zur Lage l
-//   parkuhr, gaeste, dichte, schlange, offen, personal, stoerfaelle, licht  → was im Bild zu sehen ist, siehe unten „Was die Welt zeigt“
+//   parkuhr, gaeste, dichte, schlange, offen, personal, stoerfaelle, licht, heimwaerts  → was im Bild zu sehen ist, siehe unten „Was die Welt zeigt“
 import { hhmm } from '../ibiza/kern.js';
 import { PARK } from './daten.gen.js';
 import { simulation } from './sim/index.js';
 import { ORTE, sichtbar } from './sim/gaeste/index.js';
+import { S as GAST, zufrieden } from './sim/gaeste/kern.js';
 import { STATIONEN, personal as leute } from './sim/betrieb/index.js';
 import { GEWITTER_KM } from './sim/sicherheit/regeln.js';
 
@@ -85,7 +86,7 @@ export const vorfaelle = k => k.s.pakete.sim?.log ?? [];
 // eine Bahn ('bahnen-mlc'), eine Welt ('hafen') oder der Name, den die Simulation sagt ('Volldampf'). Stellen kommen als { karte, x, y } in Feldern zurück.
 // Kennt die Simulation etwas nicht oder läuft keine, ist die Antwort null (bei Listen leer).
 const FELD = 1.28; // Meter je Feld: Die Simulation rechnet in Metern, die Karten in Feldern
-const BAHNEN = { dive: 'Der Sturz der Maschine', mlc: 'Volldampf', inka: 'Die Rache der Inka', familie: 'Familienachterbahn', schweber: 'Der Dschungel-Schweber', flug: 'Flug über die Arktis', eis: 'Durch das Eis',
+export const BAHNEN = { dive: 'Der Sturz der Maschine', mlc: 'Volldampf', inka: 'Die Rache der Inka', familie: 'Familienachterbahn', schweber: 'Der Dschungel-Schweber', flug: 'Flug über die Arktis', eis: 'Durch das Eis',
   turm: 'Leuchtturm der Winde', rafting: 'Sturmbucht', grotte: 'Die Schmugglergrotte', rundfahrt: 'Hafenrundfahrt', grabkammern: 'Pyramide: Grabkammern', wildwasser: 'Pyramide: Wildwasserbahn', nordlicht: 'Die Legende des Nordlichts' };
 const RAEUME = { 'park-pyramide.tempelsaal': 'Tempelsaal', 'park-pyramide.tempelwaechter': 'Der Tempelwächter', 'park-pyramide-ug': 'Tempelbar', 'park-polarhalle.eisbar': 'Eisbar', 'park-polarhalle.eiswand': 'Die Eiswand',
   'park-polarhalle.forschungslager': 'Das Forschungslager', 'park-hafenhotel.hotelbar': 'Hotelbar im Hafenhotel' };
@@ -121,6 +122,8 @@ export function parkuhr(k) {
 }
 /** Gäste im Bild rund um ein Feld der Karte park: { personen, wartend, dichte, ampel, figuren: [{ art, personen, gruppen, feld, nach, tut, ziel }] } */
 export const gaeste = (k, x, y, radius = 14) => (frag(k, 'gaeste') ? sichtbar(park(k).z.m.gaeste, x, y, radius) : null);
+/** Wer heute schon heimgeht oder gegangen ist, je Kohorte: [{ art, personen, gewartet (Minuten, Tor und Bahnen), fahrten, uebrig (Euro je Kopf für Essen und Andenken), aufpreis (Punkte Abzug für Preise über der Liste), zufrieden (0 bis 100) }] */
+export const heimwaerts = k => (frag(k, 'gaeste') ? park(k).z.m.gaeste.ko : []).filter(q => q.ein >= 0 && (q.tu === -3 || q.s === GAST.WEG)).map(q => ({ art: ['familie', 'paar', 'gruppe'][q.a], personen: q.n, gewartet: Math.round(q.wm), fahrten: q.fz, uebrig: Math.round(q.bu), aufpreis: q.zp, zufrieden: Math.round(zufrieden(q)) }));
 /** Wie voll es ist, in einer Welt, auf einem Weg oder Platz, in einem Haus: draußen { personen, dichte (je m²), ampel ('gruen' | 'gelb' | 'rot') }, im Haus { personen, wartend, frei (Plätze, null ohne Tische) } */
 export function dichte(k, wo) {
   const G = frag(k, 'gaeste'), h = haus(wo); if (!G) return null;

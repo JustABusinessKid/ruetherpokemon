@@ -217,6 +217,14 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | hotels 6 | `hotels`: Kissen bringt man je Zimmer einmal am Tag und höchstens drei im Haus, danach sind alle versorgt. Schirm, Klavierwunsch und Lotsenpfeife zählen einmal am Tag | `js/park/hotels/leute.js`, `bar.js` |
 | hotels 7 | `hotels`: Die Abendshow sieht man aus dem Bürofenster der Suite. Vier Akte zu knapp vier Minuten; bei Gewitter fällt sie aus wie in der Simulation | `js/park/hotels/suite.js`, `bild.js` |
 | hotels 8 | `hotels`: Was ein Versteck am Morgen besonders macht, läuft ab der Weckzeit 90 Minuten; Züge und Boote fahren sonst nur von 9 bis 20 Uhr | `js/park/hotels/verstecke.js`, `bild.js` |
+| P70 | `besucher`: Bei echter Dichte stünden an einem gewöhnlichen Tag zwei Leute im Bild (0,05 je m²). Unten zeigt das Bild darum mehr Köpfe als die Simulation, oben gleicht es sich an; die Zahlen in Gesprächen sind die echten | `js/park/besucher/menge.js` `koepfeJeFeld` |
+| P71 | `besucher`: Die Simulation bewegt 28 Leute je Kohorte 60 Felder je Parkminute. Im Bild gehen eigene Grüppchen in Schrittgeschwindigkeit mit denselben Zielen, Sperren und Schlangen; dieselbe Person findet man nach einem Kartenwechsel nicht wieder | `js/park/besucher/menge.js` |
+| P72 | `besucher`: Von der Schlange einer Bahn stehen 22 von 100 draußen, der Rest drinnen im Wartebereich. Für Tische und Toiletten rechnet die Simulation keine Schlange: Dort steht jemand an, sobald es im Haus eng wird | `js/park/besucher/schlangen.js`, `drinnen.js` |
+| P73 | `besucher`: Eine Beschwerde zur Zeit, frühestens alle 40 Parkminuten und nur mit Grund (Bahn steht oder ab 10 Minuten Wartezeit, Gedränge, Preise über der Liste, Hunger). Die 15 Minuten aus dem Auftrag laufen im Bild; danach liegt ein Brief beim Gästeservice | `js/park/besucher/leben.js` `grund` |
+| P74 | `besucher`: Klasse 4b kommt Montag bis Freitag mit Frau Wiese und zwölf Kindern, der Reisebus wartet jeden Abend bis 20:45 Uhr auf zwei Leute. Der Auftrag nennt beides nur als Wort | `js/park/besucher/leben.js` `KLASSE`, `BUS` |
+| P75 | `besucher`: Die Umfrage mit drei Fragen am Ausgang stellt die Gruppe selbst, die Antworten sind Wartezeit und Zufriedenheit einer Kohorte, die die Simulation gerade heimschickt; Herr Dornbusch am Stahltor zählt zusammen | `js/park/besucher/reden.js`, `index.js` |
+| P76 | `besucher`: Beim Störfall „Überfüllte Gasse“ zeigt das Bild einen Pulk im genannten Weg, auch wenn die Dichte im Wegenetz der Gäste dort grün ist: Es gilt die Zählung der Zentrale. Der Ordner bleibt danach noch eine halbe Parkstunde | `js/park/besucher/bild.js` `gedraenge` |
+| P77 | `besucher`: Nach 20:45 Uhr ist der Reisebus weg, die zwei Nachzügler nehmen ein Taxi | `js/park/besucher/index.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

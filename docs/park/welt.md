@@ -302,6 +302,7 @@ Stellen kommen als `{ karte, x, y }` in Feldern. Was es nicht gibt, ist `null` (
 | `gaeste(k, x, y, radius)` | Die Gäste rund um ein Feld der Karte `park` als Grüppchen zum Zeichnen: `figuren` mit Art, Feld, nächstem Feld, Tun und Ziel, dazu Personen, Dichte und Ampel. |
 | `dichte(k, wo)` | Wie voll es ist: in einer Welt, auf einem Weg oder Platz Personen, Gäste je m² und Ampel, in einem Haus Personen, Wartende und freie Plätze. |
 | `schlange(k, wo)` | Wartende, Minuten (dieselbe Zahl wie in der Lage `bahnen`), Gäste mit Zeitfenster und Plätze je Stunde an einer Bahn, am Eiskiosk oder an einem mobilen Stand; Lokale mit Tischen haben keine Schlange. |
+| `heimwaerts(k)` | Wer heute heimgeht oder gegangen ist, je Kohorte: Art, Personen, Minuten angestanden, Fahrten, Geld übrig, Aufpreis, Zufriedenheit |
 | `offen(k, wo)` | Ob ein Tor, eine Bahn oder ein Betrieb offen ist, und wenn nicht, warum, in ein oder zwei Sätzen für den Spieler (Öffnungszeiten, Mittagspause, Räumung, Strom, Defekt). Am Stahltor `park.tor`: ob gerade Gäste eingelassen werden. |
 | `personal(k, wo)` | Alle im Dienst (8 Uhr rund 250, 12 Uhr 380, 14 Uhr 650 mit 140 in der Pause, 18 Uhr 400, 21:30 Uhr 270, 23:20 Uhr 60) mit Station, Kleidung, Status und Platz auf der Karte `park` oder `park-gaenge`; mit `wo` nur die von dort. |
 | `stoerfaelle(k)` | Die laufenden Störfälle mit dem Ereignis des Pakets `sicherheit`, Ort, Schritt (`nr` von `von`), Text, wer handelt, Restminuten und offener Frage. |
