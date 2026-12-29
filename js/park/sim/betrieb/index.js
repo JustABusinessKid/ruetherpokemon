@@ -71,7 +71,7 @@ function besetzungMelden(u) {
   STATIONEN.forEach((s, i) => {
     if (s.springer) return;
     const f = fehlt(i), da = u.b.ist[i] + u.b.pause[i], voll = u.b.soll[i] > 0 && !luecke(u.b, i);
-    if (f > 0 && !(p.gemeldet[i] >= f)) { p.gemeldet[i] = f; u.melde('unterbesetzt', f * 2 >= u.b.soll[i] ? 3 : 2, `${s.name} ist unterbesetzt: ${da} von ${u.b.soll[i]} im Dienst.`, { ort: s.id, soll: u.b.soll[i], ist: da }); }
+    if (f > 0 && !(p.gemeldet[i] >= f)) { p.gemeldet[i] = f; u.melde('unterbesetzt', f * 2 >= u.b.soll[i] ? 3 : 2, `Zu wenig Personal: ${s.name}, ${da} von ${u.b.soll[i]} im Dienst.`, { ort: s.id, soll: u.b.soll[i], ist: da }); }
     else if (p.gemeldet[i] && !u.b.soll[i]) delete p.gemeldet[i];             // Schichtende: Die Lücke hat sich erledigt, ohne dass jemand kam
     else if (p.gemeldet[i] && voll) { delete p.gemeldet[i]; u.melde('besetzt', 1, `${s.name} ist wieder voll besetzt.`, { ort: s.id }); }
   });

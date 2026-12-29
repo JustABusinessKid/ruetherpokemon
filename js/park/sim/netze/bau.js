@@ -79,8 +79,10 @@ function baue(PARK) {
     kessel: idx('spitzenkessel'), kassen: idx('kassen'), halle: idx('polarhalle'), verwaltung: idx('zentrale'), energie: idx('energie') };
 
   // Netze unter der Erde: Hauptleitung aus PARK.leitungen, Stichleitungen entlang der Gänge
-  const netze = {}, liste = [];
+  const netze = {}, liste = [], haeuser = v.filter(c => c.art !== 'unterkunft' && c.art !== 'technik');
   const fertig = (def, N) => {
+    // wo: wie ein Mensch das Stück nennt, nach dem nächsten Haus oder Raum; die Kennung sind Koordinaten
+    for (const k of N.kanten) { const m = mitte([N.kn[k.a], N.kn[k.b]]); k.wo = 'Höhe ' + haeuser.reduce((b, c) => d(c.at, m) < d(b.at, m) ? c : b).name.split(' · ')[0]; }
     N.key = def.key; N.name = def.name; N.einheit = def.einheit; N.farbe = N.farbe || def.farbe;
     N.n = N.kn.length;
     N.nb = N.kn.map(() => []);

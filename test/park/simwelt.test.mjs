@@ -159,7 +159,7 @@ for (const [was, vorher, sprung] of [['erster Besuch', 0, 1], ['ausgeschlafen', 
   const parkzeitUm = T => { const p = parkzeit(T.welt.lage, z(T).tag0); return (p.tag - 1) * 1440 + p.minute; };
   try {
     const eins = lauf(Infinity), viele = lauf(4);
-    assert.equal(viele.stand, eins.stand); assert.equal(eins.hinkt, 0); assert.ok(viele.hinkt > 10, `${viele.hinkt} Bilder`); assert.ok(Math.max(...viele.jeBild) <= 7 /* drei einzelne Minuten und ein grober Takt */, `${Math.max(...viele.jeBild)} Takte in einem Bild`);
+    assert.equal(viele.stand, eins.stand); assert.equal(eins.hinkt, 0); assert.ok(viele.hinkt > 10, `${viele.hinkt} Bilder`); assert.ok(Math.max(...viele.jeBild) <= 4 /* vier einzelne Minuten oder ein grober Takt */, `${Math.max(...viele.jeBild)} Takte in einem Bild`);
   } finally { setSimulation(); setScheibe(); }
 });
 

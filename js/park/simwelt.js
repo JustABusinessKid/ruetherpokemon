@@ -23,45 +23,53 @@ const wetterVon = ({ regen, gewitter }) => ({ sorte: gewitter ? 'gewitter' : reg
 
 let bauer = simulation;
 export const setSimulation = (f = simulation) => { bauer = f; lebt = null; }; // Tests: eine andere Simulation (ctx => { z, tick, lies, befehl, pruefe, speichern }), null: keine
-// Nachholen (erster Besuch, Schlaf, Pause) in Scheiben: So viele Minutentakte rechnet ein Bild höchstens, ein grober Takt kostet wie vier. Den Rest rechnen die nächsten
-// Bilder (schichten); vor dem Betreten steht die Ladetafel davor, da darf es das Vierfache sein (vorlauf). Ohne Bildschirm (Tests) läuft alles auf einmal
+// Nachholen (erster Besuch, Schlaf, Pause) in Scheiben: So viele Minutentakte rechnet ein Bild höchstens, ein grober Takt kostet wie vier. Ist die Zeit des Bildes vorher um
+// (JE_TAKT ms je Minutentakt), hört es nach dem laufenden Takt auf. Den Rest rechnen die nächsten Bilder (schichten); vor dem Betreten steht die Ladetafel davor, da darf es
+// das Vierfache sein (vorlauf). Ohne Bildschirm (Tests) läuft alles auf einmal. Was herauskommt, hängt nicht davon ab, wo geschnitten wird
+const JE_TAKT = 2;
 let scheibe = typeof document === 'undefined' ? Infinity : 4;
-export const setScheibe = (n = Infinity) => { scheibe = n; }; // Tests
-let lebt = null; // { z: das Paketfach, zu dem sie gehört, S: die laufende Simulation, k: Kontext des letzten Schritts, laut: jetzt Gerechnetes wird auch gesagt, hinten: es fehlen noch Minuten, dran: in diesem Bild schon gerechnet }
+export const setScheibe = (n = Infinity) => { scheibe = n; }; // Tests: mindestens 4, sonst passt kein grober Takt hinein
+let lebt = null; // { z: das Paketfach, zu dem sie gehört, S: die laufende Simulation, k: Kontext des letzten Schritts, laut: jetzt Gerechnetes wird auch gesagt, laute: was davon noch zu sagen ist, hinten: es fehlen noch Minuten, dran: in diesem Bild schon gerechnet }
 function starte(z) {
   const mit = stand => bauer({ PARK, seed: SEED, stand, get modus() { return modus(lebt.k); }, lies: was => (was === 'wetter' ? wetterVon(lebt.k.l.wetter) : null), melde: e => ereignis(z, e) });
   let S = null;
   if (z.stand) try { S = mit(z.stand); } catch (e) { console.warn('Park-Simulation: Der gespeicherte Stand passt nicht mehr, sie beginnt neu.', e); }
-  S ??= mit(null);
+  if (!S) { S = mit(null); z.blitz = false; } // eine neue Zentrale weiß noch nichts von dem Gewitter, das gerade läuft
   // speichern() packt den Stand zusammen. Ein Befehl ändert ihn zwischen zwei Minuten: Er wird gleich neu gepackt, sonst schriebe die App einen halb alten
-  return { ...S, befehl(modul, b) { const a = S.befehl(modul, b); z.stand = S.speichern(); return a; } };
+  return { ...S, befehl(modul, b) { const a = S.befehl(modul, b); z.stand = S.speichern(); sageAn(); return a; } };
 }
 function ereignis(z, { tag, minute, modul, art, ort, schwere = 1, text = '' }) {
   if (!text) return;
   z.log.push({ tag, minute, modul, art, ort: typeof ort === 'string' ? ort : '', schwere, text }); if (z.log.length > MERKT) z.log.shift();
-  if (schwere >= MELDE_AB && lebt.laut) lebt.k.meld.push({ art: 'text', text });
+  if (schwere >= MELDE_AB && lebt.laut) lebt.laute.push({ schwere, text });
+}
+// Das Wichtigste zuerst: Alarm und Räumung stehen vor allem anderen und kommen gleich dran (vorn). Mehr als drei Tafeln zu drei Sätzen liest keiner, der Rest steht im Protokoll
+function sageAn() {
+  for (const { schwere, text } of lebt.laute.splice(0).sort((a, b) => b.schwere - a.schwere).slice(0, 9)) lebt.k.meld.push({ art: 'text', text, ...(schwere > MELDE_AB && { vorn: true }) });
 }
 const gueltig = z => z && Number.isInteger(z.tag0) && Number.isInteger(z.bis) && z.bis >= 0;
 function schritt(k, frei = scheibe) { // bis: die nächste Parkminute, die noch zu rechnen ist (gezählt ab Tag 1, 0 Uhr)
   const { s, l } = k; let z = s.pakete.sim;
   const um = () => { const p = parkzeit(l, z.tag0); return (p.tag - 1) * TAG + p.minute; };
   if (!gueltig(z)) { z = s.pakete.sim = { v: 1, tag0: l.tag - l.wt, bis: 0, blitz: false, stand: null, log: [] }; z.bis = um() - um() % TAG; } // erster Besuch: der heutige Tag ab 0 Uhr
-  if (lebt?.z !== z) { lebt = { z, S: null, k, laut: true, hinten: false, dran: false }; lebt.S = starte(z); }
+  if (lebt?.z !== z) { lebt = { z, S: null, k, laut: true, laute: [], hinten: false, dran: false }; lebt.S = starte(z); }
   lebt.k = k;
   // Die Module rechnen nur vorwärts, ein Tag zweimal zählte doppelt. Steht die Uhr hinter dem schon Gerechneten, wartet der Park bis zu einer Stunde, bis sie es einholt
   // (das Handy stellt seine Uhr nach). Ist es mehr (Event-Datum zurückgestellt), rückt tag0 um ganze Wochen: Es folgt der nächste Parktag mit diesem Wochentag
   let jetzt = um(); const voraus = z.bis - 1 - jetzt;
   if (voraus > STUNDE) { z.tag0 -= 7 * Math.ceil(voraus / (7 * TAG)); jetzt = um(); } else if (voraus >= 0) { lebt.hinten = false; return lebt.S; }
-  const rechne = ende => { while (z.bis < ende && frei > 0) { // lange Strecken (Schlaf, erster Besuch) in Schritten von fünf Minuten, die letzte Stunde und den Alltag Minute für Minute
+  const schluss = performance.now() + frei * JE_TAKT; let kosten = 0;
+  const rechne = ende => { while (z.bis < ende) { // lange Strecken (Schlaf, erster Besuch) in Schritten von fünf Minuten, die letzte Stunde und den Alltag Minute für Minute
     const ab = z.bis, dt = ab % GROB === 0 && jetzt - ab >= STUNDE + GROB ? GROB : 1;
-    frei -= dt > 1 ? 4 : 1; z.bis += dt; // vor dem Takt: Wirft ein Modul, hängt die Simulation nicht für immer an dieser Minute
+    if (frei < (dt > 1 ? 4 : 1) || (kosten && performance.now() > schluss)) return;
+    frei -= kosten = dt > 1 ? 4 : 1; z.bis += dt; // vor dem Takt: Wirft ein Modul, hängt die Simulation nicht für immer an dieser Minute
     lebt.laut = jetzt - ab < STUNDE; // was im Schlaf geschah, steht im Protokoll und wird nicht durchgesagt
     lebt.S.tick({ tag: Math.floor(ab / TAG) + 1, minute: ab % TAG, dt });
   } };
   if (jetzt - z.bis > TAG) { if (z.stand) rechne(Math.ceil(z.bis / TAG) * TAG); if (!z.stand || z.bis % TAG === 0) z.bis = jetzt - jetzt % TAG; } // länger als einen Tag weg: den angefangenen Tag zu Ende, dann mit dem heutigen um 0 Uhr weiter
   rechne(jetzt + 1);
-  z.stand = lebt.S.speichern(); lebt.hinten = z.bis <= jetzt; lebt.dran = true;
-  if (!lebt.hinten && !!l.wetter.gewitter !== z.blitz) { z.blitz = !z.blitz; if (z.blitz) lebt.S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'gewitter' }); } // blitzt es in der Welt, läuft auch der Ablauf der Zentrale
+  z.stand = lebt.S.speichern(); lebt.hinten = z.bis <= jetzt; lebt.dran = true; sageAn();
+  if (!lebt.hinten && !!l.wetter.gewitter !== z.blitz) { z.blitz = !z.blitz; if (z.blitz) lebt.S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'gewitter' }); } // blitzt es in der Welt, läuft auch der Ablauf der Zentrale; wie lange, sagt ihr die Blitzortung (gewitterKm)
   return lebt.S;
 }
 export const park = k => (!bauer ? null : lebt?.hinten && lebt.z === k.s.pakete.sim ? lebt.S : schritt(k)); // holt sie gerade nach, gilt der letzte Stand
@@ -82,7 +90,12 @@ const UNTEN = { buero: 'buero-des-eigentuemers', wasser: 'wasseraufbereitung', b
   ...Object.fromEntries(['maschinen', 'hafen', 'dschungel', 'polar'].map(w => [`ruhe-${w}`, `beruhigungsraum-${w}`])) };
 const TORE = ['tor', 'tor-hafen', 'tor-schlucht', 'tor-dschungel', 'tor-eis', 'tor-kohle']; // Reihenfolge der sechs Sektortore in PARK.sicherheit
 const PLATZ = { eingang: 'tor', maschinen: 'kesselplatz', hafen: 'hansaplatz', dschungel: 'tempelplatz', polar: 'dorfplatz', betrieb: 'energie' }; // die Laternen einer Welt hängen am Netz ihres Platzes
-const STEHT = { geschlossen: 'Geschlossen.', wartung: 'Wartung.', pruefung: 'Probefahrt.', bereit: 'Gleich geht es los.', stoerung: 'Störung.', stillstand: 'Die Bahn steht.', evakuierung: 'Die Gäste werden gerade geholt.', wettersperre: 'Gewitter.', fernstopp: 'Von der Zentrale gestoppt.', notstopp: 'Notstopp.' };
+// Warum ein Fahrgeschäft nicht fährt, je ein Satz: nach dem Grund der Rechenkerne (Anfang des Stichworts), sonst nach dem Status
+const WARUM = { 'Vom Parkleiter': 'Der Parkleiter hat hier zugemacht.', Räumung: 'Nach der Räumung wird erst alles geprüft.', Gewitter: 'Bei Gewitter fährt hier nichts. Weiter geht es 30 Minuten nach dem letzten Blitz.', Stromausfall: 'Der Strom ist weg. Ohne Strom fährt hier nichts.',
+  'Wasser fehlt': 'Das Wasser ist weg. Ohne Wasser fährt hier nichts.', 'Niemand am': 'Am Einstieg fehlt Personal.', Personal: 'Am Einstieg fehlt Personal.' };
+const STEHT = { geschlossen: 'Hier ist gerade zu.', wartung: 'Die Technik macht hier gerade Wartung.', pruefung: 'Erst kommt die Probefahrt, dann geht es los.', bereit: 'Gleich geht es los.', stoerung: 'Hier ist etwas kaputt. Die Technik kümmert sich darum.', stillstand: 'Hier steht alles. Die Technik sieht nach.',
+  evakuierung: 'Die Gäste werden gerade herausgeholt.', wettersperre: 'Bei Gewitter fährt hier nichts. Weiter geht es 30 Minuten nach dem letzten Blitz.', fernstopp: 'Die Zentrale hat hier angehalten und sieht nach.', notstopp: 'Jemand hat den Notstopp gedrückt. Die Technik sieht nach.' };
+const EINLASS = { tor: 'Das Tor ist zu.', parkleiter: 'Der Einlass ist gestoppt.', voll: 'Der Park ist voll. Eingelassen wird wieder, sobald genug Gäste gegangen sind.' };
 const EREIGNIS = { kind: 'kind', bahn: 'stillstand', medizin: 'notfall', gewitter: 'gewitter', strom: 'stromausfall', rohrbruch: 'rohrbruch', kaelte: 'kaelte', gasse: 'gedraenge', raeumung: 'raeumung' }; // Ablauf der Zentrale → Ereignis des Pakets sicherheit
 const schlicht = t => t.toLowerCase().replaceAll('ä', 'ae').replaceAll('ö', 'oe').replaceAll('ü', 'ue').replaceAll('ß', 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const WEGE = PARK.wege.map((w, i, l) => { const g = l.filter(x => x.name === w.name); return `weg-${schlicht(w.name)}${g.length > 1 ? `-${g.indexOf(w) + 1}` : ''}`; }); // wie die Orte auf der Karte park: gleiche Namen durchgezählt
@@ -90,7 +103,8 @@ const ORT_IN = ORTE.map(o => o.key), STATION_IN = Object.fromEntries(STATIONEN.m
 const HAEUSER = new Set(Object.values(PARK.orte).map(o => o.name));
 const feld = ([x, y], unten) => ({ karte: unten ? 'park-gaenge' : 'park', x: x / FELD, y: y / FELD });
 const haus = wo => { const [a, b] = wo.split('.'); return a === 'park' ? b ?? a : a.replace(/^park-/, '').replace(/-(og\d|ug|gondel)$/, ''); }; // Schlüssel in PARK.orte
-const nameVon = wo => BAHNEN[/^bahnen-(.+)/.exec(wo)?.[1]] ?? RAEUME[wo] ?? RAEUME[wo.split('.')[0]] ?? wo;
+const FAHRTEN = new Set(Object.values(BAHNEN)), bahnIn = wo => PARK.orte[haus(wo)]?.name.split(' · ').find(n => FAHRTEN.has(n)); // Orte, die heißen wie ihr Fahrgeschäft: Anstehen muss man an der Station, gefragt wird auch hier
+const nameVon = wo => BAHNEN[/^bahnen-(.+)/.exec(wo)?.[1]] ?? RAEUME[wo] ?? RAEUME[wo.split('.')[0]] ?? bahnIn(wo) ?? wo;
 const frag = (k, modul) => park(k)?.lies(modul) ?? null;
 // Was unter einem Namen oder in einem Haus liegt, dazu die Halle nicht, in der man bei Gewitter steht
 const stellen = (G, wo) => { const name = nameVon(wo), l = G.orte.filter(o => o.typ !== 'halle'), eins = l.filter(o => o.name === name); if (eins.length) return eins; const h = haus(wo), n = PARK.orte[h]?.name; return n ? l.filter(o => ORT_IN[o.nr] === h) : []; };
@@ -117,17 +131,31 @@ export function schlange(k, wo) {
   return l.length === 1 ? { // in Pyramide und Polarhalle stehen mehrere Schlangen: null, bis man sagt, welche
     wartende: o.schlange, minuten: o.wartezeit, app: (o.virtuell ?? 0) + (o.gerufen ?? 0), proStunde: o.proStunde ?? null } : null;
 }
-/** Offen oder zu, für ein Tor, eine Bahn, einen Betrieb: { offen, grund } (grund: ein Satz für den Spieler, leer wenn offen) */
+/**
+ * Offen oder zu, für ein Tor, eine Bahn, einen Betrieb: { offen, grund } (grund: Sätze für den Spieler, leer wenn offen).
+ * Ein Tor zwischen den Welten ist offen, wenn es offen steht, das Stahltor (park.tor), wenn dort Gäste eingelassen werden.
+ */
 export function offen(k, wo) {
   const S = park(k), G = S?.lies('gaeste'); if (!G) return null;
-  const ja = { offen: true, grund: '' }, nein = grund => ({ offen: false, grund }), name = nameVon(wo), t = TORE.indexOf(haus(wo)), T = S.lies('sicherheit').tore.find(x => x.nr === t || x.name === wo);
+  const ja = { offen: true, grund: '' }, nein = grund => ({ offen: false, grund }), von = l => `Geöffnet von ${l.join(' und von ')} Uhr.`, spanne = z => `${hhmm(z.von)} bis ${hhmm(z.bis)}`, { oeffnung, betriebe } = S.lies('leitung'), { minute } = parkuhr(k), jetzt = hhmm(minute);
+  const t = TORE.indexOf(haus(wo)), T = S.lies('sicherheit').tore.find(x => x.nr === t || x.name === wo), E = G.einlass, leer = G.raeumung && (G.raeumung.laeuft ? 'Der Park wird geräumt.' : 'Der Park ist geräumt. Die Feuerwehr gibt ihn wieder frei.');
+  if (T?.nr === 0 && !E.offen) return nein(leer || EINLASS[E.grund] || `Eingelassen wird von ${spanne(E)} Uhr.`);
   if (T) return T.zu ? nein('Das Tor ist zu.') : ja;
-  const F = Object.values(S.lies('bahnen').fahrgeschaefte).find(f => f.name === name); if (F) return F.status === 'offen' ? ja : nein(F.grund ? `${F.grund.replace(/\.$/, '')}.` : STEHT[F.status]);
-  const l = stellen(G, wo), betriebe = Object.values(S.lies('betrieb').betriebe), n = l[0]?.name ?? name, B = betriebe.find(b => b.name === n), Z = Object.values(S.lies('leitung').betriebe).find(b => b.name === n), { minute } = parkuhr(k);
+  const l = stellen(G, wo), name = l.length === 1 ? l[0].name : nameVon(wo), F = Object.values(S.lies('bahnen').fahrgeschaefte).find(f => f.name === name);
+  if (F) {
+    if (leer) return nein(leer);
+    if (F.status === 'offen') return ja;
+    const W = Object.keys(WARUM).find(w => F.grund.startsWith(w)); if (W === 'Vom Parkleiter') return nein(WARUM[W]);
+    if (minute < oeffnung.von || minute >= oeffnung.bis) return nein(von([spanne(oeffnung)]));
+    return nein(WARUM[W] ?? (F.defekt && F.status !== 'evakuierung' ? `Hier ist etwas kaputt: ${F.defekt}. Die Technik kümmert sich darum.` : STEHT[F.status]));
+  }
+  const n = l[0]?.name ?? name, B = Object.values(S.lies('betrieb').betriebe).find(b => b.name === n), Z = Object.values(betriebe).find(b => b.name === n), zeiten = B?.zeiten ?? (Z ? [spanne(Z)] : []);
   if (!l.length && !B) return null;
+  if (leer) return nein(leer);
   if (l.length ? l.some(o => o.offen) : B.offen) return ja;
-  if (Z && (minute < Z.von || minute >= Z.bis)) return nein(`Geöffnet von ${hhmm(Z.von)} bis ${hhmm(Z.bis)} Uhr.`);
-  return nein(B?.ohneStrom ? 'Kein Strom.' : B?.vonHand ? 'Heute geschlossen.' : G.raeumung?.laeuft ? 'Der Park wird geräumt.' : B ? 'Gerade ist niemand da.' : 'Geschlossen.');
+  const drin = um => zeiten.some(q => q.slice(0, 5) <= um && um < q.slice(-5)); // die Lage gilt schon für die nächste Minute: Um 13:59 hat zu, was um 14 Uhr schließt
+  if (zeiten.length && !(drin(jetzt) && drin(hhmm(minute + 1)))) { const naechste = zeiten.find(q => q.slice(0, 5) > jetzt); return nein(naechste && naechste !== zeiten[0] ? `Pause bis ${naechste.slice(0, 5)} Uhr.` : von(zeiten)); } // Pause: Heute war schon offen, und es geht noch weiter
+  return nein(B?.ohneStrom ? 'Kein Strom.' : B?.vonHand ? 'Heute geschlossen.' : B ? 'Gerade ist niemand da.' : 'Hier ist gerade zu.');
 }
 /** Wer Dienst hat, jeder mit seinem Platz: [{ id, station, name, schicht, welt, kleid, kleidung, status, ort: { karte, x, y } }]; mit wo (Station, Haus, Bahn) nur die von dort */
 export function personal(k, wo = null) {

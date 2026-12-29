@@ -24,6 +24,7 @@ export const P = {
 };
 export const S = { VOR: 0, GEH: 1, BUM: 2, ANST: 3, FAHR: 4, ESS: 5, LADEN: 6, WC: 7, HAUS: 8, SHOW: 9, THEKE: 10, WEG: 11, RAUS: 12 };
 export const ARTEN = ['familie', 'paar', 'gruppe'];
+export const komma = x => x.toFixed(1).replace('.', ',');
 const AUSG = new Int8Array(NA).fill(-1); NETZ.ausgaenge.forEach((a, i) => { AUSG[a.ab] = i; });
 export const ZUBRINGER = NETZ.ausgaenge.map((a, e) => { if (a.art === 'not') return NETZ.notgassen[e - 1].an; const k = K.find(k => k[5] === 0); return k[0] === VORP ? k[1] : k[0]; });   // Abschnitt vor jedem Ausgang
 const RATE = ORTE.map(o => o.typ === 'fahrt' ? o.proStunde / 60 : o.rate || 0);
@@ -391,7 +392,7 @@ function ampel(z, m, U, ctx) {
     const neu = d >= AUFTRAG.rot ? 2 : d >= AUFTRAG.gelb ? (alt === 2 && d >= AUFTRAG.rot - .5 ? 2 : 1) : alt >= 1 && d >= AUFTRAG.gelb - .4 ? 1 : 0; amp[a] = neu;
     if (neu === 0 && z.spa[a]) { z.spa[a] = 0; if (z.sp[a] === 1) { z.sp[a] = 0; neuerStand = true; ctx.melde({ art: 'gaeste-umleitung-ende', ort: A[a].n, abschnitt: a, schwere: 1, text: `Umleitung aufgehoben: ${A[a].n} ist wieder frei.` }); } }      // auch während einer Räumung und nach einem Moduswechsel
     if (neu === alt || z.rm) continue;
-    if (neu > alt) ctx.melde({ art: 'gaeste-gedraenge', ort: A[a].n, abschnitt: a, schwere: neu === 2 ? 3 : 1, dichte: Math.round(d * 100) / 100, text: neu === 2 ? `Gedränge rot: ${A[a].n} mit ${d.toFixed(1)} Personen pro m². ${U.lenkt ? 'Das Personal leitet über den zweiten Zugang um.' : 'Umleiten?'}` : `Gedränge gelb: ${A[a].n} mit ${d.toFixed(1)} Personen pro m².` });
+    if (neu > alt) ctx.melde({ art: 'gaeste-gedraenge', ort: A[a].n, abschnitt: a, schwere: neu === 2 ? 3 : 1, dichte: Math.round(d * 100) / 100, text: neu === 2 ? `Gedränge rot: ${A[a].n} mit ${komma(d)} Personen pro m². ${U.lenkt ? 'Das Personal leitet über den zweiten Zugang um.' : 'Umleiten?'}` : `Gedränge gelb: ${A[a].n} mit ${komma(d)} Personen pro m².` });
     if (U.lenkt && neu === 2 && !z.sp[a]) { z.sp[a] = 1; z.spa[a] = 1; neuerStand = true; } }
   if (neuerStand) wegeKey(z);
 }
@@ -477,7 +478,7 @@ export function minute(z, m, U, ctx) {
   if (z.n.drin > z.n.hoechst) { z.n.hoechst = z.n.drin; z.n.hoechstUm = m; }
   if (m === AUFTRAG.show && m < U.bis && !z.rm) ctx.melde({ art: 'gaeste-show', ort: 'Hafenbecken', schwere: 1, text: z.schutz ? 'Gewitter: Die Abendshow am Hafenbecken fällt aus.' : `Abendshow am Hafenbecken: ${z.ko.reduce((s, k) => s + (k.s === S.SHOW ? k.n : 0), 0)} Gäste schauen zu.` });
 }
-function raeumungEnde(z, ctx) { const r = z.rm; r.leer = r.sek; ctx.melde({ art: 'gaeste-geraeumt', ort: 'Park', schwere: 2, minuten: Math.round(r.sek / 6) / 10, text: `Park geräumt: ${r.n0} Gäste in ${(r.sek / 60).toFixed(1)} Minuten an den Sammelplätzen (Ziel ${AUFTRAG.raeumungZiel}).` }); }
+function raeumungEnde(z, ctx) { const r = z.rm; r.leer = r.sek; ctx.melde({ art: 'gaeste-geraeumt', ort: 'Park', schwere: 2, minuten: Math.round(r.sek / 6) / 10, text: `Park geräumt: ${r.n0} Gäste in ${komma(r.sek / 60)} Minuten an den Sammelplätzen (Ziel ${AUFTRAG.raeumungZiel}).` }); }
 
 export function verteilung(z) {  // wo die Gäste im Park gerade sind (Auftrag Kapitel 2)
   const v = { gassen: 0, wartebereiche: 0, fahrgeschaefte: 0, restaurants: 0, shopsHotelsService: 0 };

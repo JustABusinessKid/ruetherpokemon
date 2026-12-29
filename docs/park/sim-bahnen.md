@@ -44,8 +44,8 @@ Blöcke halten), evakuierung, wettersperre, fernstopp, notstopp.
   - Die Ansicht rechnet eine Minute (`tick` mit `dt = 1`) und zeigt dann diese: `parkminute` von `z.uhr − 1` bis `z.uhr`. So springt nichts (gemessen: 671.916 Sekundenschritte, höchstens 0,6 m mehr als das Tempo erlaubt). `nr` beginnt nach einer Betriebspause neu.
 - `STUETZEN` aus `stuetzen.gen.js`: `[x, y, Höhe, Fuß x, Fuß y]`. Der erste Aufruf je Bahn kostet einmal 5 bis 100 ms (Profil und Fahrplan, unter Fremdlast gemessen), danach 0,1 bis 0,2 ms.
 
-**Liest von anderen Modulen** (fehlt eines, gilt die Vorgabe): `leitung.oeffnung { von, bis }` (9 bis 20 Uhr), `betrieb.stationen[…] { name, ist }` (volles Personal), `gaeste.orte[…] { name, schlange }`
-(eigene Schlange), `netze.fahrgeschaefte[Name].frei` (Strom und Wasser da), `sicherheit.gestoppt[…] { bahn, grund }` (nichts gestoppt), `wetter.gewitterKm`. Mit den fünf Nachbarmodulen im Stand vom
+**Liest von anderen Modulen** (fehlt eines, gilt die Vorgabe): `leitung.oeffnung { von, bis }` (9 bis 20 Uhr), `betrieb.stationen[…] { name, ist }` (volles Personal), `gaeste.orte[…] { name, schlange, wartezeit }`
+(eigene Schlange; sonst nennt `lage` genau diese beiden Zahlen), `netze.fahrgeschaefte[Name].frei` (Strom und Wasser da), `sicherheit.gestoppt[…] { bahn, grund }` (nichts gestoppt), `wetter.gewitterKm`. Mit den fünf Nachbarmodulen im Stand vom
 28.12.2026 vier Tage gemeinsam gelaufen, nach der Nacharbeit wiederholt: beide Modi, `pruefe` leer.
 
 ## Verhalten in den beiden Modi
@@ -56,7 +56,7 @@ Blöcke halten), evakuierung, wettersperre, fernstopp, notstopp.
 - **Beide:** Morgenprüfung ab 7 Uhr (45 Minuten zu zweit, drei Leerfahrten, Freigabe), Öffnung, Schluss. Außenbahnen schließen von selbst, sobald Blitze näher als 20 km sind (Sicherheit geht vor).
   Wer 15 Minuten nach Schluss noch in einem Zug sitzt, wird von der Nachtschicht herausgeführt. Räumt die Zentrale den ganzen Park (Stoppgrund „Räumung“), steigen alle sofort aus;
   nennt sie „Technik“ oder „…, geräumt“ als Grund, sind die Gäste schon draußen.
-- **Simulation:** Ein Defekt bleibt, bis `neustart`, `technik` oder `evakuierung` kommt. Die Wettersperre fällt nur durch `freigabe` oder am nächsten Morgen. Wartung nur auf Befehl; ab 70 Prozent Verschleiß melden sich die Sensoren, danach steigt die Störungsrate.
+- **Simulation:** Ein Defekt bleibt, bis `neustart`, `technik` oder `evakuierung` kommt. Die Wettersperre fällt nur durch `freigabe`, mit der Freigabe der Zentrale (30 Minuten nach dem letzten Blitz) oder am nächsten Morgen. Wartung nur auf Befehl; ab 70 Prozent Verschleiß melden sich die Sensoren, danach steigt die Störungsrate.
 - **Casual:** Technik nach 2 Minuten; dauert die Reparatur über 20 Minuten, werden die Gäste zuerst geräumt. Freigabe nach dem Gewitter und Wartung in der Nacht laufen von selbst.
 - **Weich:** Steht etwas zwei Tage ohne jede Entscheidung, repariert es die Werkstatt in der Nacht (gemessen 2,5 Tage). Das folgt Sebis Vorgabe „Der Park läuft immer weiter“ und begrenzt „bleibt, bis jemand handelt“. Abschaltbar in `P.werkstattNach`.
 

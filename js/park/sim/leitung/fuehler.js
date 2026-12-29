@@ -55,7 +55,7 @@ export function fuehle(ctx) {
       f.ausfall = anteil(fahrten, ([, o]) => FAEHRT_NICHT.test(o.status));
       const w = fahrten.filter(([, o]) => !FAEHRT_NICHT.test(o.status) && zahl(o.wartezeit)).map(([, o]) => o.wartezeit);
       if (w.length) f.wartezeit = mittel(w);
-      for (const [n, o] of fahrten) if (STEHT.test(o.status) && !zentrale.has(n) && !zentrale.has(o.name)) vor('neustart', n, `${o.name ?? n} steht (${o.status})`, [['Neustart', { bahn: n }], ...(o.festsitzend === 0 ? [] : [['Evakuierung', { bahn: n }, 'evakuierung']])], { sorte: 'bahn', fall: true });
+      for (const [n, o] of fahrten) if (STEHT.test(o.status) && !zentrale.has(n) && !zentrale.has(o.name)) vor('neustart', n, `${o.name ?? n} steht${o.grund ? `: ${o.grund}` : ` (${o.status})`}`, [['Neustart', { bahn: n }], ...(o.festsitzend === 0 ? [] : [['Evakuierung', { bahn: n }, 'evakuierung']])], { sorte: 'bahn', fall: true });
       for (const [n, o] of fahrten) if (o.wartung === 'faellig') vor('wartung', `wartung:${n}`, `${o.name ?? n}: Wartung ist fällig`, [['', { bahn: n }]], { ort: n });
     }
   }

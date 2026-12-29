@@ -73,7 +73,7 @@ bei der Räumung führt es um volle Abschnitte herum. In beiden Modi sucht sich 
 ## Kennzahlen (`lage`)
 
 - `imPark`, `vorDemTor`, `gekommen`, `eingelassen`, `gegangen`, `abgewiesen`, `hotelgaeste`, `hotelgaesteUnterwegs` und `tagesgaesteUnterwegs` (auf dem Rückweg nach einer Räumung), `hoechststand`, `kommenNoch` (heute noch erwartet). Diese Zahlen gelten auch in `leitung`
-- `einlass`: `offen` (kommt gerade jemand hinein), `grund` (`zeit`, `tor`, `parkleiter`, `voll`, `raeumung` oder `null`), `stopp`, `gesperrt`, `wartezeit` (Schlange durch Einlass; steht das Tor, mindestens so lange, wie der Vorderste schon wartet)
+- `einlass`: `offen` (kommt gerade jemand hinein), `von` und `bis` (Minuten, in denen heute eingelassen wird), `grund` (`zeit`, `tor`, `parkleiter`, `voll`, `raeumung` oder `null`), `stopp`, `gesperrt`, `wartezeit` (Schlange durch Einlass; steht das Tor, mindestens so lange, wie der Vorderste schon wartet)
 - `verteilung`: `gassen`, `wartebereiche`, `fahrgeschaefte`, `restaurants`, `shopsHotelsService`
 - `bereiche[eingang|maschinen|hafen|dschungel|polar]`: `personen`, `aufWegen`, `flaeche`, `dichte`
 - `abschnitte[]`, `plaetze[]`, `wege[]` (27): `personen`, `dichte`, `ampel`; bei Wegen ist `dichte` die des dichtesten Abschnitts, `dichteMittel` das Mittel

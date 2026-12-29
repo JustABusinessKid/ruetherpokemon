@@ -237,6 +237,13 @@ test('Türziel „<karte>:<x>,<y>“: aus der Hauptkarte an eine Stelle der Gän
   assert.equal(U.flying, false);
 });
 
+test('Betreten: Hinter der Ladetafel holt die Welt nach, bis nichts mehr fehlt (welt.vorlauf); erst dann steht die Karte da, und solange fliegt man', async () => {
+  const P = await import('./probe/fuellung.mjs'), gestartet = [], U = umgebung({ weltArt: 'park', W: { stand: 'park', haupt: 'park' }, ibiza: { outside: P.ZUSATZKARTEN.park, inside: P.ZUSATZKARTEN, back: null, room: null } }), { ibizaAn } = tuerwelt(U, gestartet), ort = { karte: 'park', x: 8, y: 5 };
+  Object.assign(U, { setTimeout, clearTimeout }); let fehlt = 7; const bild = []; U.weltIbiza.vorlauf = () => { bild.push([U.flying, gestartet.length]); return --fehlt > 0; };
+  await ibizaAn(ort); assert.deepEqual([fehlt, bild.length, gestartet.length, U.flying], [0, 7, 1, false]); assert.ok(bild.every(([fliegt, da]) => fliegt && !da));
+  delete U.weltIbiza.vorlauf; await ibizaAn(ort); assert.equal(gestartet.length, 2, 'eine Laufzeit ohne vorlauf geht auch');
+});
+
 test('Tür mit der bloßen Kennung einer Karte: In der zweiten Welt nennt die Laufzeit die Gegentür (welt.tuerAnkunft); ohne Antwort gilt dasselbe wie im Resort', async () => {
   const P = await import('./probe/fuellung.mjs');
   const geh = async (weltArt, mehr) => {

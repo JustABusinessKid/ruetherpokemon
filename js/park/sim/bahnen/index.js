@@ -49,7 +49,7 @@ for (const f of LISTE) {
   f.heimMin = Math.ceil((f.art === 'seil' ? 2 : 1) * Math.max(f.umlauf, f.zuege * f.takt) / 60); // nach Betriebsschluss, bis jede Einheit an ihrem Platz steht
   f.halten = f.daten.bloecke ? 'Die Blöcke halten sicher' : 'Alle Einheiten halten sicher';
 }
-const zahl = (v) => typeof v === 'number' && Number.isFinite(v), r1 = (v) => Math.round(v * 10) / 10, uhr = (m) => Math.floor(m % 1440 / 60) + ':' + String(Math.floor(m % 60)).padStart(2, '0');
+const zahl = (v) => typeof v === 'number' && Number.isFinite(v), r1 = (v) => Math.round(v * 10) / 10, de = (v) => String(v).replace('.', ','), uhr = (m) => Math.floor(m % 1440 / 60) + ':' + String(Math.floor(m % 60)).padStart(2, '0');
 // Zufall 0 bis 1 aus drei ganzen Zahlen
 const wurf = (a, b, c) => { let h = Math.imul(a ^ 0x9E3779B9, 0x85EBCA6B) ^ Math.imul(b + 0x632BE5AB, 0xC2B2AE35) ^ Math.imul(c + 1, 0x27D4EB2F); h = Math.imul(h ^ (h >>> 15), 0x2C1B3C6D); h = Math.imul(h ^ (h >>> 12), 0x297A2D39); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
 const kurveBei = (K, m) => { if (m <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (m <= K[i][0]) return K[i - 1][1] + (K[i][1] - K[i - 1][1]) * (m - K[i - 1][0]) / (K[i][0] - K[i - 1][0]); return K[K.length - 1][1]; };
@@ -74,7 +74,7 @@ function umfeld(ctx) {
   const stopp = new Map((Array.isArray(S?.gestoppt) ? S.gestoppt : []).map((g) => [kennung(g.bahn), g.grund || 'Fernstopp']));
   const reihe = (x) => (Array.isArray(x) ? x : x && typeof x === 'object' ? Object.values(x) : []), finde = (l, f) => l.find((o) => o && (o.name === f.name || o.id === f.id));
   const st = reihe(B?.stationen), orte = reihe(G?.orte), netz = N?.fahrgeschaefte;
-  for (const f of LISTE) { const p = finde(st, f), o = finde(orte, f), n = netz?.[f.name] ?? netz?.[f.id]; U.je[f.id] = { zentrale: stopp.has(f.id), stopp: stopp.get(f.id) || (n && n.frei === false ? (n.strom === false ? 'Stromausfall' : n.wasser === false ? 'Wasser fehlt' : 'Technik steht') : ''), ist: zahl(p?.ist) ? p.ist : null, schlange: zahl(o?.schlange) ? o.schlange : null }; }
+  for (const f of LISTE) { const p = finde(st, f), o = finde(orte, f), n = netz?.[f.name] ?? netz?.[f.id]; U.je[f.id] = { zentrale: stopp.has(f.id), stopp: stopp.get(f.id) || (n && n.frei === false ? (n.strom === false ? 'Stromausfall' : n.wasser === false ? 'Wasser fehlt' : 'Technik steht') : ''), ist: zahl(p?.ist) ? p.ist : null, schlange: zahl(o?.schlange) ? o.schlange : null, warte: zahl(o?.wartezeit) ? o.wartezeit : null }; }
   return U;
 }
 
@@ -122,8 +122,9 @@ function sperre(r, f, neuGrund, abs, U, ctx) {
   } else if (frei) weiter(r, f, abs, U, ctx);
 }
 function raeume(r, f, abs, ctx, wer) {
-  const e = raeumung(f.id); setze(r, abs, 'evakuierung', r.defekt?.teil || r.grund, wer, Math.max(1, Math.ceil(e.minuten)));
-  melde(ctx, f, abs, 'evakuierung', 3, `${f.name}: ${r.fest} Gäste ${e.weg} (${e.minuten} Minuten, Zeitziel ${e.ziel}).`, { festsitzend: r.fest, minuten: e.minuten, ziel: e.ziel });
+  const e = raeumung(f.id), alle = /räumung/i.test(r.sperre); setze(r, abs, 'evakuierung', r.defekt?.teil || r.grund, wer, Math.max(1, Math.ceil(e.minuten)));
+  // Räumt die Zentrale den ganzen Park, sagt sie es selbst: Vierzehn Sätze zugleich deckten ihre Ansage zu
+  melde(ctx, f, abs, 'evakuierung', alle ? 2 : 3, `${f.name}: ${r.fest} Gäste ${e.weg} (${de(e.minuten)} Minuten, Zeitziel ${e.ziel}).`, { festsitzend: r.fest, minuten: e.minuten, ziel: e.ziel });
 }
 function stoere(r, f, abs, z, U, ctx, imLauf) {
   const teil = f.teile[Math.floor(wurf(z.wurf, abs, 500 + LISTE.indexOf(f)) * f.teile.length)];
@@ -138,9 +139,9 @@ function beauftrage(r, f, abs, ctx, was) {
 
 function minute(z, f, i, abs, U, ctx) {
   const r = z.b[f.id], m = abs % 1440, um = U.je[f.id], ab = U.bis;
-  // Wetter: Außenbahnen schließen, sobald Blitze näher als 20 km sind; frei nach 30 Minuten Ruhe (Casual von selbst, Simulation auf Befehl, sonst am nächsten Morgen)
+  // Wetter: Außenbahnen schließen, sobald Blitze näher als 20 km sind; frei nach 30 Minuten Ruhe (Casual von selbst, Simulation auf Befehl oder mit der Freigabe der Zentrale, sonst am nächsten Morgen)
   if (f.aussen && z.km !== null && z.km < GEWITTER_KM) r.wetter = true;
-  else if (r.wetter && abs - z.blitz >= RUHE && (U.casual || m === PRUEFUNG)) r.wetter = false;
+  else if (r.wetter && abs - z.blitz >= RUHE && (U.casual || m === PRUEFUNG || (r.zentrale && !um.zentrale))) r.wetter = false;
   sperre(r, f, um.stopp || r.fern || (r.wetter ? 'Gewitter' : ''), abs, U, ctx);
   // Nach Schluss bleibt niemand in einem Zug, und wenn die Zentrale den ganzen Park räumt, auch nicht: Dann steigen die Gäste sofort aus. In beiden Modi
   const alleRaus = /räumung/i.test(r.sperre);
@@ -197,7 +198,7 @@ function betreibe(z, r, f, i, abs, U, ctx) {
   // Schlange: vom Modul gaeste, sonst Vorgabe aus der Verteilung am Spitzentag (3.600 Wartende, nach Leistung der Fahrgeschäfte)
   if (um.schlange !== null) r.q = um.schlange; else r.q += (WARTEND * f.tabelle / WARTENDE * kurveBei(P.andrang, abs % 1440) * f.tabelle / Math.max(1, l.gaeste) - r.q) / 15;
   const mit = Math.min(je, r.q); r.voll = je ? mit / je : 0; r.gaeste += mit; r.fahrten += l.abfahrten / 60; r.ver = Math.min(1, r.ver + f.jeFahrt * l.abfahrten / 60);
-  if (r.ver >= P.warnung && !r.gemeldet) { r.gemeldet = true; melde(ctx, f, abs, 'wartung-faellig', 1, `Die Sensoren an ${f.name} melden Verschleiß: Vibration ${sensoren(r).vibration} mm/s. Wartung ist fällig.`); }
+  if (r.ver >= P.warnung && !r.gemeldet) { r.gemeldet = true; melde(ctx, f, abs, 'wartung-faellig', 1, `Die Sensoren an ${f.name} melden Verschleiß: Vibration ${de(sensoren(r).vibration)} mm/s. Wartung ist fällig.`); }
   const d = Math.max(0, r.ver - 0.5);
   if (wurf(z.wurf, abs, i) < (1 + 30 * d * d) / (P.stoerungTage * (OEFFNUNG.bis - OEFFNUNG.von))) stoere(r, f, abs, z, U, ctx, true);
 }
@@ -275,7 +276,7 @@ export function lage(z, ctx) {
   for (const f of LISTE) {
     const r = z.b[f.id], je = r.s === 'offen' ? leistung(f.id, r.n, taktVon(f, r, U)).gaeste : 0, e = raeumung(f.id);
     if (je) { offen++; drin += anBord(r, f); } jetzt += je; fest += r.fest; gaeste += r.gaeste;
-    fahrgeschaefte[f.id] = { id: f.id, name: f.name, ort: f.ort, status: r.s, phase: r.phase, grund: r.grund, seit: r.seit, zuege: r.n, zuegeMax: f.zuege, proStunde: Math.round(je), soll: f.tabelle, wartezeit: je ? r1(r.q / je * 60) : null, schlange: Math.round(r.q), g: { ...f.g },
+    fahrgeschaefte[f.id] = { id: f.id, name: f.name, ort: f.ort, status: r.s, phase: r.phase, grund: r.grund, seit: r.seit, zuege: r.n, zuegeMax: f.zuege, proStunde: Math.round(je), soll: f.tabelle, wartezeit: je ? U.je[f.id].warte ?? r1(r.q / je * 60) : null, schlange: U.je[f.id].schlange ?? Math.round(r.q), /* wer ansteht, zählt gaeste: eine Schlange, eine Zahl */ g: { ...f.g },
       plaetze: f.plaetze, takt: f.takt, groesse: f.groesse, aussen: f.aussen, personalSoll: personalSoll(ctx.PARK, f), gaesteHeute: Math.round(r.gaeste), fahrtenHeute: Math.floor(r.fahrten + 1e-6), ausfallMinuten: r.aus, anBord: r.s === 'offen' ? anBord(r, f) : r.fest, festsitzend: r.fest, defekt: r.defekt ? r.defekt.teil : null,
       rest: ['stoerung', 'stillstand', 'notstopp'].includes(r.s) && !r.auftrag ? null : r.rest, sensoren: sensoren(r), wartung: r.s === 'wartung' ? 'laeuft' : r.wart ? 'geplant' : r.ver >= P.warnung ? 'faellig' : '', raeumung: { minuten: e.minuten, ziel: e.ziel } };
   }

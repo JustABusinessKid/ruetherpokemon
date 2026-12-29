@@ -58,10 +58,14 @@ test('stoerfaelle: jeder der neun mit Ort, Schritt und dem Ereignis des Pakets s
     const T = um('13:00'); assert.ok(T.S().befehl('sicherheit', { art: 'ausloesen', ablauf: art }).ok, art); T.weiter(2);
     const f = stoerfaelle(T.k()).find(x => x.ereignis === `sicherheit-${name}`), a = T.S().lies('sicherheit').ablaeufe.find(x => x.art === art); assert.ok(f, art);
     assert.deepEqual([f.id, f.text, f.schritt, f.nr, f.von, f.rest], [a.id, a.text, a.schritt, a.schrittNr, a.schritte, a.restMin]); assert.ok(inFeldern(f.ort) && inFeldern(f.bei) && f.nr >= 1 && f.nr <= f.von && f.text, art);
+    for (const [o, q] of [[f.ort, a.ort], [f.bei, a.schrittOrt]]) assert.deepEqual([Math.round(o.x * 1.28), Math.round(o.y * 1.28), o.name], [q.x, q.y, q.name], `${art}: dieselbe Stelle in Feldern zu 1,28 m`);
     if (f.ort.karte === 'park-gaenge') unten.add(art);
     if (art === 'strom') { assert.deepEqual([licht(T.k(), 'park-kesselhaus').strom, licht(T.k(), 'park-kesselhaus').licht], [false, 'notlicht']); assert.equal(licht(T.k(), 'park-gaenge.sicherheitszentrale').strom, true, 'die Zentrale hängt am Notstrom'); assert.equal(offen(T.k(), 'park-kesselhaus').grund, 'Kein Strom.'); }
   }
   assert.deepEqual([...unten].sort(), ['gewitter', 'kaelte', 'rohrbruch', 'strom']);
+  // Spielt ein Schritt woanders als der Störfall (Stromausfall: Zentrale, zugeschaltet wird in der Energiezentrale), sagt bei, wo
+  const T = um('13:00'); T.S().befehl('sicherheit', { art: 'ausloesen', ablauf: 'strom' }); let f = null; for (let i = 0; i < 40 && !f; i++) { T.weiter(1); f = stoerfaelle(T.k()).find(x => x.bei.name !== x.ort.name); }
+  const a = T.S().lies('sicherheit').ablaeufe.find(x => x.id === f?.id); assert.ok(a, 'ein Schritt spielt woanders'); assert.deepEqual([f.bei.karte, Math.round(f.bei.x * 1.28), Math.round(f.bei.y * 1.28), f.bei.name], ['park', a.schrittOrt.x, a.schrittOrt.y, a.schrittOrt.name]); assert.ok(Math.hypot(f.bei.x - f.ort.x, f.bei.y - f.ort.y) > 20);
 });
 
 test('licht: jeder Raum, jedes Haus, jeder Platz hängt am Netz; draußen brennt es nur im Dunkeln', () => {

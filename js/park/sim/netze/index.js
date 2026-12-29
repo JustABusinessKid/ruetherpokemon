@@ -196,8 +196,8 @@ export function befehl(z, b, ctx) {
         if (z.kanten[netz][e] === 2) return nein('Die Leitung ist schon defekt.');
         const k = S.netze[netz].kanten[e];
         z.kanten[netz][e] = 2; z.schaden.push({ netz, e, rohr: rohr ? 1 : 0, zu: rohr ? 0 : 1, nass: 0, seit: abs }); erreichbar(z, S);
-        if (rohr) sag('rohrbruch', 3, k.id, `Sensor meldet Druckabfall: Rohrbruch im Servicegang ${k.id} (${S.netze[netz].name}).`, { netz, kante: k.id, sek: 0 });
-        else sag('kabelschnitt', 3, k.id, `${S.netze[netz].name}: Leitung ${k.id} ist unterbrochen.`, { netz, kante: k.id });
+        if (rohr) sag('rohrbruch', 3, k.id, `Druckabfall: Rohrbruch im Servicegang, ${k.wo}.`, { netz, kante: k.id, sek: 0 });
+        else sag('kabelschnitt', 3, k.id, `${S.netze[netz].name}: Leitung unterbrochen, ${k.wo}.`, { netz, kante: k.id });
         return ja(`${rohr ? 'Rohrbruch' : 'Schnitt'} in ${k.id}.`);
       }
       return nein('Unbekannte Störung: ' + b.was);

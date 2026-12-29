@@ -8,7 +8,7 @@ import { wege } from './bau.js';
 const L = new Float64Array(10), FG = new Uint8Array(64), SEEN = new Uint8Array(512), STAPEL = new Int16Array(512);
 const ROHR = { wasser: 1, trinkwasser: 1, waerme: 1, kaelte: 1 };
 const GRUPPE = { wasser: 1, trinkwasser: 1, waerme: 2, kaelte: 2, strom: 2, daten: 3, wlan: 3 };
-const uhr = m => String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const uhr = m => String((m / 60) | 0).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'), komma = (x, n) => x.toFixed(n).replace('.', ',');
 
 export const tagNeu = () => ({ bezug: 0, einspeisung: 0, pv: 0, diesel: 0, getankt: 0, kaelte: 0, abwaerme: 0, kessel: 0, leck: 0, trinkwasser: 0, ohneStrom: 0, halleMax: -99, halleMin: 99 });
 
@@ -103,19 +103,19 @@ export function leitungFertig(z, S, netz, e, sag, abs, mehr) {
   const k = S.netze[netz].kanten[e], b = z.schaden.find(b => b.netz === netz && b.e === e);
   z.jobs = z.jobs.filter(j => j.netz !== netz || j.e !== e);
   z.schaden = z.schaden.filter(x => x !== b); z.kanten[netz][e] = 0; erreichbar(z, S);
-  sag('leitung-repariert', 1, k.id, `${S.netze[netz].name}: Leitung ${k.id} ist repariert` + (b.rohr ? ', Ventile wieder offen.' : '.'), { netz, kante: k.id, dauer: abs - b.seit, ...mehr });
-  if (b.rohr && b.zu && S.gangNb.has(S.paarKey(k.a, k.b))) sag('gang-frei', 1, k.id, `Servicegang ${k.id} ist wieder frei.`, { kante: k.id, ...mehr });
+  sag('leitung-repariert', 1, k.id, `${S.netze[netz].name}: Leitung repariert, ${k.wo}.` + (b.rohr ? ' Die Ventile sind wieder offen.' : ''), { netz, kante: k.id, dauer: abs - b.seit, ...mehr });
+  if (b.rohr && b.zu && S.gangNb.has(S.paarKey(k.a, k.b))) sag('gang-frei', 1, k.id, `Servicegang wieder frei, ${k.wo}.`, { kante: k.id, ...mehr });
 }
 
 export function ventileZu(z, S, b, sag, sek) {
   const N = S.netze[b.netz], k = N.kanten[b.e];
   b.zu = 1;
   if (sek && b.netz === 'wasser' && b.nass) { const weg = Math.min(z.wasser.volumen, W.leckM3h * sek / 3600); z.wasser.volumen -= weg; z.heute.leck += weg; }
-  sag('ventile-zu', 2, k.id, `Ventile beiderseits von ${k.id} sind geschlossen. Das Leck ist dicht.`, { netz: b.netz, kante: k.id, sek });
+  sag('ventile-zu', 2, k.id, `Ventile auf beiden Seiten geschlossen, ${k.wo}. Es läuft nichts mehr aus.`, { netz: b.netz, kante: k.id, sek });
   const g = S.gangNb.get(S.paarKey(k.a, k.b));
   if (g === undefined) return;
   const um = wege(S.kn.length, S.gang, k.a, null, g).dist[k.b];
-  sag('gang-gesperrt', 2, k.id, `Servicegang ${k.id} gesperrt. ` + (um < Infinity ? `Umleitung ${Math.round(um)} m statt ${Math.round(k.m)} m.` : 'Keine Umleitung: Der Gang ist eine Sackgasse.'),
+  sag('gang-gesperrt', 2, k.id, `Servicegang gesperrt, ${k.wo}. ` + (um < Infinity ? `Umleitung ${Math.round(um)} m statt ${Math.round(k.m)} m.` : 'Keine Umleitung: Der Gang ist eine Sackgasse.'),
     { kante: k.id, direkt: Math.round(k.m), umleitung: um < Infinity ? Math.round(um) : null, sek });
 }
 
@@ -170,7 +170,7 @@ export function schritt(z, S, abs, ctx) {
       if (!job.t || job.lauf) continue;
       job.lauf = 1;
       if (job.a >= 0) { if (!S.anl[job.a].weiter) z.ajob[job.a] = 2; sag('wartung-beginn', 1, S.anl[job.a].id, `${W.gruppen[job.g]}: ${job.rep ? 'Reparatur' : 'Wartung'} an ${S.anl[job.a].name} beginnt.`, { anlage: S.anl[job.a].id }); }
-      else { const k = S.netze[job.netz].kanten[job.e]; sag('wartung-beginn', 1, k.id, `${W.gruppen[job.g]}: Reparatur der Leitung ${k.id} beginnt.`, { netz: job.netz, kante: k.id }); }
+      else { const k = S.netze[job.netz].kanten[job.e]; sag('wartung-beginn', 1, k.id, `${W.gruppen[job.g]}: Reparatur der Leitung beginnt, ${k.wo}.`, { netz: job.netz, kante: k.id }); }
       const b = job.a < 0 && z.schaden.find(b => b.netz === job.netz && b.e === job.e);
       if (b && !b.zu) ventileZu(z, S, b, sag, 20);   // Wer das Rohr repariert, sperrt es zuerst ab
     }
@@ -334,7 +334,7 @@ export function schritt(z, S, abs, ctx) {
     else sag('kaelte-normal', 1, 'raum-kaeltezentrale', 'Beide Kälteanlagen laufen wieder.', {});
     k.st = kst;
   }
-  if (!k.warm && k.t > H.soll + W.warmAb) { k.warm = 1; sag('halle-warm', 3, 'polarhalle', `Polarlichterhalle bei ${k.t.toFixed(1)} Grad statt ${H.soll}.`, { grad: k.t }); }
+  if (!k.warm && k.t > H.soll + W.warmAb) { k.warm = 1; sag('halle-warm', 3, 'polarhalle', `Polarlichterhalle bei ${komma(k.t, 1)} Grad statt ${H.soll}.`, { grad: k.t }); }
   else if (k.warm && k.t <= H.soll + 0.2) { k.warm = 0; sag('halle-kalt', 1, 'polarhalle', `Polarlichterhalle wieder bei ${H.soll} Grad.`, {}); }
   if (k.t > heute.halleMax) heute.halleMax = k.t;
   if (k.t < heute.halleMin) heute.halleMin = k.t;
@@ -413,7 +413,7 @@ export function schritt(z, S, abs, ctx) {
     if (voll) sag('pegel-normal', 1, 'raum-wasseraufbereitung', 'Der Pegel reicht wieder für die Wasserfahrten.', {});
     else sag('pegel-niedrig', 3, 'raum-wasseraufbereitung', `Pegel unter ${W.fahrPegel * 100} %: Die Wasserfahrten stehen.`, {});
   }
-  if (!wa.warn && (wa.tr > 1 || wa.cl < 0.2)) { wa.warn = 1; sag('wasserwerte', 2, 'raum-wasseraufbereitung', `Wasserwerte außerhalb des Solls: Trübung ${wa.tr.toFixed(2)} NTU, Chlor ${wa.cl.toFixed(2)} mg/l.`, {}); }
+  if (!wa.warn && (wa.tr > 1 || wa.cl < 0.2)) { wa.warn = 1; sag('wasserwerte', 2, 'raum-wasseraufbereitung', `Wasserwerte außerhalb des Solls: Trübung ${komma(wa.tr, 2)} NTU, Chlor ${komma(wa.cl, 2)} mg/l.`, {}); }
   else if (wa.warn && wa.tr < 0.6 && wa.cl > 0.35) wa.warn = 0;
 
   // 10. Daten: Server im Park, Abgleich mit dem Zweitsystem, Übernahme

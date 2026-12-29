@@ -121,10 +121,12 @@ Kein Befehl: `sicherheit-fernstopp` und `-freigabe`. `bahnen` und `gaeste` lesen
 | `bahnen` | `fahrgeschaefte.*.status` | `netze` | Last der Antriebe |
 | `bahnen` | `fahrgeschaefte.*.sensoren.verschleiss` | `netze` | Wartungsplan: Den Verschleiß der Fahrgeschäfte zählt nur `bahnen` |
 | `bahnen` | `fahrgeschaefte.*.status` | `leitung` | Entscheidung: Neustart oder Räumung |
+| `bahnen` | `fahrgeschaefte.*.grund` | `leitung` | Warnung: warum die Bahn steht |
 | `bahnen` | `fahrgeschaefte.*.wartung` | `leitung` | Entscheidung: Wartung |
 | `bahnen` | `fahrgeschaefte.*.festsitzend` | `leitung` | Evakuieren steht nur zur Wahl, wenn jemand festsitzt |
 | `bahnen` | `fahrgeschaefte.*.wartezeit` | `leitung` | Zufriedenheit: Wartezeiten |
 | `gaeste` | `orte.*.schlange` | `bahnen` | Auslastung der Züge |
+| `gaeste` | `orte.*.wartezeit` | `bahnen` | Wartezeit an der Bahn: `bahnen` nennt die Zahl der Gästezählung, keine eigene |
 | `gaeste` | `imPark` | `sicherheit` | Personenzählung, bei einer Räumung bis zum letzten Gast |
 | `gaeste` | `wege.*.dichte` | `sicherheit` | Störfall überfüllte Gasse |
 | `gaeste` | `essen` | `betrieb` | Portionen je Minute |

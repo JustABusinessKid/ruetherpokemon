@@ -95,10 +95,12 @@ export const LESEN = [
   ['bahnen', 'fahrgeschaefte.*.status', 'netze', 'Last der Antriebe'],
   ['bahnen', 'fahrgeschaefte.*.sensoren.verschleiss', 'netze', 'Wartungsplan: Den Verschleiß der Fahrgeschäfte zählt nur bahnen'],
   ['bahnen', 'fahrgeschaefte.*.status', 'leitung', 'Entscheidung: Neustart oder Räumung'],
+  ['bahnen', 'fahrgeschaefte.*.grund', 'leitung', 'Entscheidung: woran die Bahn steht'],
   ['bahnen', 'fahrgeschaefte.*.wartung', 'leitung', 'Entscheidung: Wartung'],
   ['bahnen', 'fahrgeschaefte.*.festsitzend', 'leitung', 'Evakuieren steht nur zur Wahl, wenn jemand festsitzt'],
   ['bahnen', 'fahrgeschaefte.*.wartezeit', 'leitung', 'Zufriedenheit: Wartezeiten'],
   ['gaeste', 'orte.*.schlange', 'bahnen', 'Auslastung der Züge'],
+  ['gaeste', 'orte.*.wartezeit', 'bahnen', 'Wartezeit am Eingang: Anzeige und App sagen dieselbe Zahl'],
   ['gaeste', 'imPark', 'sicherheit', 'Personenzählung, bei einer Räumung bis zum letzten Gast'],
   ['gaeste', 'wege.*.dichte', 'sicherheit', 'Störfall überfüllte Gasse'],
   ['gaeste', 'essen', 'betrieb', 'Portionen je Minute'],
@@ -208,7 +210,7 @@ export function alle(ctx) {
     tick(neuT) {
       t = { dt: 1, ...neuT }; z.minute = t.minute;
       for (const m of REIHENFOLGE) {
-        MODULE[m].tick(z.m[m], t, C[m]); getaktet.add(m); delete lagen[m];
+        MODULE[m].tick(z.m[m], t, C[m]); getaktet.add(m); delete lagen[m]; if (m === 'gaeste') delete lagen.bahnen; // sie zeigt die Schlangen dieser Minute, nicht die der letzten
         if (m !== 'leitung') continue;
         const wetter = lies('wetter').sorte, neuerTag = z.tag !== t.tag;
         if (neuerTag) { z.tag = t.tag; melde('bund', { art: 'bund-tag', ort: 'Park', schwere: 1, wetter, text: 'Ein neuer Tag beginnt.' }); }

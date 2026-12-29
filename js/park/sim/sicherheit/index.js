@@ -7,7 +7,7 @@ import { tagesplan, verschleiss, SCHWER } from './plan.js';
 import { SEKTOREN, WELTEN, ortAn, abstand } from './geo.js';
 import { eintreff, eintreffLage, gangVerzug, schichten, anfahrt, ortAus, EINTREFF } from './eintreff.js';
 import {
-  STUFEN, STUFE_TEXT, POLIZEI, TOR_ZU_SEK, FRIST_FAKTOR, REAKTION_MIN, STUFEN_BIS_NOTLOESUNG, PLAN, OEFFNUNG, DIENST, FRUEHSTUECK, RUNDGANG, DICHTE_ROT, GRENZEN, DURCHSAGEN, AUFTRAG_MIN,
+  STUFEN, STUFE_TEXT, POLIZEI, TOR_ZU_SEK, FRIST_FAKTOR, REAKTION_MIN, GEWITTER_KM, STUFEN_BIS_NOTLOESUNG, PLAN, OEFFNUNG, DIENST, FRUEHSTUECK, RUNDGANG, DICHTE_ROT, GRENZEN, DURCHSAGEN, AUFTRAG_MIN,
   NOTFALL_HOEHER, ZAUN_M, uhr, stunde, zufall, aus, personal, fahrgeschaefte, punkte, zaehlung, gaesteVorgabe,
 } from './regeln.js';
 
@@ -153,10 +153,12 @@ function kontext(z, ctx) {
     /** Stufe, die ein Ablauf braucht. Casual: Die Zentrale setzt sie. Simulation: nur Empfehlung, ohne sie dauert das Lenken länger. */
     stufeSoll(a, s) {
       if (stufeNr(s) > stufeNr(a.stufeSoll)) a.stufeSoll = s;
-      if (K.casual && stufeNr(z.stufe) < stufeNr(s)) { z.stufeHand = null; setzeStufe(z, K, s, ABLAEUFE[a.art].name); }   // ein neuer Fall hebt ein Grün des Parkleiters auf
+      if (K.casual && stufeNr(z.stufe) < stufeNr(s)) { z.stufeHand = null; setzeStufe(z, K, s, anlass(a)); }   // ein neuer Fall hebt ein Grün des Parkleiters auf
     },
+    /** Blitz im Umkreis, den die Welt gerade meldet (Lage wetter, gewitterKm): Entfernung in km oder null. */
+    blitzKm: () => { const km = ctx.lies('wetter')?.gewitterKm; return Number.isFinite(km) && km < GEWITTER_KM ? km : null; },
     langsam: (a) => (stufeNr(z.stufe) < stufeNr(a.stufeSoll) ? 1.5 : 1),
-    rot(a) { a.stufeSoll = 'gelb'; if (z.stufeHand === 'gruen') z.stufeHand = null; setzeStufe(z, K, 'rot', ABLAEUFE[a.art].name + ': ' + a.daten.grund); },   // nach dem Rot bleibt Gelb bis zum Abschluss
+    rot(a) { a.stufeSoll = 'gelb'; if (z.stufeHand === 'gruen') z.stufeHand = null; setzeStufe(z, K, 'rot', anlass(a)); },   // nach dem Rot bleibt Gelb bis zum Abschluss
     entwarnung() { if (z.stufe === 'rot') setzeStufe(z, K, 'gelb', 'Räumung beendet'); },
     toreAuf() { const zu = z.tore.map((t, i) => (t.zu ? i : -1)).filter((i) => i >= 0); if (zu.length) tore(z, K, zu, false); },
     stoppe(namen, grund, a, bis = null) {
@@ -195,6 +197,8 @@ function kontext(z, ctx) {
   };
   return K;
 }
+/** Was als Grund einer Alarmstufe genannt wird: der Melder oder die Anordnung, sonst der Name des Ablaufs. */
+const anlass = (a) => a.daten.anlass ?? ABLAEUFE[a.art].name;
 const ids = (PARK, namen) => namen.map((n) => fahrgeschaefte(PARK).find((f) => f.name === n)?.id ?? null);
 
 function setzeStufe(z, K, stufe, grund) {
@@ -202,7 +206,7 @@ function setzeStufe(z, K, stufe, grund) {
   if (z.stufe !== 'gruen') z.bilanz[z.stufe + 'Min'] += z.zeit - z.stufeSeit;
   z.stufe = stufe; z.stufeSeit = z.zeit; z.stufeGrund = grund; z.polizei = POLIZEI[stufe];
   kuerze(z, K.PARK);
-  K.melde({ art: 'sicherheit-alarm', schwere: { gruen: 1, gelb: 3, rot: 4 }[stufe], stufe, ort: 'Sicherheitszentrale', text: STUFE_TEXT[stufe] + '. Grund: ' + grund + '.' });
+  K.melde({ art: 'sicherheit-alarm', schwere: { gruen: 1, gelb: 3, rot: 4 }[stufe], stufe, ort: 'Sicherheitszentrale', text: STUFE_TEXT[stufe] + '. Grund: ' + grund.replace(/\.$/, '') + '.' });
 }
 /** Höchste Stufe, die ein laufender Ablauf braucht. Rot gilt bis zur Entwarnung im Abschluss der Räumung. */
 const stufeBedarf = (z) => z.ablaeufe.reduce((m, a) => Math.max(m, a.daten.geraeumt && a.schritt !== 'abschluss' ? 2 : stufeNr(a.stufeSoll)), z.auflageBis !== null ? 1 : 0);
@@ -227,7 +231,7 @@ function starte(z, K, art, wunsch, r, mehr = {}) {
   const d = def.neu(K, r, wunsch ?? {});
   a.ort = d.ort; delete d.ort; a.daten = d;
   z.ablaeufe.push(a); z.bilanz.stoerfaelle++; if (a.vonSelbst) z.bilanz.vonSelbst++;
-  K.melde({ art: 'sicherheit-' + art, schwere: def.schwere, ablauf: a.id, ort: a.ort.name, text: `${def.name}: ${a.daten.bahn ?? a.ort.name}.` });
+  K.melde({ art: 'sicherheit-' + art, schwere: def.schwere, ablauf: a.id, ort: a.ort.name, text: def.beginn?.(a, K) ?? `${def.name}: ${a.daten.bahn ?? a.ort.name}.` });
   betritt(z, K, a, def.start ? def.start(a) : def.schritte[0].id);
   return a;
 }
@@ -264,7 +268,7 @@ function weiter(z, K, a) {
   a.eskalation++; z.bilanz.fristen++; K.zuf(def.schwer ? -2 : -1);
   K.melde({ art: 'sicherheit-eskalation', schwere: Math.min(4, def.schwere + (st >= 2 ? 1 : 0)), ablauf: a.id, schritt: s.id, stufe: st, ort: a.ort.name, text: s.frage.verfall[st - 1] });
   if (st === 2 && def.schwer && a.stufeSoll === 'gruen') a.stufeSoll = 'gelb';
-  if (st === 2 && def.schwer && z.stufe === 'gruen') setzeStufe(z, K, 'gelb', `${def.name}: Niemand entscheidet, die Zentrale ruft Gelb aus`);
+  if (st === 2 && def.schwer && z.stufe === 'gruen') setzeStufe(z, K, 'gelb', `${anlass(a)}. Niemand entscheidet, die Zentrale ruft Gelb aus`);
   if (st >= STUFEN_BIS_NOTLOESUNG) { a.notloesung = true; waehle(z, K, a, (s.frage.not ?? s.frage.vorgabe)(a, K), 'schichtleitung'); }
 }
 
@@ -450,12 +454,30 @@ function naechstes(z, K) {
   return best;
 }
 
+/**
+ * Blitzortung der Welt: Solange sie Blitze im Umkreis meldet, zählen die 30 Minuten Ruhe neu, und eine Freigabe, die schon lief, geht zurück auf Schließen.
+ * Meldet niemand Blitze (Übung aus dem Leitstand, eigener Gewittertag der Zentrale), gilt die Vorhersage aus dem ersten Schritt.
+ */
+function blitzortung(z, K, ziel) {
+  const a = z.ablaeufe.find((x) => x.art === 'gewitter'), km = a ? K.blitzKm() : null;
+  if (!a || (km === null && !a.daten.blitzt)) return;
+  const neu = km === null || !a.daten.blitzt; a.daten.blitzt = km !== null;
+  if (km !== null) {
+    a.daten.km = km; a.daten.letzterBlitz = ziel;
+    if (['freigabe', 'anlauf', 'abschluss'].includes(a.schritt)) { a.daten.wieder = true; a.verlauf[a.verlauf.length - 1].bis = z.zeit; return betritt(z, K, a, 'raeumen'); }
+  }
+  if (a.schritt !== 'abwarten') return;
+  const s = schrittVon(a), text = a.verlauf[a.verlauf.length - 1].text = s.text(a, K); a.bis = z.zeit + s.dauer(a, K);
+  if (neu) K.melde({ art: 'sicherheit-schritt', schwere: 1, ablauf: a.id, schritt: a.schritt, ort: a.ort.name, text });
+}
+
 export function tick(z, t, ctx) {
   const beginn = (t.tag - 1) * TAG + t.minute, ziel = beginn + t.dt, K = kontext(z, ctx);
   if (z.zeit === null || beginn > z.zeit + TAG) z.zeit = beginn;   // erster Schritt oder Lücke über einen Tag: dort weitermachen
   const { von, bis } = ctx.lies('leitung')?.oeffnung ?? {};
   if (von >= 0 && bis > von && (von !== z.oeffnung.auf || bis !== z.oeffnung.zu)) neueZeiten(z, K, { auf: von, zu: bis });
   if (z.tag === tagVon(z.zeit)) { fuehreNach(z, K, 'Die Zentrale führt die Stufe'); koppeln(z, K); }   // fuehreNach greift nur nach einem Wechsel zu Casual
+  blitzortung(z, K, ziel);
   for (let n = naechstes(z, K); n && n.zeit < ziel; n = naechstes(z, K)) { z.zeit = Math.max(z.zeit, n.zeit); n.tu(); }
   z.zeit = Math.max(z.zeit, ziel);
   z.gaeste = K.gaeste();

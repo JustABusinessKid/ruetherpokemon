@@ -243,7 +243,7 @@ vorfaelle(k)                                       // die letzten 60 Ereignisse 
 - **Tag 1 ist ein Montag** wie im Vertrag. `tag0` ist der Montag der Woche, in der die Gruppe den Park zum ersten Mal betritt. Der Wochentag der Simulation ist immer der der Welt.
 - **Wie weit nachgerechnet wird.** Alltag und die letzte Stunde Minute für Minute, längere Strecken (Schlaf, erster Besuch) in Schritten von fünf Minuten. Wer länger als einen Parktag weg war, bekommt den
   angefangenen Tag zu Ende gerechnet, die Tage dazwischen fallen weg, und es geht mit dem heutigen ab 0 Uhr weiter.
-- **Nachholen in Scheiben.** Je Bild höchstens vier Minuten oder ein Fünf-Minuten-Schritt (`scheibe`). Vor dem Betreten rechnet `vorlauf` hinter der Ladetafel, in der Welt die Bildschicht `sim`. Solange etwas fehlt,
+- **Nachholen in Scheiben.** Je Bild höchstens vier Minuten oder ein Fünf-Minuten-Schritt (`scheibe`), und nach acht Millisekunden (`JE_TAKT` je Minute) beginnt keine weitere mehr: Ein langsames Handy rechnet je Bild nur eine. Vor dem Betreten rechnet `vorlauf` hinter der Ladetafel, in der Welt die Bildschicht `sim`. Solange etwas fehlt,
   gibt `park(k)` den letzten Stand zurück und rechnet nichts; nach einer Nacht dauert das am Handy zwei bis vier Sekunden. In Node (Tests) läuft alles auf einmal, `setScheibe(n)` stellt es um; der Stand
   ist in beiden Fällen derselbe.
 - **Der Park rechnet nur vorwärts.** Wird die Uhr zurückgestellt (Event-Datum im Debug-Menü), rückt `tag0` um ganze Wochen: Der angefangene Parktag läuft zu Ende, dann folgt der nächste mit dem Wochentag der
@@ -251,7 +251,9 @@ vorfaelle(k)                                       // die letzten 60 Ereignisse 
   hält sich an `docs/park/sim.md`: `tag` ab 1, `minute` 0 bis 1439.
 - **Wetter.** Die Module lesen `lies('wetter')` = `{ sorte: 'sonne' | 'regen' | 'gewitter', gewitterKm }` aus der Welt, auch wenn es mitten am Tag umschlägt. Beginnt dort ein Gewitter, bekommt die
   Zentrale einmal den Befehl `{ art: 'ausloesen', ablauf: 'gewitter' }`. Eigene Gewittertage plant sie dann nicht: Kein Ablauf „Gewitter“ ohne Gewitter im Bild.
-- **Durchsagen.** Ereignisse ab Stufe 3 sagt die Welt an, sofern sie höchstens eine Stunde her sind; mit den sechs echten Modulen sind das rund zehn am Parktag. Alles steht im Protokoll (`vorfaelle`).
+  Solange es in der Welt blitzt, wartet die Zentrale; die Bahnen im Freien gibt sie erst 30 Minuten nach dem letzten Blitz frei, und zieht vorher die nächste Zelle auf, schließt sie wieder.
+- **Durchsagen.** Ereignisse ab Stufe 3 sagt die Welt an, sofern sie höchstens eine Stunde her sind; mit den sechs echten Modulen sind das am Parktag rund acht in Casual und 17 in der Simulation (fünf Tage ab dem
+  1.2.2027). Von dem, was zugleich geschieht, kommt das Wichtigste zuerst, höchstens neun Sätze auf drei Tafeln; Stufe 4 (Alarmstufe Rot) steht vor allem, was noch wartet. Alles steht im Protokoll (`vorfaelle`).
 - **Stand.** `s.pakete.sim = { v, tag0, bis, blitz, stand, log }`, `stand` ist das JSON der Module (mit allen sechs 125 bis 190 kB, je nach Uhrzeit). Passt er nach einer Änderung an einem Modul nicht mehr, beginnt die Simulation neu,
   der Rest des Spielstands bleibt.
 - **Module.** `js/park/sim/index.js` reicht den Verbund der sechs Rechenkerne durch (`js/park/sim/bund.js`, `docs/park/sim-bund.md`); einen anderen Weg gibt es nicht. Ein Befehl zwischen zwei Minuten steht
@@ -268,9 +270,9 @@ Stellen kommen als `{ karte, x, y }` in Feldern. Was es nicht gibt, ist `null` (
 | `parkuhr(k)` | Tag, Minute, `zeit` („14:05“), Wochentag, Öffnung (`auf`, `zu`, `offen`) und wie viele Minuten die Simulation noch nachholt (`hinkt`). |
 | `gaeste(k, x, y, radius)` | Die Gäste rund um ein Feld der Karte `park` als Grüppchen zum Zeichnen: `figuren` mit Art, Feld, nächstem Feld, Tun und Ziel, dazu Personen, Dichte und Ampel. |
 | `dichte(k, wo)` | Wie voll es ist: in einer Welt, auf einem Weg oder Platz Personen, Gäste je m² und Ampel, in einem Haus Personen, Wartende und freie Plätze. |
-| `schlange(k, wo)` | Wartende, Minuten, Gäste mit Zeitfenster und Plätze je Stunde an einer Bahn, am Eiskiosk oder an einem mobilen Stand; Lokale mit Tischen haben keine Schlange. |
-| `offen(k, wo)` | Ob ein Tor, eine Bahn oder ein Betrieb offen ist, und wenn nicht, warum, in einem Satz für den Spieler. |
-| `personal(k, wo)` | Alle im Dienst (rund 650) mit Station, Kleidung, Status und Platz auf der Karte `park` oder `park-gaenge`; mit `wo` nur die von dort. |
+| `schlange(k, wo)` | Wartende, Minuten (dieselbe Zahl wie in der Lage `bahnen`), Gäste mit Zeitfenster und Plätze je Stunde an einer Bahn, am Eiskiosk oder an einem mobilen Stand; Lokale mit Tischen haben keine Schlange. |
+| `offen(k, wo)` | Ob ein Tor, eine Bahn oder ein Betrieb offen ist, und wenn nicht, warum, in ein oder zwei Sätzen für den Spieler (Öffnungszeiten, Mittagspause, Räumung, Strom, Defekt). Am Stahltor `park.tor`: ob gerade Gäste eingelassen werden. |
+| `personal(k, wo)` | Alle im Dienst (8 Uhr rund 250, 12 Uhr 380, 14 Uhr 650 mit 140 in der Pause, 18 Uhr 400, 21:30 Uhr 270, 23:20 Uhr 60) mit Station, Kleidung, Status und Platz auf der Karte `park` oder `park-gaenge`; mit `wo` nur die von dort. |
 | `stoerfaelle(k)` | Die laufenden Störfälle mit dem Ereignis des Pakets `sicherheit`, Ort, Schritt (`nr` von `von`), Text, wer handelt, Restminuten und offener Frage. |
 | `licht(k, wo)` | Ob ein Haus, Raum, Platz oder eine Welt Strom hat und ob Licht brennt (`an`, `notlicht`, `aus`); draußen brennen die Laternen von 18 bis 6 Uhr. |
 
@@ -282,7 +284,7 @@ Jeder führt seinen eigenen Park (Sebis Entscheidung vom 28.12.2026). Beide rech
 |---|---|---|
 | Zeit | Uhrzeit, Wochentag, Tag und Nacht; wer schläft, ist voraus, bis er zehn Minuten Pause macht | Nummer des Parktags: Sie zählt ab der Woche, in der er zum ersten Mal da war |
 | Wetter | jeder Schauer und jedes Gewitter, nach der echten Uhr | – |
-| Park | Karten, Bahnen, Personalplan, Preise und Bestände am ersten Tag. Wer in derselben Woche beginnt und nichts entscheidet, sieht denselben Park | Gäste, Schlangen, Störfälle, Kasse, Personal, Casual oder Simulation, jede Entscheidung |
+| Park | Karten, Bahnen, Personalplan, Preise und Bestände am ersten Tag. Beginnen beide in derselben Minute und entscheiden nichts, ist der Park gleich. Sonst ist er nur ähnlich: im Park bis zu 550 Gäste mehr oder weniger, an den Schlangen ein Drittel Abweichung; die Störfälle aus dem Plan der Zentrale kommen bei beiden, die Defekte der Bahnen ab dem zweiten Tag an anderen Bahnen (gemessen an vier Tagen) | Gäste, Schlangen, Störfälle, Kasse, Personal, Casual oder Simulation, jede Entscheidung |
 | Protokoll | – | Durchsagen und `vorfaelle` nennen nur den eigenen Park |
 
 **Was die beiden voneinander sehen:** im Park nichts. Es gibt keine geteilten Plätze, keinen Mitspieler auf der Karte, keine Nachricht aus dem anderen Park. Im Gespräch gilt also: Uhr und Wetter stimmen überein, eine
@@ -295,10 +297,14 @@ Gemessen am 29.12.2026 im Spiel, Karte `park`, 412 x 780. Firefox hat keine Brem
 | Was | Firefox | Firefox mal 4 | Chromium, CPU 4-fach gebremst |
 |---|---|---|---|
 | Eine Parkminute (alle 5 s eine), im Mittel über einen Tag | 0,24 ms | 1 ms | 1,2 ms |
-| Bild, in dem im laufenden Spiel eine Minute gerechnet wird: Simulation / ganzes Bild, höchstens | 4 / 9 ms | 16 / 36 ms | 11 / 19 ms |
-| Betreten zum ersten Mal um 11 Uhr: ganze Rechenzeit, verteilt hinter der Ladetafel / längster einzelner Takt | 239 / 20 ms | 1,0 s / 80 ms | 0,8 s / 90 ms |
-| Nachholen im Spiel (5 Stunden, Nacht): Simulation je Bild / ganzes Bild, höchstens | 8 / 13 ms | 32 / 52 ms | 30 / 41 ms |
+| Bild, in dem im laufenden Spiel eine Minute gerechnet wird: Simulation / ganzes Bild, höchstens | 11 / 14 ms | 44 / 56 ms | 13 / 23 ms |
+| Betreten zum ersten Mal gegen 13 Uhr: ganze Rechenzeit, verteilt hinter der Ladetafel / längster einzelner Takt | 261 / 17 ms | 1,0 s / 68 ms | 1,2 s / 130 ms |
+| Nachholen im Spiel (Stunden am Tag, Spitzentag): Simulation je Bild / ganzes Bild, höchstens | 7 / 10 ms | 28 / 40 ms | 18 / 40 ms |
+| Nachholen einer Nacht (fast nur grobe Takte, je Bild einer): Simulation je Bild / ganzes Bild, höchstens | 6 / 11 ms | 24 / 44 ms | 30 / 40 ms |
 | Sichern alle 10 s: packen, `JSON.stringify`, `setItem` | 3 ms | 12 ms | 5 bis 8 ms |
+
+Chromium: zwei Läufe auf ruhigem Rechner. Am Tag und am Spitzentag lag kein Abstand zweier Bilder über 50 ms, nach einer Nacht in einem Lauf drei (51, 53 und 84 ms, zwei davon in Bildern ohne Simulation).
+Rechnet nebenher anderes, werden es mehr: Ein grober Takt ist das kleinste Stück, das sich teilen lässt.
 
 **Platz im Speicher des Browsers.** Der Stand der Simulation hat 125 bis 190 kB, der Rest der Park-Welt wie die Ibiza-Welt höchstens 90 kB (Test im Langlauf). Mit beiden Welten sind das rund 400 kB; die App legt
 bis zu vier Fassungen ab (Stand, Tagessicherung, Sicherung, nicht lesbarer Stand), zusammen 1,6 Millionen Zeichen. Browser erlauben 5 Millionen, Safari auf dem iPhone 2,5. Tests halten den Stand der Simulation
