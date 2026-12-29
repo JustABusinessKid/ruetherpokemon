@@ -7,6 +7,7 @@ import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { fahrgeschaefte, punkte } from '../sim/sicherheit/regeln.js';
 import { ABLAEUFE } from '../sim/sicherheit/ablaeufe.js';
 import { FELD } from './lage.js';
+import { haltestelle } from '../bahnen/lauf.js';
 
 export const RENNT = 5.5, GEHT = 2.4, KIND = 1.9, FAEHRT = 13, SCHRITT = 7; // Felder je echter Sekunde
 const feld = ([x, y]) => ({ karte: 'park', x: x / FELD, y: y / FELD }), von = o => ({ karte: 'park', x: o.x / FELD, y: o.y / FELD }), um = (o, dx, dy) => ({ ...o, x: o.x + dx, y: o.y + dy });
@@ -91,7 +92,7 @@ const SZENEN = {
 
   // 2. Bahnstillstand: Technik, Wasser für die Wartenden, Neustart oder Treppe
   bahn({ f, F, D, V, ist, war, nach, t, hilfe, frei }) {
-    const St = stationVon(f.d.bahn) ?? davor(f.ort), T = frei(haltAn(f.d.bahn, f.d.stelleNr) ?? St, 12) ?? St, raus = f.d.evakuiert || war('evakuierung'), wasser = f.wahl.wasser === 'ja', ende = nach != null;
+    const St = stationVon(f.d.bahn) ?? davor(f.ort), H = haltAn(f.d.bahn, f.d.stelleNr) ?? St, T = frei((war('technik') && f.d.anBord && haltestelle(f.d.bahn, H, f.id)) || H, 12) ?? St, raus = f.d.evakuiert || war('evakuierung'), wasser = f.wahl.wasser === 'ja', ende = nach != null;
     F('info', 'bedienung', um(St, -1.2, 0.4), ende ? 'schreibt neue Zeitfenster aus' : ist('halt', 'durchsage') ? 'spricht ins Mikrofon: Bleiben Sie sitzen, wir sehen Sie' : 'hält den Hörer am Ohr und nickt', { als: BRETT, leiter: !ende });
     if (!ende || !raus) for (let i = 0; i < 5; i++) F('gast', `wartet${i}`, um(St, 1.4 + i * 0.95, 0.8 + (i % 2) * 0.5), wasser ? 'trinkt Wasser aus dem Zusatzbestand' : war('wasser') ? 'schaut auf die Uhr, dann auf die Bahn, dann auf euch' : 'wartet und schaut nach oben', { als: wasser ? { hand: 'glas', handFarbe: '#9fd0ea' } : i % 2 ? HANDY : {} });
     if (wasser) D('wasserkisten', 'kisten', um(St, -3.2, 1.4));

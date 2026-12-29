@@ -4,18 +4,23 @@
 //   eigene Fahrt   neueFahrt(b, wer) und fahre(F, ms, …): Szenen, Fotos, Kartenwechsel, Halt, Räumung kommen als Meldungen in F.post, das Bild (js/park/bild/bahnen.js) zeigt sie
 import { EINGESCHWUNGEN, GEPARKT, fahrt, profilVon, zuegeBei } from '../sim/bahnen/fahrt.js';
 import { park } from '../simwelt.js';
+import { faelle } from '../sicherheit/lage.js';
 import { wirke } from '../../ibiza/kern.js';
-import { ALLE, dauer, echtzeit, fahrzeit, karteBei, rate, sekBeiMeter, szeneBei } from './plan.js';
+import { ALLE, dauer, echtzeit, fahrzeit, karteBei, rate, sekBeiMeter, szeneBei, wagenBei, wagenLage } from './plan.js';
 
 // ---------- Stand der Bahn ----------
 const STEHT = ['stoerung', 'stillstand', 'notstopp', 'fernstopp'];
 export const stopp = x => `bahnen-stopp-${x}`; // Ereignis: Diese Bahn hält an
+// Führt die Zentrale den Stillstand (Paket „sicherheit“)? Dann gelten ihre Schritte und Antworten auch an der Bahn: → der Störfall oder null
+export const zentrale = (k, b) => faelle(k).find(f => f.art === 'bahn' && f.d.bahn === b.name) || null; // der Name: Eine Kennung hat dort nicht jede Bahn
+/** Gibt es Wasser für die Schlange? Hält die Bahn von selbst kurz an, immer; führt die Zentrale den Fall, erst wenn der Parkleiter Ja gesagt hat */
+export const wasser = (k, b) => { const f = zentrale(k, b); return !f || f.wahl.wasser === 'ja'; };
 // 'faehrt' | 'steht' | 'raeumt' | 'heim' (alle Einheiten an ihren Plätzen). Ohne Simulation gilt die Öffnungszeit
 export function artVon(k, b) {
   const F = park(k)?.lies('bahnen')?.fahrgeschaefte?.[b.sim], halt = k.l.ereignisse.includes(stopp(b.x));
   if (!F) return halt ? 'steht' : k.l.min >= 540 && k.l.min < 1200 ? 'faehrt' : 'heim';
   if (F.status === 'evakuierung') return 'raeumt';
-  if (STEHT.includes(F.status)) return F.anBord || F.festsitzend ? 'steht' : 'heim'; // eine Störung am Morgen: Es sitzt keiner im Zug
+  if (STEHT.includes(F.status)) return F.anBord || F.festsitzend ? (zentrale(k, b)?.schritt === 'evakuierung' ? 'raeumt' : 'steht') : 'heim'; // eine Störung am Morgen: Es sitzt keiner im Zug
   if (F.status === 'offen') return halt ? 'steht' : 'faehrt';
   return F.status === 'pruefung' && F.phase === 'Leerfahrt' ? 'leer' : 'heim';
 }
@@ -24,7 +29,7 @@ export const faehrt = (k, b) => artVon(k, b) === 'faehrt';
 
 // ---------- Fahrplanuhren ----------
 let uhren = new Map();
-export const vergiss = () => { uhren = new Map(); }; // Tests
+export const vergiss = () => { uhren = new Map(); haengt = null; STELLEN.clear(); }; // Tests
 export const uhr = b => uhren.get(b.x) || null;
 export function stelleUhr(b, art) { // einmal je Weltminute mit dem Stand der Bahn
   let U = uhren.get(b.x);
@@ -56,6 +61,15 @@ export function naechsteAbfahrt(b) {
   for (let i = 0; i < 2 * b.takt + 40; i++) { const l = an(), z = l.find(q => q.faehrt && spaet(q) && (vor.find(p => p.nr === q.nr)?.faehrt === false || vor.find(p => p.nr === q.nr)?.meter > q.meter + 5)); if (z) return z.nr; vor = l; U.e += 0.5; }
   return vor[0]?.nr ?? 1;
 }
+/** Wo bei einem Halt wirklich ein Zug hängt: Dorthin fährt die Technik der Zentrale. Zuerst zählt die eigene Fahrt, sonst die Einheit, die `nahe` am nächsten steht. fall: Kennung des Störfalls; die Stelle bleibt, auch wenn
+ *  die Bahn danach wieder fährt. → { karte: 'park', x, y } oder null (alle in der Halle) */
+let haengt = null; const STELLEN = new Map();
+export function haltestelle(name, nahe, fall) {
+  const b = ALLE.find(q => q.name === name), eigen = haengt?.b === b && haengt; if (!b) return null; if (!eigen && STELLEN.has(fall)) return STELLEN.get(fall);
+  if (!uhr(b) || (!uhr(b).steht && uhr(b).heim === null)) stelleUhr(b, 'steht'); const U = uhr(b); if (!U.steht && !eigen) return null;
+  const l = eigen ? wagenBei(b, eigen.sek) : zuegeBei(b.sim, U.e, { halte: [...U.halte.slice(0, -1), [U.halte.at(-1)[0], 1e4]], steht: true }).map(z => wagenLage(b, z)[0]), w = l.filter(q => q.karte === 'park').sort((p, q) => Math.hypot(p.x - nahe.x, p.y - nahe.y) - Math.hypot(q.x - nahe.x, q.y - nahe.y))[0];
+  const o = w ? { karte: 'park', x: w.x, y: w.y } : null; if (STELLEN.size > 20) STELLEN.clear(); STELLEN.set(fall, o); return o;
+}
 /** Nachts fährt nur, wer geprüft wird: die Einheit, die geparkt in der Station steht. Die Uhr der Bahn bleibt, wie sie ist */
 export function geparkt(b) { if (!uhr(b)) stelleUhr(b, 'heim'); const weg = z => (z.meter < 4 ? 0 : b.mess.laenge - z.meter); return einheiten(b).sort((p, q) => weg(p) - weg(q))[0]?.nr ?? 1; }
 
@@ -76,6 +90,7 @@ const melde = (F, art, x = {}) => F.post.push({ art, ...x });
 // ms Weltzeit vergehen. karte: auf welcher Karte die Welt gerade steht (die Fahrt wartet auf den Kartenwechsel; null = egal), art: Stand der Bahn (artVon)
 export function fahre(F, ms, { karte = null, art = 'faehrt' } = {}) {
   for (let rest = Math.max(0, ms) / 1000; rest > 0 && !F.fertig; rest -= 0.1) schritt(F, Math.min(0.1, rest), karte, art);
+  haengt = !F.fertig && F.stand !== 'faehrt' ? F : null;
   return weit(F);
 }
 function schritt(F, d, karte, art) {

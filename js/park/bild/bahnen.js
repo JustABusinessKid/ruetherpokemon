@@ -103,7 +103,7 @@ function takt(c, dt) {
       const W = wagenLage(b, z).filter(w => w.karte === c.karte), key = `${b.x}|${z.nr}`, m0 = vorher.get(key); vorher.set(key, z.meter);
       if (!W.length) continue;
       const w = W[Math.floor(W.length / 2)]; w.nr = z.nr; if (m0 != null && z.faehrt) strecke(c, b, m0, z.meter, w, false);
-      if (b.art === 'turm' || W.some(q => nahBei(view, q.x, q.y, 5))) Z.push({ b, z, W, saat: ALLE.indexOf(b) * 40 + z.nr, leer: U.art === 'leer' || U.art === 'heim', arme: (b.art === 'schiene' || b.x === 'wildwasser') && z.tempo > 38 });
+      if (b.art === 'turm' || W.some(q => nahBei(view, q.x, q.y, 5))) Z.push({ b, z, W, saat: ALLE.indexOf(b) * 40 + z.nr, leer: U.art === 'leer' || U.art === 'heim' || U.raeumt > 20 /* über den Steg hinunter */, arme: (b.art === 'schiene' || b.x === 'wildwasser') && z.tempo > 38 });
     }
   }
   if (F && !F.fertig) {
@@ -160,13 +160,13 @@ function maleSteg(g, c, F) {
 }
 
 // ---------- Leute an der Strecke und in der Schlange ----------
-let wartend = [], runden = new Map(), trage = 0; // wartend: [{ x, n }] je Bahn dieser Karte, einmal je Parkminute aus der Simulation · runden: seit wann ein Wagen mit Bechern durch die Schlange dieser Bahn geht
+let trocken = new Map(), wartend = [], runden = new Map(), trage = 0; // wartend: [{ x, n }] je Bahn dieser Karte, einmal je Parkminute aus der Simulation · runden: seit wann ein Wagen mit Bechern durch die Schlange dieser Bahn geht
 /** Ein Wagen fährt einmal durch die Schlange der Bahn x, jeder bekommt einen Becher */
 export const versorge = x => { runden.set(x, jetzt); };
 /** Der Erste der Gruppe trägt eine Weile ein Tablett */
 export const tablett = () => { trage = jetzt + 20_000; };
-const wagen = b => { const steht = ['steht', 'raeumt'].includes(Lauf.uhr(b)?.art); if (steht && !runden.has(b.x)) runden.set(b.x, jetzt); return runden.has(b.x) ? K.wagenStelle(b.x, b.halle, jetzt - runden.get(b.x), steht) : null; }; // solange die Bahn steht, pendelt er
-function zaehleWartende(c) { const kk = c.kx(); wartend = ALLE.filter(b => K.aufKarte(c.ORTE, b.x, c.karte)).map(b => ({ b, n: schlange(kk, b.id)?.wartende ?? 0 })); for (const { b, n } of wartend) K.anzahl.set(b.x, n); }
+const wagen = b => { const steht = ['steht', 'raeumt'].includes(Lauf.uhr(b)?.art) && trocken.get(b.x) !== true; if (steht && !runden.has(b.x)) runden.set(b.x, jetzt); return runden.has(b.x) ? K.wagenStelle(b.x, b.halle, jetzt - runden.get(b.x), steht) : null; }; // solange die Bahn steht, pendelt er
+function zaehleWartende(c) { const kk = c.kx(); trocken = new Map(ALLE.map(b => [b.x, !Lauf.wasser(kk, b)])); /* die Zentrale hat Nein zum Wasser gesagt, oder noch nichts */ wartend = ALLE.filter(b => K.aufKarte(c.ORTE, b.x, c.karte)).map(b => ({ b, n: schlange(kk, b.id)?.wartende ?? 0 })); for (const { b, n } of wartend) K.anzahl.set(b.x, n); }
 function maleVolk(g, c) {
   const api = { img: c.v.img, faceFrame: c.v.faceFrame }, F = eigene(c), boote = Z.filter(q => q.b.boot && q.W[0]).map(q => ({ x: q.W[0].x, y: q.W[0].y, eigen: !!q.eigen }));
   K.maleBuehne(g, c.karte, c.view, jetzt, boote, F); K.maleLeute(g, c.karte, c.view, jetzt, boote, api, (x, y, text) => c.v.label(x, y, text, '#F4E8C8', 12));

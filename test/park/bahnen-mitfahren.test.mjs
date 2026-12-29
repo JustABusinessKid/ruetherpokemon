@@ -6,16 +6,18 @@ import { inReihe } from '../../js/ibiza/figuren.js';
 import { stelle as stelleUhr } from '../../js/ibiza/uhr.js';
 import { REG, als } from '../../js/ibiza/kern.js';
 import { offen, park } from '../../js/park/simwelt.js';
-import { ALLE, BAHNEN } from '../../js/park/bahnen/plan.js';
+import { ALLE, BAHNEN, wagenLage } from '../../js/park/bahnen/plan.js';
 import { clean } from '../../js/park/bahnen/index.js';
-import { vergiss } from '../../js/park/bahnen/lauf.js';
+import * as Lauf from '../../js/park/bahnen/lauf.js';
+import { faelle } from '../../js/park/sicherheit/lage.js';
+import { szene, haltAn } from '../../js/park/sicherheit/szene.js';
 import { zustand } from '../../js/park/bild/bahnen.js';
 import { leute, maleBuehne, maleWartende, projektion, warteplaetze } from '../../js/park/bahnen/kulisse.js';
 
 const T0 = Date.UTC(2027, 1, 3, 9, 0);
 // Welt um 11 Uhr an der Station von b; folge() stellt die Ansicht auf die Karte, die die Welt verlangt
 function an(b, { team, zeit = '11:00' } = {}) {
-  vergiss(); /* neue Welt, neue Fahrplanuhren: Sonst stehen die Boote noch dort, wo der Test davor seinen Tag beendet hat */ stelleUhr({ zeit }, T0); const T = testWelt({ t: T0, ...(team && { team }) }), p = ORTE[b.ein[0]].spots.einstieg[0], n = team?.length || 3; T.view(b.halle, p[0], p[1], n); T.vor(1);
+  Lauf.vergiss(); /* neue Welt, neue Fahrplanuhren: Sonst stehen die Boote noch dort, wo der Test davor seinen Tag beendet hat */ stelleUhr({ zeit }, T0); const T = testWelt({ t: T0, ...(team && { team }) }), p = ORTE[b.ein[0]].spots.einstieg[0], n = team?.length || 3; T.view(b.halle, p[0], p[1], n); T.vor(1);
   T.folge = () => { for (const o of T.e.versetzt.splice(0)) T.view(o.karte, o.x, o.y, n); };
   T.fahre = (sek, bis = () => !T.welt.akt) => { for (let i = 0; i < sek * 4 && !bis(); i++) { T.e.t += 250; T.welt.takt(250); T.folge(); } };
   T.male = (x, y) => { const v = T.v; v.st.objs ||= []; for (const e of ['boden', 'figuren', 'oben']) v.ebene.male(e, fakeG(), { x0: x - 9, y0: y - 14, x1: x + 9, y1: y + 14 }, T.e.t); };
@@ -112,4 +114,16 @@ test('Personal, Stellen und Aktivitäten aller 14 Bahnen antworten; das Ereignis
     T.view(b.halle, ...ORTE[b.ein[0]].spots.einstieg[0], 1); assert.ok(/Im Moment fährt nichts/.test(spricht(T, b.id).text), `${b.x}: niemand steigt in eine stehende Bahn`); T.welt.zu();
   }
   const T = an(BAHNEN.eis, { team: ['christian'] }); assert.ok(!REG.vorfaelle.find(q => q.id === 'bahnen-versorgung-eis').wenn(T.welt.kontext()), 'solange sie fährt, reicht keiner etwas durch');
+} finally { ende(); } });
+
+test('Stillstand unter der Zentrale: Technik und Treppe stehen am wirklichen Zug, Wasser gibt es erst nach dem Ja, bei der Räumung leert sich der Zug', () => { try {
+  for (const x of ['dive', 'wildwasser']) {
+    const b = BAHNEN[x], T = an(b), k = () => T.welt.kontext(), fall = () => faelle(k()).find(f => f.art === 'bahn' && f.d.bahn === b.name);
+    assert.ok(Lauf.wasser(k(), b), 'ohne Fall der Zentrale reicht die Station selbst Wasser'); const los = park(k()).befehl('sicherheit', { art: 'ausloesen', ablauf: 'bahn', bahn: b.name }); assert.ok(los.ok, `${x}: ${los.text}`);
+    for (let i = 0; i < 12 && fall()?.schritt !== 'technik'; i++) T.vor(1); const f = fall(); assert.equal(f.schritt, 'technik', x); assert.ok(f.d.anBord > 0); assert.equal(Lauf.artVon(k(), b), 'steht'); assert.ok(!Lauf.wasser(k(), b), 'noch hat keiner Ja gesagt');
+    Lauf.stelleUhr(b, 'steht'); const H = haltAn(f.d.bahn, f.d.stelleNr), o = Lauf.haltestelle(b.name, H, f.id), t = szene(f, { um: f.start + 5, frei: p => p }).leute.find(p => p.key.endsWith(':t0') || p.key === 't0'); assert.ok(o && t, `${x}: ${JSON.stringify(o)}`);
+    Lauf.laufe(b, 60); const W = Lauf.einheiten(b).map(z => wagenLage(b, z)[0]); assert.ok(W.some(w => Math.hypot(w.x - o.x, w.y - o.y) < 1), `${x}: dort hängt ein Zug`); assert.ok(Math.hypot(t.x - o.x, t.y - o.y) < 2, `${x}: die Technik ist bei ihm`);
+    for (let i = 0; i < 40 && fall() && fall().schritt !== 'evakuierung'; i++) { const q = fall(); if (q.frage) park(k()).befehl('sicherheit', { art: 'entscheid', ablauf: q.id, schritt: q.schritt, wahl: q.schritt === 'wasser' ? 'nein' : 'evakuierung' }); T.vor(1); }
+    assert.equal(fall()?.schritt, 'evakuierung', x); assert.equal(Lauf.artVon(k(), b), 'raeumt'); assert.ok(!Lauf.wasser(k(), b), 'Nein heißt Nein'); assert.deepEqual(Lauf.haltestelle(b.name, H, f.id), o, 'die Stelle bleibt');
+  }
 } finally { ende(); } });
