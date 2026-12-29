@@ -5,6 +5,7 @@ import { spiel, K, F } from './bekannte-hilfe.mjs';
 import { ORTE } from './hilfe.mjs';
 import { setSimulation } from '../../js/park/simwelt.js';
 import { KAI, REIHE } from '../../js/park/bekannte/kraemers.js';
+import { stuehle } from '../../js/park/bekannte/leute.js';
 
 const warte = T => { for (let i = 0; i < 120 && T.welt.akt; i++) T.lauf(250); assert.ok(!T.welt.akt, 'fertig'); };
 const sim = lies => setSimulation(() => ({ tick() {}, lies: m => lies[m] ?? null, befehl: () => ({ ok: true }), speichern: () => ({}) }));
@@ -42,8 +43,8 @@ test('Maita belegt die erste Reihe: sechs Stühle, vier Krämers sitzen; fragen,
   T.wuerfel(0.99); T.sprich('maita'); assert.match(T.wahl(/noch frei/), /Ich hatte reserviert/); T.sprich('maita'); assert.ok(!T.kann(/noch frei/)); T.wuerfel(0); assert.match(T.wahl(/Taschen hochheben/), /Alle gucken/);
   T.zeit('19:27'); T.sprich('maita'); T.wahl(/Hinsetzen und zusehen/); T.welt.weiter(); assert.equal(T.welt.akt?.id, 'bekannte-reihe'); warte(T); assert.ok(T.album('reihe')); assert.ok(T.buch(/Jörg und einer Tasche/));
   T.zeit('20:40'); T.geh('park', 300, 200); assert.notEqual(T.fig('maita')?.haltung === 'sitzt' && T.fig('maita').karte === 'park', true, 'nach der Show sind sie weg');
-  T.nacht('18:50'); T.geh('park', 184, 175); assert.match(T.sprich('maita'), /acht Stühle|saß jemand/); assert.match(T.sprich('maita'), /acht Stühle|erste|Mitte|spät|vier/i);
-  const R = spiel({ zeit: '19:10', wetter: 'regen', x: 184, y: 175 }); assert.equal(R.fig('maita').karte, 'park-hafenhotel', 'bei Regen sitzt sie innen am Fenster'); assert.equal(K.REG.figuren.get('bekannte-maita').tag.some(e => e.ort === KAI), true);
+  T.nacht('18:50'); T.geh('park', 184, 175); assert.equal(stuehle({ s: T.s(), l: T.welt.lage }), 8); assert.match(T.sprich('maita'), /acht Stühle|saß jemand/); assert.match(T.sprich('maita'), /acht Stühle|erste|Mitte|spät|vier/i);
+  const R = spiel({ zeit: '19:10', wetter: 'regen', x: 184, y: 175 }); assert.equal(stuehle({ s: R.s(), l: R.welt.lage }), 0); assert.equal(R.fig('maita').karte, 'park-hafenhotel', 'bei Regen sitzt sie innen am Fenster'); assert.equal(K.REG.figuren.get('bekannte-maita').tag.some(e => e.ort === KAI), true);
 });
 test('Jörg: Eine Suite, die einem gehört, hat keinen Preis; eingeladen steht er abends drin, versetzt erzählt er es am nächsten Tag', () => {
   const T = spiel({ zeit: '09:20', karte: 'park-hafenhotel', x: 32, y: 62 }), suite = ORTE['park-hafenhotel-og5.suite-wohnraum'].rect; T.sprich('joerg'); assert.match(T.wahl(/Was kostet denn/), /765|5\.000/); T.wahl(/eigenem Aufzug/); assert.match(T.wahl(/gehört uns/), /Maita, komm mal/); assert.ok(T.album('suite'));

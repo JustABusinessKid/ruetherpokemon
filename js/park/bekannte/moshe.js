@@ -9,7 +9,7 @@ const wahl = [
     { text: 'Der Eigentümer sind wir.', sagt: 'Sehen Sie? Es stimmt sogar. Das ist mir in dreißig Jahren noch nie passiert.' }, { text: 'Das gibt es doch gar nicht.', sagt: 'Noch nicht. Das nennt man Vorverkauf.' }] },
   { text: 'Wo stehen denn deine Käufer?', wenn: phase('wartet'), sagt: 'Beim Dschungelcamp, vor der Felswand. Da ist diese Tür, die aussieht wie Felsen. Ich hab gesagt: Klopfen Sie, bis einer kommt.', wirkung: { flag: { 'ziel-ort': TREFF, [DAUER]: true } }, wahl: [{ text: 'Ich geh hin.', wirkung: { reise: TREFF } }, { text: 'Lass sie klopfen.', sagt: 'Sie haben Nerven. Haben Sie schon mal über eine Karriere nachgedacht?' }] },
   { text: 'Gib mir auch so ein Paket.', wenn: { nicht: { hat: 'bekannte-vip-paket' } }, kostet: { sats: 70 }, zeige: 'immer', pleite: 'Moshe sieht dein Konto an. „Bei dem Stand gibt es nur das Paket Kohle.“', sagt: 'Für Familie nur 70 Sats. Glückwunsch! Sie dürfen ab sofort überall rein, wo Sie schon rein durften.', wirkung: { gib: { 'bekannte-vip-paket': 1 }, merke: { gekauft: 1 }, laune: 2 } },
-  { text: 'Wir müssen über dein Geschäft reden.', wenn: k => k.s.flags[DAUER] && ['', 'fertig', 'abgesagt'].includes(Z(k).phase), weiter: 'geschaeft' },
+  { text: 'Wir müssen über dein Geschäft reden.', wenn: k => (k.s.flags[DAUER] || Z(k).touren > 0) && ['', 'fertig', 'abgesagt'].includes(Z(k).phase), weiter: 'geschaeft' },
   TSCHUESS,
 ];
 const ABRECHNUNG = [

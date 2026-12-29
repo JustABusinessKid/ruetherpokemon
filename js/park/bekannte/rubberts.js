@@ -1,6 +1,6 @@
 // Park-Welt, Paket „bekannte“: Stefan und seine Eltern, die Rubberts, haben Jahreskarten und stehen überall zuerst an: Einer steht schon beim nächsten Fahrgeschäft vorn, während Stefan
 // am vorigen den Schoßbügel als Trainingsgerät benutzt. Projektregel: Stefan redet nie darüber, wie Viktor daherkommt.
-import { plan, figur, bild, bilder, TSCHUESS, preis, zahl, teurer, billiger, stoert } from './hilfe.js';
+import { plan, figur, bild, bilder, TSCHUESS, leitung, preis, zahl, teurer, billiger, stoert } from './hilfe.js';
 import { schlange, offen } from '../simwelt.js';
 import { wirke } from '../../ibiza/kern.js';
 import { Z } from './fuehrung.js';
@@ -51,7 +51,7 @@ const stefan = figur({
 });
 
 // ---------- Vater und Mutter Rubbert: einer steht immer schon ----------
-const rechnung = k => { const n = 31 + Z(k).tage, p = 150 / n; return `Jahreskarte, 150 Euro. Heute sind wir zum ${n}. Mal da. Macht ${p.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Euro am Tag. Morgen wird es noch billiger.`; };
+const rechnung = k => { const n = 31 + Z(k).tage, e = leitung(k)?.listenpreise?.jahreskarte ?? 150, p = e / n; return `Jahreskarte, ${zahl(e)} Euro. Heute sind wir zum ${n}. Mal da. Macht ${p.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Euro am Tag. Morgen wird es noch billiger.`; };
 const vaterWahl = [
   { text: 'Lohnt sich die Jahreskarte?', sagt: rechnung },
   { text: 'Warum stehen Sie hier allein?', sagt: 'Ich steh für drei. Wenn Stefan kommt, geh ich zum Nächsten. Mutter steht schon beim Übernächsten. Wir haben einen Plan. Laminiert.' },

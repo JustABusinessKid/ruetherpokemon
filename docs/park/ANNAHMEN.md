@@ -88,6 +88,11 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P58 | `pk-bau-bild`: Nach Parkschluss liegt das Wasser schwarz und still, ab 7 Uhr wird es wieder blau. Die beiden Wasserfälle bleiben hell | `js/park/bild/licht.js` `ZEITEN.ruhe` |
 | P59 | `pk-bau-bild`: Das Pflaster wird in einer Viertelstunde nass und trocknet in gut einer Stunde. Wo Schnee fällt, ist der Himmel zu: kein Mond, keine Sterne, kein Polarlicht | `js/park/wetter.js` `naesseAm`, `js/park/bild/licht.js` `hell` |
 | P60 | `pk-bau-bild`: Auf den beiden Dachkarten liegt ringsum die Stadt aus der Außenkarte, unscharf und dunkler, weil sie tiefer liegt | `tools/park/wetterkarte.py` `daecher()` |
+| P61 | `bekannte`: Moshes Käufer kommen jeden zweiten Tag, bei halbe-halbe täglich, als offizielles Geschäft alle drei Tage, nach „Schluss“ erst nach einer Woche wieder. Eine Führung hat vier Halte und kein Zeitlimit außer 17 Uhr | `js/park/bekannte/fuehrung.js` `minute`, `neuerTag` |
+| P62 | `bekannte`: Das Abendessen am Familientisch kostet nichts: Christian gehört das Haus, Hildegard hat das Essen dabei. Es ist keine Bestellung, darum steht nichts auf dem Zettel | `js/park/bekannte/index.js` `bekannte-abendessen` |
+| P63 | `bekannte`: Die Rubberts wohnen zwölf Minuten weg und sind Tagesgäste mit Jahreskarte (150 Euro, seit 1. Januar jeden Tag da). Sie gehen als Letzte und stehen um 8 Uhr wieder am Tor | `js/park/bekannte/rubberts.js` |
+| P64 | `bekannte`: Die Krämers wohnen in Zimmer 501. Was eine normale Suite im Hafenhotel kostet, steht in keiner Quelle: Jörg sagt 780 Euro die Nacht. Die Pyramiden-Suite für 5.000 Euro ist aus dem Auftrag | `js/park/bekannte/kraemers.js` |
+| P65 | `bekannte`: Stühle in der ersten Reihe stellt der Park nicht hin, Maita lässt sie bringen. Sie stehen von 17:45 bis 20:05 am Nordkai, nur ohne Regen | `js/park/bekannte/leute.js` `stuehle` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

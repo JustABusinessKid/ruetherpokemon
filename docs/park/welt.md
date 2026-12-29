@@ -356,7 +356,7 @@ was fehlt. Keine Attrappen: Was nicht geht, steht unter „Fehlt“.
 
 - **Lounge:** Aus dem Park führt keine Tür zurück.
 - **Zutritt je Person:** Personalbereiche fragen nur nach dem Generalschlüssel. Schlüsselkarten, Öffnungszeiten der Häuser und die Sperrstunde der Hotels um 23 Uhr setzen die Pakete (`zugang`, `offen`).
-- **Eigenleben:** Wer allein stehen bleibt, geht auf Ibiza seinen Gewohnheiten nach. Die Liste (`js/ibiza/eigenleben.js`) nennt nur Orte des Resorts, im Park bleibt er stehen. Ein Haken für Pakete fehlt.
+- **Eigenleben:** erledigt. Die Gewohnheiten des Parks stehen in `js/park/bekannte/leben.js` und kommen über `WELT.eigenleben` in den Rahmen (`docs/ibiza-welt.md`, „Zweite Welt: Haken“).
 - **Statisten:** Die gemalten Gäste der Ibiza-Karten gibt es im Park nicht. Die Menge kommt aus dem Paket `besucher`.
 - **`quest` und `online`** in Paketen, siehe Aufbau.
 - **Schnee:** Die Wettermaske der Figuren kennt vier Lagen, Schnee ist keine: Wer im Tagesplan `wetter: 'schnee'` braucht, prüft die Bedingung in `wenn`.
