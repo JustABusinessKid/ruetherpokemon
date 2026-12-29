@@ -88,6 +88,13 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P58 | `pk-bau-bild`: Nach Parkschluss liegt das Wasser schwarz und still, ab 7 Uhr wird es wieder blau. Die beiden Wasserfälle bleiben hell | `js/park/bild/licht.js` `ZEITEN.ruhe` |
 | P59 | `pk-bau-bild`: Das Pflaster wird in einer Viertelstunde nass und trocknet in gut einer Stunde. Wo Schnee fällt, ist der Himmel zu: kein Mond, keine Sterne, kein Polarlicht | `js/park/wetter.js` `naesseAm`, `js/park/bild/licht.js` `hell` |
 | P60 | `pk-bau-bild`: Auf den beiden Dachkarten liegt ringsum die Stadt aus der Außenkarte, unscharf und dunkler, weil sie tiefer liegt | `tools/park/wetterkarte.py` `daecher()` |
+| `leitstand` 1 | Der Leitstand ist ein Gegenstand (`leitstand-tafel`), den Herr Klemm oder das Pult im Büro ausgibt; danach öffnet ihn auch ein Knopf im Kopf | `js/park/leitstand/index.js` |
+| `leitstand` 2 | Alle Knöpfe gehen auch in Casual; nur Entscheidungen legt dort der Betriebsleiter selbst ab | `js/park/leitstand/seiten.js` |
+| `leitstand` 3 | Werte von `eigentuemer-jahreszeit`: fehlt = Wintertraum, `fruehling`, `sommer` (Nachtpark), `halloween`; `eigentuemer-phase2`: `an`. Ein Schalter erscheint nur, wenn ein Paket ihn zeigt | `js/park/leitstand/seiten.js` |
+| `eigentuemer` 1 | Der Stellvertreter heißt Herr Klemm, ist Betriebsleiter und erfunden | `js/park/eigentuemer/klemm.js` |
+| `eigentuemer` 2 | Er läuft nur in der Simulation von sich aus mit; in Casual auf Wunsch. In Toiletten geht er nie mit | `js/park/eigentuemer/klemm.js` |
+| `eigentuemer` 3 | „Teuer“ heißt ab dem 1,25-fachen, „billig“ bis zum 0,75-fachen des Listenpreises | `js/park/eigentuemer/folgen.js` |
+| `eigentuemer` 4 | Die Umbenennung ist eine Unterschrift unter die Urkunde im Büro, freiwillig und jederzeit; zurück geht es nicht | `js/park/eigentuemer/index.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

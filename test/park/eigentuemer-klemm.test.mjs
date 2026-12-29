@@ -54,6 +54,12 @@ test('Abends der Bericht: Er bringt ihn einmal, Lob und Tadel haben Folgen, dann
   assert.equal(T.e.save.ruf.personal, ruf + 2); assert.notEqual(anlass(T.k()), 'bericht');
 });
 
+test('In Casual hat er einen Arbeitstag: Direktion, 8:30 Uhr der Gang durch alle Bereiche, Kantine, Tor, Bericht, Feierabend', () => {
+  const T = welt('06:00'); T.f['eigentuemer-da'] = 'ja'; T.f[MODUS] = 'casual'; const wo = zeit => { T.welt.stelle({ zeit }); T.vor(1); return F.stand(T.welt.figuren, fig(T), T.welt.lage); };
+  assert.deepEqual(['07:00', '09:00', '13:20', '15:00', '18:00', '20:00', '21:30', '00:30'].map(z => wo(z)?.karte ?? null), ['park-zentrale-og1', 'park', 'park-kantine', 'park', 'park-zentrale-og1', 'park', 'park-zentrale-og1', null]);
+  const orte = new Set(['08:35', '08:55', '09:15', '09:35', '09:55', '10:15'].map(z => { const p = wo(z); return `${Math.round(p.x / 25)},${Math.round(p.y / 25)}`; })); assert.ok(orte.size >= 4, [...orte].join(' '));
+});
+
 test('Ohne Simulation steht niemand im Weg: kein Anlass, die Schicht wirft nicht, das Gespräch geht', () => {
   setSimulation(null); try { const T = welt(); assert.equal(anlass(T.k()), null); lauf(T, bild(T), 4); assert.equal(folge.stand().meiner, false); T.f['eigentuemer-da'] = 'ja'; assert.match(sprich(T).n.sagt, /Läuft alles/); } finally { setSimulation(); }
 });
