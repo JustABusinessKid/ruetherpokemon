@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1798535097,
+ "lastMsgTime": 1798559864,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -34,7 +34,7 @@
     "level": 20
    },
    "pulli": true,
-   "t": 1798532749763
+   "t": 1798559816187
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -128,6 +128,13 @@
   }
  },
  "events": [
+  {
+   "at": 1798559863497,
+   "nickname": "BTC",
+   "kind": "achievement",
+   "text": "hat die Haunebu erbeutet und fliegt 10 Minuten lang frei zu jeder Arena!",
+   "m": "CJu9VfNEh9UcJThG"
+  },
   {
    "at": 1798483246033,
    "nickname": "Adolf",
@@ -470,13 +477,6 @@
    "kind": "catch",
    "text": "hat einen legendären Viktor gefangen!",
    "m": "2jGasYhHdLUEJhUt"
-  },
-  {
-   "at": 1797277292935,
-   "nickname": "Adolf",
-   "kind": "quest",
-   "text": "hat Tür 14 im Adventskalender geschafft!",
-   "m": "OdBrsajtWrLT8SkR"
   }
  ],
  "wichtel": {
