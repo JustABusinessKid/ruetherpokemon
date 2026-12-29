@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1798559864,
+ "lastMsgTime": 1798560104,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -22,19 +22,19 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 281687,
+   "sats": 282859,
    "dex": 20,
-   "trophies": 107,
+   "trophies": 108,
    "mastered": 6,
-   "level": 42,
-   "xp": 6020,
+   "level": 43,
+   "xp": 1360,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
    "pulli": true,
-   "t": 1798559816187
+   "t": 1798560103276
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -128,6 +128,13 @@
   }
  },
  "events": [
+  {
+   "at": 1798559994482,
+   "nickname": "BTC",
+   "kind": "catch",
+   "text": "hat einen legendären Ramona Rüther gefangen!",
+   "m": "b5wKb5S-UK1DjYGU"
+  },
   {
    "at": 1798559863497,
    "nickname": "BTC",
@@ -470,13 +477,6 @@
    "kind": "fusion",
    "text": "hat per Fusion einen epischen Christian erschaffen!",
    "m": "HgN7PPrFxubONbHT"
-  },
-  {
-   "at": 1797277387674,
-   "nickname": "Adolf",
-   "kind": "catch",
-   "text": "hat einen legendären Viktor gefangen!",
-   "m": "2jGasYhHdLUEJhUt"
   }
  ],
  "wichtel": {
