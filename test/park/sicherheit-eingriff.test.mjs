@@ -36,7 +36,7 @@ test('Jede Wahl jeder Frage: vorher gesagt, kommt sie in der Simulation an, soba
     let kam = null; for (let i = 0; i < 160 && kam == null; i++) { T.vor(1); const g = fall(K(T), f.id); kam = g ? g.wahl[schritt] ?? null : fach(T.e.save).akten.find(a => a.id === f.id)?.wahl[schritt] ?? ''; }
     assert.equal(kam, wahl, `${art}/${schritt}`); assert.ok(!T.e.gesagt.some(t => t.includes('Das geht hier nicht')), `${art}/${schritt}/${wahl}`); n++;
   }
-  assert.ok(n >= 20, `${n} Entscheidungen angekommen`);
+  assert.ok(n >= 25, `${n} Entscheidungen angekommen`);
 });
 
 test('Eine Wahl, die es in diesem Fall nicht gibt: Neustart mit kaputter Bremse wird abgelehnt und gesagt, es kommt die Treppe', () => {
