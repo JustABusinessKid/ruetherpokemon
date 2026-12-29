@@ -88,6 +88,12 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P58 | `pk-bau-bild`: Nach Parkschluss liegt das Wasser schwarz und still, ab 7 Uhr wird es wieder blau. Die beiden Wasserfälle bleiben hell | `js/park/bild/licht.js` `ZEITEN.ruhe` |
 | P59 | `pk-bau-bild`: Das Pflaster wird in einer Viertelstunde nass und trocknet in gut einer Stunde. Wo Schnee fällt, ist der Himmel zu: kein Mond, keine Sterne, kein Polarlicht | `js/park/wetter.js` `naesseAm`, `js/park/bild/licht.js` `hell` |
 | P60 | `pk-bau-bild`: Auf den beiden Dachkarten liegt ringsum die Stadt aus der Außenkarte, unscharf und dunkler, weil sie tiefer liegt | `tools/park/wetterkarte.py` `daecher()` |
+| monat 1 | `pk-x-monat`: Die Erfolge des Februars verschwinden am 1.3. aus dem Profil und sind danach nicht mehr zu holen; wer einen hat, behält die Sats. Der zwölfte (Schlüsselübergabe) steht erst am 28.2. da, damit er das Ende nicht verrät | `js/jahr/park.js` `ERFOLGE` (`from`, `to`) |
+| monat 2 | `pk-x-monat`: Der Jahresrückblick des Spiels läuft nur vom 27. bis 31.12. Die Karte „Umsatz im eigenen Freizeitpark“ ist darum erst Ende 2027 zu sehen, und nur bei dem, der im Park war | `js/jahr/park.js` `wrapped` |
+| monat 3 | `pk-x-monat`: Rangliste: gesendet werden Umsatz und Zufriedenheit der Tagesberichte, ob umgetauft ist, und der Modus. Als Casual liegt der Park ohne Zutun bei 92 bis 100, als Simulation bei 56 bis 82 (je 14 Tage gemessen); darum steht der Modus in jeder Zeile, gerechnet wird nichts um | `js/jahr/park.js` `meins`, `rangliste` |
+| monat 4 | `pk-x-monat`: Shop: Moshe verkauft einen Anteilsschein für 4.999 Sats, je zwanzig Gäste eines abgeschlossenen Parktags zahlt er einen Sat (rund 400 je Tag), höchstens 28 Tage | `js/jahr/park.js` `JE_GAST`, `HOECHSTENS` |
+| monat 5 | `pk-x-monat`: Belohnungen: Super-Münzen und Parkdirektoren in sieben Etappen (Ankunft, Umtaufe, 3 und 10 Parktage, 7 Fahrgeschäfte, 60 Entdeckungen, Schlüsselübergabe). Wer am 28.2. über Mitternacht im Park bleibt, bekommt sie beim Abreisen | `js/jahr/park.js` `ETAPPEN` |
+| monat 6 | `pk-x-monat`: Der Wegweiser auf der Heimatkarte nennt die Entfernung zum Ziel des Charterflugs (50,62 N, 9,05 O). Den Park gibt es nicht, dort ist ein Acker | `js/jahr/park.js` `ORT` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

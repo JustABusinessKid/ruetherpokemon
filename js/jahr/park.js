@@ -198,7 +198,7 @@ export default {
   banner: (z, api) => {
     const s = stand(welt(api)), t = s?.letzter;
     return { title: parkname(welt(api)), face: 'christian', line: !s?.da ? 'Die Charter-Haunebu fliegt in den eigenen Freizeitpark.' : z.tag?.uebergabe && !s.fertig ? 'Der 28. Februar. Die alte Direktion will die Bilanz hören.'
-      : t ? `Letzter Tag: ${fmt(zahl(t.gaeste))} Gäste, Zufriedenheit ${Math.round(zahl(t.zufriedenheit, 100))} von 100.` : 'Der Park läuft. Christian zählt die Drehkreuze.' };
+      : t ? `Zuletzt ${fmt(zahl(t.gaeste))} Gäste, Zufriedenheit ${Math.round(zahl(t.zufriedenheit, 100))} von 100.` : 'Der Park läuft. Christian zählt die Drehkreuze.' };
   },
 
   // ---------- Parkdirektor: Mütze, Amtskette und Generalschlüssel über dem echten Gesicht (css/park/monat.css) ----------
