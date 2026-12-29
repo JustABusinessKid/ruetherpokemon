@@ -8,13 +8,14 @@ import { REG, als } from '../../js/ibiza/kern.js';
 import { offen, park } from '../../js/park/simwelt.js';
 import { ALLE, BAHNEN } from '../../js/park/bahnen/plan.js';
 import { clean } from '../../js/park/bahnen/index.js';
+import { vergiss } from '../../js/park/bahnen/lauf.js';
 import { zustand } from '../../js/park/bild/bahnen.js';
 import { leute, maleBuehne, maleWartende, projektion, warteplaetze } from '../../js/park/bahnen/kulisse.js';
 
 const T0 = Date.UTC(2027, 1, 3, 9, 0);
 // Welt um 11 Uhr an der Station von b; folge() stellt die Ansicht auf die Karte, die die Welt verlangt
 function an(b, { team, zeit = '11:00' } = {}) {
-  stelleUhr({ zeit }, T0); const T = testWelt({ t: T0, ...(team && { team }) }), p = ORTE[b.ein[0]].spots.einstieg[0], n = team?.length || 3; T.view(b.halle, p[0], p[1], n); T.vor(1);
+  vergiss(); /* neue Welt, neue Fahrplanuhren: Sonst stehen die Boote noch dort, wo der Test davor seinen Tag beendet hat */ stelleUhr({ zeit }, T0); const T = testWelt({ t: T0, ...(team && { team }) }), p = ORTE[b.ein[0]].spots.einstieg[0], n = team?.length || 3; T.view(b.halle, p[0], p[1], n); T.vor(1);
   T.folge = () => { for (const o of T.e.versetzt.splice(0)) T.view(o.karte, o.x, o.y, n); };
   T.fahre = (sek, bis = () => !T.welt.akt) => { for (let i = 0; i < sek * 4 && !bis(); i++) { T.e.t += 250; T.welt.takt(250); T.folge(); } };
   T.male = (x, y) => { const v = T.v; v.st.objs ||= []; for (const e of ['boden', 'figuren', 'oben']) v.ebene.male(e, fakeG(), { x0: x - 9, y0: y - 14, x1: x + 9, y1: y + 14 }, T.e.t); };

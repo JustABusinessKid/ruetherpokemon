@@ -8,6 +8,7 @@ import { PARK } from '../../js/park/daten.gen.js';
 import { fahrt } from '../../js/park/sim/bahnen/index.js';
 import { park, schlange } from '../../js/park/simwelt.js';
 import * as P from '../../js/park/bahnen/plan.js';
+import { vergiss } from '../../js/park/bahnen/lauf.js';
 import { zustand } from '../../js/park/bild/bahnen.js';
 import { maleWartende, platz, warteplaetze, wegPunkt } from '../../js/park/bahnen/kulisse.js';
 import { ANSAGE, FALL, STRECKE } from '../../js/park/bahnen/szenen.js';
@@ -16,7 +17,7 @@ import { maleFoto } from '../../js/park/bahnen/foto.js';
 
 const T0 = Date.UTC(2027, 1, 3, 9, 0), { ALLE, BAHNEN } = P, weitVon = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function an(b, { team = ['christian', 'hildegard'], zeit = '11:00' } = {}) {
-  stelleUhr({ zeit }, T0); const T = testWelt({ t: T0, team }), p = ORTE[b.ein[0]].spots.einstieg[0]; T.v = T.view(b.halle, p[0], p[1], team.length); T.vor(1); T.karte = b.halle;
+  vergiss(); stelleUhr({ zeit }, T0); const T = testWelt({ t: T0, team }), p = ORTE[b.ein[0]].spots.einstieg[0]; T.v = T.view(b.halle, p[0], p[1], team.length); T.vor(1); T.karte = b.halle;
   T.folge = () => { for (const o of T.e.versetzt.splice(0)) { T.v = T.view(o.karte, o.x, o.y, team.length); T.karte = o.karte; } };
   T.schritt = (ms = 250) => { T.e.t += ms; T.welt.takt(ms); }; T.fahre = (sek, bis = () => !T.welt.akt) => { for (let i = 0; i < sek * 4 && !bis(); i++) { T.schritt(); T.folge(); } };
   T.los = () => { T.welt.starteAkt(`${b.id}-fahrt`); T.schritt(); T.F = T.welt.akt.fahrt; T.F.plan = 0; return T.F; }; return T;
