@@ -87,7 +87,7 @@ function schritt(F, d, karte, art) {
   const vor = F.sek; F.sek = Math.min(D, vor + d * v);
   F.z = fahrt(b.sim, F.sek); F.tempo = F.stand === 'haelt' ? F.z.tempo * Math.min(1, v / rate(b, F.sek)) : F.z.tempo;
   while (F.szene < F.z.szene.nr) { F.szene++; melde(F, 'szene', { nr: F.szene }); }
-  b.foto.forEach((m, i) => { const s = sekBeiMeterFest(b, m); if (vor < s && F.sek >= s) { F.fotos.push({ nr: i, tempo: Math.round(F.z.tempo), h: Math.round(F.z.ort[2]), g: Math.round(F.z.g.vertikal * 10) / 10 }); melde(F, 'foto', { nr: i }); } });
+  b.foto.forEach((m, i) => { const s = sekBeiMeterFest(b, m); if (vor < s && F.sek >= s) { F.fotos.push({ nr: i, tempo: Math.round(F.z.tempo), h: Math.round(F.z.ort[2]) + 0 /* nie -0 */, g: Math.round(F.z.g.vertikal * 10) / 10 }); melde(F, 'foto', { nr: i }); } });
   if (da) { F.stand = 'steht'; F.seit = 0; F.tempo = 0; melde(F, 'steht'); }
   if (F.sek >= D) { F.fertig = F.not ? 'not' : 'ziel'; F.tempo = 0; melde(F, 'ende'); }
 }
