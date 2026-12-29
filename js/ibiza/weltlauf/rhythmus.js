@@ -155,9 +155,11 @@ export default {
   ansagen: [
     { phase: 'frueh', text: k => (k.orte.has(k.s.flags.zimmer) ? 'Halb sechs. Nebenan klappert schon jemand mit Handtüchern.' : k.karte === 'out' && !k.l.wetter?.klar ? 'Halb sechs. Die Sprinkler haben frei. Es gießt von oben.' : k.karte === 'out' ? 'Halb sechs. Die Sprinkler laufen, die Anlage schläft.' : 'Halb sechs. Im Haus ist es noch still.'), tagebuch: 'Halb sechs. Noch ist es kühl.' },
     { phase: 'fruehstueck', text: 'Gong. Frühstück bis halb elf. Die Schlange war zuerst da.', wirkung: { ton: TON.gong } },
-    { phase: 'pool', text: ['Durchsage: „Guten Morgen, Playa Rüther! Gleich Programm am Pool!“', 'Durchsage: „Hola! Die Sonne ist da, die Animation auch. Fluchtwege sind ausgeschildert.“'], wirkung: { ton: 'pfeifen' } },
+    { phase: 'pool', wenn: { nicht: { wetter: 'klar' } }, text: 'Durchsage: „Guten Morgen, Playa Rüther! Programm ist heute, wo ein Dach ist.“', wirkung: { ton: 'pfeifen' } },
+    { phase: 'pool', wenn: { wetter: 'klar' }, text: ['Durchsage: „Guten Morgen, Playa Rüther! Gleich Programm am Pool!“', 'Durchsage: „Hola! Die Sonne ist da, die Animation auch. Fluchtwege sind ausgeschildert.“'], wirkung: { ton: 'pfeifen' } },
     { phase: 'pool', wenn: { ort: 'kind:pool', wetter: SCHOEN }, wirkung: { 'weltlauf-trubel': 12, effekt: { art: 'ruft', gruppe: true, text: 'Programm!' } } },
-    { phase: 'mittag', text: 'Gong. Mittagessen. Die Sonne steht senkrecht, die Schlange auch.', wirkung: { ton: TON.gong }, tagebuch: 'Mittag. Ab jetzt brennt es.' },
+    { phase: 'mittag', wenn: { wetter: 'klar' }, text: 'Gong. Mittagessen. Die Sonne steht senkrecht, die Schlange auch.', wirkung: { ton: TON.gong }, tagebuch: 'Mittag. Ab jetzt brennt es.' },
+    { phase: 'mittag', wenn: { nicht: { wetter: 'klar' } }, text: 'Gong. Mittagessen. Der Himmel ist dunkel, die Suppe ist hell.', wirkung: { ton: TON.gong }, tagebuch: 'Mittag. Von der Sonne keine Spur.' },
     { phase: 'siesta', text: k => (k.karte === 'out' ? 'Siesta. Die Animation macht Pause. Im Schatten wird geschnarcht.' : 'Siesta. Draußen ist jetzt niemand, der bei Verstand ist.') },
     { phase: 'siesta', wenn: { eins: [SCHATTEN, { ort: '@zimmer' }] }, wirkung: { erholung: 3 } },
     { phase: 'nachmittag', text: 'Durchsage: „Kaffee und Kuchen an den Poolbars. Ab sechs werden die Liegen gestapelt.“', wirkung: { ton: TON.durchsage } },

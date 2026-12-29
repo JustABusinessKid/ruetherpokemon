@@ -10,11 +10,11 @@ import { P, belegt, sag, fl, flPlus, spots, buch, rufStufe } from './hilfe.js';
 import { cremen, cremeText, schattenVon, sonnig, tuchAbdruck } from '../strand/haut.js';
 import { notizen } from './online.js';
 import { uebernachte } from '../zimmer/schlaf.js';
-import { beschweren, windText } from './weht.js'; // Handtücher im Wind
 import { STRAND, RECHNUNG, rechnungRede } from '../gastro/clubs.js'; // die Liegen vor den Strandclubs: Was man dort bestellt, läuft auf den Zettel des Clubs
 import { schatten, schirmSteht, schirmHaelt, spannAuf, klappZu, schirmWort, schirmKnopf, schirmRede, nachbarPunkt } from './schirm.js'; // der Sonnenschirm an der eigenen Liege
 
 export const ART = 'ibiza-liege';
+const KLAMMER = 'familie-klammer', geklammert = (k, key) => P(k).kl.includes(key); // Krämers Klammer: Ein geklammertes Handtuch lassen die Engländer liegen
 // Orte mit Liegen: [Ort, Art der Stelle, Lage, „wo“ im Satz]. Lage bestimmt, wie es sich dort liegt (ertrag unten).
 export const PLAETZE = [
   ['pool-palace', 'liege', 'pool', 'am Pool Palace'], ['pool-ovalada', 'liege', 'pool', 'am ovalen Pool'], ['kinderpool-palace', 'liege', 'kinder', 'am Kinderpool'],
@@ -150,7 +150,7 @@ const REIHE = ['', 'Erste Reihe', 'Zweite Reihe', 'Dritte Reihe'];
 function meineText(k, ort, platz) {
   const st = stand(k, ort, platz), I = liegeInfo(st.key, k), rest = Math.round(frist(k) - (k.l.ms - (P(k).lg[st.key] ?? k.l.ms)) / MIN_MS);
   return [platz === 'tagesbett' ? 'Dein Tagesbett.' : `${platz === 'handtuch' ? 'Dein Platz im Sand' : `Deine Liege. ${REIHE[I.reihe] || (I.reihe ? `Reihe ${I.reihe}` : 'Einzeln')}`}, ${{ schirm: 'mit Schirm: Schatten', dach: 'im Schatten' }[schattig(k, I)] || schirmWort(k, st.key) || (sonnig(k.l) ? 'pralle Sonne' : 'ohne Schirm')}.`,
-    `Reserviert bis ${hhmm(k.l.min + (st.bis - k.l.ms) / MIN_MS)}.`, `Hausordnung: ohne Gast wird in ${Math.max(0, rest)} Minuten abgeräumt.`, windText(k, st.key)].filter(Boolean).join(' ');
+    `Reserviert bis ${hhmm(k.l.min + (st.bis - k.l.ms) / MIN_MS)}.`, `Hausordnung: ohne Gast wird in ${Math.max(0, rest)} Minuten abgeräumt.`, geklammert(k, st.key) && 'Geklammert: Engländer kommen da nicht ran, der Poolboy schon.'].filter(Boolean).join(' ');
 }
 // Die Liege-Aktivitäten und der Service gelten dort, wo man gerade liegt: Mit ort bricht Weggehen ab, mit platz legt sich jeder der Gruppe auf eine eigene
 // Liege (nur wenn genug in der Nähe frei sind, sonst rücken sie auf der einen zusammen)
@@ -167,13 +167,13 @@ const trocken = (ort, platz) => k => !k.l.wetter.regen || !!schattig(k, { ort, p
 function meine(ort, platz) {
   const los = hinlegen(ort, platz), sch = k => schattig(k, { ort, platz, nr: k.f.nr }), lieg = (text, akt, extra = {}) => ({ text, wirkung: los, tun: { aktivitaet: akt }, ...extra }), nass = { wenn: trocken(ort, platz), zeige: 'immer', sperre: 'Im Regen liegt nur, wer einen Schirm hat.', wirkung: k => { if (k.l.wetter.regen && !sch(k)) spannAuf(k, `${ort}:${platz}:${k.f.nr}`); los(k); } };
   return [
-    ...beschweren(ort, platz), // nur an windigen Tagen, dann zuoberst: Davor warnt der Text darüber
     lieg(k => (sch(k) === 'schirm' ? 'In die Sonne legen (Schirm zu)' : 'In die Sonne legen'), 'liegen-sonnen', { wenn: [{ wetter: 'schoen', zeit: ['07:00', '20:00'] }, k => sch(k) !== 'dach'], zeige: 'immer', sperre: 'Hier scheint gerade nichts hin. Liegen kannst du trotzdem.', wirkung: k => { if (sch(k) === 'schirm') sag(k, klappZu(k, `${ort}:${platz}:${k.f.nr}`)); los(k); } }),
-    lieg(k => (sch(k) ? 'In den Schatten legen' : 'Schirm aufspannen, in den Schatten'), 'liegen-schatten', { wenn: k => !!sch(k) || schirmHaelt(k, `${ort}:${platz}:${k.f.nr}`), zeige: 'immer', sperre: 'Hier steht kein Schirm, der hält. Die Liegen mit Schirm sind seit sechs weg.', wirkung: k => { if (!sch(k)) spannAuf(k, `${ort}:${platz}:${k.f.nr}`); los(k); } }),
+    lieg(k => (sch(k) ? 'In den Schatten legen' : 'Schirm aufspannen, in den Schatten'), 'liegen-schatten', { wenn: k => !!sch(k) || schirmHaelt(k, `${ort}:${platz}:${k.f.nr}`), zeige: 'immer', sperre: 'Hier geht kein Schirm auf. Bei Sturm sind alle zugebunden, sonst sind die Liegen mit Schirm seit sechs weg.', wirkung: k => { if (!sch(k)) spannAuf(k, `${ort}:${platz}:${k.f.nr}`); los(k); } }),
     { text: 'Eincremen', wenn: { hat: 'zimmer-sonnencreme' }, kostet: { 'zimmer-sonnencreme': 1 } /* wie aus der Tasche */, zeige: 'immer', sperre: 'Keine Sonnencreme dabei. Im Shop gibt es welche.', sagt: cremeText, wirkung: cremen, weiter: 'meine', dauert: 3 },
     lieg('Dösen', 'liegen-doesen', nass), lieg('Lesen', 'liegen-lesen', nass), lieg('Leute beobachten', 'liegen-gucken'),
     { text: 'Liegenservice rufen', wirkung: k => { los(k); fuelleService(k, P(k).jetzt); }, tun: { karte: 'liegen-service' } },
     ...(CLUB[ort] ? [RECHNUNG(CLUB[ort])] : []),
+    { text: 'Mit Krämers Klammer festmachen', wenn: k => { const key = `${ort}:${platz}:${k.f.nr}`; return hat(k.s, KLAMMER) > 0 && kostetTuch(key) && !geklammert(k, key); }, sagt: 'Klack. Edelstahl, nummeriert. Die Engländer haben es einmal versucht und sich dann eine andere Liege gesucht.', wirkung: k => { nimm(k.s, KLAMMER, 1); P(k).kl.push(`${ort}:${platz}:${k.f.nr}`); } },
     { text: 'Handtuch einpacken', sagt: 'Eingepackt. Die Liege ist frei, für ungefähr vier Sekunden.', wirkung: k => { const key = `${ort}:${platz}:${k.f.nr}`; gibFrei(aktId(ort, platz), k.f.nr, k); delete P(k).lg[key]; } },
     ...(platz === 'tagesbett' ? [] : [schirmKnopf]),
     // Über Nacht: Man wacht auf ihr auf, und sie bleibt bis zehn die eigene
@@ -339,6 +339,7 @@ function raeumeAb(k, key, text) {
 export function minute(k) {
   const p = P(k), jetzt = k.l.ms, meineKeys = eigene(k).map(([key]) => key);
   for (const key of Object.keys(p.lg)) if (!meineKeys.includes(key)) delete p.lg[key];
+  p.kl = p.kl.filter(key => { const mein = meineKeys.includes(key); if (!mein) gib(k.s, KLAMMER, 1); return mein; }); // Liege weg: Die Klammer steckt man wieder ein
   if (p.jetzt && !k.orte.has(p.jetzt.split(':')[0])) p.jetzt = ''; // aufgestanden und weggegangen
   for (const key of Object.keys(p.ol)) if (!(p.ol[key] > jetzt)) delete p.ol[key];
   for (const key of meineKeys) {
@@ -351,7 +352,7 @@ export function minute(k) {
   // Ruf bei ihnen, desto eher (höchstens einmal am Tag, nie bei Freunden). Das Handtuch hat dann der Engländer: Gespräch „geklaut“ im Paket gaeste.
   const ruf = k.s.ruf.englaender || 0;
   if (ruf < 6 && k.l.wetter.schoen && k.l.min >= 600 && k.l.min < 1050 && k.s.einmal['liegen-geschnappt'] !== k.l.tag && k.rng() < (ruf <= -4 ? 0.08 : 0.03) * (k.s.flags['missionen-pool-koenig'] ? 0.4 : 1) /* wer den Liegen-Krieg gewonnen hat, wird seltener beklaut */) {
-    const key = eigene(k).map(([x]) => x).find(x => /^pool-(palace|white-island):liege:/.test(x) && !k.orte.has(x.split(':')[0]) && (jetzt - (p.lg[x] ?? jetzt)) / MIN_MS >= (ruf <= -4 ? 5 : 20)), I = key && liegeInfo(key);
+    const key = eigene(k).map(([x]) => x).find(x => /^pool-(palace|white-island):liege:/.test(x) && !geklammert(k, x) && !k.orte.has(x.split(':')[0]) && (jetzt - (p.lg[x] ?? jetzt)) / MIN_MS >= (ruf <= -4 ? 5 : 20)), I = key && liegeInfo(key);
     if (I && gibFrei(aktId(I.ort, I.platz), I.nr, k)) {
       delete p.lg[key]; if (kostetTuch(key)) nimm(k.s, 'handtuch', 1);
       sag(k, `Vom Pool hört man jemanden „Lovely!“ rufen. Es kommt von deiner Liege ${I.wo}.`);
@@ -360,7 +361,7 @@ export function minute(k) {
   }
   // Rache der Engländer am Morgen danach: Das erste Handtuch der Gruppe an einem Pool, auf dem keiner liegt, fliegt ins Becken
   if (k.s.flags['liegen-rache'] && k.l.min < 780) {
-    const key = eigene(k).map(([x]) => x).find(x => kostetTuch(x) && ['pool', 'kinder'].includes(liegeInfo(x)?.lage) && !belegt(k, x) && (jetzt - (p.lg[x] ?? jetzt)) / MIN_MS >= 3);
+    const key = eigene(k).map(([x]) => x).find(x => kostetTuch(x) && !geklammert(k, x) && ['pool', 'kinder'].includes(liegeInfo(x)?.lage) && !belegt(k, x) && (jetzt - (p.lg[x] ?? jetzt)) / MIN_MS >= 3);
     const I = key && liegeInfo(key);
     if (I && raeumeAb(k, key, () => 'Platsch. Dein Handtuch schwimmt im Becken. Auf deiner Liege steht eine Dose. Leer. Die Engländer grüßen.')) {
       delete k.s.flags['liegen-rache'];
@@ -443,6 +444,8 @@ export const liegen = {
     { wenn: { ort: 'kind:pool', wetter: 'schoen' }, wer: 'viktor', sagt: 'Ich lege mich hin. Aber nicht in die Nähe vom Wasser.' },
     { wenn: { ort: 'tag:strandclub' }, wer: 'christian', sagt: '900 Sats für eine Liege. Das sind am Pool null. Ich rechne das gleich hoch.' },
     { wenn: { ort: 'tag:strandclub' }, wer: 'ramona', sagt: 'Hier gibt es die Liege mit Getränk. Das ist quasi geschenkt.' },
+    { wenn: { wind: 2, ort: 'kind:pool' }, wer: 'christian', sagt: 'Wind ist nur Volatilität zum Anfassen.' },
+    { wenn: { wind: 2, ort: 'tag:strand' }, wer: 'ramona', sagt: 'Mein Hut! Nein, der bleibt. Der war teuer.' },
   ],
   daten: { beob: BEOB, neben: { zustand: { 'liegen-nachbar': DAUER } } }, // für die Prüfung des Rahmens sichtbar: jede Beobachtung ist ein Eintrag der Sammlung; tat und minute setzen liegen-nachbar
 };

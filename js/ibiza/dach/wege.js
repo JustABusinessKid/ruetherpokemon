@@ -45,7 +45,7 @@ const auf = Object.entries(PLAN.auf).flatMap(([id, A]) => {
 // ---------- Stege: begehbar, hier steht nur, was es ist ----------
 const STEG = { rohr: 'Die Rohrbrücke: ein Gitterrost über den Leitungen, links Zuluft, rechts Wasser. Sie klingt bei jedem Schritt.', planke: 'Zwei Gerüstbohlen, vier Nägel. Jemand geht hier jeden Tag hinüber. Vermutlich Manolo.', steg: 'Ein Kabelsteg mit gelben Holmen. Die Kabel darunter summen.' };
 const stege = Object.entries(PLAN.stege).map(([id, s]) => ({ id: D(`steg-${id}`), karte: 'dach', at: s.von, name: s.art === 'planke' ? 'Planke' : s.art === 'rohr' ? 'Rohrbrücke' : 'Kabelsteg', zeichen: 'frage', klein: true, ohneMerk: true,
-  rede: [{ sagt: k => `${STEG[s.art]} Drüben: ${dachName(dachBei(...s.nach))}.${sturm(k) ? ' Bei dem Wind schwankt alles. Wer jetzt hinübergeht, fliegt.' : ''}`, wirkung: { sammle: { [UEBER]: D('u-steg') } } }] }));
+  rede: [{ sagt: k => `${STEG[s.art]} Drüben: ${dachName(dachBei(...s.nach))}.${sturm(k) ? ' Bei dem Wind schwankt alles. Wer jetzt hinübergeht, rutscht ab.' : ''}`, wirkung: { sammle: { [UEBER]: D('u-steg') } } }] }));
 
 // ---------- Sprünge, Seil, Regenrinne: von Stelle zu Stelle, mit Würfel ----------
 const VIKTOR = 'Viktor springt nicht. Er hat es angekündigt, begründet und abgeheftet.';

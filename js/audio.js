@@ -24,9 +24,9 @@ function withCtx(fn) {
 let klangNode = null; // { c, lp }
 const out = c => (klangNode?.c === c ? klangNode.lp : c.destination);
 function klang({ dumpf = 0 } = {}) {
-  if (!(dumpf > 0.02)) { const k = klangNode; klangNode = null; try { k?.lp.disconnect(); } catch { /* egal */ } return; }
+  if (!(dumpf > 0.02)) { const k = klangNode; klangNode = null; if (k) umhaengen(k.c); try { k?.lp.disconnect(); } catch { /* egal */ } return; }
   withCtx(c => {
-    if (klangNode?.c !== c) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.connect(c.destination); klangNode = { c, lp }; }
+    if (klangNode?.c !== c) { const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.connect(c.destination); klangNode = { c, lp }; umhaengen(c); }
     klangNode.lp.frequency.setTargetAtTime(9000 - 8200 * Math.min(1, dumpf), c.currentTime, 0.4);
   });
 }
@@ -140,7 +140,7 @@ function theremin() { withCtx(c => {
 let rainNode = null;
 function rain(level) {
   if (!(level > 0.01) || !enabled) {
-    const r = rainNode; rainNode = null;
+    const r = rainNode; rainNode = null; klima(null); // ohne Regen und ohne Welt auch kein Dach, kein Hagel
     if (r) { try { r.v.gain.setTargetAtTime(0, r.c.currentTime, 0.3); } catch { /* egal */ } setTimeout(() => { try { r.src.stop(); } catch { /* egal */ } }, 2000); }
     return;
   }
@@ -165,6 +165,47 @@ function thunder(power = 0.7) { withCtx(c => {
   src.connect(lp).connect(v).connect(out(c)); src.start();
 }); }
 
+// ---------- Gewitter der Ibiza-Welt (js/ibiza/bild/gewitter.js, über ton): Donner nach Entfernung und Dauerklänge ----------
+// Dauerklänge hängen fest an ihrem Ausgang: Wechselt die Klangfarbe (dumpf nach dem Einschlag), müssen sie mit umziehen, sonst verstummen sie
+function umhaengen(c) { for (const v of [rainNode?.v, kul?.v, klimaNode?.aus]) if (v?.context === c || v && !v.context) try { v.disconnect(); v.connect(out(c)); } catch { /* egal */ } }
+let vorrat = null; // { c, weiss, braun, tropfen, korn }: Rauschen und Getrommel, einmal gewürfelt
+function klangVorrat(c) {
+  if (vorrat?.c === c) return vorrat;
+  const mk = (t, fn) => { const n = Math.floor(c.sampleRate * t), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); fn(d, n, c.sampleRate); let m = 0.001; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= 0.95 / m; return b; };
+  const tupfer = (n0, f0, f1, len, leise) => (d, n, r) => { for (let q = 0; q < n0; q++) { const ab = Math.floor(Math.random() * n), f = f0 + Math.random() * (f1 - f0), g = leise + (1 - leise) * Math.random() ** 2, l = Math.floor(r * len * (0.5 + Math.random())); for (let i = 0; i < l; i++) d[(ab + i) % n] += g * Math.exp(-5 * i / l) * (0.6 * Math.sin(i / r * f * 6.283) + 0.4 * (Math.random() * 2 - 1)); } };
+  return (vorrat = { c, weiss: mk(2, (d, n) => { for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }), braun: mk(7, (d, n) => { let z = 0; for (let i = 0; i < n; i++) { z = (z + 0.02 * (Math.random() * 2 - 1)) / 1.004; d[i] = z; } }),
+    tropfen: mk(2.6, tupfer(210, 140, 520, 0.03, 0.25)), korn: mk(2.3, tupfer(120, 1700, 5200, 0.012, 0.2)) });
+}
+// art: 'nah' Peitschenknall, Riss, Schlag in den Bauch, dann Rollen · 'mittel' Schlag mit Echo · 'fern' nur noch Rollen. drin: durch Wände (dumpf). kraft 0..1
+function donner({ art = 'mittel', kraft = 0.8, drin = false } = {}) { withCtx(c => {
+  const t0 = c.currentTime + 0.01, V = klangVorrat(c), g0 = Math.max(0.15, Math.min(1, kraft)), wand = c.createBiquadFilter(), v = c.createGain(), k = c.createDynamicsCompressor(), tief = c.createBiquadFilter(), rund = c.createWaveShaper();
+  tief.type = 'highpass'; tief.frequency.value = 48; rund.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 2.2) * 0.92); // Handylautsprecher können unter 150 Hz nichts: Das Übersteuern macht den Bass als Obertöne hörbar
+  wand.type = 'lowpass'; wand.frequency.value = drin ? (art === 'nah' ? 620 : 300) : 15_000; v.gain.value = drin ? 0.8 : 1; k.threshold.value = -9; k.ratio.value = 14; k.attack.value = 0.001; k.release.value = 0.2;
+  wand.connect(tief).connect(v).connect(k).connect(rund).connect(out(c));
+  const laut = (buf, ab, len, typ, f0, f1, huelle, g) => { const s = c.createBufferSource(), f = c.createBiquadFilter(), a = c.createGain(); s.buffer = buf; s.loop = true; f.type = typ; f.frequency.setValueAtTime(f0, t0 + ab); f.frequency.exponentialRampToValueAtTime(f1, t0 + ab + len); a.gain.value = 0; a.gain.setValueCurveAtTime(Float32Array.from(huelle, x => x * g), t0 + ab, len); s.connect(f).connect(a).connect(wand); s.start(t0 + ab, Math.random() * (buf.duration - 0.1)); s.stop(t0 + ab + len + 0.05); };
+  const bauch = (f0, f1, len, g) => { const o = c.createOscillator(), a = c.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(f0, t0); o.frequency.exponentialRampToValueAtTime(f1, t0 + len); a.gain.setValueAtTime(0.0001, t0); a.gain.exponentialRampToValueAtTime(g, t0 + 0.012); a.gain.exponentialRampToValueAtTime(0.001, t0 + len); o.connect(a).connect(wand); o.start(t0); o.stop(t0 + len + 0.05); };
+  // Rollen: Der Donner kommt in Stößen, weil der Kanal kilometerlang ist und jedes Stück eine andere Entfernung hat
+  const rollt = (an, weg, stoesse) => { const st = Array.from({ length: stoesse }, () => [Math.random() * 0.85, 0.03 + Math.random() * 0.07, 0.35 + Math.random() * 0.65]); return Array.from({ length: 160 }, (_, i) => { const x = i / 159; let s = 0.32; for (const [m, b, h] of st) s = Math.max(s, h * Math.exp(-(((x - m) / b) ** 2))); return Math.min(1, x / an) * (1 - x) ** weg * s; }); }, fall = n => Array.from({ length: 24 }, (_, i) => (1 - i / 23) ** n);
+  if (art === 'nah') {
+    for (const [ab, g] of [[0, 1.5], [0.014, 0.9], [0.033, 1.1], [0.061, 0.7], [0.104, 0.8], [0.17, 0.4]]) laut(V.weiss, ab, 0.05, 'highpass', 2600, 900, fall(3), g * g0);
+    laut(V.weiss, 0.02, 0.5, 'bandpass', 3600, 380, fall(2), 1.5 * g0); bauch(120, 30, 1.3, 1.1 * g0); const r = rollt(0.01, 1.9, 9); laut(V.braun, 0.05, 6, 'lowpass', 1500, 120, r, 2.2 * g0); laut(V.weiss, 0.05, 6, 'lowpass', 2400, 190, r, 0.5 * g0);
+  } else if (art === 'mittel') { laut(V.weiss, 0, 0.7, 'lowpass', 1500, 240, fall(2.4), 0.32 * g0); bauch(78, 34, 1.1, 0.5 * g0); const r = rollt(0.02, 1.7, 8); laut(V.braun, 0, 6.5, 'lowpass', 560, 90, r, 1.7 * g0); laut(V.weiss, 0, 6.5, 'lowpass', 900, 150, r, 0.55 * g0); }
+  else { const r = rollt(0.16, 1.4, 6); laut(V.braun, 0, 8.5, 'lowpass', 220, 80, r, 1.8 * g0); laut(V.weiss, 0, 8.5, 'lowpass', 330, 120, r, 0.75 * g0); }
+}); }
+// Dauerklänge 0..1: dach = Regen aufs Dach, von innen gehört · hagel = Körner auf Blech und Stein · wand = die Regenwand, solange sie näher kommt. null = aus
+let klimaNode = null; // { c, aus, spur: { dach: [Quellen, Verstärker …], … } }
+function klima(p) {
+  if (!p || !enabled || !(p.dach > 0.01 || p.hagel > 0.01 || p.wand > 0.01)) { const k = klimaNode; klimaNode = null; if (k) { try { k.aus.gain.setTargetAtTime(0, k.c.currentTime, 0.4); } catch { /* egal */ } setTimeout(() => { for (const q of k.quellen) try { q.stop(); } catch { /* egal */ } }, 2500); } return; }
+  withCtx(c => {
+    if (klimaNode?.c !== c) {
+      const V = klangVorrat(c), aus = c.createGain(), quellen = [], g = {}, spur = (name, buf, typ, f) => { const s = c.createBufferSource(), b = c.createBiquadFilter(), a = c.createGain(); s.buffer = buf; s.loop = true; b.type = typ; b.frequency.value = f; a.gain.value = 0; s.connect(b).connect(a).connect(aus); s.start(); quellen.push(s); g[name] = { a, b }; };
+      aus.gain.value = 1; aus.connect(out(c)); spur('dach', V.weiss, 'lowpass', 900); spur('trommel', V.tropfen, 'lowpass', 1500); spur('hagel', V.korn, 'highpass', 900); spur('wand', V.weiss, 'lowpass', 300);
+      klimaNode = { c, aus, quellen, g };
+    }
+    const { g } = klimaNode, z = (n, x, t = 0.35) => g[n].a.gain.setTargetAtTime(x, c.currentTime, t);
+    z('dach', 0.1 * (p.dach || 0)); z('trommel', 0.42 * (p.dach || 0)); z('hagel', 0.4 * (p.hagel || 0)); z('wand', 0.3 * (p.wand || 0) ** 2, 0.25); g.wand.b.frequency.setTargetAtTime(240 + 2600 * (p.wand || 0) ** 2, c.currentTime, 0.25);
+  });
+}
 // >>> ibiza:welt  Geräuschkulisse eines Ortes (Daten aus den Paketen, docs/ibiza-welt.md): Rauschen in Schleife (Meer, Stimmen, Küche)
 // und eine kleine Tonfolge in Schleife (Musik). kulisse(null) = Stille. Alles läuft durch die Klangfarbe (out), also dumpf im Kater.
 //   { rauschen: { laut: 0..1, tief: Hz (Tiefpass), hoch: Hz (Hochpass), welle: Hz (schwillt an und ab) },
@@ -208,6 +249,8 @@ function kulisse(p) {
 // Ton aus Daten: Name aus SFX oder { f, f2, type, t, g } bzw. eine Folge davon (im Abstand ihrer Dauer)
 function ton(x) {
   if (typeof x === 'string') return SFX[x]?.();
+  if (x?.donner) return donner(x.donner);
+  if (x && 'klima' in x) return klima(x.klima);
   let delay = 0;
   for (const o of Array.isArray(x) ? x : [x]) { if (o?.f > 0) tone({ g: 0.2, ...o, delay }); delay += (o?.t || 0.08) + 0.02; }
 }
@@ -221,7 +264,7 @@ export const sfx = {
   play(name) { if (enabled) try { SFX[name]?.(); if (festive && name in BELL_ON) bells(2, BELL_ON[name]); } catch { /* kein Audio */ } },
   setFestive(b) { festive = !!b; },
   bang(power) { if (enabled) try { bang(power); } catch { /* kein Audio */ } }, // v19: Knall mit Stärke // v18: Glöckchen auf den vorhandenen Tönen, solange das Event läuft
-  setEnabled(b) { enabled = !!b; },
+  setEnabled(b) { enabled = !!b; if (!b) klima(null); },
   enabled: () => enabled, // v13: Ton der Videoszene folgt der Sound-Einstellung
   // Touch: pointerdown zählt im Browser noch nicht als Geste (userActivation), erst pointerup; Safari < 16.4 kennt es nicht
   unlock() { touched ||= globalThis.navigator?.userActivation?.hasBeenActive ?? true; try { ac(); } catch { /* kein Audio */ } },

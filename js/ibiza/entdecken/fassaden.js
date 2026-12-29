@@ -3,7 +3,7 @@
 // nach der Nachtruhe macht Fenster an; ab SCHWELLE kommt der Nachtwächter (Wache weltlauf-ruhestoerung), am Morgen wartet die Rezeption.
 import { wirke, gilt, rnd, hhmm, ziele, aktivVon, rufname } from '../kern.js';
 import { fenster, vomHaus, vorn, stand, licht, geht, abVon, imBett, bettruhe, tuchAmGelaender, VOR, WACH, UM, RUHE, GEKLAUT, LICHT } from '../bild/fassaden.js';
-import { E, REGEN } from './hilfen.js';
+import { E } from './hilfen.js';
 
 const SCHWELLE = 8, LAUT = E('laut'), WER = E('laut-wer'), LAERM = E('laerm'), GEMELDET = E('gemeldet'), VERSCHLAFEN = E('verschlafen');
 const NACHTRUHE = { ereignis: 'weltlauf-nachtruhe' }, zimmer = n => (n === 1 ? 'Ein Zimmer' : `${n} Zimmer`), nass = k => !!(k.l.wetter.regen || k.l.wetter.flut);
@@ -48,7 +48,7 @@ const tags = haus => k => {
 };
 
 // ---------- Was man tun kann ----------
-const DURCHSAGE = E('durchsage'), GERUFEN = E('hinaufgerufen'), KRIMI = E('krimi'), HOSE = E('hose'), GEZAEHLT = E('gezaehlt'), einmal = (key, w) => [{ wirkung: { einmal: key } }, { wirkung: w }];
+const DURCHSAGE = E('durchsage'), GERUFEN = E('hinaufgerufen'), KRIMI = E('krimi'), GEZAEHLT = E('gezaehlt');
 const amGelaender = k => rote(k).filter(f => f.st === 1 && f.haus === '2000')[0]; // an die unteren kommt man mit Anlauf heran
 const ZAHL = ['', 'Ein', 'Zwei', 'Drei', 'Vier', 'Fünf'];
 const LEISE = { text: 'Leise weitergehen' };
@@ -85,15 +85,11 @@ const nachtWahl = haus => [
   LEISE];
 
 const DUNKEL = { wenn: { ereignis: 'weltlauf-stromausfall' }, sagt: 'Kein einziges Fenster. Oben sucht jemand eine Kerze und findet einen Schrank.' };
-const WIND = { wenn: { wind: 2, zeit: ['06:30', '18:30'], einmal: HOSE, nicht: REGEN }, sagt: 'Im Gras liegt eine Badehose. Der Wind hat sie vom Geländer geholt. Oben schaut niemand herunter, das ist verdächtig.', wahl: [
-  { text: 'Hinaufwerfen', chance: 0.5, wirkung: { einmal: HOSE }, gut: { sagt: 'Dritter Stock, genau aufs Geländer. Von oben kommt eine Dose zurück. So funktioniert Handel.', wirkung: { gib: { dosenbier: 1 }, laune: 3 } }, schlecht: { sagt: 'Sie hängt jetzt in der Palme. Man kann von hier aus die Größe lesen.', wirkung: { laune: 4, ruf: { personal: -1 } } } },
-  { text: 'An der Rezeption abgeben', dauert: 8, sagt: 'Man bedankt sich mit zwei Fingern und einer Tüte.', wirkung: einmal(HOSE, { ruf: { personal: 1 } }) },
-  { text: 'Liegen lassen' }] };
 const punkt = (haus, rede) => ({ id: E(`fassade-${haus}`), karte: 'out', at: VOR[haus], zu: `haus-wing-${haus}`, name: `Fenster von Flügel ${haus}`, zeichen: 'frage', art: 'ansehen', ohneMerk: true, rede: [DUNKEL, ...rede,
   { wenn: NACHTRUHE, sagt: nachts(haus), wahl: nachtWahl(haus) },
   { wenn: { zeit: ['18:30', '05:00'] }, sagt: abends[haus], wahl: WAHL[haus],
     wirkung: k => { if (haus === '2000' && !nass(k) && gilt({ einmal: GEZAEHLT }, k)) wirke({ einmal: GEZAEHLT, dauert: 3, tagebuch: `Unter Flügel 2000 gezählt: ${rote(k).length} rote Handtücher. So viele Engländer legen morgen ab sechs aus, wenn es trocken bleibt.` }, k); } },
-  WIND, { sagt: tags(haus) }] });
+  { sagt: tags(haus) }] });
 
 export default {
   punkte: [

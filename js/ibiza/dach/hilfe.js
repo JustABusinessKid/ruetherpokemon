@@ -15,7 +15,7 @@ export const mitViktor = k => fuehrt(k).includes('viktor');
 export const oben = k => k.karte === 'dach';
 export const wo = k => { const p = k.stehen?.()[0]; return p ? [Math.floor(p[0]), Math.floor(p[1])] : null; };
 export const nacht = k => k.l.min < 380 || k.l.min > 1212;                   // vor 06:20 und nach 20:12 ist es oben dunkel
-export const sturm = k => gilt({ eins: [{ wind: 3 }, { ereignis: 'chaos-sturm' }] }, k);
+export const sturm = k => gilt({ eins: [{ wind: 3 }, { wetter: 'gewitter' }] }, k); // nicht das ganze Ereignis chaos-sturm: Beim Aufzug steht die Luft
 export const nass = k => !!(k.l.wetter?.regen || k.l.wetter?.flut);
 // Bereich (Dach), auf dem ein Feld liegt
 export const dachBei = (x, y) => Object.entries(PLAN.daecher).filter(([, d]) => x >= d.rect[0] && x <= d.rect[2] && y >= d.rect[1] && y <= d.rect[3]).sort((a, b) => a[1].felder - b[1].felder)[0]?.[0] || null;

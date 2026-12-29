@@ -1,22 +1,24 @@
-// Ibiza-Welt, Paket „chaos“, Punkt 22: der Sturm und das Fliegen mit dem Sonnenschirm. Der Sturm steht zweimal die Woche im Programm (er braucht keinen echten Regen,
+// Ibiza-Welt, Paket „chaos“, Punkt 22: das Fliegen mit dem Sonnenschirm. Zweimal die Woche steht das Gewitter im Programm (chaos-sturm, gewitter-welt.js;
 // wind.js liest sturm: true), dazu hebt der Schirm an jedem windigen Tag ab (Wind ab Stufe 2, auch wenn es zuzieht oder regnet).
 // Fliegen: Start am Schirmständer (Böe abwarten = höher), Fahrzeug chaos-schirm (auf: 'luft'); solange man hängt, treibt flug() die Gruppe mit L.wind, die Höhe sinkt nach Gewicht.
 // Gelandet wird, wo man ist: Dach der Lobby, fremder Balkon, Badeinsel, Pool, Hecke, Hof hinter der Mauer. Die Weite steht an der Tafel.
-import { wirke, hhmm, rnd, hashStr, gib, nimm, als } from '../kern.js';
+import { wirke, hhmm, rnd, hashStr } from '../kern.js';
 import { ereignisseAm } from '../uhr.js';
 import { windTag } from '../wind.js';
 import { TON } from '../weltlauf/hilfe.js';
-import { teil, an, sag, wer } from './stand.js';
+import { teil, sag, wer } from './stand.js';
+import { EREIGNIS, ANSAGEN } from './gewitter-welt.js';
+import { PLAN } from './gewitter.js';
 
-const LUFTIG = { wind: 2 }, STURM = { ereignis: 'chaos-sturm' };
+const LUFTIG = { wind: 2 }, STURM = { ereignis: 'chaos-sturm', wind: 3 }; // STURM: nicht beim Aufzug, da steht die Luft
 const TRAGE = { viktor: 0.55, christian: 0.92, hildegard: 1.05, ramona: 1.12, micha: 1 }; // wie gut der Schirm wen trägt
-const naechster = k => { for (let d = 0; d < 7; d++) for (const { E, z } of ereignisseAm(k.l.tag + d, 1)) if (E.id === 'chaos-sturm' && (d || z.von > k.l.min)) return `${['heute', 'morgen'][d] || ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][(((k.l.tag + d) % 7) + 7) % 7]} ab ${hhmm(z.von)}`; return 'bald'; };
-const wannWind = k => { const V = windTag(k.l.tag); return V.ab != null && k.l.min < V.ab ? `Heute ab etwa ${hhmm(V.ab)} wird es windig genug.` : `Der nächste angesagte Sturm: ${naechster(k)}.`; };
+const naechster = k => { for (let d = 0; d < 7; d++) for (const { E, z } of ereignisseAm(k.l.tag + d, 1)) if (E.id === 'chaos-sturm' && (d || z.von + PLAN.front > k.l.min)) return `${['heute', 'morgen'][d] || ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'][(((k.l.tag + d) % 7) + 7) % 7]} ab ${hhmm(z.von + PLAN.front)}`; return 'bald'; };
+const wannWind = k => { const V = windTag(k.l.tag); return V.ab != null && k.l.min < V.ab ? `Heute ab etwa ${hhmm(V.ab)} wird es windig genug.` : `Das nächste angesagte Gewitter: ${naechster(k)}.`; };
 
 // ---------- Start ----------
 // Der Satz kommt als Meldung: Mit dem Abheben geht das Gesprächsblatt zu
 const LOS = '„Aussteigen“ heißt hier Loslassen: Ihr landet, wo ihr gerade seid. Antippen lenkt ein wenig.';
-const start = (bonus, text) => k => { sag(k, `${text} ${LOS}`); teil(k).flug = Math.min(9, (2 + (k.l.wind.st > 2 ? 1.4 : 0) + bonus) * trag(k)); wirke({ einmal: 'chaos-geflogen', zaehle: 'chaos-flug', steig: 'chaos-schirm', ton: TON.schnuppe, effekt: { art: 'fliegt', gruppe: true, was: 'handtuch', n: 3, r: 3, pfuetze: false } }, k); };
+const start = (bonus, text) => k => { sag(k, `${text} ${LOS}`); teil(k).flug = Math.min(9, (2 + (k.l.wind.st > 2 ? 1.4 : 0) + bonus) * trag(k)); wirke({ einmal: 'chaos-geflogen', zaehle: 'chaos-flug', steig: 'chaos-schirm', ton: TON.schnuppe, effekt: { art: 'fliegt', gruppe: true, was: 'sand', farbe: '#E8D7A8', n: 8, r: 2, pfuetze: false } }, k); };
 export function trag(k) { const l = k.team.filter(p => p !== '*'); return l.length ? (l.reduce((a, p) => a + (TRAGE[p] ?? 1), 0) / l.length) * (1 - 0.06 * (l.length - 1)) : 1; }
 const staender = (id, at, name, ort) => ({ id, karte: 'out', at, name, zeichen: 'hand', zeichne: { form: 'schirm', farbe: '#E0634C', gross: 3.5 }, rede: [
   { wenn: { nicht: LUFTIG }, sagt: k => `Ein großer Sonnenschirm, ${ort}. Bei richtigem Wind würde er abheben, und wer dranhängt, auch. ${wannWind(k)}` },
@@ -86,33 +88,16 @@ export function lande(c, F) { // von selbst, oder weil jemand losgelassen hat (a
   if (P.art === 'insel') { u.x = INSEL[0] + 0.5; u.y = INSEL[1] + 0.5; const q = c.kx(); wirke({ steig: 'chaos-badeinsel' }, q); c.fertig(q); } // das Aussteigen setzte alle ans Ufer
 }
 
-// ---------- Was der Sturm sonst mitnimmt ----------
-// Hüte fliegen wirklich weg und liegen danach beim Strandgut (strandgut.js: die Stelle i); wer sie nicht findet, bekommt sie am nächsten Morgen an der Rezeption zurück
-export function minute(k) {
-  const p = teil(k);
-  if (!(an(k, 'chaos-sturm') || k.l.wind.st > 2) || k.karte !== 'out' || k.s.in) return;
-  for (const q of k.team.filter(x => x !== '*')) als(k.s, q, () => {
-    const hut = k.s.an.kopf;
-    if (!hut || p.hut.length >= 6 || k.rng() > 0.06) return;
-    const i = Math.floor(rnd(k.l.tag, hashStr(hut), p.hut.length) * 12);
-    nimm(k.s, hut, 1); p.hut.push({ ding: hut, i });
-    sag(k, `${q[0].toUpperCase() + q.slice(1)}: „MEIN HUT!“ Er fliegt nach ${windTag(k.l.tag).nach}. Was der Sturm mitnimmt, liegt danach am Strand und in den Gärten.`);
-    wirke({ effekt: { art: 'fliegt', gruppe: true, was: 'hut', n: 1, r: 7, pfuetze: false } }, k);
-  });
-}
-export function hueteZurueck(k) { const p = teil(k), n = p.hut.length; for (const x of p.hut) gib(k.s, x.ding, 1); p.hut = []; if (n) sag(k, `An der Rezeption ${n > 1 ? 'liegen eure weggeflogenen Hüte' : 'liegt euer weggeflogener Hut'}. Jemand hat ${n > 1 ? 'sie' : 'ihn'} aus einer Palme geholt.`); }
-
 const bestenliste = k => { const r = teil(k).rekord.schirm; return [...TAFEL, ...(r.wert ? [[`${r.wer} (ihr)`, r.wert]] : [])].sort((a, b) => b[1] - a[1]).map(([n, m], i) => `${i + 1}. ${n}: ${m} m`).join(' · '); };
 export default {
   landung: WAS,
   punkte: [...START.map(([id, at, name, ort]) => staender(id, at, name, ort)),
     { id: 'chaos-flugtafel', karte: 'out', at: [59, 111], name: 'Tafel: Schirmflug', zeichen: 'karte', zeichne: { form: 'schild', farbe: '#3FC1B0', gross: 3 }, rede: [{ sagt: k => `„SCHIRMFLUG VERBOTEN.“ Darunter, von Hand, die Bestenliste. ${bestenliste(k)}.`, wahl: [{ text: 'Wann weht es das nächste Mal?', sagt: k => `${k.l.wind.st > 1 ? `Jetzt gerade. Nach ${windTag(k.l.tag).nach}.` : wannWind(k)} Schirme stehen am großen Pool, an der Bühne und am Strand.` }, { text: 'Wo kommt man da hin?', sagt: 'Darunter hat jemand eine Karte gemalt. Wind nach Norden, vom Pool aus: aufs Dach der Lobby. Nach Nordosten, von der Bühne: in den Wirtschaftshof. Nach Südwesten, von der Bühne: auf einen Balkon. Nach Süden, vom Strand: zur alten Badeinsel. Dick unterstrichen: „IM RICHTIGEN MOMENT LOSLASSEN.“' }, { text: 'Weitergehen' }] }] },
     { id: 'chaos-inselkiste', karte: 'out', at: [INSEL[0], INSEL[1] - 1], name: 'Kiste auf der Badeinsel', zeichen: 'hand', zeichne: { form: 'koffer', farbe: '#8A5D36', gross: 2.5 }, wenn: { fahrzeug: 'chaos-badeinsel', nicht: { gesammelt: { 'chaos-momente': 'chaos-m-insel' } } }, rede: [{ sagt: 'Eine Kiste, festgenagelt. Darin: ein Logbuch von 1998, eine Eröffnungsrede und 900 Sats in einer Socke.', wahl: [{ text: 'Alles mitnehmen', sagt: 'Die Rede ist gut. Sie dauert vier Seiten und erwähnt das Buffet elfmal.', wirkung: { sats: 900, sammle: { 'chaos-momente': 'chaos-m-insel' }, tagebuch: 'Auf der verschollenen Badeinsel gelandet. Aus der Luft. Mit einem Schirm.' } }, { text: 'Liegen lassen, für den Nächsten' }] }] }],
-  ereignisse: [{ id: 'chaos-sturm', name: 'Sturm', sturm: true, ort: 'bossa', tage: ['do', 'so'], um: '12:45', dauer: 90, sperrt: { grund: 'Sturm', orte: ['pool-palace', 'pool-ovalada', 'volleyball', 'multisport', 'minigolf', 'strand-palace', 'strand-mitte', 'the-stage'] }, text: 'Sturm! Alles, was nicht festgebunden ist, fliegt. Schirme heben ab. Auch mit Gästen dran.', tagebuch: 'Sturm ohne einen Tropfen Regen. Dafür mit Sonnenschirmen.', wirkung: { ton: TON.durchsage, effekt: { art: 'bebt', gruppe: true } } }],
-  ansagen: [{ phase: 'fruehstueck', wenn: { tag: ['do', 'so'] }, text: 'Sturmwarnung für heute, 12:45 bis 14:15 Uhr. Bitte halten Sie sich nicht an Sonnenschirmen fest. Oder gut.' }],
+  ereignisse: [EREIGNIS], ansagen: ANSAGEN, // das Gewitter: gewitter-welt.js
   fahrzeuge: {
     'chaos-schirm': { karte: 'out', at: [56, 109], name: 'Sonnenschirm im Flug', auf: 'luft', wenn: LUFTIG, zeige: () => false, weg: true, tempo: 0.35, sperre: 'Zu wenig Wind.', zeichne: { form: 'schirm', farbe: '#E0634C' } }, // gestartet wird am Schirmständer
     'chaos-badeinsel': { karte: 'out', at: INSEL, name: 'Die alte Badeinsel', auf: 'wasser', weg: true, tempo: 0.55, zeige: () => false, zeichne: { form: 'matratze', farbe: '#8A5D36' }, aus: { sagt: 'Die Badeinsel treibt wieder hinaus. Sie mag es ruhig.' } } },
   zustaende: { 'chaos-verwirbelt': { name: 'Verwirbelt', art: 'schlecht', erklaert: 'Bruchlandung. Alles dreht sich noch ein bisschen. Vergeht in einer halben Stunde.', tipp: 0.5, tempo: 0.9, sicht: { schwank: 0.3 }, sprueche: { alle: ['Wo ist unten?', 'Ich hab Blätter. Überall.'], viktor: ['Statistisch ist Fliegen sicher. Landen steht da nicht.'] } } },
-  sprueche: [{ wenn: STURM, wer: 'hildegard', sagt: ['Haltet die Liegen fest! Und die Kekse!', 'Das war mein Handtuch. Das WAR mein Handtuch.'] }, { wenn: STURM, wer: 'viktor', sagt: 'Mich weht hier nichts um. Ich bin Kieser.' }, { wenn: STURM, wer: 'micha', sagt: 'Der Wind hat mehr Empfang als ich.' }, { wenn: STURM, wer: 'ramona', sagt: 'Da fliegt ein Schirm. Der war gratis. Hinterher!' }, { wenn: STURM, wer: 'christian', sagt: 'Auftrieb! Wie bei Bitcoin. Nur ehrlicher.' }],
+  sprueche: [{ wenn: STURM, wer: 'hildegard', sagt: ['Rein mit euch! Und die Kekse zuerst!', 'Ich hab gesagt, es zieht. Heute zieht es überall.'] }, { wenn: STURM, wer: 'viktor', sagt: 'Mich weht hier nichts um. Ich bin Kieser.' }, { wenn: STURM, wer: 'micha', sagt: 'Der Wind hat mehr Empfang als ich.' }, { wenn: STURM, wer: 'ramona', sagt: 'Alle rennen rein. Dann ist der Laden jetzt leer. Los!' }, { wenn: STURM, wer: 'christian', sagt: 'Auftrieb! Wie bei Bitcoin. Nur ehrlicher.' }],
 };

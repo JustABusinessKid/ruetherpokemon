@@ -190,14 +190,13 @@ test('Zimmer: Minibar leert sich und wird aufgefüllt, Rechnung; Safe mit Code s
   hin(T, 'savina.rezeption'); punkt(T, 'zimmer-p-rezeption-wi'); waehle(T, /Safe ist gesperrt/); waehle(T, /Haustechnik/); T.welt.zu(); hin(T, '@zimmer'); assert.match(punkt(T, 'zimmer-safe').text, /2000 Sats/, 'der Inhalt ist noch da'); waehle(T, /^1234$/); const w = T.e.sats; waehle(T, /Alle Sats/); assert.equal(T.e.sats, w + 2000);
 });
 
-test('Balkon: Aussicht je Wetter und Tageszeit, Handtuch trocknet und kommt gefaltet zurück; bei Sturm liegt es im Beet', () => {
+test('Balkon: Aussicht je Wetter und Tageszeit, Handtuch trocknet und kommt gefaltet zurück; bei Regen und Wind bleibt es hängen', () => {
   const T = frisch(); hin(T, '@zimmer'); T.welt.stelle({ zeit: '12:00' }); const texte = new Set();
   for (const [zeit, wetter] of [['06:00', 'schoen'], ['12:00', 'schoen'], ['16:00', 'schoen'], ['19:00', 'schoen'], ['22:00', 'schoen'], ['12:00', 'regen'], ['12:00', 'flut'], ['12:00', 'nachflut']]) { T.welt.stelle({ zeit, wetter }); texte.add(punkt(T, 'zimmer-balkon').text.replace(/Am Pool.*/, '')); T.welt.zu(); }
   assert.equal(texte.size, 8);
   T.welt.stelle({ zeit: '09:00', wetter: 'schoen' }); punkt(T, 'zimmer-balkon'); waehle(T, /Handtuch über/); T.welt.zu(); assert.equal(K.hat(S(T), 'handtuch'), 0); assert.ok(male(hin(T, '@zimmer')) && T.welt.punkt('zimmer-tuch-haengt') === null);
   hin(T, 'lobby-palace'); T.welt.stelle({ zeit: '12:10' }); T.vor(1); hin(T, '@zimmer'); punkt(T, 'zimmer-waschbecken'); waehle(T, /Frisches Handtuch/); T.welt.zu(); assert.equal(K.hat(S(T), 'handtuch'), 1);
-  let weg = false; for (let i = 0; i < 12 && !weg; i++) { T.welt.stelle({ zeit: '06:00', wetter: 'schoen', flag: { 'zimmer-tuch-balkon': true } }); T.welt.stelle({ wetter: 'regen' }); T.vor(2); weg = !!S(T).flags['zimmer-tuch-unten']; T.welt.stelle({ zeit: '05:35' }); }
-  assert.ok(weg, 'der Wind holt es'); T.welt.stelle({ wetter: 'schoen' }); T.view('out', 73, 118); const n = K.hat(S(T), 'handtuch'); T.welt.punkt('zimmer-tuch-unten'); assert.equal(K.hat(S(T), 'handtuch'), n + 1);
+  for (let i = 0; i < 12; i++) { T.welt.stelle({ zeit: '06:00', wetter: 'schoen', flag: { 'zimmer-tuch-balkon': true } }); T.welt.stelle({ wetter: 'regen' }); T.vor(2); assert.ok(S(T).flags['zimmer-tuch-balkon'], 'bleibt hängen'); T.welt.stelle({ zeit: '05:35' }); }
   setWetter('schoen');
 });
 
@@ -291,8 +290,8 @@ test('Flure und Aufzug: fremde Türen bleiben zu, hinter manchen hört man etwas
 
 test('Jeder Punkt lässt sich in der Welt öffnen, jede Figur ist da und spricht, der Gepäckwagen fährt; alles zeichnet ohne Fehler', () => {
   const T = frisch(); T.view('out', 60, 60);
-  T.welt.stelle({ zeit: '12:00', flag: { 'zimmer-karte-weg': 1, 'zimmer-tuch-unten': 1, 'zimmer-tuch-balkon': 1 } });
-  S(T).pakete.zimmer.stoff = { 'zimmer-hemd': { n: 80, o: 'leine' }, 'zimmer-hose': { o: 'paket' }, 'zimmer-schuhe': { o: 'beet' } }; // stoff.js: Leine, Paket und Beet sind nur mit Wäsche da
+  T.welt.stelle({ zeit: '12:00', flag: { 'zimmer-karte-weg': 1, 'zimmer-tuch-balkon': 1 } });
+  S(T).pakete.zimmer.stoff = { 'zimmer-hemd': { n: 80, o: 'leine' }, 'zimmer-hose': { o: 'paket' } }; // stoff.js: Leine und Paket sind nur mit Wäsche da
   for (const p of P.punkte) {
     if (p.passiv) continue;
     const ort = p.ort || p.karte, id = p.jede ? `${p.id}#0` : p.id;

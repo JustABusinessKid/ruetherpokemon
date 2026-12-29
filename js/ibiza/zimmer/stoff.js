@@ -1,7 +1,7 @@
 // Ibiza-Welt, Paket „zimmer“: Kleidung, die etwas erlebt. Was jemand trägt, wird nass, sandig oder bekommt einen Fleck; auf der Leine am Balkon
-// trocknet es, in der Tasche müffelt es, der Wind holt es ins Beet, und die Wäscherei bringt am nächsten Tag nicht immer das richtige Hemd.
+// trocknet es, in der Tasche müffelt es, und die Wäscherei bringt am nächsten Tag nicht immer das richtige Hemd.
 // Zustand je Stück: k.s.pakete.zimmer.stoff[<Ding> | <Ding>~2 …] = { w: wer es trägt oder zuletzt trug, n: Nässe, s: Sand (0..100), f: Fleck (FLECK), ft: seit wann (l.ms), fest: eingebügelt,
-// d: verdeckt mit 'tuch' | 'serviette', m: müffelt, b: gebügelt, o: 'leine' | 'beet' | 'waescherei' | 'paket' | 'gast' (fehlt: in der Tasche), t: seit }.
+// d: verdeckt mit 'tuch' | 'serviette', m: müffelt, b: gebügelt, o: 'leine' | 'waescherei' | 'paket' | 'gast' (fehlt: in der Tasche), t: seit }.
 // Nur getragene, aufgehängte und abgegebene Stücke stehen darin; sauber und trocken heißt: kein Eintrag.
 // Jeder Rüther kann dasselbe Hemd haben, darum hat jedes Exemplar seinen eigenen Eintrag. ponytail: Was als Stapel verliehen wird (Leihhosen), bleibt außen vor
 import { REG, MIN_MS, rnd, hashStr, ortDaten, hat, gib, nimm, wirke, ziele, als, leibVon, aktivVon, traeger, rufname, chance, beende, gilt, minuten } from '../kern.js';
@@ -37,7 +37,7 @@ export function clean(raw) { // hält jeden Spielstand aus; Unbekanntes und Leer
     for (const key of ['fest', 'm', 'b']) if (x[key]) y[key] = 1;
     if (Object.hasOwn(FLECK, x.f)) y.f = x.f;
     if (['tuch', 'serviette'].includes(x.d)) y.d = x.d;
-    if (['leine', 'beet', 'waescherei', 'paket', 'gast'].includes(x.o)) y.o = x.o;
+    if (['leine', 'waescherei', 'paket', 'gast'].includes(x.o)) y.o = x.o; else if (x.o === 'beet') y.o = 'leine'; // Stände bis zum 28.12.2026: Was der Wind ins Beet geholt hatte, hängt wieder
     if (Object.keys(y).some(ZAEHLT)) out[id] = { ...y, ...(typeof x.w === 'string' && x.w.length < 20 && { w: x.w }) };
   }
   return { ...(plain(raw?.stoff) && { stoff: out }), ...(Number.isFinite(raw?.stoffT) && { stoffT: raw.stoffT }) };
@@ -50,8 +50,8 @@ export const stoffe = s => s.pakete?.zimmer?.stoff || {};
 const alle = k => (P(k).stoff ||= {}), wir = k => k.alle || k.team;
 export const farbeVon = id => teil(id)?.zeichne?.farbe || '#F2994A';
 const wo = (s, o) => Object.keys(stoffe(s)).filter(id => stoffe(s)[id].o === o);
-export const aufLeine = s => wo(s, 'leine'), imBeet = s => wo(s, 'beet');
-export const istWeg = (s, id) => Object.keys(stoffe(s)).filter(key => art(key) === id && stoffe(s)[key].o).length; // so viele davon hängen, liegen im Beet oder sind in der Wäsche
+export const aufLeine = s => wo(s, 'leine');
+export const istWeg = (s, id) => Object.keys(stoffe(s)).filter(key => art(key) === id && stoffe(s)[key].o).length; // so viele davon hängen oder sind in der Wäsche
 const hier = (s, id) => Object.keys(stoffe(s)).filter(key => art(key) === id && !stoffe(s)[key].o); // Stücke mit Zustand, die man bei sich hat
 const neues = (s, id) => { let key = id, n = 2; while (stoffe(s)[key]) key = `${id}~${n++}`; return key; };
 // Welches Exemplar trägt er? Sein eigenes; sonst ein sauberes, und erst wenn keins übrig ist, eins, das gerade niemand anhat
@@ -116,13 +116,12 @@ export function minute(k) {
       }
     });
   }
-  const neu = Math.floor(jetzt / STUNDE) !== Math.floor(alt / STUNDE), wind = l.wind?.st ?? 0, geweht = [], da = [], stehen = [], holt = wind >= 2 ? 'Der Wind' : 'Der Regen';
+  const da = [], stehen = [];
   for (const id of Object.keys(F)) {
     const x = F[id];
     if (x.o === 'leine') {
       const n = klemme((x.n || 0) - trocknet(l) * h);
       setze(k, id, { n, ...(n < NASS && { m: null, s: null }) });
-      if (neu && rnd(l.tag, Math.floor(l.min / 60), hashStr(id)) < (wind >= 3 ? 0.5 : wind === 2 ? 0.15 : giesst(l) ? 0.08 : 0)) { setze(k, id, { o: 'beet', s: 60, n: Math.max(n, giesst(l) ? 80 : 0) }); geweht.push(id); }
     } else if (x.o === 'waescherei') { if (l.tag > x.t && l.min >= 600) { F[id].o = 'paket'; da.push(id); }
     } else if (!x.o && !an.has(id)) {
       if (hier(s, art(id)).length > hat(s, art(id)) + imFach(k, 'schrank', art(id)) + imFach(k, 'safe', art(id))) { delete F[id]; continue; } // verkauft, verschenkt, eingezogen
@@ -130,21 +129,18 @@ export function minute(k) {
       if (x.n >= NASS && !x.m) { if (x.t == null) setze(k, id, { t: jetzt }); else if (jetzt - x.t > 3 * STUNDE) { setze(k, id, { m: 1 }); stehen.push(id); } }
     }
   }
-  if (geweht.length) wirke({ sagt: `${holt} hat etwas von der Leine geholt: ${namen(geweht)}. Liegt im Beet vor Flügel 3000.`, tagebuch: `${holt} hat die Wäsche ins Beet geholt: ${namen(geweht)}.` }, k);
   if (da.length) wirke({ sagt: 'Die Wäscherei hat geliefert. Das Paket liegt im Zimmer.', tagebuch: 'Die Wäscherei hat ein Paket ins Zimmer gelegt.' }, k);
   if (stehen.length && s.einmal['zimmer-mueffelt'] !== l.tag) wirke({ einmal: 'zimmer-mueffelt', sagt: `In der Tasche müffelt etwas Nasses: ${namen(stehen)}. Auf die Leine damit.` }, k);
   if (imZimmer(k) && s.einmal['zimmer-sand'] !== l.tag && ziele(k).some(wer => getragen(s, wer).some(id => F[id]?.s >= SAND))) { ordnung(k, -10); wirke({ einmal: 'zimmer-sand', sagt: 'Jetzt liegt der Strand im Zimmer. Ausklopfen geht auf dem Balkon.' }, k); }
 }
-// Über Nacht: Auf der Leine wird es trocken, in der Tasche nicht. Was im Beet liegt, findet die Putzkolonne; es kommt mit der Wäsche zurück
+// Über Nacht: Auf der Leine wird es trocken, in der Tasche nicht
 export function tag(k) {
-  const F = alle(k), fund = imBeet(k.s);
+  const F = alle(k);
   for (const id of Object.keys(F)) {
     const x = F[id];
     if (x.d === 'serviette') setze(k, id, { d: null });
     if (x.o === 'leine') setze(k, id, { n: (x.n || 0) - 70 }); else if (!x.o && x.n >= NASS) setze(k, id, { m: 1 });
   }
-  for (const id of fund) setze(k, id, { o: 'waescherei', t: k.l.tag - 1 });
-  if (fund.length) wirke({ ruf: { personal: -1 }, tagebuch: `Die Putzkolonne hat unsere Wäsche aus dem Beet gefischt: ${namen(fund)}. Kommt sauber zurück.` }, k);
 }
 // Kleckern: Der Würfel fällt, wenn etwas auf dem Tisch steht. Je Rüther höchstens ein Fleck am Tag, mit Pegel und Gedränge eher
 const KLECKER = { hildegard: 'Salz drauf! Sofort!', christian: 'Das ist kein Fleck. Das ist eine Position.', viktor: 'Darüber müsste man erst mal reden.', ramona: 'Dafür kriegt man Rabatt. Irgendwo.', micha: 'Gibt es dafür ein Update?' };
@@ -175,7 +171,7 @@ function haenge(k, ids) {
   if (ids.some(id => art(id) === 'strand-tuch' && nass(k.s, id))) for (const id of aufLeine(k.s)) if (teil(id).tags?.includes('weiss') && !fleckig(k.s, id)) { setze(k, id, { f: 'schlieren', ft: Math.floor(k.l.ms) }); blau = ` Das Wickeltuch färbt ab. ${N(id)} hat jetzt Schlieren.`; }
   merkeAn(k);
   const n = Math.max(0, ...aufLeine(k.s).map(id => alle(k)[id].n || 0)), r = trocknet(k.l);
-  k.zt = `Hängt: ${namen(ids)}. ${r > 0 ? `Trocken ${trockenIn(n, r)}.` : 'Es regnet. Es hängt da eher zur Erinnerung.'}${(k.l.wind?.st ?? 0) >= 2 ? ' Windig ist es auch.' : ''}${blau}`;
+  k.zt = `Hängt: ${namen(ids)}. ${r > 0 ? `Trocken ${trockenIn(n, r)}.` : 'Es regnet. Es hängt da eher zur Erinnerung.'}${(k.l.wind?.st ?? 0) >= 2 ? ' Der Wind hilft mit.' : ''}${blau}`;
 }
 function spuele(k) {
   const ids = greifbar(k).filter(id => fleckig(k.s, id)), raus = [], bleibt = [];
@@ -202,8 +198,6 @@ const zurueck = k => { nimm(k.s, FREMD, 1); for (const id of wo(k.s, 'gast')) { 
 const tauschbar = k => wo(k.s, 'gast').length > 0 && (hat(k.s, FREMD) > 0 || !istWeg(k.s, FREMD));
 const GAST = 'gaeste-strandgast', gastOrt = k => { const o = REG.figuren.get(GAST)?.tag.reduce((b, e) => (minuten(e.von) <= k.l.min - 15 && (!b || minuten(e.von) > minuten(b.von)) && gilt(e.wenn, k) ? e : b), null)?.ort; return /^(strand|portofino|beachouse)/.test(o) ? o : null; }; // wo er nach seinem Tagesplan gerade ist
 const klopfe = k => { for (const id of greifbar(k)) if (stoffe(k.s)[id]?.s) setze(k, id, { s: 0 }); };
-function finde(k) { const ids = imBeet(k.s); for (const id of ids) { setze(k, id, { o: null }); gib(k.s, art(id)); } wirke({ laune: 2 }, k); k.zt = `Gefunden: ${namen(ids)}. ${ids.map(id => wort(k.s, id)).find(Boolean) ? 'Mit Erde. Wieder eures.' : 'Wieder eures.'}`; }
-const AM_BEET = [{ wenn: k => imBeet(k.s).length > 0, sagt: k => `Zwischen den Pflanzen, mit Erde: ${namen(imBeet(k.s))}.`, wahl: [{ text: 'Aufheben', wirkung: finde, sagt: k => k.zt }, { text: 'Liegen lassen' }] }];
 function verdecke(k, was) { for (const [, id] of flecken(k)) { if (was === 'tuch' && !nimm(k.s, 'handtuch', 1)) return; setze(k, id, { d: was }); } }
 // Umziehen aus der Tasche: für jedes nasse oder fleckige Stück ein sauberes für denselben Platz, am liebsten eins mit denselben Merkmalen
 function wechsel(k) {
@@ -229,7 +223,7 @@ export function lageText(k) {
   const rest = Object.keys(F).filter(id => !F[id].o && !an.has(id) && wort(s, id)), leine = aufLeine(s), n = Math.max(0, ...leine.map(id => F[id].n || 0)), r = trocknet(k.l);
   if (rest.length) out.push(`In der Tasche oder im Schrank: ${mit(rest)}.`);
   if (leine.length) out.push(`Auf der Leine: ${leine.map(id => `${N(id)}${nass(s, id) ? '' : ' (trocken)'}`).join(', ')}.${n >= NASS ? (r > 0 ? ` Alles trocken ${trockenIn(n, r)}.` : ' Bei dem Regen wird das nichts.') : ''}`);
-  for (const [o, t] of [['beet', 'Im Beet vor Flügel 3000'], ['paket', 'Im Wäschepaket auf dem Zimmer']]) if (wo(s, o).length) out.push(`${t}: ${namen(wo(s, o))}.`);
+  if (wo(s, 'paket').length) out.push(`Im Wäschepaket auf dem Zimmer: ${namen(wo(s, 'paket'))}.`);
   for (const heute of [true, false]) { const l = wo(s, 'waescherei').filter(id => k.l.tag > F[id].t === heute); if (l.length) out.push(`In der Wäscherei, ${heute ? 'heute' : 'morgen'} ab zehn zurück: ${namen(l)}.`); }
   if (wo(s, 'gast').length) out.push(`Bei einem Gast, der am Strand liegt: ${namen(wo(s, 'gast'))}. Sein Hemd habt ihr.${gastOrt(k) ? '' : ' Ab halb zehn ist er wieder da.'}`);
   return out.join(' ') || 'Alles sauber, alles trocken. Hildegard sucht trotzdem etwas.';
@@ -250,14 +244,13 @@ export const PFLEGE = [{ sagt: lageText, wahl: [
   { text: 'Sand ausklopfen', wenn: k => draussen(k) && sandige(k).length > 0, wirkung: k => { klopfe(k); wirke({ effekt: { art: 'spritzt', farbe: '#E8D3A0', n: 10 } }, k); }, sagt: 'Eine halbe Sandburg. Die andere Hälfte ist in den Schuhen.' },
   { text: 'Sand hier drin ausklopfen', wenn: k => !draussen(k) && sandige(k).length > 0, wirkung: k => { klopfe(k); wirke({ ruf: { personal: -2 }, laune: 1 }, k); }, sagt: 'Der Boden knirscht. Hinter der Säule schließt jemand mit Besen kurz die Augen.' },
   { text: 'Ins Zimmer: Da hängt die Leine', wenn: k => !imZimmer(k) && (gebrauchte(k).length > 0 || aufLeine(k.s).length > 0 || wo(k.s, 'paket').length > 0), wirkung: k => wirke({ reise: '@zimmer', tun: { rede: PFLEGE, frei: true } }, k) },
-  { text: 'Zum Beet vor Flügel 3000', wenn: k => imBeet(k.s).length > 0, wirkung: k => wirke({ reise: { ort: 'haus-wing-3000', at: { karte: 'out', x: 74.5, y: 120.5 }, name: 'Beet vor Flügel 3000' }, tun: { rede: AM_BEET, frei: true } }, k) },
   { text: k => `Zum Strand${gastOrt(k).startsWith('strand') ? '' : 'gast'}: Hemden zurücktauschen`, wenn: k => tauschbar(k) && !!gastOrt(k), wirkung: k => wirke({ reise: gastOrt(k), tun: { rede: BEIM_GAST, frei: true } }, k) },
   { text: 'Zumachen' }] }];
 export const pflege = { id: 'zimmer-pflege', name: 'Kleidung', ohneMerk: true, rede: PFLEGE };
 // Eine Zeile für die Tasche: was zu tun ist (leer: nichts)
 export function pflegeZeile(s) {
   const F = Object.values(stoffe(s)), z = (n, t) => n && `${n} ${t}`, da = F.filter(x => !x.o);
-  return [z(da.filter(x => x.f).length, 'mit Fleck'), z(da.filter(x => x.n >= NASS).length, 'nass'), z(da.filter(x => x.s >= SAND).length, 'sandig'), z(aufLeine(s).length, 'auf der Leine'), z(imBeet(s).length, 'im Beet'), z(wo(s, 'waescherei').length, 'in der Wäscherei'), z(wo(s, 'paket').length, 'im Paket'), z(wo(s, 'gast').length, 'vertauscht')].filter(Boolean).join(', ');
+  return [z(da.filter(x => x.f).length, 'mit Fleck'), z(da.filter(x => x.n >= NASS).length, 'nass'), z(da.filter(x => x.s >= SAND).length, 'sandig'), z(aufLeine(s).length, 'auf der Leine'), z(wo(s, 'waescherei').length, 'in der Wäscherei'), z(wo(s, 'paket').length, 'im Paket'), z(wo(s, 'gast').length, 'vertauscht')].filter(Boolean).join(', ');
 }
 
 // ---------- Tür mit Kleiderordnung (wege.js auswege): jeder Weg führt mit einem Tipp hinein ----------
@@ -292,7 +285,6 @@ export const punkte = [
   { id: 'zimmer-leine', ort: '@zimmer', at: [4, 23.6], name: 'Wäscheleine', zeichen: 'hand', klein: true, ohneMerk: true, rede: PFLEGE },
   { id: 'zimmer-waeschepaket', ort: '@zimmer', at: [2.6, 21.7], name: 'Wäschepaket', zeichen: 'hand', zeichne: { form: 'koffer', farbe: '#D9C3A0' }, wenn: k => wo(k.s, 'paket').length > 0, ohneMerk: true, rede: [{ sagt: 'Braunes Papier, Schnur, ein Zettel: „3102“. Darunter durchgestrichen: „3012“.', wahl: [{ text: 'Aufmachen', wirkung: OEFFNE, sagt: zt }, { text: 'Später' }] }] },
   unten('leine-unten', /* unter dem eigenen Fenster (bild/fassaden.js) */ [76, 112.5], { name: 'Eure Wäscheleine', zeichen: 'lupe', klein: true, wenn: k => aufLeine(k.s).length > 0, rede: PFLEGE }),
-  unten('beet', [74.2, 122.2], { name: 'Wäsche im Beet', zeichen: 'lupe', wenn: k => imBeet(k.s).length > 0, tun: { wirkung: finde, sagt: zt } }),
 ];
 
 // ---------- An der Figur (welt.js anFigur, Mitte 0/0): dunkler und tropfend, Sandkörner, der Fleck in seiner Farbe, darüber Handtuch oder Serviette ----------

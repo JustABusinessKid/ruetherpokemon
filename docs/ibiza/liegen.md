@@ -7,6 +7,7 @@ Punkte 25 (Liegen-Krieg, auch zwischen den beiden Spielern), 27 (Trinkgeld und R
 | `js/ibiza/liegen/index.js` | setzt die Teile zusammen, `clean`, `on` |
 | `js/ibiza/liegen/liegen.js` | Punkt 25: Plätze, Gespräch an der Liege, Liegen, Hausordnung, Rache, Handtuchausgabe, Liegenservice |
 | `js/ibiza/liegen/online.js` | Online-Art `ibiza-liege` (rein, ohne DOM) |
+| `js/ibiza/liegen/schirm.js` | der Sonnenschirm an der eigenen Liege: auf, zu, zu sich drehen, dem Nachbarn geben, einen bringen lassen |
 | `js/ibiza/liegen/ruf.js` | Punkt 27: Trinkgeld, Stufen, Abteilungen, Funk, Brett, Kasse, Bändchen-Kontrolle |
 | `js/ibiza/liegen/hamstern.js` | Punkt 28: Aufträge, Buffet, Schmuggeln, Ausreden, Lager |
 | `js/ibiza/liegen/hilfe.js` | gemeinsame Helfer |
@@ -42,6 +43,15 @@ Dazu `liegen-auge` (jemand sieht weg), `liegen-tipp` (Fundglück), `liegen-tisch
 | Liebling des Hauses | ×0,6 | ×0,55 | Brief vom Direktor, öfter aufs Haus, Fundglück; 210 min |
 
 (Die Wartezeit fällt zusätzlich mit dem Ruf selbst, `warteMs` im Rahmen.)
+
+## Krämers Klammer, Wind, alte Stände
+
+- `familie-klammer` macht ein Handtuch auf der eigenen Liege fest (Option im Gespräch, `pakete.liegen.kl` = Liste der Liegen). Geklammertes nehmen die
+  Engländer nicht weg (`liegen-geschnappt`) und werfen es nicht ins Becken (`liegen-rache`); der Poolboy räumt nach Hausordnung trotzdem ab. Ist die Liege
+  weg, steckt die Klammer wieder in der Tasche.
+- Wind und Sturm nehmen kein Handtuch und keinen Schirm mit. Bei Sturm sind alle Schirme zu, auch der eigene, danach stehen sie wieder.
+- Stände bis zum 28.12.2026: `wi` (Handtücher im Wind) wird beim Laden zu `kl` und `tw`. `tw` = so viele eigene Handtücher hatte der Wind noch, sie sind nach
+  der ersten Urlaubsminute wieder in der Tasche, was nicht hineinpasst, liegt an der Handtuchausgabe. Ein weggeflogener Schirm (`fort`) fällt heraus und steht wieder da.
 
 ## Was andere Pakete wissen müssen
 

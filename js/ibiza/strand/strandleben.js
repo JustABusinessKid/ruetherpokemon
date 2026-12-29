@@ -2,12 +2,13 @@
 // Rettungsschwimmer, Beachvolleyball, Sandburg mit Wettbewerb, Muscheln, Eingraben, Strandclubs mit Gastgeber (Tagesbett, Bedienung).
 // Reservieren und Handtuch-Krieg an den einzelnen Liegen gehören dem Paket „liegen“; hier mietet man das Bett mit Service beim Gastgeber.
 import { REG } from '../kern.js';
+import { windTag, windBericht } from '../wind.js';
 import { BILD, DRAUSSEN, DRINNEN } from './hilfe.js';
 
 const URK = 'strand-urkunden', QUALLEN = { ereignis: 'strand-quallen' };
 // Die Flagge am Turm folgt dem Wind (../wind.js): rot bei Regen, Flut und Sturm; gelb, wenn es weht, aufzieht oder nach der Flut; sonst grün
 const NASS = { wetter: ['regen', 'flut'] };
-export const ROT = { eins: [NASS, { wind: 3 }] }, GRUEN = { wetter: 'schoen', wind: { bis: 1 } }, GELB = { nicht: { eins: [ROT, GRUEN] } };
+export const ROT = { eins: [NASS, { wind: 3 }, { ereignis: 'chaos-g-raeumung' }] }, GRUEN = { wetter: 'schoen', wind: { bis: 1 } }, GELB = { nicht: { eins: [ROT, GRUEN] } };
 const nachBad = { ende: 'strand-paniert' };
 
 // ---------- Baden ----------
@@ -62,7 +63,7 @@ const burg = [
 // Die Karte des Clubs gehört „gastro“; welche es ist, sieht das Spiel erst, wenn sie eingehängt ist (der Getter sucht die Bar des Raums)
 const karteVon = raum => [...REG.karten.values()].find(K => K.ort === raum || String(K.ort).startsWith(`${raum}.`))?.id || null;
 const club = (raum, ort, name, gruss) => ({ id: `strand-gastgeber-${raum.replace('nassau-', '')}`, name, bild: BILD('gastgeber'), zeigName: true, tags: ['strand-gastgeber'],
-  tag: [{ von: '05:30', weg: true }, { von: '10:00', ort, wenn: DRAUSSEN, tut: 'empfängt im Strandclub' }, { von: '10:00', ort: `haus-${raum}`, tut: 'klappt Schirme zu' }, { von: '20:00', weg: true }],
+  tag: [{ von: '05:30', weg: true }, { von: '10:00', ort, wenn: DRAUSSEN, tut: 'empfängt im Strandclub' }, { von: '10:00', ort: `${raum}.bar`, wenn: { eins: [{ wetter: 'gewitter' }, { ereignis: 'chaos-g-raeumung' }] }, tut: 'wartet hinter der Bar, bis der Himmel fertig ist' }, { von: '10:00', ort: `haus-${raum}`, tut: 'klappt Schirme zu' }, { von: '20:00', weg: true }],
   nah: [{ wenn: { traegt: { tag: 'schick' } }, r: 4, sagt: 'Endlich jemand mit Stil. Bett eins?', einmal: 'tag' }, { wenn: { zustand: 'strand-paniert' }, r: 4, sagt: 'Bitte erst abklopfen. Sie rieseln.', einmal: 'tag' }, { wenn: { zustand: 'strand-geschminkt' }, r: 4, sagt: 'Der Tiger hat reserviert?', einmal: 'tag' }, { r: 3, sagt: 'Reserviert?', einmal: 'besuch' }],
   plausch: [['Bett vier hat nach Leitungswasser gefragt.', 'Rechne es als Vorspeise ab.']],
   rede: [
@@ -84,7 +85,7 @@ const figuren = [
     rede: [
       { wenn: { zustand: 'strand-verbrannt' }, sagt: 'Lila oder durchsichtig? Egal, kommt beides Essig drauf. Nein, nichts anderes. Ich weiß, was im Internet steht.', wahl: [{ text: 'Essig drauf', dauert: 3, sagt: 'Es zischt. Es riecht nach Salat. Es wird besser.', wirkung: { ende: 'strand-verbrannt', laune: 5, ruf: { personal: 1 }, zaehle: 'strand-essig' } }, { text: 'Es geht schon.' }] },
       { wenn: { merk: { glocke: 1 } }, sagt: 'Du bist das mit der Glocke. Dreimal. Beim dritten Mal war ich schon halb im Wasser. Mit Brötchen.', wirkung: { merke: { glocke: 0 } }, wahl: [{ text: 'Brötchen ersetzen', kostet: { 'liegen-broetchen': 1 }, zeige: 'immer', pleite: 'Du hast kein Brötchen.', sagt: 'Gut. Vergessen. Das Brötchen vergesse ich nicht.', wirkung: { ruf: { personal: 3 } } }, { text: 'Die Glocke war schön.', sagt: 'Ja. Das ist das Problem.', wirkung: { laune: 1 } }] },
-      { sagt: k => ((k.s.merk['strand-retter']?.gerettet || 0) > 0 ? `Gerettet habe ich dich ${k.s.merk['strand-retter'].gerettet} Mal. Die Karte ist nach zehn Mal voll. Dann gibt es ein Seepferdchen.` : k.l.wetter.regen || k.l.wetter.flut || k.l.wind.st > 2 ? 'Rot. Heute schwimmt hier nur, was nicht festgebunden war.' : k.l.wind.st > 1 ? `Gelb. Der Wind kommt aus ${k.l.wind.aus}. Handtücher auch.` : k.l.ereignisse.includes('strand-quallen') ? 'Quallenalarm. Die sind harmlos, solange man sie nicht trifft. Man trifft sie.' : 'Grün heißt rein. Gelb heißt Strömung, bleib vorn. Rot heißt: Ich habe heute Zeit, aber nicht für dich.'), wahl: [
+      { sagt: k => ((k.s.merk['strand-retter']?.gerettet || 0) > 0 ? `Gerettet habe ich dich ${k.s.merk['strand-retter'].gerettet} Mal. Die Karte ist nach zehn Mal voll. Dann gibt es ein Seepferdchen.` : k.l.wetter.regen || k.l.wetter.flut || k.l.wind.st > 2 ? 'Rot. Heute schwimmt hier nur, was nicht festgebunden war.' : k.l.wind.st > 1 ? `Gelb. Der Wind kommt aus ${k.l.wind.aus}. Die Wellen auch. Bleib vorn.` : k.l.ereignisse.includes('strand-quallen') ? 'Quallenalarm. Die sind harmlos, solange man sie nicht trifft. Man trifft sie.' : 'Grün heißt rein. Gelb heißt Strömung, bleib vorn. Rot heißt: Ich habe heute Zeit, aber nicht für dich.'), wahl: [
         { text: 'Darf ich mal durchs Fernglas?', dauert: 2, sagt: k => (k.l.ereignisse.includes('strand-streife') ? 'Am Strand geht Streife. Elf Handtücher bewegen sich gleichzeitig nach Osten.' : k.l.min < 750 ? 'Weit draußen im Osten der Fischer. Er schaut zurück. Mit seinem Fernglas.' : 'Auf der Badeinsel liegt ein Engländer mit Krone. Er winkt. Er winkt nicht dir, er winkt dem Volk.'), wirkung: { zaehle: 'strand-fernglas', laune: 2 } },
         { text: 'Das Seepferdchen, bitte.', wenn: [{ zaehler: { 'strand-geschwommen': 3 } }, { nicht: { gesammelt: { [URK]: ['strand-u-seepferdchen'] } } }], sagt: 'Drei Mal geschwommen, selbst zurückgekommen. Bitte sehr. Annähen musst du es selbst.', wirkung: { sammle: { [URK]: 'strand-u-seepferdchen' }, laune: 10, ruf: { personal: 1 } } },
         { text: 'Schönen Dienst.' }] }] },
@@ -152,5 +153,5 @@ export default {
     { id: 'strand-volleyball', name: 'Beachvolleyball', um: '11:20', dauer: 55, wenn: DRAUSSEN, text: 'Beachvolleyball: Animation gegen England.', darin: [{ id: 'strand-schmetterball', name: 'Schmetterball', n: [3, 4], wirkung: { effekt: [{ art: 'fliegt', karte: 'out', at: [88, 179], was: 'ball', farbe: '#F2C94C', n: 1, r: 4, pfuetze: false }, { art: 'jubelt', karte: 'out', at: [88, 179], r: 6 }] } }] },
     { id: 'strand-burgfest', name: 'Sandburgen-Wettbewerb', tage: ['fr'], um: '16:00', dauer: 75, wenn: DRAUSSEN, text: 'Sandburgen-Wettbewerb am Strand, neben dem Volleyballfeld. Die Jury ist fünf.' },
   ],
-  ansagen: [{ phase: 'pool', wenn: { ort: 'tag:strand' }, text: k => (k.l.wetter.regen || k.l.wetter.flut || k.l.wind.st > 2 ? 'Am Turm hängt die rote Flagge.' : k.l.wind.st > 1 ? `Am Turm hängt die gelbe Flagge. Wind aus ${k.l.wind.aus}.` : 'Der Retter zieht die Flagge hoch und das Hemd aus.') }],
+  ansagen: [{ phase: 'fruehstueck', wenn: k => windTag(k.l.tag).ab != null, text: k => windBericht(k.l) }, { phase: 'pool', wenn: { ort: 'tag:strand' }, text: k => (k.l.wetter.regen || k.l.wetter.flut || k.l.wind.st > 2 ? 'Am Turm hängt die rote Flagge.' : k.l.wind.st > 1 ? `Am Turm hängt die gelbe Flagge. Wind aus ${k.l.wind.aus}.` : 'Der Retter zieht die Flagge hoch und das Hemd aus.') }],
 };

@@ -38,7 +38,7 @@ let force = null; // { s, t0, hold }
 export function forceToggle(ms) {
   if (!force) { force = { s: DEMO, t0: ms, hold: true }; return 'storm'; }
   if (force.hold) {
-    const w = weatherAt(ms);
+    const w = wetterPlan(ms);
     force = w.phase === 'build' ? null : { s: { ...DEMO, build: 0, pour: 0, peak: w.level }, t0: ms, hold: false };
     return force ? 'drain' : 'auto';
   }
@@ -50,16 +50,26 @@ const FIX = { schoen: CLEAR, nachflut: CLEAR, regen: { phase: 'pour', rain: 0.9,
 let fix = null;
 export function forceFix(name) { fix = FIX[name] || null; }
 // <<<
-export function weatherAt(ms) {
+// Das Gewitter der Ibiza-Welt (js/ibiza/bild/gewitter.js) gibt dem Bild sein eigenes Wetter: Regenwand (wand = Weltzeile in Punkten, bis zu der sie gekommen ist), Wolkenbruch (guss),
+// eigene Blitze (ohneBlitz). Es wird in jedem Bild neu gesetzt und verfällt von selbst, wenn die Welt nicht mehr da ist. uhr.js fragt wetterPlan, sonst läse sie ihr eigenes Bild
+let himmel = null; // { w, ms }
+export function setHimmel(w, ms) { himmel = w ? { w, ms } : null; }
+export function weatherAt(ms) { return himmel && Math.abs(ms - himmel.ms) < 1500 ? himmel.w : wetterPlan(ms); }
+// Der Schauer nach Plan zur echten Zeit ms: { s, t (ms seit Beginn), i, tag } | null
+export function schauerBei(ms) {
+  const off = ms - new Date(ms).getTimezoneOffset() * MIN, tag = Math.floor(off / DAY), l = showers(tag);
+  for (let i = 0; i < l.length; i++) { const t = off - tag * DAY - l[i].at; if (showerAt(l[i], t)) return { s: l[i], t, i, tag }; }
+  return null;
+}
+export function wetterPlan(ms) {
   if (fix) return fix; // ibiza:welt
   if (force) {
     const s = force.s, w = showerAt(s, force.hold ? Math.min(ms - force.t0, s.build + s.pour - 1) : ms - force.t0);
     if (w) return w;
     force = null;
   }
-  const off = ms - new Date(ms).getTimezoneOffset() * MIN, day = Math.floor(off / DAY);
-  for (const s of showers(day)) { const w = showerAt(s, off - day * DAY - s.at); if (w) return w; }
-  return CLEAR;
+  const S = schauerBei(ms);
+  return S ? showerAt(S.s, S.t) : CLEAR;
 }
 
 // ---------- 2. Flutkarte ----------
@@ -273,6 +283,7 @@ export function rainDraw(g, v, s, t, wx, isWater, q = 2) {
   if (!(wx.rain > 0.02)) return;
   const A = (v.x1 - v.x0) * (v.y1 - v.y0), n = Math.round(wx.rain * clamp(A * 0.1, 90, 260) * (q ? 1 : 0.5)), u = Math.max(1, Math.round(1 / s));
   g.fillStyle = '#E6F0FF';
+  const wand = wx.wand ?? -1e9; // Gewitter der Ibiza-Welt: davor fallen nur einzelne Tropfen
   for (let i = 0; i < n; i++) {
     const life = 420 + 380 * rnd(i, 1, 60), cyc = Math.floor((t + rnd(i, 2, 60) * life) / life), ph = ((t + rnd(i, 2, 60) * life) % life) / life;
     let d = drops[i];
@@ -280,6 +291,7 @@ export function rainDraw(g, v, s, t, wx, isWater, q = 2) {
       const x = (v.x0 + rnd(i, cyc, 61) * (v.x1 - v.x0)) * TILE, y = (v.y0 + rnd(i, cyc, 62) * (v.y1 - v.y0)) * TILE;
       d = drops[i] = { cyc, x: Math.round(x), y: Math.round(y), wet: isWater(Math.floor(x / TILE), Math.floor(y / TILE)) || depthAt(x, y, wx.level) > 0.01 };
     }
+    if (d.y < wand && i > 14) continue;
     g.globalAlpha = Math.min(1, (1 - ph) * 1.15);
     if (d.wet) {
       const rx = Math.round((1.5 + ph * 6) * u), ry = Math.max(u, Math.round(rx * 0.55));
@@ -295,8 +307,8 @@ export function rainDraw(g, v, s, t, wx, isWater, q = 2) {
 
 // ---------- 3c. Himmel (Bildschirm): Wolkenschatten, Dämmerung, drei Regenschichten, Blitz, Regenbogen ----------
 const SLANT = 0.22;
-let rainTex = null, cloudTex = null, lastFlash = -1, ema = 16, qAt = 0;
-function buildRain(g, dpr) {
+let rainTex = null, gussTex = null, cloudTex = null, lastFlash = -1, ema = 16, qAt = 0;
+function buildRain(g, dpr, viel = 1) { // viel: Wolkenbruch = dichtere Strähnen im selben Bild, kostet je Bild nichts zusätzlich
   const k = Math.max(1, dpr / 2);
   const mk = (n, len, wid, alpha, vy, seed) => {
     const cv = document.createElement('canvas'), w = cv.width = 256, h = cv.height = 512, x = cv.getContext('2d');
@@ -307,7 +319,7 @@ function buildRain(g, dpr) {
     }
     return { cv, w, h, vy: vy * k, pat: g.createPattern(cv, 'repeat') };
   };
-  return { dpr, layers: [mk(280, 14, Math.max(1, Math.round(k * 0.6)), 0.36, 0.9, 71), mk(170, 25, Math.max(1, Math.round(k)), 0.5, 1.35, 72), mk(60, 46, Math.max(2, Math.round(k * 1.5)), 0.64, 1.95, 73)] };
+  return { dpr, layers: [mk(280 * viel, 14, Math.max(1, Math.round(k * 0.6)), 0.36, 0.9, 71), mk(170 * viel, 25, Math.max(1, Math.round(k)), 0.5, 1.35, 72), mk(60 * viel, 46, Math.max(2, Math.round(k * 1.5)), 0.64, 1.95, 73)] };
 }
 function buildCloud(g) {
   const cv = document.createElement('canvas'), w = cv.width = cv.height = 256, x = cv.getContext('2d');
@@ -371,17 +383,19 @@ export function skyDraw(g, o) {
   }
   if (!o.indoor && wx.rain > 0.01) {
     if (rainTex?.dpr !== dpr) rainTex = buildRain(g, dpr);
-    const gust = 0.82 + 0.18 * Math.sin(t / 1700) * Math.sin(t / 610 + 1);
-    rainTex.layers.forEach((L, i) => {
+    const gust = 0.82 + 0.18 * Math.sin(t / 1700) * Math.sin(t / 610 + 1), yw = wx.wand == null ? 0 : clamp((wx.wand - o.cam.y) * s + H / 2, 0, H); // yw: Bildzeile, über der es noch trocken ist
+    if (yw > 0) { g.save(); g.beginPath(); g.rect(0, yw, W, H - yw); g.clip(); }
+    if (wx.guss > 0.5 && gussTex?.dpr !== dpr) gussTex = buildRain(g, dpr, 2.6);
+    (wx.guss > 0.5 ? gussTex : rainTex).layers.forEach((L, i) => {
       if (i < 2 - q) return; // schwaches Gerät: erst die ferne, dann die mittlere Schicht weglassen
       const oy = (t * L.vy) % L.h - L.h, ox = (((-t * L.vy * SLANT) % L.w) + L.w) % L.w - L.w;
       g.globalAlpha = clamp(wx.rain * gust * (i === 2 ? wx.rain : 1));
       g.fillStyle = L.pat; g.translate(ox, oy); g.fillRect(0, 0, W + L.w, H + L.h); g.translate(-ox, -oy);
     });
     g.globalAlpha = 0.05 * wx.rain; g.fillStyle = '#C3D2E2'; g.fillRect(0, 0, W, H); // Regenschleier
-    g.globalAlpha = 1;
+    g.globalAlpha = 1; if (yw > 0) g.restore();
   }
-  const fl = wx.storm > 0.3 ? flashAt(t, wx.storm) : null;
+  const fl = wx.storm > 0.3 && !wx.ohneBlitz ? flashAt(t, wx.storm) : null;
   if (fl) {
     g.fillStyle = `rgba(226,236,255,${(0.46 * fl.e * (o.indoor ? 0.6 : 1)).toFixed(3)})`; g.fillRect(0, 0, W, H);
     if (!o.indoor && (fl.dt < 70 || (fl.dt > 130 && fl.dt < 210))) bolt(g, fl.n, W, H, Math.max(1, Math.round(dpr)));

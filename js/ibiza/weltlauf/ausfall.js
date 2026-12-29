@@ -7,7 +7,7 @@ import { ORTE } from '../orte.gen.js';
 
 const kurz = a => a.name.split(':')[0].replace(/ (im|an der|in der|mit) .*/, '');
 const weg = k => ausfaelle(k.l).filter(a => a.art === 'aus' || a.art === 'spaeter' || a.statt);
-const GRUND = { Poolsperrung: 'Da unten ist was.', Streik: 'Wir streiken.', Sandsturm: 'Der Sand macht jetzt das Programm.', Feueralarm: 'Alle stehen draußen.', Regen: 'Von oben kommt schon genug Wasser.', Hochwasser: 'Der Platz schwimmt.', 'alles nass': 'Alles nass.', 'es zieht zu': 'Guckt mal nach oben.' };
+const GRUND = { Poolsperrung: 'Da unten ist was.', Streik: 'Wir streiken.', Sandsturm: 'Der Sand macht jetzt das Programm.', Gewitter: 'Der Himmel ist dran.', Feueralarm: 'Alle stehen draußen.', Regen: 'Von oben kommt schon genug Wasser.', Hochwasser: 'Der Platz schwimmt.', 'alles nass': 'Alles nass.', 'es zieht zu': 'Guckt mal nach oben.' };
 const ruf = k => { const a = weg(k)[0]; return a ? `${kurz(a)} ${a.art === 'spaeter' ? 'kommt später' : 'fällt aus'}. ${GRUND[a.grund] || ''}`.slice(0, 60).trim() : ''; };
 const satz = (a, k) => (a.art === 'aus' ? `${hhmm(a.von)} ${kurz(a)}: fällt aus` : a.art === 'verlegt' ? `${hhmm(a.von)} ${kurz(a)}: ${a.statt ? `dafür ${a.statt}, ` : 'jetzt '}${nameVon(a.ort, k.s)}` : a.art === 'spaeter' ? `${kurz(a)}: erst ab ${hhmm(a.ab)}` : `${kurz(a)}: unterbrochen`) + ` (${a.grund})`;
 export const liste = k => { const l = ausfaelle(k.l); return `${l.slice(0, 4).map(a => satz(a, k)).join('. ')}.${l.length > 4 ? ` Und ${l.length - 4} mehr.` : ''}`; };

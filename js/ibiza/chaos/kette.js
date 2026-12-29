@@ -33,7 +33,7 @@ const engpaesse = [
 export function minute(k) {
   const p = teil(k), min = k.l.min, strom = seit(k, 'weltlauf-stromausfall'), hebel = heute(k, 'weltlauf-hebel'); // hebel: Einer hat den richtigen der drei umgelegt
   if (strom >= 0 && hebel && !p.held) { p.held = true; stoppe(k, 'weltlauf-stromausfall'); wirke({ sammle: { 'chaos-momente': 'chaos-m-held' }, zaehle: 'chaos-held' }, k); if (an(k, 'chaos-kueche-zu')) { p.warm = min + 15; sag(k, `Strom ist da. Die Küche heizt auf, um ${uhr(min + 15)} gibt es wieder Warmes.`); } }
-  if (strom >= 4 && !hebel && !an(k, 'chaos-kueche-zu')) { p.warm = 0; starte(k, 'chaos-kueche-zu', 150); }
+  if (strom >= 4 && !hebel && !k.l.wetter.gewitter && !an(k, 'chaos-sturm') /* ein Blitz: gleich wieder da */ && !an(k, 'chaos-kueche-zu')) { p.warm = 0; starte(k, 'chaos-kueche-zu', 150); }
   if (an(k, 'chaos-kueche-zu') && strom < 0 && !p.warm) p.warm = min + 15; // der Strom kam von selbst wieder
   if (p.warm && min >= p.warm) { p.warm = 0; if (an(k, 'chaos-kueche-zu')) { stoppe(k, 'chaos-kueche-zu'); sag(k, 'Die Küche kocht wieder. Man riecht es bis zum Pool.'); } }
 

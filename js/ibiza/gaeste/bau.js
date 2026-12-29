@@ -11,7 +11,8 @@ export const einer = w => k => wirke(w, { ...k, fuer: [k.s.wer] }); // trifft nu
 const und = (a, b) => (a && b ? { alle: [a, b] } : a || b);
 // Regen draußen: Nicht alle gehen hinein. Ein Teil der Gäste (unter: Anteil) drängt sich dort unter, wo sie gerade sind: unter Schirme, Pergolen, an
 // die überdachte Poolbar. Steigt das Wasser (Flut), bleiben nur ein paar an den Theken stehen, sitzen oder liegen tut dann draußen niemand
-export const REGEN = { wetter: 'regen', nicht: { wetter: 'flut' } }, FLUT = { wetter: 'flut' };
+// Bei Gewitter und solange Pool und Strand geräumt sind (chaos/gewitter-welt.js), stellt sich draußen keiner mehr unter: Dann gilt ihr Eintrag für drinnen
+export const REGEN = { wetter: 'regen', nicht: { eins: [{ wetter: ['flut', 'gewitter'] }, { ereignis: 'chaos-g-raeumung' }] } }, FLUT = { wetter: 'flut' };
 export const NIESEL = { wetter: 'regen', nicht: { wetter: ['flut', 'gewitter'] } };
 const DACH = {
   schirm: { platz: 'schirm', tut: 'drängt sich bei Regen unter einen Sonnenschirm', sag: ['Das ist ein Sonnenschirm. Er weiß es nur noch nicht.', 'Links bin ich trocken. Rechts bin ich im Urlaub.', 'Zu sechst unter einem Schirm. So lernt man Leute kennen.'] },

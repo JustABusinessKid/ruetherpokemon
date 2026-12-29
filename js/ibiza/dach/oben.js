@@ -40,8 +40,8 @@ function minute(k) {
   const p = wo(k); if (!p) return;
   const [x, y] = p, c = feld(x, y), r = k.rng(), b = dachBei(x, y);
   if (sturm(k)) {
-    if ((c === '=' && r < 0.6) || (amRand(x, y) && r < 0.3)) { wirke({ zaehle: D('geweht') }, k); return faellt(k, b, c === '=' ? 'Eine Bö hebt den Steg an. Der Steg bleibt. Ihr nicht. ' : 'Eine Bö. Der Rand war näher als gedacht. '); }
-    if (gilt({ einmal: D('sturm') }, k)) wirke({ einmal: D('sturm'), laune: -2, sagt: 'Sturm auf dem Dach. Die Wäsche von der Terrasse fliegt Richtung Strand. In der Mitte hält man sich, am Rand und auf den Stegen nicht.' }, k);
+    if ((c === '=' && r < 0.6) || (amRand(x, y) && r < 0.3)) { wirke({ zaehle: D('gerutscht') }, k); return faellt(k, b, c === '=' ? 'Der Steg schwankt. Links, rechts, ihr geradeaus nach unten. ' : 'Ein Schritt zur Seite. Der Rand war näher als gedacht. '); }
+    if (gilt({ einmal: D('sturm') }, k)) wirke({ einmal: D('sturm'), laune: -2, sagt: 'Sturm auf dem Dach. Die Kabel summen, die Stege schwanken. In der Mitte steht man sicher, am Rand und auf den Stegen nicht.' }, k);
     return;
   }
   if (c === ',' && nass(k) && r < 0.18) { wirke({ zaehle: D('gerutscht'), nass: 30 }, k); return faellt(k, b, 'Nasse Ziegel. Es geht sehr schnell und endet in der Regenrinne. '); }
@@ -60,7 +60,7 @@ const manolo = da(ORTE['dach.manolo']) ? [{ id: MANOLO, name: 'Manolo', zeigName
   nah: [{ wenn: { traegt: WESTE }, r: 4, sagt: 'Die Weste steht dir. Jetzt siehst du aus wie einer, der Bescheid weiß.', einmal: 'tag' }, { wenn: { merk: { freund: 1 } }, r: 4, sagt: ['Ah, der mit dem Dreizehner.', 'Kaffee? Ist von heute früh.'], einmal: 'besuch' }],
   rede: [
     { wenn: { merk: { schrift: 1 } }, einmal: 'tag', sagt: 'Heute Nacht stand da „PLAYA RÜTHE“. Ich frage nicht, wer es war. Ich schaue nur.', wirkung: { merke: { schrift: 0 } } },
-    { wenn: { ereignis: 'chaos-sturm' }, sagt: 'Runter mit euch. Heute gehört das Dach dem Wind. Ich bleibe nur wegen der Kühlbox.' },
+    { wenn: { ereignis: 'chaos-sturm' }, sagt: 'Runter mit euch. Heute gehört das Dach dem Blitz. Ich bleibe nur wegen der Kühlbox.' },
     { wenn: { hat: DREIZEHNER }, sagt: 'Das ist mein Dreizehner! Den suche ich seit Ostern. Wo war er? Nein, sag es nicht.', wahl: [
       { text: 'Zurückgeben', kostet: { [DREIZEHNER]: 1 }, sagt: 'Dafür kriegst du den Zweitschlüssel fürs Dach: Steigleiter, Dachhäuser, alles. Und die Weste. Mit Weste fragt keiner.', wirkung: { gib: { [SCHLUESSEL]: 1, [WESTE]: 1 }, merke: { freund: 1 }, ruf: { personal: 3 }, sammle: { [UEBER]: D('u-manolo') }, tagebuch: 'Manolo hat seinen Dreizehner wieder. Wir haben seinen Dachschlüssel.' } }, { text: 'Behalten' }] },
     { sagt: ['Manolo, Haustechnik. Neunzig Klimageräte, eine Leuchtschrift, vierzehn Tauben. Unten weiß keiner, dass ich hier oben einen Schirm habe.', 'Hier oben ist es ruhig. Bis einer an den Rand geht. Dann rufen sie von unten.'], wahl: [

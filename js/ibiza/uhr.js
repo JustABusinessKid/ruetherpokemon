@@ -7,8 +7,9 @@
 // dieselbe Tageszeit an. Darum fehlt die halbe Stunde vor 05:30: So verschiebt sie sich jeden echten Tag um sechs Urlaubsstunden. Das Wetter bleibt an der
 // echten Uhr (js/quest/ibiza-weather.js, die Ansicht zeichnet es so): Ein Schauer dauert dann einen halben Urlaubstag.
 import { REG, TAG0, TAG1, MIN_MS, WT, rnd, hashStr, minuten, hhmm, gilt } from './kern.js';
-import { weatherAt, showers, forceFix } from '../quest/ibiza-weather.js';
+import { wetterPlan as weatherAt, showers, forceFix } from '../quest/ibiza-weather.js';
 import { windVon } from './wind.js';
+import { himmelIm } from './chaos/gewitter.js';
 
 export const TAG_MS = (TAG1 - TAG0) * MIN_MS;
 // Urlaubstag 0 beginnt hier und ist ein „Montag“ der Welt (eigene Wochentage: 12 Urlaubstage je echtem Tag). So gelegt, dass die Tagesnummern bis August 2027
@@ -170,7 +171,8 @@ export function ausfaelle(l) {
 // echten voraus (Schlafen, Test): Was zwei Spieler teilen, rechnet in echter Zeit (ms - vor).
 let gesternFach = { tag: null, stand: -1, nr: 0, ids: [] };
 export function lage(ms = Date.now(), real = Date.now(), vor = 0) {
-  const L = { ...uhr(ms + vor), wetter: wetter(real), wind: null, thema: null, ereignisse: [], gestern: null, vor: vor + versatz };
+  const L = { ...uhr(ms + vor), wetter: wetter(real), wind: null, thema: null, ereignisse: [], gestern: null, vor: vor + versatz, fest: !!zwang }, G = !zwang && !L.wetter.flut && himmelIm(L.tag, L.min); // fest: Wetter von Hand gestellt (setWetter)
+  if (G) L.wetter = !G.phase ? { ...L.wetter, boe: G.boe } : { ...form(G.phase, Math.max(G.rain, L.wetter.staerke), L.wetter.pegel, 0, G.storm), boe: G.boe }; // das geplante Gewitter bringt sein Wetter mit (chaos/gewitter.js)
   L.wind = windVon(L.tag, L.min, L.wetter);
   if (gesternFach.tag !== L.tag || gesternFach.stand !== REG.stand || gesternFach.nr !== eigenNr) gesternFach = { tag: L.tag, stand: REG.stand, nr: eigenNr, ids: gesternAm(L.tag) };
   L.gestern = gesternFach.ids;

@@ -52,5 +52,5 @@ Datenformen: `docs/ibiza-welt.md`.
 
 ## Ungeprüft
 
-- Nur per Test: Geräuschkulissen, Sturm auf dem Balkon, Filmriss, Beschwerden mit Folge, Late Checkout und Weckruf, Safe-Sperre, Reisebus-Schlange, Muskelkater.
+- Nur per Test: Geräuschkulissen, Filmriss, Beschwerden mit Folge, Late Checkout und Weckruf, Safe-Sperre, Reisebus-Schlange, Muskelkater.
 - Zusammenspiel mit den echten Inhalten der anderen Pakete (hier waren sie Stubs): Dresscode-Tür mit einem Test-Restaurant geprüft.

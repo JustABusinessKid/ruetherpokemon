@@ -1,5 +1,5 @@
 // Service Worker: Rüther GO läuft komplett offline (auch als installierte App). Erzeugt von tools/make_sw.py – nicht von Hand ändern.
-const VERSION = 'b88c8b90811e';
+const VERSION = '296cf78bce94';
 const APP = `app-${VERSION}`, FONTS = 'fonts-1', TILES = 'tiles-1', VIDS = 'ruether-vids', TILE_MAX = 3000;
 const PRECACHE = [
   './',
@@ -315,10 +315,14 @@ const PRECACHE = [
   'js/ibiza/bild/blick.js',
   'js/ibiza/bild/chaos.js',
   'js/ibiza/bild/fassaden.js',
+  'js/ibiza/bild/fenster-innen.gen.js',
   'js/ibiza/bild/fenster.gen.js',
   'js/ibiza/bild/garten.js',
+  'js/ibiza/bild/gewitter-malen.js',
+  'js/ibiza/bild/gewitter.js',
   'js/ibiza/bild/goldpool.js',
   'js/ibiza/bild/index.js',
+  'js/ibiza/bild/kronen.gen.js',
   'js/ibiza/bild/leine.js',
   'js/ibiza/bild/luft.js',
   'js/ibiza/bild/nachtwache.js',
@@ -329,6 +333,8 @@ const PRECACHE = [
   'js/ibiza/bild/strasse.js',
   'js/ibiza/chaos/flut.js',
   'js/ibiza/chaos/folgen.js',
+  'js/ibiza/chaos/gewitter-welt.js',
+  'js/ibiza/chaos/gewitter.js',
   'js/ibiza/chaos/hebel.js',
   'js/ibiza/chaos/index.js',
   'js/ibiza/chaos/kette.js',
@@ -448,7 +454,6 @@ const PRECACHE = [
   'js/ibiza/liegen/online.js',
   'js/ibiza/liegen/ruf.js',
   'js/ibiza/liegen/schirm.js',
-  'js/ibiza/liegen/weht.js',
   'js/ibiza/lokale/bau.js',
   'js/ibiza/lokale/fein.js',
   'js/ibiza/lokale/index.js',
@@ -1671,6 +1676,7 @@ const PRECACHE = [
   'art/ibiza-welt/entdecken/m-bananenboot.png',
   'art/ibiza-welt/entdecken/m-billardqueue.png',
   'art/ibiza-welt/entdecken/m-bingo.png',
+  'art/ibiza-welt/entdecken/m-blitz.png',
   'art/ibiza-welt/entdecken/m-bogen.png',
   'art/ibiza-welt/entdecken/m-boje.png',
   'art/ibiza-welt/entdecken/m-bootabend.png',

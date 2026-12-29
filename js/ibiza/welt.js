@@ -34,7 +34,7 @@ const FORT = { ...Rez, sitzt: (s, l) => (fortVon(s) ? fortVon(s).wer(s, l) : Rez
 // <<<
 const INK = '#1E2A22', GOLD = '#F2C94C', PAPER = '#F4E8C8', TEAL = '#3FC1B0';
 export const karteVon = mission => (mission?.id === 'ibiza-preview' ? 'out' : mission?.id?.startsWith('ibiza-') ? mission.id.slice(6) : null);
-const WETTER_NAME = ({ wetter: w, wind }) => (w.flut ? 'Land unter' : w.regen ? 'Regen' : w.aufzug ? 'Es zieht zu' : w.nachflut ? 'Nach der Flut' : wind?.st > 2 ? 'Sturm' : wind?.st > 1 ? 'Windig' : 'Sonne');
+const WETTER_NAME = ({ wetter: w, wind }) => (w.flut ? 'Land unter' : w.gewitter ? 'Gewitter' : w.regen ? 'Regen' : w.aufzug ? 'Es zieht zu' : w.nachflut ? 'Nach der Flut' : wind?.st > 2 ? 'Sturm' : wind?.st > 1 ? 'Windig' : 'Sonne');
 const ZUHAUSE = 'wing-3000.zimmer-3102'; // das eigene Zimmer (tools/ibiza/NOTES.md v31), steht im Merker zimmer
 const arr = v => (v == null ? [] : Array.isArray(v) ? v : [v]);
 // Effekte im Bild (Wirkung effekt): Vorgaben je Art. Stelle: ort (+ platz, i) | at (+ karte) | bei: '<figur>' | gruppe: true; ohne Angabe dort,
@@ -73,7 +73,7 @@ export function createWelt(env0) {
   let jeKarte = new Map(), bildRect = null; // Punkte je Karte · Ausschnitt des letzten Bilds (Felder)
   let Licht = null; // Tag und Nacht dieser Karte (licht.js), nur mit Ansicht
   let blatt = null, ziel = null, akt = null, warte = null, wahr = null, gezeigt = [], punkte = null, punkteStand = -1, sichtP = [], sichtAb = 0;
-  let spruchAb = 30_000, sichernAb = 0, zielAb = 0, hudAb = 0, echt = 0, startFig = new Set();
+  let spruchAb = 30_000, zuletzt = [], sichernAb = 0, zielAb = 0, hudAb = 0, echt = 0, startFig = new Set();
   // örtlich, nicht im Spielstand: Effekte, Sprechblasen, Haltung der Gruppe, gehaltene und gerufene Figuren, Wachen, Kulisse
   let fx = [], blasen = [], pose = null, gehalten = null, geholt = [], letztOk = null, dichtAb = 0, umAb = 0, plauschAb = 9000, walk0 = null, kulKey = null, meine = new Set(), landung = null;
   // Komfort: unterwegs zu einem Ziel (reise), Zeit vergeht schneller (warten), Zeichen im Bild, zuletzt gesehene Zustände, Wegweiser
@@ -1240,7 +1240,7 @@ export function createWelt(env0) {
     ansagenL = ansagenL.filter(a => Math.abs(L.ms - a.um) < 15 * K.MIN_MS && (a.seite == null || landung || a.seite === K.fern(karteId))); // nach einer Viertelstunde (Warten, Schlafen) ist es keine Nachricht mehr
     if (ansagenL.length && v && !landung /* gleich wechselt die Karte: drüben liest man es */ && echt >= redetBis) { const a = ansagenL.shift(); sag(a.t, ansagenL.length && !a.zuerst /* warum man plötzlich woanders steht, muss man zu Ende lesen können */ ? Math.min(a.ms, 2600) : a.ms); }
     if (echt >= hudAb) { hudAb = echt + (Vf.laeuft ? 250 : 500); ui?.hud(hud()); kulisse(); }
-    ui?.uhr(`${WT_NAME[K.WT[L.wt]].slice(0, 2)} ${L.zeit}`, raffer > 10);
+    ui?.uhr(`${WT_NAME[K.WT[L.wt]].slice(0, 2)} ${K.hhmm(L.min + K.aktivVon(s).reduce((n, id) => n + (K.REG.zustaende.get(id)?.uhr || 0), 0)) /* uhr am Zustand: Die Armbanduhr geht falsch (Blitz) */}`, raffer > 10);
     wahr = K.wahrnehmung(s);
     const A = akt && K.REG.aktivitaeten.get(akt.id), Fz = s.in && K.REG.fahrzeuge.get(s.in);
     if (v) { v.st.speedMult = wahr.tempo * (Fz?.tempo ?? 1) * (Fz?.auf === 'wasser' && L.wind?.st > 1 ? 0.85 : 1) * (akt?.form === 'weg' ? A.tempo ?? 1 : 1); ui?.sicht(wahr); env.klang?.({ dumpf: wahr.dumpf }); }
@@ -1271,7 +1271,8 @@ export function createWelt(env0) {
     if (v && echt >= spruchAb) { // ein eigener Rüther sagt, wie es ihm geht
       spruchAb = echt + 45_000 + rng() * 40_000;
       const sp = (!blatt || unterwegs() || (akt?.bis && blatt.art === 'akt')) && K.spruch(s, kx());
-      if (sp) { const i = v.st.units.findIndex(u => u.id === sp.wer); v.sagt(i >= 0 ? i : 0, sp.text, 3200); }
+      if (sp && !zuletzt.includes(sp.text)) { zuletzt = [sp.text, ...zuletzt].slice(0, 6); // derselbe Satz nicht gleich noch einmal
+        const i = v.st.units.findIndex(u => u.id === sp.wer); v.sagt(i >= 0 ? i : 0, sp.text, 3200); }
     }
     if (echt >= sichernAb) sichern();
   }
@@ -1590,7 +1591,8 @@ export function createWelt(env0) {
   const laeuft = was => L.ereignisse.some(id => K.REG.ereignisse.get(id)?.[was]);
   function lichtJetzt() {
     const Rs = karteId === 'out' ? [] : K.regelnFuer(karteId, false);
-    return lichtFuer(L.min, { draussen: K.aussen(karteId) || Rs.some(R => R.frei), licht: Rs.find(R => R.licht != null)?.licht ?? 0.45, grau: v?.wolken?.() ?? 0, strom: !laeuft('ohneStrom') || (karteId !== 'out' && K.aktivVon(S()).includes('weltlauf-notlicht')) });
+    const l = lichtFuer(L.min, { draussen: K.aussen(karteId) || Rs.some(R => R.frei), licht: Rs.find(R => R.licht != null)?.licht ?? 0.45, grau: v?.wolken?.() ?? 0, strom: !laeuft('ohneStrom') || (karteId !== 'out' && K.aktivVon(S()).includes('weltlauf-notlicht')) });
+    return SCHICHTEN.reduce((a, x) => x.hell?.(a, L, karteId, v) || a, l); // Gewitter: dunkel, taghell, schwarz im Auge
   }
   function licht(vw, vh, t) {
     fenster = [vw, vh];

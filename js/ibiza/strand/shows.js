@@ -274,7 +274,7 @@ const feuer = [
   N('feuer', 'feuer-belehrung', 4, 'Sicherheitsbelehrung', [RAUCH(4), { art: 'ruft', text: 'Wo ist der Löscher?' }], { ding: { form: 'eimer', farbe: '#B03B2B', gross: 4 }, dingLobby: { form: 'eimer', farbe: '#B03B2B', gross: 3 } }),
   N('feuer', 'feuer-stoss', 17, 'Der erste Atem', [FEUER, RAUCH(8)], { ton: 'gas', jubel: true }),
   N('feuer', 'feuer-fackel', 31, 'Wer hält die Fackel?', [FEUER, { art: 'ruft', text: 'Eine ruhige Hand!' }], { ton: 'gas' }),
-  N('feuer', 'feuer-wind', 46, 'Gegenwind', [RAUCH(12), { art: 'fliegt', was: 'zeitung', n: 5, r: 5, pfuetze: false }], { ton: 'warn' }),
+  N('feuer', 'feuer-wind', 46, 'Gegenwind', [RAUCH(12)], { ton: 'warn' }),
   N('feuer', 'feuer-finale', 62, 'Finale', [{ art: 'bebt', ms: 700 }, { art: 'blitzt', farbe: '#F2994A', ms: 900 }, RAUCH(12)], { ton: 'knall', jubel: true }),
 ];
 S('feuer', 'feuer-belehrung', 'feuerspucker', [{ sagt: T('„Bevor ich anfange: Wo ist der Feuerlöscher?“ Ignacio schaut in den Saal. Es ist keine rhetorische Frage.', '„In der Lobby nur Wunderkerzen“, sagt Ignacio und schaut zur Decke. „Die Sprinkler und ich, wir reden nicht mehr.“ Dann: „Wo ist der Löscher?“'), wahl: [

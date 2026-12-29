@@ -102,7 +102,7 @@ export const kraemerAkt = {
 export const reiseapotheke = { name: 'Jörgs Reiseapotheke', text: 'Apothekenpreise. Jörg hat sie im Kopf und rundet auf.', art: 'apotheke', posten: [
   { id: 'familie-p-brause', name: 'Brausetablette', text: 'Gegen gestern Abend. Zum Mitnehmen.', preis: 250, wirkung: { gib: { 'familie-brause': 1 }, ruf: { kraemer: 1 } }, sagt: 'In Wasser auflösen. Nicht in Bier. Das fragen mich die Leute wirklich.' },
   { id: 'familie-p-aftersun', name: 'After-Sun aus der Apotheke', text: 'Kühlt. Mit Zulassungsnummer.', preis: 300, wirkung: { sonne: -30, laune: 2, ruf: { kraemer: 1 } }, sagt: 'Dünn auftragen. Das ist Medizin, kein Brotaufstrich.' },
-  { id: 'familie-p-klammer', name: 'Handtuchklammer', text: 'Edelstahl, nummeriert. Hält auch bei Sturm.', preis: 600, wirkung: { gib: { 'familie-klammer': 1 }, ruf: { kraemer: 1 } }, sagt: 'Die hält bei jedem Wind. Der Rest der Liege nicht.' },
+  { id: 'familie-p-klammer', name: 'Handtuchklammer', text: 'Edelstahl, nummeriert. Hält Engländer von der Liege ab.', preis: 600, wirkung: { gib: { 'familie-klammer': 1 }, ruf: { kraemer: 1 } }, sagt: 'Die hat noch kein Engländer aufbekommen. Vier Sommer Testphase.' },
   { id: 'familie-p-tropfen', name: 'Magentropfen', text: 'Zwanzig Tropfen, wenn es flau wird.', preis: 150, wirkung: { ende: ['familie-flau'], laune: 3, ruf: { kraemer: 1 } }, sagt: 'Bitter. Das muss so. Was nicht bitter ist, wirkt nicht.' },
   { id: 'familie-p-kur', name: 'Vitamin-Kur', text: 'Jörgs eigene Mischung. Nur für gute Bekannte.', preis: 400, wenn: { ruf: { kraemer: 5 } }, sperre: 'Nur für Bekannte. Gute Bekannte.', wirkung: { erholung: 20, kater: -10 }, sagt: 'Die mische ich selbst. Das Rezept kennt nur die Kammer.' },
 ] };
@@ -222,7 +222,7 @@ const maita = figur({
     { wenn: { zustand: ['betrunken', 'voll'] }, sagt: 'Jörg, guck nicht hin.', wirkung: { ruf: { kraemer: -1 } } },
     { wenn: { zustand: 'nass' }, sagt: 'Du tropfst. Auf unsere Seite.' },
     { wenn: { merk: { klammer: 1 } }, einmal: 'tag', sagt: 'Nummer sieben fehlt noch. Ich sage nur: sieben.' },
-    { wenn: { wind: 2 }, einmal: 'tag', sagt: 'Bei uns weht nichts weg. Wir klammern.' },
+    { wenn: { merk: { 'gaeste-englaender.klau': 1 } }, einmal: 'tag', sagt: 'Die Engländer, hört man. Bei uns nie. Wir klammern.' },
     { wenn: { band: 'gold' }, einmal: 'immer', sagt: 'Oh. Gold. Seit wann denn das?', wirkung: { ruf: { kraemer: 2 } } },
     { wenn: { traegt: { tag: 'schick' } }, sagt: 'Na also. Geht doch.', wirkung: { ruf: { kraemer: 1 } } },
     { wenn: { zustand: 'sonnenbrand' }, sagt: 'Rot trägt man dieses Jahr nicht.' },

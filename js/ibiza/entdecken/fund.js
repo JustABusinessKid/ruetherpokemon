@@ -3,7 +3,7 @@
 // nützt etwas, aber der Besitzer sucht und erkennt sie) oder gegen den Besitzer verwenden. Eigene Sachen kann man auch verlieren.
 // Besitzer aus anderen Paketen (familie, gaeste) hängen über Wachen mit figur an: Sie sprechen die Gruppe an, ohne dass es als
 // „erwischt“ zählt (nebenbei), und erkennen ihre Sache, wenn man sie trägt.
-import { REG, hat, nimm, gib, wirke, jeder, rnd, hashStr, satsJeEuro } from '../kern.js';
+import { REG, hat, nimm, gib, wirke, rnd, hashStr, satsJeEuro } from '../kern.js';
 import { ORTE } from '../orte.gen.js';
 import { E, B, stellenVon, FUND, VERMERK, HAUSVERBOT, GEDULDET, SARDINE, STRAUSS, und, wo, neben, plan, REGEN, mein, HINWEISE } from './hilfen.js';
 
@@ -95,7 +95,7 @@ const F = [
     nutzen: { benutzen: { wirkung: { gib: { [SARDINE]: 3 }, zaehle: E('behalten') }, sagt: 'Drei Sardinen. Die Dose behältst du nicht. Die riecht.' } },
     von: { figur: E('hein'), kreis: 'personal', name: 'Opa Hein', frage: 'Hast du meine Köderdose gesehen?', wo: 'Am Strand, wo ich immer sitze. Die Dose ist älter als du.', dank: 'Danke, Junge. Morgen fange ich was. Das sage ich seit 1987.', zweifel: 'Ohne Köder beißt keiner. Mit auch nicht, aber es geht ums Prinzip.' } },
   // Fundsachen mit Zimmeranhänger: Der Besitzer wohnt hinter einer Tür (die Nummer steht beim Aufheben fest)
-  { kurz: 'sonnenhut', name: 'Sonnenhut', gegend: 'am Strand im Osten', ...wo('strand-ost', 'handtuch', [3, 12, 25]), lohn: 300, zimmer: true, text: 'Breite Krempe, innen ein eingenähtes Etikett mit Zimmernummer. Steht einem besser als dem Besitzer, vermutlich.', story: 'Rollte über den Sand. Der Wind am Oststrand sammelt Hüte.',
+  { kurz: 'sonnenhut', name: 'Sonnenhut', gegend: 'am Strand im Osten', ...wo('strand-ost', 'handtuch', [3, 12, 25]), lohn: 300, zimmer: true, text: 'Breite Krempe, innen ein eingenähtes Etikett mit Zimmernummer. Steht einem besser als dem Besitzer, vermutlich.', story: 'Lag auf einem Handtuch, als läge jemand darunter. Es lag keiner darunter.',
     nutzen: { platz: 'kopf', tags: ['sonnenschutz'], schutz: { sonne: 0.5 }, zeichne: { form: 'strohhut', farbe: '#E8D9A8' } } },
   { kurz: 'taucherbrille', name: 'Taucherbrille', gegend: 'am Strand beim Nassau Tanit', ...wo('strand-tanit', 'schirm', [5, 20, 31]), lohn: 200, zimmer: true, text: 'Blau, mit Schnorchelhalter. Auf dem Band steht eine Zimmernummer in Kinderschrift.', story: 'Hing an einem Schirmständer. Unter Wasser sieht man damit, was am Grund liegt.',
     nutzen: { platz: 'augen', tags: ['badesachen'], zeichne: { form: 'brille', farbe: '#3F8EF5' } } },
@@ -171,11 +171,11 @@ const TUEREN = [2, 3, 4, 5, 6, 7, 8, 9].flatMap(w => stellenVon(`wing-${w}000.fl
 });
 
 // ---------- eigene Sachen verlieren und wiederfinden ----------
-const STELLEN = { bar: { ort: 'bossa', platz: 'theke', i: 18, name: 'an der Poolbar Bossa' }, pool: { ort: 'wasserpark', platz: 'einstieg', i: 3, name: 'im Wasserpark' }, strand: { ort: 'strand-mitte', platz: 'verkauf', i: 2, name: 'am Strand' } };
+const STELLEN = { bar: { ort: 'bossa', platz: 'theke', i: 18, name: 'an der Poolbar Bossa' }, pool: { ort: 'wasserpark', platz: 'einstieg', i: 3, name: 'im Wasserpark' } };
 const VERLIERBAR = d => d !== 'zimmerkarte' && !d.startsWith(E('f-'));
 // Etwas aus der Tasche geht verloren und liegt dann an einer der Stellen (oder später im Fundbüro) → Name des Dings | ''
-export function verliere(k, stelle, nur = null) {
-  const kand = Object.keys(k.s.tasche).filter(d => VERLIERBAR(d) && (!nur || nur(d))), d = kand[Math.floor(k.rng() * kand.length)];
+export function verliere(k, stelle) {
+  const kand = Object.keys(k.s.tasche).filter(VERLIERBAR), d = kand[Math.floor(k.rng() * kand.length)];
   if (!d || !STELLEN[stelle] || !nimm(k.s, d, 1)) return '';
   mein(k).weg[d] = { tag: k.l.tag, wo: stelle };
   wirke({ zaehle: E('verloren') }, k);
@@ -297,8 +297,5 @@ export default {
   wachen: F.flatMap(wachen),
   // Filmriss: Wer voll ins Bett geht, dem fehlt morgens etwas. Es liegt dann an der Poolbar.
   nacht: [{ wenn: { max: { pegel: 85 } }, wirkung: k => { const n = verliere(k, 'bar'); if (n) wirke({ tagebuch: `Filmriss. Irgendwo ist ${n} geblieben. Vermutlich an der Poolbar.`, sagt: `Dir fehlt etwas: ${n}.` }, k); } }],
-  on: { // auf dem Wasser nimmt der Wind den Hut
-    minute(k) { if (REG.fahrzeuge.get(k.s.in)?.auf === 'wasser') jeder(k, (wer, k) => { const kopf = k.s.an.kopf; if (kopf && VERLIERBAR(kopf) && rnd(k.l.tag, Math.floor(k.l.min), hashStr(wer)) < [0, 0.02, 0.06, 0.15][k.l.wind.st]) { const n = verliere(k, 'strand', d => d === kopf); if (n) wirke({ sagt: `Eine Bö aus ${k.l.wind.aus}. ${n} fliegt davon. Der Strand hebt so etwas auf.`, tagebuch: `${n} auf dem Wasser verloren.`, laune: -3 }, k); } }); },
-  },
 };
 export { F as FUNDE, STELLEN, DING as dingVon };
