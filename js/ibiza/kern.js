@@ -641,10 +641,10 @@ export function zugang(id, k) {
       // >>> ibiza:coup  Warum: Die Öffnungszeit des ganzen Raums gilt an seiner Außentür. Wer schon drin ist, scheitert an den dichten Räumen innen nicht mehr an ihr (nachts im Personalgang)
       const innen = R === REG.orte.get(k.karte) && ORTE[id]?.teil === k.karte;
       // <<<
-      if (!innen && !offenRegel(R.offen, k)) return { ok: false, grund: R.zu || 'Geschlossen.', art: 'zu', ort: id };
+      if (!innen && !offenRegel(R.offen, k)) return { ok: false, grund: wort(R.zu, k) || 'Geschlossen.', art: 'zu', ort: id }; // zu und sonst: Text oder k => Text (die Zeiten, die gerade gelten)
       for (const z of R.zugang) { // hinein geht es nur zusammen: Die Regel gilt für jeden (Hose, nass, Pegel), mit einer: true reicht einer (der im Kittel geht voran)
         const wen = ziele(k).filter(p => !als(k.s, p, () => gilt(z.wenn, k)));
-        if (z.einer ? wen.length === ziele(k).length : wen.length) return { ok: false, grund: `${z.sonst || 'Hier kommst du so nicht rein.'}${wen.length < ziele(k).length ? ` Gemeint: ${und(wen.map(rufname))}.` : ''}`, wer: z.wer || null, art: 'regel', ort: id, regel: z, wen };
+        if (z.einer ? wen.length === ziele(k).length : wen.length) return { ok: false, grund: `${wort(z.sonst, k) || 'Hier kommst du so nicht rein.'}${wen.length < ziele(k).length ? ` Gemeint: ${und(wen.map(rufname))}.` : ''}`, wer: z.wer || null, art: 'regel', ort: id, regel: z, wen };
       }
     }
     return { ok: true };
@@ -717,7 +717,7 @@ export function waehle(n, i, k) {
 export const satsJeEuro = k => Math.max(1, Math.round(k.env?.kurs?.() ?? 1500));
 export function preis(K, p, k) {
   if (p.kostet) return { sats: 0, kostet: p.kostet };
-  if (p.euro != null) { const sats = Math.round(p.euro * satsJeEuro(k) * (K.faktor ?? 1)); return K.zettel ? { sats: 0, rechnung: sats, euro: p.euro } : { sats, euro: p.euro }; } // faktor: Preisniveau der Karte fürs Spiel
+  if (p.euro != null) { const sats = Math.round(p.euro * satsJeEuro(k) * (K.faktor ?? 1)); return K.zettel ? { sats: 0, rechnung: K.nurEuro ? 0 : sats, euro: p.euro } : { sats, euro: p.euro }; } // faktor: Preisniveau der Karte fürs Spiel; nurEuro: Der Zettel steht in Euro, unter dem Preis steht sein Name statt der Sats
   if (p.preis != null) return { sats: p.preis };
   if (K.ai) return bandNr(k.s.band) >= bandNr(p.band || K.band || 'blau') ? { sats: 0 } : { sats: 0, grund: p.bandText || K.bandText || `Nur mit ${weltWort('band', 'Bändchen')} „${p.band || K.band || 'blau'}“.` };
   return { sats: K.preis ?? 0 };

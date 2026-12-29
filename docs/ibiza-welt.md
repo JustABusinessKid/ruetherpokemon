@@ -1433,6 +1433,7 @@ diesem Abschnitt widersprechen, gilt dieser.
 
 - Bedingung `gestern` (auch in Tagesabläufen): Ereignis oder Themenabend lief am Vortag. `weltlauf/danach.js` nutzt sie für den Morgen
   nach Stromausfall, Streik, Magenverstimmung und Fluglotsenstreik.
+- Karte mit `zettel` und `nurEuro: true`: unter dem Europreis steht der Name des Zettels statt der Sats (Park: „auf den Zettel“). `zu` und `sonst` in `orte` dürfen `k => Text` sein (Zeiten, die sich ändern).
 - Posten: `rechnung: <Sats>` = geht auf die Zimmerrechnung und zeigt seinen Preis (Minibar), statt „inklusive“. Hat die Karte einen `zettel`, gilt das auch für
   Posten mit `euro`: Nichts wird beim Servieren abgebucht, das Paket schreibt selbst an (Strandclubs).
 - Wachen: `nebenbei: true` = will nur etwas fragen (Besitzer, Porträt, Moshe), seit dem 23.12.2026 per Sprechblase statt Blatt (Baustein 17). Ernste Wachen gehen vor, und angesprochen zählt nicht als
