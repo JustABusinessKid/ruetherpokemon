@@ -22,7 +22,7 @@ Stand 29.12.2026, die drei Stränge `pk-bau`, `pk-bau-sim` und `pk-bau-bild` sin
   Nach jeder Änderung an der Karte `park` die Lagen neu backen (`tools/park/wetterkarte.py`), sonst liegt der Schnee auf dem alten Stand.
 - **Bildrate** in Firefox auf diesem Rechner, zweifache Pixeldichte, beim Laufen: 60 Bilder je Sekunde an Eingang, Hafen, Dschungel und in den Gängen, wenn sonst nichts läuft; unter Fremdlast 33 bis 39, der Pool auf Ibiza mit derselben Messung 36 bis 37.
 
-**Nächster Schritt:** die 20 Inhalts-Pakete (`docs/park/welt.md`, „Pakete“). Bis dahin sind die Räume eingerichtet und begehbar, zu tun gibt es darin noch nichts.
+**Nächster Schritt:** die 22 Inhalts-Pakete (`docs/park/welt.md`, „Pakete“). Bis dahin sind die Räume eingerichtet und begehbar, zu tun gibt es darin noch nichts.
 
 **Bekannte Fehler und Lücken**
 

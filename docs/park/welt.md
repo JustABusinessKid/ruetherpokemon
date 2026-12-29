@@ -181,7 +181,7 @@ Reihenfolge wie in `js/park/index.js`. Alle hängen als leere Stubs, jedes hat s
 | `eigentuemer` | Christian als Parkleiter: Suite, Büro, Schlüssel, Alarmstufe, Umbenennung (`eigentuemer-umbenannt`), Abschluss am 28.2. | `leitung` |
 | `bahnen` | Fahrgeschäfte: anstehen, mitfahren, Stopps, Mitfahr-Pass, Foto | `bahnen` |
 | `sicherheit` | die neun Störfälle in der Welt, Zentrale, Bereitschaft | `sicherheit` |
-| `besucher` | Menge im Bild, benannte Gäste, Stefan und die Rubberts mit Jahreskarte | `gaeste` |
+| `besucher` | Menge im Bild, benannte Gäste | `gaeste` |
 | `belegschaft` | 395 Leute nach Schichtplan, je Station und Schicht als Gruppe (`n`) | `betrieb` |
 | `gaenge` | Servicegänge: Räume, Leitungen, Kart, Plan-Ebenen | `netze` |
 | `maschinen`, `hafenstadt`, `dschungel`, `polar` | die vier Welten draußen und ihre Häuser, soweit kein anderes Paket sie hat | |
@@ -193,7 +193,9 @@ Reihenfolge wie in `js/park/index.js`. Alle hängen als leere Stubs, jedes hat s
 | `parkapp` | Wartezeiten, Zeitfenster, Wege auf dem Handy | `gaeste` |
 | `jahreszeit` | Schnee, Laternen, Abendshow, Feste | |
 | `phase2` | die Ausbaufläche (`PARK.phase2`) | |
-| `lounge` | Flughafen-Lounge mit Moshe, VIP-Pakete, die Krämers als Gäste | |
+| `lounge` | Flughafen-Lounge: Abflug und Rückweg (gebaut zusammen mit `einzug`) | |
+| `bekannte` | Die fünf Rüthers mit Tageslauf, Moshe und seine VIP-Pakete, Stefan und die Rubberts mit Jahreskarte, die Krämers als Gäste | |
+| `nacht` | Was nur nach Parkschluss geht: Bahnen im Dunkeln, Kartrennen, Übung, Entdeckungen | |
 
 ## Wem welche Datei gehört
 

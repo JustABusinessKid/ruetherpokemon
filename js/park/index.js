@@ -30,6 +30,8 @@ import leitstand from './leitstand/index.js';
 import parkapp from './parkapp/index.js';
 import jahreszeit from './jahreszeit/index.js';
 import phase2 from './phase2/index.js';
+import bekannte from './bekannte/index.js';
+import nacht from './nacht/index.js';
 import lounge from './lounge/index.js';
 
 // Weltregeln (docs/ibiza-welt.md „Zweite Welt: Haken“): Was hier nicht steht, gilt wie auf Ibiza
@@ -49,7 +51,7 @@ export const WELT = {
     ort: 'Imaginelane', gespeichert: 'Euer Stand ist gespeichert.',
   },
 };
-export const PAKETE = [basis, sim /* vor den anderen: Ihr on.minute liest die Simulation dieser Minute */, einzug, eigentuemer, bahnen, sicherheit, besucher, belegschaft, gaenge, maschinen, hafenstadt, dschungel, polar, betriebshof, kueche, shops, hotels, leitstand, parkapp, jahreszeit, phase2, lounge];
+export const PAKETE = [basis, sim /* vor den anderen: Ihr on.minute liest die Simulation dieser Minute */, einzug, eigentuemer, bahnen, sicherheit, besucher, belegschaft, gaenge, maschinen, hafenstadt, dschungel, polar, betriebshof, kueche, shops, hotels, leitstand, parkapp, jahreszeit, phase2, lounge, bekannte, nacht];
 export const FREI = {}; // Felder, die einer Karte erst in der freien Welt dazugegeben werden (auf Ibiza das Hochwasser in der Lobby): im Park keine
 export { ORTE, ZUSATZKARTEN };
 

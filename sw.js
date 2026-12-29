@@ -1,5 +1,5 @@
 // Service Worker: Rüther GO läuft komplett offline (auch als installierte App). Erzeugt von tools/make_sw.py – nicht von Hand ändern.
-const VERSION = '93da580dcf09';
+const VERSION = 'f42989eaee53';
 const APP = `app-${VERSION}`, FONTS = 'fonts-1', TILES = 'tiles-1', VIDS = 'ruether-vids', TILE_MAX = 3000;
 const PRECACHE = [
   './',
@@ -607,6 +607,7 @@ const PRECACHE = [
   'js/ibiza/zimmer/zuhause.js',
   'js/ibiza/zustand.js',
   'css/park/bahnen.css',
+  'css/park/bekannte.css',
   'css/park/belegschaft.css',
   'css/park/besucher.css',
   'css/park/betriebshof.css',
@@ -621,6 +622,7 @@ const PRECACHE = [
   'css/park/leitstand.css',
   'css/park/lounge.css',
   'css/park/maschinen.css',
+  'css/park/nacht.css',
   'css/park/parkapp.css',
   'css/park/phase2.css',
   'css/park/polar.css',
@@ -628,6 +630,7 @@ const PRECACHE = [
   'css/park/sicherheit.css',
   'js/park/bahnen/index.js',
   'js/park/basis.js',
+  'js/park/bekannte/index.js',
   'js/park/belegschaft/index.js',
   'js/park/besucher/index.js',
   'js/park/betriebshof/index.js',
@@ -736,6 +739,7 @@ const PRECACHE = [
   'js/park/leitstand/index.js',
   'js/park/lounge/index.js',
   'js/park/maschinen/index.js',
+  'js/park/nacht/index.js',
   'js/park/orte/index.js',
   'js/park/orte/park-arktisches-cafe.gen.js',
   'js/park/orte/park-arktisstation.gen.js',

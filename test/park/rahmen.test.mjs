@@ -15,7 +15,7 @@ import { migrate, emptySaveV3 } from '../../js/progress.js';
 
 const root = new URL('../../', import.meta.url), lies = p => readFileSync(new URL(p, root), 'utf8');
 const ordner = p => readdirSync(new URL(p, root), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
-const INHALT = ['einzug', 'eigentuemer', 'bahnen', 'sicherheit', 'besucher', 'belegschaft', 'gaenge', 'maschinen', 'hafenstadt', 'dschungel', 'polar', 'betriebshof', 'kueche', 'shops', 'hotels', 'leitstand', 'parkapp', 'jahreszeit', 'phase2', 'lounge'];
+const INHALT = ['einzug', 'eigentuemer', 'bahnen', 'sicherheit', 'besucher', 'belegschaft', 'gaenge', 'maschinen', 'hafenstadt', 'dschungel', 'polar', 'betriebshof', 'kueche', 'shops', 'hotels', 'leitstand', 'parkapp', 'jahreszeit', 'phase2', 'lounge', 'bekannte', 'nacht'];
 const IDS = ['basis', 'sim', ...INHALT];
 const IBIZA = ordner('js/ibiza/').filter(p => p !== 'bild' && p !== 'orte'); // Paketordner der Ibiza-Welt; bild und orte gehören zum Rahmen
 
