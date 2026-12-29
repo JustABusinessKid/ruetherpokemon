@@ -112,7 +112,7 @@ test('Grundtabellen bleiben: Mit allen Monaten eingehängt zählen Missionen, Ar
   const tueren = new Set(J.MONATE.flatMap(m => (m.a.kalender?.doors || []).map(d => d.id)));
   for (const [id, q] of Object.entries(EVENT_BY_ID)) if (/^m\d\d-/.test(id)) assert.equal(!!J.findMission(id), !tueren.has(id), `Monats-Mission ${id} steht in genau einem von beiden: Event oder Kalender`);
   for (const [id, x] of Object.entries(EVENT_ABILITIES)) assert.ok(id === 'boeller' || months.has(x.jahr), `Event-Fähigkeit ${id}`);
-  for (const k of Object.values(EXT.skins)) assert.ok(months.has(k.jahr));
+  for (const k of Object.values(EXT.skins)) assert.ok(months.has(k.jahr) || (k.jahr === 'm02-park' && k.id === 'parkdirektor'), k.id); // der Park-Monat steht nicht im Plan (docs/jahr-2027.md)
   assert.ok(BOSSES.stefan && BOSSES.tachionen && BOSSES.moshe);
 });
 
@@ -134,7 +134,7 @@ function spieler() {
   return s;
 }
 
-test('Februar 2027 (1., 5., 8., 10. und 15.2.): kein Monat des Plans läuft, nur der Einstieg in die zweite Welt; vom gestrichenen Karneval ist nichts da', () => {
+test('Februar 2027 (1., 5., 8., 10. und 15.2.): kein Monat des Plans läuft, nur der Park-Monat; vom gestrichenen Karneval ist nichts da', () => {
   const save = spieler();
   for (const tag of ['2027-02-01', '2027-02-05', '2027-02-08', '2027-02-10', '2027-02-15']) for (const uhr of ['00:00', '12:00', '23:59']) {
     const wann = `${tag}T${uhr}`;
@@ -142,14 +142,19 @@ test('Februar 2027 (1., 5., 8., 10. und 15.2.): kein Monat des Plans läuft, nur
     J.tick();
     assert.deepEqual(J.MONATE.filter(m => J.zeit(m).aktiv), [], `${wann}: kein laufender Monat des Plans`);
     assert.deepEqual(J.monate().filter(m => J.zeit(m).aktiv).map(m => m.id), ['m02-park'], `${wann}: der Februar gehört allein der zweiten Welt`);
-    assert.deepEqual([J.schau(save).map(c => [c.m.id, c.events, c.arenas, c.sections]), J.sections(), J.charterZiele().map(z => z.monat), EXT.hq()], [[['m02-park', [], [], []]], [], ['m02-park'], []], `${wann}: ein Event-Screen ohne Missionen und Arenen, ein Charter-Ziel, kein Einstieg, keine Mission in der Haunebu-Liste`);
+    const einstieg = x => `${x.monat}/${x.id}`;
+    assert.deepEqual([J.schau(save).map(c => [c.m.id, c.events, c.arenas, c.sections.map(einstieg)]), J.sections().map(einstieg), J.charterZiele().map(z => z.monat), EXT.hq()], [[['m02-park', [], [], ['m02-park/rangliste']]], ['m02-park/rangliste'], ['m02-park'], []], `${wann}: ein Event-Screen ohne Missionen und Arenen, ein Charter-Ziel, die Rangliste der Parks, keine Mission in der Haunebu-Liste`);
     assert.deepEqual(J.arenasNow().filter(a => a.jahr !== 'm01-wallstreet'), [], `${wann}: keine Arena außer den bleibenden der Wall Street`);
-    assert.deepEqual([J.stopRules(), EXT.stop(), J.deco({ lat: 51, lon: 7 })], [null, null, []], `${wann}: Dosenbier-Stops, keine Deko`);
-    assert.deepEqual([J.spawnRules().skins, J.spawnRules().double, EXT.dexRows(save)], [[], false, []], `${wann}: keine Variante, normale Zahl an Rüthern`);
-    assert.deepEqual([J.look(), J.lineMix()], [{ ids: ['m02-park'], looks: [], news: [] }, null], `${wann}: kein look, kein Ticker, keine Sprüche`);
-    assert.deepEqual([EXT.shop(save), EXT.band(), EXT.item('supercoin'), EXT.item('lockmodul')], [[], null, null, null], `${wann}: der Shop ist der normale`);
+    const deko = J.deco({ lat: 51, lon: 7 });
+    assert.deepEqual([J.stopRules().name, EXT.stop().name, deko.length > 0, deko.filter(d => !/^m02-park-(wegweiser|drehkreuz|ballon)-/.test(d.id))], ['Popcornwagen', 'Popcornwagen', true, []], `${wann}: Stops und Deko des Parks, keine anderen`);
+    assert.deepEqual([J.spawnRules().skins, J.spawnRules().double, EXT.dexRows(save)], [[{ id: 'parkdirektor', share: 0.25 }], false, [{ id: 'parkdirektor', name: 'Park\u00ADdirektor', only: null, has: [] }]], `${wann}: nur seine Variante, normale Zahl an Rüthern`);
+    const { news, ...look } = J.look(), mix = J.lineMix();
+    assert.deepEqual([look, Object.keys(mix).sort()], [{ ids: ['m02-park'], looks: [] }, RUETHERS.map(x => x.id).sort()], `${wann}: kein look, Sprüche der fünf Rüthers`);
+    assert.ok(news.length >= 5 && news.every(t => typeof t === 'string' && t)); assert.doesNotMatch(JSON.stringify([news, mix, J.schau(save), EXT.shop(save), EXT.stop(), EXT.achievements()]), /karneval|kamelle|alaaf|kölsch|nubbel|dreigestirn|bützchen|jeck/i, `${wann}: kein Karneval`);
+    assert.deepEqual([EXT.shop(save).map(i => i.id), EXT.band(), EXT.item('supercoin'), EXT.item('lockmodul')], [['m02-park-anteil'], null, null, null], `${wann}: der Shop ist der normale, dazu ein Posten`);
     assert.deepEqual([J.sperren(save), J.staerken(save)], [{ kampf: {}, quest: {} }, {}], `${wann}: keine Sperre, keine Stärkung`);
-    assert.deepEqual(EXT.achievements().filter(a => !a.id.startsWith('m01-')), [], `${wann}: keine Erfolge außer denen des Januars`);
+    const neu = EXT.achievements().filter(a => !a.id.startsWith('m01-')).map(a => a.id);
+    assert.deepEqual([neu.length, neu.filter(id => !id.startsWith('m02-park-'))], [11, []], `${wann}: außer denen des Januars nur die des Parks; der zwölfte erst am 28.2.`);
   }
   // auch hinter den Kulissen nicht: keine Mission, Arena, Fähigkeit, Variante, Rangliste und Karte im Jahresrückblick
   setClock(new Date('2027-12-28T12:00'));

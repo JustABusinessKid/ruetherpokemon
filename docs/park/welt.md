@@ -320,7 +320,7 @@ Jeder führt seinen eigenen Park (Sebis Entscheidung vom 28.12.2026). Beide rech
 | Protokoll | – | Durchsagen und `vorfaelle` nennen nur den eigenen Park |
 
 **Was die beiden voneinander sehen:** im Park nichts. Es gibt keine geteilten Plätze, keinen Mitspieler auf der Karte, keine Nachricht aus dem anderen Park. Im Gespräch gilt also: Uhr und Wetter stimmen überein, eine
-stehende Bahn nicht. Der Vergleich über die Rangliste (Umsatz, Bilanz) ist noch nicht gebaut; die Zahlen dafür liegen in `park(k).lies('leitung')` (`bericht`, `bilanz`).
+stehende Bahn nicht. Der Vergleich der Parks (Umsatz, Zufriedenheit) steht im Event-Screen des Februars, „Rangliste der Parks“ (`js/jahr/park.js`, `docs/park/monat.md`).
 
 ### Kosten am Handy
 
@@ -362,5 +362,5 @@ was fehlt. Keine Attrappen: Was nicht geht, steht unter „Fehlt“.
 - **Statisten:** Die gemalten Gäste der Ibiza-Karten gibt es im Park nicht. Die Menge kommt aus dem Paket `besucher`.
 - **`quest` und `online`** in Paketen, siehe Aufbau.
 - **Schnee:** Die Wettermaske der Figuren kennt vier Lagen, Schnee ist keine: Wer im Tagesplan `wetter: 'schnee'` braucht, prüft die Bedingung in `wenn`.
-- **Ladetafel nach der Umbenennung:** Wer über einen Raumcode dazukommt, liest `WELT.worte.ort`, also immer „Imaginelane“.
+- **Ladetafel nach der Umbenennung:** Wer über einen Raumcode dazukommt, liest `WELT.worte.ort`. Das Wort folgt dem Merker `eigentuemer-umbenannt` im eigenen Stand (`WELT.mitStand`); setzen lässt es sich nicht.
 - **Am Handy** hat den Park noch niemand gespielt.

@@ -1720,6 +1720,7 @@ dieser Haken: Ohne sie gilt an jeder Stelle, was bisher galt. Je Haken stehen zw
 | `licht.fest(karte, l)` → `[[Bild, Stärke], …]` | `licht.js` `createLicht`, `lichtquellen` | Lampen aus dem Ortsverzeichnis |
 | `licht.horizont(g, w, hor, h, l, t)`, `licht.kante` | `licht.js` | Meer und Hügel unter dem Himmelsstreifen; 149 (Bildzeile des Streifens, über der keine Schicht zeichnet) |
 | `licht.becken: false` | `licht.js` `lichtquellen` | kleines Wasser ohne Kartenrand leuchtet als Schwimmbecken |
+| `mitStand(lies)` | `welt.js` `createWelt`, einmal beim Bau der Welt | nichts. `lies()` gibt den laufenden Spielstand (roh, kann fehlen); damit darf ein Wort ein Getter sein, der sich mit dem Stand ändert |
 | `licht.tag: { auf, unter }` (Minuten) | `licht.js` `tageslicht` | 380 und 1212. Die Tabelle bleibt, Morgen und Abend verschieben sich; der Tag muss mindestens vier Stunden haben |
 | `netz: { nieDurch: ['<karte>', …] }` | `figuren.js` `baueNetz`, `naechste` | die Türfolge mit den wenigsten Türen, je Kartenpaar die erste. Gesetzt: der kürzeste Weg über alle Türen (eine Tür mehr zählt wie 30 Felder), durch die genannten Karten führt kein Weg anderswohin |
 | `deckungsgleich: { '<karte>': '<insel>' }` | `welt.js` `plan` | auf einer Karte ohne eigenen Plan zeigt das Blatt die Tür zu ihr. Gesetzt: Die Karte liegt in denselben Feldern unter der Insel, der Plan zeigt die Gruppe dort, wo sie steht, und misst von da |

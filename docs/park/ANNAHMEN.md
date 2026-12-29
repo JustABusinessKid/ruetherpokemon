@@ -264,6 +264,13 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P63 | `bekannte`: Die Rubberts wohnen zwölf Minuten weg und sind Tagesgäste mit Jahreskarte (150 Euro, seit 1. Januar jeden Tag da). Sie gehen als Letzte und stehen um 8 Uhr wieder am Tor | `js/park/bekannte/rubberts.js` |
 | P64 | `bekannte`: Die Krämers wohnen in 527, einer der Suiten im fünften Stock neben der Eigentümersuite (die Karte kennt dort 520, 527 und 528). Was eine normale Suite im Hafenhotel kostet, steht in keiner Quelle: Jörg sagt 780 Euro die Nacht. Die Pyramiden-Suite für 5.000 Euro ist aus dem Auftrag | `js/park/bekannte/kraemers.js` |
 | P65 | `bekannte`: Stühle in der ersten Reihe stellt der Park nicht hin, Maita stellt sie selbst auf: ab 17:05 alle vier Minuten einen, ab 20:26 kommt jede Minute einer weg, nur ohne Regen | `js/park/bekannte/leute.js` `stuehle` |
+| monat 1 | `pk-x-monat`: Die Erfolge des Februars verschwinden am 1.3. aus dem Profil und sind danach nicht mehr zu holen; wer einen hat, behält die Sats. Der zwölfte (Schlüsselübergabe) steht erst am 28.2. da, damit er das Ende nicht verrät | `js/jahr/park.js` `ERFOLGE` (`from`, `to`) |
+| monat 2 | `pk-x-monat`: Der Jahresrückblick des Spiels läuft nur vom 27. bis 31.12. Die Karte „Umsatz im eigenen Freizeitpark“ ist darum erst Ende 2027 zu sehen, und nur bei dem, der im Park war | `js/jahr/park.js` `wrapped` |
+| monat 3 | `pk-x-monat`: Rangliste: gesendet werden Umsatz und Zufriedenheit der Tagesberichte, ob umgetauft ist, und der Modus. Als Casual liegt der Park ohne Zutun bei 92 bis 100, als Simulation bei 56 bis 82 (je 14 Tage gemessen); darum steht der Modus in jeder Zeile, gerechnet wird nichts um | `js/jahr/park.js` `meins`, `rangliste` |
+| monat 4 | `pk-x-monat`: Shop: Moshe verkauft einen Anteilsschein für 4.999 Sats, je zwanzig Gäste eines abgeschlossenen Parktags zahlt er einen Sat (rund 400 je Tag), höchstens 28 Tage | `js/jahr/park.js` `JE_GAST`, `HOECHSTENS` |
+| monat 5 | `pk-x-monat`: Belohnungen: Super-Münzen und Parkdirektoren in sieben Etappen (Ankunft, Umtaufe, 3 und 10 Parktage, 7 Fahrgeschäfte, 60 Entdeckungen, Schlüsselübergabe). Wer am 28.2. über Mitternacht im Park bleibt oder die App dort schließt, bekommt sie samt den Erfolgen beim Abreisen oder beim nächsten Start | `js/jahr/park.js` `ETAPPEN` |
+| monat 6 | `pk-x-monat`: Der Wegweiser auf der Heimatkarte nennt die Entfernung zum Ziel des Charterflugs (50,62 N, 9,05 O). Den Park gibt es nicht, dort ist ein Acker | `js/jahr/park.js` `ORT` |
+| monat 7 | `pk-x-monat`: „Im Februar“ und die Rangliste zählen alle Parktage, auch wenn es durch Schlafen mehr als 28 werden. Der Monat zählt selbst mit, weil die Simulation nur die letzten 28 behält | `js/jahr/park.js` `stand`, `buche` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

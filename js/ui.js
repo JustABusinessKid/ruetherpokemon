@@ -50,16 +50,19 @@ export function setTabBadge(id, n) {
 
 // ---------- Toasts ----------
 // icon: Kit-Name (coin, star, trophy, …) oder altes Emoji; ohne icon bringt die Variante ihr Icon mit.
+// Drei haben Platz. Belohnungen (kind 'achievement') verdrängt keiner, die vierte wartet, bis eine geht. Alle anderen weichen, die älteste zuerst.
+const PLATZ = 3, wartend = [];
 const KIND_ICON = { sats: 'coin', achievement: 'trophy', level: 'star' };
 export function toast(text, { icon = '', kind = 'info' } = {}) {
-  const box = document.getElementById('toasts');
+  const box = document.getElementById('toasts'), bleibt = e => e.classList.contains('achievement');
+  if (kind === 'achievement' && [...box.children].filter(bleibt).length >= PLATZ) { wartend.push([text, { icon, kind }]); return; }
   const t = document.createElement('div');
   t.className = `toast-item ${kind}`;
   const name = kitName(icon) || KIND_ICON[kind] || '';
   t.innerHTML = `${name ? ico(name, 't-ico') : ''}<span class="t-text">${kitify(text)}</span>`;
   box.appendChild(t);
-  while (box.children.length > 3) box.firstChild.remove();
-  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 250); }, 2200);
+  while (box.children.length > PLATZ) { const alt = [...box.children].find(e => e !== t && !bleibt(e)); if (!alt) break; alt.remove(); }
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => { t.remove(); if (kind === 'achievement' && wartend.length) toast(...wartend.shift()); }, 250); }, 2200);
 }
 
 // ---------- Popups ----------

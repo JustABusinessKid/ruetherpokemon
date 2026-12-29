@@ -26,9 +26,9 @@ const env = save => J.setEnv({ getSave: () => save, persist() {}, toast() {}, po
 // alles, woran das Spiel den Monat zeigen könnte: Banner und Event-Screen (schau), Charter-Ziel, Welt-Ziel, body[data-jahr], Erfolge, Einstiege, Shop, Deko, Varianten, Ticker
 const sicht = save => ({ schau: J.schau(save).some(e => e.m.id === PARK), ziel: J.charterZiele().some(z => z.monat === PARK), welt: J.weltZiel()?.welt ?? null, look: J.look().ids.includes(PARK),
   erfolg: EXT.achievements().some(a => a.id.startsWith(PARK)), einstieg: J.sections().some(s => s.monat === PARK), shop: EXT.shop(save).some(i => i.jahr === PARK), deko: J.deco({ lat: 51, lon: 7 }).some(d => d.jahr === PARK),
-  variante: Object.values(EXT.skins).some(k => k.jahr === PARK), ticker: /imaginelane|rütherland|freizeitpark/i.test(J.look().news.join(' ')) });
-const NICHTS = { schau: false, ziel: false, welt: null, look: false, erfolg: false, einstieg: false, shop: false, deko: false, variante: false, ticker: false };
-const DA = { ...NICHTS, schau: true, ziel: true, welt: 'park', look: true };
+  variante: J.spawnRules().skins.some(k => k.id === 'parkdirektor') || EXT.dexRows(save).some(r => r.id === 'parkdirektor'), stop: EXT.stop()?.name === 'Popcornwagen', rang: EXT.board().some(f => f({ x: { parkumsatz: 1, parkzuf: 1 } })), sync: !!J.syncFields()?.parkumsatz, ticker: /imaginelane|rütherland|freizeitpark/i.test(J.look().news.join(' ')) });
+const NICHTS = { schau: false, ziel: false, welt: null, look: false, erfolg: false, einstieg: false, shop: false, deko: false, variante: false, stop: false, rang: false, sync: false, ticker: false };
+const DA = { ...Object.fromEntries(Object.keys(NICHTS).map(k => [k, true])), welt: 'park', sync: false }; // sync: erst mit einem abgeschlossenen Parktag (test/park/monat-februar.test.mjs)
 
 test('Monat: eigene Zeile hinter den Monaten des Plans, Fenster 1. bis 28.2.2027; vorher und nachher zeigt das Spiel nichts von ihm', () => {
   const save = fresh(); env(save);
@@ -37,8 +37,8 @@ test('Monat: eigene Zeile hinter den Monaten des Plans, Fenster 1. bis 28.2.2027
   for (const tag of ['2026-12-28T12:00', '2027-01-07T12:00', '2027-01-31T23:59']) { at(tag); assert.deepEqual(sicht(save), NICHTS, tag); }
   for (const tag of ['2027-02-01T00:00', '2027-02-05T12:00', '2027-02-15T12:00', '2027-02-28T23:59']) { at(tag); assert.deepEqual(sicht(save), DA, tag); }
   for (const tag of ['2027-03-01T00:00', '2027-08-05T12:00', '2028-02-05T12:00']) { at(tag); assert.deepEqual(sicht(save), { ...NICHTS, welt: sicht(save).welt }, tag); }
-  // Stops, Varianten, Ticker, Erfolge und Belohnungen des Monats fehlen noch: Der Monat ist bisher nur der Einstieg
-  assert.deepEqual(Object.keys(m.b).sort(), ['banner', 'charter', 'kopf', 'name']);
+  // Etappen, Erfolge, Stops, Variante, Deko, Shop, Rangliste und Rückblick prüft test/park/monat-februar.test.mjs; keine Arena, keine Missionen, keine Nachfrist
+  assert.deepEqual(Object.keys(m.b).sort(), ['achievements', 'banner', 'board', 'charter', 'deco', 'kopf', 'mix', 'name', 'news', 'onDeco', 'online', 'shop', 'skins', 'stops', 'system', 'tage', 'teile', 'wrapped']);
   // der Monat lädt weder die Welt noch Ibiza (tools/online-sync.mjs lädt das Jahr und Ibiza im selben Prozess)
   assert.equal(/\bimport\b/.test(lies('js/jahr/park.js').replace(/\/\/[^\n]*/g, '')), false, 'js/jahr/park.js importiert nichts');
   assert.match(lies('js/jahr/index.js'), /for \(const m of MONATE\) installMonth\(m\);[\s\S]*installMonth\(\{ id: 'm02-park', name: 'Imaginelane', from: '2027-02-01', to: '2027-02-28', b: park \}\);[\s\S]*installMonth\(\{ id: 'm00-kurs'/, 'zwischen der Schleife und dem Kurs');
@@ -57,15 +57,15 @@ test('Charter-Ziel: m02-imaginelane trägt welt „park“ und landet in der Wel
   setClock(null);
 });
 
-test('15.2.2027: Im Februar läuft nur der Park (ein Banner, ein Event-Screen, ein Charter-Ziel; kein Look, kein Ticker, keine eigenen Stops)', () => {
+test('15.2.2027: Im Februar läuft nur der Park (ein Banner, ein Event-Screen, ein Charter-Ziel, seine Stops, seine Variante, sein Shop-Posten; kein anderer Monat)', () => {
   const save = fresh(); env(save);
   at('2027-02-15T12:00');
   const liste = J.schau(save), banner = () => { const m = J.schau(save)[0].m; return m.b.banner(J.zeit(m), J.apiFor(m)); };
   assert.deepEqual(liste.map(c => [c.m.id, c.nach]), [[PARK, false]]);
   assert.deepEqual(banner(), { title: 'Imaginelane', face: 'christian', line: 'Die Charter-Haunebu fliegt in den eigenen Freizeitpark.' });
-  assert.deepEqual([liste[0].kopf.title, liste[0].kopf.face, liste[0].ziele.map(x => x.id), liste[0].events, liste[0].arenas, liste[0].sections], ['Imaginelane', 'christian', [ZIEL], [], [], []]);
+  assert.deepEqual([liste[0].kopf.title, liste[0].kopf.face, liste[0].ziele.map(x => x.id), liste[0].events, liste[0].arenas, liste[0].sections.map(s => s.id)], ['Imaginelane', 'christian', [ZIEL], [], [], ['rangliste']]);
   assert.deepEqual(J.charterZiele().map(x => [x.id, x.monat, x.welt]), [[ZIEL, PARK, 'park']]);
-  assert.deepEqual([J.look().ids, J.look().looks, J.look().news, EXT.stop(), J.spawnRules().skins, EXT.shop(save)], [[PARK], [], [], null, [], []]);
+  assert.deepEqual([J.look().ids, J.look().looks, J.look().news.length > 0, EXT.stop().name, J.spawnRules().skins.map(k => k.id), EXT.shop(save).map(i => i.jahr)], [[PARK], [], true, 'Popcornwagen', ['parkdirektor'], [PARK]]);
   // wer schon dort war, sieht es am Banner und am Kopf; der Stand der Welt kann alles sein
   for (const [park, war] of [[undefined, false], [null, false], ['kaputt', false], [{}, false], [{ einmal: { 'ankunft-da': 1 } }, true], [{ ort: { karte: 'park', x: 1, y: 1 } }, true]]) {
     save.park = park;

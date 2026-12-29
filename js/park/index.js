@@ -56,6 +56,11 @@ export const WELT = {
   },
   heisst: (id, s) => (id === 'park' && s?.flags['eigentuemer-umbenannt'] ? 'Rütherland' : null), // Ortsschild und Plan, sobald die Urkunde unterschrieben ist
 };
+// Hat Christian umgetauft, heißt der Ort „Rütherland“, sofort und auch für den, der ohne Charterflug kommt (Raumcode): Das Wort folgt dem laufenden
+// Spielstand (mitStand: js/ibiza/welt.js createWelt). Er kann fehlen oder kaputt sein; zuweisen lässt sich das Wort nicht.
+let stand = () => null;
+WELT.mitStand = lies => { stand = lies; };
+Object.defineProperty(WELT.worte, 'ort', { enumerable: true, get: () => (stand()?.flags?.['eigentuemer-umbenannt'] ? 'Rütherland' : 'Imaginelane'), set() {} });
 export const PAKETE = [basis, sim /* vor den anderen: Ihr on.minute liest die Simulation dieser Minute */, einzug, eigentuemer, bahnen, sicherheit, besucher, belegschaft, gaenge, maschinen, hafenstadt, dschungel, polar, betriebshof, kueche, shops, hotels, leitstand, parkapp, jahreszeit, phase2, lounge, bekannte, nacht];
 export const FREI = {}; // Felder, die einer Karte erst in der freien Welt dazugegeben werden (auf Ibiza das Hochwasser in der Lobby): im Park keine
 export { ORTE, ZUSATZKARTEN };
