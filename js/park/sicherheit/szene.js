@@ -41,6 +41,13 @@ function richtung(linie, o) {
   return best?.r ?? [1, 0];
 }
 const entlang = (o, [rx, ry], vor, quer = 0) => ({ ...o, x: o.x + rx * vor - ry * quer, y: o.y + ry * vor + rx * quer });
+/** Je Sektortor die beiden Seiten vor dem Bau, der darübersteht, und die Richtung des Wegs hindurch: Unter dem Dach sähe die Absperrung keiner. */
+export const TORE = PARK.sicherheit.sektortore.map(t => {
+  const o = feld(t.at), bau = PARK.bauten.reduce((b, q) => (Math.hypot(q.at[0] - t.at[0], q.at[1] - t.at[1]) < Math.hypot(b.at[0] - t.at[0], b.at[1] - t.at[1]) ? q : b)), d = (bau.name === 'Klimaschleuse' ? bau.b : bau.t) / 2 / FELD + 3.2; // die Schleuse geht man der Länge nach
+  const nah = w => Math.min(...w.linie.map(p => Math.hypot(p[0] - t.at[0], p[1] - t.at[1]))), r = richtung(PARK.wege.reduce((b, w) => (nah(w) < nah(b) ? w : b)).linie, o);
+  return { r, seiten: [entlang(o, r, -d), entlang(o, r, d)] };
+});
+export const quer = (o, r, wie) => entlang(o, r, 0, wie);
 const DECKE = { hand: 'handtuch', handFarbe: '#B4543C' }, TEE = { hand: 'glas', handFarbe: '#C98A3C' }, HANDY = { hand: 'handy' }, BRETT = { hand: 'klemmbrett' }, LAMPE = { hand: 'lampe' };
 
 export const GAESTE = new Set(['gast', 'neugier', 'patient', 'mutter', 'vater', 'kind', 'kindbild', 'kindzwei']);
@@ -192,7 +199,7 @@ const SZENEN = {
   // 9. Räumung: nachsehen, Rot, alle hinaus, zählen, wieder herein
   raeumung({ f, F, D, V, ist, war, nach, t, hilfe, frei }) {
     const P = davor(f.ort), ende = nach != null, echt = f.d.echt !== false, rot = f.d.geraeumt, auf = ende || ist('abschluss'), brennt = echt && !auf && !war('leer');
-    if (!auf && !f.d.befohlen) D('rauch', 'rauch', um(P, 0, -3.4), { stark: brennt ? (war('erkundung') ? 1.6 : 0.8) : ist('kontrolle', 'leer', 'danach') || !echt ? 0.3 : 0.8, warm: brennt && war('erkundung') });
+    if (!auf && !f.d.befohlen) D('rauch', 'rauch', um(f.ort, 0.2, -1.9), { stark: brennt ? (war('erkundung') ? 1.6 : 0.8) : ist('kontrolle', 'leer', 'danach') || !echt ? 0.3 : 0.8, warm: brennt && war('erkundung') });
     if (!ende || nach < 4) F('info', 'koch', um(P, 2, 1.2), auf ? 'geht nachsehen, was von der Küche übrig ist' : 'steht vor der Tür und zählt die Kollegen: alle da', { als: { bewegt: null } });
     if (war('erkundung') && !war('rot') || ist('rot')) { F('bereit', 'b0', um(P, -0.6, 0.8), war('entwarnung') ? 'hält etwas Schwarzes hoch, das einmal ein Burger war' : 'geht mit Maske hinein und kommt wieder heraus', { tempo: RENNT, leiter: true, als: war('entwarnung') ? { hand: 'teller', handFarbe: '#28282F' } : {} }); F('bereit', 'b1', um(P, 0.8, 1.2), 'meldet, was er sieht, und nur das', { tempo: RENNT }); V('kart', 'kart', um(P, -3, 2), { seit: f.start + 1, tempo: FAEHRT }); }
     // „Nur diese Welt“: Die Tore zu beiden Seiten gehen in der Simulation zu, buehne.js stellt an jedes geschlossene Tor Absperrung und Posten

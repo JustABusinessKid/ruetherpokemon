@@ -6,7 +6,7 @@ import { GAESTE } from './szene.js';
 const WEG = [{ von: '05:30', weg: true }];
 export const KLEID = {
   dienst: { hemd: '#24344F', hose: '#28282F', hut: 'kappe', brille: false }, zivil: { hemd: '#6E7F5A', hose: '#5B4A3A', hut: '', brille: false }, bereit: { hemd: '#4A5568', hose: '#2E3440', hut: '', brille: false }, technik: { hemd: '#2F6FB0', hose: '#26435F', hut: 'kappe', brille: false },
-  evak: { hemd: '#F2782E', hose: '#28282F', hut: 'kappe', brille: false }, sani: { hemd: '#D83A34', hose: '#F4EFE4', hut: '', brille: false }, notarzt: { hemd: '#F4EFE4', hose: '#D83A34', hut: '', brille: true }, feuer: { hemd: '#B8923A', hose: '#2B2D33', hut: 'kappe', brille: false },
+  evak: { hemd: '#F2782E', hose: '#28282F', hut: 'kappe', brille: false }, sani: { hemd: '#D83A34', hose: '#F4EFE4', hut: '', brille: false }, notarzt: { hemd: '#F4EFE4', hose: '#D83A34', hut: '', brille: true }, feuer: { hemd: '#CDB98A', hose: '#CDB98A', hut: 'kappe', brille: false },
   polizei: { hemd: '#2B4C9E', hose: '#1E2A44', hut: 'kappe', brille: false }, info: { hemd: '#E3B23C', hose: '#28282F', hut: '', brille: false }, koch: { hemd: '#FFFFFF', hose: '#4A4A52', hut: 'kappe', brille: false }, presse: { hemd: '#8A6D9E', hose: '#3B3340', hut: '', brille: true }, aufsicht: { hemd: '#7C8591', hose: '#3A3F47', hut: '', brille: true },
 };
 const NAME = { dienst: 'Sicherheitsdienst', zivil: 'Sicherheit in Zivil', bereit: 'Bereitschaft', technik: 'Technik', evak: 'Evakuierungsteam', sani: 'Sanitäter', notarzt: 'Notarzt', feuer: 'Feuerwehr', polizei: 'Polizei', info: 'Parkkraft', koch: 'Küchenkraft', presse: 'Reporterin', aufsicht: 'Aufsichtsbehörde',

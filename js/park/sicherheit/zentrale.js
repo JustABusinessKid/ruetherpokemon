@@ -29,27 +29,27 @@ export function wand(k) {
 const RAND = { x0: 60, y0: 30, x1: 500, y1: 430 }; // Ausschnitt in Feldern: der Park mit Ringstraße
 /** Malt die Wand in ein Rechteck. Die Wege liegen als fertiges Bild bereit, bewegt sind nur Punkte. */
 export function maleWand(g, D, x, y, b, h, t = 0, schrift = false) {
-  const R = (c, X, Y, B, H) => { g.fillStyle = c; g.fillRect(Math.round(X), Math.round(Y), Math.max(1, Math.round(B)), Math.max(1, Math.round(H))); }, oben = schrift ? 26 : 0, unten = schrift ? 54 : 0, my = (h - oben - unten) / (RAND.y1 - RAND.y0), mx = b / (RAND.x1 - RAND.x0), m = Math.min(mx, my), P = o => [x + (o.x - RAND.x0) * mx, y + oben + (o.y - RAND.y0) * my]; // der Plan füllt die Fläche, an der Wand in die Breite gezogen
+  const R = (c, X, Y, B, H) => { g.fillStyle = c; g.fillRect(Math.round(X), Math.round(Y), Math.max(1, Math.round(B)), Math.max(1, Math.round(H))); }, oben = schrift ? 40 : 0, unten = schrift ? 66 : 0, my = (h - oben - unten) / (RAND.y1 - RAND.y0), mx = b / (RAND.x1 - RAND.x0), m = Math.min(mx, my), P = o => [x + (o.x - RAND.x0) * mx, y + oben + (o.y - RAND.y0) * my]; // der Plan füllt die Fläche, an der Wand in die Breite gezogen
   R('#0B1420', x, y, b, h); if (!D) return;
   const w = { gruen: '#2F9E62', gelb: '#E0B02E', rot: '#D8402E' }[D.stufe]; R(w, x, y, b, schrift ? 4 : 2);
   g.save(); g.beginPath(); g.rect(x, y, b, h); g.clip(); g.lineCap = 'round';
   plan ??= PARK.wege.map(q => { const l = q.linie.map(([X, Y]) => ({ x: X / FELD, y: Y / FELD })), a = l[l.length >> 1], d = [...PLAETZE, TOR].map(p => Math.hypot(p.x - a.x, p.y - a.y)); return { b: q.breite / FELD, l, c: WELTFARBE[d.indexOf(Math.min(...d))] }; });
   for (const q of plan) { g.strokeStyle = q.c; g.lineWidth = Math.max(1, q.b * m * (schrift ? 1.6 : 1)); g.beginPath(); q.l.forEach((o, i) => g[i ? 'lineTo' : 'moveTo'](...P(o))); g.stroke(); }
-  const e = Math.max(1.6, 4 * m), puls = 0.5 + 0.5 * Math.sin(t / 320);
+  const e = schrift ? 9 : 1.6, puls = 0.5 + 0.5 * Math.sin(t / 320);
   for (const o of D.tore) { const [X, Y] = P(o); R(o.zu ? '#FF5A4A' : '#4E7A5E', X - e, Y - e / 2, 2 * e, e); }
   for (const o of D.teams) { const [X, Y] = P(o); R(TEAMFARBE[o.art], X - e / 2, Y - e / 2, e, e); if (o.fort) { g.strokeStyle = TEAMFARBE[o.art]; g.lineWidth = 1; g.strokeRect(X - e, Y - e, 2 * e, 2 * e); } }
   for (const o of D.drohnen) if (o.oben) { const [X, Y] = P(o); g.strokeStyle = '#E8F4FF'; g.lineWidth = 1; g.beginPath(); g.moveTo(X - e, Y - e); g.lineTo(X + e, Y + e); g.moveTo(X + e, Y - e); g.lineTo(X - e, Y + e); g.stroke(); }
-  D.faelle.forEach((o, i) => { const [X, Y] = P(o), c = FARBE[o.schwere] ?? '#F2C94C'; g.strokeStyle = c; g.lineWidth = schrift ? 2 : 1.4; g.beginPath(); g.arc(X, Y, e * (1.6 + 1.6 * puls), 0, 7); g.stroke(); g.fillStyle = c; g.beginPath(); g.arc(X, Y, e * 1.1, 0, 7); g.fill(); if (schrift) { g.fillStyle = '#0B1420'; g.font = 'bold 11px sans-serif'; g.textAlign = 'center'; g.fillText(String(i + 1), X, Y + 4); } });
+  D.faelle.forEach((o, i) => { const [X, Y] = P(o), c = FARBE[o.schwere] ?? '#F2C94C'; g.strokeStyle = c; g.lineWidth = schrift ? 2 : 1.4; g.beginPath(); g.arc(X, Y, e * (1.6 + 1.6 * puls), 0, 7); g.stroke(); g.fillStyle = c; g.beginPath(); g.arc(X, Y, e * 1.1, 0, 7); g.fill(); if (schrift) { g.fillStyle = '#0B1420'; g.font = 'bold 17px sans-serif'; g.textAlign = 'center'; g.fillText(String(i + 1), X, Y + 6); } });
   if (schrift) {
-    g.textAlign = 'left'; g.font = 'bold 14px sans-serif'; g.fillStyle = w; g.fillText({ gruen: 'GRÜN', gelb: 'GELB', rot: 'ROT' }[D.stufe], x + 10, y + 20); g.fillStyle = '#C9DCEB'; g.textAlign = 'right'; g.fillText(`${zahl(D.gaeste)} Gäste`, x + b - 10, y + 20); g.textAlign = 'left'; g.font = '12px sans-serif';
-    let i = 0; for (const [c, n] of [['#8FC4FF', 'Bereitschaft'], ['#9BD48A', 'Prävention'], ['#6FA0D8', 'Standard'], ['#FF8A80', 'Sanitäter'], ['#4E7A5E', 'Tor offen'], ['#FF5A4A', 'Tor zu']]) { const X = x + 12 + (i % 3) * (b / 3), Y = y + h - 36 + Math.floor(i++ / 3) * 20; R(c, X, Y - 8, 9, 9); g.fillStyle = '#C9DCEB'; g.fillText(n, X + 14, Y); }
+    g.textAlign = 'left'; g.font = 'bold 22px sans-serif'; g.fillStyle = w; g.fillText({ gruen: 'GRÜN', gelb: 'GELB', rot: 'ROT' }[D.stufe], x + 14, y + 30); g.fillStyle = '#C9DCEB'; g.textAlign = 'right'; g.fillText(`${zahl(D.gaeste)} Gäste`, x + b - 14, y + 30); g.textAlign = 'left'; g.font = '19px sans-serif';
+    let i = 0; for (const [c, n] of [['#8FC4FF', 'Bereitschaft'], ['#9BD48A', 'Prävention'], ['#6FA0D8', 'Standard'], ['#FF8A80', 'Sanitäter'], ['#4E7A5E', 'Tor offen'], ['#FF5A4A', 'Tor zu']]) { const X = x + 16 + (i % 3) * (b / 3), Y = y + h - 40 + Math.floor(i++ / 3) * 27; R(c, X, Y - 13, 14, 14); g.fillStyle = '#C9DCEB'; g.fillText(n, X + 22, Y); }
   }
   g.restore();
 }
 let kWand = null;
 function maleBlatt(canvas) { // im Blatt lebt sie weiter, solange es offen ist
-  if (!canvas) return; canvas.classList?.add('pw-sicherheit-wand'); canvas.width = 640; canvas.height = 620; const g = canvas.getContext('2d'), los = performance.now();
-  const bild = () => { g.save(); g.scale(1, 1); maleWand(g, wand(kWand), 0, 0, 640, 620, performance.now() - los, true); g.restore(); if (canvas.isConnected) setTimeout(bild, 120); }; bild();
+  if (!canvas) return; canvas.classList?.add('pw-sicherheit-wand'); canvas.width = 640; canvas.height = 470; const g = canvas.getContext('2d'), los = performance.now();
+  const bild = () => { maleWand(g, wand(kWand), 0, 0, 640, 470, performance.now() - los, true); if (canvas.isConnected) setTimeout(bild, 120); }; bild();
 }
 const bericht = k => { const h = lage(k)?.heute; if (!h?.faelle.length) return 'Heute war noch nichts. Klopfen Sie auf Holz.'; const l = h.faelle.slice(-4).map(f => `${f.name}, ${Math.round(f.dauerMin)} Minuten, ${URTEIL[f.urteil] ?? f.urteil}.`); return `Heute: ${l.join(' ')}`; };
 const gesternText = k => { const l = lage(k)?.folgen ?? []; return l.length ? `Von gestern übrig: ${l.map(f => f.text).join(' ')}` : 'Von gestern ist nichts übrig. Das ist die beste Zeile auf dieser Wand.'; };
@@ -64,7 +64,7 @@ const vollste = k => WELT.map(([, n], i) => ({ n, i, d: dichte(k, `park.${n.toLo
 const BAHNEN = [...new Set(fahrgeschaefte(PARK).filter(f => f.id).map(f => f.name))], steht = (k, n) => lage(k)?.gestoppt.some(g => g.bahn === n);
 const PULT = {
   schichtleitung: { name: 'Schichtleitung', tut: ['schaut auf die Wand und trinkt etwas Schwarzes', 'hält das Haus wach'], rede: [
-    { id: 'start', sagt: k => `${lage(k)?.alarmText}. ${faelle(k).length ? `Offen sind ${faelle(k).length === 1 ? 'ein Störfall' : `${faelle(k).length} Störfälle`}.` : 'Sonst nichts. Das Wort, das keiner sagen darf, sage ich nicht.'}`, wahl: [
+    { id: 'start', sagt: k => `${lage(k)?.alarmText}. ${faelle(k).length ? `${faelle(k).length === 1 ? 'Offen ist ein Störfall' : `Offen sind ${faelle(k).length} Störfälle`}.` : 'Sonst nichts. Das Wort, das keiner sagen darf, sage ich nicht.'}`, wahl: [
       knopf('Alarmstufe Gelb.', k => lage(k)?.alarmstufe === 'gruen', k => gib(k, { art: 'alarm', stufe: 'gelb', grund: 'Anordnung der Familie' }, 'Gelb. Zwanzig Leute mehr, die Polizei weiß Bescheid. Die Gäste sehen nur, dass überall jemand steht.')),
       knopf('Zurück auf Grün.', k => lage(k)?.alarmstufe === 'gelb', k => gib(k, { art: 'alarm', stufe: 'gruen' }, 'Grün. Zwanzig Leute setzen sich wieder hin.')),
       { text: 'Wie lief es heute?', sagt: bericht }, { text: 'Den ganzen Park räumen.', wenn: k => !fall(k, 'raeumung'), weiter: 'rot' }, { text: 'Weiter so.' }] },

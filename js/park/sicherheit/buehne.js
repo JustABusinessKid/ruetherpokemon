@@ -4,7 +4,7 @@ import * as F from '../../ibiza/figuren.js';
 import { rnd, hashStr } from '../../ibiza/kern.js';
 import { EINTREFF } from '../sim/sicherheit/eintreff.gen.js';
 import { faelle, fach, jetzt, eben, gestern, letzte, FELD } from './lage.js';
-import { szene, nachtag, GEHT } from './szene.js';
+import { szene, nachtag, GEHT, TORE, quer } from './szene.js';
 import { rolle } from './funk.js';
 import { park } from '../simwelt.js';
 import { VORRAT } from './figuren.js';
@@ -47,7 +47,10 @@ export function spiel(k, l, s) {
   for (const f of faelle(k)) { out.ids.push(f.id); nimm(szene(f, { um, hilfe: P.hilfe[f.id], frei: freiBei }), f.art); }
   for (const a of eben(l, s)) { const f = letzte.get(a.id); if (f) { out.ids.push(a.id); nimm(szene({ ...f, wahl: a.wahl, seit: a.ende }, { um, nach: Math.max(0, um - a.ende), hilfe: a.hilfe, frei: freiBei }), a.art); } }
   const L = park(k)?.lies('sicherheit'), dazu = { leute: [], dinge: [], fahrten: [] }; // was die Zentrale angeordnet hat: geschlossene Tore, losgeschickte Teams
-  for (const t of L?.tore ?? []) if (t.zu) { const o = { karte: 'park', x: t.at[0] / FELD, y: t.at[1] / FELD }, key = `tor${t.nr}`; for (const d of [-2.4, 0, 2.4]) dazu.dinge.push({ form: 'absperrung', key: `${key}:${d}`, ...o, x: o.x + d }); dazu.leute.push({ rolle: 'dienst', key, fall: key, ...o, y: o.y + 1.2, tut: 'lässt hinaus, wer hinaus will, und keinen hinein' }); }
+  for (const t of L?.tore ?? []) if (t.zu) for (const [i, o] of TORE[t.nr].seiten.entries()) { // auf beiden Seiten: quer über den Weg, davor einer, der jeden hinauslässt
+    const key = `tor${t.nr}:${i}`; for (const d of [-2.3, 0, 2.3]) dazu.dinge.push({ form: 'absperrung', key: `${key}:${d}`, ...quer(o, TORE[t.nr].r, d) });
+    dazu.leute.push({ rolle: 'dienst', key, fall: key, ...o, y: o.y + 1.1, tut: 'lässt hinaus, wer hinaus will, und keinen hinein' });
+  }
   for (const g of P.geschickt) { const T = L?.teams.find(t => t.id === g.team), o = { karte: 'park', x: g.x, y: g.y }; if (T) for (const i of [0, 1]) dazu.leute.push({ rolle: T.zivil ? 'zivil' : 'dienst', key: `team-${g.team}:${i}`, fall: `team-${g.team}`, ...o, x: o.x + i * 1.4, y: o.y + 1 + i * 0.4, tut: i ? 'hört zu, was die Leute sagen' : 'ist da, weil ihr es gesagt habt', satz: 'Die Zentrale sagt, ihr wolltet uns hier. Dann sind wir hier. Sechzig Minuten.' }); }
   nimm(dazu, 'sonst');
   if (l.min >= 540 && l.min < 1080) for (const a of gestern(l, s)) nimm(nachtag(a), a.art);
@@ -116,10 +119,10 @@ function strecke(von, nach) {
 }
 const RUECK = 1.6; // Felder: Über so ein Stück wird die Richtung gemittelt, sonst zuckt der Wagen an jeder Ecke
 function auf(w, s) { const p = F.aufWeg(w, Math.max(0, Math.min(1, s / w.len))), q = F.aufWeg(w, Math.max(0, Math.min(1, (s - RUECK) / w.len))), n = F.aufWeg(w, Math.max(0, Math.min(1, (s + RUECK) / w.len))); return { px: p[0], py: p[1], wx: n[0] - q[0] || 1, wy: n[1] - q[1] }; }
-let seither = 0; const verzug = new Map(); // Wagen → Parkminuten hinter dem Plan: Er hält, wenn die Familie im Weg steht, höchstens zwei (dann ist sie gewarnt genug)
+let seither = 0; const verzug = new Map(); // Wagen → Parkminuten hinter dem Plan: Er hält, wenn die Familie im Weg steht, auch mit Blaulicht
 function rollt(o, w, s, tempo, u) {
   const v = verzug.get(o.key) ?? 0; s -= v * tempo; if (s < 0) return null; if (s >= w.len) return { ...o, ...auf(w, w.len), px: o.x, py: o.y, faehrt: false, da: true };
-  const wart = v < 2 && [0.5, 2, 3.5].some(d => { const q = auf(w, s + d); return Math.hypot(q.px - u.x, q.py - u.y) < 2; }); if (wart) verzug.set(o.key, v + seither);
+  const wart = [0.5, 2, 3.5].some(d => { const q = auf(w, s + d); return Math.hypot(q.px - u.x, q.py - u.y) < 2; }); if (wart) verzug.set(o.key, v + seither);
   return { ...o, ...auf(w, s), w, s, tempo: wart ? 0 : tempo, faehrt: true, wartet: wart };
 }
 function fahre(l, um, u) {
