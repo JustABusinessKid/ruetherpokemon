@@ -126,7 +126,7 @@ export default {
       for (let i = 0; i < (weit ? 12 : 26); i++) { const a = k * 1.35 - i * 0.013; if (a <= 0 || a >= 1) continue; const s2 = 30 + 190 * a ** 0.8, x = (kx - 2.1 + (i % 2) * 1.2) * T + Math.sin(i * 2.4) * 90 * a + w.x * 150 * a * a, y = (ky - 2.5) * T - 260 * a ** 0.7 + Math.cos(i * 1.9) * 44 * a; g.globalAlpha = 0.85 * Math.min(1, a * 9) * (1 - a) ** 1.1; g.drawImage(ballen('dampf', i % 4, h), Math.round(x - s2 / 2), Math.round(y - s2 / 2), Math.round(s2), Math.round(s2)); }
       const nr = pfiff(c.L); if (nr && gepfiffen !== nr) { gepfiffen = nr; const ton = !weit && c.kx?.().env?.ton; if (ton) { ton('gas'); for (const [f, f2] of PFEIFE) ton({ f, f2, type: 'triangle', t: 1.2, g: 0.06 }); } }
     }
-    if (dunkel > 0.35 && !c.hell.ohneStrom) { // Leuchtturm: zwei Kegel, eine Umdrehung in 16 Sekunden
+    if (dunkel > 0.35 && !c.hell.ohneStrom && !c.hell.turmAus) { // Leuchtturm: zwei Kegel, eine Umdrehung in 16 Sekunden
       const [x, y] = TURM, r = 26; if (x > v.x0 - r && x < v.x1 + r && y > v.y0 - r && y < v.y1 + r) {
         const a = still ? 0.5 : c.t / 16000 * Math.PI * 2; g.globalCompositeOperation = 'lighter'; g.globalAlpha = klemm(dunkel * 1.3 - 0.3);
         for (const d of [0, Math.PI]) { g.save(); g.translate(x * T, y * T); g.rotate(a + d); g.scale(1, 0.8); g.drawImage(kegel(), 0, -4.5 * T, r * T, 9 * T); g.restore(); }
@@ -139,7 +139,7 @@ export default {
     if (!(c.hell?.dunkel > 0.05)) return [];
     const v = c.view, out = [], still = sanft(), brennt = c.hell.feuer || 0; // der ruhige Teil des Feuerscheins liegt in der Lichtkarte (./licht.js fest), hier flackert er
     if (brennt > 0.02) for (const f of sicht(v).feuer) { if (out.length >= 40) break; if (imBild(v, f.x, f.y, 5)) out.push([f.x / T, f.y / T + 0.4, f.r * 1.25, [1, 0.62, 0.28], brennt * (0.18 + (still ? 0 : 0.09 * Math.sin(c.t / 190 + f.z * 30) + 0.05 * Math.sin(c.t / 83 + f.z * 70)))]); }
-    if (!c.hell.ohneStrom) { // der Kegel des Leuchtturms läuft über Dächer und Wasser
+    if (!c.hell.ohneStrom && !c.hell.turmAus) { // der Kegel des Leuchtturms läuft über Dächer und Wasser
       const [x, y] = TURM, a = still ? 0.5 : c.t / 16000 * Math.PI * 2; if (x > v.x0 - 30 && x < v.x1 + 30 && y > v.y0 - 30 && y < v.y1 + 30) for (const d of [0, Math.PI]) for (let i = 1; i <= 6; i++) out.push([x + Math.cos(a + d) * i * 3.9, y + Math.sin(a + d) * i * 3.1, 1.6 + i * 0.75, [1, 0.95, 0.78], 0.62 - i * 0.075]);
     }
     return out;
