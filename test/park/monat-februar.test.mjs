@@ -60,8 +60,9 @@ test('Fenster: am 31.1. und ab dem 1.3. nichts, dazwischen alles; der Erfolg des
   assert.deepEqual([save.jahr?.[ID], Object.keys(save.achievements).filter(a => a.startsWith('m02-park')), log.filter(x => /park|münzen/i.test(x))], [undefined, [], []], 'davor bucht und vergibt er nichts, auch wenn jemand über das Debug-Menü schon im Park war');
   for (const t of ['2027-02-01T00:00', '2027-02-15T12:00', '2027-02-27T23:59']) { at(t); assert.deepEqual(sicht(), da(11), t); }
   at('2027-02-28T23:59'); assert.deepEqual(sicht(), da(12), 'zwölf Erfolge, der letzte am letzten Tag');
+  const februar = JSON.stringify(save.jahr[ID]); assert.deepEqual([save.jahr[ID].sys.lohn, save.jahr[ID].picks], [{}, []], 'bis hier hat nur der Online-Abgleich gezählt');
   for (const t of ['2027-03-01T00:00', '2027-06-01T12:00', '2028-02-10T12:00']) { at(t); assert.deepEqual(sicht(), Object.assign([...nix], { 1: sicht()[1] }), t); J.tick(); assert.deepEqual(J.checkAchievements(save, 1).filter(a => a.id.startsWith('m02-park')), []); }
-  assert.equal(save.jahr?.[ID], undefined, 'danach bucht der Takt nichts mehr');
+  assert.equal(JSON.stringify(save.jahr[ID]), februar, 'danach bucht der Takt nichts mehr');
   catchReward(save, 'viktor', 'normal', 6, 'parkdirektor');
   assert.deepEqual(EXT.dexRows(save).find(r => r.id === 'parkdirektor').has, ['viktor'], 'die Dex-Zeile bleibt, sobald einer gefangen ist');
   assert.equal(migrate(JSON.parse(JSON.stringify(save))).box.at(-1).skin, 'parkdirektor');
@@ -85,13 +86,17 @@ test('Kopf: der nächste Schritt steht immer da; Tagesbericht, Alben, Parkbuch; 
   assert.match(k(park(0, { flags: { 'einzug-schritt': 2 } })).z['Als Nächstes'], /Rundgang/);
   const w = park(2, { flags: { 'eigentuemer-umbenannt': true }, zaehler: gefahren(3), alben: { ...album('bahnen-pass', 3), ...album('nacht-nur', 4) } }), x = k(w, { lohn: { angekommen: true, getauft: true } });
   assert.deepEqual([x.title, x.z['Als Nächstes'], x.z.Tagesbericht, x.z.Hildegard, x.z['Im Februar'], x.z.Mitgefahren, x.z.Gesammelt, x.z.Parkbuch], ['Rütherland', 'Drei Parktage schaffen, jeder endet um 23 Uhr (2 von 3).', '8.000 Gäste, 700.000 Euro, Zufriedenheit 80 von 100', '„Um acht ist Schluss. Auch für die Achterbahn.“',
-    '16.000 Gäste, 1,4 Mio. Euro in 2 Tagen', '3 von 14 Fahrgeschäften', '7 Entdeckungen in 2 Alben', 'Christian hat jemanden vorgelassen.']);
-  assert.deepEqual(x.lohn.map(l => l.text), ['Drei Parktage schaffen, jeder endet um 23 Uhr (2 von 3): 3 Super-Münzen', 'Mit sieben verschiedenen Fahrgeschäften fahren (3 von 7): Rüther nach Wahl (Episch, Parkdirektor)', '60 Entdeckungen in den Alben (7 von 60): 3 Super-Münzen', 'Abgeholt: Angekommen, Umgetauft'], 'je Reihe die nächste Etappe');
+    '16.000 Gäste, 1,4 Mio. Euro in 2 Parktagen', '3 von 14 Fahrgeschäften', '7 Entdeckungen in 2 Alben', 'Christian hat jemanden vorgelassen.']);
+  assert.deepEqual(x.lohn.map(l => l.text), ['Drei Parktage schaffen, jeder endet um 23 Uhr (2 von 3): 3 Super-Münzen', 'Mit sieben verschiedenen Fahrgeschäften fahren (3 von 7): Rüther nach Wahl (Episch, Parkdirektor)', '60 Entdeckungen in den Alben (7 von 60): 3 Super-Münzen', 'Abgeholt: Angekommen, 2 Super-Münzen', 'Abgeholt: Umgetauft, ein Rüther (Episch, Parkdirektor)'], 'je Reihe die nächste Etappe, dann, was es schon gab');
   const fertig = Object.fromEntries(ETAPPEN.filter(e => e.id !== 'schluessel').map(e => [e.id, true]));
   assert.doesNotMatch(JSON.stringify([x, k(w, { lohn: fertig }), J.look().news, M.b.banner(z, { park: () => w }), EXT.achievements()]), /Direktion|Bilanz/); assert.match(k(w, { lohn: fertig }).z['Als Nächstes'], /^Nichts mehr/);
   at('2027-02-28T09:00'); const ende = J.zeit(M);
   assert.match(kopf(ende, w, { lohn: fertig }).zeilen[0][1], /alte Direktion/); assert.match(JSON.stringify(kopf(ende, w, { lohn: fertig }).lohn), /Bilanz zeigen: Rüther nach Wahl \(Legendär/);
   assert.match(M.b.banner(ende, { park: () => w }).line, /alte Direktion/); assert.doesNotMatch(M.b.banner(ende, { park: () => ({ ...w, einmal: { ...w.einmal, 'einzug-finale-fertig': 1 } }) }).line, /Direktion/);
+  // Am 28.2. geht die Übergabe dem offenen Rundgang vor, wie in der Welt; vor der Ankunft kommt sie nicht (Paket einzug, finale.js minute)
+  const naechstes = (flags, einmal) => kopf(ende, park(2, { flags, einmal }), {}).zeilen[0][1];
+  assert.match(naechstes({ 'einzug-schritt': 2 }), /^Heute steht die alte Direktion am Stahltor/); assert.match(naechstes({ 'einzug-schritt': 2 }, { 'einzug-finale-fertig': 1 }), /Rundgang/);
+  assert.match(naechstes({ 'ankunft-schritt': 4 }), /Schritt 4\. Danach wartet am Stahltor schon die alte Direktion, nur heute\.$/); assert.doesNotMatch(k(park(0, { flags: { 'ankunft-schritt': 4 } })).z['Als Nächstes'], /Direktion/);
   setClock(null);
 });
 
@@ -108,8 +113,11 @@ test('Etappen: jede genau einmal, Parkdirektoren als Belohnung; im Takt, nach ei
   save = migrate(JSON.parse(JSON.stringify(save))); log = env(save); J.tick(); J.tick();
   assert.deepEqual([Object.keys(save.jahr[ID].sys.lohn).sort(), log], [ETAPPEN.map(e => e.id).filter(e => e !== 'schluessel').sort(), []], 'nach dem Laden zahlt nichts doppelt');
   assert.deepEqual([save.items.supercoin, save.box.length, save.jahr[ID].picks.map(p => [p.rarity, p.skin])], [8, box + 2, [['episch', 'parkdirektor']]]);
+  // wer gelost wurde, steht danach im Event-Screen
+  const wer = save.jahr[ID].sys.lohn.getauft, name = wer[0].toUpperCase() + wer.slice(1); assert.equal(save.box.find(i => i.skin === 'parkdirektor').id, wer);
+  assert.ok(eintrag(save).kopf.lohn.some(l => l.got && l.text === `Abgeholt: Umgetauft, ${name} (Episch, Parkdirektor)`), JSON.stringify(eintrag(save).kopf.lohn)); assert.deepEqual(clean({ lohn: { getauft: '<b>', angekommen: 7 } }).lohn, { angekommen: true, getauft: true });
   // wer am 28.2. über Mitternacht im Park bleibt, bekommt seinen Schlüssel beim Verlassen trotzdem
-  save.park.einmal['einzug-finale-fertig'] = 1e9; at('2027-03-01T00:20'); J.tick(); assert.equal(save.jahr[ID].picks.length, 1);
+  at('2027-02-28T23:50'); J.emit('welt', { rein: true, welt: 'park', alben: [] }); save.park.einmal['einzug-finale-fertig'] = 1e9; at('2027-03-01T00:20'); assert.equal(save.jahr[ID].picks.length, 1);
   J.emit('welt', { rein: false, welt: 'park', alben: [] }); assert.deepEqual(save.jahr[ID].picks.map(p => p.rarity), ['episch', 'legendaer']);
   J.emit('welt', { rein: false, welt: 'ibiza', alben: [] }); assert.equal(save.jahr[ID].picks.length, 2);
   setClock(null);
@@ -128,6 +136,34 @@ test('Erfolge: zwölf, jeder an seinem Teil des Stands; ein fehlendes Paket und 
   assert.deepEqual(da(park(0, { zaehler: gefahren(13) })), ['hauptgewinn']);
   assert.deepEqual(da(park(0, { zaehler: { ...gefahren(14), 'bahnen-viktor-nass': 1 }, alben: { ...album('hotels-naechte', 3), ...album('nacht-nur', 12) }, flags: { 'eigentuemer-umbenannt': true }, einmal: { 'einzug-finale-fertig': 1 } })), ['bahnen', 'betten', 'getauft', 'hauptgewinn', 'nachts', 'schluessel', 'viktor']);
   assert.deepEqual(da(undefined, RUETHERS.map(r => ({ id: r.id, skin: 'parkdirektor' }))), ['aufsichtsrat']); assert.deepEqual(da(undefined, RUETHERS.slice(1).map(r => ({ id: r.id, skin: 'parkdirektor' }))), []);
+  setClock(null);
+});
+
+test('Erfolge der letzten Sitzung: Wer erst nach Mitternacht abreist oder die App in der Welt schließt, bekommt sie noch; ein Besuch, der erst im März beginnt, zählt nicht', () => {
+  const meine = save => Object.keys(save.achievements).filter(a => a.startsWith('m02-park')).map(a => a.slice(9)).sort(), welt = rein => J.emit('welt', { rein, welt: 'park', alben: [] });
+  const abend = () => { const save = fresh(), log = env(save); at('2027-02-28T23:50'); save.park = park(0); welt(true); save.park = park(1, { flags: { 'eigentuemer-umbenannt': true }, einmal: { 'einzug-finale-fertig': 1e9 } }); at('2027-03-01T00:20'); return [save, log]; };
+  const soll = ['feierabend', 'getauft', 'hauptgewinn', 'schluessel'];
+  let [save, log] = abend(); const vorher = save.sats; welt(false); // js/app.js weltVerlassen
+  assert.deepEqual([meine(save), Object.keys(save.jahr[ID].sys.lohn), save.jahr[ID].sys.besuch], [soll, ['angekommen', 'getauft', 'schluessel'], false]);
+  assert.deepEqual([log.filter(x => x.startsWith('Erfolg: ')).length, log.includes('Erfolg: Der Schlüssel bleibt hier (+50 Sats)'), save.sats - vorher], [4, true, 200]);
+  const stand = JSON.stringify(save); log.length = 0; welt(false); J.tick(); assert.deepEqual([J.checkAchievements(save, 1).filter(a => a.id.startsWith('m02')), log, JSON.stringify(save)], [[], [], stand], 'nichts doppelt'); assert.equal(EXT.achievements().some(a => a.id.startsWith('m02-park')), false, 'im Profil steht im März nichts');
+  // App in der Welt geschlossen: beim nächsten Start auf der Karte, auch Tage später
+  [save] = abend(); save = migrate(JSON.parse(JSON.stringify(save))); log = env(save); at('2027-03-04T09:00'); J.tick(); assert.deepEqual([meine(save), save.jahr[ID].picks.length, save.jahr[ID].sys.besuch, log.at(-1)], [soll, 1, false, 'save']); log.length = 0; J.tick(); assert.deepEqual(log, []);
+  // erst im März über das Debug-Menü hinein
+  save = fresh(); log = env(save); save.park = park(12, { flags: { 'eigentuemer-umbenannt': true }, einmal: { 'einzug-finale-fertig': 1 } }); at('2027-03-02T12:00'); welt(true); welt(false); J.tick(); assert.deepEqual([meine(save), save.jahr?.[ID], log], [[], undefined, []]);
+  setClock(null);
+});
+
+test('Mehr als 28 Parktage: „Im Februar“ und die Rangliste zählen alle, obwohl die Simulation nur die letzten 28 behält; die Summe sinkt nie', () => {
+  const save = fresh(); env(save); at('2027-02-20T12:00'); let zuletzt = 0; const L = () => save.park.pakete.sim.stand.m.leitung, zeile = () => Object.fromEntries(eintrag(save).kopf.zeilen)['Im Februar'];
+  save.park = park(0);
+  for (let n = 1; n <= 57; n++) { // Tage 1 bis 10 mit doppeltem Umsatz: Fallen sie aus dem Fenster, sänke die Summe
+    L().tage = [...L().tage, tag(n, { zufriedenheit: n <= 10 ? 100 : 80, umsatz: n <= 10 ? 1_400_000 : 700_000 })].slice(-28);
+    if (n % 9 === 0) J.tick(); const f = J.syncFields().parkumsatz; assert.ok(f > zuletzt, `Tag ${n}: ${f} nach ${zuletzt}`); zuletzt = f;
+  }
+  assert.deepEqual([L().tage.length, J.syncFields().parkumsatz, J.syncFields().parkzuf, zeile()], [28, 46_900_000, 84, '456.000 Gäste, 46,9 Mio. Euro in 57 Parktagen']); assert.equal(rangliste(J.apiFor(M))[0].parkumsatz, 46_900_000);
+  const s = JSON.stringify(save.jahr[ID].sys.summe); J.tick(); J.syncFields(); assert.equal(JSON.stringify(save.jahr[ID].sys.summe), s, 'kein Tag zählt doppelt'); assert.deepEqual(clean(JSON.parse(JSON.stringify(save.jahr[ID].sys))), save.jahr[ID].sys);
+  L().tage = [tag(1), tag(2)]; assert.match(zeile(), /in 59 Parktagen$/); J.tick(); assert.match(zeile(), /in 59 Parktagen$/, 'eine neue Simulation zählt wieder ab Tag 1');
   setClock(null);
 });
 
@@ -189,7 +225,8 @@ test('Deko: fest im Gelände, antippbar; Wegweiser mit echter Entfernung, das Dr
 test('Spielstand und Jahresrückblick: sauber und stabil; die Karte gibt es nur für den, der im Park war, und auch noch zu Silvester', () => {
   const save = fresh(); env(save); at('2027-02-10T12:00'); const karte = () => EXT.wrapped(save).find(k => k.id === 'm02-park-bilanz');
   assert.equal(karte(), undefined);
-  save.park = park(4); J.emit('welt', { rein: true, welt: 'park', alben: [] }); assert.deepEqual(save.jahr[ID].sys, { lohn: {}, abgerechnet: 0, bezahlt: 0, verdient: 0, bilanz: { umsatz: 2_800_000, gaeste: 32_000, zuf: 80 } }); assert.deepEqual(clean(save.jahr[ID].sys), save.jahr[ID].sys);
+  save.park = park(4); J.emit('welt', { rein: true, welt: 'park', alben: [] }); assert.deepEqual(save.jahr[ID].sys, { lohn: {}, abgerechnet: 0, bezahlt: 0, verdient: 0, summe: { bis: 0, tage: 0, gaeste: 0, umsatz: 0, punkte: 0, selbst: 0 }, besuch: true }); assert.equal(karte(), undefined);
+  J.emit('welt', { rein: false, welt: 'park', alben: [] }); assert.deepEqual([save.jahr[ID].sys.summe, save.jahr[ID].sys.besuch], [{ bis: 4, tage: 4, gaeste: 32_000, umsatz: 2_800_000, punkte: 2_560_000, selbst: 12 }, false]); assert.deepEqual(clean(save.jahr[ID].sys), save.jahr[ID].sys);
   for (const x of MIST) assert.deepEqual(clean(x), clean(null));
   at('2027-12-29T12:00'); assert.deepEqual([karte().value, karte().unit, karte().note], [2_800_000, 'Euro', '32.000 Gäste, Zufriedenheit 80 von 100. Im Februar.']); at('2026-12-29T12:00'); assert.equal(karte(), undefined, 'Silvester 2026 weiß davon nichts');
   setClock(null);

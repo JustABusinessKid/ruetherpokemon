@@ -92,8 +92,9 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | monat 2 | `pk-x-monat`: Der Jahresrückblick des Spiels läuft nur vom 27. bis 31.12. Die Karte „Umsatz im eigenen Freizeitpark“ ist darum erst Ende 2027 zu sehen, und nur bei dem, der im Park war | `js/jahr/park.js` `wrapped` |
 | monat 3 | `pk-x-monat`: Rangliste: gesendet werden Umsatz und Zufriedenheit der Tagesberichte, ob umgetauft ist, und der Modus. Als Casual liegt der Park ohne Zutun bei 92 bis 100, als Simulation bei 56 bis 82 (je 14 Tage gemessen); darum steht der Modus in jeder Zeile, gerechnet wird nichts um | `js/jahr/park.js` `meins`, `rangliste` |
 | monat 4 | `pk-x-monat`: Shop: Moshe verkauft einen Anteilsschein für 4.999 Sats, je zwanzig Gäste eines abgeschlossenen Parktags zahlt er einen Sat (rund 400 je Tag), höchstens 28 Tage | `js/jahr/park.js` `JE_GAST`, `HOECHSTENS` |
-| monat 5 | `pk-x-monat`: Belohnungen: Super-Münzen und Parkdirektoren in sieben Etappen (Ankunft, Umtaufe, 3 und 10 Parktage, 7 Fahrgeschäfte, 60 Entdeckungen, Schlüsselübergabe). Wer am 28.2. über Mitternacht im Park bleibt, bekommt sie beim Abreisen | `js/jahr/park.js` `ETAPPEN` |
+| monat 5 | `pk-x-monat`: Belohnungen: Super-Münzen und Parkdirektoren in sieben Etappen (Ankunft, Umtaufe, 3 und 10 Parktage, 7 Fahrgeschäfte, 60 Entdeckungen, Schlüsselübergabe). Wer am 28.2. über Mitternacht im Park bleibt oder die App dort schließt, bekommt sie samt den Erfolgen beim Abreisen oder beim nächsten Start | `js/jahr/park.js` `ETAPPEN` |
 | monat 6 | `pk-x-monat`: Der Wegweiser auf der Heimatkarte nennt die Entfernung zum Ziel des Charterflugs (50,62 N, 9,05 O). Den Park gibt es nicht, dort ist ein Acker | `js/jahr/park.js` `ORT` |
+| monat 7 | `pk-x-monat`: „Im Februar“ und die Rangliste zählen alle Parktage, auch wenn es durch Schlafen mehr als 28 werden. Der Monat zählt selbst mit, weil die Simulation nur die letzten 28 behält | `js/jahr/park.js` `stand`, `buche` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

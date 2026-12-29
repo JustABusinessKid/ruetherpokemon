@@ -27,23 +27,31 @@ const welt = api => api?.park?.() ?? null;
 export const BAHNEN = ['dive', 'mlc', 'inka', 'familie', 'schweber', 'flug', 'eis', 'turm', 'rafting', 'grotte', 'rundfahrt', 'grabkammern', 'wildwasser', 'nordlicht']; // docs/park/welt.md „Feste Kennungen“: bahnen-<x>
 // Was dieser Monat aus den Paketen der Welt liest: [Paket, Kennung]. Fehlt eine, zählt sie als „noch nicht“ (test/park/monat-kennungen.test.mjs)
 export const LIEST = { schritt: ['einzug', 'ankunft-schritt'], rundgang: ['einzug', 'einzug-schritt'], fertig: ['einzug', 'einzug-finale-fertig'], betten: ['hotels', 'hotels-naechte'], nachts: ['nacht', 'nacht-nur'], nass: ['bahnen', 'bahnen-viktor-nass'] };
-/** Alles, was der Februar über den Park weiß: { da, name, getauft, tage, gaeste, umsatz, zuf (null ohne abgeschlossenen Tag), … } | null, wenn es keinen Stand gibt */
-export function stand(w) {
+const zufVon = m => (m.tage ? Math.round(m.gaeste ? m.punkte / m.gaeste : 100) : null); // nach Gästen gewichtet; null ohne abgeschlossenen Tag
+/** Alles, was der Februar über den Park weiß: { da, name, getauft, tage, gaeste, umsatz, zuf (null ohne abgeschlossenen Tag), … } | null, wenn es keinen Stand gibt.
+ *  Die Simulation merkt sich nur die letzten 28 Parktage, in einen Februar passen mehr (wer schläft, überspringt). Darum zählt der Monat selbst mit: sys.summe bis
+ *  zum Parktag summe.bis, dazu die Tage danach */
+export function stand(w, sys) {
   if (!plain(w)) return null;
   const einmal = obj(w.einmal), flags = obj(w.flags), z = obj(w.zaehler), alben = Object.entries(obj(w.alben)).map(([id, a]) => [id, Object.keys(obj(a)).length]).filter(([, n]) => n);
   const L = obj(obj(obj(obj(obj(w.pakete).sim).stand).m).leitung), heute = obj(L.heute), T = (Array.isArray(L.tage) ? L.tage : []).filter(t => plain(t) && [t.tag, t.gaeste, t.umsatz].every(Number.isFinite)); // js/park/sim/leitung: ein Eintrag je abgeschlossenem Tag, höchstens 28
-  const summe = f => T.reduce((a, t) => a + zahl(t[f]), 0), gaeste = nat(summe('gaeste')), b = plain(L.bericht) && T.length ? L.bericht : null, satz = obj(b?.satz), buch = Array.isArray(w.buch) ? w.buch.at(-1)?.text : '';
+  const alt = clean(sys).summe, bis = T.length && T.at(-1).tag < alt.bis ? 0 : alt.bis, neu = T.filter(t => t.tag > bis), plus = (k, f) => alt[k] + neu.reduce((a, t) => a + f(t), 0); // kleinere Tagnummern: eine neue Simulation
+  const summe = { bis: T.length ? T.at(-1).tag : alt.bis, tage: alt.tage + neu.length, gaeste: plus('gaeste', t => zahl(t.gaeste)), umsatz: plus('umsatz', t => zahl(t.umsatz)), punkte: plus('punkte', t => zahl(t.zufriedenheit, 100) * zahl(t.gaeste)), selbst: plus('selbst', t => zahl(t.selbst)) };
+  const b = plain(L.bericht) && T.length ? L.bericht : null, satz = obj(b?.satz), buch = Array.isArray(w.buch) ? w.buch.at(-1)?.text : '';
   const album = id => alben.find(([a]) => a === id)?.[1] || 0;
   return {
     da: einmal['ankunft-da'] != null || plain(w.ort), getauft: !!flags['eigentuemer-umbenannt'], name: parkname(w), schritt: nat(+flags[LIEST.schritt[1]], 99), rundgang: nat(+flags[LIEST.rundgang[1]], 99), fertig: einmal[LIEST.fertig[1]] != null,
-    tage: T.length, letzter: T.length ? T.at(-1) : null, liste: T, gaeste, umsatz: nat(summe('umsatz') + (heute.fertig === false ? Object.values(obj(heute.u)).reduce((a, v) => a + zahl(v), 0) : 0)),
-    zuf: T.length ? Math.round(gaeste ? T.reduce((a, t) => a + zahl(t.zufriedenheit, 100) * zahl(t.gaeste), 0) / gaeste : 100) : null, gut: T.some(t => zahl(t.zufriedenheit, 100) >= 90 && zahl(t.selbst) >= 5), sim: flags['sim-modus'] === 'simulation', // Modus: js/park/simwelt.js
-    selbst: nat(summe('selbst') + (heute.fertig === false ? zahl(heute.selbst) : 0)), heute: heute.fertig === false ? nat(heute.gaeste) : 0,
+    tage: summe.tage, letzter: T.length ? T.at(-1) : null, liste: T, summe, neu: neu.length, gaeste: nat(summe.gaeste), umsatz: nat(summe.umsatz + (heute.fertig === false ? Object.values(obj(heute.u)).reduce((a, v) => a + zahl(v), 0) : 0)),
+    zuf: zufVon(summe), gut: T.some(t => zahl(t.zufriedenheit, 100) >= 90 && zahl(t.selbst) >= 5), sim: flags['sim-modus'] === 'simulation', // Modus: js/park/simwelt.js
+    selbst: nat(summe.selbst + (heute.fertig === false ? zahl(heute.selbst) : 0)), heute: heute.fertig === false ? nat(heute.gaeste) : 0,
     satz: typeof satz.text === 'string' && typeof satz.name === 'string' ? [satz.name.slice(0, 40), satz.text.slice(0, 200)] : null,
     bahnen: BAHNEN.filter(x => z[`bahnen-${x}`] > 0 || z[`akt:bahnen-${x}-fahrt`] > 0).length, betten: album(LIEST.betten[1]), nachts: album(LIEST.nachts[1]), nass: z[LIEST.nass[1]] > 0,
     alben: alben.length, funde: alben.reduce((a, [, n]) => a + n, 0), zuletzt: typeof buch === 'string' ? buch.slice(0, 160) : '',
   };
 }
+const lage = api => stand(welt(api), api.peek()?.sys);
+// ponytail: Wer in einem einzigen Besuch ohne Netz mehr als 28 Parktage schafft, dem fehlen die ersten davon; dann müsste die Welt selbst jeden Tag melden
+function buche(api, s) { if (s.neu) api.state.summe = s.summe; return s.neu; }
 
 // ---------- Etappen: Belohnungen für Fortschritt ----------
 // art: Von jeder Reihe steht nur die nächste im Event-Screen. hat/soll: Fortschritt in Klammern. ab: erst ab diesem Tag zu sehen
@@ -57,16 +65,17 @@ export const ETAPPEN = [
   { id: 'schluessel', art: 'ende', name: 'Schlüssel behalten', ziel: 'Der alten Direktion die Bilanz zeigen', hat: s => +s.fertig, soll: 1, ab: true, lohn: { rarity: 'legendaer', id: 'choice' }, text: 'Rüther nach Wahl (Legendär, Parkdirektor)' },
 ];
 const FEED = { getauft: 'hat den eigenen Freizeitpark umgetauft. Das Schild war schon bestellt.', schluessel: 'darf den Freizeitpark behalten. Der Schlüssel bleibt am Haken.' };
+const gab = (e, wer) => e.text.replace('ein Rüther', FAMILIE.find(([id]) => id === wer)?.[1] ?? 'ein Rüther'); // was die Etappe gebracht hat: mit Namen, wenn gelost wurde
 /** Bucht, was erreicht und noch nicht abgeholt ist, jede Etappe genau einmal. → die neuen */
 export function belohne(api, s, rng = Math.random) {
   const hat = obj(api.peek()?.sys?.lohn), neu = s ? ETAPPEN.filter(e => !hat[e.id] && e.hat(s) >= e.soll) : [];
   for (const e of neu) {
-    api.state.lohn[e.id] = true;
-    let text = e.text;
+    let wer = true;
     if (e.lohn.coins) api.coins.add(e.lohn.coins);
     else if (e.lohn.id === 'choice') api.pick(e.lohn.rarity, DIREKTOR, `${s.name}: ${e.name}`);
-    else { const [id, wer] = FAMILIE[Math.floor(rng() * FAMILIE.length) % FAMILIE.length]; api.give(id, e.lohn.rarity, DIREKTOR); text = text.replace('ein Rüther', wer); }
-    api.toast(`${e.name}: ${text}`, { icon: 'star', kind: 'achievement' });
+    else { [wer] = FAMILIE[Math.floor(rng() * FAMILIE.length) % FAMILIE.length]; api.give(wer, e.lohn.rarity, DIREKTOR); }
+    api.state.lohn[e.id] = wer;
+    api.toast(`${e.name}: ${gab(e, wer)}`, { icon: 'star', kind: 'achievement' });
     if (FEED[e.id]) api.online.feed(FEED[e.id]);
   }
   return neu;
@@ -79,22 +88,23 @@ export function abrechnen(api, s) {
   const st = api.state, neu = s.liste.filter(t => t.tag > st.abgerechnet).slice(0, HOECHSTENS - st.bezahlt), n = Math.floor(neu.reduce((a, t) => a + zahl(t.gaeste, 50_000) * JE_GAST, 0));
   if (!neu.length) return 0;
   st.abgerechnet = neu.at(-1).tag; st.bezahlt += neu.length; st.verdient += n; api.sats.add(n);
-  api.toast(`Dein Anteil am Drehkreuz: ${fmt(n)} Sats für ${viele(neu.length, 'Parktag', 'Parktage')}.`, { icon: 'bag', kind: 'sats' });
+  api.toast(`Dein Anteil am Drehkreuz: ${fmt(n)} Sats für ${viele(neu.length, 'Parktag', 'Parktage')}.`, { icon: 'bag', kind: 'achievement' });
   return n;
 }
 
 // ---------- Spielstand des Monats ----------
-// lohn: abgeholte Etappen · abgerechnet, bezahlt, verdient: Anteilsschein (letzter Parktag, Zahl der Tage, Sats) · bilanz: Kennzahlen nach dem letzten Besuch, für den Jahresrückblick, der den Stand der Welt nicht liest
+// lohn: abgeholte Etappen (true oder der geloste Rüther) · abgerechnet, bezahlt, verdient: Anteilsschein (letzter Parktag, Zahl der Tage, Sats) · summe: alle abgeschlossenen Parktage bis zum Parktag bis (punkte = Zufriedenheit
+// mal Gäste), auch für den Jahresrückblick · besuch: Ein Besuch aus dem Februar ist noch nicht abgerechnet
 export function clean(raw) {
-  const r = obj(raw), b = obj(r.bilanz);
-  return { lohn: Object.fromEntries(ETAPPEN.filter(e => obj(r.lohn)[e.id]).map(e => [e.id, true])), abgerechnet: nat(r.abgerechnet, 1e6), bezahlt: nat(r.bezahlt, HOECHSTENS), verdient: nat(r.verdient, 1e9), bilanz: { umsatz: nat(b.umsatz, 1e9), gaeste: nat(b.gaeste, 1e8), zuf: nat(b.zuf, 100) } };
+  const r = obj(raw), b = obj(r.summe), wer = v => (FAMILIE.some(([id]) => id === v) ? v : true);
+  return { lohn: Object.fromEntries(ETAPPEN.filter(e => obj(r.lohn)[e.id]).map(e => [e.id, wer(r.lohn[e.id])])), abgerechnet: nat(r.abgerechnet, 1e6), bezahlt: nat(r.bezahlt, HOECHSTENS), verdient: nat(r.verdient, 1e9), summe: Object.fromEntries(['bis', 'tage', 'gaeste', 'umsatz', 'punkte', 'selbst'].map(k => [k, zahl(b[k])])), besuch: r.besuch === true };
 }
 
 // ---------- Rangliste der Parks: Jeder leitet seinen eigenen ----------
 // Felder im sync jedes Spielers: Umsatz, Zufriedenheit, umgetauft, Modus (als Casual führt sich der Park selbst und liegt bei 92 bis 100, als Simulation ohne Zutun bei 56 bis 82; darum steht der Modus in der Zeile). Der eigene Park kommt frisch aus dem eigenen Stand, die anderen aus der Online-Welt
 const meins = s => (s?.umsatz > 0 && s.zuf != null ? { parkumsatz: s.umsatz, parkzuf: s.zuf, ...(s.getauft && { parkname: true }), ...(s.sim && { parksim: true }) } : null);
 export function rangliste(api, nach = 'parkumsatz') {
-  const ich = meins(stand(welt(api))), P = api.online.players(), alle = P.some(p => p.me) ? P : [{ me: true, nickname: api.nickname(), avatar: 'christian' }, ...P];
+  const ich = meins(lage(api)), P = api.online.players(), alle = P.some(p => p.me) ? P : [{ me: true, nickname: api.nickname(), avatar: 'christian' }, ...P];
   return alle.map(p => ({ me: !!p.me, wer: p.nickname || '?', avatar: p.avatar, ...(p.me ? ich : p.x?.parkumsatz > 0 && p.x.parkzuf != null ? p.x : null) })).filter(p => p.parkumsatz > 0).sort((a, b) => b[nach] - a[nach] || b.parkumsatz - a.parkumsatz);
 }
 const TAFEL = [['parkumsatz', 'Umsatz'], ['parkzuf', 'Zufriedenheit']];
@@ -124,13 +134,14 @@ const offen = (e, z) => !e.ab || !!z.tag?.uebergabe;
 const ziel = (e, s) => `${e.ziel}${e.soll > 1 ? ` (${Math.min(s ? e.hat(s) : 0, e.soll)} von ${e.soll})` : ''}`;
 function weiter(z, s, reihe) {
   if (!s?.da) return 'Hinfliegen. Drüben liegt das Gewinnlos.';
-  if (s.schritt) return `Hinfliegen und die Ankunft zu Ende bringen. Ihr seid bei Schritt ${s.schritt}.`;
+  const ende = z.tag?.uebergabe && !s.fertig; // Die Übergabe geht in der Welt vor, sobald die Ankunft vorbei ist (Paket einzug, finale.js)
+  if (s.schritt) return `Hinfliegen und die Ankunft zu Ende bringen. Ihr seid bei Schritt ${s.schritt}.${ende ? ' Danach wartet am Stahltor schon die alte Direktion, nur heute.' : ''}`;
+  if (ende) return 'Heute steht die alte Direktion am Stahltor und will die Bilanz hören.';
   if (s.rundgang) return 'Hinfliegen. Der erste Rundgang ist noch nicht zu Ende.';
-  if (z.tag?.uebergabe && !s.fertig) return 'Heute steht die alte Direktion am Stahltor und will die Bilanz hören.';
   return reihe.length ? `${ziel(reihe[0], s)}.` : 'Nichts mehr. Hinfliegen und zusehen, wie andere arbeiten.';
 }
 export function kopf(z, w, sys, inv = {}) {
-  const s = stand(w), y = clean(sys), frei = ETAPPEN.filter(e => !y.lohn[e.id] && offen(e, z)), reihe = frei.filter((e, i) => frei.findIndex(x => x.art === e.art) === i), hat = ETAPPEN.filter(e => y.lohn[e.id]), t = s?.letzter;
+  const s = stand(w, sys), y = clean(sys), frei = ETAPPEN.filter(e => !y.lohn[e.id] && offen(e, z)), reihe = frei.filter((e, i) => frei.findIndex(x => x.art === e.art) === i), hat = ETAPPEN.filter(e => y.lohn[e.id]), t = s?.letzter;
   return {
     face: 'christian', title: parkname(w),
     text: s?.da ? 'Der Park gehört euch, den ganzen Februar. Er läuft weiter, auch wenn keiner von euch hinsieht.' : 'Hauptgewinn: ein Freizeitpark. Ein ganzer. Er gehört den Rüthers, den ganzen Februar.',
@@ -138,13 +149,13 @@ export function kopf(z, w, sys, inv = {}) {
       ['Als Nächstes', weiter(z, s, reihe)],
       t && ['Tagesbericht', `${fmt(zahl(t.gaeste))} Gäste, ${euro(zahl(t.umsatz))}, Zufriedenheit ${Math.round(zahl(t.zufriedenheit, 100))} von 100`],
       s?.satz && [s.satz[0], `„${s.satz[1]}“`],
-      s?.tage > 1 && ['Im Februar', `${fmt(s.gaeste)} Gäste, ${euro(s.umsatz)} in ${s.tage} Tagen`],
+      s?.tage > 1 && ['Im Februar', `${fmt(s.gaeste)} Gäste, ${euro(s.umsatz)} in ${s.tage} Parktagen`],
       s?.bahnen > 0 && ['Mitgefahren', `${s.bahnen} von ${BAHNEN.length} Fahrgeschäften`],
       s?.funde > 0 && ['Gesammelt', `${viele(s.funde, 'Entdeckung', 'Entdeckungen')} in ${viele(s.alben, 'Album', 'Alben')}`],
       s?.da && s.zuletzt && ['Parkbuch', s.zuletzt],
       inv?.anteil > 0 && ['Anteilsschein', y.verdient ? `${fmt(y.verdient)} Sats aus ${viele(y.bezahlt, 'Parktag', 'Parktagen')}` : 'Zahlt nach dem nächsten Tagesbericht.'],
     ].filter(Boolean),
-    lohn: [...reihe.map(e => ({ text: `${ziel(e, s)}: ${e.text}` })), ...(hat.length ? [{ got: true, text: `Abgeholt: ${hat.map(e => e.name).join(', ')}` }] : [])],
+    lohn: [...reihe.map(e => ({ text: `${ziel(e, s)}: ${e.text}` })), ...hat.map(e => ({ got: true, text: `Abgeholt: ${e.name}, ${gab(e, y.lohn[e.id])}` }))],
   };
 }
 
@@ -173,7 +184,7 @@ function getippt(d, api) {
 }
 
 // ---------- Erfolge: nur vom 1. bis 28.2. zu sehen (to), der letzte erst an seinem Tag ----------
-const im = f => save => { const s = stand(save?.park); return !!s && !!f(s, save); };
+const im = f => (save, c) => { const s = stand(save?.park, c?.sys); return !!s && !!f(s, save); };
 const ERFOLGE = [
   { id: 'm02-park-hauptgewinn', name: 'Hauptgewinn', desc: 'Komm im eigenen Freizeitpark an.', icon: 'haunebu', when: im(s => s.da) },
   { id: 'm02-park-getauft', name: 'Neues Schild', desc: 'Gib dem Park einen neuen Namen.', icon: 'star', when: im(s => s.getauft) },
@@ -189,6 +200,13 @@ const ERFOLGE = [
   { id: 'm02-park-schluessel', name: 'Der Schlüssel bleibt hier', desc: 'Zeig der alten Direktion die Bilanz des Monats.', icon: 'trophy', from: LETZTER, when: im(s => s.fertig) },
 ].map(e => ({ ...e, to: LETZTER }));
 
+// Tage, Etappen und Anteilsschein buchen. ende: Der Besuch ist vorbei; dann zählen auch die Erfolge, und zwar nach Mitternacht noch, wenn er im Februar begann: Verdient ist verdient
+function rechne(api, ende) {
+  const s = lage(api), neu = s ? buche(api, s) + belohne(api, s).length + abrechnen(api, s) : 0;
+  if (ende) { api.erfolge(); api.state.besuch = false; }
+  return neu;
+}
+
 export default {
   name: api => parkname(welt(api)), // Titel des Event-Screens (js/jahr/kern.js installMonth)
   teile: {}, tage: { uebergabe: LETZTER },
@@ -198,7 +216,7 @@ export default {
   banner: (z, api) => {
     const s = stand(welt(api)), t = s?.letzter;
     return { title: parkname(welt(api)), face: 'christian', line: !s?.da ? 'Die Charter-Haunebu fliegt in den eigenen Freizeitpark.' : z.tag?.uebergabe && !s.fertig ? 'Der 28. Februar. Die alte Direktion will die Bilanz hören.'
-      : t ? `Zuletzt ${fmt(zahl(t.gaeste))} Gäste, Zufriedenheit ${Math.round(zahl(t.zufriedenheit, 100))} von 100.` : 'Der Park läuft. Christian zählt die Drehkreuze.' };
+      : t ? `Zuletzt ${fmt(zahl(t.gaeste))} Gäste, Zufriedenheit ${Math.round(zahl(t.zufriedenheit, 100))}.` : 'Der Park läuft. Christian zählt die Drehkreuze.' };
   },
 
   // ---------- Parkdirektor: Mütze, Amtskette und Generalschlüssel über dem echten Gesicht (css/park/monat.css) ----------
@@ -230,19 +248,18 @@ export default {
 
   // ---------- Erfolge und Jahresrückblick ----------
   achievements: ERFOLGE,
-  wrapped: c => { const b = clean(c.sys).bilanz; return b.umsatz ? [{ id: 'm02-park-bilanz', label: 'Umsatz im eigenen Freizeitpark', value: b.umsatz, unit: 'Euro', note: `${fmt(b.gaeste)} Gäste, Zufriedenheit ${b.zuf} von 100. Im Februar.`, face: 'christian' }] : []; },
+  wrapped: c => { const b = clean(c.sys).summe; return b.umsatz ? [{ id: 'm02-park-bilanz', label: 'Umsatz im eigenen Freizeitpark', value: nat(b.umsatz), unit: 'Euro', note: `${fmt(b.gaeste)} Gäste, Zufriedenheit ${zufVon(b)} von 100. Im Februar.`, face: 'christian' }] : []; },
 
   // ---------- Fortschritt: Etappen, Anteilsschein, Rangliste ----------
   system: {
     clean,
-    tick(api) { // im Fenster; ohne neuen Tagesbericht und ohne neue Etappe fasst er den Spielstand nicht an
-      if (!api.z.aktiv) return;
-      const s = stand(welt(api)); if (!s) return;
-      if (belohne(api, s).length + abrechnen(api, s)) api.save();
+    tick(api) { // Ohne neuen Tagesbericht und ohne neue Etappe fasst er den Spielstand nicht an. Nach dem 28.2. nur noch, wenn die App in der Welt geschlossen wurde, statt abzureisen
+      const { aktiv } = api.z; if (!aktiv && !api.peek()?.sys?.besuch) return;
+      if (rechne(api, !aktiv) || !aktiv) api.save();
     },
-    // Beim Verlassen gleich, damit der Event-Screen es schon zeigt; auch wenn der 28.2. inzwischen vorbei ist, denn verdient ist verdient. Nur der Park: Das Ereignis kommt auch von Ibiza
-    on: { welt(e, api) { if (e.welt !== 'park') return; const s = stand(welt(api)); if (!s) return; if (s.zuf != null) api.state.bilanz = { umsatz: s.umsatz, gaeste: s.gaeste, zuf: s.zuf }; if (!e.rein) { belohne(api, s); abrechnen(api, s); } } },
-    sync: api => (api.z.aktiv ? meins(stand(welt(api))) : null),
+    // Beim Verlassen gleich, damit der Event-Screen es schon zeigt. Nur der Park: Das Ereignis kommt auch von Ibiza
+    on: { welt(e, api) { if (e.welt !== 'park') return; if (e.rein) { if (api.z.aktiv) api.state.besuch = true; } else if (api.z.aktiv || api.peek()?.sys?.besuch) rechne(api, true); } },
+    sync(api) { if (!api.z.aktiv) return null; const s = lage(api); if (s) buche(api, s); return meins(s); }, // läuft auch mitten im Besuch
     sections: api => { const L = rangliste(api), i = L.findIndex(p => p.me); return [{ id: 'rangliste', title: 'Rangliste der Parks', face: 'christian', go: 'Ansehen', text: i < 0 ? 'Jeder leitet seinen eigenen Park. Wer vorn liegt, steht hier.' : `Platz ${i + 1} von ${L.length}: ${euro(L[i].parkumsatz)}, Zufriedenheit ${L[i].parkzuf}.` }]; },
     onSection(id, api) { if (id === 'rangliste') api.open(); },
     screen: { title: 'Rangliste der Parks', mount(wo) { tafel = wo; }, show: zeigeTafel },

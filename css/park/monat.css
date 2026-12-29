@@ -31,3 +31,4 @@ body[data-jahr~="m02-park"] .flight .fl-body::after {
 .sys-m02-park .park-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sys-m02-park .park-wahl button { min-height: 44px; }
 .sys-m02-park .lb-row .lstats .tr { white-space: nowrap; }
+.sys-m02-park .lb-row .lsub { white-space: normal; }
