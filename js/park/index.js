@@ -3,9 +3,12 @@
 // Beide Füllungen hängen „basis“ ein, das zweite Laden wirft (kern.js installPaket). Pakete fassen diese Datei nie an.
 import { installPaket, setOrte, setKarten, setWelt } from '../ibiza/kern.js';
 import { SCHICHTEN } from '../ibiza/bild/index.js';
-import { weatherAt } from '../quest/ibiza-weather.js';
 import { KARTEN as ZUSATZKARTEN } from './karten/index.js';
 import { ZUSATZ_ORTE as ORTE } from './orte/index.js';
+import { fest } from './bild/licht.js';
+import { horizont } from './bild/himmel.js';
+import { wetter, FEST, gewitterZeiten } from './wetter.js';
+import { gewitter } from './gewitter.js';
 import basis from './basis.js';
 import sim from './simwelt.js';
 import einzug from './einzug/index.js';
@@ -35,9 +38,9 @@ export const WELT = {
   // Die Kennungen bleiben (phase: 'pool' in Bedingungen); hier heißen sie nach der Tageszeit. Der Park öffnet um 9 und schließt um 20 Uhr
   phasen: { frueh: 'Früher Morgen', fruehstueck: 'Morgen', pool: 'Vormittag', mittag: 'Mittag', siesta: 'Nachmittag', nachmittag: 'Später Nachmittag', abendessen: 'Abend', show: 'Feierabend', nacht: 'Nacht', tief: 'Tiefe Nacht' },
   mahlzeiten: [], themenOrt: [null, null],
-  // Regen und Gewitter nach demselben Plan wie dort (weatherAt: an der echten Uhr, für beide Spieler gleich), nie Hochwasser. Das Bild geht mit (welt.js himmel)
-  wetter: real => ({ ...weatherAt(real), level: 0 }),
-  licht: { becken: false, tag: { auf: 465, unter: 1050 } }, // Februar: Aufgang 07:45, Untergang 17:30; der Kanal leuchtet nicht als Schwimmbecken
+  // Februar nach eigenem Plan (./wetter.js): Schauer, Schnee, Frostnebel, einmal die Woche das große Gewitter, nie Hochwasser. Das Bild geht mit (welt.js himmel)
+  wetter, festwetter: FEST, gewitter: gewitter(gewitterZeiten),
+  licht: { becken: false, tag: { auf: 465, unter: 1050 }, fest, horizont }, // Februar: Aufgang 07:45, Untergang 17:30; der Kanal leuchtet nicht als Schwimmbecken; eigene Lichtkarten, Wald am Horizont
   worte: {
     tasche: 'Tasche', band: 'Ausweis', tagebuch: 'Parkbuch', plan: 'Parkplan', neuerTag: 'Ein neuer Tag im Park.',
     'programm-leer': 'Für heute ist alles gelaufen. Der Park läuft trotzdem.', warteorte: 'Auf einer Bank, einem Stuhl oder am Tresen.', 'kein-warteort': 'Zum Warten fehlt ein Platz: Bank, Stuhl oder Tresen.',
@@ -58,4 +61,5 @@ for (const p of PAKETE) {
   installPaket(p);
   SCHICHTEN.push(...(p.schichten || []));
 }
+SCHICHTEN.sort((a, b) => !!a.zuletzt - !!b.zuletzt); // Der Blitz liegt über allem
 export * from '../ibiza/kern.js';

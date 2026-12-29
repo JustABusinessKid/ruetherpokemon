@@ -15,7 +15,7 @@ export const modus = k => (k.s.flags[MODUS] === 'simulation' ? 'simulation' : 'c
 // Tag 1 der Simulation ist ein Montag wie dort (1.2.2027): tag0 ist der Montag der Woche, in der die Gruppe zum ersten Mal da ist. Die halbe Stunde von 05:00 bis
 // 05:30, in der die Anlieferung kommt, gibt es auf der Weltuhr nicht; beim Tageswechsel (04:59 → 05:30) rechnet schritt() sie mit.
 export const parkzeit = (l, tag0) => { const m = Math.floor(l.min); return { tag: l.tag - tag0 + 1 + Math.floor(m / TAG), minute: m % TAG }; };
-const wetterVon = ({ regen, gewitter }) => ({ sorte: gewitter ? 'gewitter' : regen ? 'regen' : 'sonne', gewitterKm: gewitter ? 3 : null }); // es gilt das Wetter der Welt (WELT.wetter)
+const wetterVon = ({ regen, gewitter, schnee, gewitterKm }) => ({ sorte: gewitter ? 'gewitter' : regen ? 'regen' : schnee ? 'schnee' : 'sonne', gewitterKm: gewitterKm ?? (gewitter ? 3 : null) }); // es gilt das Wetter der Welt (WELT.wetter)
 
 let bauer = Object.keys(MODULE).length ? simulation : null;
 export const setSimulation = f => { bauer = f; lebt = null; }; // Tests: eine andere Simulation (ctx => { z, tick, lies, befehl, pruefe, speichern }), null: keine

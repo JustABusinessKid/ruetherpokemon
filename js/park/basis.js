@@ -3,12 +3,14 @@
 // (nur Daten, die Datei hängt nichts ein). Hier steht, was im Park gilt, und die Texte, die sonst vom Hotelurlaub sprächen.
 // Nicht im Park: sonne und Sonnenbrand, fahndung mit Aufgefallen bis Versteckt, Handtuch, Zimmerkarte, Lichtregeln der Resort-Räume, Sonnen- und Flutregeln.
 import ibiza from '../ibiza/basis.js';
+import schichten from './bild/index.js';
 
 const nimm = (von, ...ids) => Object.fromEntries(ids.map(id => [id, von[id]]));
 const G = ibiza.groessen, Z = ibiza.zustaende;
 
 export default {
   id: 'basis',
+  schichten, // Licht, Umland, Schnee, Rauch und Wasser der Außenkarte (js/park/bild/)
   // Eigentümer vom ersten Tag an: Schlüssel, Ausweis, Suite im Hafenhotel (js/park/orte/, Zimmer 528; '@zimmer' = der Ort im Merker zimmer)
   erstes: { gib: { generalschluessel: 1 }, flag: { zimmer: 'park-hafenhotel-og5.zimmer-528' }, band: 'gold' },
   groessen: {
