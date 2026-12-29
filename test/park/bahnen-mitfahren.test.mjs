@@ -67,7 +67,8 @@ test('Stillstand im Zug: Haltepunkt, Durchsage, Team, über den Steg nach unten;
 
 test('Aussteigen vor dem Ziel gibt keinen Stempel; die erste Fahrt bleibt nie von selbst stehen', () => { try {
   const b = BAHNEN.eis, T = an(b, { team: ['micha'] }); T.welt.starteAkt('bahnen-eis-fahrt'); T.fahre(8); assert.equal(T.welt.akt.fahrt.plan, 0); T.welt.aktKnopf('ab'); T.folge(); assert.ok(!T.welt.akt); assert.equal(T.e.save.alben['bahnen-pass']?.eis ?? null, null);
-  let n = 0; for (let m = 0; m < 240; m++) { const t = an(b, { zeit: `${10 + Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`, team: ['micha'] }); t.e.save.pakete.bahnen = { v: 1, fahrten: 5, bild: {} }; t.welt.starteAkt('bahnen-eis-fahrt'); t.fahre(0.5); if (t.welt.akt.fahrt.plan > 0) n++; if (m > 60 && n > 2) break; } assert.ok(n > 1, 'später schon, ungefähr jede zwölfte');
+  const t = an(b, { zeit: '09:30', team: ['micha'] }), N = 480; let n = 0; t.e.save.pakete.bahnen = { v: 1, fahrten: 5, bild: {} };
+  for (let m = 0; m < N; m++) { t.vor(1); t.welt.zu(); t.welt.starteAkt('bahnen-eis-fahrt'); t.fahre(0.25, () => false); assert.ok(t.welt.akt?.fahrt, `Minute ${m}`); if (t.welt.akt.fahrt.plan > 0) n++; t.welt.akt.fahrt.stand = 'faehrt'; t.welt.aktKnopf('ab'); t.folge(); assert.ok(!t.welt.akt); } assert.ok(n / N > 1 / 20 && n / N < 1 / 7, `später ungefähr jede zwölfte: ${n} von ${N}`);
 } finally { ende(); } });
 
 test('Fotodruck, Trockner, Wasserkanone: jede Stelle tut etwas', () => { try {

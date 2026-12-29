@@ -3,12 +3,13 @@
 // Strecke passiert), foto.js (Bild), worte.js (Personal), ../bild/bahnen.js (Bildschicht). Übergabe: docs/park/bahnen.md
 import { REG, hashStr, rnd, wirke } from '../../ibiza/kern.js';
 import { offen, park, schlange } from '../simwelt.js';
-import bild, { spritze, strahl } from '../bild/bahnen.js';
+import bild, { spritze, strahl, tablett, versorge } from '../bild/bahnen.js';
 import { ALLE, dauer, fahrzeit, sekBeiMeter } from './plan.js';
 import * as Lauf from './lauf.js';
 import { maleFoto } from './foto.js';
 import { ANSAGE } from './szenen.js';
-import { BUH, DANKE, NEIN_VIKTOR, STATION } from './worte.js';
+import { platz } from './kulisse.js';
+import { BUH, DANKE, GAST, NEIN_VIKTOR, RAUS, STATION } from './worte.js';
 
 const N = s => `bahnen-${s}`, PASS = N('pass'), RUF = N('schlange'), plain = v => !!v && typeof v === 'object' && !Array.isArray(v), zahl = (v, a, z) => (Number.isFinite(v) ? Math.max(a, Math.min(z, Math.round(v * 10) / 10)) : a);
 export const leer = () => ({ v: 1, fahrten: 0, bild: {} });
@@ -34,14 +35,14 @@ const sperrt = b => ({ sagt: '„Tut mir leid, Chef. Die lassen Sie nicht durch.
 
 // ---------- Gespräch an der Station ----------
 const einsteigen = (b, sitz) => ({ wirkung: k => { fach(k).sitz = sitz; }, tun: { aktivitaet: `${b.id}-fahrt` } });
-const rede = b => { const S = STATION[b.x], schiene = b.art === 'schiene', PLATZ = N(`platz-${b.x}`), WARTE = { text: 'Hinten anstellen', tun: { aktivitaet: `${b.id}-anstehen` } }, SPAETER = { text: 'Später' };
+const rede = b => { const S = STATION[b.x], schiene = b.art === 'schiene', PLATZ = N(`platz-${b.x}`), WARTE = { text: 'Hinten anstellen', wirkung: { effekt: { art: 'blende', gruppe: true, ms: 500 } }, tun: { aktivitaet: `${b.id}-anstehen` } }, SPAETER = { text: 'Später' };
   return [
     ...(b.x === 'turm' ? [{ wenn: k => nachtfahrt(k, b), sagt: '„Nachtfahrt. Nur für Hotelgäste, außer der Reihe. Der ganze Park unter euch, und keiner drängelt. Aye?“', wahl: [{ text: 'Aye. Einsteigen', ...einsteigen(b, 0) }, SPAETER] }] : []),
     { wenn: k => !!zu(k, b), sagt: k => `${S.gruss} Im Moment fährt nichts: ${zu(k, b)}`, wahl: [{ text: 'Was ist das hier?', weiter: N(`was-${b.x}`) }, SPAETER] },
     { sagt: k => `${S.gruss} ${wartet(k, b)}${imPass(k, b.x) ? '' : ' Im Mitfahr-Pass fehlt sie noch.'}`, wahl: [WARTE,
       { text: 'Als Eigentümer nach vorn gehen', wenn: { ruf: { [RUF]: { ab: -11 } } }, wirkung: vorbei(b), weiter: PLATZ },
       { text: 'Als Eigentümer nach vorn gehen', wenn: { nicht: { ruf: { [RUF]: { ab: -11 } } } }, ...sperrt(b) },
-      { text: 'Den Wartenden Kakao ausgeben', wenn: k => (k.s.ruf[RUF] || 0) < 0 && k.s.einmal[N('kakao')] !== k.l.tag, sagt: 'Ein Wagen kommt durch die Reihe, für jeden ein Becher. Ganz vorn klatscht einer, dann noch einer.', wirkung: { einmal: N('kakao'), ruf: { [RUF]: 6 }, laune: 3, effekt: { art: 'jubelt', karte: b.halle, at: b.reihe[1], r: 8 }, tagebuch: 'Der Schlange Kakao ausgegeben. Sie klatscht wieder.' } },
+      { text: 'Den Wartenden Kakao ausgeben', wenn: k => (k.s.ruf[RUF] || 0) < 0 && k.s.einmal[N('kakao')] !== k.l.tag, sagt: 'Ein Wagen kommt durch die Reihe, für jeden ein Becher. Ganz vorn klatscht einer, dann noch einer.', wirkung: k => { versorge(b.x); wirke({ einmal: N('kakao'), ruf: { [RUF]: 6 }, laune: 3, effekt: { art: 'jubelt', karte: b.halle, at: b.reihe[1], r: 8 }, tagebuch: 'Der Schlange Kakao ausgegeben. Sie klatscht wieder.' }, k); } },
       { text: 'Was erwartet uns?', weiter: N(`was-${b.x}`) }, SPAETER] },
     { id: N(`stur-${b.x}`), nur: true, sagt: '„Hinten ist Platz. Oder Sie geben einen aus.“', wahl: [WARTE, SPAETER] },
     { id: N(`was-${b.x}`), nur: true, sagt: `„${S.kurz} ${S.mut}“`, wahl: [{ ...WARTE, wenn: k => !zu(k, b) }, SPAETER] },
@@ -54,6 +55,18 @@ const rede = b => { const S = STATION[b.x], schiene = b.art === 'schiene', PLATZ
       ] : schiene ? [{ text: 'Erste Reihe', ...einsteigen(b, 0) }, { text: 'Letzte Reihe', ...einsteigen(b, 1) }] : [{ text: 'Einsteigen', ...einsteigen(b, 0) }]),
       { text: 'Doch nicht' }] },
   ]; };
+
+// ---------- Anstehen ----------
+// Die Simulation sagt, wie viele anstehen und wie lange es dauert. Die Gruppe beginnt am Ende dieser Menge und rückt in dieser Zeit nach vorn (akt.reihe: n, dauer in Parkminuten, rest 1 … 0);
+// die fünf echten Gäste des Rahmens begleiten sie nur (kulisse.js platz), k.schlange zieht deren Zählung nach. Steht die Bahn, geht auch hier nichts voran
+const imStehen = (k, b) => k.gerade?.().map(t => t.akt).find(a => a?.id === `${b.id}-anstehen`)?.reihe || null;
+const ruecke = (k, b, n) => { const R = imStehen(k, b); if (R) R.rest = Math.max(0, Math.min(1, R.rest - n / R.n)); };
+const aufruecken = { id: N('reihe'), takt: c => { const k = c.kx(), A = k.gerade?.().map(t => t.akt).find(a => a?.form === 'anstehen' && a.id.startsWith('bahnen-')), b = A && ALLE.find(q => A.id === `${q.id}-anstehen`); if (!b || A.vorne == null) return; // jeden Takt, auch wenn gerade ein anderes Blatt offen ist
+  const q = schlange(k, b.id), R = A.reihe ||= { x: b.x, n: Math.max(A.vorne, q?.wartende || 0), dauer: Math.max(2, Math.min(q ? q.minuten : 99, TAKT * (A.vorne - 1))), rest: 1, min: k.l.min }, steht = zu(k, b);
+  if (!steht) R.rest = Math.max(0, R.rest - Math.max(0, k.l.min - R.min) / R.dauer); R.min = k.l.min;
+  const soll = Math.ceil(R.rest * A.von); if (steht ? A.vorne <= 1 : A.vorne > soll) k.schlange(b.id, steht ? -1 : A.vorne - soll); } };
+const vorn = (k, b) => { const R = imStehen(k, b); if (!R) return ''; const n = Math.ceil(R.n * R.rest), steht = zu(k, b); return steht ? `Noch ${Math.max(1, n)} vor dir, und es geht nicht weiter: ${steht}` : n > 0 ? `Noch ${n} vor dir, rund ${Math.max(1, Math.ceil(R.rest * R.dauer))} Min.` : 'Gleich dran.'; };
+const mogel = (k, b) => Math.max(3, Math.round((imStehen(k, b)?.n || 0) * (0.1 + 0.15 * rnd(k.l.tag, Math.floor(k.l.min), 21)))); // so viele Plätze bringt Vordrängeln
 
 // ---------- Mitfahren ----------
 let zuletzt = null; // die eben beendete Fahrt: weit() setzt sie, ende liest sie im selben Augenblick
@@ -73,18 +86,18 @@ const haltBei = (b, z) => { const l = b.art === 'schiene' ? Lauf.haltepunkte(b).
 const nachher = b => k => { const F = zuletzt; if (!F) return; const A = fach(k); A.fahrten++; const neu = merkeFoto(k, F), fuer = { ...k, fuer: F.wer };
   if (b.wasser && ['rafting', 'wildwasser'].includes(b.x)) wirke({ nass: 85 }, fuer); else if (b.x === 'grotte') wirke({ nass: 30 }, fuer);
   if (F.stand0 > 6) wirke({ zaehle: N('stillstand') }, k);
-  wirke({ sagt: F.fertig === 'steg' ? 'Unten. Mit Helm. Der Zug kommt ohne euch nach.' : F.fertig === 'not' ? 'Zurück in der Station, ganz langsam und ohne Strom.' : b.druck ? `Ausgestiegen. ${neu ? 'Euer Foto hängt am Fotodruck.' : 'Am Fotodruck hängt ein neues Bild von euch.'}` : 'Ausgestiegen. Die Beine wissen es noch nicht.',
+  wirke({ sagt: F.fertig === 'steg' ? 'Unten. Mit Helm. Der Zug kommt ohne euch nach.' : F.fertig === 'not' ? 'Zurück in der Station, ganz langsam und ohne Strom.' : `${RAUS[b.x]}${!F.fotos.length ? '' : !b.druck ? ' Das Foto klebt im Mitfahr-Pass.' : neu ? ' Euer Foto hängt am Fotodruck.' : ' Am Fotodruck hängt ein neues Bild von euch.'}`,
     tagebuch: F.fertig === 'steg' ? `${b.name}: stehen geblieben. Zu Fuß über den Steg zurück.` : `Mitgefahren: ${b.name}.${F.wer.includes('viktor') && b.wasser ? ' Viktor auch. Er redet nicht darüber.' : ''}` }, k);
   k.s.einmal[N(`viktor-${b.x}`)] = null; };
-const stand = b => k => { const F = imGang(k); if (!F) return ''; if (F.stand === 'steg') return `Auf dem Steg · noch ${Math.max(0, Math.round(Lauf.hoehe(F)))} m`; const h = `${Math.max(0, Math.round(F.z.ort[2]))} m`; return F.stand === 'steht' ? `Steht · ${h}${F.team ? '' : ' · Team kommt'}` : `${Math.round(F.tempo)} km/h · ${h}${b.art === 'schiene' || b.x === 'wildwasser' ? ` · ${F.z.g.vertikal.toFixed(1).replace('.', ',')} g` : ''}`; };
+const stand = b => k => { const F = imGang(k); if (!F) return ''; if (F.stand === 'steg') return `Auf dem Steg · noch ${Math.max(0, Math.round(Lauf.hoehe(F)))} m`; const h = `${Math.round(F.z.ort[2])} m`.replace('-', '−'); /* im Schacht des Sturzes geht es unter null */ return F.stand === 'steht' ? `Steht · ${h}${F.team ? '' : ' · Team kommt'}` : `${Math.round(F.tempo)} km/h · ${h}${b.art === 'schiene' || b.x === 'wildwasser' ? ` · ${F.z.g.vertikal.toFixed(1).replace('.', ',')} g` : ''}`; };
 
 const aktivitaeten = Object.fromEntries(ALLE.flatMap(b => [
-  [`${b.id}-anstehen`, { form: 'anstehen', name: `Anstehen: ${kurzName(b)}`, text: 'Hinten angestellt. Vorn wird eingestiegen, sobald ein Platz frei ist.', ort: b.reihe[0], schlange: b.id, min: 3, ruf: RUF,
+  [`${b.id}-anstehen`, { form: 'anstehen', name: `Anstehen: ${kurzName(b)}`, text: 'Hinten angestellt. Vorn wird eingestiegen, sobald ein Platz frei ist.', schlange: b.id, min: 3, ruf: RUF, stand: k => vorn(k, b),
     dran: { rede: { id: N(`einstieg-${b.x}`), name: STATION[b.x].wer, ohneMerk: true, rede: [{ ...rede(b).find(e => e.id === N(`platz-${b.x}`)), nur: false, wirkung: { ruf: { [RUF]: 1 } } }, { sagt: k => `Ihr steht vorn, und es geht nicht weiter: ${zu(k, b) || 'Gleich.'}`, wahl: [{ text: 'Später' }] }] } },
-    vor: { plaetze: 3, chance: { basis: 0.45, ruf: { [RUF]: 0.03 } }, gut: { sagt: k => `Drei Plätze weiter vorn. ${wuerfel(k, 3, DANKE)} Das galt dem vor euch.`, wirkung: { ruf: { [RUF]: -1 } } }, schlecht: { sagt: '„Eigentümer oder nicht: hinten ist das Ende.“ Zurück ans Ende.', wirkung: { ruf: { [RUF]: -2 }, laune: -2 } }, zurueck: 99 } }],
-  [`${b.id}-fahrt`, { form: 'dauer', name: b.name, quer: true, haltung: 'steht', abKnopf: 'Zum Ausstieg', min: Math.ceil(fahrzeit(b) / 5), sek: Math.ceil(fahrzeit(b) / 5) * 5, stand: stand(b), weit: weit(b), start: { zaehle: N(`start-${b.x}`), effekt: { art: 'blende', gruppe: true, ms: 700 } },
+    vor: { plaetze: 0, chance: { basis: 0.45, ruf: { [RUF]: 0.03 } }, gut: { sagt: k => `${mogel(k, b)} Plätze weiter vorn. ${wuerfel(k, 3, DANKE)} Das galt dem vor euch.`, wirkung: k => { ruecke(k, b, mogel(k, b)); wirke({ ruf: { [RUF]: -1 } }, k); } }, schlecht: { sagt: '„Eigentümer oder nicht: hinten ist das Ende.“ Zurück ans Ende.', wirkung: k => { ruecke(k, b, -1e6); wirke({ ruf: { [RUF]: -2 }, laune: -2, effekt: { art: 'blende', gruppe: true, ms: 500 } }, k); } }, zurueck: 99 } }],
+  [`${b.id}-fahrt`, { form: 'dauer', name: b.name, quer: true, haltung: 'steht', abKnopf: 'Zum Ausstieg', min: Math.ceil(fahrzeit(b) / 5), sek: Math.ceil(fahrzeit(b) / 5) * 5, stand: stand(b), weit: weit(b), darfAb: k => { const F = imGang(k), w = F && Lauf.bleibt(F); if (w) wirke(w, k); return !w; }, start: { zaehle: N(`start-${b.x}`), effekt: { art: 'blende', gruppe: true, ms: 700 } },
     ende: [{ wenn: k => zuletzt?.fertig !== 'steg' && zuletzt?.fotos.length > 0, wirkung: { sammle: { [PASS]: b.x }, zaehle: b.id, laune: 8 } }, { wenn: k => zuletzt?.fertig === 'steg', wirkung: { sammle: { [PASS]: 'steg' }, laune: 2, ruf: { [RUF]: 1 } } }, { wirkung: nachher(b) }, { wirkung: heimat(b) }],
-    abbruch: heimat(b) }],
+    abbruch: [{ effekt: { art: 'blende', gruppe: true, ms: 700 }, sagt: 'Augen zu bis zum Schluss. Als ihr sie aufmacht, steht ihr am Ausstieg. Den Stempel gibt es nur fürs Hinsehen.' }, heimat(b)] }],
 ]));
 aktivitaeten[N('trocknen')] = { form: 'dauer', name: 'Trockner', text: 'Ein Gebläse so groß wie eine Tür. Hemden flattern, Frisuren entstehen.', knopf: 'Hineinstellen', haltung: 'steht', min: 6, sek: 6, wirkt: { nass: -1000 }, start: { ton: [{ f: 110, f2: 240, type: 'sawtooth', t: 1.6, g: 0.05 }], effekt: { art: 'steigt', was: 'rauch', n: 6, gruppe: true } }, ende: { laune: 3, sagt: 'Trocken. Die Haare stehen jetzt in Fahrtrichtung.' } };
 
@@ -96,7 +109,7 @@ const druckRede = b => [
     { text: 'Das Bild der anderen Kamera nehmen', wenn: k => fach(k).bild[b.x]?.fotos.length > 1, wirkung: k => { const f = fach(k).bild[b.x]; f.wahl = 1 - f.wahl; }, sagt: 'Schlimmer. Also besser.', tun: { wirkung: k => wirke({ tun: { rede: gross(k, b) } }, k) } },
     { text: 'Mitfahr-Pass aufschlagen', tun: { album: PASS } }, { text: 'Später' }] },
 ];
-const gross = (k, b) => { const f = fach(k).bild[b.x]; return { id: N(`bild-${b.x}`), name: b.name, ohneMerk: true, male: cv => maleFoto(cv, b.x, f), rede: [{ sagt: `${f.wer.length > 1 ? 'Alle zusammen' : 'Allein'} auf einem Bild. Geht aufs Haus.`, wahl: [{ text: 'Mitfahr-Pass aufschlagen', tun: { album: PASS } }, { text: 'Später' }] }] }; };
+const gross = (k, b) => { const f = fach(k).bild[b.x]; return { id: N(`bild-${b.x}`), name: b.name, ohneMerk: true, breit: true, male: cv => maleFoto(cv, b.x, f), rede: [{ sagt: `${f.wer.length > 1 ? 'Alle zusammen' : 'Allein'} auf einem Bild. Geht aufs Haus.`, wahl: [{ text: 'Mitfahr-Pass aufschlagen', tun: { album: PASS } }, { text: 'Später' }] }] }; };
 const sammlungen = [{ id: PASS, name: 'Mitfahr-Pass', text: 'Jede Bahn einmal. Eingeklebt wird, was die Kamera an der Strecke gesehen hat.',
   eintraege: [...ALLE.map(b => ({ id: b.x, name: b.name, text: STATION[b.x].kurz, hinweis: `Einmal mitfahren. Steht hier: ${STATION[b.x].wo}.`, male: (cv, k) => maleFoto(cv, b.x, fach(k).bild[b.x]) })), { id: 'steg', name: 'Über den Steg', geheim: true, text: 'Bahn stand, Helm auf, zu Fuß hinunter. Dafür gibt es keinen Fotodruck.', hinweis: 'Das sucht man sich nicht aus.' }],
   belohnung: [{ ab: 5, text: 'Fünf Bahnen: Die Beine haben sich gewöhnt', wirkung: { laune: 6 } }, { ab: 10, text: 'Zehn Bahnen: An den Stationen kennt man euch beim Vornamen', wirkung: { laune: 8, ruf: { [RUF]: 5 } } }, { ab: 14, text: 'Vierzehn Bahnen: Der Pass ist voll, und ihr geht leicht schief', wirkung: { laune: 15, tagebuch: 'Der Mitfahr-Pass ist voll. Alle vierzehn.' } }] }];
@@ -107,12 +120,13 @@ const FOTOMANN = { dive: 'foto', mlc: 'foto', flug: 'fotodruck', eis: 'fotodruck
 const DRAUSSEN = new Set(['dive', 'mlc', 'inka', 'familie', 'schweber', 'turm', 'rafting', 'rundfahrt', 'wildwasser']);
 // Fünf Gäste je Bahn stehen reihum an: Alle TAKT Parkminuten kommt einer hinten dazu und einer steigt vorn ein, so stehen immer drei bis fünf da. Wer dahinter noch wartet, malt die Bildschicht (kulisse.js).
 const TAKT = 3, REIHE = (b, i) => { const t = [{ von: '05:30', weg: true }], wenn = DRAUSSEN.has(b.x) ? { nicht: { wetter: 'gewitter' } } : null; for (let m = 528 + i * TAKT; m < 1190; m += 5 * TAKT) t.push({ von: uhr(m), schlange: b.id, tut: 'steht an', ...(wenn && { wenn }) }, { von: uhr(m + 5 * TAKT - 1), weg: true, tut: 'fährt mit' }); return t; };
+const gastRede = (b, i) => [{ sagt: k => { const s = STUFE(k), l = stehtStill(b)(k) ? GAST.steht : s && i % 2 ? BUH[s] : i < 2 ? GAST[b.x] : GAST.alle; return l[(i + hashStr(b.x) % 97 + Math.floor(k.l.min / 9)) % l.length]; } }];
 const figuren = ALLE.flatMap(b => { const S = STATION[b.x], [ort, platz, was] = S.stelle; return [
   { id: N(`${b.x}-personal`), name: S.wer, tags: ['personal'], look: S.look, tag: [{ von: '05:30', weg: true }, { von: '08:30', ort, platz, ...(was && { was }), tut: S.tut }, { von: b.x === 'turm' ? '23:05' : '20:15', weg: true }], rede: rede(b) },
   ...(b.druck ? [{ id: N(`${b.x}-fotodruck`), name: 'Fotodruck', tags: ['personal'], look: { hemd: '#28282F', hose: '#2B3440', hut: 'kappe', kurz: false }, tag: [{ von: '05:30', weg: true }, { von: '08:45', ort: b.druck[0], platz: 'personal', ...(FOTOMANN[b.x] && { was: FOTOMANN[b.x] }), tut: 'hängt Bilder auf' }, { von: '20:15', weg: true }], rede: druckRede(b) }] : []),
-  ...[0, 1, 2, 3, 4].map(i => ({ id: N(`${b.x}-gast-${'abcde'[i]}`), name: 'Gast in der Schlange', look: { kurz: false }, tag: REIHE(b, i) })),
+  ...[0, 1, 2, 3, 4].map(i => ({ id: N(`${b.x}-gast-${'abcde'[i]}`), name: 'Gast in der Schlange', look: { kurz: false }, tag: REIHE(b, i), rede: gastRede(b, i) })),
 ]; });
-const schlangen = Object.fromEntries(ALLE.map(b => [b.id, { kopf: { karte: b.halle, at: b.reihe[1] }, ort: b.reihe[0], richtung: b.reihe[2], ab: ['09:00', '20:00'], takt: TAKT, laenge: 12, abstand: 0.9 }]));
+const schlangen = Object.fromEntries(ALLE.map(b => [b.id, { kopf: { karte: b.halle, at: b.reihe[1] }, ort: b.reihe[0], richtung: b.reihe[2], ab: ['09:00', '20:00'], takt: TAKT, laenge: 12, abstand: 0.9, platz: (i, gast) => platz(b.x, b.halle, i, gast) }]));
 const punkte = ALLE.flatMap(b => [
   { id: b.id, ort: b.ein[0], platz: 'einstieg', i: 0, name: b.name, zeichen: 'fahren', rede: rede(b) },
   ...(b.druck ? [{ id: N(`foto-${b.x}`), ort: b.druck[0], platz: b.druck[1], ...(b.druck[2] && { was: b.druck[2] }), i: 0, name: 'Fotodruck', zeichen: 'kamera', rede: druckRede(b) }] : []),
@@ -126,18 +140,18 @@ for (const [x, at] of [['a', [154, 249]], ['b', [139, 262]]]) punkte.push({ id: 
 const stehtStill = b => k => ['steht', 'raeumt'].includes(Lauf.artVon(k, b)), ALLE_IDS = ALLE.map(b => b.id), eigner = k => (k.s.flags['eigentuemer-umbenannt'] ? 'Rütherland' : 'Imaginelane');
 const vorfaelle = [ // was in der Schlange passiert (Rahmen: höchstens dreimal je Anstehen)
   ...ALLE.map(b => ({ id: N(`versorgung-${b.x}`), schlange: b.id, wer: 'vor', wenn: stehtStill(b), name: 'Von vorn durchgereicht', sagt: '„Hier, weiterreichen: Wasser und Salzstangen, geht aufs Haus.“ Die Bahn steht, und das Personal kommt mit Bechern durch die Reihe.', wahl: [
-    { text: 'Nehmen und weiterreichen', wirkung: { satt: 8, laune: 3, ruf: { [RUF]: 2 } } }, { text: 'Selbst mit austeilen', sagt: 'Ihr nehmt ein Tablett. Vorn klatscht einer: „Der Chef trägt selbst!“', wirkung: { laune: 4, ruf: { [RUF]: 5 }, zaehle: N('ausgeteilt') } }] })),
+    { text: 'Nehmen und weiterreichen', wirkung: { satt: 8, laune: 3, ruf: { [RUF]: 2 } } }, { text: 'Selbst mit austeilen', sagt: 'Ihr nehmt ein Tablett. Vorn klatscht einer: „Der Chef trägt selbst!“', wirkung: k => { tablett(); wirke({ laune: 4, ruf: { [RUF]: 5 }, zaehle: N('ausgeteilt') }, k); } }] })),
   { id: N('erkannt'), schlange: ALLE_IDS, name: 'Der vor euch', wer: 'vor', ab: 2, ruft: 'Moment. Sie sind doch …', sagt: k => `„Moment. Sie sind doch die, denen ${eigner(k)} gehört. Und Sie stehen hier an?“`, wahl: [
     { text: 'Wie alle anderen auch', sagt: '„Respekt.“ Es spricht sich bis nach vorn herum.', wirkung: { ruf: { [RUF]: 4 }, laune: 2 } }, { text: 'Nur zur Kontrolle', sagt: '„Und?“ – „Es dauert.“ – „Aha.“', wirkung: { ruf: { [RUF]: 1 } } }, { text: 'Verwechslung', sagt: '„Schade. Ich hätte da eine Liste gehabt.“' }] },
   { id: N('mutprobe'), schlange: ALLE_IDS, name: 'Die hinter euch', wer: 'hinter', ab: 1, sagt: '„Ist das schlimm? Sagen Sie ehrlich. Ich habe meiner Enkelin schon zugesagt.“', wahl: [
-    { text: 'Augen zu, dann geht es', sagt: '„Das sagt mein Zahnarzt auch.“', wirkung: { ruf: { [RUF]: 1 } } }, { text: 'Tauschen wir die Plätze, dann ist es schneller vorbei', sagt: '„Das ist … nett. Glaube ich.“', wirkung: { schlange: 1, ruf: { [RUF]: 3 } } }, { text: 'Wir wissen es selbst nicht', sagt: '„Dann sterben wir wenigstens in Gesellschaft.“ Sie lacht zuerst.', wirkung: { laune: 2 } }] },
+    { text: 'Augen zu, dann geht es', sagt: '„Das sagt mein Zahnarzt auch.“', wirkung: { ruf: { [RUF]: 1 } } }, { text: 'Tauschen wir die Plätze, dann ist es schneller vorbei', sagt: '„Das ist … nett. Glaube ich.“', wirkung: k => { ALLE.forEach(b => ruecke(k, b, -1)); wirke({ ruf: { [RUF]: 3 } }, k); } }, { text: 'Wir wissen es selbst nicht', sagt: '„Dann sterben wir wenigstens in Gesellschaft.“ Sie lacht zuerst.', wirkung: { laune: 2 } }] },
   { id: N('draengler'), schlange: ALLE_IDS, name: 'Der vor euch', wer: 'vor', ab: 2, sagt: '„Hält mir hier wer den Platz frei? Ich habe die Jacke im Schließfach.“ Er ist schon halb weg.', wahl: [
-    { text: 'Klar, wir halten ihn', sagt: 'Drei Leute nicken anerkennend. Er kommt wirklich zurück.', wirkung: { ruf: { [RUF]: 3 } } }, { text: 'Aufrücken', sagt: 'Ein Platz gewonnen. Hinter euch räuspert sich jemand.', wirkung: { schlange: -1, ruf: { [RUF]: -2 } } }] },
+    { text: 'Klar, wir halten ihn', sagt: 'Drei Leute nicken anerkennend. Er kommt wirklich zurück.', wirkung: { ruf: { [RUF]: 3 } } }, { text: 'Aufrücken', sagt: 'Ein Platz gewonnen. Hinter euch räuspert sich jemand.', wirkung: k => { ALLE.forEach(b => ruecke(k, b, 1)); wirke({ ruf: { [RUF]: -2 } }, k); } }] },
 ];
 const ereignisse = ALLE.map(b => ({ id: Lauf.stopp(b.x), name: `Stillstand: ${b.name}`, ort: b.ein[0], dauer: 10, chance: 0, wirkung: k => { park(k)?.befehl('bahnen', { art: 'notstopp', bahn: b.sim }); } }));
 
 export default {
-  id: 'bahnen', clean, figuren, schlangen, aktivitaeten, punkte, sammlungen, ereignisse, vorfaelle, schichten: [bild],
+  id: 'bahnen', clean, figuren, schlangen, aktivitaeten, punkte, sammlungen, ereignisse, vorfaelle, schichten: [aufruecken, bild],
   rufworte: { [RUF]: { name: 'In der Schlange', stufen: [[8, 'einer von uns'], [0, 'geht so'], [-3, 'Vordrängler'], [-8, 'Buh-Rufe'], [-50, 'untergehakt']] } },
   gehoert: k => { if (k.l.min < 540 || k.l.min >= 1170) return []; const l = ALLE.filter(b => !imPass(k, b.x) && !zu(k, b)).map(b => ({ b, m: schlange(k, b.id)?.minuten ?? 0 })).sort((a, b) => a.m - b.m)[0]; return l ? [{ jetzt: true, text: `Fehlt noch im Mitfahr-Pass: ${l.b.name}. Wartezeit ${Math.max(1, Math.round(l.m))} Minuten.`, ort: l.b.ein[0] }] : []; },
 };

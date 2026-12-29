@@ -3,7 +3,7 @@ const L = (hemd, hose, x = {}) => ({ hemd, hose, hut: 'kappe', kurz: false, ...x
 export const STATION = {
   dive: { wo: 'Gießhalle, Maschinenstadt', wer: 'Gießmeister Brandt', look: L('#8A3B2A', '#2B2B30'), stelle: ['park-giesshalle.einstieg', 'personal', 'einweisung'], tut: 'weist die Gäste ein', gruss: '„Chef. Die Presse läuft heute zum ersten Mal mit voller Kraft.“',
     kurz: 'Eine Achterbahn. Oben auf 45 Metern bleibt der Zug drei Sekunden an der Kante stehen, dann geht es senkrecht in einen Schacht.', mut: 'Presshammer, Kettenlift, Sturz, zweimal über Kopf. Wer Hüte trägt, trägt danach keinen.' },
-  mlc: { wo: 'Turbinenhalle, Maschinenstadt', wer: 'Lokführer Kessler', look: L('#2F4A6A', '#22262C'), stelle: ['park-turbinenhalle.bahnsteig', 'personal'], tut: 'sieht nach dem Dampf', gruss: '„Chef. Die Lok reißt sich gleich los. Wie alle zwei Minuten.“',
+  mlc: { wo: 'Turbinenhalle, Maschinenstadt', wer: 'Lokführer Kessler', look: L('#2F4A6A', '#22262C'), stelle: ['park-turbinenhalle.bahnsteig', 'personal'], tut: 'sieht nach dem Dampf', gruss: '„Chef. Die Lok reißt sich gleich los. Wie jede Minute.“',
     kurz: 'Eine Achterbahn ohne Lift: Zweimal schießt einen der Dampf nach vorn, erst im Dunkeln auf 72, dann draußen auf 97.', mut: 'Durch die Hallenwand, zwischen Schornsteinen hindurch, ein Hügel zum Abheben, ein Korkenzieher zum Bereuen.' },
   inka: { wo: 'Felsenstation, Dschungel', wer: 'Trommlerin Yara', look: L('#1F8C86', '#5A3A22', { hut: null }), stelle: ['park-inka-station.einstieg', 'personal', 'bedienung'], tut: 'gibt den Takt vor', gruss: '„Chef! Schuhe fest? Die Beine hängen heute frei.“',
     kurz: 'Eine Achterbahn, in der man neben der Schiene sitzt: links nichts, rechts nichts, unten auch nichts.', mut: 'Vier Überschläge in einer Schlucht. Gleich nach der Abfahrt taucht der Zug unter der Schlange hindurch.' },
@@ -29,6 +29,24 @@ export const STATION = {
     kurz: 'Ein Boot, das im Dunkeln bis in die Spitze der Pyramide gehoben wird und dann außen herunterstürzt, in den See.', mut: 'Kurz vor der Kante sieht man den ganzen Park. Danach sieht man Wasser.' },
   nordlicht: { wo: 'Polarhalle, Polarwelt', wer: 'Erzählerin Solveig', look: L('#7A2F26', '#2B3A4A', { hut: null, haar: '#E8E0D0' }), stelle: ['park-polarhalle.legende-einstieg', 'personal'], tut: 'legt die Decken aus', gruss: '„Setzt euch. Decken liegen im Schlitten.“',
     kurz: 'Ein Schlitten fährt durch sechs Bühnen und erzählt, woher das Nordlicht kommt.', mut: 'Eine Großmutter, ein Fuchs, Reiter am Himmel. Am Ende sagt keiner etwas.' },
+};
+// Beim Aussteigen, je nachdem, was man hinter sich hat
+export const RAUS = {
+  dive: 'Ausgestiegen. Die Beine wissen es noch nicht.', mlc: 'Ausgestiegen. Die Frisuren zeigen noch nach hinten.', inka: 'Ausgestiegen. Alle Schuhe sind noch dran.', familie: 'Ausgestiegen. Die Expedition ist vollzählig zurück.', schweber: 'Ausgestiegen. Der Boden ist auch ganz schön.',
+  flug: 'Ausgestiegen. Stehen fühlt sich jetzt falsch an.', eis: 'Ausgestiegen. Draußen ist es hell. Zu hell.', turm: 'Unten. Von hier ist der Park wieder groß.', rafting: 'Ausgestiegen. Ihr tropft. Der Trockner steht im Bootshaus.', grotte: 'Ausgestiegen. Den Schatz hat keiner erwähnt.',
+  rundfahrt: 'Angelegt. Es schaukelt noch ein bisschen nach.', grabkammern: 'Ausgestiegen. Sand in den Schuhen, sonst ist alles gut gegangen.', wildwasser: 'Ausgestiegen. Ihr tropft. Am Ausgang steht ein Trockner.', nordlicht: 'Ausgestiegen. Einen Moment lang sagt keiner etwas.',
+};
+// Was die Gäste in der Schlange sagen, wenn man sie anspricht: an jeder Bahn zwei eigene Sätze, dazu die, die überall fallen
+export const GAST = {
+  dive: ['„Drei Sekunden an der Kante. Ich nehme alle drei mit geschlossenen Augen.“', '„Meine Mütze liegt seit gestern da unten im Schacht.“'], mlc: ['„Jede Minute eine Abfahrt. Und trotzdem stehe ich hier.“', '„Im Dunkeln auf 72. Ich fahre sonst ein Mofa.“'],
+  inka: ['„Vier Überschläge. Ich habe extra nur ein halbes Brötchen gegessen.“', '„Unter uns fährt sie durch! Man sieht die Schuhe!“'], familie: ['„Ich bin sechs und war schon dreimal. Der Papa erst einmal.“', '„Die Kinder wollten nach Hause. Wir nicht.“'],
+  schweber: ['„Endlich mal eine, nach der man noch essen kann.“', '„Ich fahre wegen der Aussicht. Und wegen der Knie.“'], flug: ['„Im Liegen fliegen. Dafür stehe ich auch gern.“', '„Da drin bricht ein Gletscher ab. Jedes Mal derselbe.“'],
+  eis: ['„Man sieht nichts, haben sie gesagt. Ich habe die Brille gleich abgesetzt.“', '„Hier ist es wärmer als da drin. Ich habe Zeit.“'], turm: ['„58 Meter. Von unten sieht das nach weniger aus. Nein. Nach mehr.“', '„Der Kapitän redet die ganze Fahrt. Meine Frau ist begeistert.“'],
+  rafting: ['„Ich habe die Badehose schon drunter.“', '„Alle, die herauskommen, lachen. Und alle tropfen.“'], grotte: ['„Der Zoll war schon da, sagt der Wirt. Das sagt er jedem.“', '„Kopf einziehen, hat einer gerufen. Seitdem stehe ich so.“'],
+  rundfahrt: ['„Angeblich gibt es einen Wal. Ich habe ein Fernglas dabei.“', '„Die Dame am Fenster winkt mir jedes Mal. Wir kennen uns.“'], grabkammern: ['„Die Bilder an der Wand haben sich bewegt. Oder ich stehe hier schon zu lange.“', '„Fünfte Kammer: Augen zu. Mehr sage ich nicht.“'],
+  wildwasser: ['„Erst trocken hinauf, dann nass hinunter. Eigentlich ganz fair.“', '„Ich habe Wechselsocken dabei. Drei Paar.“'], nordlicht: ['„Da drin hat gestern einer geweint. Das war ich.“', '„Es gibt Decken. Ich fahre nur wegen der Decken.“'],
+  alle: ['„Vorhin ging es schneller. Vorhin standen wir auch noch draußen.“', '„Ich halte meiner Schwester den Platz frei. Seit dem Frühstück.“', '„Wir machen heute alle vierzehn. Das hier ist Nummer eins.“', '„Mein Mann wartet draußen mit den Jacken. Er wollte auch gern warten.“', '„Ich stehe hier nur. Ich weiß gar nicht, was vorn kommt.“', '„Der da vorn hat den gleichen Rucksack wie ich. Das macht mich nervös.“', '„Haben Sie auch schon die Steine gezählt? Ich bin bei 214.“', '„Einmal noch, hat sie gesagt. Das war um zehn.“', '„Drängeln bringt nichts. Ich habe es vorhin versucht.“', '„Schön hier. Man gewöhnt sich daran.“'],
+  steht: ['„Es steht. Ich stehe auch. So gesehen passt es.“', '„Das geht gleich weiter, sagt der vor mir. Er sagt es seit zwanzig Minuten.“', '„Hauptsache, die im Zug bleiben sitzen.“', '„Immerhin kommt jemand mit Wasser vorbei.“'],
 };
 // Zuruf aus der Schlange, wenn die Eigentümer an ihr vorbeigehen: je öfter, desto deutlicher
 export const BUH = [['„Ach, SO ist das.“', '„Wir stehen seit neun.“', '„Schönen Tag noch, Herr Direktor.“'], ['„BUUUH!“', '„Hinten ist auch schön!“', '„Schon wieder die!“'], ['„HINTEN ANSTELLEN!“', '„BUUUUH!“', '„Das kommt ins Internet!“']];

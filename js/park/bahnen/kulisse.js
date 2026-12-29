@@ -1,6 +1,6 @@
 // Park-Paket „bahnen“: wer und was an der Strecke lebt (Detailbuch C6, C9, C10), was die Halle beim Eisdrachenflug an die Wände wirft (C12), und wer in den Hallen ansteht.
 // Alles gezeichnet; nichts davon steht im Weg. Bewegung kommt aus der Uhr der Bildschicht. leute(karte) ist ohne DOM lesbar (Tests).
-import { rnd } from '../../ibiza/kern.js';
+import { ortDaten, rnd } from '../../ibiza/kern.js';
 import { male as maleFigur } from '../../ibiza/figuren.js';
 import { fahrt } from '../sim/bahnen/index.js';
 import { lage } from './plan.js';
@@ -66,26 +66,62 @@ export function maleLeute(g, karte, view, t, boote, api, label) {
 }
 
 // ---------- Wer ansteht: So viele, wie die Simulation meldet, auf den Wartestellen der Karten ----------
-const WARTE = { dive: ['park-giesshalle.schlange', 'park-giesshalle.suedhalle', 'park-warte-dive.umkleide', 'park-warte-dive.meisterbuero', 'park-warte-dive.steg', 'park-warte-dive.giessgrube'], mlc: ['park-turbinenhalle.zugang', 'park-warte-mlc.schlange', 'park-warte-mlc.turbinen'], inka: ['park-inka-station.wartegang', 'park-inka-station.bruecke', 'park-inka-station.heiligtum', 'park-inka-station.eingang'],
-  familie: ['park-familien-station.wartebereich'], schweber: ['park-schweber-station.wartebereich'], flug: ['park-polarhalle.flug-warte'], eis: ['park-polarhalle.eis-warte'], turm: ['park-leuchtturm.wartebereich'], rafting: ['park-rafting-station.wartebereich'], grotte: ['park-schmugglergrotte.wartebereich'], rundfahrt: ['park-kontorhaus.wartebereich'],
-  grabkammern: ['park-pyramide.vorhalle'], wildwasser: ['park-pyramide.grabkanal', 'park-pyramide.grabkanal-gang'], nordlicht: ['park-polarhalle.legende-warte'] };
+// Räume je Bahn vom Einstieg nach hinten. In den Karten der Maschinenstadt zählen die Plätze ab dem Eingang (docs/park/innen-maschinen.md), überall sonst ab dem Einstieg
+const AB_EINGANG = new Set(['dive', 'mlc']);
+const WARTE = { dive: ['park-giesshalle.schlange', 'park-giesshalle.suedhalle', 'park-warte-dive.umkleide', 'park-warte-dive.meisterbuero', 'park-warte-dive.steg', 'park-warte-dive.giessgrube'], mlc: ['park-turbinenhalle.zugang', 'park-warte-mlc.schlange', 'park-warte-mlc.turbinen'], inka: ['park-inka-station.einstieg', 'park-inka-station.wartegang', 'park-inka-station.bruecke', 'park-inka-station.heiligtum', 'park-inka-station.eingang'],
+  familie: ['park-familien-station.einstieg', 'park-familien-station.wartebereich'], schweber: ['park-schweber-station.wartebereich', 'park-schweber-station'], flug: ['park-polarhalle.flug-warte'], eis: ['park-polarhalle.eis-station', 'park-polarhalle.eis-warte'], turm: ['park-leuchtturm.einstieg', 'park-leuchtturm.wartebereich'], rafting: ['park-rafting-station.einstieg', 'park-rafting-station.wartebereich'], grotte: ['park-schmugglergrotte.wartebereich'], rundfahrt: ['park-kontorhaus.anleger', 'park-kontorhaus.wartebereich'],
+  grabkammern: ['park-pyramide.grabkammern', 'park-pyramide.vorhalle'], wildwasser: ['park-pyramide.grabkanal-einstieg', 'park-pyramide.grabkanal', 'park-pyramide.grabkanal-gang'], nordlicht: ['park-polarhalle.legende-warte'] };
 const PLAETZE = new Map();
-export function warteplaetze(ORTE, x) { // [{ karte, x, y }] vom Einstieg nach hinten; ohne die ersten Felder am Kopf, dort stehen die Figuren der Schlange selbst
+export function warteplaetze(ORTE, x) { // [{ karte, x, y }] vom Einstieg nach hinten
   let l = PLAETZE.get(x); if (l) return l; l = [];
-  for (const o of WARTE[x] || []) for (const [px, py] of [...(ORTE[o]?.spots?.schlange || [])].sort((a, b) => (a[2] ?? 0) - (b[2] ?? 0))) l.push({ karte: ORTE[o].map, x: px + (rnd(px, py, 1) - 0.5) * 0.2, y: py + 0.2 + (rnd(px, py, 2) - 0.5) * 0.2 });
+  const je = new Map(), r = AB_EINGANG.has(x) ? -1 : 1, nr = q => (Number.isFinite(q[2]) ? q[2] * r : 0);
+  for (const o of WARTE[x] || []) { const O = ORTE?.[o] || ortDaten(o); if (O) je.set(O.map, [...(je.get(O.map) || []), ...(O.spots?.schlange || [])]); }
+  for (const [karte, q] of je) for (const [px, py] of q.sort((a, b) => nr(a) - nr(b))) l.push({ karte, x: px + (rnd(px, py, 1) - 0.5) * 0.2, y: py + 0.2 + (rnd(px, py, 2) - 0.5) * 0.2 });
   PLAETZE.set(x, l); return l;
 }
 export const aufKarte = (ORTE, x, karte) => warteplaetze(ORTE, x).some(p => p.karte === karte);
+// Stelle auf dem Weg der Schlange in dieser Halle, s Plätze hinter dem Einstieg; über drei Plätze gemittelt, damit man in einer Zweierreihe nicht im Zickzack geht
+export function wegPunkt(x, halle, s) {
+  const l = warteplaetze(null, x); let n = 0; while (n < l.length && l[n].karte === halle) n++; if (!n) return null;
+  const f = q => { const w = klemm(q, 0, n - 1), i = Math.min(n - 1, Math.floor(w)), a = l[i], b = l[Math.min(n - 1, i + 1)], k = w - i; return [a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k]; }, l3 = [f(s - 1), f(s), f(s + 1)];
+  return { x: (l3[0][0] + l3[1][0] + l3[2][0]) / 3, y: (l3[0][1] + l3[1][1] + l3[2][1]) / 3, n };
+}
+// Die Gruppe steht an: R = { x, n (so viele standen vor ihr), rest (1 hinten … 0 dran) } hängt an ihrer Aktivität (index.js), die Bildschicht reicht es jeden Takt her.
+// Bevor sie das erste Mal gezählt hat, gilt die letzte Zählung der Bahn
+let wir = null; export const anzahl = new Map(), setzeGruppe = R => { wir = R; };
+export const stelleDerGruppe = (x, halle) => { const p = wegPunkt(x, halle, 0), R = wir?.x === x ? wir : { n: anzahl.get(x) || 5, rest: 1 }; return p ? R.rest * Math.min(R.n, p.n - 1) : 0; };
+export function platz(x, halle, i, gast) { // schlange.platz des Rahmens: Die fünf echten Gäste stehen direkt vor und hinter der Gruppe, alle anderen sind gemalt
+  const s = stelleDerGruppe(x, halle) + (i < gast ? i - gast - 0.4 : i > gast ? i - gast + 1.6 : 0), p = wegPunkt(x, halle, s); return p && [p.x, p.y];
+}
 const GAST = new Map(), gast = n => { let f = GAST.get(n); if (!f) { if (GAST.size > 500) GAST.clear(); GAST.set(n, f = { id: `bahnen-wartet#${n}`, def: { id: 'bahnen-wartet', look: { kurz: false } }, seed: 3000 + n * 17 }); } return f; };
-// n: Wartende laut Simulation · min: Uhr der Welt (die Schlange rückt jede Parkminute einen Platz auf) · belegt: [[x, y]] Felder, auf denen schon wer steht
-export function maleWartende(g, ORTE, x, karte, view, n, min, belegt, t, api) {
+// becher(i): hat der i-te schon einen Becher? · n: Wartende laut Simulation · min: Uhr der Welt (die Schlange rückt jede Parkminute einen Platz auf) · belegt: [[x, y]] Felder, auf denen schon wer steht
+export function maleWartende(g, ORTE, x, karte, view, n, min, belegt, t, api, becher = null) {
   const l = warteplaetze(ORTE, x), salz = x.charCodeAt(0) * 40 + x.length, um = Math.floor(min), k = klemm((min - um) / 0.22); let da = 0;
   for (let i = 0; i < l.length && i < n; i++) {
     const p = l[i]; if (p.karte !== karte || p.x < view.x0 - 1 || p.x > view.x1 + 1 || p.y < view.y0 - 1 || p.y > view.y1 + 2 || belegt.some(q => Math.hypot(q[0] - p.x, q[1] - p.y) < 0.85)) continue;
     const v = l[i + 1], nah = v && v.karte === karte && Math.hypot(v.x - p.x, v.y - p.y) < 2.6 && k < 1, X = nah ? v.x + (p.x - v.x) * k : p.x, Y = nah ? v.y + (p.y - v.y) * k : p.y;
     maleFigur(g, gast(salz + (um + i) % 400), { haltung: 'steht', geht: !!nah, dx: nah ? p.x - v.x || -1 : rnd(i, salz) < 0.5 ? -1 : 1, dy: 0, pi: -1, e: null }, X * T, Y * T + 6, t, api, 1); da++;
+    if (becher?.(i)) malBecher(g, X * T + 8, Y * T - 6, t + i * 300);
   }
   return da;
+}
+
+// ---------- Wer etwas ausgibt, kommt mit dem Wagen durch die Reihe ----------
+const KELLNER = { id: 'bahnen-wagen', def: { id: 'bahnen-wagen', look: { hemd: '#E8E2D0', hose: '#2B3440', hut: 'kappe', kurz: false } }, seed: 777 };
+const malBecher = (g, x, y, t, f = '#F4E8C8') => { R(g, INK, x - 1, y - 1, 7, 8); R(g, f, x, y, 5, 6); R(g, '#6B4526', x, y, 5, 2); const k = (t / 1100) % 1; g.globalAlpha = 0.6 * (1 - k); R(g, '#FFFFFF', x + 1 + Math.sin(k * 6) * 2, y - 3 - k * 9, 2, 3); g.globalAlpha = 1; };
+export function maleTablett(g, x, y, t) { R(g, INK, x - 17, y - 1, 34, 5); R(g, '#C99A3A', x - 16, y, 32, 3); for (let i = 0; i < 4; i++) malBecher(g, x - 14 + i * 8, y - 7, t + i * 270); }
+export const RUNDE = 13_000, NACHKLANG = 22_000; // ms: So lange geht der Wagen durch die Halle, so lange haben die Leute danach noch ihren Becher in der Hand
+// t: ms seit dem Start · hin: true = er pendelt, solange die Bahn steht → { s: Stelle auf dem Weg, becher(i) } oder null
+export function wagenStelle(x, halle, t, pendelt) {
+  const p = wegPunkt(x, halle, 0); if (!p || t < 0 || (!pendelt && t > RUNDE + NACHKLANG)) return null;
+  const w = pendelt ? (t / RUNDE) % 2 : Math.min(1, t / RUNDE), k = w > 1 ? 2 - w : w, bis = pendelt && t > RUNDE ? 1 : k; return { s: k * Math.min(p.n - 1, 40), da: pendelt || t <= RUNDE, vor: w > 1, becher: i => i < bis * Math.min(p.n - 1, 40) - 0.5 };
+}
+export function maleVersorgung(g, x, halle, W, t, api) {
+  const p = W?.da && wegPunkt(x, halle, W.s); if (!p) return false; const q = wegPunkt(x, halle, W.s + (W.vor ? -0.6 : 0.6)), d = q.x - p.x < -0.01 ? -1 : 1, X = Math.round(p.x * T), Y = Math.round(p.y * T + 16);
+  maleFigur(g, KELLNER, { haltung: 'steht', geht: true, dx: d, dy: 0, pi: -1, e: null }, X, Y, t, api, 1);
+  const w = X + d * 25, hub = Math.floor(t / 130) % 2; R(g, 'rgba(11,16,22,.25)', w - 17, Y + 1, 34, 4); R(g, INK, w - 17, Y - 21, 34, 20); R(g, '#B03B2B', w - 16, Y - 20, 32, 18); R(g, '#D65A44', w - 16, Y - 20, 32, 3); R(g, '#F2C94C', w - 16, Y - 9, 32, 2); for (const s of [-11, 7]) { R(g, INK, w + s, Y - 3, 7, 7); R(g, '#8B939B', w + s + 2, Y - 1 + hub, 3, 3); }
+  R(g, INK, w - 14, Y - 37, 12, 17); R(g, '#9FB0BA', w - 13, Y - 36, 10, 15); R(g, '#DDE6EA', w - 13, Y - 36, 3, 15); R(g, INK, w - 9, Y - 40, 3, 4); for (let i = 0; i < 3; i++) malBecher(g, w + 1 + i * 6, Y - 27, t + i * 340); R(g, INK, X + d * 7, Y - 17, d * 4, 3);
+  return true;
 }
 
 // ---------- Eisdrachenflug: die Halle verschwindet hinter der Projektion ----------

@@ -4,7 +4,8 @@
 //   eigene Fahrt   neueFahrt(b, wer) und fahre(F, ms, …): Szenen, Fotos, Kartenwechsel, Halt, Räumung kommen als Meldungen in F.post, das Bild (js/park/bild/bahnen.js) zeigt sie
 import { EINGESCHWUNGEN, GEPARKT, fahrt, profilVon, zuegeBei } from '../sim/bahnen/fahrt.js';
 import { park } from '../simwelt.js';
-import { ALLE, dauer, echtzeit, fahrzeit, karteBei, rate, sekBeiMeter } from './plan.js';
+import { wirke } from '../../ibiza/kern.js';
+import { ALLE, dauer, echtzeit, fahrzeit, karteBei, rate, sekBeiMeter, szeneBei } from './plan.js';
 
 // ---------- Stand der Bahn ----------
 const STEHT = ['stoerung', 'stillstand', 'notstopp', 'fernstopp'];
@@ -68,7 +69,7 @@ export function fahre(F, ms, { karte = null, art = 'faehrt' } = {}) {
 function schritt(F, d, karte, art) {
   const { b } = F, D = dauer(b);
   if (F.stand === 'steg') { F.seit += d; F.tempo = 0; if (F.seit >= STEG) { F.fertig = 'steg'; melde(F, 'ende'); } return; }
-  const soll = karteBei(b, b.art === 'turm' ? 1 : F.z.meter + 0.5);
+  const soll = karteBei(b, b.art === 'turm' ? 1 : F.z.meter);
   if (karte && soll !== karte) { if (F.karte !== soll || !F.wartet) melde(F, 'karte', { karte: soll }); F.karte = soll; F.wartet = true; return; }
   F.wartet = false; F.karte = soll;
   const halt = (art === 'steht' || art === 'raeumt') && !F.not;
@@ -86,7 +87,7 @@ function schritt(F, d, karte, art) {
   if (F.stand === 'haelt') { const weg = F.ziel - F.sek; v = Math.min(v, Math.max(0.12, weg / 1.5)); da = weg <= d * v; }
   const vor = F.sek; F.sek = Math.min(D, vor + d * v);
   F.z = fahrt(b.sim, F.sek); F.tempo = F.stand === 'haelt' ? F.z.tempo * Math.min(1, v / rate(b, F.sek)) : F.z.tempo;
-  while (F.szene < F.z.szene.nr) { F.szene++; melde(F, 'szene', { nr: F.szene }); }
+  for (const nr = szeneBei(b, F.z); F.szene < nr;) { F.szene++; melde(F, 'szene', { nr: F.szene }); }
   b.foto.forEach((m, i) => { const s = sekBeiMeterFest(b, m); if (vor < s && F.sek >= s) { F.fotos.push({ nr: i, tempo: Math.round(F.z.tempo), h: Math.round(F.z.ort[2]) + 0 /* nie -0 */, g: Math.round(F.z.g.vertikal * 10) / 10 }); melde(F, 'foto', { nr: i }); } });
   if (da) { F.stand = 'steht'; F.seit = 0; F.tempo = 0; melde(F, 'steht'); }
   if (F.sek >= D) { F.fertig = F.not ? 'not' : 'ziel'; F.tempo = 0; melde(F, 'ende'); }
@@ -94,4 +95,14 @@ function schritt(F, d, karte, art) {
 const FOTOS = new Map(), sekBeiMeterFest = (b, m) => { const q = `${b.x}|${m}`; if (!FOTOS.has(q)) FOTOS.set(q, sekBeiMeter(b, m)); return FOTOS.get(q); };
 // Über den Steg: Die Gruppe steigt aus und geht mit dem Team hinunter
 export function aussteigen(F) { if (F.stand !== 'steht' || !F.team) return false; F.stand = 'steg'; F.seit = 0; melde(F, 'steg'); return true; }
+// Das Team steht am Zug und redet; wer „Zum Ausstieg“ tippt, bekommt dasselbe Gespräch noch einmal
+export const teamRede = F => ({ id: 'bahnen-team', name: 'Das Evakuierungsteam', ohneMerk: true, rede: [{ sagt: `„Helme auf, Geländer links. ${F.b.boot ? 'Wir gehen über den Betriebssteg zurück' : F.z.ort[2] > 6 ? `Es sind ${Math.round(F.z.ort[2])} Meter, aber die Treppe ist breit` : 'Es sind nur ein paar Stufen'}. Oder Sie warten, bis die Technik fertig ist.“`,
+  wahl: [{ text: 'Über den Steg gehen', wirkung: k => { if (!aussteigen(F)) wirke({ sagt: 'Zu spät: Die Bügel klicken, es geht weiter.' }, k); } }, { text: 'Sitzen bleiben', sagt: '„Wie Sie wollen. Wir bleiben auch hier.“' }] }] });
+// Darf man gerade aussteigen? null = ja (es rollt, man macht die Augen zu bis zum Bahnsteig), sonst eine Wirkung, die sagt, warum nicht
+export function bleibt(F) {
+  if (F.stand === 'steg') return { sagt: 'Ihr seid schon ausgestiegen. Der Steg führt nach unten.' };
+  if (F.stand === 'steht' && F.team) return { tun: { rede: teamRede(F) } };
+  if (F.stand === 'steht' || F.stand === 'haelt' || F.not) return { sagt: NOTFAHRT(F.b) ? '„Bitte sitzen bleiben.“ Der Notantrieb holt euch, hier gibt es keinen Steg.' : F.b.boot ? '„Bitte sitzen bleiben.“ Das Team ist schon auf dem Steg.' : '„Die Bügel bleiben zu.“ Das Team ist schon auf der Treppe.', ton: 'warn' };
+  return null;
+}
 export const hoehe = F => (F.stand === 'steg' ? F.z.ort[2] * Math.max(0, 1 - F.seit / STEG * 1.15) : F.z.ort[2]);

@@ -48,19 +48,20 @@ function maleMitfahrer(g, c, F, W, nurHoch) {
 }
 const drehung = F => ((F.sek * 12 + (F.z.abschnitt === 'Strudel' ? F.sek * 40 : 0)) % 360) * Math.PI / 180;
 function sage(c, F, l) { const da = F.wer.filter(id => l?.[id]); if (!da.length) return; const id = da[Math.floor(rnd(F.saat, F.szene, 5) * da.length)], t = l[id]; spruch = { id, t: Array.isArray(t) ? t[Math.floor(rnd(F.saat, Math.floor(F.sek), 6) * t.length)] : t, bis: jetzt + 3400 }; }
+let ansage = null; // { t, bis }: Wechselt die Karte, steht die neue Ansicht ohne Text da. Was noch zu lesen war, sagt sie noch einmal
+function sage0(c, t, ms) { ansage = { t, bis: jetzt + ms }; c.sag(t, ms); }
 function meldungen(c, F) {
   for (const p of F.post.splice(0)) {
     const { b } = F, ich = W0(F);
     if (p.art === 'karte') { M.stoss('dampf', c.karte, ich.x, ich.y, 34, { weit: 1.6 }); wirk(c, { versetze: p.karte === 'park' ? { karte: 'park', at: b.tuer } : { ort: b.aus[0], platz: b.aus[1] || (b.x === 'turm' ? 'einstieg' : 'ausstieg') } }); if (c.karte !== p.karte) return; } // drüben geht es weiter, sobald die Karte steht
-    else if (p.art === 'szene') { const t = F.texte?.[p.nr - 1]; if (t) c.sag(t, 4200); if (!F.not) sage(c, F, SPRUCH[b.x]?.[p.nr]); }
+    else if (p.art === 'szene') { const t = F.texte?.[p.nr - 1]; if (t) sage0(c, t, 4200); if (!F.not) sage(c, F, SPRUCH[b.x]?.[p.nr]); }
     else if (p.art === 'foto') { c.effekt({ art: 'blitzt', gruppe: true, farbe: 'rgba(255,255,255,.85)' }); ton(c, 'click'); }
-    else if (p.art === 'halt') { ton(c, b.boot ? TON.knack : TON.bremse); if (!b.boot) M.stoss('funke', c.karte, ich.x, ich.y, 16); c.sag(b.art === 'schiene' ? '„Betriebsstörung. Dieser Zug hält am nächsten Haltepunkt.“' : 'Es ruckt. Dann nichts mehr.', 3600); }
-    else if (p.art === 'steht') { ton(c, TON.kling); c.sag(DURCHSAGE[b.art] || DURCHSAGE.boot, 6500); spruch = null; sage(c, F, HALT); }
-    else if (p.art === 'weiter') { ton(c, TON.kling); c.sag('Es geht weiter. Die Technik hat etwas gefunden und sagt nicht, was.', 4600); }
-    else if (p.art === 'notfahrt') c.sag(b.art === 'turm' ? 'Der Notablass läuft. Die Gondel sinkt langsam nach unten, ganz ohne Strom.' : 'Der Notantrieb zieht alle Gondeln langsam in die Station.', 6000);
-    else if (p.art === 'team') wirk(c, { tun: { rede: { id: 'bahnen-team', name: 'Das Evakuierungsteam', ohneMerk: true, rede: [{ sagt: `„Helme auf, Geländer links. ${b.boot ? 'Wir gehen über den Betriebssteg zurück' : F.z.ort[2] > 6 ? `Es sind ${Math.round(F.z.ort[2])} Meter, aber die Treppe ist breit` : 'Es sind nur ein paar Stufen'}. Oder Sie warten, bis die Technik fertig ist.“`,
-      wahl: [{ text: 'Über den Steg gehen', wirkung: () => { if (!Lauf.aussteigen(F)) c.sag('Zu spät: Die Bügel klicken, es geht weiter.', 3600); } }, { text: 'Sitzen bleiben', sagt: '„Wie Sie wollen. Wir bleiben auch hier.“' }] }] } } });
-    else if (p.art === 'steg') { ton(c, 'step'); c.sag('Einer nach dem anderen. Das Team geht vor und hinter euch.', 4200); spruch = null; sage(c, F, STEGWORT); }
+    else if (p.art === 'halt') { ton(c, b.boot ? TON.knack : TON.bremse); if (!b.boot) M.stoss('funke', c.karte, ich.x, ich.y, 16); sage0(c, b.art === 'schiene' ? '„Betriebsstörung. Dieser Zug hält am nächsten Haltepunkt.“' : 'Es ruckt. Dann nichts mehr.', 3600); }
+    else if (p.art === 'steht') { ton(c, TON.kling); sage0(c, DURCHSAGE[b.art] || DURCHSAGE.boot, 6500); spruch = null; sage(c, F, HALT); }
+    else if (p.art === 'weiter') { ton(c, TON.kling); sage0(c, 'Es geht weiter. Die Technik hat etwas gefunden und sagt nicht, was.', 4600); }
+    else if (p.art === 'notfahrt') sage0(c, b.art === 'turm' ? 'Der Notablass läuft. Die Gondel sinkt langsam nach unten, ganz ohne Strom.' : 'Der Notantrieb zieht alle Gondeln langsam in die Station.', 6000);
+    else if (p.art === 'team') wirk(c, { tun: { rede: Lauf.teamRede(F) } });
+    else if (p.art === 'steg') { ton(c, 'step'); sage0(c, 'Einer nach dem anderen. Das Team geht vor und hinter euch.', 4200); spruch = null; sage(c, F, STEGWORT); }
   }
 }
 const DURCHSAGE = { schiene: '„Bitte sitzen bleiben, die Bügel bleiben zu. Der Zug steht an einem sicheren Haltepunkt.“', boot: '„Bitte sitzen bleiben, die Hände im Boot. Es ist nur die Pumpe.“', seil: '„Bitte sitzen bleiben. Das Seil hält, es zieht nur gerade nicht.“', turm: '„Hier spricht Kapitän Sturmwind. Flaute.“' };
@@ -82,8 +83,9 @@ let rufe = [], spaeter = [];
 const setTimeout0 = (c, ms, f) => spaeter.push({ ab: jetzt + ms, f });
 function takt(c, dt) {
   jetzt += dt; schutz = 0;
-  if (c.karte !== karteVor) { karteVor = c.karte; vorher.clear(); M.leereTeilchen(); rufe = []; spaeter = []; minute = -1; kamera = null; }
-  const view = c.view || blickfeld(c), F = eigene(c), k = Math.floor(c.L.min); if (F) letzteFahrt = F;
+  if (c.karte !== karteVor) { karteVor = c.karte; vorher.clear(); M.leereTeilchen(); rufe = []; spaeter = []; minute = -1; kamera = null; const rest = ansage && ansage.bis - jetzt; if (rest > 500) sage0(c, ansage.t, Math.max(2200, rest)); }
+  const view = c.view || blickfeld(c), F = eigene(c), k = Math.floor(c.L.min); if (F) letzteFahrt = F; else ansage = null;
+  K.setzeGruppe(c.kx()?.gerade?.().map(t => t.akt?.reihe).find(Boolean) || null);
   for (const u of c.v.st.units) u.versteckt = !!F && F.wer.includes(u.id) && !F.fertig;
   if (F) { F.saat ??= Math.floor(c.L.ms / 1000) % 9973; if (F.stand === 'steg') { /* die Uhr der Bahn steht */ } meldungen(c, F); }
   const da = hier(c.karte, view), frisch = minute !== k; minute = k;
@@ -120,10 +122,10 @@ function dampfe(c, dt) { // was laufend ausgestoßen wird: Rauch der Loks, Gisch
 }
 const SCHAU = { rundfahrt: { 2: [123.7, 202.4], 3: [125.4, 179.4], 4: [154.3, 124.6], 5: [133.2, 144], 6: [144.8, 208.4], 7: [207, 196.4] }, grotte: { 1: [10, 26], 3: [9.5, 38.6], 4: [27.6, 44], 5: [35, 30], 6: [42, 12], 7: [32.6, 13] } }; // wohin man bei dieser Szene guckt: Die Kamera kommt der Stelle entgegen
 function blickpunkt(c, F, W) {
-  const { b } = F, w = W[Math.min(W.length - 1, SITZ(b, F, 0)[0])]; if (!w || F.karte !== c.karte) return null;
-  if (b.art === 'turm') { const p = gondelOrt(F.z), q = klemm((F.z.ort[2] - 6) / 52), a = Math.atan2(F.z.richtung[1], F.z.richtung[0]), s = klemm((q - 0.8) * 5); return { x: p.x + Math.cos(a) * 9 * s, y: p.y + Math.sin(a) * 9 * s + 2, zoom: 1 - 0.55 * q }; }
+  const { b } = F, sitz = SITZ(b, F, 0)[0], w = W.filter(q => q.karte === c.karte).sort((p, q) => Math.abs(W.indexOf(p) - sitz) - Math.abs(W.indexOf(q) - sitz))[0]; if (!w || F.karte !== c.karte) return kamera; // wer hinten sitzt, ist noch in der Halle, wenn der Bug draußen ist: Dann gilt der nächste Wagen auf dieser Karte
+  if (b.art === 'turm') { const p = gondelOrt(F.z), q = klemm((F.z.ort[2] - 6) / 52), a = Math.atan2(F.z.richtung[1], F.z.richtung[0]), s = klemm((q - 0.8) * 5); return { x: p.x + Math.cos(a) * 9 * s, y: p.y + Math.sin(a) * 9 * s + 2, zoom: 1 - 0.55 * q, ohneSchilder: q < 0.6 /* unten hängt der Name des Turms genau vor den Gesichtern */ }; }
   if (F.stand === 'steg') { const p = stegPunkt(F, 0); return { x: p.x, y: p.y + 1.5, zoom: 0.95 }; }
-  const v = F.tempo / 3.6 / 1.28 * 0.16, drin = c.karte !== 'park', s = SCHAU[b.x]?.[F.szene], nah = s && F.stand === 'faehrt' ? klemm((11 - Math.hypot(s[0] - w.x, s[1] - w.y)) / 5) * 0.5 : 0, sx = nah ? (s[0] - w.x) * nah : 0, sy = nah ? (s[1] - w.y) * nah : 0, z = b.art === 'schiene' ? 1 - (1 - b.zoom) * klemm((F.tempo - 8) / 34) : F.sek < 2 || drin ? 1 : b.zoom; return { x: w.x + w.rx * v + sx, y: w.y + w.ry * v + sy + (drin ? 1.8 : 2) / z, zoom: z };
+  const v = F.tempo / 3.6 / 1.28 * 0.16, drin = c.karte !== 'park', s = SCHAU[b.x]?.[F.szene], nah = s && F.stand === 'faehrt' ? klemm((11 - Math.hypot(s[0] - w.x, s[1] - w.y)) / 5) * 0.5 : 0, sx = nah ? (s[0] - w.x) * nah : 0, sy = nah ? (s[1] - w.y) * nah : 0, z = b.art === 'schiene' ? 1 - (1 - b.zoom) * klemm((F.tempo - 8) / 34) : F.sek < 2 || drin ? 1 : b.zoom; return { x: w.x + w.rx * v + sx, y: w.y + w.ry * v + sy + (drin ? 1.8 : 2) / z, zoom: z, ohneSchilder: b.x === 'flug' && K.projektion(F.sek).a > 0.2 /* vor der Leinwand hängt kein Raumschild */ };
 }
 
 // ---------- Der Turm ----------
@@ -158,13 +160,23 @@ function maleSteg(g, c, F) {
 }
 
 // ---------- Leute an der Strecke und in der Schlange ----------
-let wartend = []; // [{ x, n }] je Bahn dieser Karte, einmal je Parkminute aus der Simulation
-function zaehleWartende(c) { const kk = c.kx(); wartend = ALLE.filter(b => K.aufKarte(c.ORTE, b.x, c.karte)).map(b => ({ b, n: schlange(kk, b.id)?.wartende ?? 0 })).filter(q => q.n > 0); }
+let wartend = [], runden = new Map(), trage = 0; // wartend: [{ x, n }] je Bahn dieser Karte, einmal je Parkminute aus der Simulation · runden: seit wann ein Wagen mit Bechern durch die Schlange dieser Bahn geht
+/** Ein Wagen fährt einmal durch die Schlange der Bahn x, jeder bekommt einen Becher */
+export const versorge = x => { runden.set(x, jetzt); };
+/** Der Erste der Gruppe trägt eine Weile ein Tablett */
+export const tablett = () => { trage = jetzt + 20_000; };
+const wagen = b => { const steht = ['steht', 'raeumt'].includes(Lauf.uhr(b)?.art); if (steht && !runden.has(b.x)) runden.set(b.x, jetzt); return runden.has(b.x) ? K.wagenStelle(b.x, b.halle, jetzt - runden.get(b.x), steht) : null; }; // solange die Bahn steht, pendelt er
+function zaehleWartende(c) { const kk = c.kx(); wartend = ALLE.filter(b => K.aufKarte(c.ORTE, b.x, c.karte)).map(b => ({ b, n: schlange(kk, b.id)?.wartende ?? 0 })); for (const { b, n } of wartend) K.anzahl.set(b.x, n); }
 function maleVolk(g, c) {
   const api = { img: c.v.img, faceFrame: c.v.faceFrame }, F = eigene(c), boote = Z.filter(q => q.b.boot && q.W[0]).map(q => ({ x: q.W[0].x, y: q.W[0].y, eigen: !!q.eigen }));
   K.maleBuehne(g, c.karte, c.view, jetzt, boote, F); K.maleLeute(g, c.karte, c.view, jetzt, boote, api, (x, y, text) => c.v.label(x, y, text, '#F4E8C8', 12));
-  if (!wartend.length) return; const belegt = F && F.karte === c.karte ? [] : c.v.st.units.map(u => [u.x, u.y]);
-  for (const { b, n } of wartend) K.maleWartende(g, c.ORTE, b.x, c.karte, c.view, n, c.L.min, b.halle === c.karte ? [...belegt, ...(c.W?.schlangen.get(b.id)?.slots.slice(0, 6) || [])] : belegt, jetzt, api);
+  const belegt = F && F.karte === c.karte ? [] : c.v.st.units.map(u => [u.x, u.y]), G = c.kx()?.gerade?.().map(t => t.akt).find(a => a?.reihe);
+  for (const { b, n } of wartend) { // vor der Gruppe stehen so viele, wie ihr Blatt sagt, auch wenn die Simulation gerade einen ganzen Zug voll eingelassen hat
+    const wir = b.halle === c.karte && G?.reihe.x === b.x, echte = b.halle !== c.karte ? [] : wir ? [0, 1, 2, 3, 4, 5].map(i => K.platz(b.x, b.halle, i, G.vorne)) : c.W?.schlangen.get(b.id)?.slots.slice(0, 6) || [], W = b.halle === c.karte ? wagen(b) : null;
+    K.maleWartende(g, c.ORTE, b.x, c.karte, c.view, wir ? Math.max(n, Math.ceil(K.stelleDerGruppe(b.x, b.halle))) : n, c.L.min, [...belegt, ...echte], jetzt, api, W?.becher);
+    if (W) K.maleVersorgung(g, b.x, b.halle, W, jetzt, api); else runden.delete(b.x);
+  }
+  if (trage > jetzt && belegt.length) K.maleTablett(g, belegt[0][0] * T, belegt[0][1] * T + 12, jetzt);
 }
 /** Wasserkanone am Ufer der Sturmbucht: Der Strahl geht auf das nächste Boot, höchstens 11 Felder weit → getroffen? */
 export function spritze([x, y]) {
@@ -207,6 +219,6 @@ export default {
     if (spruch && spruch.bis > jetzt && F.wer.includes(spruch.id)) { const j = F.wer.indexOf(spruch.id), p = F.stand === 'steg' ? stegPunkt(F, (1 + j) * 1.15) : E.b.art === 'turm' ? gondelOrt(F.z) : E.W[SITZ(E.b, F, j)[0]] || E.W[0]; const y = p.y * T - (34 + 10 * (1 - (c.v.zoom || 1))); c.v.label(p.x * T, F.stand !== 'steg' && E.b.art !== 'turm' && F.oben < Infinity && p.y * T - F.oben < 200 ? Math.min(y, F.oben - groesse(c) / 2 - 10) : y, spruch.t, '#FFFFFF', 13); }
   },
   licht: c => (c.hell?.dunkel > 0.05 ? Z.flatMap(q => (q.b.art === 'turm' ? [[gondelOrt(q.eigen?.z || q.z).x, gondelOrt(q.eigen?.z || q.z).y, 4, [1, 0.9, 0.6], 0.8]] : q.W.slice(0, 1).filter(w => w.karte === c.karte).flatMap(w => [[w.x + w.rx * 2.5, w.y + w.ry * 2.5, 3.4, [1, 0.92, 0.66], 0.9], ...(q.eigen ? [[w.x, w.y, 3.6, [1, 0.95, 0.85], 0.75]] : [])]))) : []),
-  blick: (karte, wer) => (kamera && letzteFahrt && !letzteFahrt.fertig && letzteFahrt.wer.includes(wer) && letzteFahrt.karte === karte ? kamera : null),
+  blick: karte => (kamera && letzteFahrt && !letzteFahrt.fertig && karteVor === karte ? kamera : null), // auch wenn Viktor die Gruppe anführt und am Ufer geblieben ist, und bis die nächste Karte steht
 };
-export const zustand = () => ({ Z, spruch, kamera, rufe }); // Tests
+export const zustand = () => ({ Z, spruch, kamera, rufe, ansage, wagen: b => wagen(b) }); // Tests

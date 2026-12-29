@@ -17,7 +17,8 @@ const SCHRIFT = 'ui-monospace, Consolas, monospace';
 
 export function maleFoto(cv, x, foto) {
   const b = BAHNEN[x], g = cv?.getContext?.('2d'); if (!b || !g || !foto) return;
-  const hoch = cv.height > cv.width, W = cv.width, H = cv.height, aufnahme = foto.fotos[foto.wahl] || foto.fotos[0], von = foto.sitz ? 'hinten' : 'vorn', saat = hashStr(`${x}${foto.tag}${foto.min}${foto.wahl}`), noch = () => maleFoto(cv, x, foto);
+  const f = cv.width / 192, hoch = cv.height > cv.width, W = cv.width / f, H = cv.height / f, aufnahme = foto.fotos[foto.wahl] || foto.fotos[0], von = foto.sitz ? 'hinten' : 'vorn', saat = hashStr(`${x}${foto.tag}${foto.min}${foto.wahl}`), noch = () => maleFoto(cv, x, foto);
+  g.save(); g.scale(f, f); // gezeichnet wird auf 192 Punkte Breite; feiner aufgelöst bleibt die Schrift scharf
   g.imageSmoothingEnabled = false; g.fillStyle = '#F4E8C8'; g.fillRect(0, 0, W, H);
   const B = 5, w = W - 2 * B, h = hoch ? Math.round(w * 0.98) : H - 2 * B - 22, y0 = B; g.save(); g.beginPath(); g.rect(B, y0, w, h); g.clip(); g.translate(B, y0);
   const [oben, unten, art] = GRUND[x], G = g.createLinearGradient(0, 0, 0, h); G.addColorStop(0, oben); G.addColorStop(1, unten); g.fillStyle = G; g.fillRect(0, 0, w, h);
@@ -44,4 +45,5 @@ export function maleFoto(cv, x, foto) {
   g.restore();
   g.fillStyle = '#1E2A22'; g.textBaseline = 'top'; const zeile = (t, y, s, fett) => { g.font = `${fett ? '700 ' : ''}${s}px ${SCHRIFT}`; while (g.measureText(t).width > w && s > 6) g.font = `${fett ? '700 ' : ''}${--s}px ${SCHRIFT}`; g.fillText(t, B, y); };
   const y1 = y0 + h + 4; zeile(b.name, y1, 10, true); zeile(`${aufnahme.tempo} km/h · ${aufnahme.h} m · ${String(aufnahme.g).replace('.', ',')} g`, y1 + 12, 9); if (hoch) { zeile(`${hhmm(foto.min)} Uhr, Sitz ${von}`, y1 + 24, 9); }
+  g.restore();
 }
