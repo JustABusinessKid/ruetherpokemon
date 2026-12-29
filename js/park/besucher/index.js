@@ -26,21 +26,23 @@ export const umfrage = k => { const u = stand(k).heute.umfrage, n = u.length; if
 export const bilanz = k => { const p = stand(k), g = G(k), z = g?.zufriedenheit, l = z ? [['die Schlangen', z.abzugWartezeit], ['das Gedränge', z.abzugGedraenge], ['der Hunger', z.abzugHunger], ['die Preise', z.abzugPreis], ['der Dreck', z.abzugSauberkeit]].sort((a, b) => b[1] - a[1])[0] : null;
   return `${z ? `Zufrieden sind sie zu ${Math.round(z.gesamt)} von 100. ${l[1] >= 0.5 ? `Am meisten stören ${l[0]}.` : 'Es stört sie nichts Größeres.'}`.replace('stören der', 'stört der').replace('stören das', 'stört das') : ''} Geholfen habt ihr heute ${p.heute.geholfen}-mal.${p.heute.murren ? ` ${p.heute.murren}-mal ging einer brummend weiter.` : ''}`; };
 
+const fahrer = (id, von, bis, feld, tut, x) => ({ id, name: 'Herr Lüders', zeigName: true, look: FAHRER, tags: ['reisebus'], versatz: 0, text: 'Fährt Reisebus. Sagt nie, wie lange schon.', tag: [{ von: '05:30', weg: true }, { von, ort: 'park.tor', platz: 'treff', tut }, { von: bis, weg: true }, { von, ort: 'park.tor', vorrang: true, at: [feld], tut }], ...x });
 export const figuren = [
   { id: 'besucher-einlass', name: 'Herr Dornbusch', zeigName: true, look: MANTEL, tags: ['personal', 'einlass'], nachts: true, versatz: 0, text: 'Steht am Stahltor, seit es das Stahltor gibt.',
-    tag: [{ von: '05:30', ort: 'park.tor', platz: 'treff', tut: 'zählt die Gäste' }, { von: '21:30', weg: true }],
+    tag: [{ von: '05:30', ort: 'park.tor', platz: 'treff', tut: 'zählt die Gäste' }, { von: '21:30', weg: true }, { von: '05:30', ort: 'park.tor', vorrang: true, at: [[278, 390]] /* vor dem Tor: Darunter sähe man ihn nicht */, tut: 'zählt die Gäste' }],
     nah: [{ r: 4, wenn: { zeit: ['08:00', '09:00'] }, sagt: ['Um neun, Herrschaften. Um neun.', 'Nicht drücken. Das Tor ist aus Stahl.'] }, { r: 4, wenn: { zeit: ['09:00', '09:30'] }, sagt: k => `Willkommen ${parkName(k) === 'Rütherland' ? 'im Rütherland' : 'in Imaginelane'}. Langsam!` }, { r: 4, wenn: { zeit: ['19:00', '21:30'] }, sagt: ['Kommen Sie gut heim.', 'Tschüss. Das Auto steht da, wo es stand.', 'Bis zum nächsten Mal. Der Kleine schläft ja schon.'] }],
     rede: [{ sagt: amTor, wahl: [
       o('Einlass stoppen.', () => antwort.text, befehl({ art: 'einlass', offen: false }), { wenn: k => !!G(k)?.einlass.offen }),
       o('Tor aufmachen.', () => antwort.text, befehl({ art: 'einlass', offen: true }), { wenn: k => !!G(k)?.einlass.gesperrt }),
       o('Wie sind die Leute drauf?', bilanz), o('Was sagen die, die gehen?', umfrage, null, { wenn: k => { const P = parkuhr(k); return !!P && P.minute > 960; } }), ade()] }] },
-  { id: 'besucher-busfahrer', name: 'Herr Lüders', zeigName: true, look: FAHRER, tags: ['reisebus'], versatz: 0, text: 'Fährt Reisebus. Sagt nie, wie lange schon.',
-    tag: [{ von: '05:30', weg: true }, { von: '08:30', bis: '18:20', ort: 'park.tor', vorrang: true, at: [[336, 409]], tut: 'wischt den Spiegel' }, { von: '18:20', bis: '21:00', ort: 'park.tor', vorrang: true, at: [[284, 387]], tut: 'zählt noch einmal durch' }],
-    nah: [{ r: 5, wenn: { zeit: ['08:30', '10:30'] }, sagt: ['Um acht heute Abend fahre ich. Um acht!', 'Merken Sie sich den Bus. Er ist der, der hier steht.'] }, { r: 6, wenn: k => busFehlt(k), sagt: 'Zwei fehlen. Es fehlen immer zwei.' }],
+  // Herr Lüders steht tagsüber am Bus und abends am Tor. Zwei Figuren, weil ein festes Feld (vorrang, at) den ganzen Dienst lang gilt
+  fahrer('besucher-busfahrer-halt', '08:30', '18:10', [336, 409], 'wischt den Spiegel', { nah: [{ r: 5, wenn: { zeit: ['08:30', '10:30'] }, sagt: ['Um acht heute Abend fahre ich. Um acht!', 'Merken Sie sich den Bus. Er ist der, der hier steht.'] }],
+    rede: [{ sagt: k => (parkuhr(k)?.minute < 660 ? 'Alle ausgestiegen. Einer hat gefragt, ob ich mitkomme. Ich komme nie mit.' : 'Um acht geht es heim. Bis dahin habe ich eine Zeitung. Eine.'), wahl: [ade('Schönen Tag.')] }] }),
+  fahrer('besucher-busfahrer', '18:20', '21:00', [284, 390], 'zählt noch einmal durch', { nah: [{ r: 6, wenn: k => busFehlt(k), sagt: 'Zwei fehlen. Es fehlen immer zwei.' }],
     rede: [{ wenn: k => stand(k).bus.was === 'da' && parkuhr(k)?.tag === stand(k).bus.tag, sagt: 'Achtundvierzig. Voll. So früh waren wir noch nie zu spät.', wahl: [ade('Gute Fahrt.')] },
       { wenn: k => busFehlt(k), sagt: k => `Achtundvierzig Plätze, sechsundvierzig Leute. Reihe sieben fehlt. Zuletzt gesehen: ${busWo(parkuhr(k))}. Bis Viertel vor neun warte ich hier am Tor, dann schlafen mir die anderen ein.`,
         wahl: [o('Wir holen sie.', k => `Zwei ältere Herrschaften. Er mit neuen Schuhen. Den Punkten nach zum ${busWo(parkuhr(k))}.`, k => { stand(k).bus = { tag: parkuhr(k).tag, was: 'sucht' }; k.s.flags['ziel-ort'] = `park.${busWo(parkuhr(k)).toLowerCase()}`; }), o('Fahren Sie ruhig.', 'Ohne Reihe sieben? Die haben die Kühltasche.')] },
-      { sagt: k => { const P = parkuhr(k); return !P ? 'Ich warte. Das ist der halbe Beruf.' : P.minute < 660 ? 'Alle ausgestiegen. Einer hat gefragt, ob ich mitkomme. Ich komme nie mit.' : 'Um acht geht es heim. Bis dahin habe ich eine Zeitung. Eine.'; }, wahl: [ade('Schönen Tag.')] }] },
+      { sagt: 'Um acht geht es heim. Spätestens. Meistens später.', wahl: [ade('Schönen Abend.')] }] }),
 ];
 const busFehlt = k => { const P = parkuhr(k); return !!P && !!busWo(P) && !(stand(k).bus.tag === P.tag && stand(k).bus.was === 'da'); };
 

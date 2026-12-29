@@ -16,7 +16,7 @@ export const frei = (x, y) => N.frei(Math.floor(x), Math.floor(y)), sichtAuf = V
 // Was die Simulation in dieser Minute sagt. Auf 1.400 Feldern stehen bei ihr oft null, dann wieder 28 Leute: Darum mittelt das Bild Abschnitt, Welt und die letzten Minuten
 function minute(k, x, y) {
   const S = park(k), G = S?.lies('gaeste'), P = parkuhr(k); if (!G || !P) { M.gruppen = []; M.schlangen = null; M.dicht.fill(0); return null; }
-  const um = P.tag * 1440 + P.minute; if (gesamt && (um < gesamt.um || um > gesamt.um + 3)) { M = neueMenge(); gesamt = null; sofort = true; } // die Uhr ist gesprungen (Schlaf, Nachholen): neues Bild
+  const um = P.tag * 1440 + P.minute; if (gesamt && (um < gesamt.um || um > gesamt.um + 3)) { Leben.vergiss(M, k.s); M = neueMenge(); gesamt = null; sofort = true; } // die Uhr ist gesprungen (Schlaf, Nachholen): neues Bild
   const neu = !gesamt; if (k.karte !== 'park' && !M.haus) neuesHaus(M, k.karte); M.tag = P.tag; M.raus = !!G.raeumung?.laeuft || P.minute >= P.zu || P.minute < 300; M.sturm = !!k.l.wetter.gewitter; M.eilig = G.raeumung?.laeuft || M.sturm ? 1.7 : M.nass ? 1.25 : 1;
   M.sperr = G.abschnitte.some(a => a.sperre !== 'frei') ? G.abschnitte.map(a => (a.sperre === 'gesperrt' ? 2 : a.sperre === 'umleitung' ? 1 : 0)).join('') : ''; M.wege.clear();
   for (const a of G.abschnitte) { const soll = (a.sperre === 'gesperrt' ? 0 : 0.55 * Math.min(a.dichte, 6) + 0.45 * G.bereiche[a.welt].dichte * (a.sperre === 'umleitung' ? 0.3 : 1)); M.dicht[a.nr] += (soll - M.dicht[a.nr]) * (neu ? 1 : 0.3); if (M.dicht[a.nr] < 0.002) M.dicht[a.nr] = 0; }
@@ -42,7 +42,7 @@ export default {
   id: 'besucher', karten: ['park', ...KARTEN],
   geht: neu,
   takt(c, dt) {
-    const u = c.u; if (!u || !c.W) return; if (wo !== c.karte || stand !== c.s) { if (M.gruppen.some(g => g.folgt)) delete c.s.flags['ziel-ort']; neu(); sofort = true; wo = c.karte; stand = c.s; } N = c.W.N.G[wo]; besetzt = (x, y) => c.W && F.besetztBei(c.W, c.L, wo, [x, y]); leute = c.v.st.units;
+    const u = c.u; if (!u || !c.W) return; if (wo !== c.karte || stand !== c.s) { if (stand) Leben.vergiss(M, stand); neu(); sofort = true; wo = c.karte; stand = c.s; } N = c.W.N.G[wo]; besetzt = (x, y) => c.W && F.besetztBei(c.W, c.L, wo, [x, y]); leute = c.v.st.units;
     const V = fest || (c.view.x1 > c.view.x0 ? c.view : { x0: Math.floor(u.x) - 7, y0: Math.floor(u.y) - 12, x1: Math.floor(u.x) + 7, y1: Math.floor(u.y) + 12 }); sicht.x0 = Math.floor(V.x0); sicht.y0 = Math.floor(V.y0); sicht.x1 = Math.ceil(V.x1); sicht.y1 = Math.ceil(V.y1);
     if (Math.floor(c.L.min) !== min) { min = Math.floor(c.L.min); faellig = c.kx(); G0 = minute(faellig, u.x, u.y); M.um = null; }
     rechne(dt, c.kx); if (!G0) return; const an = !M.haus && Leben.mitlaufen(M, u, Math.min(dt, 100), frei); if (an) Leben.angekommen(M, an, frei, c); Leben.zurufe(M, c, u);

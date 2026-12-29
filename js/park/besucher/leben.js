@@ -1,6 +1,7 @@
 // Park-Welt, Paket „besucher“: was sich zwischen der Gruppe und den Gästen tut. Antippen, mitkommen lassen, Beschwerden mit Frist, Zurufe, dazu drei feste Bekannte in der Menge:
 // der Ordner im Gedränge, die Klasse von Frau Wiese (Montag bis Freitag) und die zwei, auf die abends der Bus wartet. Geredet wird in ./reden.js.
 import { rnd, hashStr, wirke } from '../../ibiza/kern.js';
+import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { parkuhr } from '../simwelt.js';
 import { A, VORP } from '../sim/gaeste/netz.js';
 import { geo, in_, neueGruppe, kopf, schicke, losVon, setzeAuf, setzeWeg, querfeldein, zielVon, treffer, wurf, richte, KIND, DRAUSSEN } from './menge.js';
@@ -12,9 +13,12 @@ export const ORDNER = 'Ordner', WIESE = 'Frau Wiese', NACHZUEGLER = 'Reihe siebe
 // Wo die Klasse um welche Uhrzeit steht, und auf welchem Platz die beiden aus dem Bus geblieben sind
 export const KLASSE = [[570, 'Kesselplatz'], [660, 'Hansaplatz'], [750, 'Tempelplatz'], [840, 'Dorfplatz'], [930, 'Kesselplatz'], [990, null]], BUS = [1110, 1245], BUSPLATZ = ['Hansaplatz', 'Tempelplatz', 'Dorfplatz', 'Kesselplatz'];
 export const klasseWo = (P, p) => (P.wochentag < 5 && p.klasse !== P.tag ? KLASSE.reduce((w, [ab, wo]) => (P.minute >= ab ? wo : w), null) : null), busWo = P => (P.minute >= BUS[0] && P.minute < BUS[1] ? BUSPLATZ[Math.floor(rnd(P.tag, 1, H) * BUSPLATZ.length)] : null);
-const abVon = new Map(A.map((a, i) => [a.n, i]));
-let MITTE = null; // je Abschnitt ein Punkt auf dem Laufweg, möglichst in der Mitte: Dort steht, wer dort stehen soll
-export function mitte(ab) { if (!MITTE) { MITTE = new Map(); for (const l of geo().kacheln.values()) for (const q of l) { const [mx, my] = A[q.ab].m, d = Math.hypot(q.x - mx, q.y - my), b = MITTE.get(q.ab); if (!b || d < b.d) MITTE.set(q.ab, { ...q, d }); } } return MITTE.get(ab); }
+const TREFF = n => ORTE[`park.${n.toLowerCase()}`]?.spots.treff?.[0], abVon = new Map(A.map((a, i) => [a.n, i]));
+let MITTE = null; // je Abschnitt die Stelle, an der jemand auf einen wartet: der Treffpunkt des Platzes, auf Wegen der Laufweg nahe der Mitte
+export function mitte(ab) {
+  if (!MITTE) { MITTE = new Map(); for (const l of geo().kacheln.values()) for (const q of l) { const t = TREFF(A[q.ab].n), [mx, my] = t || A[q.ab].m, d = Math.hypot(q.x - mx, q.y - my), b = MITTE.get(q.ab); if (!b || d < b.d) MITTE.set(q.ab, { ab: q.ab, x: t ? mx : q.x, y: t ? my : q.y, d }); } }
+  return MITTE.get(ab);
+}
 
 // ---------- Antippen ----------
 const alle = M => [...(M.schlangen?.values() || []), ...(M.haus?.reihen || [])];
@@ -67,9 +71,12 @@ export function angekommen(M, { g, f, da }, frei, c) { // c = Kontext der Bildsc
 // ---------- Je Parkminute: wer dasteht, weil er dastehen soll ----------
 function stelle(M, frei, sonder, ab, bau, sofort) { // steht schon da, geht hin oder kommt ins Bild gelaufen, nie aus dem Nichts
   const da = M.gruppen.find(g => g.sonder === sonder); if (da) { if (!da.folgt && da.soll !== ab) { da.soll = ab; if (da.ab !== ab) schicke(M, da, zielVon(A[ab].n), frei); da.fest = true; } return; }
-  const q = mitte(ab); if (!q || !in_(M.um, q.x, q.y)) return; let s = q;
-  if (!sofort && in_(M.view, q.x, q.y, 1.5)) { let bd = 1e9; s = null; for (const l of geo().kacheln.values()) for (const z of l) { const d = Math.hypot(z.x - q.x, z.y - q.y); if (d < bd && in_(M.um, z.x, z.y) && !in_(M.view, z.x, z.y, 1.5)) { bd = d; s = z; } } }
-  const g = s && setzeAuf(M, frei, s.ab, s.x, s.y, zielVon(A[ab].n), 'paar'); if (!g) return; bau(g); Object.assign(g, { sonder, soll: ab, fest: true, quer: 0, z: s === q ? 'steht' : 'geht', bis: Infinity, mx: q.x, my: q.y }); richte(M, g, frei, null, 0, true);
+  const q = mitte(ab); if (!q || !in_(M.um, q.x, q.y)) return; let von = [q];
+  if (!sofort && in_(M.view, q.x, q.y, 1.5)) { von = []; for (const l of geo().kacheln.values()) for (const z of l) if (in_(M.um, z.x, z.y) && !in_(M.view, z.x, z.y, 1.5)) von.push(z); von.sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y)); }
+  for (let i = 0; i < von.length; i += 1 + (von.length >> 3)) { // höchstens acht Versuche
+    const s = von[i], g = setzeAuf(M, frei, s.ab, s.x, s.y, zielVon(A[ab].n), 'paar'); if (!g) continue; const l = s !== q && querfeldein(frei, s.x, s.y, q.x, q.y); if (s !== q && !l) { M.gruppen.pop(); continue; }
+    bau(g); Object.assign(g, { sonder, soll: ab, ab, fest: true, quer: 0, z: l ? 'geht' : 'steht', bis: Infinity, mx: q.x, my: q.y }); if (l) setzeWeg(g, l); richte(M, g, frei, null, 0, true); return;
+  }
 }
 const weg = (M, sonder) => { const g = M.gruppen.find(g => g.sonder === sonder); if (g && !g.folgt) { g.fest = null; g.sonder = null; g.bis = 0; } };
 /** Die drei Bekannten; e = { frei, u, sofort }. Auch gefragt, wenn sich der Ausschnitt bewegt: Wer auf dem Platz steht, steht schon da, wenn er ins Bild kommt */
@@ -88,17 +95,17 @@ export function minute(M, k, G, e) {
 }
 // Eine Beschwerde zur Zeit: Sie hat einen Grund in der Lage, steht mit einem Zeichen im Bild und wartet fünfzehn Parkminuten. Danach schreibt sie an den Gästeservice (./index.js)
 function grund(M, G, k, e) {
-  if (!M.haus) { const l = G.abschnitte.filter(a => a.ampel !== 'gruen'), g = l.length && M.gruppen.find(g => !g.sonder && !g.fest && l.some(a => a.nr === g.ab) && in_(M.view, g.x, g.y)); if (g) return { art: 'gedraenge', g, wo: A[g.ab].n }; }
-  for (const S of alle(M)) { const i = S.typ === 'fahrt' ? S.leute.findIndex(q => in_(M.view, q.x, q.y) && Math.hypot(q.x - e.u.x, q.y - e.u.y) > 2.5) : -1; if (i < 0) continue; const g = ausReihe(M, S, S.leute[i]), f = fakten(M, g, k); if (!f.bahn) continue; const art = !f.bahn.offen || f.bahn.steht ? 'steht' : f.bahn.wartezeit >= 10 ? 'warten' : null; if (art) return { art, g, wo: f.bahn.name }; }
-  const g = M.gruppen.find(g => !g.sonder && !g.fest && !g.dann && !g.draussen && g.z === 'steht' && in_(M.view, g.x, g.y)); if (!g || M.haus) return null; const f = fakten(M, g, k);
+  if (!M.haus) { const l = G.abschnitte.filter(a => a.ampel !== 'gruen'), g = l.length && M.gruppen.find(g => !g.sonder && !g.fest && l.some(a => a.nr === g.ab) && in_(M.view, g.x, g.y, -3)); if (g) return { art: 'gedraenge', g, wo: A[g.ab].n }; }
+  for (const S of alle(M)) { const i = S.typ === 'fahrt' ? S.leute.findIndex(q => in_(M.view, q.x, q.y, -3) && Math.hypot(q.x - e.u.x, q.y - e.u.y) > 2.5) : -1; if (i < 0) continue; const g = ausReihe(M, S, S.leute[i]), f = fakten(M, g, k); if (!f.bahn) continue; const art = !f.bahn.offen || f.bahn.steht ? 'steht' : f.bahn.wartezeit >= 10 ? 'warten' : null; if (art) return { art, g, wo: f.bahn.name }; }
+  const g = M.gruppen.find(g => !g.sonder && !g.fest && !g.dann && !g.draussen && !g.folgt && in_(M.view, g.x, g.y, -3)); if (!g || M.haus) return null; const f = fakten(M, g, k);
   return f.teuer ? { art: 'preis', g, wo: f.teuer.name || 'Eintritt' } : G.hunger > 0.75 ? { art: 'hunger', g, wo: A[g.ab]?.n || '' } : null;
 }
 function klagen(M, k, G, e, p, um) {
   const da = M.klage;
   if (p.offen && (um > p.offen.bis || um < p.offen.bis - FRIST - 1)) { p.heute.murren++; p.post = [...p.post, { tag: p.heute.tag, art: p.offen.art, wo: p.offen.wo }].slice(-8); p.offen = null; if (da) { da.beschwerde = null; da.murrt = true; da.thema = 'lob'; if (da.z !== 'reihe') { da.fest = null; da.bis = 0; } } }
-  if (da && !da.beschwerde) M.klage = null;
+  if (da && !da.beschwerde) { M.klage = null; if (da.z === 'steht') da.bis = 0; }
   if (p.offen || um < p.ab || G.raeumung?.laeuft || M.raus) return;
-  const r = grund(M, G, k, e); if (!r) return; p.ab = um + 40; p.offen = { art: r.art, x: r.g.x, y: r.g.y, bis: um + FRIST, wo: r.wo }; r.g.beschwerde = r.art; if (r.g.z !== 'reihe') r.g.fest = true; M.klage = r.g; M.rufAb = 0;
+  const r = grund(M, G, k, e); if (!r) return; p.ab = um + 40; p.offen = { art: r.art, x: r.g.x, y: r.g.y, bis: um + FRIST, wo: r.wo }; r.g.beschwerde = r.art; if (r.g.z === 'geht') Object.assign(r.g, { z: 'steht', mx: r.g.x, my: r.g.y, bis: Infinity }); if (r.g.z !== 'reihe') r.g.fest = true; M.klage = r.g; M.rufAb = 0;
 }
 
 // ---------- Je Bild: Zurufe und Zeichen ----------
@@ -112,8 +119,10 @@ export function zurufe(M, c, u) {
 }
 /** Über den Köpfen: Beschwerde und die gesuchten Leute. Außerhalb des Bilds steht das Zeichen nicht, dafür die Punkte auf dem Boden */
 export function zeichen(M, g, c, sucht) {
-  const T = c.TILE, mal = (q, farbe, l) => { const x = Math.round(q.koepfe[0].x * T) - 9, y = Math.round(q.koepfe[0].y * T - 58 * c.US + Math.sin(c.t / 260) * 2); g.fillStyle = '#28282F'; g.fillRect(x - 2, y - 2, 22, 22); g.fillStyle = farbe; g.fillRect(x, y, 18, 18); g.fillStyle = '#FFFFFF'; for (const r of l) g.fillRect(x + r[0], y + r[1], r[2], r[3]); };
+  const T = c.TILE, mal = (q, farbe, l) => { const x = Math.round(q.koepfe[0].x * T) + 14, y = Math.round(q.koepfe[0].y * T - 40 * c.US + Math.sin(c.t / 260) * 2); g.fillStyle = '#28282F'; g.fillRect(x - 2, y - 2, 22, 22); g.fillStyle = farbe; g.fillRect(x, y, 18, 18); g.fillStyle = '#FFFFFF'; for (const r of l) g.fillRect(x + r[0], y + r[1], r[2], r[3]); };
   if (M.klage?.beschwerde && M.klage.x) mal(M.klage, '#B03B2B', [[7, 3, 4, 8], [7, 13, 4, 3]]); for (const q of M.gruppen) if (q.sonder && !q.folgt && (q.sonder !== NACHZUEGLER || sucht)) mal(q, '#2F6B4F', [[4, 3, 9, 3], [11, 4, 3, 5], [7, 8, 5, 3], [7, 13, 4, 3]]);
 }
+/** Die Menge wird neu aufgestellt (andere Karte, Uhr gesprungen): Wer nachlief, ist weg, also auch die Punkte auf dem Boden */
+export const vergiss = (M, s) => { const g = M.gruppen.find(g => g.folgt); if (g && s.flags['ziel-ort'] === g.folgt.ort) delete s.flags['ziel-ort']; };
 /** Wie viele stehen einem auf den Füßen? */
-export const enge = (M, u) => { let n = 0; for (const g of M.gruppen) if (g.z !== 'weg') for (const k of g.koepfe) if (Math.hypot(k.x - u.x, k.y - u.y) < 2.6) n++; for (const S of alle(M)) for (const k of S.leute) if (Math.hypot(k.x - u.x, k.y - u.y) < 2.6) n++; return n; };
+export const enge = (M, u) => { let n = 0; for (const g of M.gruppen) if (g.z !== 'weg' && !g.sonder && !g.folgt) for (const k of g.koepfe) if (Math.hypot(k.x - u.x, k.y - u.y) < 2.6) n++; for (const S of alle(M)) for (const k of S.leute) if (Math.hypot(k.x - u.x, k.y - u.y) < 2.6) n++; return n; };

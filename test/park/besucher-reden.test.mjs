@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { testWelt } from './hilfe.mjs';
 import { park, parkuhr, setSimulation } from '../../js/park/simwelt.js';
 import { A } from '../../js/park/sim/gaeste/netz.js';
+import * as F from '../../js/ibiza/figuren.js';
 import * as B from '../../js/park/besucher/bild.js';
 import * as L from '../../js/park/besucher/leben.js';
 import { gespraech, stand, clean, sammlungen, thema, erledigt } from '../../js/park/besucher/reden.js';
@@ -65,6 +66,7 @@ test('Beschwerde: hat einen Grund, ein Zeichen und fünfzehn Parkminuten; ohne A
 });
 
 test('Am Stahltor: Einlass stoppen und öffnen wirkt, abends Abschied, Bilanz und Umfrage', () => {
+  const W = auf('08:50', [280, 389]), wo = id => { const s = F.stand(W.welt.figuren, F.figur(W.welt.figuren, id), W.welt.lage); return s && [Math.floor(s.x), Math.floor(s.y)]; }, um = zeit => { W.welt.stelle({ zeit }); W.vor(1); }; assert.deepEqual([wo('besucher-einlass'), wo('besucher-busfahrer-halt'), wo('besucher-busfahrer')], [[278, 390], [336, 409], null]); um('19:30'); assert.deepEqual([wo('besucher-einlass'), wo('besucher-busfahrer-halt'), wo('besucher-busfahrer')], [[278, 390], null, [284, 390]]); um('22:30'); assert.deepEqual([wo('besucher-einlass'), wo('besucher-busfahrer')], [null, null]);
   const T = auf('10:00', [280, 389]); T.welt.sprich('besucher-einlass'); assert.match(T.welt.blatt.text, /im Park/); T.welt.waehle(T.welt.blatt.wahl.findIndex(o => /stoppen/.test(o.text))); T.vor(1); assert.equal(park(T.k()).lies('gaeste').einlass.offen, false); assert.match(amTor(T.k()), /^Zu\./); T.welt.schliesse?.(); T.welt.sprich('besucher-einlass'); T.welt.waehle(T.welt.blatt.wahl.findIndex(o => /aufmachen/.test(o.text))); T.vor(1); assert.equal(park(T.k()).lies('gaeste').einlass.offen, true);
   const V = auf('18:30', [280, 395]), k = V.k(); assert.match(umfrage(k), /Noch keiner/); for (const g of B.M.gruppen.filter(g => g.draussen).slice(0, 5)) { const r = red(g, k); wahl(r, /Drei Fragen/).wirkung(k); wahl(r, /wieder\?/).wirkung(k); } while (stand(k).heute.umfrage.length < 5) stand(k).heute.umfrage.push({ warten: 5, preis: false, wieder: true }); assert.match(umfrage(k), /Zettel/); assert.match(bilanz(k), /von 100/); assert.match(amTor(k), /./);
 });
