@@ -42,6 +42,12 @@ test('Anstehen: hinter den Leuten einreihen, vorn einsteigen, die Fahrt beginnt;
   waehle(T, 'Einsteigen'); assert.equal(T.welt.akt?.id, 'bahnen-grotte-fahrt'); assert.equal(T.e.save.ruf['bahnen-schlange'], 1, 'wer ansteht, ist einer von ihnen');
 } finally { ende(); } });
 
+test('Einsteigen: Was einer in der Schlange noch wissen wollte, fährt nicht mit', () => { try {
+  const b = BAHNEN.grotte, T = an(b, { team: ['christian', 'hildegard'] }); T.welt.starteAkt('bahnen-grotte-anstehen'); let offen = false;
+  for (let i = 0; i < 4000 && T.welt.akt?.form === 'anstehen'; i++) { offen = !!T.welt.anliegen; if (offen) T.welt.akt.reihe.rest = 0; T.e.t += 250; T.welt.takt(250); } // kaum hat einer gefragt, ist man dran
+  assert.ok(offen, 'die Frage steht beim Einsteigen noch im Raum'); assert.equal(T.welt.anliegen, null); waehle(T, 'Einsteigen'); assert.equal(T.welt.akt?.id, 'bahnen-grotte-fahrt'); assert.ok(!T.welt.blatt?.anruf);
+} finally { ende(); } });
+
 const spricht = (T, id) => { T.welt.zu(); T.welt.punkt(id); assert.ok(T.welt.blatt, `${id} ist da`); return T.welt.blatt; }, wert = (T, wer, g) => als(T.e.save, wer, () => T.e.save.werte[g]);
 test('Als Eigentümer nach vorn: Die Schlange merkt es sich, buht lauter, macht dann dicht; Kakao versöhnt', () => { try {
   const b = BAHNEN.familie, T = an(b, { team: ['christian'] }), ruf = () => T.e.save.ruf['bahnen-schlange'] || 0, geh = () => { spricht(T, b.id); waehle(T, 'Als Eigentümer'); };

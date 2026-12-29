@@ -1102,7 +1102,7 @@ export function createWelt(env0) {
     blatt = aktBlatt(); ui?.blatt(blatt);
   }
   function weckeEinen(id) { if (!akt?.nick?.wer.includes(id)) return; const k = kx(); wache(k, akt, id); fertig(k); } // er geht weg, die anderen schlafen weiter
-  function aktEnde() { if (akt?.nick) { const k = kx(); K.melde('ruhe', k, akt); fertig(k); } /* Ladenschluss, Kartenwechsel: Keiner schlafwandelt */ if (warten?.schlange) warten = null; if (akt?.schlange && W) { F.gastRaus(W); if (pose?.fuer === 'akt') pose.zurueck = { ...pose.pl[0] }; } if (akt?.fig && W) F.lasse(W, akt.fig, L); akt = null; loesePose('akt'); } // aus der Schlange tritt man dort, wo man stand
+  function aktEnde() { if (akt?.nick) { const k = kx(); K.melde('ruhe', k, akt); fertig(k); } /* Ladenschluss, Kartenwechsel: Keiner schlafwandelt */ if (warten?.schlange) warten = null; if (akt?.schlange) anliegen = null; /* wer in der Schlange etwas wollte, bleibt dort stehen */ if (akt?.schlange && W) { F.gastRaus(W); if (pose?.fuer === 'akt') pose.zurueck = { ...pose.pl[0] }; } if (akt?.fig && W) F.lasse(W, akt.fig, L); akt = null; loesePose('akt'); } // aus der Schlange tritt man dort, wo man stand
   const aktStand = akt => { const A = K.REG.aktivitaeten.get(akt.id); const z = akt.bis && ereignisZeiten(K.REG.ereignisse.get(akt.bis), L.tag).find(q => L.min >= q.von && L.min < q.bis); return Math.max(0, Math.min(1, akt.bis ? (z ? (L.min - z.von) / (z.bis - z.von) : 0) : akt.form === 'dauer' ? 1 - akt.rest / (akt.nick?.min ?? A.min ?? 10) : akt.form === 'anstehen' ? (akt.vorne != null ? 1 - akt.vorne / Math.max(1, akt.von) : akt.t / akt.ms) : akt.sek ? akt.t / (akt.sek * 1000) : 0)); };
   function aktSchritt(dt) {
     const k = kx(), A = K.REG.aktivitaeten.get(akt.id);
