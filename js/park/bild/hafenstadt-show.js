@@ -72,15 +72,15 @@ function motiv(g, im, was, t, k) { bilder(g, im, was, t, k * 0.3, false); bilder
 function bilder(g, im, was, t, k, fassade) { // k 0..1 = Helligkeit
   const [x0, y0, x1, y1] = ZIEL, W = x1 - x0, H = y1 - y0, z = (i, n) => rnd(i, n, S);
   g.save(); if (fassade) { pfad(g); g.clip(); } g.globalCompositeOperation = 'lighter';
-  if (fassade) { g.globalAlpha = 0.4 * k; g.fillStyle = { wale: '#1E5FB4', fische: '#1E7FA8', quallen: '#4A2E9A', sterne: '#1C2C78', kompass: '#6A4A18', anker: '#1E5F8A', flocken: '#3A6FA8' }[was]; g.fillRect(x0 * T, y0 * T, W * T, H * T); }
+  if (fassade) { g.globalAlpha = 0.55 * k; g.fillStyle = { wale: '#1E5FB4', fische: '#1E7FA8', quallen: '#4A2E9A', sterne: '#1C2C78', kompass: '#6A4A18', anker: '#1E5F8A', flocken: '#3A6FA8' }[was]; g.fillRect(x0 * T, y0 * T, W * T, H * T); }
   g.globalAlpha = 0.95 * k;
   if (was === 'wale') { for (let i = 0; i < 2; i++) { const p = (t / 15000 + i * 0.5) % 1; stueck(g, im, 'pwal', x0 - 9 + p * (W + 18), y0 + 7 + i * 4 + Math.sin(t / 1600 + i * 3) * 1.2, { gross: 3.4 - i, flip: true }); } }
-  if (was === 'fische' || was === 'wale') for (let i = 0; i < (was === 'wale' ? 9 : 26); i++) { const r = z(i, 1) < 0.5 ? 1 : -1, p = (t / (7000 + 6000 * z(i, 2)) + z(i, 3)) % 1; stueck(g, im, `pfisch${1 + i % 3}`, r > 0 ? x1 + 2 - p * (W + 4) : x0 - 2 + p * (W + 4), y0 + 2 + z(i, 4) * (H - 4) + Math.sin(t / 500 + i) * 0.3, { flip: r < 0, gross: 1 + 0.6 * z(i, 5) }); }
-  if (was === 'quallen') for (let i = 0; i < 18; i++) { const p = (t / (9000 + 5000 * z(i, 2)) + z(i, 3)) % 1; stueck(g, im, 'pqualle', x0 + 2 + z(i, 4) * (W - 4) + Math.sin(t / 900 + i) * 0.5, y1 - p * (H + 3) + 1, { gross: 1 + 0.7 * z(i, 5) + 0.08 * Math.sin(t / 260 + i) }); }
-  if (was === 'sterne') for (let i = 0; i < 60; i++) { g.globalAlpha = k * (0.35 + 0.65 * Math.abs(Math.sin(t / 700 + i * 1.7))); stueck(g, im, 'pstern', x0 + z(i, 1) * W, y0 + z(i, 2) * H, { gross: 0.5 + 0.8 * z(i, 3) }); }
+  if (was === 'fische' || was === 'wale') for (let i = 0; i < (was === 'wale' ? 12 : 36); i++) { const r = z(i, 1) < 0.5 ? 1 : -1, p = (t / (7000 + 6000 * z(i, 2)) + z(i, 3)) % 1; stueck(g, im, `pfisch${1 + i % 3}`, r > 0 ? x1 + 2 - p * (W + 4) : x0 - 2 + p * (W + 4), y0 + 2 + z(i, 4) * (H - 4) + Math.sin(t / 500 + i) * 0.3, { flip: r < 0, gross: 1.8 + 0.9 * z(i, 5) }); }
+  if (was === 'quallen') for (let i = 0; i < 30; i++) { const p = (t / (9000 + 5000 * z(i, 2)) + z(i, 3)) % 1; stueck(g, im, 'pqualle', x0 + 2 + z(i, 4) * (W - 4) + Math.sin(t / 900 + i) * 0.5, y1 - p * (H + 3) + 1, { gross: 1.7 + 1.1 * z(i, 5) + 0.08 * Math.sin(t / 260 + i) }); }
+  if (was === 'sterne') for (let i = 0; i < 110; i++) { g.globalAlpha = k * (0.35 + 0.65 * Math.abs(Math.sin(t / 700 + i * 1.7))); stueck(g, im, 'pstern', x0 + z(i, 1) * W, y0 + z(i, 2) * H, { gross: 0.9 + 1.2 * z(i, 3) }); }
   if (was === 'kompass') for (const [x, y] of [[156, 172], [180.8, 167.4], [204, 172], [150, 182]]) stueck(g, im, 'pkompass', x, y, { gross: 2.4, dreh: t / 2600 * (x > 170 ? 1 : -1) });
-  if (was === 'anker') for (let i = 0; i < 14; i++) { const p = klemm((t / 6000 + z(i, 1)) % 1 * 2); stueck(g, im, 'panker', x0 + 2 + i / 14 * W, y0 - 4 + (H * (0.35 + 0.5 * z(i, 2)) + 4) * weich(p), { gross: 1.1, dreh: Math.sin(t / 900 + i) * 0.2 }); }
-  if (was === 'flocken') for (let i = 0; i < 46; i++) { const p = (t / (6000 + 5000 * z(i, 2)) + z(i, 3)) % 1; stueck(g, im, 'pflocke', x0 + z(i, 4) * W + Math.sin(t / 1100 + i) * 0.8, y0 + p * H, { gross: 0.5 + 0.7 * z(i, 5) }); }
+  if (was === 'anker') for (let i = 0; i < 22; i++) { const p = klemm((t / 6000 + z(i, 1)) % 1 * 2); stueck(g, im, 'panker', x0 + 2 + i / 22 * W, y0 - 4 + (H * (0.35 + 0.5 * z(i, 2)) + 4) * weich(p), { gross: 2.1, dreh: Math.sin(t / 900 + i) * 0.2 }); }
+  if (was === 'flocken') for (let i = 0; i < 80; i++) { const p = (t / (6000 + 5000 * z(i, 2)) + z(i, 3)) % 1; stueck(g, im, 'pflocke', x0 + z(i, 4) * W + Math.sin(t / 1100 + i) * 0.8, y0 + p * H, { gross: 1 + 0.8 * z(i, 5) }); }
   g.restore();
 }
 function fontaene(g, i, h, farbe, t, k) {

@@ -92,7 +92,7 @@ bude('budeglueh', (122, 31, 43), gluehwein); bude('budemarone', (59, 92, 76), ma
 im, d = neu('glasdach', 132, 146)  # vier Felder breit, Pfosten zwei Felder hoch; das Glas ist halb durchsichtig, darunter stehen Leute
 for y in range(4, 82):
     for x in range(4, 128):
-        q = (x + y * 0.6) % 58; im.putpixel((x, y), (236, 248, 255, 96) if q < 7 or 11 < q < 14 else (176, 214, 232, 58))
+        q = (x + y * 0.6) % 58; im.putpixel((x, y), (240, 250, 255, 150) if q < 7 or 11 < q < 14 else (176, 214, 232, 92))
 for x in (4, 34, 64, 95, 125): d.rectangle((x - 2, 4, x + 2, 82), fill=HOLZ[1]); d.line((x - 1, 4, x - 1, 82), fill=HOLZ[2])
 d.rectangle((2, 40, 129, 43), fill=HOLZ[1]); d.rectangle((1, 2, 130, 7), fill=HOLZ[1]); d.rectangle((1, 78, 130, 85), fill=HOLZ[1]); d.line((2, 79, 129, 79), fill=HOLZ[3])
 for x in (5, 121): d.rectangle((x, 86, x + 6, 143), fill=HOLZ[1]); d.line((x + 1, 86, x + 1, 143), fill=HOLZ[3]); d.rectangle((x - 2, 139, x + 8, 144), fill=HOLZ[0]); d.polygon(((x, 86), (x + 6, 86), (x + (18 if x < 60 else -12), 86), (x + (6 if x < 60 else 0), 98)), fill=HOLZ[0])

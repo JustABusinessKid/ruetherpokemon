@@ -27,7 +27,7 @@ export default {
   },
   figuren(g, c) { // Glasdach über den Leuten (wer selbst darunter steht, sieht besser durch), dann Flocken: nur im Ausschnitt, je Kachel dieselben, unter dem Glas keine
     const v = c.view; if (!k || !hier(v)) return; const a0 = g.globalAlpha, im = bogen(c);
-    if (im && inSicht(v, DACH[0] + 2, DACH[3] - 2, 4)) { g.globalAlpha = k * ((c.v?.st?.units || []).some(u => unterm(u.x, u.y)) ? 0.6 : 1); stueck(g, im, 'glasdach', (DACH[0] + DACH[2]) / 2, DACH[3], { fuss: true }); g.globalAlpha = a0; }
+    if (im && inSicht(v, DACH[0] + 2, DACH[3] - 2, 4)) { g.globalAlpha = k * ((c.v?.st?.units || []).some(u => unterm(u.x, u.y)) ? 0.78 : 1); stueck(g, im, 'glasdach', (DACH[0] + DACH[2]) / 2, DACH[3], { fuss: true }); g.globalAlpha = a0; }
     if (fern(g, 0.45)) return;
     const t = sanft() ? 0 : c.echt, W = v.x1 - v.x0, H = v.y1 - v.y0; g.fillStyle = '#FFFFFF';
     for (let i = 0; i < 80; i++) { const z = rnd(i, 4, S), x = ((rnd(i, 5, S) * W + Math.sin(t / 1400 + i) * 0.6 - v.x0 % W + t / 9000 * z) % W + W) % W, y = ((rnd(i, 6, S) * H + t / 1000 * (0.9 + z) - v.y0 % H) % H + H) % H, r = z > 0.7 ? 4 : z > 0.35 ? 3 : 2; if (unterm(v.x0 + x, v.y0 + y)) continue; g.globalAlpha = k * (0.45 + 0.5 * z); g.fillRect(Math.round((v.x0 + x) * T), Math.round((v.y0 + y) * T), r, r); }

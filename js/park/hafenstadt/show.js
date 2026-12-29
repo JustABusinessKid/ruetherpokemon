@@ -17,7 +17,7 @@ export const ereignisse = [
     darin: AKTE.map(([id, ab, dauer]) => ({ id: H(`akt-${id}`), name: NAMEN[id], ab, dauer, ...(id === 'finale' && { wirkung: { effekt: { art: 'jubelt', ...am, r: 34, ms: 9000 } } }), ...(id === 'sturm' && { wirkung: { effekt: { art: 'ruft', karte: 'park', at: [181.5, 209], text: 'WIND! WO BLEIBT ER?', ms: 4200 } } }) })) },
   ...AUS.map(id => ({ id, name: 'Die Abendshow fällt aus', dauer: 15, tage: [], ort: 'park.hafenbecken', sperrt: { grund: GRUND[id], ereignisse: [SHOW, EINLASS] } })),
   // Eine Zeile im Programm, darin zwölf Bilder von 20:00 bis 22:45 Uhr
-  { id: LICHT, name: 'Lichtbilder am Nordufer, alle 15 Minuten', um: '19:45', dauer: 184, ort: 'park.hafenbecken', wenn: { nicht: GEWITTER }, grund: 'Gewitter', darin: [{ id: KURZ, name: 'Lichtbild', alle: 15, dauer: 4 }] },
+  { id: LICHT, name: 'Lichtbilder am Nordufer, alle 15 Minuten', um: '19:45', dauer: 184, ort: 'park.hafenbecken', wenn: { nicht: GEWITTER }, grund: 'Gewitter', darin: [{ id: KURZ, name: 'Ein Bild aus Licht', alle: 15, dauer: 4 }] },
 ];
 
 // Sagt die Zentrale ab (Gewitter in der Nähe, Räumung), fällt die Show auch hier aus. Ohne Simulation entscheidet das Wetter allein
@@ -38,13 +38,13 @@ export const zuschauer = { id: H('zuschauer'), n: 36, versatz: 8, tags: ['besuch
   plausch: [{ wenn: { ereignis: EINLASS }, zeilen: ['Geht das Licht vom Turm wirklich aus?', 'Um halb acht. Ganz aus.', 'Und wenn jetzt ein Schiff kommt?', 'Kommt ja. Über die Häuser.'] }, { wenn: { ereignis: SHOW }, zeilen: ['Ist das echtes Wasser?', 'Frag meine Brille.'] }],
   rede: [{ wenn: { ereignis: SHOW }, sagt: 'Psst. Gleich kommt mein Lieblingsteil. Ich kenn ihn nicht. Aber gleich kommt er.' }, { sagt: ['Um halb acht geht der Leuchtturm aus. Dann ruft der Alte den Sturm, und dann kommt er. Jeden Abend. Pünktlich.', 'Wir waren gestern schon da. Gestern standen wir hinten. Man lernt.'] }] };
 
-const stumm = id => ({ nummer: H(`akt-${id}`), wenn: () => false, rede: [{ sagt: NAMEN[id] }] }); // ein Akt ohne Gespräch: Es öffnet sich nichts, aber sein Name steht unter dem Balken
+const stumm = id => ({ nummer: H(id), wenn: () => false, rede: [{ sagt: 'Schauen.' }] }); // ein Akt ohne Gespräch: Es öffnet sich nichts, aber sein Name steht unter dem Balken
 const nass = n => ({ nass: n });
 export const aktivitaeten = {
   [ZUSCHAUEN]: { name: 'Abendshow', form: 'dauer', bis: SHOW, tempo: 1, ort: 'park.hafenbecken', haltung: 'steht' /* ohne platz: Sonst steht jeder der Familie an einem anderen Ufer */, wenn: LAEUFT, sperre: 'Die Abendshow läuft um 19:30 Uhr. Gerade nicht.',
     text: 'Hafenbecken, der Turm ist dunkel. Das Wasser wartet.', umzug: 'Eine ruhige Durchsage, dann geht das Licht an. Die Show bricht ab, der Kai leert sich.', wirkt: { laune: 40, erholung: 12 },
     szenen: [
-      stumm('stille'),
+      stumm('akt-stille'),
       { nummer: H('akt-sturm'), figur: KAPITAEN, rede: [{ sagt: 'Der Kapitän steht auf dem Steg, das Sprachrohr in der Faust. „Allein schaff ich das nicht! Ihr da am Kai! Ruft den WIND!“', wahl: [
         { text: '„WIIIND!“', sagt: 'Der ganze Kai brüllt mit. Drei Sekunden Stille. Dann kippt dem Kapitän fast die Mütze vom Kopf. Er hat gelächelt. Ganz kurz.', wirkung: w({ laune: 6, merkeBei: { [KAPITAEN]: { gerufen: '+1' } } }, { ton: [{ f: 140, f2: 60, t: 1.4, type: 'sawtooth', g: 0.08 }] }, { effekt: { art: 'ruft', gruppe: true, text: 'WIIIND!' } }) },
         { text: 'Viktor pustet', wenn: { team: 'viktor' }, sagt: 'Viktor holt Luft und pustet. Genau da kommt die Böe. Von nun an kann ihm das keiner mehr ausreden.', wirkung: w({ laune: 8, merkeBei: { [KAPITAEN]: { gerufen: '+1' } }, tagebuch: 'Viktor hat gepustet, und es kam Sturm.' }, { effekt: { art: 'steigt', gruppe: true, was: 'stern', n: 6 } }) },
@@ -53,13 +53,13 @@ export const aktivitaeten = {
         { text: 'An die Kante', sagt: 'Neun Meter Wasser stehen in der Luft und überlegen kurz. Dann nicht mehr. Ihr seid jetzt Teil der Show.', wirkung: w({ laune: 9, ...nass(45), tagebuch: 'Abendshow in der ersten Reihe. Trocken war sie nicht.' }, { effekt: { art: 'spritzt', gruppe: true, farbe: '#BFE8FF', n: 34, r: 2.6 } }, { ton: 'wave' }) },
         { text: 'Hinter einen großen Mann', chance: { basis: 0.6 }, gut: { sagt: 'Er bekommt alles ab. Er sagt nichts. Er dreht sich nur langsam um, und es tropft.', wirkung: { laune: 6 } }, schlecht: { sagt: 'Er bückt sich nach seiner Mütze. Genau jetzt.', wirkung: w({ laune: 3, ...nass(30) }, { effekt: { art: 'spritzt', gruppe: true, farbe: '#BFE8FF', n: 20, r: 1.8 } }) } },
         { text: 'Hinten bleiben', sagt: 'Trocken. Von hier hinten sieht man auch, wer gleich nass wird. Das ist fast schöner.', wirkung: { laune: 4 } }] }] },
-      ...['fassaden', 'schiff', 'finale'].map(stumm),
+      ...['akt-fassaden', 'akt-schiff', 'akt-finale'].map(stumm),
     ],
     ende: [{ wirkung: { sammle: { [H('entdeckungen')]: H('e-show') }, zaehle: H('show-gesehen'), merkeBei: { [KAPITAEN]: { show: true } }, erholung: 4 } }, { wenn: { nicht: { flag: 'eigentuemer-umbenannt' } }, wirkung: { nie: H('show'), tagebuch: 'Die Abendshow gesehen: Ein Schiff fährt über die Dächer, und keiner ruft an.' } },
       { wenn: { flag: 'eigentuemer-umbenannt' }, wirkung: { nie: H('show'), tagebuch: 'Die Abendshow gesehen. Am Ende steht „Rütherland“ auf dem Wasser. Der Name hält, bis die Pumpe ausgeht.' } }],
     abbruch: { laune: -1 }, fertig: 'Der Leuchtturm geht wieder an. Eine Sekunde lang sagt keiner etwas. Ab acht gibt es alle 15 Minuten Lichtbilder auf den Häusern.' },
   [SCHAU]: { name: 'Lichtbilder', form: 'dauer', bis: KURZ, tempo: 1, ort: 'park.hafenbecken', haltung: 'steht', wenn: { ereignis: KURZ }, sperre: 'Gerade sind die Häuser nur Häuser.',
-    text: 'Nordufer. Die Fassaden leuchten, und auf ihnen schwimmt etwas, das da nicht wohnt.', umzug: 'Der Projektor geht aus. Es blitzt.', wirkt: { laune: 30 }, abbruch: {}, fertig: 'Die Häuser sind wieder Häuser. Ein Kind fragt, wo die Fische jetzt schlafen.' },
+    text: 'Nordufer. Die Fassaden leuchten, und auf ihnen schwimmt etwas, das da nicht wohnt.', umzug: 'Der Projektor geht aus. Es blitzt.', wirkt: { laune: 30 }, szenen: [stumm('projektion')], abbruch: {}, fertig: 'Die Häuser sind wieder Häuser. Ein Kind fragt, wo die Fische jetzt schlafen.' },
 };
 export const naechstes = L => 1200 + 15 * Math.max(0, Math.ceil((L.min + 0.5 - 1200) / 15)); // die Minute, zu der das nächste Lichtbild anfängt; das letzte um 22:45
 
@@ -71,7 +71,7 @@ export const punkte = [
     { text: 'Hier warten bis halb acht', wirkung: { warte: { bis: '19:30' } }, sagt: 'Ihr nehmt den Platz am Geländer. Wer jetzt noch Pommes holt, steht später hinten.' }, { text: 'Später wiederkommen', sagt: 'Der Platz verspricht nichts.' }] }] },
   { id: H('show-jetzt'), ort: 'park.hafenbecken', platz: 'aussicht', jede: true, name: 'Abendshow ansehen', zeichen: 'stern', wenn: LAEUFT, tun: { aktivitaet: ZUSCHAUEN } },
   { id: H('licht'), karte: 'park', at: LICHTPLATZ, name: 'Lichtbilder ansehen', zeichen: 'stern', wenn: { ereignis: LICHT }, rede: [
-    { wenn: { ereignis: KURZ }, sagt: 'Der Projektor summt. Auf den Häusern gegenüber bewegt sich etwas, und es ist kein Bewohner.', wahl: [{ text: 'Ansehen', tun: { aktivitaet: SCHAU } }, GEHT] },
+    { wenn: { ereignis: KURZ }, sagt: 'Der Projektor summt. Auf den Häusern am Ufer bewegt sich etwas, und es ist kein Bewohner.', wahl: [{ text: 'Ansehen', tun: { aktivitaet: SCHAU } }, GEHT] },
     { wenn: k => naechstes(k.l) <= 1365, sagt: k => `Der Projektor ruht. Das nächste Lichtbild kommt um ${hhmm(naechstes(k.l))} Uhr, auf den Häusern gleich hier. Alle 15 Minuten eins, das letzte um 22:45 Uhr.`, wahl: [{ text: 'Auf das nächste Bild warten', wirkung: k => wirke({ warte: { bis: hhmm(naechstes(k.l)) } }, k), sagt: 'Ihr stellt euch hin. Neben euch steht schon einer mit Klappstuhl. Er kennt den Fahrplan.' }, GEHT] },
     { sagt: 'Der Projektor ist aus. Morgen um acht malt er weiter.' }] },
   { id: H('show-aus-schild'), ort: 'park.hafenbecken', platz: 'aussicht', jede: true, name: 'Heute keine Show', zeichen: 'ausruf', wenn: { ereignis: AUS }, rede: [
