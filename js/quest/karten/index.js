@@ -68,6 +68,10 @@ import k_park_forschungsstation_og1 from './park-forschungsstation-og1.gen.js';
 import k_park_forschungsstation_og2 from './park-forschungsstation-og2.gen.js';
 import k_park_polarhalle from './park-polarhalle.gen.js';
 import k_park_forschungsstation_ug from './park-forschungsstation-ug.gen.js';
+import k_park_polarhotel from './park-polarhotel.gen.js';
+import k_park_polarhotel_og1 from './park-polarhotel-og1.gen.js';
+import k_park_polarhotel_og2 from './park-polarhotel-og2.gen.js';
+import k_park_polarhotel_og3 from './park-polarhotel-og3.gen.js';
 export const KARTEN = {
   'stadt': k_stadt,
   'stadt-club': k_stadt_club,
@@ -135,4 +139,8 @@ export const KARTEN = {
   'park-forschungsstation-og2': k_park_forschungsstation_og2,
   'park-polarhalle': k_park_polarhalle,
   'park-forschungsstation-ug': k_park_forschungsstation_ug,
+  'park-polarhotel': k_park_polarhotel,
+  'park-polarhotel-og1': k_park_polarhotel_og1,
+  'park-polarhotel-og2': k_park_polarhotel_og2,
+  'park-polarhotel-og3': k_park_polarhotel_og3,
 };
