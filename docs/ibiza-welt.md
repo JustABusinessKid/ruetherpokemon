@@ -849,6 +849,7 @@ nah: [   // an der Figur. Kommt die Gruppe näher als r Felder, reagiert sie mit
 plausch: [   // Figuren, die beieinander stehen (weniger als 3 Felder), reden miteinander, wenn die Gruppe in der Nähe ist: Zeilen abwechselnd
   ['Hast du die Liegen gesehen?', 'Alle weg. Seit sechs.'],
   { wenn: { wetter: 'regen' }, zeilen: ['Das zieht gleich vorbei.', 'Das sagst du seit Dienstag.'] },
+  { mit: 'laden-olga', zeilen: ['Olga, wie spät?', 'Zu spät.'] },   // antwortet nur diese Figur, auch wenn ein anderer näher steht (im Umkreis von 9 Feldern um die Gruppe)
 ],
 ```
 Die Sprechblase steht über der Figur, sie schaut zur Gruppe. `wenn` darf alles fragen (Kleidung, Zustand, Tasche, Ruf, Gedächtnis,
@@ -1311,7 +1312,7 @@ tut nichts); nach dem Zusammenführen prüft `test/ibiza-welt/rahmen.test.mjs` (
 | Schlangen | `gastro-la-sal` (vor dem La Sal, Kopf an der Außentür) |
 | Zustände | `zimmer-geduscht` (auf Zeit, nach der Dusche), `zimmer-schick` |
 | Merker (`flag`) | `zimmer` = Kennung des eigenen Zimmers (setzt das Grundpaket: `wing-3000.zimmer-3102`); `zimmer-safe` (Sats im Safe); `strand-stufe` (Vertrag aus Moshes Seminar: 1 Bronze, 2 Silber, 3 Gold) |
-| Merker der Bedienung | `ziel-ort` (Wegweiser), `ankunft-schritt` (1 bis 3, danach fort); einmal: `ankunft-da`, `ankunft-fertig` |
+| Merker der Bedienung | `ziel-ort` (Wegweiser: ein Ort oder die Kennung eines Punkts mit `karte` und `at`, dann führt die Spur bis genau vor ihn), `ankunft-schritt` (1 bis 3, danach fort); einmal: `ankunft-da`, `ankunft-fertig` |
 | Online-Art | `ibiza-liege` (`liegen`) |
 | Missionen | Startpunkte `missionen-<name>`, Quest-Kennungen `iw-<name>` |
 

@@ -68,7 +68,8 @@ export const heisst = (id, name, s) => WELTDEF.heisst?.(id, s) || name; // Ort o
 let ORTE = {};
 const stellenCache = new Map();
 export function setOrte(o) { if (o && o !== ORTE) { ORTE = o; stellenCache.clear(); } }
-export const ortDaten = id => ORTE[id] || null;
+const punktOrt = p => { const at = p?.vor || p?.at; return p?.karte && Number.isFinite(at?.[0]) ? { name: p.name, map: p.karte, kind: 'punkt', tags: [], rect: [at[0], at[1], at[0], at[1]].map(Math.floor), spots: { treff: [[Math.floor(at[0]) + 0.5, Math.floor(at[1]) + 0.5]] } } : null; };
+export const ortDaten = id => ORTE[id] || punktOrt(REG.punkte.get(id)); // auch die Kennung eines Punkts mit fester Stelle: So führt die goldene Spur (ziel-ort) bis genau vor ihn
 // ---------- Karten der Welt ----------
 // 'out' (das Resort), die Innenkarten aus js/quest/ibiza.js und die Zusatzkarten (js/quest/karten/index.js). Eine Zusatzkarte trägt ihre Eigenschaften im
 // Missionsobjekt unter welt: { frei, massstab, name, hin, zurueck, tuer } (docs/ibiza-welt.md „Zusatzkarten: so geht es“). index.js meldet die Zusatzkarten an,

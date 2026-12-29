@@ -130,6 +130,14 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | parkapp-12 | Gebaute Blöcke ohne eigenen Namen (Häuserzeilen, Dickicht, Eis) zeigen eine Karte ihrer Welt mit den zwei nächsten benannten Häusern | `haus.js` `KULISSE` |
 | parkapp-13 | Die Schatzkiste steht bei Enno auf dem Steg am Leuchtturm (9 bis 21 Uhr), das Siegel des Eises in der vereisten Hälfte der Klimaschleuse, weil die Eisspalte auf der Dschungelseite der Mauer liegt | `schatz.js` `KISTE`, `PUNKTE` |
 | parkapp-14 | In der Polarwelt holt man Vorbestelltes an der Kasse im Gastraum ab, die Abholfenster dort liegen in Küche und Spülküche | `daten.js` `LOKALE` |
+| dschungel 1 | `dschungel`: Im Bild fällt alle vier Parkminuten (20 Sekunden) ein Boot, der Plan der Bahn sagt eins je Minute: Dazwischen sollen Gischt, Regenbogen und Stille zu sehen sein | `js/park/bild/dschungel.js`, `STURZ` |
+| dschungel 2 | `dschungel`: Vor dem Forscherlager steht die „Expedition Morgenthau“ (vier Leute); sie gibt dem Tempelpfad mit dem Forscherbuch einen roten Faden aus fünf Zeichen. Einmalig 1500 Sats, danach einmal am Tag ohne Lohn | `js/park/dschungel/leute.js`, `pfad.js` |
+| dschungel 3 | `dschungel`: Zwölf der dreizehn Tiere sind Figurentechnik, der Spatz ist echt; niemand wird gebissen, die Krokodilzähne sind aus Gummi | `js/park/dschungel/tiere.js` |
+| dschungel 4 | `dschungel`: Zeremonie am Tempelplatz um 11:30, 14:30 und 17:30 Uhr, zwölf Minuten; Lagerfeuer 18:30 bis 20:15 Uhr, nicht bei Regen | `js/park/dschungel/index.js` |
+| dschungel 5 | `dschungel`: In der Information Dschungel sucht ein Kind den Vater, nicht umgekehrt: Der Suchfall mit verlorenem Kind gehört `sicherheit`, und ausgerufen wird auch hier keiner | `js/park/dschungel/haeuser.js` |
+| dschungel 6 | `dschungel`: Die Klimaschleuse beschlägt die Linse, wenn man aus der Kälte kommt: fünf Parkminuten lang gelingt kein Foto | `js/park/dschungel/index.js`, `on.ort` |
+| dschungel 7 | `dschungel`: Das Idol wacht nur zwischen 9:00 und 19:45 auf, weil die Trommler um 20:15 Feierabend haben und der goldene Dschungel eine halbe Stunde dauert; sonst sagen Idol, Buch und Professorin, ab wann | `js/park/dschungel/gemein.js`, `weckbar` |
+| dschungel 8 | `dschungel`: Das dritte Zeichen ist die steinerne Katze an der Wand des Expeditionscafés, wenige Schritte vom Frosch; der schwarze Schakal gegenüber ist Kulisse | `js/park/bild/dschungel.js`, `ZIELE` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

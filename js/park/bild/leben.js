@@ -42,7 +42,7 @@ const imBild = (v, x, y, r = 2) => x > (v.x0 - r) * T && x < (v.x1 + r) * T && y
 // ---------- Bilder auf Vorrat ----------
 const TON = { esse: [[240, 236, 230], [208, 203, 198], [170, 165, 163]], schlot: [[186, 178, 171], [138, 130, 126], [96, 90, 90]], dampf: [[255, 255, 255], [234, 240, 246], [202, 214, 226]] };
 const vorrat = new Map(), hol = (k, f) => { if (!vorrat.has(k)) vorrat.set(k, f()); return vorrat.get(k); }, flaeche = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
-function ballen(art, i, hell) { // ein Rauchballen, 36 Punkte: Licht von links oben, unten im Schatten, der Rand franst aus. hell 0..7: so hell ist es draußen
+export function ballen(art, i, hell) { // ein Rauchballen, 36 Punkte: Licht von links oben, unten im Schatten, der Rand franst aus. hell 0..7: so hell ist es draußen
   return hol(`${art}${i}${hell}`, () => {
     const c = flaeche(36, 36), g = c.getContext('2d'), k = 0.2 + 0.8 * hell / 7, l = Array.from({ length: 6 }, (_, n) => { const a = n * 1.05 + i, d = n ? 7.5 : 0; return [18 + Math.cos(a) * d, 18 + Math.sin(a) * d * 0.85, n ? 6 + 3 * rnd(i, n, H) : 9.5]; });
     for (let y = 0; y < 36; y++) for (let x = 0; x < 36; x++) {
@@ -66,7 +66,7 @@ const hof = (r, gr, b) => hol(`h${r}`, () => { const c = flaeche(64, 64), g = c.
 const kegel = () => hol('kegel', () => { const c = flaeche(128, 64), g = c.getContext('2d'); for (let x = 0; x < 128; x++) for (let y = 0; y < 64; y++) { const b = 2 + x * 0.22, d = Math.abs(y - 31.5) / b; if (d >= 1) continue; g.fillStyle = `rgba(255,244,206,${(0.42 * (1 - d * d) * (1 - x / 128) ** 1.3).toFixed(3)})`; g.fillRect(x, y, 1, 1); } return c; });
 const spiegel = () => hol('spiegel', () => { const c = flaeche(12, 48), g = c.getContext('2d'); for (let y = 0; y < 48; y++) { const k = (1 - y / 48) ** 1.2, b = 2 + 3 * rnd(y >> 1, 5, H); g.fillStyle = `rgba(255,226,158,${(0.75 * k * (0.5 + 0.5 * rnd(y >> 1, 9, H))).toFixed(2)})`; g.fillRect(Math.round(6 - b + 2 * rnd(y >> 1, 6, H)), y, Math.round(b * 1.6), 1); } return c; });
 
-const heller = c => { const s = c.hell.sonne; return Math.round(klemm((s[0] + s[1] + s[2]) / 3 * 1.12 - 0.12) * 7); };
+export const heller = c => { const s = c.hell.sonne; return Math.round(klemm((s[0] + s[1] + s[2]) / 3 * 1.12 - 0.12) * 7); };
 // Säule aus Ballen: jeder wandert von der Öffnung nach oben, wächst und vergeht. dauer ms, hoch und zug in Weltpunkten, von/bis Größe
 function saeule(g, c, q, art, n, dauer, hoch, von, bis, kraft) {
   const w = c.L.wind || { x: 0.6, y: 0, kraft: 0.2 }, h = heller(c), zug = 14 + 90 * w.kraft;
