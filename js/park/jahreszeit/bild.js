@@ -25,6 +25,7 @@ export const schicht = {
     const T = c.TILE, V = c.view, z = jahr(c.s), R = (f, x, y, w, h) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
     if (c.v.st.mission.id.includes('gaenge')) { // das Jahresrad: fünf Felder, ein Zeiger, eine Kurbel
       if (!drin(V, ...RAD)) return;
+      JAHR.slice(1).forEach((q, i) => { if (q.id === z.id) return; const [x, y] = [271.8 + (i % 2) * 1.05, 193.9 - (i >> 1) * 0.75]; bild(g, c, 'kiste', x, y, 32); R(q.farbe, x * T - 5, y * T - 18, 10, 5); }); // vier Kisten: Was gerade läuft, ist ausgepackt
       const x = RAD[0] * T, y = RAD[1] * T, r = 30; R('#3A2A1E', x - 5, y, 10, 38); R('#5E4430', x - 24, y + 34, 48, 7);
       JAHR.forEach((q, i) => { g.fillStyle = q.farbe; g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, (i - 0.5) / 5 * Math.PI * 2 - Math.PI / 2, (i + 0.5) / 5 * Math.PI * 2 - Math.PI / 2); g.closePath(); g.fill(); });
       g.strokeStyle = '#3A2A1E'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); const a = JAHR.indexOf(z) / 5 * Math.PI * 2; g.save(); g.translate(x, y); g.rotate(a); R('#1E2A22', -3, -26, 6, 30); R('#F4EFE4', -1, -24, 2, 20); g.restore(); R('#C9A24A', x - 5, y - 5, 10, 10); R('#8A5D36', x + 28, y - 3, 14, 5); R('#C9A24A', x + 38, y - 10, 6, 10); return;

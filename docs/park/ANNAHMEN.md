@@ -96,6 +96,10 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | J1 | `eigentuemer-jahreszeit`: `fruehling`, `sommer` (Nachtpark), `halloween`, `winter`; fehlt der Merker, ist Februar. Umgestellt wird am Jahresrad im Büro oder am Leitstand | `js/park/jahreszeit/jahr.js` |
 | J2 | Nachtpark 10 bis 23 statt 18 bis 24 Uhr, Wintertraum 11 bis 22 statt 14 bis 22 Uhr: mehr lässt der Rechenkern nicht zu; das Rad sagt es | `js/park/jahreszeit/jahr.js` |
 | J3 | Am Verteilerplatz wird je Jahreszeit mitgemacht (Beet, Lampions, Kürbisse, Baum), ein Stück am Tag, acht Plätze, es bleibt stehen | `js/park/jahreszeit/index.js` |
+| Q1 | `eigentuemer-phase2`: `an` = Baustelle auf der Westwiese, fehlt er (oder `aus`), ist dort Feld mit Bauschild. Umgelegt mit dem Spatenstich, am Modell im Büro oder am Leitstand; Rückbau geht jederzeit | `js/park/phase2/index.js` |
+| Q2 | Flächenbedarf von Phase 2 nach Vorbildern im Park: Hypercoaster = Umriss vom Sturz der Maschine mal (75/45)², Felsenbahn wie die Familienachterbahn, Höhlenfahrt wie die Schmugglergrotte, Hotel wie das Polarhotel, drei Restaurants wie Kesselhaus, Dschungelcamp, Forschungsstation. Frei angenommen: Launch Tower 30 × 30 m, 15 Prozent Wege. Ergebnis 35.484 m², es fehlen 11.174 m² | `js/park/phase2/flaeche.js` |
+| Q3 | Es passt nur, wenn Höhlenfahrt, Hotel und Restaurants in den Berg kommen und die Bahn auf 60 m sinkt; dann steht 60 auf dem Schild | `js/park/phase2/flaeche.js` |
+| Q4 | Bauer Brinkmeier (Nachbar, erfunden) gibt je Tag höchstens einen Quadratmeter dazu; die Zahl auf dem Schild zählt mit | `js/park/phase2/index.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
