@@ -1,5 +1,6 @@
 // Park-Welt, Paket „polar“: Kennungen, Spielstand und Bedingungen, die alle Dateien des Pakets benutzen.
-import { REG, wirke, satsJeEuro } from '../../ibiza/kern.js';
+import { REG, wirke } from '../../ibiza/kern.js';
+import { heute, schreibeAn } from '../kueche/zettel.js';
 import { zeiten } from '../bild/licht.js';
 import { park } from '../simwelt.js';
 import { sektorVon } from '../sim/sicherheit/geo.js';
@@ -13,23 +14,21 @@ export const fmt = n => Math.round(n).toLocaleString('de-DE');
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v), zahl = (v, a, b, d = 0) => (v != null && Number.isFinite(+v) ? klemm(+v, a, b) : d);
 
 // ---------- Spielstand s.pakete.polar ----------
-// deckel: [[Name, Sats], …] bei Bruna · decke: was die Gruppe zuletzt am Polarlicht der Halle gestellt hat (halle.js) · bohrung: { tag, tiefe: [heute gebohrte Tiefen] }
+// decke: was die Gruppe zuletzt am Polarlicht der Halle gestellt hat (halle.js) · bohrung: { tag, tiefe: [heute gebohrte Tiefen] }
 export const FORMEN = ['ruhig', 'vorhang', 'welle', 'krone'], FARBEN = ['gruen', 'blau', 'violett'];
 export function clean(raw) {
   const r = plain(raw) ? raw : {}, d = plain(r.decke) ? r.decke : null, b = plain(r.bohrung) ? r.bohrung : null;
   return {
-    deckel: (Array.isArray(r.deckel) ? r.deckel : []).filter(p => Array.isArray(p) && typeof p[0] === 'string' && Number.isFinite(+p[1])).slice(-20).map(p => [p[0].slice(0, 40), zahl(Math.round(+p[1]), 0, 9_999_999)]),
     decke: d && FORMEN.includes(d.form) && FARBEN.includes(d.farbe) ? { form: d.form, farbe: d.farbe, ab: zahl(d.ab, 0, 1e14), bis: zahl(d.bis, 0, 1e14) } : null,
     bohrung: b ? { tag: zahl(b.tag, -1, 1e9, -1), tiefe: (Array.isArray(b.tiefe) ? b.tiefe : []).map(Number).filter(n => [1, 2, 3].includes(n)).slice(0, 3) } : { tag: -1, tiefe: [] },
   };
 }
 export const st = k => (k.s.pakete.polar ||= clean());
 
-// ---------- Der Deckel ----------
-export const summe = k => st(k).deckel.reduce((n, p) => n + p[1], 0);
-export const VOLL = 14; // so viele Striche passen auf den Deckel
-export const strich = (name, euro) => k => { st(k).deckel.push([name, Math.round(euro * satsJeEuro(k))]); };
-export const konto = k => k.env?.sats?.get?.() ?? 0;
+// ---------- Der Deckel: Brunas Striche von heute. Er hängt abends am Eigentümerzettel, gezahlt wird bei ihr nie ----------
+export const WAGEN = 'Brunas Schokoladenwagen';
+export const deckel = k => heute(k).posten.filter(p => p.w === WAGEN);
+export const strich = (name, euro, zahl) => k => schreibeAn(k, { name, wo: WAGEN, euro, zahl }); // für Bestellungen ohne Karte; was auf der Karte steht, bucht der Zettel selbst
 
 // ---------- Wo steht die Gruppe? ----------
 export const stelle = k => k.stehen?.()?.[0] || null; // [x, y] dessen, der vorangeht

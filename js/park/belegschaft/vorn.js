@@ -1,6 +1,7 @@
 // Belegschaft: die benannten Mitarbeiter, die man im Park trifft. Bau und Regeln stehen in leute.js.
 import { park } from '../simwelt.js';
 import { hat } from '../../ibiza/kern.js';
+import { schreibeAn } from '../kueche/zettel.js';
 import { entscheide, id, mensch, merk, ruf, seit, wahl } from './leute.js';
 import { betrieb, chef, min, schicke, springer, zahl, zettel, eins } from './stand.js';
 
@@ -118,7 +119,7 @@ const luca = mensch({ id: 'luca', name: 'Luca Ferrante', kleid: 'maschinen', rol
   anliegen: { kurz: 'Luca hat drei neue Sorten Kohle und keinen, der probiert.', sagt: 'Chef! Drei Versuche. Eine kommt auf den Wagen, die anderen esse ich selbst, das ist schon eine Strafe. Probieren Sie. Aber nicht lächeln, die Zähne.',
     wahl: [['salz', 'Die mit Meersalz.', 'Ja! Die schmeckt nach Hafen und Bergwerk zugleich.'], ['chili', 'Die mit Chili.', 'Glühend! Ich stelle einen Eimer Wasser daneben.'], ['honig', 'Die mit Honig.', 'Das Honigbrikett. Weich. Damit kriege ich die Großmütter.']].map(([was, text, sagt]) => ({ text, was, sagt, wirkung: { satt: 4, laune: 3, tagebuch: `Drei Sorten Kohle probiert. Auf den Wagen kommt: ${REZEPT[was]}.` } })) },
   danach: { salz: [{ nach: 1, sagt: 'Meersalz war um zwei ausverkauft. Fiete vom Boot hat allein vier Tüten. Er sagt, sie halten warm.' }], chili: [{ nach: 1, sagt: 'Der Eimer war nötig. Aber sie kommen wieder. Rot im Gesicht und wieder da.' }], honig: [{ nach: 1, sagt: 'Eine Großmutter hat gefragt, ob ich verheiratet bin. Das Honigbrikett läuft.' }] },
-  optionen: [{ text: k => `${REZEPT[wahl(k, 'luca')]}, eine Tüte (400 Sats)`, wenn: k => !!REZEPT[wahl(k, 'luca')] && seit(k, 'luca') >= 1, kostet: { sats: 400 }, pleite: 'Dafür reicht es nicht. Eine einzelne schenkt er dir.', sagt: 'Bitte sehr. Nicht aufs Hemd. Zu spät.', wirkung: { satt: 8, laune: 4 }, dauert: 5 }] });
+  optionen: [{ text: k => `${REZEPT[wahl(k, 'luca')]}, eine Tüte (4,50 Euro, auf den Zettel)`, wenn: k => !!REZEPT[wahl(k, 'luca')] && seit(k, 'luca') >= 1, sagt: 'Bitte sehr. Nicht aufs Hemd. Zu spät.', wirkung: [{ wirkung: { satt: 8, laune: 4 } }, { wirkung: k => schreibeAn(k, { name: REZEPT[wahl(k, 'luca')], wo: 'Lucas Kohlenwagen', euro: 4.5, zahl: 1 }) }], dauert: 5 }] });
 
 const hatun = mensch({ id: 'hatun', name: 'Hatun Çelik', station: 'sani-1', kleid: 'medizin', rolle: 'sanitaeter', look: { haut: '#D99A6C', haar: '#1E1E22' }, wer: 'Sanitäterin. Klebt Pflaster, zählt Pulse und bringt jedem Erste Hilfe bei.', hinweis: 'Tagsüber in der Medizinstation am Eingang.',
   tag: HAUPT('park-medizin-1.notfall', 'sanitaeter', { tut: 'prüft den Rucksack' }), gruss: 'Hatun. Sitzen, liegen oder nur gucken?', ruft: 'Alles gut bei Ihnen?',

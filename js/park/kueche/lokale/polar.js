@@ -1,11 +1,9 @@
-// Park-Welt, Paket „kueche“: Polarlichterwelt. Forschungsstation (abends nur Hotelgäste), Eisbar (Umhang am Einlass), Polarimbiss, Arktisches Café. Form: ../bau.js
+// Park-Welt, Paket „kueche“: Polarlichterwelt. Forschungsstation (abends nur Hotelgäste), Eisbar (Umhänge und Einlass: Runa, js/park/polar), Polarimbiss, Arktisches Café. Form: ../bau.js
 import { als, traegt, wirke } from '../../../ibiza/kern.js';
 import { po, lage, einmalig } from '../bau.js';
 
 /** Alle in der Gruppe tragen etwas Warmes (Merkmal warm: Umhang vom Einlass oder ein Parka aus der Arktisstation) */
 export const warm = k => k.team.every(w => als(k.s, w, () => traegt(k.s, { tag: 'warm' })));
-const zurueck = k => wirke([{ nimm: { 'kueche-umhang': k.s.tasche['kueche-umhang'] } }, einmalig('kueche-umhang-ab', { ruf: { kueche: 1 }, laune: 1 })], k);
-const umhaengen = k => { const ohne = k.team.length - (k.s.tasche['kueche-umhang'] || 0); if (ohne > 0) wirke({ gib: { 'kueche-umhang': ohne } }, k); wirke({ trage: 'kueche-umhang' }, { ...k, fuer: k.team }); };
 const EIS = { wo: 'park-polarhalle.eisbar', sim: 'eisbar', zeiten: [['12:00', '23:00']] };
 const abends = k => k.l.min >= 1020, zimmer = k => !abends(k) || k.s.einmal['kueche-zimmer'] === k.l.tag; // ab 17 Uhr nur Hotelgäste; die Suite 528 zählt
 const FS = 'park-forschungsstation', PH = 'park-polarhalle';
@@ -43,8 +41,8 @@ export default [
       { k: 'koch', name: 'Stationskoch', n: 2, dienst: 'kueche', ort: `${FS}-ug.kueche`, was: 'koch', tut: 'schmort', look: { hemd: '#FFFFFF', hose: '#3A3A44', hut: 'kappe' }, als: { hand: 'teller', bewegt: 'wippt' }, sagt: ['Der Aufzug frisst Teller. Einmal kam einer drei Tage später zurück. Sauber.', 'Braune Butter riecht man bis ins Observatorium. Der Astronom klopft dann mit dem Fuß.'] },
     ] },
 
-  { id: 'eisbar', name: 'Eisbar', theke: EIS.wo, wo: EIS.wo, sim: 'eisbar', zeiten: EIS.zeiten, text: 'Minus acht Grad, der Tresen ist aus Eis, die Gläser auch. Umhänge hängen am Einlass.', glas: true, klang: [{ musik: { bpm: 70, noten: [72, 0, 79, 76, 0, 74, 83, 0], form: 'sine', laut: 0.2 }, rauschen: { laut: 0.15, tief: 2600 } }],
-    zugang: [{ wenn: warm, sonst: 'Minus acht Grad. Ohne etwas Warmes geht hier keiner hinein. Umhänge hängen am Einlass, kostenlos.', wer: 'kueche-eisbar-einlass' }],
+  { id: 'eisbar', name: 'Eisbar', theke: EIS.wo, wo: EIS.wo, sim: 'eisbar', zeiten: EIS.zeiten, text: 'Minus fünf Grad, der Tresen ist aus Eis, die Gläser auch. Umhänge hängen am Einlass.', glas: true, klang: [{ musik: { bpm: 70, noten: [72, 0, 79, 76, 0, 74, 83, 0], form: 'sine', laut: 0.2 }, rauschen: { laut: 0.15, tief: 2600 } }],
+    zugang: [{ wenn: warm, sonst: 'Minus fünf Grad. Ohne etwas Warmes geht hier keiner hinein. Runa am Einlass verleiht Umhänge, umsonst.', wer: 'polar-runa' }],
     sitzt: [EIS.wo, 'theke'], warte: 1.5, stellen: [{ ort: EIS.wo, platz: 'theke', i: 2, name: 'Tresen aus Eis' }, { ort: EIS.wo, platz: 'tisch', i: 1 }, { ort: EIS.wo, platz: 'tisch', i: 3 }],
     posten: [
       po('eb-nordlicht', 'Nordlicht', 13, 'eisglas-gruen', 'Gin, Holunder, grüner Schimmer. Das Glas ist aus Eis und will getrunken werden, bevor es geht.', { pegel: 16, laune: 10, zustand: { 'kueche-bunt': 30 } }, { sagt: 'Es leuchtet wirklich. Bitte nicht fragen, wovon.' }),
@@ -55,15 +53,8 @@ export default [
       po('eb-lutscher', 'Das Glas zum Mitnehmen', 5, 'eisglas-klar', 'Leer. Nur das Glas. Man lutscht es auf dem Heimweg.', { laune: 5, zustand: { 'kueche-hirnfrost': 3 }, zaehle: 'kueche-eisglas' }, { sagt: 'Fünf Euro für gefrorenes Wasser. Christian ist stolz auf seinen Park.' }),
     ].map(p => ({ artikel: 'eisbar:arktische-cocktails-in-eisglaesern', drin: 'nichts davon', ...p, veg: true })),
     abholung: { ort: EIS.wo, platz: 'abholung' }, kuehl: { ort: `${PH}.eisbar-kuehlzelle`, platz: 'kuehlzelle' },
-    punkte: [{ id: 'kueche-umhaenge', name: 'Umhänge', ort: `${PH}.eisbar-einlass`, platz: 'umhang', i: 1, zeichen: 'tuer', ohneMerk: true, rede: [
-      { wenn: { hat: 'kueche-umhang' }, sagt: 'Dicker Filz, bis zum Knie, mit Nummer. Wer ihn mitnimmt, findet ihn morgen auf dem Zettel.', wahl: [{ text: 'Umhänge zurückhängen', wirkung: zurueck, sagt: 'Leere Haken, volle Haken, warme Schultern. Alles wieder da.' }, { text: 'Noch anbehalten' }] },
-      { sagt: 'Eine Stange voller Umhänge aus Filz. „Minus acht Grad. Leihgabe.“', wahl: [{ text: 'Umhänge für alle', wirkung: [{ gib: 'kueche-umhang' }, umhaengen, einmalig('kueche-umhang-an', { laune: 2 })], sagt: 'Schwer, warm, lang. Christian sieht aus wie ein kleiner König. Er merkt es.' }, { text: 'Es geht auch so' }] }] }],
     personal: [
-      { k: 'einlass', name: 'Einlasser Tjark', ort: `${PH}.eisbar-einlass`, was: 'einlass', dienst: 'einlass', tut: 'gibt Umhänge aus', look: { hemd: '#6FA8DC', hose: '#28304A', hut: 'kappe' }, als: { hand: 'handtuch', handFarbe: '#6FA8DC' }, nah: [{ r: 3, wenn: k => !warm(k), sagt: 'Erst der Umhang, dann die Bar.' }, { r: 3, wenn: warm, sagt: 'Warm genug. Zungen bitte nicht an den Tresen.' }], rede: [
-          { wenn: k => lage(k, EIS).offen && !warm(k), sagt: 'Minus acht Grad da drin. Umhang für jeden, kostet nichts, muss aber wieder her.', wahl: [{ text: 'Umhänge für alle', wirkung: [{ gib: 'kueche-umhang' }, umhaengen], sagt: 'Vierzehn Kilo Filz und Würde. Viel Spaß.' }, { text: 'Was, wenn wir ihn behalten?', sagt: 'Dann steht er morgen auf Ihrem Zettel. Fünfundzwanzig Euro das Stück. Er kratzt auch zu Hause.' }] },
-          { wenn: k => lage(k, EIS).offen && k.s.tasche['kueche-umhang'] > 0, sagt: 'Schon fertig? Ich nehme die Umhänge gern zurück.', wahl: [{ text: 'Zurückgeben', wirkung: zurueck, sagt: 'Danke. Nummer vier riecht jetzt nach Gurke. Das war vorher anders.' }, { text: 'Wir gehen noch mal rein' }] }],
-        sagt: 'Eigene warme Jacken? Dann brauche ich euch nichts zu geben. Hereinspaziert.' },
-      { k: 'bar', name: 'Barkeeper Runar', ort: EIS.wo, was: 'barkeeper', tut: 'schenkt in Eisgläser', look: { hemd: '#9FD0EA', hose: '#28304A', hut: 'kappe', haar: '#E8DCC0' }, als: { hand: 'glas', handFarbe: '#6FE0C0' }, nah: 'Schnell trinken. Das Glas wartet nicht.', plausch: [['Wie kalt ist es?', 'Acht unter null. Die Laune ist drüber.']], sagt: ['Jedes Glas wird unten gegossen. Achthundert am Tag. Keins kommt zurück.', 'Der Tresen wächst nachts zwei Millimeter. Irgendwann stehe ich draußen.'] },
+      { k: 'bar', name: 'Barkeeper Runar', ort: EIS.wo, was: 'barkeeper', tut: 'schenkt in Eisgläser', look: { hemd: '#9FD0EA', hose: '#28304A', hut: 'kappe', haar: '#E8DCC0' }, als: { hand: 'glas', handFarbe: '#6FE0C0' }, nah: 'Schnell trinken. Das Glas wartet nicht.', plausch: [['Wie kalt ist es?', 'Fünf unter null. Die Laune ist drüber.']], sagt: ['Jedes Glas wird unten gegossen. Achthundert am Tag. Keins kommt zurück.', 'Der Tresen wächst nachts zwei Millimeter. Irgendwann stehe ich draußen.'] },
       { k: 'service', name: 'Siv', ort: EIS.wo, was: 'service', tut: 'trägt Eisgläser', look: { hemd: '#F4EFE4', hose: '#6FA8DC', hut: 'kappe' }, als: { hand: 'tablett' }, sagt: ['Ich habe zwei Paar Handschuhe an. Das untere ist auch kalt.', 'Wer länger als eine halbe Stunde bleibt, bekommt einen Namen auf dem Eisblock.'] },
     ] },
 
@@ -104,6 +95,3 @@ export default [
       { k: 'baecker', name: 'Bäcker Odd', dienst: 'kueche', ort: 'park-arktisches-cafe.spuelkueche', was: 'baecker', tut: 'wickelt Schnecken', look: { hemd: '#FFFFFF', hose: '#C9B48A', hut: 'kappe' }, als: { hand: 'broetchen', bewegt: 'wippt' }, sagt: ['Vierhundert Schnecken am Tag. Ich träume gerollt.', 'Der Teig ruht länger als ich.'] },
     ] },
 ];
-export const extra = {
-  dinge: { 'kueche-umhang': { name: 'Filzumhang', bild: 'park/kueche/umhang', platz: 'oben', tags: ['warm', 'leihgabe'], zeichne: { form: 'hemd', farbe: '#4F86B8' }, stapel: 5, text: 'Dicker Filz mit Nummer. Gehört an den Einlass der Eisbar. Wer ihn behält, findet ihn morgen auf dem Zettel.' } },
-};

@@ -95,16 +95,17 @@ test('Tempelbar: Das Rätsel des Tages lässt sich beim ersten Lesen lösen, fal
 
 test('Eisbar nur mit Umhang, Forschungsstation abends nur mit Zimmernummer, Dach und Séparée nur mit Einladung', () => {
   const T = testWelt(); zeit(T, '18:00'); T.view('park-polarhalle', 70, 24, 3); T.vor(1);
-  assert.match(zugang('park-polarhalle.eisbar', T.welt.kontext()).grund, /Umhänge/); T.welt.punkt('kueche-umhaenge'); waehl(T, 'Umhänge für alle'); T.welt.zu(); assert.equal(zugang('park-polarhalle.eisbar', T.welt.kontext()).ok, true);
-  T.welt.punkt('kueche-umhaenge'); waehl(T, 'zurückhängen'); T.welt.zu(); assert.ok(!T.welt.kontext().s.tasche['kueche-umhang']);
+  assert.match(zugang('park-polarhalle.eisbar', T.welt.kontext()).grund, /Umhänge/); T.welt.sprich('polar-runa'); waehl(T, 'Umhänge anziehen'); T.welt.zu(); assert.equal(zugang('park-polarhalle.eisbar', T.welt.kontext()).ok, true);
+  T.welt.sprich('polar-runa'); waehl(T, 'zurückgeben'); T.welt.zu(); assert.ok(!T.welt.kontext().s.tasche['polar-umhang']);
   T.view('park-forschungsstation', 7, 11, 3); T.vor(1); assert.match(zugang('park-forschungsstation.gastraum', T.welt.kontext()).grund, /528/);
   T.welt.sprich('kueche-forschungsstation-empfang'); waehl(T, '528'); T.welt.zu(); assert.equal(zugang('park-forschungsstation.gastraum', T.welt.kontext()).ok, true);
   const dach = 'park-kapitaenskajuete-og1.dachrestaurant'; T.view('park-kapitaenskajuete', 5, 7, 3); T.vor(1); assert.match(zugang(dach, T.welt.kontext()).grund, /Levke/);
   T.welt.sprich('kueche-kajuete-levke'); assert.doesNotMatch(JSON.stringify(T.welt.blatt.wahl), /Einladung annehmen/); T.welt.zu();
   isst(T, 'kueche-kajuete', 'kueche-ka-austern'); T.welt.sprich('kueche-kajuete-levke'); waehl(T, 'Einladung annehmen'); T.welt.zu(); assert.equal(zugang(dach, T.welt.kontext()).ok, true);
   T.welt.stelle({ wetter: 'regen' }); assert.match(zugang(dach, T.welt.kontext()).grund, /Wetter/); T.welt.stelle({ wetter: 'schoen' });
-  const s = 'park-hafenhotel.separee-2'; assert.equal(zugang(s, T.welt.kontext()).ok, false); T.view('park-hafenhotel', 10, 134, 3); T.vor(1); T.welt.sprich('kueche-hotelbar-bar'); waehl(T, 'Kordel'); T.welt.zu();
+  const s = 'park-hafenhotel.separee-2'; assert.equal(zugang(s, T.welt.kontext()).ok, false); T.view('park-hafenhotel', 10, 134, 3); T.vor(1); T.welt.sprich('hotels-barkeeper'); waehl(T, 'Kordel'); waehl(T, 'Einladung annehmen'); T.welt.zu();
   assert.equal(zugang(s, T.welt.kontext()).ok, true, 'wer fein gegessen hat, wird eingeladen');
+  const k = isst(T, 'kueche-separee-2', 'kueche-sp2-stulle'); assert.match(zeilen(k).join(), /Stulle nach Wunsch \(Séparée\)/);
 });
 
 test('Vorbestellen: nach dreißig Minuten am Fenster, zu spät ist es kalt; der getaufte Hummer steht nicht mehr auf der Karte', () => {

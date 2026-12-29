@@ -18,7 +18,7 @@ export function heute(k) {
   if (Z.tag !== k.l.tag) { if (Z.posten.length) Z.tage = [...Z.tage, { tag: Z.tag, summe: summeVon(Z), zahl: stueck(Z), satz: kommentar(k, Z) }].slice(-14); Z.tag = k.l.tag; Z.posten = []; Z.rest = 0; }
   return Z;
 }
-const summeVon = Z => Math.round((Z.rest || 0) + Z.posten.reduce((n, p) => n + p.e * p.z, 0)), stueck = Z => Z.posten.reduce((n, p) => n + p.z, 0);
+const summeVon = Z => Math.round(((Z.rest || 0) + Z.posten.reduce((n, p) => n + p.e * p.z, 0)) * 100) / 100, stueck = Z => Z.posten.reduce((n, p) => n + p.z, 0);
 export const summe = k => summeVon(heute(k));
 /** Anschreiben: name, wo, euro je Stück, zahl der Stücke, wer. Gleiches am selben Ort wird eine Zeile */
 export function schreibeAn(k, { name, wo = '', euro, zahl: z = 1, wer = ziele(k) }) {
@@ -32,7 +32,7 @@ export const on = { serviert: (k, { K, p }) => { if (K.zettel && p.euro > 0) sch
   minute: k => { const d = k.l.min; if (d < ABEND[0] || d >= ABEND[1] || !abendDa(k)) return; wirke({ besuch: { figur: 'kueche-quittek', ruft: 'Der Zettel, bitte.', rede: ABENDREDE, frei: true } }, k); } };
 
 // ---------- Vorlesen ----------
-const euro = n => `${Math.round(n).toLocaleString('de-DE')} €`;
+export const euro = n => `${n.toLocaleString('de-DE', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`;
 export const zeilen = k => heute(k).posten.map(p => `${hhmm(p.m)} ${p.z > 1 ? `${p.z} × ` : ''}${p.n} (${p.w}), ${euro(p.e * p.z)}`);
 export function kurz(k) { const Z = heute(k); return Z.posten.length ? `${stueck(Z)} Posten, zusammen ${euro(summeVon(Z))}` : 'noch leer'; }
 const teuerster = Z => Z.posten.reduce((a, b) => (!a || b.e > a.e ? b : a), null), jeKopf = Z => Object.entries(Z.posten.reduce((o, p) => { for (const t of p.t) o[t] = (o[t] || 0) + p.e * p.z / p.t.length; return o; }, {})).sort((a, b) => b[1] - a[1]);
@@ -77,7 +77,7 @@ const ABENDREDE = [
     { text: 'Danke, morgen', wirkung: k => abschluss(k, 'abgelegt'), sagt: 'Sie legt ihn auf den Stapel. Der Stapel hat einen Namen, er heißt Februar.' }] },
 ];
 export const QUITTEK = { id: 'kueche-quittek', name: 'Frau Quittek', look: { hemd: '#5B6B7A', hose: '#28282F', haar: '#8A8178', brille: true, kurz: false, hut: null }, tags: ['personal'], zeigName: true, versatz: 0,
-  tag: [{ von: '05:30', weg: true }, { von: '08:00', ort: 'park-zentrale.buchhaltung', platz: 'personal', was: 'buchhaltung', i: 1, tut: 'rechnet nach', als: { hand: 'klemmbrett' } }, { von: '21:30', weg: true }],
+  tag: [{ von: '05:30', weg: true }, { von: '08:00', ort: 'park-zentrale.buchhaltung', platz: 'regal', was: 'akten' /* an den fünf Tischen sitzt die Buchhaltung des Betriebshofs */, tut: 'rechnet nach', als: { hand: 'klemmbrett' } }, { von: '21:30', weg: true }],
   nah: [{ r: 3, sagt: k => `Ihr Zettel steht bei ${kurz(k)}.` }],
   rede: [{ sagt: k => `Quittek, Buchhaltung. Ihr Zettel: ${kurz(k)}. Abends gegen Viertel vor zehn bringe ich ihn vorbei, wo immer Sie dann sitzen.`, wahl: [{ text: 'Vorlesen', sagt: k => (zeilen(k).join('. ') || 'Da steht noch nichts') + '.' }, { text: 'Die letzten Tage', wenn: k => stand(k).tage?.length > 0, sagt: k => `${stand(k).tage.slice(-5).map(t => `Vor ${k.l.tag - t.tag === 1 ? 'einem Tag' : `${k.l.tag - t.tag} Tagen`}: ${euro(t.summe)}, ${t.zahl} Posten`).join('. ')}. Christian kennt die Zahlen. Er sagt, er kennt sie nicht.` }, { text: 'Eine Abschrift, bitte', wenn: { nicht: { hat: 'kueche-zettel' } }, wirkung: { gib: 'kueche-zettel' }, sagt: 'Durchschlag, gelb. Er schreibt sich weiter, solange Sie bestellen.' }, { text: 'Wer zahlt das eigentlich?', sagt: 'Der Eigentümer zahlt an den Eigentümer. Steuerlich ist das ein Selbstgespräch.' }] }] };
 export const DING = { 'kueche-zettel': { name: 'Eigentümerzettel', bild: 'park/kueche/zettel', stapel: 1, text: 'Alles, was ihr esst, trinkt und einkauft. Bezahlt wird nie am Tisch, abends sieht ihn Christian.', benutzen: { text: 'Lesen', wirkung: { tun: { rede: { id: 'kueche-zettel', name: 'Eigentümerzettel', bild: 'park/kueche/zettel', ohneMerk: true, rede: LESEN } } } } } };

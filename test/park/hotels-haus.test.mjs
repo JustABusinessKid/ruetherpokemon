@@ -8,9 +8,11 @@ import { BEWOHNT, ZIMMER, belegt, daheim } from '../../js/park/hotels/leute.js';
 import { SUITE } from '../../js/park/hotels/gemein.js';
 import { GASTGEBER } from '../../js/park/hotels/bar.js';
 import * as F from '../../js/ibiza/figuren.js';
+import { heute, summe } from '../../js/park/kueche/zettel.js';
 
 const HAUS = 'park-hafenhotel', POLAR = 'park-polarhotel', wert = (T, g) => S(T).werte[g];
 const wo = (T, id) => { const f = F.figur(T.welt.figuren, id); return f && F.stand(T.welt.figuren, f, T.welt.lage); };
+const zettel = T => heute(T.welt.kontext()).posten.map(p => [p.n, p.e, p.z]);
 const sprich = (T, id) => { T.welt.zu(); return T.welt.sprich(id); };
 const lauf = (T, sek) => { for (let i = 0; i < sek * 20; i++) T.welt.takt(50); }; // echte Sekunden, in Bildern: So geht die Gruppe ihren Weg
 const ohne = (bauer, fn) => { setSimulation(bauer); try { fn(); } finally { setSimulation(); } };
@@ -49,22 +51,22 @@ test('Personal: jeder steht zu seiner Zeit an seinem Platz, der Page schlägt um
   sprich(T, 'hotels-concierge'); waehle(T, /Schirm leihen/); assert.ok(hat(T, 'hotels-schirm')); T.vor(1); T.welt.stelle({ zeit: '22:44' }); for (let i = 0; i < 4; i++) T.vor(1); assert.ok(T.e.gesagt.some(x => x.includes('Der Gong')) && T.e.toene.includes('bells'));
   assert.ok(wo(T, 'hotels-nachtportier') && !wo(T, 'hotels-petersen')); for (const id of K.REG.figuren.keys()) if (id.startsWith('hotels-')) { assert.ok(sprich(T, id)?.text, id); T.welt.zu(); }
 });
-test('Zimmerrechnung: Bar, Minibar und Etagenservice schreiben an, Frau Petersen kassiert auf einmal', () => {
-  const T = frisch('18:00', [`${HAUS}.hotelbar`, 'sitz', 0], { sats: 500000 }); T.vor(1); punkt(T, 'hotels-bar-karte'); assert.equal(T.welt.blatt.art, 'karte'); const vor = T.e.sats;
-  const k = T.welt.kontext(); assert.ok(K.serviere('hotels-bar', 'hotels-hafenglut', k).ok); assert.ok(K.serviere('hotels-minibar', 'hotels-mb-nuesse', k).ok); assert.ok(K.serviere('hotels-minibar', 'hotels-mb-nuesse', k).ok);
+test('Ein Zettel: Bar je Kopf, Minibar je Stück, Etagenservice je Kopf stehen auf dem Eigentümerzettel; Frau Petersen liest ihn vor und kassiert nichts', () => {
+  const T = frisch('18:00', [`${HAUS}.hotelbar`, 'sitz', 0], { sats: 500000 }); T.vor(1); punkt(T, 'kueche-hotelbar-k0'); assert.equal(T.welt.blatt.art, 'karte'); T.welt.zu(); punkt(T, 'hotels-terrasse-karte'); assert.equal(T.welt.blatt.id, 'kueche-hotelbar', 'draußen dieselbe Karte'); const vor = T.e.sats;
+  const k = T.welt.kontext(), n = k.team.length; assert.ok(K.serviere('kueche-hotelbar', 'kueche-hb-negroni', k).ok); assert.ok(K.serviere('hotels-minibar', 'hotels-mb-nuesse', k).ok); assert.ok(K.serviere('hotels-minibar', 'hotels-mb-nuesse', k).ok);
   assert.equal(K.serviere('hotels-minibar', 'hotels-mb-nuesse', k).ok, false, 'leer'); assert.ok(K.serviere('hotels-etage', 'hotels-es-suppe', k).ok); assert.equal(T.e.sats, vor, 'nichts einzeln abgebucht');
-  assert.deepEqual(PH(T).zettel.map(z => z.euro), [14, 9, 9, 14]); steh(T, [`${HAUS}.rezeption`, 'schlange', 0]); sprich(T, 'hotels-petersen'); assert.match(T.welt.blatt.text, /46 Euro/); waehle(T, /Rechnung bezahlen/); assert.equal(T.e.sats, vor - 46 * K.satsJeEuro(k)); assert.deepEqual(PH(T).zettel, []);
-  const A = frisch('18:00', [`${HAUS}.rezeption`, 'schlange', 0], { sats: 10 }); PH(A).zettel = [{ tag: 1, was: 'x', euro: 50 }]; sprich(A, 'hotels-petersen'); waehle(A, /Rechnung bezahlen/); assert.ok(A.e.sats === 10 && PH(A).zettel.length === 1, 'zu wenig: bleibt stehen');
+  assert.deepEqual(zettel(T), [['Lotsenfeuer', 13, n], ['Nüsse', 9, 2], ['Hafensuppe', 14, n]]); assert.equal(summe(k), 18 + 27 * n);
+  steh(T, [`${HAUS}.rezeption`, 'schlange', 0]); sprich(T, 'hotels-petersen'); assert.match(T.welt.blatt.text, new RegExp(`Zettel steht bei ${18 + 27 * n} Euro`)); assert.ok(!wahl(T).some(t => /bezahlen/.test(t))); waehle(T, /auf unserem Zettel/); assert.match(T.welt.blatt.text, /Lotsenfeuer \(Hotelbar im Hafenhotel\)/); assert.equal(T.e.sats, vor);
 });
 test('Bar: vor vier zu, um elf kommt der Barkeeper herüber; mit gutem Ruf bleibt die Liste liegen', () => {
-  const karte = z => { const T = frisch(z, [`${HAUS}.hotelbar`, 'sitz', 0]); return K.karte('hotels-bar', T.welt.kontext()).ok; };
+  const karte = z => { const T = frisch(z, [`${HAUS}.hotelbar`, 'sitz', 0]); return K.karte('kueche-hotelbar', T.welt.kontext()).ok; };
   assert.deepEqual(['12:00', '16:30', '22:50', '23:10', '01:00'].map(karte), [false, true, true, false, false]);
-  for (const [ruf, re] of [[0, /Sperrstunde/], [20, /Liste/]]) { const T = frisch('22:57', [`${HAUS}.hotelbar`, 'sitz', 4]); S(T).ruf.hotel = ruf; for (let i = 0; i < 6 && T.welt.blatt?.name !== 'Enno, Barkeeper'; i++) T.vor(1); assert.equal(T.welt.blatt?.name, 'Enno, Barkeeper'); assert.match(T.welt.blatt.text, re); if (ruf) { waehle(T, /Liste nehmen/); assert.equal(PH(T).zettel[0].euro, 20); } else { waehle(T, /Gute Nacht/); assert.ok(S(T).ruf.hotel === 2); } }
+  for (const [ruf, re] of [[0, /Sperrstunde/], [20, /Liste/]]) { const T = frisch('22:57', [`${HAUS}.hotelbar`, 'sitz', 4]); S(T).ruf.hotel = ruf; for (let i = 0; i < 6 && T.welt.blatt?.name !== 'Corvin, Barkeeper'; i++) T.vor(1); assert.equal(T.welt.blatt?.name, 'Corvin, Barkeeper'); assert.match(T.welt.blatt.text, re); if (ruf) { waehle(T, /Liste nehmen/); assert.deepEqual(zettel(T), [['Vertrauensliste', 20, 1]]); } else { waehle(T, /Gute Nacht/); assert.ok(S(T).ruf.hotel === 2); } }
 });
 test('Séparées: Butler an der Kordel, nur auf Einladung; Kapitän, Hochzeitstag und die Architektin mit dem nächsten Zettel', () => {
   const T = frisch('18:10', [`${HAUS}.hotelbar`, 'sitz', 0]), zu = n => K.zugang(`${HAUS}.separee-${n}`, T.welt.kontext()); T.vor(1);
   for (const n of [1, 2, 3]) { assert.equal(zu(n).ok, false); assert.equal(zu(n).wer, `hotels-kordel-${n}`); assert.equal(wo(T, `hotels-kordel-${n}`).karte, HAUS); }
-  sprich(T, 'hotels-harms'); waehle(T, /Kapitänswort/); assert.ok(zu(1).ok && !zu(2).ok); sprich(T, 'hotels-brandt-1'); waehle(T, /Foto/); assert.ok(zu(2).ok);
+  sprich(T, 'hotels-harms'); waehle(T, /Lotsenfeuer für den Kapitän/); assert.deepEqual(zettel(T), [['Lotsenfeuer', 13, 1]]); assert.ok(zu(1).ok && !zu(2).ok); sprich(T, 'hotels-brandt-1'); waehle(T, /Foto/); assert.ok(zu(2).ok);
   sprich(T, 'hotels-adebar'); assert.match(T.welt.blatt.text, /Schlüsselbrett/); assert.ok(!zu(3).ok); PH(T).da.kanalgrotte = 1; sprich(T, 'hotels-adebar'); waehle(T, /Wir kommen/); assert.ok(zu(3).ok);
   T.welt.stelle({ zeit: '20:30' }); T.vor(1); sprich(T, 'hotels-adebar'); waehle(T, /Zeigen Sie her/); assert.ok(PH(T).sack.maschinenkammer != null && buch(T, /WARTUNG/)); sprich(T, 'hotels-adebar'); assert.match(T.welt.blatt.text, /Eine Serviette/);
   sprich(T, 'hotels-brandt-2'); waehle(T, /Christian/); assert.ok(S(T).zaehler['hotels-brandt'] === 1);
@@ -124,10 +126,10 @@ test('Séparées: Türschild, Butler und Barkeeper sagen, wo der Gastgeber jetzt
     if (zeit === '20:30') { sprich(T, 'hotels-barkeeper'); waehle(T, /Kordeln/); assert.equal(T.welt.blatt.text.match(/schon drin/g).length, 3); assert.ok(!/hier vorn|Tresen sitzt/.test(T.welt.blatt.text)); }
   }
 });
-test('Sperrstunde: In Bar, Séparées und auf der Terrasse kommt Enno, und jeder kommt wieder hinaus', () => {
+test('Sperrstunde: In Bar, Séparées und auf der Terrasse kommt Corvin, und jeder kommt wieder hinaus', () => {
   for (const [ort, at] of [['hotelbar', [10, 133]], ['separee-1', [5, 131]], ['separee-2', [5, 135]], ['separee-3', [5, 139]], ['terrasse', [10, 145]]]) {
     const T = frisch('22:57', [`${HAUS}.hotelbar`, 'sitz', 0]); for (const n of [1, 2, 3]) S(T).einmal[`hotels-einladung-${n}`] = T.welt.lage.tag; steh(T, [HAUS, ...at]); assert.ok(T.welt.kontext().orte.has(`${HAUS}.${ort}`), ort);
-    for (let i = 0; i < 6 && T.welt.blatt?.name !== 'Enno, Barkeeper'; i++) T.vor(1); assert.equal(T.welt.blatt?.name, 'Enno, Barkeeper', ort); assert.match(T.welt.blatt.text, /Sperrstunde/); const p = wo(T, 'hotels-barkeeper'); assert.equal(p.karte, HAUS);
+    for (let i = 0; i < 6 && T.welt.blatt?.name !== 'Corvin, Barkeeper'; i++) T.vor(1); assert.equal(T.welt.blatt?.name, 'Corvin, Barkeeper', ort); assert.match(T.welt.blatt.text, /Sperrstunde/); const p = wo(T, 'hotels-barkeeper'); assert.equal(p.karte, HAUS);
     waehle(T, /Gute Nacht/); lauf(T, 6); assert.ok(!T.welt.kontext().orte.has(`${HAUS}.${ort}`), `${ort}: auf dem Weg in die Suite`);
   }
 });

@@ -8,10 +8,10 @@ import bild from '../bild/kueche.js';
 import maschinen, { lounge } from './lokale/maschinen.js';
 import hafen, { extra as hafenExtra } from './lokale/hafen.js';
 import dschungel, { extra as dschungelExtra } from './lokale/dschungel.js';
-import polar, { extra as polarExtra } from './lokale/polar.js';
+import polar from './lokale/polar.js';
 
-const LOKALE = [...maschinen, ...hafen, ...dschungel, ...polar], EXTRA = [hafenExtra, dschungelExtra, polarExtra], bau = [...LOKALE, lounge].map(lokal), alle = f => bau.flatMap(b => b[f]), einer = f => Object.assign({}, ...[...bau, ...EXTRA].map(b => b[f]));
-const LEIHGABEN = { 'kueche-leihsakko': 40, 'kueche-umhang': 25 }; // was über Nacht nicht zurückkommt, kostet am Morgen so viel Euro
+const LOKALE = [...maschinen, ...hafen, ...dschungel, ...polar], EXTRA = [hafenExtra, dschungelExtra], bau = [...LOKALE, lounge].map(lokal), alle = f => bau.flatMap(b => b[f]), einer = f => Object.assign({}, ...[...bau, ...EXTRA].map(b => b[f]));
+const LEIHGABEN = { 'kueche-leihsakko': 40, 'polar-umhang': 25 }; // was über Nacht nicht zurückkommt, kostet am Morgen so viel Euro
 const stempelVon = Object.fromEntries(LOKALE.flatMap(l => [l.id, `${l.id}-mobil`].map(x => [`kueche-${x}`, `kueche-st-${l.id}`])));
 
 export default {
@@ -26,7 +26,8 @@ export default {
   },
   sammlungen: [{ id: 'kueche-stempel', name: 'Durch alle Küchen', text: 'Ein Stempel für jedes Lokal, in dem ihr gegessen oder getrunken habt.', bild: 'park/kueche/zettel',
     eintraege: LOKALE.map(l => ({ id: `kueche-st-${l.id}`, name: l.name, text: l.text, bild: l.posten[0].bild, von: `kueche-${l.id}` })),
-    belohnung: [{ ab: 5, text: 'Fünf Lokale: Man kennt euch', wirkung: { ruf: { kueche: 8 }, laune: 5 } }, { ab: 10, text: 'Zehn Lokale: eine Kochmütze', wirkung: { gib: 'kueche-haube' } }, { alle: true, text: 'Alle siebzehn', wirkung: { ruf: { kueche: 20 }, laune: 15, tagebuch: 'In jedem Lokal des Parks gegessen. Der Gürtel hat ein neues Loch.' } }] }],
+    belohnung: [{ ab: 5, text: 'Fünf Lokale: Man kennt euch', wirkung: { ruf: { kueche: 8 }, laune: 5 } }, { ab: 10, text: 'Zehn Lokale: eine Kochmütze', wirkung: { gib: 'kueche-haube' } }, { alle: true, text: 'Alle siebzehn', wirkung: { ruf: { kueche: 20 }, laune: 15, tagebuch: 'In jedem Lokal des Parks gegessen. Der Gürtel hat ein neues Loch.' } }] },
+    { id: 'kueche-barkarte', name: 'Barkarte des Hafenhotels', text: 'Einmal alles. Nicht an einem Abend.', eintraege: [], belohnung: [{ alle: true, text: 'Die ganze Karte', wirkung: { ruf: { hotel: 8 }, sats: 800 } }] }],
   rufworte: { kueche: { name: 'In den Küchen', stufen: [[30, 'Stammtisch auf Lebenszeit'], [15, 'gern gesehen'], [5, 'bekannt'], [-4, 'neu hier'], [-50, 'gefürchtet']] } },
   clean: raw => cleanZettel(raw),
   on: {

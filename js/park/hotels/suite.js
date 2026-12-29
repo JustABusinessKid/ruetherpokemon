@@ -1,6 +1,7 @@
 // Park-Welt, Paket „hotels“: die Eigentümersuite als Zuhause. Schlafen, umziehen, Minibar, Etagenservice, Abendshow vom Fenster, Swantje und ihr Betthupferl.
-import { HAUS, SUITE, P, schreibAn, bucht, ausgeschlafen, nachtVon, jeTag, fuerAlle } from './gemein.js';
+import { HAUS, SUITE, P, bucht, ausgeschlafen, nachtVon, jeTag, fuerAlle } from './gemein.js';
 import { wirke, hat } from '../../ibiza/kern.js';
+import { STUECK, ZETTEL } from '../kueche/bau.js';
 
 const RAUM = n => `${HAUS}-og5.suite-${n}`, SCHILD = 'hotels-schild';
 export const inSuite = k => k.orte.has(SUITE);
@@ -22,17 +23,17 @@ const KLEID = { 'hotels-jacke': ['Direktorenjacke', 'Marineblau, goldene Knöpfe
 const schrank = { id: 'hotels-schrank', ort: RAUM('schlafraum'), platz: 'geraet', was: 'schrank', name: 'Schrank', zeichen: 'tuch', rede: [{ sagt: 'Der Schrank der Direktion. Links Christian, rechts alles andere.', wahl: [
   ...Object.entries(KLEID).map(([id, [name]]) => ({ text: `${name} anziehen`, wenn: k => hat(k.s, id) < (k.team.length || 1), wirkung: fuerAlle(id), sagt: { 'hotels-jacke': 'Sitzt. Ab jetzt grüßt man euch zuerst.', 'hotels-muetze': 'Eine für jeden. Es kann nur einen Kapitän geben. Es gibt jetzt mehrere.', 'hotels-hausschuhe': 'Weich. Keiner hört euch kommen.' }[id] })),
   { text: 'Alles zurückhängen', wenn: k => Object.keys(KLEID).some(id => hat(k.s, id)), wirkung: k => { for (const id of Object.keys(KLEID)) if (hat(k.s, id)) wirke({ nimm: { [id]: hat(k.s, id) } }, k); }, sagt: 'Auf Bügel. Hildegard hängt nach.' }, { text: 'Schrank zu' }] }] };
-const dinge = Object.fromEntries(Object.entries(KLEID).map(([id, [name, text, platz, form, farbe]]) => [id, { name, text, platz, stapel: 6, tags: id === 'hotels-jacke' ? ['hotels-amtlich'] : [], zeichne: { form, farbe } }]));
+const dinge = Object.fromEntries(Object.entries(KLEID).map(([id, [name, text, platz, form, farbe]]) => [id, { name, text, platz, stapel: 6, tags: id === 'hotels-jacke' ? ['hotels-amtlich', 'schick'] : [], zeichne: { form, farbe } }]));
 const zustaende = { 'hotels-direktion': { name: 'Im Amt', art: 'gut', erklaert: 'In der Direktorenjacke bedient man euch schneller. Man weiß ja nie.', wenn: { traegt: { tag: 'hotels-amtlich' } }, warte: 0.85, sprueche: { christian: ['Ich unterschreibe heute alles. Außer Rechnungen.'], hildegard: ['Junge, du siehst aus wie dein eigener Pförtner.'] } } };
 
-// ---------- Minibar und Etagenservice: Beides landet auf der Zimmerrechnung ----------
-const MB = 2, bar = (id, name, text, euro, w) => ({ id: `hotels-mb-${id}`, name, text, euro, wenn: k => (P(k).bar[`hotels-mb-${id}`] || 0) < MB, sperre: 'Leer. Swantje füllt morgen früh nach.', wirkung: [{ wirkung: w }, { wirkung: k => { const p = P(k), key = `hotels-mb-${id}`; p.bar[key] = (p.bar[key] || 0) + 1; schreibAn(`Minibar: ${name}`, euro)(k); } }] });
-const posten = (id, name, text, euro, w, x) => ({ id: `hotels-es-${id}`, name, text, euro, wirkung: [{ wirkung: w }, { wirkung: schreibAn(name, euro) }], ...x });
+// ---------- Minibar und Etagenservice: Beides steht abends auf dem Eigentümerzettel ----------
+const MB = 2, bar = (id, name, text, euro, w) => ({ id: `hotels-mb-${id}`, name, text, euro, wenn: k => (P(k).bar[`hotels-mb-${id}`] || 0) < MB, sperre: 'Leer. Swantje füllt morgen früh nach.', wirkung: [{ wirkung: w }, { wirkung: k => { const p = P(k), key = `hotels-mb-${id}`; p.bar[key] = (p.bar[key] || 0) + 1; } }] });
+const posten = (id, name, text, euro, w, x) => ({ id: `hotels-es-${id}`, name, text, euro, wirkung: w, ...x });
 const karten = {
-  'hotels-minibar': { name: 'Minibar der Suite', ort: SUITE, zettel: true, warte: 0, art: 'minibar', posten: [bar('nuesse', 'Nüsse', 'Elf Stück. Einzeln begrüßt.', 9, { satt: 8 }), bar('wasser', 'Stilles Wasser', 'Es schweigt über den Preis.', 7, { pegel: -8 }), bar('pikkolo', 'Pikkolo', 'Für einen kleinen Anlass oder einen großen Durst.', 14, { pegel: 12, laune: 4 }), bar('schokolade', 'Schokolade', 'Mit Meersalz. Vom Hafen hat sie das nicht.', 8, { satt: 7, laune: 4 }), bar('schnaps', 'Fläschchen, klar', 'Ohne Etikett. Viktor kennt es trotzdem.', 11, { pegel: 16 })] },
-  'hotels-etage': { name: 'Etagenservice', ort: `${HAUS}-og5`, zettel: true, warte: 6, ruf: 'hotel', art: 'essen', bringt: ['hotels-janosch'], posten: [
+  'hotels-minibar': { name: 'Minibar der Suite', ort: SUITE, ...STUECK, warte: 0, art: 'minibar', posten: [bar('nuesse', 'Nüsse', 'Elf Stück. Einzeln begrüßt.', 9, { satt: 8 }), bar('wasser', 'Stilles Wasser', 'Es schweigt über den Preis.', 7, { pegel: -8 }), bar('pikkolo', 'Pikkolo', 'Für einen kleinen Anlass oder einen großen Durst.', 14, { pegel: 12, laune: 4 }), bar('schokolade', 'Schokolade', 'Mit Meersalz. Vom Hafen hat sie das nicht.', 8, { satt: 7, laune: 4 }), bar('schnaps', 'Fläschchen, klar', 'Ohne Etikett. Viktor kennt es trotzdem.', 11, { pegel: 16 })] },
+  'hotels-etage': { name: 'Etagenservice', ort: `${HAUS}-og5`, ...ZETTEL, warte: 6, ruf: 'hotel', art: 'essen', bringt: ['hotels-janosch'], posten: [
     posten('fruehstueck', 'Frühstück ans Bett', 'Ei, Brötchen, Saft, ein kleines Messer für die große Butter. Bis elf.', 22, { satt: 50, laune: 6 }, { wenn: { zeit: ['06:30', '11:00'] }, sperre: 'Frühstück gibt es von halb sieben bis elf.' }),
-    posten('suppe', 'Hafensuppe', 'Heiß, mit Einlage. Der Einlage geht es gut.', 14, { satt: 24, erholung: 2 }), posten('platte', 'Kalte Platte für alle', 'Käse, Schinken, Gürkchen in Rautenform.', 38, { satt: 42, laune: 4 }), posten('eis', 'Eisbecher „Elf Uhr“', 'Kommt nur bis elf. Schmilzt danach auch.', 12, { satt: 12, laune: 7 }), posten('kaffee', 'Kanne Kaffee', 'Schwarz wie der Kanal nach acht.', 9, { pegel: -10, laune: 3 })] },
+    posten('suppe', 'Hafensuppe', 'Heiß, mit Einlage. Der Einlage geht es gut.', 14, { satt: 24, erholung: 2 }), posten('platte', 'Kalte Platte', 'Käse, Schinken, Gürkchen in Rautenform. Für jeden eine, das spart Streit.', 19, { satt: 42, laune: 4 }), posten('eis', 'Eisbecher „Elf Uhr“', 'Kommt nur bis elf. Schmilzt danach auch.', 12, { satt: 12, laune: 7 }), posten('kaffee', 'Kännchen Kaffee', 'Schwarz wie der Kanal nach acht.', 9, { pegel: -10, laune: 3 })] },
 };
 
 // ---------- Abendshow vom Fenster, Klavier, Schild an der Tür ----------
@@ -76,6 +77,6 @@ export function minute(k) {
   wirke({ einmal: 'hotels-swantje' }, k);
   if (da) wirke({ besuch: { figur: 'hotels-maid-5', von: TUER, ruft: 'Es klopft.', rede: FRAGT } }, k); else macheSuite(k);
 }
-export const HINWEIS = { id: 'hotels-suite-zettel', ort: RAUM('diele'), platz: 'geraet', was: 'seekiste', name: 'Brief der Hoteldirektion', zeichen: 'ausruf', wenn: { nie: 'hotels-brief' }, rede: [{ sagt: 'Willkommen in Zimmer 528. Schlafen im Schlafraum, umziehen am Schrank, essen per Klingel, die Abendshow um halb acht vom Fenster im Büro. Bezahlt wird unten bei Frau Petersen. PS: An der Rezeption hängt ein Brett mit elf Haken. Fragen Sie nicht. Sehen Sie nach.', wahl: [{ text: 'Verstanden', wirkung: { nie: 'hotels-brief', kennt: HAUS } }] }] };
+export const HINWEIS = { id: 'hotels-suite-zettel', ort: RAUM('diele'), platz: 'geraet', was: 'seekiste', name: 'Brief der Hoteldirektion', zeichen: 'ausruf', wenn: { nie: 'hotels-brief' }, rede: [{ sagt: 'Willkommen in Zimmer 528. Schlafen im Schlafraum, umziehen am Schrank, essen per Klingel, die Abendshow um halb acht vom Fenster im Büro. Bezahlt wird hier nichts: Minibar und Klingel stehen abends auf Ihrem Eigentümerzettel. PS: An der Rezeption hängt ein Brett mit elf Haken. Fragen Sie nicht. Sehen Sie nach.', wahl: [{ text: 'Verstanden', wirkung: { nie: 'hotels-brief', kennt: HAUS } }] }] };
 export default { punkte: [...punkte, HINWEIS], karten, aktivitaeten, dinge, zustaende, tag, minute, orte: { [SUITE]: { wirkt: { erholung: 5 }, klang: [{ wenn: { ...LAEUFT, zeit: ['19:30', '19:45'] }, musik: { bpm: 104, noten: [60, 67, 72, 76, 74, 72, 67, 64], form: 'triangle', laut: 0.22 }, rauschen: { laut: 0.22, tief: 700, welle: 0.3 } }, { rauschen: { laut: 0.08, tief: 500, welle: 0.12 } }] } } };
 

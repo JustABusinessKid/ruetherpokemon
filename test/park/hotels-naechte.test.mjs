@@ -7,6 +7,7 @@ import { VERSTECK, FRUEH, weckzeit } from '../../js/park/hotels/verstecke.js';
 import { nachtVon } from '../../js/park/hotels/gemein.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { offenFuer, BRETT } from '../../js/park/hotels/naechte.js';
+import { heute } from '../../js/park/kueche/zettel.js';
 
 const IDS = Object.keys(VERSTECK), karte = id => `park-u-${id}`;
 const lauf = (T, sek) => { for (let i = 0; i < sek * 20; i++) T.welt.takt(50); }; // echte Sekunden, in Bildern
@@ -29,7 +30,7 @@ for (const id of IDS) test(`${VERSTECK[id].name}: Zettel, Tür, Abend, Nacht, Mo
   assert.equal(punkt(T, `hotels-abend-${id}`), null, 'der Abend kommt abends');
   T.welt.stelle({ zeit: '20:45' }); T.welt.zu(); K.wirke({ nimm: { 'hotels-waesche': 1 } }, T.welt.kontext());
   punkt(T, `hotels-abend-${id}`); fertig(T, `hotels-abend-${id}`); assert.ok(PH(T).abend[id] != null);
-  if (V.abend.euro) assert.deepEqual(PH(T).zettel.map(z => z.euro), [V.abend.euro], 'steht auf der Zimmerrechnung');
+  if (V.abend.euro) assert.deepEqual(heute(T.welt.kontext()).posten.map(p => p.e), [V.abend.euro], 'steht auf dem Eigentümerzettel');
   const tag = T.welt.lage.tag; T.welt.zu(); punkt(T, `hotels-bett-${id}`); assert.ok(T.welt.blatt.text.includes(V.um)); waehle(T, /Hier schlafen/); T.vor(1);
   assert.equal(T.welt.lage.tag, tag + 1); assert.equal(T.welt.lage.zeit.slice(0, 4), V.um.slice(0, 4), 'aufgewacht, wann das Haus es will');
   assert.ok(PH(T).schlief[id] === 1 && S(T).alben['hotels-naechte'][`hotels-n-${id}`] != null && zustand(T, V.tag) && buch(T, new RegExp(V.nacht[0].text.slice(0, 20))), 'die Nacht zählt');
@@ -60,7 +61,7 @@ test('Alle elf: Bademantel, Ruf und am Ende der Schlüsselbund, der überall auf
 });
 test('Stand: übersteht Laden und Müll', () => {
   const clean = K.REG.pakete.get('hotels').clean, T = frisch('10:00', ['park-hafenhotel.lobby', 'treff', 0]); PH(T).auf.grabkammer = 3; PH(T).nacht = { wo: 'eishoehle', tag: 4, von: 1300 };
-  assert.deepEqual(clean(JSON.parse(JSON.stringify(PH(T)))), PH(T)); assert.deepEqual(clean({ auf: { mond: 3, eishoehle: 'x' }, nacht: { wo: 'mond' }, zettel: [1, { was: 'a', euro: 4 }], bar: 7 }), { ...clean(undefined), zettel: [{ tag: 0, was: 'a', euro: 4 }] });
+  assert.deepEqual(clean(JSON.parse(JSON.stringify(PH(T)))), PH(T)); assert.deepEqual(clean({ auf: { mond: 3, eishoehle: 'x' }, nacht: { wo: 'mond' }, zettel: [1, { was: 'a', euro: 4 }], bar: 7 }), clean(undefined));
 });
 // Was eine Handybreite (412 × 780) um die Gruppe herum zeigt, abzüglich der Knöpfe links und rechts, in Feldern
 const imBild = (dx, dy) => dx > -5.9 && dx < 4.6 && Math.abs(dy) < 9;

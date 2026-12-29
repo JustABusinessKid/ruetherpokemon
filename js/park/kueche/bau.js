@@ -6,7 +6,8 @@ import { park, offen as imPark, parkuhr } from '../simwelt.js';
 import { stand } from './zettel.js';
 
 const BILD = 'park/kueche/';
-export const ZETTEL = { zettel: 'je Kopf auf den Zettel', nurEuro: true }; // Karten mit diesen Merkmalen bucht zettel.js auf den Eigentümerzettel, egal aus welchem Paket
+// Karten mit diesen Merkmalen bucht zettel.js auf den Eigentümerzettel, egal aus welchem Paket: je Kopf (Essen, Getränke) oder je Stück (Ware, Minibar)
+export const ZETTEL = { zettel: 'je Kopf auf den Zettel', nurEuro: true }, STUECK = { zettel: 'auf den Zettel', nurEuro: true, stueck: true };
 export const sim = (k, modul) => park(k)?.lies(modul) ?? null;
 // Posten: veg = ohne Fleisch und Fisch, drin = Allergene, artikel = Ware im Lager (js/park/sim/betrieb, Artikelkennung)
 export const po = (id, name, euro, bild, text, wirkung, x = {}) => ({ id: `kueche-${id}`, name, euro, bild: BILD + bild, text: x.veg ? `${text} Vegetarisch.` : text, wirkung, ...x });
@@ -99,7 +100,7 @@ function kuehlzelle(l) { return { id: `kueche-${l.id}-kuehl`, name: 'Kühlzelle'
  * mobil: { name, posten: ['kennung', …], stellen, leute: [{ name, look, sagt, … }] } = Außenstand mit kleiner Karte und gleicher Ware, je Stelle einer am Wagen, von MITTAG */
 const MITTAG = [['12:00', '14:00']]; // Auftrag Kapitel 12: die fünfzehn mobilen Stände haben von 12 bis 14 Uhr auf
 export function lokal(l) {
-  const id = `kueche-${l.id}`, gast = l.personal.find(p => p.dienst !== 'kueche'), offen = k => lage(k, l).offen, zu = k => lage(k, l).grund;
+  const id = `kueche-${l.id}`, gast = l.personal.find(p => p.dienst !== 'kueche'), offen = k => lage(k, l).offen, zu = k => l.zu?.(k) || lage(k, l).grund;
   const K = { name: l.name, text: l.text, warte: l.warte ?? 2.5, ruf: 'kueche', wo: l.name, ...ZETTEL, warteText: l.warteText || 'Der Bon hängt in der Küche.' };
   const M = l.mobil && { ...l, id: `${l.id}-mobil`, zeiten: MITTAG, eigeneZeiten: true, mit: l, abholung: null };
   const wagen = (stellen, karte, name, offen, zu) => stellen.flatMap((s, i) => [{ id: `${karte}-s${i}`, name, zeichen: 'teller', ...s, wenn: offen, tun: { karte } }, { id: `${karte}-z${i}`, name, zeichen: 'teller', klein: true, ...s, wenn: k => !offen(k), ohneMerk: true, rede: [{ sagt: k => `Der Wagen ist verriegelt. ${zu(k)}` }] }]);
