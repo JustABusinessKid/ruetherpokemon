@@ -49,7 +49,7 @@ function licht(l, L, karte, v) {
   const male = (c, k) => misch(c.map((q, i) => q * (F[i] * (1 - nacht) + N[i] * nacht) * k * aus), [1, 1, 1], clamp(e * 1.15));
   if (drin) {
     const strom = !L.ereignisse?.includes(STROM), dt = Z.blitz ? G.t - Z.blitz.b.t : 0, flackert = strom && Z.blitz?.b.kraft > 0.8 && !ruhig() ? 1 - 0.3 * ss(1150, 1230, dt) * (1 - ss(1400, 1950, dt)) : 1; // die Lampen sacken einmal ab, erst wenn der Blitz ausgezuckt hat: sonst mehr als drei Sprünge je Sekunde
-    const D = misch([1, 1, 1], DRIN, d * (1 - nacht)), f = c => misch(misch(c.map((q, i) => q * D[i] * flackert), AUS, strom ? 0 : d * (1 - nacht) * 0.9), [0.94, 0.97, 1], clamp(e * (strom ? 0.55 : 0.8)));
+    const D = misch([1, 1, 1], weltDef().gewitter?.drin || DRIN, d * (1 - nacht)), f = c => misch(misch(c.map((q, i) => q * D[i] * flackert), AUS, strom ? 0 : d * (1 - nacht) * 0.9), [0.94, 0.97, 1], clamp(e * (strom ? 0.55 : 0.8)));
     return merke({ ...l, sonne: f(l.sonne), schatten: f(l.schatten), dunkel: Math.max(l.dunkel, d * (1 - nacht) * (strom ? 0.6 : 0.9)), gewitter: G, blitz: e });
   }
   const lampen = l.ohneStrom ? 0 : Math.max(l.lampen, clamp((d - 0.4) * 1.5)) * (1 - 0.8 * e);

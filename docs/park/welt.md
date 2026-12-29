@@ -61,8 +61,10 @@ Der Stand liegt in `save.park`, in derselben Form wie `save.ibiza` (`neuerStand(
 |---|---|
 | `phasen` | Namen zu den Kennungen: `frueh` Früher Morgen, `fruehstueck` Morgen, `pool` Vormittag, `mittag` Mittag, `siesta` Nachmittag, `nachmittag` Später Nachmittag, `abendessen` Abend, `show` Feierabend, `nacht` Nacht, `tief` Tiefe Nacht. In Bedingungen stehen die **Kennungen** (`phase: 'pool'`) |
 | `mahlzeiten`, `themenOrt` | keine: Restaurants kommen mit `karten` und Öffnungszeiten aus dem Paket `kueche` |
-| `wetter` | Schauer nach demselben Plan wie auf Ibiza, an der echten Uhr, für beide Spieler gleich. Nie Hochwasser. Bedingungen: `schoen`, `klar`, `regen`, `nass`, `gewitter`; `flut` und `nachflut` treten nie ein. Jeder Guss ist ein Gewitter |
-| `licht` | Tag von 07:45 bis 17:30, Wasser leuchtet nicht als Schwimmbecken |
+| `wetter` | Eigener Februar-Plan nach der Urlaubsuhr (`js/park/wetter.js`), für beide Spieler gleich: je Woche ein Gewittertag, drei schöne Tage, dazu Regen und Schnee. Nie Hochwasser. Bedingungen: `schoen`, `klar`, `regen`, `nass`, `gewitter`, dazu `schnee` (es fällt) und `frost` (Nebel am Morgen); bei beiden bleibt `schoen` wahr. `flut` und `nachflut` treten nie ein. In `l.wetter` stehen außerdem `faellt`, `decke`, `nebel` (0 bis 1), `gewitterKm` und `name` |
+| `festwetter` | Von Hand zu stellen: `schnee`, `frost`, `gewitter`, zusätzlich zu den Lagen von Ibiza |
+| `gewitter` | Beginn, fünf Akte, Einschlagziele und Sprüche (`js/park/gewitter.js`); gerechnet und gemalt wird es von der Laufzeit |
+| `licht` | Tag von 07:45 bis 17:30, Wasser leuchtet nicht als Schwimmbecken, eigene Lichtkarten (`fest`), Wald am Horizont (`horizont`). Alles zum Bild: `docs/park/bild.md` |
 | `worte` | Tasche, Ausweis (statt Bändchen), Parkbuch, Parkplan, die Sätze zu Tageswechsel, Warten und Abreise, `ort` für die Ladetafel |
 
 **Uhr.** Wie auf Ibiza: ein Tag von 05:30 bis 05:00, eine Urlaubsminute dauert fünf echte Sekunden. Der Park öffnet um 9 und schließt um 20 Uhr.
@@ -245,7 +247,7 @@ vorfaelle(k)                                       // die letzten 60 Ereignisse 
 - **Der Park rechnet nur vorwärts.** Wird die Uhr zurückgestellt (Event-Datum im Debug-Menü), rückt `tag0` um ganze Wochen: Der angefangene Parktag läuft zu Ende, dann folgt der nächste mit dem Wochentag der
   Welt. Die Tagesnummer springt dabei um bis zu sieben, kein Tag wird zweimal gerechnet, der Stand bleibt. Steht die Uhr höchstens eine Stunde zurück, wartet der Park, bis sie ihn einholt. Jeder Takt
   hält sich an `docs/park/sim.md`: `tag` ab 1, `minute` 0 bis 1439.
-- **Wetter.** Die Module lesen `lies('wetter')` = `{ sorte: 'sonne' | 'regen' | 'gewitter', gewitterKm }` aus der Welt. Beginnt dort ein Gewitter, bekommt die Zentrale einmal den Befehl
+- **Wetter.** Die Module lesen `lies('wetter')` = `{ sorte: 'sonne' | 'regen' | 'schnee' | 'gewitter', gewitterKm }` aus der Welt. Beginnt dort ein Gewitter, bekommt die Zentrale einmal den Befehl
   `{ art: 'ausloesen', ablauf: 'gewitter' }`.
 - **Durchsagen.** Ereignisse ab Stufe 3 sagt die Welt an, sofern sie höchstens eine Stunde her sind; mit den sechs echten Modulen sind das rund zehn am Parktag. Alles steht im Protokoll (`vorfaelle`).
 - **Stand.** `s.pakete.sim = { v, tag0, bis, blitz, stand, log }`, `stand` ist das JSON der Module (mit allen sechs bis 168 kB). Passt er nach einer Änderung an einem Modul nicht mehr, beginnt die Simulation neu,
@@ -271,8 +273,7 @@ was fehlt. Keine Attrappen: Was nicht geht, steht unter „Fehlt“.
 - **Eigenleben:** Wer allein stehen bleibt, geht auf Ibiza seinen Gewohnheiten nach. Die Liste (`js/ibiza/eigenleben.js`) nennt nur Orte des Resorts, im Park bleibt er stehen. Ein Haken für Pakete fehlt.
 - **Statisten:** Die gemalten Gäste der Ibiza-Karten gibt es im Park nicht. Die Menge kommt aus dem Paket `besucher`.
 - **`quest` und `online`** in Paketen, siehe Aufbau.
-- **Schnee:** Die Wettermaske der Figuren kennt vier Lagen, Schnee ist keine. Die Module verstehen `sorte: 'schnee'`, die Welt liefert es nicht.
-- **Gewitter:** Der Tagesplan des Moduls `sicherheit` legt eigene Gewittertage fest. Beide Quellen laufen nebeneinander: Ein Ablauf aus dem Tagesplan hat dann kein Gewitter im Bild.
+- **Schnee:** Die Wettermaske der Figuren kennt vier Lagen, Schnee ist keine: Wer im Tagesplan `wetter: 'schnee'` braucht, prüft die Bedingung in `wenn`.
 - **Wegsuche:** Zwischen zwei Karten nimmt sie die erste Tür, nicht die nächste. Bei 27 Zugängen zu den Gängen führt das zu Umwegen.
 - **Ladetafel nach der Umbenennung:** Wer über einen Raumcode dazukommt, liest `WELT.worte.ort`, also immer „Imaginelane“.
 - **Am Handy** hat den Park noch niemand gespielt.

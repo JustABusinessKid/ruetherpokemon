@@ -1,48 +1,54 @@
-// Park-Welt, Bildschicht „wetter“: fallender Schnee und Frostnebel, überall unter freiem Himmel. Beides sind Kacheln, die einmal gemalt und dann verschoben werden, wie der Regen der
-// Ansicht (js/quest/ibiza-weather.js skyDraw). Was fällt und wie dicht der Nebel steht, sagt L.wetter (../wetter.js: faellt, nebel); der liegende Schnee ist eine Lage (./lagen.js).
+// Park-Welt, Bildschicht „wetter“: fallender Schnee und Frostnebel, überall unter freiem Himmel. Was fällt und wie dicht der Nebel steht, sagt L.wetter (../wetter.js: faellt, nebel); der
+// liegende Schnee ist eine Lage (./lagen.js). Jede Tiefe ist eine eigene Zeichenfläche, einmal gemalt und danach nur noch vom Browser verschoben: In das Bild gemalt kostete dasselbe
+// drei bis sechs Millisekunden je Bild (gemessen, Firefox), so unter einer.
 import { rnd, hashStr } from '../../ibiza/kern.js';
 
 const H = hashStr('park-schneefall'), T = 32, flaeche = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), klemm = v => Math.max(0, Math.min(1, v));
-// Drei Tiefen: Kante der Kachel und Größe der Flocken in CSS-Punkten, Fall in CSS-Punkten je Sekunde, mit: so weit wandert die Schicht mit der Karte (1 = sie liegt auf ihr)
+// Drei Tiefen: Kante der Kachel, Zahl und Größe der Flocken, Fall je Sekunde (CSS-Punkte), mit: so weit wandert die Schicht mit der Karte (1 = sie liegt auf ihr)
 const TIEFEN = [{ k: 160, n: 120, s: [1, 2], fall: 46, mit: 0.85, a: 0.75 }, { k: 224, n: 70, s: [2, 3], fall: 74, mit: 1, a: 0.95 }, { k: 320, n: 26, s: [3, 5], fall: 128, mit: 1.35, a: 0.9 }];
-let muster = null, dunst = null;
-function baue(g, dpr) {
-  return { dpr, l: TIEFEN.map((q, i) => {
-    const K = Math.round(q.k * dpr), c = flaeche(K, K), x = c.getContext('2d');
-    for (let n = 0; n < q.n; n++) { const s = Math.max(1, Math.round((q.s[0] + rnd(n, i, H) * (q.s[1] - q.s[0])) * dpr)), a = Math.floor(rnd(n, i, H + 1) * (K - s)), b = Math.floor(rnd(n, i, H + 2) * (K - s)); x.fillStyle = `rgba(255,255,255,${(0.65 + 0.35 * rnd(n, i, H + 3)).toFixed(2)})`; if (s > 3) { const r = Math.round(s / 4); x.fillRect(a + r, b, s - 2 * r, s); x.fillRect(a, b + r, s, s - 2 * r); } else x.fillRect(a, b, s, s); }
-    return { K, pat: g.createPattern(c, 'repeat'), ...q };
-  }) };
+const SCHWADEN = [{ q: 7, tempo: 5, a: 0.5 }, { q: 4, tempo: -9, a: 0.34 }], N = 128; // q: CSS-Punkte je Bildpunkt
+function flocken(i) { // eine Kachel
+  const { k: K, n, s } = TIEFEN[i], c = flaeche(K, K), x = c.getContext('2d');
+  for (let j = 0; j < n; j++) { const d = Math.max(1, Math.round(s[0] + rnd(j, i, H) * (s[1] - s[0]))), a = Math.floor(rnd(j, i, H + 1) * (K - d)), b = Math.floor(rnd(j, i, H + 2) * (K - d)); x.fillStyle = `rgba(255,255,255,${(0.65 + 0.35 * rnd(j, i, H + 3)).toFixed(2)})`; if (d > 3) { x.fillRect(a + 1, b, d - 2, d); x.fillRect(a, b + 1, d, d - 2); } else x.fillRect(a, b, d, d); }
+  return c;
 }
-function schwaden(g) { // weiches Rauschen, 128 Punkte, kachelt; wird groß gezogen
-  const N = 128, c = flaeche(N, N), x = c.getContext('2d'), I = x.createImageData(N, N), z = (X, Y, w, s) => rnd(((X % w) + w) % w, ((Y % w) + w) % w, H + s), n = (X, Y, w, s) => { const xf = Math.floor(X), yf = Math.floor(Y), a = X - xf, b = Y - yf, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return (z(xf, yf, w, s) * (1 - u) + z(xf + 1, yf, w, s) * u) * (1 - v) + (z(xf, yf + 1, w, s) * (1 - u) + z(xf + 1, yf + 1, w, s) * u) * v; };
+function schwaden() { // weiches Rauschen, kachelt; wird groß gezogen
+  const c = flaeche(N, N), x = c.getContext('2d'), I = x.createImageData(N, N), z = (X, Y, w, s) => rnd(((X % w) + w) % w, ((Y % w) + w) % w, H + s), n = (X, Y, w, s) => { const xf = Math.floor(X), yf = Math.floor(Y), a = X - xf, b = Y - yf, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return (z(xf, yf, w, s) * (1 - u) + z(xf + 1, yf, w, s) * u) * (1 - v) + (z(xf, yf + 1, w, s) * (1 - u) + z(xf + 1, yf + 1, w, s) * u) * v; };
   for (let y = 0; y < N; y++) for (let X = 0; X < N; X++) { const v = 0.55 * n(X / 32, y / 16, N / 32, 20) + 0.3 * n(X / 16, y / 8, N / 8, 21) + 0.15 * n(X / 8, y / 4, N / 4, 22); I.data.set([255, 255, 255, Math.round(255 * klemm((v - 0.3) * 2.1))], (y * N + X) * 4); }
-  x.putImageData(I, 0, 0); return g.createPattern(c, 'repeat');
+  x.putImageData(I, 0, 0); return c;
+}
+let B = null, dunst = null; // B: { el, schleier, l: [Tiefen, dann Schwaden] }, hängt im Bild über den Lampen und unter Wolken und Schrift
+function haenge(licht) {
+  const el = licht.licht.parentNode; if (B?.el === el) return B;
+  const neu = (e, pixel) => { e.className = 'pk-wetter'; e.setAttribute('aria-hidden', 'true'); e.style.cssText = `position:absolute;left:0;top:0;pointer-events:none;display:none;will-change:transform;image-rendering:${pixel ? 'pixelated' : 'auto'}`; el.insertBefore(e, licht.himmel); return e; };
+  B = { el, schleier: neu(document.createElement('div')) }; B.schleier.style.width = B.schleier.style.height = '100%';
+  B.l = [...SCHWADEN.map(() => ({ el: neu(flaeche(1, 1)), key: '' })), ...TIEFEN.map(() => ({ el: neu(flaeche(1, 1), true), key: '' }))];
+  return B;
+}
+// Fläche o zeigen: kachel() so oft nebeneinander, dass sie den Ausschnitt samt Verschiebung deckt, ein Bildpunkt = q CSS-Punkte; gemalt wird nur, wenn sich die Größe ändert
+function zeige(o, kachel, K, q, W, Hh, x, y, a) {
+  const st = o.el.style; if (a < 0.02) { if (o.an) { o.an = false; st.display = 'none'; } return; }
+  const w = Math.ceil(W / q) + K, h = Math.ceil(Hh / q) + K, key = `${w},${h},${q}`;
+  if (o.key !== key) { o.key = key; o.el.width = w; o.el.height = h; st.width = `${w * q}px`; st.height = `${h * q}px`; const g = o.el.getContext('2d'); g.fillStyle = g.createPattern(kachel(), 'repeat'); g.fillRect(0, 0, w, h); }
+  if (!o.an) { o.an = true; st.display = ''; }
+  const d = window.devicePixelRatio || 1, m = v => Math.round((((v % (K * q)) + K * q) % (K * q) - K * q) * d) / d, deck = a.toFixed(2);
+  st.transform = `translate3d(${m(x)}px,${m(y)}px,0)`; if (o.deck !== deck) st.opacity = o.deck = deck;
 }
 export default {
   id: 'park-wetter',
   kronen(g, c) {
-    const w = c.L.wetter, f = w.faellt || 0, nebel = w.nebel || 0, cam = c.v?.cam, m = g.getTransform?.();
-    if (c.hell?.drin || !cam || !m?.a || typeof document === 'undefined' || (f < 0.02 && nebel < 0.02)) return;
-    const zoom = c.v.zoom, dpr = m.a / zoom, W = Math.ceil((c.view.x1 - c.view.x0) * T * m.a), Hh = Math.ceil((c.view.y1 - c.view.y0) * T * m.a), s = c.hell.sonne, tag = klemm((s[0] + s[1] + s[2]) / 3), wind = c.L.wind || { x: 0, kraft: 0 };
-    const ton = [0.3 + 0.7 * tag, 0.35 + 0.65 * tag, 0.5 + 0.5 * tag].map(v => Math.round(255 * v)), t = c.t / 1000;
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
-    if (nebel > 0.02) {
-      dunst ||= schwaden(g); g.imageSmoothingEnabled = true; g.fillStyle = dunst;
-      const alt = g.globalCompositeOperation;
-      for (const [k, tempo, a] of [[7, 5, 0.5], [4, -9, 0.34]]) { const q = k * dpr * Math.max(0.5, Math.min(1.4, zoom)), ox = -cam.x * m.a + t * tempo * dpr, oy = -cam.y * m.a + t * tempo * 0.25 * dpr; g.setTransform(q, 0, 0, q, ox, oy); g.globalAlpha = a * nebel * (0.35 + 0.65 * tag); g.fillRect(-ox / q, -oy / q, W / q, Hh / q); }
-      g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = alt;
-      const v = g.createLinearGradient(0, 0, 0, Hh), n = ton.join(); v.addColorStop(0, `rgba(${n},${0.62 * nebel})`); v.addColorStop(0.35, `rgba(${n},${0.26 * nebel})`); v.addColorStop(1, `rgba(${n},${0.16 * nebel})`); g.globalAlpha = 1; g.fillStyle = v; g.fillRect(0, 0, W, Hh);
-    }
-    if (f > 0.02) {
-      if (muster?.dpr !== dpr) muster = baue(g, dpr);
-      g.globalAlpha = 0.1 * f; g.fillStyle = `rgb(${ton})`; g.fillRect(0, 0, W, Hh);
-      muster.l.forEach((q, i) => { // die große, nahe Schicht nur, wenn es dicht schneit
-        const a = i === 2 ? klemm(f * 1.6 - 0.5) : klemm(f * 1.4), treib = wind.x * (12 + 90 * wind.kraft) * (0.6 + 0.4 * i), K = q.K, mod = v => ((Math.round(v) % K) + K) % K - K;
-        if (a < 0.02) return;
-        const ox = mod(-cam.x * m.a * q.mit + (treib * t + Math.sin(t * 0.7 + i * 2) * 9) * dpr), oy = mod(-cam.y * m.a * q.mit + q.fall * t * dpr);
-        g.globalAlpha = a * q.a * (0.42 + 0.58 * tag); g.fillStyle = q.pat; g.translate(ox, oy); g.fillRect(0, 0, W + K, Hh + K); g.translate(-ox, -oy);
-      });
-    }
-    g.restore();
+    if (typeof document === 'undefined' || !c.v?.lichtEl?.licht?.parentNode) return;
+    const w = c.L.wetter, offen = !c.hell?.drin, f = offen ? w.faellt || 0 : 0, nebel = offen ? w.nebel || 0 : 0;
+    if (f < 0.02 && nebel < 0.02 && !B?.an) return;
+    const { cam, zoom } = c.v, W = (c.view.x1 - c.view.x0) * T * zoom, Hh = (c.view.y1 - c.view.y0) * T * zoom, s = c.hell.sonne, tag = klemm((s[0] + s[1] + s[2]) / 3), wind = c.L.wind || { x: 0, kraft: 0 }, t = c.t / 1000, b = haenge(c.v.lichtEl);
+    b.an = f >= 0.02 || nebel >= 0.02;
+    const n = [0.3 + 0.7 * tag, 0.35 + 0.65 * tag, 0.5 + 0.5 * tag].map(v => Math.round(51 * v) * 5).join(), A = (q, sn) => (Math.max(q * nebel, sn * f)).toFixed(2), grund = b.an ? `linear-gradient(rgba(${n},${A(0.62, 0.1)}),rgba(${n},${A(0.26, 0.1)}) 35%,rgba(${n},${A(0.16, 0.1)}))` : '';
+    if (b.grund !== grund) { b.grund = grund; b.schleier.style.background = grund; b.schleier.style.display = grund ? '' : 'none'; }
+    SCHWADEN.forEach((q, i) => zeige(b.l[i], () => (dunst ||= schwaden()), N, q.q * Math.max(0.5, Math.min(1.4, zoom)), W, Hh, -cam.x * zoom + t * q.tempo, -cam.y * zoom + t * q.tempo * 0.25, q.a * nebel * (0.35 + 0.65 * tag)));
+    TIEFEN.forEach((q, i) => { // die große, nahe Schicht nur, wenn es dicht schneit
+      const treib = wind.x * (12 + 90 * wind.kraft) * (0.6 + 0.4 * i);
+      zeige(b.l[SCHWADEN.length + i], () => flocken(i), q.k, 1, W, Hh, -cam.x * zoom * q.mit + treib * t + Math.sin(t * 0.7 + i * 2) * 9, -cam.y * zoom * q.mit + q.fall * t, (i === 2 ? klemm(f * 1.6 - 0.5) : klemm(f * 1.4)) * q.a * (0.42 + 0.58 * tag));
+    });
   },
+  geht() { if (B) { B.schleier.remove(); for (const o of B.l) o.el.remove(); B = null; } },
 };

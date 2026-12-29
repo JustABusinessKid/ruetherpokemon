@@ -131,7 +131,7 @@ export function createLicht(karte, w, h, feld, el, orte = ORTE) {
     if (him > 0 && (t - himmelAb > 160 || t < himmelAb)) {
       himmelAb = t; const cw = Math.ceil(vw / 3), ch = 62; if (el.himmel.width !== cw || el.himmel.height !== ch) { el.himmel.width = cw; el.himmel.height = ch; }
       maleHimmel(gh, cw, ch, l, t, { schnuppen: o.schnuppen, sonneX });
-      const hoch = Math.round(Math.max(78 * (1 - Math.max(l.glut, o.immer ? 1 : 0)), 186 - vh * 0.3)); rand = him > 0.5 ? 149 - hoch : 0; el.himmel.style.transform = `translateY(${-hoch}px)`; // höchstens 30 % des Bilds (Querformat); nachts und lange davor schaut nur der untere Teil hinter der Uhr hervor
+      const hoch = Math.round(Math.max(78 * (1 - Math.max(l.glut, o.immer ? 1 : 0)), 186 - vh * 0.3)); rand = him > 0.5 ? (weltDef().licht?.kante ?? 149) - hoch : 0; el.himmel.style.transform = `translateY(${-hoch}px)`; // höchstens 30 % des Bilds (Querformat); nachts und lange davor schaut nur der untere Teil hinter der Uhr hervor
     }
   }
   // die hellen Punkte selbst, in Weltpixeln über den Kronen. sicht: { x0, y0, x1, y1 } in Feldern
