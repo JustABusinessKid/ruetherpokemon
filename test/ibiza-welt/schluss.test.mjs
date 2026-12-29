@@ -132,6 +132,12 @@ test('Einsteigen bei Nacht: Im Versteck findet er keinen, die Runden kommen wied
   const G = spiel('spa', 32, 5, '02:00', { rng: () => 0.5 }); G.sek(1); assert.ok(G.zu().ein); G.welt.stelle({ zeit: '11:00', tag: 'mi' }); G.sek(6); assert.equal(G.zu(), null); assert.equal(G.e.versetzt.length, 0);
   const B = spiel('kids', 20, 9, '02:00', { rng: () => 0.5 }); (B.welt.stand.merk[WACHE] ||= {}).bier = 1; for (let i = 0; i < 900 && B.welt.blatt?.art !== 'rede'; i++) B.sek(0.2); B.nimm(/Dosenbier neulich/); B.welt.zu(); B.sek(20); assert.equal(B.e.versetzt.length, 0, 'wer ihm ein Bier gegeben hat, darf einmal bleiben');
 });
+test('Einsteigen in Dienstkleidung: Den Kittel und die Rollenkleidung hält jeder für Personal', () => {
+  for (const d of ['zimmer-kittel', 'rollen-arzt', 'nachts-muetze']) {
+    const T = spiel('kids', 20, 9, '02:06', { rng: () => 0.5, team: ['ramona'] }); kleide(T, d); let da = 0;
+    for (let i = 0; i < 300; i++) { T.sek(0.2); if (wache(T)?.karte === 'kids') da++; } assert.ok(da > 5 && T.welt.blatt?.art !== 'rede' && !T.zu().erwischt, d);
+  }
+});
 test('Einsteigen am Tag: Zwischen den Mahlzeiten schickt einen nur hinaus, wer vom Haus wirklich da ist', () => {
   const T = spiel('la-sal', 15, 20, '11:00', { rng: () => 0.5 }); T.sek(1); assert.ok(T.sagte(/gerade geschlossen/) && !T.sagte(/Nachtwache/));
   for (let i = 0; i < 900 && T.welt.blatt?.art !== 'rede' && !T.sagte(/fällt wieder zu/); i++) { T.sek(0.2); assert.equal(T.e.versetzt.length, 0); }

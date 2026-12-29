@@ -138,6 +138,7 @@ export const VERHOER = [{ wenn: k => k.f?.id === WACHE, sagt: 'Eine Taschenlampe
 export const dunkel = k => k.l.min >= 1080; // ab sechs bis zum Morgen geht die Nachtwache; am Tag schaut jemand vom Haus herein
 const wer = (k, H) => (dunkel(k) ? WACHE : HAUS[H].wer || 'gaeste-security');
 const imVersteck = (k, H) => { const V = VERSTECK[H]; return !!V && (abstand(k, V.at[0] + 0.5, V.at[1] + 0.5, Math.max) ?? 9) <= 2.6; }; // wirklich dort, nicht nur in der Nähe
+const alsPersonal = k => Object.values(k.s.an || {}).some(d => REG.dinge.get(d)?.tags?.some(t => t === 'kittel' || t === 'nachtpersonal' || t.startsWith('rolle-'))); // wer Dienstkleidung trägt, gehört zum Haus
 const ERST = 12; // eingestiegen: Die erste Runde kommt nach acht Minuten, danach alle zwanzig
 const naechste = (k, z) => RUNDE - (um(k) - z.seit + (z.ein ? ERST : 0)) % RUNDE;
 // Die Stellen einer Runde: die Mitte jedes Bereichs im Haus, höchstens sechs
@@ -182,7 +183,7 @@ const stuehle = HAEUSER.filter(H => HAUS[H].isst).flatMap(H => { // höchstens s
 });
 export default {
   // Wer in einem geschlossenen Haus gesehen wird: die Nachtwache oder wer sonst vom Haus gerade da ist. Im Versteck sieht einen keiner
-  wachen: [{ id: 'weltlauf-eingestiegen', name: 'Nachtwächter', tags: ['personal'], orte: Object.keys(HAUS), wenn: k => { const z = zuVon(k); return !!z?.seit && !!(z.versteckt || z.ein) && !z.erwischt; }, ausser: k => dunkel(k) && imVersteck(k, k.karte), r: 6, frist: 1.2, pause: 40,
+  wachen: [{ id: 'weltlauf-eingestiegen', name: 'Nachtwächter', tags: ['personal'], orte: Object.keys(HAUS), wenn: k => { const z = zuVon(k); return !!z?.seit && !!(z.versteckt || z.ein) && !z.erwischt; }, ausser: k => (dunkel(k) && imVersteck(k, k.karte)) || alsPersonal(k), r: 6, frist: 1.2, pause: 40,
     ruft: 'Halt! Wer ist da?', folge: { wirkung: k => { const z = zuVon(k); if (z) z.erwischt = um(k); }, rede: VERHOER } }],
   punkte: [...verstecke, ...stuehle,
     { id: 'weltlauf-schluss-hanteln', karte: 'gym', at: [16, 7], name: 'Hanteln einräumen', zeichen: 'hand', klein: true, ohneMerk: true, wenn: k => kurzVor(k, 'gym'), rede: [{ sagt: 'Der Boden liegt voll. Sortiert nach: gar nichts.', wahl: [hilf(['Nach Gewicht sortieren', 'Jetzt findet jeder seine Zwanziger. Sie werden euch dafür hassen.', { laune: 4, satt: -8 }])('gym'), { text: 'Liegen lassen' }] }] }],
