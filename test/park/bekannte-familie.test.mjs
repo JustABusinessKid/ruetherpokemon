@@ -35,7 +35,7 @@ test('Hildegards Auftrag: Wer Christian Bescheid sagt, sieht ihn um sechs am Tis
 test('Erster Abend: „Man hört“ sagt nach der ersten Stunde, wo um sechs gegessen wird; geht Hildegard in der Gruppe mit, setzt man sich selbst an den Tisch', () => {
   const T = testWelt({ team: ['christian', 'hildegard', 'micha'] }), S = T.welt.stand, hoert = () => (bekannte.gehoert(T.welt.kontext())[0]?.ort ?? null); T.view('park-pyramide', 10, 10);
   T.welt.stelle({ zeit: '12:30' }); T.vor(1); assert.equal(hoert(), 'park-pyramide.tempelsaal'); { const O = { ...T.welt.kontext(), team: ['christian'] }; assert.deepEqual(bekannte.gehoert(O), []); O.l = { ...O.l, min: 1000 }; assert.match(bekannte.gehoert(O)[0].text, /sagt es vorher Hildegard/); } S.flags['einzug-schritt'] = 4; assert.equal(hoert(), null, 'erst der Rundgang'); delete S.flags['einzug-schritt'];
-  T.welt.stelle({ zeit: '18:05', werte: { satt: 30 } }); T.vor(1); T.welt.zu(); T.welt.punkt('bekannte-tafel'); assert.equal(T.welt.akt?.id, 'bekannte-abendessen'); for (let i = 0; i < 80 && T.welt.akt; i++) T.welt.takt(250);
+  T.welt.stelle({ zeit: '17:58', werte: { satt: 30 } }); T.vor(1); T.welt.zu(); assert.ok(K.zugang(TISCH.ort, T.welt.kontext()).ok, 'Madame Zineb lässt die Gruppe durch'); T.welt.punkt('bekannte-tafel'); assert.equal(T.welt.akt?.id, 'bekannte-abendessen'); for (let i = 0; i < 80 && T.welt.akt; i++) T.welt.takt(250);
   assert.equal(S.zaehler['bekannte-tisch'], 1); assert.equal(hoert(), null); assert.ok(S.werte.satt > 60);
 });
 test('Sie reagieren auf Preise und Störfälle, und ohne Simulation reden sie auch', () => {
