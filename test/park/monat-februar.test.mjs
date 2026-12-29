@@ -84,9 +84,9 @@ test('Kopf: der nächste Schritt steht immer da; Tagesbericht, Alben, Parkbuch; 
   assert.match(k(park(0, { flags: { 'ankunft-schritt': 4 } })).z['Als Nächstes'], /Schritt 4/);
   assert.match(k(park(0, { flags: { 'einzug-schritt': 2 } })).z['Als Nächstes'], /Rundgang/);
   const w = park(2, { flags: { 'eigentuemer-umbenannt': true }, zaehler: gefahren(3), alben: { ...album('bahnen-pass', 3), ...album('nacht-nur', 4) } }), x = k(w, { lohn: { angekommen: true, getauft: true } });
-  assert.deepEqual([x.title, x.z['Als Nächstes'], x.z.Tagesbericht, x.z.Hildegard, x.z['Im Februar'], x.z.Mitgefahren, x.z.Gesammelt, x.z.Parkbuch], ['Rütherland', 'Drei Parktage bis zum Tagesbericht führen (2 von 3).', 'Tag 2: 8.000 Gäste, 700.000 Euro, Zufriedenheit 80 von 100', '„Um acht ist Schluss. Auch für die Achterbahn.“',
+  assert.deepEqual([x.title, x.z['Als Nächstes'], x.z.Tagesbericht, x.z.Hildegard, x.z['Im Februar'], x.z.Mitgefahren, x.z.Gesammelt, x.z.Parkbuch], ['Rütherland', 'Drei Parktage schaffen, jeder endet um 23 Uhr (2 von 3).', '8.000 Gäste, 700.000 Euro, Zufriedenheit 80 von 100', '„Um acht ist Schluss. Auch für die Achterbahn.“',
     '16.000 Gäste, 1,4 Mio. Euro in 2 Tagen', '3 von 14 Fahrgeschäften', '7 Entdeckungen in 2 Alben', 'Christian hat jemanden vorgelassen.']);
-  assert.deepEqual(x.lohn.map(l => l.text), ['Drei Parktage bis zum Tagesbericht führen (2 von 3): 3 Super-Münzen', 'Mit sieben verschiedenen Fahrgeschäften fahren (3 von 7): Rüther nach Wahl (Episch, Parkdirektor)', '60 Entdeckungen in den Alben (7 von 60): 3 Super-Münzen', 'Abgeholt: Angekommen, Umgetauft'], 'je Reihe die nächste Etappe');
+  assert.deepEqual(x.lohn.map(l => l.text), ['Drei Parktage schaffen, jeder endet um 23 Uhr (2 von 3): 3 Super-Münzen', 'Mit sieben verschiedenen Fahrgeschäften fahren (3 von 7): Rüther nach Wahl (Episch, Parkdirektor)', '60 Entdeckungen in den Alben (7 von 60): 3 Super-Münzen', 'Abgeholt: Angekommen, Umgetauft'], 'je Reihe die nächste Etappe');
   const fertig = Object.fromEntries(ETAPPEN.filter(e => e.id !== 'schluessel').map(e => [e.id, true]));
   assert.doesNotMatch(JSON.stringify([x, k(w, { lohn: fertig }), J.look().news, M.b.banner(z, { park: () => w }), EXT.achievements()]), /Direktion|Bilanz/); assert.match(k(w, { lohn: fertig }).z['Als Nächstes'], /^Nichts mehr/);
   at('2027-02-28T09:00'); const ende = J.zeit(M);
@@ -122,8 +122,9 @@ test('Erfolge: zwölf, jeder an seinem Teil des Stands; ein fehlendes Paket und 
   for (const w of MIST) assert.deepEqual(da(w), []);
   assert.deepEqual(da(park()), ['hauptgewinn']);
   assert.deepEqual(da(park(1)), ['feierabend', 'hauptgewinn']);
-  assert.deepEqual(da(park(4)), ['chefsache', 'feierabend', 'hauptgewinn'], '4 × 3 eigene Entscheidungen');
-  assert.deepEqual(da(park(15, { tag: { zufriedenheit: 90, selbst: 0 } })), ['feierabend', 'hauptgewinn', 'millionen', 'zufrieden']);
+  assert.deepEqual(da(park(8)), ['feierabend', 'hauptgewinn']); assert.deepEqual(da(park(9)), ['chefsache', 'feierabend', 'hauptgewinn'], '9 × 3 eigene Entscheidungen');
+  assert.deepEqual(da(park(15, { tag: { zufriedenheit: 90, selbst: 0 } })), ['feierabend', 'hauptgewinn', 'millionen'], 'eine Zufriedenheit, die der Park von selbst erreicht, reicht nicht');
+  assert.deepEqual(da(park(1, { tag: { zufriedenheit: 90, selbst: 5 } })), ['feierabend', 'hauptgewinn', 'zufrieden']); assert.deepEqual(da(park(1, { tag: { zufriedenheit: 89.4, selbst: 5 } })), ['feierabend', 'hauptgewinn']);
   assert.deepEqual(da(park(0, { zaehler: gefahren(13) })), ['hauptgewinn']);
   assert.deepEqual(da(park(0, { zaehler: { ...gefahren(14), 'bahnen-viktor-nass': 1 }, alben: { ...album('hotels-naechte', 3), ...album('nacht-nur', 12) }, flags: { 'eigentuemer-umbenannt': true }, einmal: { 'einzug-finale-fertig': 1 } })), ['bahnen', 'betten', 'getauft', 'hauptgewinn', 'nachts', 'schluessel', 'viktor']);
   assert.deepEqual(da(undefined, RUETHERS.map(r => ({ id: r.id, skin: 'parkdirektor' }))), ['aufsichtsrat']); assert.deepEqual(da(undefined, RUETHERS.slice(1).map(r => ({ id: r.id, skin: 'parkdirektor' }))), []);
@@ -148,7 +149,7 @@ test('Rangliste: jeder hat seinen eigenen Park; nach Umsatz oder Zufriedenheit; 
   const save = fresh(); env(save, { players }); at('2027-02-10T12:00'); const B = J.apiFor(M);
   assert.deepEqual(rangliste(B).map(p => p.wer), ['Mike <b>'], 'ohne Tagesbericht steht der eigene Park noch nicht drin');
   save.park = park(3);
-  assert.deepEqual(J.syncFields(), { parkumsatz: 2_100_000, parkzuf: 80 }); save.park.flags['eigentuemer-umbenannt'] = true; assert.deepEqual(J.syncFields(), { parkumsatz: 2_100_000, parkzuf: 80, parkname: true });
+  assert.deepEqual(J.syncFields(), { parkumsatz: 2_100_000, parkzuf: 80 }); save.park.flags['eigentuemer-umbenannt'] = true; assert.deepEqual(J.syncFields(), { parkumsatz: 2_100_000, parkzuf: 80, parkname: true }); save.park.flags['sim-modus'] = 'simulation'; assert.equal(J.syncFields().parksim, true); save.park.flags['sim-modus'] = 'casual'; assert.equal(J.syncFields().parksim, undefined);
   assert.deepEqual(rangliste(B).map(p => [p.wer, p.me, p.parkumsatz]), [['Mike <b>', false, 5_000_000], ['Adolf', true, 2_100_000]]);
   assert.deepEqual(rangliste(B, 'parkzuf').map(p => [p.wer, p.parkzuf]), [['Adolf', 80], ['Mike <b>', 71]]);
   assert.match(J.sections().find(s => s.monat === ID).text, /^Platz 2 von 2: 2,1 Mio\. Euro, Zufriedenheit 80\.$/);
@@ -157,7 +158,7 @@ test('Rangliste: jeder hat seinen eigenen Park; nach Umsatz oder Zufriedenheit; 
   const zeile = x => EXT.board().map(f => f({ x })).filter(Boolean).join(); assert.equal(zeile({ parkumsatz: 5_000_000, parkzuf: 71, parkname: true }), 'Rütherland: 5 Mio. Euro, Zufriedenheit 71'); assert.equal(zeile({ parkumsatz: 5, parkzuf: 0 }), 'Imaginelane: 5 Euro, Zufriedenheit 0'); assert.deepEqual([zeile({}), zeile(undefined)], ['', '']);
   // Felder im sync: nur Zahlen in ihren Grenzen
   const x = v => cleanMsg('sync', { nickname: 'Adolf', x: v }).x; assert.deepEqual(x({ parkumsatz: 7, parkzuf: 88, parkname: true }), { parkumsatz: 7, parkzuf: 88, parkname: true });
-  for (const v of [{ parkumsatz: -1 }, { parkumsatz: 1e12 }, { parkumsatz: '7' }, { parkzuf: 101 }, { parkzuf: 1.5 }, { parkname: 'Rütherland' }]) assert.equal(x(v), undefined, JSON.stringify(v));
+  for (const v of [{ parkumsatz: -1 }, { parkumsatz: 1e12 }, { parkumsatz: '7' }, { parkzuf: 101 }, { parkzuf: 1.5 }, { parkname: 'Rütherland' }, { parksim: 1 }]) assert.equal(x(v), undefined, JSON.stringify(v));
   setClock(null);
 });
 
@@ -167,7 +168,7 @@ test('Tafel der Rangliste: Zeilen, Umschalten, Namen nur als Text', () => {
   const save = fresh(), wo = knoten('div'); at('2027-02-10T12:00'); env(save, { players: [{ id: 'b', nickname: '<img>', avatar: '../x', me: false, t: 1, x: { parkumsatz: 5_000_000, parkzuf: 71 } }] });
   globalThis.document = { createElement: knoten };
   try {
-    const S = M.b.system.screen, B = J.apiFor(M); S.mount(wo, B); S.show(B); assert.match(wo.textContent, /Dein Park steht noch nicht drin/); assert.equal(suche(wo, 'lb-row').length, 1); assert.deepEqual([suche(wo, 'lname')[0]._t, suche(wo, 'av')[0].src], ['<img>', 'sprites/christian.png']);
+    const S = M.b.system.screen, B = J.apiFor(M); S.mount(wo, B); S.show(B); assert.match(wo.textContent, /Dein Park steht noch nicht drin/); assert.equal(suche(wo, 'lb-row').length, 1); assert.equal(suche(wo, 'lsub')[0]._t, 'Imaginelane, Casual'); assert.deepEqual([suche(wo, 'lname')[0]._t, suche(wo, 'av')[0].src], ['<img>', 'sprites/christian.png']);
     save.park = park(3); S.show(B); assert.deepEqual(suche(wo, 'lb-row').map(r => r.cls), ['lb-row', 'lb-row me']); assert.equal(suche(wo, 'tr')[0]._t, '5 Mio. Euro');
     wo.kinder[1].kinder[1].hoerer.click(); assert.deepEqual([suche(wo, 'lb-row').map(r => r.cls), suche(wo, 'tr').map(t => t._t), wo.kinder[1].kinder.map(b => b.attr['aria-pressed'])], [['lb-row me', 'lb-row'], ['80 von 100', '71 von 100'], ['false', 'true']]);
     wo.kinder[1].kinder[0].hoerer.click(); env(save); S.show(J.apiFor(M)); assert.match(wo.textContent, /Christian führt/);

@@ -37,8 +37,8 @@ export function stand(w) {
   return {
     da: einmal['ankunft-da'] != null || plain(w.ort), getauft: !!flags['eigentuemer-umbenannt'], name: parkname(w), schritt: nat(+flags[LIEST.schritt[1]], 99), rundgang: nat(+flags[LIEST.rundgang[1]], 99), fertig: einmal[LIEST.fertig[1]] != null,
     tage: T.length, letzter: T.length ? T.at(-1) : null, liste: T, gaeste, umsatz: nat(summe('umsatz') + (heute.fertig === false ? Object.values(obj(heute.u)).reduce((a, v) => a + zahl(v), 0) : 0)),
-    zuf: T.length ? Math.round(gaeste ? T.reduce((a, t) => a + zahl(t.zufriedenheit, 100) * zahl(t.gaeste), 0) / gaeste : 100) : null, beste: Math.max(0, ...T.map(t => zahl(t.zufriedenheit, 100))),
-    selbst: nat(summe('selbst') + (heute.fertig === false ? zahl(heute.selbst) : 0)), faelle: nat(summe('stoerfaelle')), heute: heute.fertig === false ? nat(heute.gaeste) : 0,
+    zuf: T.length ? Math.round(gaeste ? T.reduce((a, t) => a + zahl(t.zufriedenheit, 100) * zahl(t.gaeste), 0) / gaeste : 100) : null, gut: T.some(t => zahl(t.zufriedenheit, 100) >= 90 && zahl(t.selbst) >= 5), sim: flags['sim-modus'] === 'simulation', // Modus: js/park/simwelt.js
+    selbst: nat(summe('selbst') + (heute.fertig === false ? zahl(heute.selbst) : 0)), heute: heute.fertig === false ? nat(heute.gaeste) : 0,
     satz: typeof satz.text === 'string' && typeof satz.name === 'string' ? [satz.name.slice(0, 40), satz.text.slice(0, 200)] : null,
     bahnen: BAHNEN.filter(x => z[`bahnen-${x}`] > 0 || z[`akt:bahnen-${x}-fahrt`] > 0).length, betten: album(LIEST.betten[1]), nachts: album(LIEST.nachts[1]), nass: z[LIEST.nass[1]] > 0,
     alben: alben.length, funde: alben.reduce((a, [, n]) => a + n, 0), zuletzt: typeof buch === 'string' ? buch.slice(0, 160) : '',
@@ -50,8 +50,8 @@ export function stand(w) {
 export const ETAPPEN = [
   { id: 'angekommen', art: 'weg', name: 'Angekommen', ziel: 'Im eigenen Park ankommen', hat: s => +s.da, soll: 1, lohn: { coins: 2 }, text: '2 Super-Münzen' },
   { id: 'getauft', art: 'weg', name: 'Umgetauft', ziel: 'Dem Park einen neuen Namen geben', hat: s => +s.getauft, soll: 1, lohn: { rarity: 'episch', id: 'random' }, text: 'ein Rüther (Episch, Parkdirektor)' },
-  { id: 'tage3', art: 'tage', name: 'Drei Parktage', ziel: 'Drei Parktage bis zum Tagesbericht führen', hat: s => s.tage, soll: 3, lohn: { coins: 3 }, text: '3 Super-Münzen' },
-  { id: 'tage10', art: 'tage', name: 'Zehn Parktage', ziel: 'Zehn Parktage bis zum Tagesbericht führen', hat: s => s.tage, soll: 10, lohn: { rarity: 'legendaer', id: 'random' }, text: 'ein Rüther (Legendär, Parkdirektor)' },
+  { id: 'tage3', art: 'tage', name: 'Drei Parktage', ziel: 'Drei Parktage schaffen, jeder endet um 23 Uhr', hat: s => s.tage, soll: 3, lohn: { coins: 3 }, text: '3 Super-Münzen' },
+  { id: 'tage10', art: 'tage', name: 'Zehn Parktage', ziel: 'Zehn Parktage schaffen, jeder endet um 23 Uhr', hat: s => s.tage, soll: 10, lohn: { rarity: 'legendaer', id: 'random' }, text: 'ein Rüther (Legendär, Parkdirektor)' },
   { id: 'bahnen7', art: 'bahnen', name: 'Sieben Fahrgeschäfte', ziel: 'Mit sieben verschiedenen Fahrgeschäften fahren', hat: s => s.bahnen, soll: 7, lohn: { rarity: 'episch', id: 'choice' }, text: 'Rüther nach Wahl (Episch, Parkdirektor)' },
   { id: 'funde60', art: 'funde', name: '60 Entdeckungen', ziel: '60 Entdeckungen in den Alben', hat: s => s.funde, soll: 60, lohn: { coins: 3 }, text: '3 Super-Münzen' },
   { id: 'schluessel', art: 'ende', name: 'Schlüssel behalten', ziel: 'Der alten Direktion die Bilanz zeigen', hat: s => +s.fertig, soll: 1, ab: true, lohn: { rarity: 'legendaer', id: 'choice' }, text: 'Rüther nach Wahl (Legendär, Parkdirektor)' },
@@ -91,8 +91,8 @@ export function clean(raw) {
 }
 
 // ---------- Rangliste der Parks: Jeder leitet seinen eigenen ----------
-// Drei Felder im sync jedes Spielers. Der eigene Park kommt frisch aus dem eigenen Stand, die anderen aus der Online-Welt
-const meins = s => (s?.umsatz > 0 && s.zuf != null ? { parkumsatz: s.umsatz, parkzuf: s.zuf, ...(s.getauft && { parkname: true }) } : null);
+// Felder im sync jedes Spielers: Umsatz, Zufriedenheit, umgetauft, Modus (als Casual führt sich der Park selbst und liegt bei 92 bis 100, als Simulation ohne Zutun bei 56 bis 82; darum steht der Modus in der Zeile). Der eigene Park kommt frisch aus dem eigenen Stand, die anderen aus der Online-Welt
+const meins = s => (s?.umsatz > 0 && s.zuf != null ? { parkumsatz: s.umsatz, parkzuf: s.zuf, ...(s.getauft && { parkname: true }), ...(s.sim && { parksim: true }) } : null);
 export function rangliste(api, nach = 'parkumsatz') {
   const ich = meins(stand(welt(api))), P = api.online.players(), alle = P.some(p => p.me) ? P : [{ me: true, nickname: api.nickname(), avatar: 'christian' }, ...P];
   return alle.map(p => ({ me: !!p.me, wer: p.nickname || '?', avatar: p.avatar, ...(p.me ? ich : p.x?.parkumsatz > 0 && p.x.parkzuf != null ? p.x : null) })).filter(p => p.parkumsatz > 0).sort((a, b) => b[nach] - a[nach] || b.parkumsatz - a.parkumsatz);
@@ -111,7 +111,7 @@ function zeigeTafel(api) {
   L.forEach((p, i) => {
     const row = el('div', `lb-row${p.me ? ' me' : ''}`), av = el('img', 'av'), meta = el('div', 'lmeta'), wert = el('div', 'lstats');
     av.alt = ''; av.src = `sprites/${/^[a-z]{2,16}$/.test(p.avatar || '') ? p.avatar : 'christian'}.png`;
-    meta.append(el('div', 'lname', p.wer), el('div', 'lsub', name(p.parkname)));
+    meta.append(el('div', 'lname', p.wer), el('div', 'lsub', `${name(p.parkname)}, ${p.parksim ? 'Simulation' : 'Casual'}`));
     wert.append(el('div', 'tr', nach === 'parkzuf' ? `${p.parkzuf} von 100` : euro(p.parkumsatz)), el('div', 'sub', nach === 'parkzuf' ? euro(p.parkumsatz) : `Zufriedenheit ${p.parkzuf}`));
     row.append(el('div', `rank${i < 3 ? ` medal px-circle m${i + 1}` : ''}`, String(i + 1)), av, meta, wert); tafel.append(row);
   });
@@ -136,7 +136,7 @@ export function kopf(z, w, sys, inv = {}) {
     text: s?.da ? 'Der Park gehört euch, den ganzen Februar. Er läuft weiter, auch wenn keiner von euch hinsieht.' : 'Hauptgewinn: ein Freizeitpark. Ein ganzer. Er gehört den Rüthers, den ganzen Februar.',
     zeilen: [
       ['Als Nächstes', weiter(z, s, reihe)],
-      t && ['Tagesbericht', `Tag ${fmt(t.tag)}: ${fmt(zahl(t.gaeste))} Gäste, ${euro(zahl(t.umsatz))}, Zufriedenheit ${Math.round(zahl(t.zufriedenheit, 100))} von 100`],
+      t && ['Tagesbericht', `${fmt(zahl(t.gaeste))} Gäste, ${euro(zahl(t.umsatz))}, Zufriedenheit ${Math.round(zahl(t.zufriedenheit, 100))} von 100`],
       s?.satz && [s.satz[0], `„${s.satz[1]}“`],
       s?.tage > 1 && ['Im Februar', `${fmt(s.gaeste)} Gäste, ${euro(s.umsatz)} in ${s.tage} Tagen`],
       s?.bahnen > 0 && ['Mitgefahren', `${s.bahnen} von ${BAHNEN.length} Fahrgeschäften`],
@@ -177,10 +177,10 @@ const im = f => save => { const s = stand(save?.park); return !!s && !!f(s, save
 const ERFOLGE = [
   { id: 'm02-park-hauptgewinn', name: 'Hauptgewinn', desc: 'Komm im eigenen Freizeitpark an.', icon: 'haunebu', when: im(s => s.da) },
   { id: 'm02-park-getauft', name: 'Neues Schild', desc: 'Gib dem Park einen neuen Namen.', icon: 'star', when: im(s => s.getauft) },
-  { id: 'm02-park-feierabend', name: 'Licht aus, Tor zu', desc: 'Führ einen ganzen Parktag bis zum Tagesbericht.', icon: 'quest', when: im(s => s.tage >= 1) },
-  { id: 'm02-park-chefsache', name: 'Chefsache', desc: 'Triff zehn Entscheidungen im Leitstand selbst.', icon: 'gear', when: im(s => s.selbst >= 10) },
+  { id: 'm02-park-feierabend', name: 'Licht aus, Tor zu', desc: 'Führ einen ganzen Parktag, bis um 23 Uhr der Tagesbericht kommt.', icon: 'quest', when: im(s => s.tage >= 1) },
+  { id: 'm02-park-chefsache', name: 'Chefsache', desc: 'Triff 25 Entscheidungen im Park selbst.', icon: 'gear', when: im(s => s.selbst >= 25) },
   { id: 'm02-park-millionen', name: 'Zehn Millionen', desc: 'Nimm im Februar zehn Millionen Euro ein.', icon: 'coin', when: im(s => s.umsatz >= 1e7) },
-  { id: 'm02-park-zufrieden', name: 'Neunzig von hundert', desc: 'Schließ einen Parktag mit Zufriedenheit 90 oder besser ab.', icon: 'trophy', when: im(s => s.beste >= 90) },
+  { id: 'm02-park-zufrieden', name: 'Neunzig von hundert', desc: 'Schaff an einem Parktag Zufriedenheit 90 und triff dabei fünf Entscheidungen selbst.', icon: 'trophy', when: im(s => s.gut) },
   { id: 'm02-park-bahnen', name: 'Alles gefahren', desc: 'Fahr mit allen vierzehn Fahrgeschäften.', icon: 'lightning', when: im(s => s.bahnen >= BAHNEN.length) },
   { id: 'm02-park-viktor', name: 'Viktor wurde nass', desc: 'Setz Viktor in eine Wasserbahn. Freiwillig geht er nicht.', icon: 'profile', when: im(s => s.nass) },
   { id: 'm02-park-betten', name: 'Woanders geschlafen', desc: 'Schlaf in drei versteckten Unterkünften.', icon: 'bag', when: im(s => s.betten >= 3) },
@@ -197,12 +197,12 @@ export default {
   kopf: (z, api) => { const p = api.peek(); return kopf(z, welt(api), p?.sys, p?.inv); },
   banner: (z, api) => {
     const s = stand(welt(api)), t = s?.letzter;
-    return { title: parkname(welt(api)), face: 'christian', line: !s?.da ? 'Die Charter-Haunebu fliegt in den eigenen Freizeitpark.' : z.tag?.uebergabe && !s.fertig ? 'Letzter Tag. Die alte Direktion will die Bilanz hören.'
-      : t ? `Tag ${fmt(t.tag)}: ${fmt(zahl(t.gaeste))} Gäste, Zufriedenheit ${Math.round(zahl(t.zufriedenheit, 100))} von 100.` : 'Der Park läuft. Christian zählt die Drehkreuze.' };
+    return { title: parkname(welt(api)), face: 'christian', line: !s?.da ? 'Die Charter-Haunebu fliegt in den eigenen Freizeitpark.' : z.tag?.uebergabe && !s.fertig ? 'Der 28. Februar. Die alte Direktion will die Bilanz hören.'
+      : t ? `Letzter Tag: ${fmt(zahl(t.gaeste))} Gäste, Zufriedenheit ${Math.round(zahl(t.zufriedenheit, 100))} von 100.` : 'Der Park läuft. Christian zählt die Drehkreuze.' };
   },
 
   // ---------- Parkdirektor: Mütze, Amtskette und Generalschlüssel über dem echten Gesicht (css/park/monat.css) ----------
-  skins: [{ id: DIREKTOR, name: 'Parkdirektor', share: 0.25 }],
+  skins: [{ id: DIREKTOR, name: 'Park\u00ADdirektor', share: 0.25 }], // weiches Trennzeichen: Die Spalte im Rütherdex ist schmal
 
   // ---------- Deko ----------
   stops: () => ({ name: 'Popcornwagen', icon: `${A}icon-popcorn.png`, cooling: 'Der Popcornwagen poppt noch.', say: ['Süß oder salzig? Christian nimmt beides. In eine Tüte.', 'Außenstelle des Parks. Mehr ist im Februar nicht drin.', 'Hildegard hat die Tüte zugefaltet. Für später.', 'Der Wagen dampft. Es ist Februar, da dampft alles.', 'Eine Portion Freizeitpark, ohne Schlange.'] }),
@@ -247,5 +247,5 @@ export default {
     onSection(id, api) { if (id === 'rangliste') api.open(); },
     screen: { title: 'Rangliste der Parks', mount(wo) { tafel = wo; }, show: zeigeTafel },
   },
-  online: { sync: { parkumsatz: v => (Number.isInteger(v) && v > 0 && v <= 1e9 ? v : null), parkzuf: v => (Number.isInteger(v) && v >= 0 && v <= 100 ? v : null), parkname: v => (v === true ? true : null) } },
+  online: { sync: { parkumsatz: v => (Number.isInteger(v) && v > 0 && v <= 1e9 ? v : null), parkzuf: v => (Number.isInteger(v) && v >= 0 && v <= 100 ? v : null), parkname: v => (v === true ? true : null), parksim: v => (v === true ? true : null) } },
 };
