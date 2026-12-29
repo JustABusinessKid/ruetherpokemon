@@ -59,9 +59,10 @@ const FEST = { schoen: () => form('clear', 0, 0, 0), regen: () => form('pour', 0
 export function setWetter(name) { zwang = FEST[name] ? name : null; forceFix(zwang); }
 export function wetter(real = Date.now()) {
   if (zwang) return FEST[zwang]();
-  // Zweite Welt: eigener Wetterplan statt Ibizas Unwetter. weltDef().wetter(real) → { phase, rain, level, storm } wie weatherAt; „nach der Flut“ gibt es dort nicht
+  // Zweite Welt: eigener Wetterplan statt Ibizas Unwetter. weltDef().wetter(real) → { phase, rain, level, storm } wie weatherAt.
+  // „Nach der Flut“ gibt es dort nicht: Ohne Regen, Hochwasser und Aufzug ist es schön, auch wenn der Plan noch „ease“ oder „drain“ meldet
   const plan = weltDef().wetter;
-  if (plan) { const p = plan(real) || {}; return form(p.phase || 'clear', p.rain || 0, p.level || 0, 0, p.storm || 0); }
+  if (plan) { const p = plan(real) || {}, als = phase => form(phase, p.rain || 0, p.level || 0, 0, p.storm || 0), w = als(p.phase || 'clear'); return w.regen || w.flut || w.aufzug ? w : als('clear'); }
   const w = weatherAt(real), off = real - new Date(real).getTimezoneOffset() * 60_000, day = Math.floor(off / DAY), t = off - day * DAY;
   let nach = 0;
   for (const s of showers(day)) { const ende = s.at + s.build + s.pour + s.ease + s.drain; if (s.peak >= FLUT_AB && t >= ende && t < ende + NACHFLUT_MS) nach = Math.max(nach, 1 - (t - ende) / NACHFLUT_MS); }

@@ -1690,12 +1690,12 @@ dieser Haken: Ohne sie gilt an jeder Stelle, was bisher galt. Je Haken stehen zw
 | `phasen: { pool: 'Vormittag' }` | `uhr.js` `phaseName`, darüber `wege.js` `phaseWort` (Kopfzeile, Warten, Test-Blatt) | Namen aus `PHASEN`; die Kennungen bleiben |
 | `mahlzeiten: [[von, bis, Name, Ort]]` | `wege.js` `programm` | drei im La Sal; `[]` = keine, ohne Ort steht der Eintrag ohne „Hin“ im Programm |
 | `themenOrt: [trocken, nass]` | `wege.js` `programm` | `['the-stage', 'lobby-palace.salinas']` |
-| `wetter(real)` → `{ phase, rain, level, storm }` | `uhr.js` `wetter` | Ibizas Unwetterplan (`weatherAt`). `setWetter` geht weiter vor; „nach der Flut“ gibt es mit eigenem Plan nicht |
+| `wetter(real)` → `{ phase, rain, level, storm }` | `uhr.js` `wetter` | Ibizas Unwetterplan (`weatherAt`). `setWetter` geht weiter vor; „nach der Flut“ gibt es mit eigenem Plan nicht: Ohne Regen (`rain` bis 0,15), Hochwasser (`level` bis 0,25) und Aufzug (`build`) ist es schön, auch bei `ease` und `drain`. `flut` gilt nur, wenn der Plan selbst `level` über 0,25 nennt |
 | `licht.becken: false` | `licht.js` `lichtquellen` | kleines Wasser ohne Kartenrand leuchtet als Schwimmbecken |
 | `licht.tag: { auf, unter }` (Minuten) | `licht.js` `tageslicht` | 380 und 1212. Die Tabelle bleibt, Morgen und Abend verschieben sich; der Tag muss mindestens vier Stunden haben |
 | `worte: { <schlüssel>: Text }` | `weltWort(schlüssel, heutiger Text)` | der heutige Text |
 
-Schlüssel in `worte`, die der Rahmen liest: `tasche`, `band` (Tasche, Meldung, Hinweis auf der Karte), `tagebuch`, `plan`, `abreise` (Knopf unter „Mehr“),
+Schlüssel in `worte`, die der Rahmen liest: `tasche` (Knopf der Leiste und Überschrift), `band` (Tasche, Meldung, Hinweis auf der Karte), `tagebuch`, `plan` (beide nur Überschrift; die Knöpfe heißen fest „Tagebuch“ und „Plan“), `abreise` (Knopf unter „Mehr“),
 `neuerTag`, `programm-leer`, `warteorte` (beide im Tagesprogramm), `kein-warteort` (Meldung). Die Ansicht und `js/app.js` fragen mit eigenen Schlüsseln über `wort(schlüssel, heutiger Text)` an der Weltebene (`betritt`) und an der Welt.
 
 **Weitere Haken.**

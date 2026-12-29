@@ -104,6 +104,16 @@ test('Wetter, gesetzt: WELT.wetter(real) ist der Plan der Welt, ohne Flut und oh
     assert.equal(U.wetter(regenzeit).regen, true, 'danach gilt wieder Ibizas Plan');
   } finally { U.setWetter('schoen'); }
 });
+test('Wetter, gesetzt: Hört der Regen auf, ist es schön, auch solange der Plan noch „ease“ oder „drain“ meldet; „nach der Flut“ kommt nie vor', () => {
+  U.setWetter(null);
+  try {
+    for (const phase of ['drain', 'ease']) for (const level of [0, 0.1]) mitWelt({ wetter: () => ({ phase, rain: 0, level }) }, () => { const w = U.wetter(0); assert.deepEqual([w.nachflut, w.nass, w.schoen, w.klar, w.key], [false, false, true, true, ''], `${phase}, Pegel ${level}`); });
+    // ein ganzer Schauer aus weatherAt ohne Pegel: zu jeder Zeit zieht es zu, es regnet oder es ist schön (sonst wären die Startstellen beider Lagen zu)
+    const phasen = new Set();
+    mitWelt({ wetter: real => ({ ...weatherAt(real), level: 0 }) }, () => { for (let t = regenzeit - 3_600_000; t < regenzeit + 3_600_000; t += 15_000) { const w = U.wetter(t); phasen.add(weatherAt(t).phase); assert.equal(w.nachflut || w.flut, false); assert.ok(w.schoen || w.regen || w.aufzug, `${weatherAt(t).phase}: keine Lage`); } });
+    assert.deepEqual([...phasen].sort(), ['build', 'clear', 'drain', 'ease', 'pour'], 'die Probe hat jede Phase gesehen');
+  } finally { U.setWetter('schoen'); }
+});
 
 // ---------- 5. Lichtkarte: Orte, Becken, Sonnenzeiten, Punkte je Feld ----------
 const AUSSEN = KARTEN.out.layouts[0].map, feldOut = (x, y) => AUSSEN[y]?.[x] ?? '#';
@@ -173,10 +183,11 @@ test('Lichtkarte, gesetzt: ab 500 Feldern Kante zwei Punkte je Feld', async () =
 // ---------- 6. Feste Wörter ----------
 const keinPlatz = () => { const T = testWelt({ karten: { 'haken-leer': { id: 'ibiza-haken-leer', name: 'Leer', welt: { frei: true }, layouts: [{ map: flur() }], legend: {} } } }); T.welt.stelle({ zeit: '11:00' }); T.view('haken-leer', 4, 4); T.welt.warteBis(720); return T.e.gesagt.join(' | '); }; // eine Karte ohne einen einzigen Sitzplatz
 const BLAETTER = [{ art: 'tasche', band: 'gold', dinge: [] }, { art: 'buch', werte: [], zust: [], ruf: [], heute: [], gestern: [] }, { art: 'plan', orte: [], rest: 0, wahl: null, leute: [], b: 10, bilder: {} }, { art: 'mehr' }, { art: 'heute', tag: 'Montag', zeit: '23:00', wetter: 'Sonne', punkte: [], warten: [{ min: 1380, text: 'Eine Stunde' }] }];
-const seiten = () => mitSeite(async ({ made, dom }) => { const { createUi } = await import('../../js/ibiza/ui.js'), ui = createUi(dom(), dom()); const out = BLAETTER.map(b => { ui.blatt(b); return String(made[0].innerHTML); }); await new Promise(r => setTimeout(r, 20)); return out; });
+const seiten = () => mitSeite(async ({ made, dom }) => { const { createUi } = await import('../../js/ibiza/ui.js'), ui = createUi(dom(), dom()), leiste = String(made[0].innerHTML); const out = [...BLAETTER.map(b => { ui.blatt(b); return String(made[0].innerHTML); }), leiste]; await new Promise(r => setTimeout(r, 20)); return out; });
 const neuerTag = () => { const T = welt('04:50'); T.vor(45); return T.e.gesagt.filter(x => typeof x === 'string').join(' | '); };
 test('Wörter, Vorgabe: Tasche mit Bändchen, Urlaubstagebuch, Hotelplan, Abreisen, „Ein neuer Urlaubstag.“', async () => {
-  const [tasche, buch, plan, mehr, heute] = await seiten();
+  const [tasche, buch, plan, mehr, heute, leiste] = await seiten();
+  assert.match(leiste, /<button data-a="tasche">Tasche<\/button>/);
   assert.match(heute, /Für heute ist alles gelaufen\. Bett oder Bar\./); assert.match(heute, /Auf Bank, Liege oder am Tresen\./); assert.match(keinPlatz(), /Zum Warten fehlt ein Platz: Bank, Liege oder Tresen\./);
   assert.match(tasche, /<b>Tasche<\/b>/); assert.match(tasche, /Bändchen: gold/); assert.match(buch, /<b>Urlaubstagebuch<\/b>/); assert.match(plan, /<b>Hotelplan<\/b>/); assert.match(mehr, />Abreisen \(zurück zur Karte\)</);
   assert.match(neuerTag(), /\. Ein neuer Urlaubstag\./);
@@ -185,7 +196,8 @@ test('Wörter, Vorgabe: Tasche mit Bändchen, Urlaubstagebuch, Hotelplan, Abreis
 });
 test('Wörter, gesetzt: WELT.worte ersetzt sie in der Oberfläche, in der Laufzeit und an der Weltebene der Ansicht', async () => {
   await mitWeltAsync({ worte: { tasche: 'Rucksack', band: 'Ausweis', tagebuch: 'Parkbuch', plan: 'Parkplan', abreise: 'Park verlassen', neuerTag: 'Der Park schließt nie.', 'programm-leer': 'Heute kommt nichts mehr.', warteorte: 'Auf einer Bank.', 'kein-warteort': 'Hier steht keine Bank.' } }, async () => {
-    const [tasche, buch, plan, mehr, heute] = await seiten();
+    const [tasche, buch, plan, mehr, heute, leiste] = await seiten();
+    assert.match(leiste, /<button data-a="tasche">Rucksack<\/button>/, 'der Knopf heißt wie das Blatt, das er öffnet'); assert.doesNotMatch(leiste, /Tasche/);
     assert.match(heute, /Heute kommt nichts mehr\./); assert.match(heute, /Auf einer Bank\./); assert.doesNotMatch(heute, /Bett oder Bar|Liege|Tresen/); assert.match(keinPlatz(), /Hier steht keine Bank\./);
     assert.match(tasche, /<b>Rucksack<\/b>/); assert.match(tasche, /Ausweis: gold/); assert.match(buch, /<b>Parkbuch<\/b>/); assert.match(plan, /<b>Parkplan<\/b>/); assert.match(mehr, />Park verlassen</);
     for (const html of [tasche, buch, plan, mehr]) assert.doesNotMatch(html, /Bändchen|Urlaubstagebuch|Hotelplan|zurück zur Karte/);
