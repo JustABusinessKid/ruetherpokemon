@@ -17,9 +17,9 @@ const klemm = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 
 // ---------- Kleidung: Februar. Begrenzt viele Sorten, sonst läuft der Bildervorrat (figuren.js VORRAT) über ----------
 const HAUT = ['#F6C9A8', '#EDB48E', '#D99A6C', '#8A5A3C'], HAAR = ['#3A2A1E', '#6B4A2A', '#C9A24A', '#B9B4AC', '#1E1E22', '#B5532E'], JACKE = ['#B03B2B', '#2F6FB0', '#3C6E47', '#D9A22E', '#5B4A78', '#28282F', '#C7BBA4', '#2C8C86', '#C2607E', '#7A4A2A'], HOSE = ['#2B3A55', '#3B3B40', '#5A4632', '#46505A'];
-const sorte = i => { const r = n => rnd(i, n, H); return { haut: HAUT[Math.floor(r(1) * HAUT.length)], haar: HAAR[Math.floor(r(2) * HAAR.length)], hemd: JACKE[i % JACKE.length], hose: HOSE[Math.floor(r(3) * HOSE.length)], hut: r(4) < 0.45 ? 'kappe' : null, brille: r(5) < 0.15, kurz: false, rot: 0, hand: [null, null, null, 'handy', 'tuete', 'glas'][Math.floor(r(6) * 6)] }; };
+const sorte = i => { const r = n => rnd(i, n, H); return { haut: HAUT[Math.floor(r(1) * HAUT.length)], haar: HAAR[Math.floor(r(2) * HAAR.length)], hemd: JACKE[i % JACKE.length], hose: HOSE[Math.floor(r(3) * HOSE.length)], hut: r(4) < 0.45 ? 'kappe' : false /* null würfelte einen Strohhut */, brille: r(5) < 0.15, kurz: false, rot: 0, hand: [null, null, null, 'handy', 'tuete', 'glas'][Math.floor(r(6) * 6)] }; };
 export const GROSS = Array.from({ length: 36 }, (_, i) => sorte(i)), KIND = Array.from({ length: 14 }, (_, i) => ({ ...sorte(i + 70), hand: [null, null, 'eis', null][i % 4], brille: false }));
-export const PONCHO = ['#9FC4DE', '#E8D24A', '#D98AA8'].map((farbe, i) => ({ ...sorte(i + 90), hemd: farbe, haar: farbe, hut: null, hand: null }));
+export const PONCHO = ['#9FC4DE', '#E8D24A', '#D98AA8'].map((farbe, i) => ({ ...sorte(i + 90), hemd: farbe, haar: farbe, hut: false, hand: null }));
 
 // ---------- Geometrie: einmal gerechnet ----------
 // Vor dem Tor endet das Netz: durch die Drehkreuze zu Parkplatz und Bushalt, von innen nach außen. Drei Einlassachsen: Hotel und Jahreskarte links, Tagestickets in der Mitte, Premium rechts
@@ -175,6 +175,7 @@ function ankunft(M, g, frei) {
 function richte(M, g, frei, einheiten, dt, sofort = false) {
   const n = g.koepfe.length;
   if (g.z === 'steht') g.koepfe.forEach((k, i) => { const a = i / n * 6.283 + g.nr, r = n < 3 ? 0.42 : 0.55 + n * 0.07; k.tx = g.mx + Math.cos(a) * r; k.ty = g.my + Math.sin(a) * r * 0.72; if (!frei(k.tx, k.ty)) { k.tx = g.mx; k.ty = g.my; } k.schaut = g.mx - k.tx; });
+  else if (g.z === 'sitzt') for (const k of g.koepfe) { k.tx = k.sitz[0]; k.ty = k.sitz[1]; k.schaut = g.mx - k.tx; k.sitzt = Math.abs(k.x - k.tx) + Math.abs(k.y - k.ty) < 0.2; }
   else if (g.z === 'geht') for (const k of g.koepfe) {
     const w = g.quer * g.hb + k.seit, q = spur(g, Math.max(0, g.s - k.hinten), Math.abs(w) * 1.4); let f = 1; while (f > 0 && !frei(q.x + q.nx * w * f, q.y + q.ny * w * f)) f -= 0.25;
     k.tx = q.x + q.nx * w * f; k.ty = q.y + q.ny * w * f; k.schaut = 0;
@@ -258,4 +259,4 @@ export function treffer(gruppen, x, y) {
   let best = null; for (const g of gruppen) for (const k of g.koepfe) { const dx = Math.abs(k.x - x), dy = y - k.y; if (dx < 0.42 && dy > -0.85 && dy < 0.45 && (!best || dx < best.d)) best = { g, k, d: dx }; }
   return best;
 }
-export { setzeWeg, in_, VORP };
+export { setzeWeg, richte, in_, VORP };
