@@ -257,6 +257,20 @@ vorfaelle(k)                                       // die letzten 60 Ereignisse 
 - **Module.** `js/park/sim/index.js` reicht den Verbund der sechs Rechenkerne durch (`js/park/sim/bund.js`, `docs/park/sim-bund.md`); einen anderen Weg gibt es nicht. Ein Befehl zwischen zwei Minuten steht
   sofort im Spielstand.
 
+### Zwei Spieler
+
+Jeder führt seinen eigenen Park (Sebis Entscheidung vom 28.12.2026). Beide rechnen mit demselben Seed (2027) auf derselben Uhr.
+
+| | Gleich bei beiden | Jeder für sich |
+|---|---|---|
+| Zeit | Uhrzeit, Wochentag, Tag und Nacht; wer schläft, ist voraus, bis er zehn Minuten Pause macht | Nummer des Parktags: Sie zählt ab der Woche, in der er zum ersten Mal da war |
+| Wetter | jeder Schauer und jedes Gewitter, nach der echten Uhr | – |
+| Park | Karten, Bahnen, Personalplan, Preise und Bestände am ersten Tag. Wer in derselben Woche beginnt und nichts entscheidet, sieht denselben Park | Gäste, Schlangen, Störfälle, Kasse, Personal, Casual oder Simulation, jede Entscheidung |
+| Protokoll | – | Durchsagen und `vorfaelle` nennen nur den eigenen Park |
+
+**Was die beiden voneinander sehen:** im Park nichts. Es gibt keine geteilten Plätze, keinen Mitspieler auf der Karte, keine Nachricht aus dem anderen Park. Im Gespräch gilt also: Uhr und Wetter stimmen überein, eine
+stehende Bahn nicht. Der Vergleich über die Rangliste (Umsatz, Bilanz) ist noch nicht gebaut; die Zahlen dafür liegen in `park(k).lies('leitung')` (`bericht`, `bilanz`).
+
 ### Kosten am Handy
 
 Gemessen am 29.12.2026 im Spiel, Karte `park`, 412 x 780. Firefox hat keine Bremse, dort gilt der Wert mal vier; Chromium lief mit vierfach gebremster CPU.

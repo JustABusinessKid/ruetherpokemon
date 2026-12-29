@@ -172,3 +172,10 @@ test('Vorlauf: Vor dem Betreten rechnet die Welt nach, bis nichts mehr fehlt; ei
     const K = testWelt({ wetter: 'schoen' }); n = 1; while (K.welt.vorlauf()) assert.ok(n++ < 900); assert.ok(console.warn.mock.callCount() > 0);
   } finally { setSimulation(); setScheibe(); }
 });
+
+test('Zwei Spieler: gleicher Seed und gleiche Uhr geben denselben Park; was einer anstellt, bleibt in seinem', () => {
+  const da = () => { const T = welt(); T.welt.stelle({ zeit: '09:00' }); T.vor(1); return T; }, stand = T => JSON.stringify(z(T)), weiter = (n, ...Ts) => { for (let i = 0; i < n; i++) for (const T of Ts) T.vor(1); };
+  const A = da(), B = da(), C = da(); weiter(120, A, B); weiter(120, C); assert.equal(stand(A), stand(B)); assert.equal(stand(A), stand(C));
+  A.e.save.flags[MODUS] = 'simulation'; assert.ok(park(A.welt.kontext()).befehl('bahnen', { art: 'schliessen', bahn: 'Volldampf' }).ok);
+  weiter(120, A, B); weiter(120, C); assert.notEqual(stand(A), stand(B)); assert.equal(stand(B), stand(C)); assert.deepEqual([A.e.gesendet, B.e.gesendet], [[], []], 'nichts geht an den anderen');
+});
