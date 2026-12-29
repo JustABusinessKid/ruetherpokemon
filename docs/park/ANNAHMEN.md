@@ -97,6 +97,11 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | bahnen-7 | Jeder dritte Treffer mit der Wasserkanone am Ufer kommt zurück und macht nass | `js/park/bahnen/index.js` `punkte` |
 | bahnen-8 | Lage der Szenen, die der Auftrag nicht nennt: Fischmarkt, Werft, Fenster von Seemannsbraut und Kartograf, Kapelle und Wal am Ufer der Rundfahrt, Piraten auf den Dächern der Sturmbucht | `js/park/bahnen/kulisse.js` `leute`, `KANONEN` |
 | bahnen-9 | Der Leuchtturm fährt für Hotelgäste von 20:30 bis 23 Uhr außer der Reihe, bei Gewitter nicht. Die Rüthers zählen als Hotelgäste | `js/park/bahnen/index.js` `nachtfahrt` |
+| bahnen-10 | Wer sich anstellt, hat so viele vor sich, wie die Simulation zählt, und wartet ihre Minuten, mindestens zwei, höchstens zwölf: Länger hält die Schlange des Rahmens keinen auf. Vordrängeln bringt ein Zehntel bis ein Viertel der Menge | `js/park/bahnen/index.js` `aufruecken`, `mogel` |
+| bahnen-11 | „Zum Ausstieg“ während der Fahrt überspringt den Rest ohne Stempel. Steht die Bahn, bleiben die Bügel zu, bis das Team da ist; dann führt nur der Steg nach unten | `js/park/bahnen/lauf.js` `bleibt` |
+| bahnen-12 | Im Immelmann des Sturzes (228 bis 312 m) und in den Schrauben von Volldampf (596 bis 792 m) fährt der Zug auf der gemalten Schiene. Höhe, Tempo und Zeit bleiben die der Simulation | `js/park/bahnen/plan.js` `schiene` |
+| bahnen-13 | Der Leuchtturm steht unten nur rund drei Sekunden je Richtung statt der 150 der Simulation, dazwischen läuft er sechsmal so schnell | `js/park/bahnen/plan.js` `raffer` |
+| bahnen-14 | Kakao bringt ein Wagen in 13 Sekunden durch die Schlange, die Becher bleiben 22 Sekunden. Solange eine Bahn steht, pendelt er mit Wasser | `js/park/bahnen/kulisse.js` `wagenStelle` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

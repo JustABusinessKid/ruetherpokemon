@@ -1,7 +1,7 @@
 // Paket bahnen, was man sieht und liest: Kamera und Ansagen über Kartenwechsel, Zug auf der gemalten Schiene, die echte Schlange, Aussteigen, Kakaowagen, Fotos.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ORTE, fakeG, testWelt } from './hilfe.mjs';
+import { KARTEN, ORTE, fakeG, testWelt } from './hilfe.mjs';
 import { stelle as stelleUhr } from '../../js/ibiza/uhr.js';
 import { REG } from '../../js/ibiza/kern.js';
 import { PARK } from '../../js/park/daten.gen.js';
@@ -51,6 +51,12 @@ test('Schiene: Züge fahren auf dem gemalten Gleis, nirgends mehr als ein Feld d
     for (let s = 0; s <= P.dauer(b); s += 0.1) { const W = P.wagenBei(b, s); for (const w of W) { if (w.karte !== 'park') continue; let d = 1e9; for (let i = 1; i < l.length; i++) { const [a, c] = [l[i - 1], l[i]], dx = c[0] - a[0], dy = c[1] - a[1], k = Math.max(0, Math.min(1, ((w.x - a[0]) * dx + (w.y - a[1]) * dy) / (dx * dx + dy * dy || 1))); d = Math.min(d, Math.hypot(a[0] + dx * k - w.x, a[1] + dy * k - w.y)); } max = Math.max(max, d); }
       const w = W[0]; if (vor && vor.karte === w.karte && w.karte === 'park') assert.ok(weitVon(vor, w) < 3, `${b.x}: springt bei ${s.toFixed(1)} s`); vor = w; }
     assert.ok(max < (b.schiene ? 0.4 : 1), `${b.x}: ${max.toFixed(2)} Felder neben der Schiene`); }
+});
+test('Fahrlinie in den Räumen: Sie trifft jede gemalte Stelle der Strecke; Boote bleiben im Wasser, Barke und Schlitten auf freiem Boden', () => {
+  const wo = b => { const l = []; for (let s = 0; s <= P.dauer(b); s += 0.1) for (const w of P.wagenBei(b, s)) if (w.karte === b.halle) l.push(w); return l; };
+  for (const [x, fahrt5] of [['inka'], ['familie'], ['schweber'], ['grabkammern', 'grabkammern'], ['wildwasser', 'wildwasserbahn']]) { const b = BAHNEN[x], l = wo(b), S = Object.values(ORTE).filter(o => o.map === b.halle).flatMap(o => o.spots?.strecke || []).filter(q => !fahrt5 || q[4] === fahrt5); assert.ok(S.length >= 5, `${x}: ${S.length} Stellen`);
+    for (const q of S) { const d = Math.min(...l.map(w => Math.hypot(w.x - q[0], w.y - q[1]))); assert.ok(d < 0.8, `${x}: Stelle ${q.slice(0, 3).join('/')} liegt ${d.toFixed(2)} Felder neben der Fahrt`); } }
+  for (const [x, gut, anteil] of [['grotte', 'W.', 1], ['wildwasser', 'WH', 0.98], ['grabkammern', '.HW', 1], ['nordlicht', '.', 1]]) { const b = BAHNEN[x], R = KARTEN[b.halle].layouts[0].map, l = wo(b), da = l.filter(w => gut.includes(R[Math.floor(w.y)]?.[Math.floor(w.x)])).length; assert.ok(da / l.length >= anteil, `${x}: ${da} von ${l.length}`); }
 });
 test('Sturz: „Drei Sekunden“ und Pfiff kommen, wenn der Zug über der Kante steht; der Fall ist eine eigene Szene', () => {
   const b = BAHNEN.dive, z = P.szenenZeiten(b), kante = fahrt(b.sim, z[4] + 1); assert.ok(kante.tempo < 1 && kante.ort[2] > 40, `${kante.tempo} km/h, ${kante.ort[2]} m`); assert.ok(z[5] - z[4] > 2.5);

@@ -44,6 +44,6 @@ export function maleFoto(cv, x, foto) {
   for (let i = 0; i < DAVOR[1]; i++) { const q = rnd(saat, i, 21), s = art === 'dampf' || art === 'wolke' ? 6 + q * 16 : 2 + q * 4; g.globalAlpha = art === 'dampf' || art === 'wolke' ? 0.2 : 0.85; R(DAVOR[0], rnd(saat, i, 22) * w, (art === 'gischt' ? 0.35 + 0.65 * rnd(saat, i, 23) : rnd(saat, i, 23)) * h, s, s); } g.globalAlpha = 1;
   g.restore();
   g.fillStyle = '#1E2A22'; g.textBaseline = 'top'; const zeile = (t, y, s, fett) => { g.font = `${fett ? '700 ' : ''}${s}px ${SCHRIFT}`; while (g.measureText(t).width > w && s > 6) g.font = `${fett ? '700 ' : ''}${--s}px ${SCHRIFT}`; g.fillText(t, B, y); };
-  const y1 = y0 + h + 4; zeile(b.name, y1, 10, true); zeile(`${aufnahme.tempo} km/h · ${aufnahme.h} m · ${String(aufnahme.g).replace('.', ',')} g`, y1 + 12, 9); if (hoch) { zeile(`${hhmm(foto.min)} Uhr, Sitz ${von}`, y1 + 24, 9); }
+  const y1 = y0 + h + 4; zeile(b.name, y1, 10, true); zeile(`${aufnahme.tempo} km/h · ${String(aufnahme.h).replace('-', '−')} m · ${String(aufnahme.g).replace('.', ',')} g`, y1 + 12, 9); if (hoch) { zeile(`${hhmm(foto.min)} Uhr, Sitz ${von}`, y1 + 24, 9); }
   g.restore();
 }
