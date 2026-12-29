@@ -39,7 +39,7 @@ Simulation (alles mit Ausweichwert): `netze.kaelte.halle`, `netze.strom`, `simwe
 
 ## Messwerte
 
-Firefox, 412 x 780, doppelte Auflösung, Bildzeit in ms (Median / 95 % / Höchstwert): Dorf 17 / 20 / 22, Halle 17 / 20 / 26. Ganz herausgezoomt, vor der Drosselung der Decke gemessen: 16 / 32 / 47.
+Firefox, 412 x 780, doppelte Auflösung, Bildzeit in ms (Median / 95 % / Höchstwert): Dorf 17 / 20 / 22, Halle 17 / 20 / 26. Halle ganz herausgezoomt: 17 / 23 / 33.
 
 ## Fehlt
 
