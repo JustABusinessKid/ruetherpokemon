@@ -1,6 +1,6 @@
 """Innenräume des Parks „Imaginelane“, Gruppe Betriebshof, Toiletten, Flughafen-Lounge (STAND.md Stufe 8, 9 und 12).
 Karten: park-zentrale (mit -og1 und -og2 = Dach), park-kantine, park-werkstatt, park-sanitaet, park-lager, park-energie, park-wc, park-lounge.
-Bauen:  python tools/park/innen_betrieb_bau.py            (alle; einzeln: python tools/ibiza/zusatz.py raum tools/park/innen_betrieb.py park-kantine)
+Bauen:  python tools/park/innen_betrieb_bau.py            (alle; einzeln: python tools/ibiza/zusatz.py park raum tools/park/innen_betrieb.py park-kantine)
 Danach: node --test test/park/innen-betrieb.test.mjs test/ibiza-welt/zusatzkarten.test.mjs
 
 BELEGT (tools/park/data/imaginelane-karte.json): Lage und Umriss jedes Gebäudes (rechteck, Raster), das Türfeld außen, die Treppen der

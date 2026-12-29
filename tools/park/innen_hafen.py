@@ -2,7 +2,7 @@
 ALLE GRUNDRISSE SIND ERFUNDEN: Die JSON (tools/park/data/imaginelane-karte.json) nennt je Gebaeude nur Umriss, Hoehe, Tuerfeld und Zweck. Was drin steht,
 folgt dem Auftrag (park-quelle/prompt-3d-gesamtpark.md, Kapitel 5) und dem Detailbuch (C4 bis C7, C16, C17, D, E).
 Bauen (alle):   python tools/park/innen_hafen_bau.py bau
-Bauen (eine):   python tools/ibiza/zusatz.py raum tools/park/innen_hafen.py park-hafenkneipe
+Bauen (eine):   python tools/ibiza/zusatz.py park raum tools/park/innen_hafen.py park-hafenkneipe
 1 Feld = 1,28 m. Feld (i, j) = Aussenfeld (x0 + i, y0 + j) des rechteck der JSON; Obergeschosse und die Gondel haben denselben Ursprung.
 Stellen fuer spaetere Pakete: tuer, theke, sitz, tisch, schlange [x, y, Platz(, wofuer)] (Platz 1 = vorn am Einstieg), personal [x, y, rolle], verkauf, kasse, regal, geraet, boot [x, y, art, plaetze], einstieg,
 ausstieg, bootstor [x, y, wohin], abholung, aufzug [x, y, art], kuehlzelle, muellschleuse, spuele, kulissentuer, kuechentuer, klappe, einlass, buehne, aussicht, gecko (Laterne),

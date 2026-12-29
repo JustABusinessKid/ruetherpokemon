@@ -5,7 +5,7 @@ Fünfzehn Zusatzkarten `park-<kennung>` für die zwölf Gebäude der Gruppe (dre
 `moebel_maschinen3.py` (Böden, Wände, Möbel). `tools/ibiza/*` wird nur gelesen.
 
 ```
-python tools/park/innen_maschinen.py backe [kennung …]          Bilder, Karte, Orte, Verzeichniszeilen (über tools/ibiza/zusatz.py raum)
+python tools/park/innen_maschinen.py backe [kennung …]          Bilder, Karte, Orte, Verzeichniszeilen (über tools/ibiza/zusatz.py park raum)
 python tools/park/innen_maschinen.py bild <ordner> [kennung …]  PNG zum Ansehen (Grund- und Deck-Ebene)
 node --test test/park/innen-maschinen.test.mjs test/ibiza-welt/zusatzkarten.test.mjs
 ```

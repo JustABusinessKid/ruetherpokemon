@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { KARTEN } from '../../js/quest/karten/index.js';
-import { ZUSATZ_ORTE } from '../../js/ibiza/orte/index.js';
+import { KARTEN } from '../../js/park/karten/index.js';
+import { ZUSATZ_ORTE } from '../../js/park/orte/index.js';
 import { PARK } from '../../js/park/daten.gen.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -76,7 +76,7 @@ test('Bilder: jedes Stück liegt auf der Platte, Größe zusammen', t => {
   let mb = 0;
   for (const id of ALLE) {
     const b = KARTEN[id].bake, R = raster(id), dir = join(root, b.dir);
-    assert.equal(b.dir, `art/ibiza/in-${id}`);
+    assert.equal(b.dir, `art/park/karte-${id}`);
     for (let y = 0; y * 16 < R.length; y++) for (let x = 0; x * 16 < R[0].length; x++) assert.ok(existsSync(join(dir, `base-0-${x}-${y}.webp`)), `${id}: base-0-${x}-${y}`);
     for (const k of b.top[0]) assert.ok(existsSync(join(dir, `top-0-${k % 100}-${Math.floor(k / 100)}.webp`)), `${id}: top ${k}`);
     mb += readdirSync(dir).reduce((s, f) => s + statSync(join(dir, f)).size, 0) / 1e6;

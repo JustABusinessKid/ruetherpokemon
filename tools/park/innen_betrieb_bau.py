@@ -8,12 +8,13 @@ import pathlib, sys
 HIER = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER)); sys.path.insert(0, str(HIER.parent / "ibiza"))
 import zusatz, innen_betrieb
+zusatz.park()          # js/park/karten, js/park/orte, art/park/karte-<id>
 
 
 def zusammensetzen(kid, ordner):
     """base- und top-Stücke der feinsten Stufe wieder zu einem Bild fügen: So sieht die Karte im Spiel aus (ohne Figuren)"""
     from PIL import Image
-    d = zusatz.ROOT / f"art/ibiza/in-{kid}"
+    d = zusatz.ROOT / f"art/park/karte-{kid}"
     teile = {}
     for f in [*d.glob("base-0-*-*.webp"), *d.glob("top-0-*-*.webp")]:
         lage, _, x, y = f.stem.split("-")
@@ -37,4 +38,4 @@ if __name__ == "__main__":
     else:
         for kid in a or list(innen_betrieb.build()):
             zusatz.raum(innen_betrieb, kid)
-            if kid == "park-wc": innen_betrieb.schilder(zusatz.ROOT / "art/ibiza/in-park-wc")
+            if kid == "park-wc": innen_betrieb.schilder(zusatz.ROOT / "art/park/karte-park-wc")

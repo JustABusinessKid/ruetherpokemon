@@ -1,7 +1,7 @@
 """Park-Welt „Imaginelane“: Spielkarte „park“ und ihr Ortsverzeichnis aus der JSON, ohne Bilder.
 
-    python tools/park/spiel.py                 rechnet die Notgassen (data/notgassen.json), schreibt js/quest/karten/park.gen.js und
-                                               js/ibiza/orte/park.gen.js über tools/ibiza/zusatz.py, trägt beide ein und füllt die Tabellen in docs/park/karte.md
+    python tools/park/spiel.py                 rechnet die Notgassen (data/notgassen.json), schreibt js/park/karten/park.gen.js und
+                                               js/park/orte/park.gen.js über tools/ibiza/zusatz.py, trägt beide ein und füllt die Tabellen in docs/park/karte.md
     python tools/park/spiel.py bild <png> [x0 y0 x1 y1 zoom]     Probebild: Raster, Notgassen gelb, Türen rot, Stellen
 
 Feldzeichen: Die JSON und der Rahmen meinen dasselbe mit # (fest, versperrt die Sicht), W (Wasser), T (fest: Hecke, Zaun, Gehölz), „,“ (Rasen, Schnee),
@@ -9,7 +9,7 @@ _ (Asphalt), = (Steg, Brücke) und . (Pflaster). Übersetzt werden nur D (jede T
 Abweichungen vom Raster der JSON: die Notgassen (notgassen(), jedes Feld steht in data/notgassen.json) und die 27 Kulissentüren zu den Servicegängen
 (gaenge_plan.TUEREN, je ein festes Feld am Rand eines Bauwerks; enter: „park-gaenge“, sobald es diese Karte gibt) und Festes auf begehbaren Feldern (T: Autos, Busse, Drehkreuze,
 Stände, Karussell …; data/festes.json, tools/park/festes.py).
-Türen: Solange es js/quest/karten/park-<kennung>.gen.js nicht gibt, steht die Tür als Kulisse da (Türschild mit Namen, n: 0, kein enter);
+Türen: Solange es js/park/karten/park-<kennung>.gen.js nicht gibt, steht die Tür als Kulisse da (Türschild mit Namen, n: 0, kein enter);
 sobald die Datei da ist, schreibt derselbe Aufruf enter: „park-<kennung>“."""
 import functools, heapq, importlib.util, json, math, pathlib, re, sys
 from collections import Counter, deque
@@ -241,8 +241,8 @@ def spielkarte():
         assert rows[y][x] == "D"
         rows[y][x] = ch; doors[ziel] = [x, y]
         # Innenraum gebaut: Tür mit enter. Sonst Kulisse (n: 0, js/quest/tippen.js): Schild mit Namen, nicht antippbar, nichts dahinter
-        legend[ch] = {"name": t["name"], "enter": ziel} if (K.ROOT / f"js/quest/karten/{ziel}.gen.js").exists() else {"art": "q-tuerschild", "name": t["name"], "n": 0, "quiet": True}
-    unten = any((K.ROOT / f"{d}/{gaenge_plan.KID}.gen.js").exists() for d in ("js/quest/karten", "js/park/karten")); gang = {}
+        legend[ch] = {"name": t["name"], "enter": ziel} if (K.ROOT / f"js/park/karten/{ziel}.gen.js").exists() else {"art": "q-tuerschild", "name": t["name"], "n": 0, "quiet": True}
+    unten = (K.ROOT / f"js/park/karten/{gaenge_plan.KID}.gen.js").exists(); gang = {}
     for ch, t in zip(TUERZEICHEN[len(legend):], gaenge_plan.TUEREN):       # Kulissentüren hinunter in die Servicegänge: im Bild nichts als Fassade, nur ein Tipp genau aufs Feld soll sie meinen (getarnt)
         x, y = t["park"]; name = f"Kulissentür {t['name']}"
         assert rows[y][x] in "#T", f"{name}: Feld {x}/{y} ist {rows[y][x]!r}"
@@ -451,9 +451,9 @@ def rle(zeile):
 
 
 def bild_da():
-    """bake-Angaben der Karte, wie sie jetzt eingetragen ist, wenn die Bilder unter art/ibiza/in-park/ liegen, sonst None (test/ibiza-welt/zusatzkarten.test.mjs verlangt zu jedem bake das Bild)"""
-    f = K.ROOT / f"js/quest/karten/{K.KARTE}.gen.js"
-    if not f.exists() or not (K.ROOT / f"art/ibiza/in-{K.KARTE}/base-0-0-0.webp").exists(): return None
+    """bake-Angaben der Karte, wie sie jetzt eingetragen ist, wenn die Bilder unter art/park/karte-park/ liegen, sonst None (test/ibiza-welt/zusatzkarten.test.mjs verlangt zu jedem bake das Bild)"""
+    f = K.ROOT / f"js/park/karten/{K.KARTE}.gen.js"
+    if not f.exists() or not (K.ROOT / f"art/park/karte-{K.KARTE}/base-0-0-0.webp").exists(): return None
     t = f.read_text(encoding="utf-8"); return json.loads(t[t.index("export default ") + 15:t.rindex(";")]).get("bake")
 
 
@@ -462,7 +462,7 @@ def schreibe(bake=None):
     was eingetragen ist, solange die Bilder da sind"""
     bake = bake or bild_da()
     spec = importlib.util.spec_from_file_location("zusatz", K.ROOT / "tools/ibiza/zusatz.py"); zusatz = importlib.util.module_from_spec(spec); spec.loader.exec_module(zusatz)
-    if hasattr(zusatz, "park"): zusatz.park()             # eigene Verzeichnisse der Park-Welt, sobald der Rahmen sie hat (docs/park/karten-umzug.md)
+    zusatz.park()             # eigene Verzeichnisse der Park-Welt (docs/park/karten-umzug.md)
     N = schreibe_notgassen(); S = spielkarte(); O = orte(S); Z = K.zonenfeld(); zz = {k: k[0] for k in K.ZONEN}
     m = zusatz.mission(K.KARTE, K.A["name"], S["rows"], legend=S["legend"], labels=S["labels"], gate=K.START, bake=bake,
                        welt=dict(frei=True, massstab=K.FELD_M, name=K.A["name"], hin="Mit der Charter-Haunebu.", zurueck="Zurück geht es mit der Charter-Haunebu.", plan=O["plan"]),

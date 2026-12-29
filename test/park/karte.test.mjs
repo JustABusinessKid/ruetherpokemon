@@ -6,11 +6,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import * as K from '../../js/ibiza/index.js';
+import * as K from '../../js/park/index.js';
 import * as F from '../../js/ibiza/figuren.js';
-import { KARTEN } from '../../js/quest/karten/index.js';
-import karte from '../../js/quest/karten/park.gen.js';
-import ORTE from '../../js/ibiza/orte/park.gen.js';
+import { KARTEN } from '../../js/park/karten/index.js';
+import karte from '../../js/park/karten/park.gen.js';
+import ORTE from '../../js/park/orte/park.gen.js';
 
 const lies = p => JSON.parse(readFileSync(fileURLToPath(new URL(`../../${p}`, import.meta.url)), 'utf8'));
 const J = lies('tools/park/data/imaginelane-karte.json'), D = lies('tools/park/daten.json'), N = lies('tools/park/data/notgassen.json');

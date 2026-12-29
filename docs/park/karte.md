@@ -13,8 +13,8 @@ Alle Zahlen unter „Messwerte“ gibt `node --test test/park/` aus (Zeilen mit 
 | `tools/park/festes.py`, `tools/park/data/festes.json` | Festes auf Feldern, die in der JSON begehbar sind (Autos, Busse, Drehkreuze, Stände …): je Grund die Felder. `K.festes()` liest sie, `spiel.py` schreibt sie als `T` auf die Spielkarte |
 | `tools/park/data/notgassen.json` | die Notgassen: je Notausgang die Felder `[x, y, Zeichen vorher]`, Mittelfelder, Länge, Ziel |
 | `tools/park/groesse.mjs` | misst, was die Karte im Rahmen kostet (frischer Prozess) |
-| `js/quest/karten/park.gen.js` | Spielkarte, 560 × 560 Felder, 343 kB. Dazu `doors` (späteres Ziel → Türfeld, alle 61) und `zonen` (Bereich je Feld, lauflängenkodiert wie `viertel` der Stadtkarte) |
-| `js/ibiza/orte/park.gen.js` | 266 Orte, 4.370 Stellen, 121 kB |
+| `js/park/karten/park.gen.js` | Spielkarte, 560 × 560 Felder, 343 kB. Dazu `doors` (späteres Ziel → Türfeld, alle 61) und `zonen` (Bereich je Feld, lauflängenkodiert wie `viertel` der Stadtkarte) |
+| `js/park/orte/park.gen.js` | 266 Orte, 4.370 Stellen, 121 kB |
 | `test/park/karte.test.mjs` | zehn Prüfungen mit Messwerten. `test/park/index.js` lädt alle `*.test.mjs` des Ordners, damit `node --test test/park/` unter Node 22 läuft (dort ist ein Ordner kein Suchmuster mehr) |
 
 Neu erzeugen: `export PYTHONIOENCODING=utf-8; python tools/park/spiel.py` (rund 1 s; zweimal gelaufen, Dateien Byte für Byte gleich).
@@ -47,7 +47,7 @@ Geklärt am Rahmen (`js/quest/engine.js` 529, `js/quest/view.js` 341 und 480 bis
 - Eintrag ohne `enter`, sonst wie eine Tür (`n: 1e9`): antippbar, die Figur läuft hin, es gibt Funken und Münzton. Geht nicht.
 - **Gewählt: Eintrag ohne `enter` mit `n: 0`** (`{ art: 'q-tuerschild', name, n: 0, quiet: true }`). Das ist im Rahmen „Kulisse“: Das Türschild steht abgedunkelt da, fängt keinen Tipp ab, nichts liegt dahinter. Ein Tipp aufs Gebäude sagt „Hier geht es nicht rein.“ (Text des Rahmens).
 - Nebenwirkung: Die Engine hält ein Legendenfeld ohne `enter` für fest (`O`), `F.gitter` für begehbar. Alle 61 Türfelder liegen am Gebäuderand; ohne sie hängt alles Begehbare weiter zusammen (Test „Zu Fuß“).
-- **So geht eine Tür auf:** `js/quest/karten/park-<kennung>.gen.js` anlegen (Ausgang des Raums `enter: 'back'`) und `python tools/park/spiel.py` laufen lassen. `spiel.py` schreibt `enter: 'park-<kennung>'`, sobald die Datei da ist. Das Ziel jeder Tür steht in der Tabelle unten, in `karte.doors` und als drittes Feld der Stelle `tuer` am Ort.
+- **So geht eine Tür auf:** `js/park/karten/park-<kennung>.gen.js` anlegen (Ausgang des Raums `enter: 'back'`) und `python tools/park/spiel.py` laufen lassen. `spiel.py` schreibt `enter: 'park-<kennung>'`, sobald die Datei da ist. Das Ziel jeder Tür steht in der Tabelle unten, in `karte.doors` und als drittes Feld der Stelle `tuer` am Ort.
 
 ## Ortsverzeichnis
 
@@ -180,7 +180,7 @@ Zum Vergleich: Stadtkarte 435 × 390 = 169.650 Felder, 212 kB; `park` hat 313.60
 5. **Wasser bei Nacht.** `lichtquellen` (`js/ibiza/licht.js` 62 bis 66) hält jede Wasserfläche unter 1.500 Feldern ohne Kartenrand für ein Schwimmbecken: Kanäle, Sturmbucht und der See der Pyramide (2.556 Felder) leuchten wie Becken, das Hafenbecken (1.735 Felder) gilt als Meer.
 6. **Stellen nur an begehbarem Boden** (`test/ibiza-welt/zusatzkarten.test.mjs` 65 bis 71): Die elf versteckten Unterkünfte stehen deshalb nicht an ihrer wahren Lage.
 7. **`teil` reicht eine Ebene weit** (`js/ibiza/kern.js` 78): `stellen('park', art)` sammelt die Stellen der Orte, nicht die der Wegstücke. Darum tragen Wegstücke keine Stellen.
-8. **Service Worker.** `sw.js` ist nicht neu erzeugt (Vorgabe), `js/quest/karten/park.gen.js` und `js/ibiza/orte/park.gen.js` fehlen in seiner Liste, bis `python tools/make_sw.py` läuft.
+8. **Service Worker.** `sw.js` ist nicht neu erzeugt (Vorgabe), `js/park/karten/park.gen.js` und `js/park/orte/park.gen.js` fehlen in seiner Liste, bis `python tools/make_sw.py` läuft.
 9. **Speicher.** Die Engine legt je Karte fünf `Float64Array` über alle Felder an (`js/quest/engine.js` 508 bis 515): 12,5 MB für `park`, auch wenn dort nie Gas, Rauch oder Gestank vorkommt.
 
 ## Bilder: Backstraße (`tools/park/`, Stand 29.12.2026)
@@ -198,7 +198,7 @@ Zum Vergleich: Stadtkarte 435 × 390 = 169.650 Felder, 212 kB; `park` hat 313.60
 
 `teil` holt die Lichter der übrigen Blöcke aus dem Temp-Ordner (`park-licht-*.json`, legt `all` an); fehlen sie, rechnet es sie nach. Wer Geometrie ändert, lässt zuerst `spiel.schreibe_notgassen()` (nur wenn sich die Notgassen ändern sollen), `festes.py` und `spiel.py`, dann `all` laufen.
 
-**Ergebnis:** 17.920 × 17.920 Pixel, 5 Stufen, **2.896 Bildstücke, 107,9 MB** in `art/ibiza/in-park/` (1.664 `base`, 1.232 `top`). Nachtlicht: 14.036 Fenster, 1.579 Lichter, 10 Kerzen, 177 kB. `test/park/bild.test.mjs` hält Vollständigkeit und 110 MB fest.
+**Ergebnis:** 17.920 × 17.920 Pixel, 5 Stufen, **2.896 Bildstücke, 107,9 MB** in `art/park/karte-park/` (1.664 `base`, 1.232 `top`). Nachtlicht: 14.036 Fenster, 1.579 Lichter, 10 Kerzen, 177 kB. `test/park/bild.test.mjs` hält Vollständigkeit und 110 MB fest.
 Zwei `top`-Stücke (`top-0-29-28`, `top-0-6-29`) sind ganz durchsichtig, je 52 Byte: Dort lag beim ersten Bake noch etwas. `bake.py` löscht keine Datei, es überschreibt sie durchsichtig; ein neuer Ordner hätte sie nicht.
 
 **Größe:** Der erste Bake hatte 148,7 MB: Stufe 0 nur 48 MB (Pixelkunst mit 16 bis 1.000 Farben je Stück), Stufe 1 aber 62 MB, weil das Mitteln zehntausende Zwischenfarben erfindet. Alle Stufen bleiben verlustfrei gepackt.

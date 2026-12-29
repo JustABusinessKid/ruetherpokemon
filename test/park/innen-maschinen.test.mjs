@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { KARTEN } from '../../js/quest/karten/index.js';
-import { ZUSATZ_ORTE as ORTE } from '../../js/ibiza/orte/index.js';
+import { KARTEN } from '../../js/park/karten/index.js';
+import { ZUSATZ_ORTE as ORTE } from '../../js/park/orte/index.js';
 import { gitter, sieht } from '../../js/ibiza/figuren.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -51,7 +51,7 @@ test('jede Karte: Größe wie das rechteck der JSON, nur innerhalb des Umrisses 
     const P = o.umriss_meter.map(([a, b]) => [a / M - x0, b / M - y0]);
     R.forEach((r, y) => [...r].forEach((c, x) => { if (c !== '#') assert.ok(imVieleck(x + 0.5, y + 0.5, P), `${id}: Feld ${x},${y} (${c}) liegt außerhalb des Umrisses`); }));
     const bilder = readdirSync(join(root, m.bake.dir));
-    assert.equal(m.bake.dir, `art/ibiza/in-${id}`);
+    assert.equal(m.bake.dir, `art/park/karte-${id}`);
     assert.equal(bilder.filter(f => f.startsWith('base-0-')).length, Math.ceil(R[0].length / 16) * Math.ceil(R.length / 16), `${id}: Bildstücke`);
     assert.equal(stellen(id, 'belegt').length, 0, `${id}: im Bild sitzt schon jemand`);
   }

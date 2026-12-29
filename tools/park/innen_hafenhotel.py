@@ -3,8 +3,8 @@ park-hafenhotel-og1 bis -og5. ALLES INNEN IST ERFUNDEN: Die Karten-JSON gibt nur
 Auftrag und Detailbuch nennen Räume und Zimmerzahlen (Kapitel 8, F1, D). Aufteilung: innen_hafenhotel_plan.py, Möbel: moebel_hafenhotel.py.
 
 Bauen (je Karte ein Lauf, höchstens vier zugleich):
-    python tools/ibiza/zusatz.py raum tools/park/innen_hafenhotel.py park-hafenhotel
-    python tools/ibiza/zusatz.py raum tools/park/innen_hafenhotel.py park-hafenhotel-og1      (bis -og5)
+    python tools/ibiza/zusatz.py park raum tools/park/innen_hafenhotel.py park-hafenhotel
+    python tools/ibiza/zusatz.py park raum tools/park/innen_hafenhotel.py park-hafenhotel-og1      (bis -og5)
 Prüfbild ohne Backen:  python tools/park/innen_hafenhotel.py <stock 0 bis 5> <ziel.png> [x0 y0 x1 y1]
 Danach: node --test test/park/innen-hafenhotel.test.mjs
 

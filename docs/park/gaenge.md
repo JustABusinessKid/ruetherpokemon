@@ -14,8 +14,8 @@ Auftrag Kapitel 9 und 11, Detailbuch G. Messwerte gibt `node --test test/park/ga
 | `tools/park/gaenge_raeume.py` | Einrichtung: Treppen, Lifte, Haltebuchten, Wandschilder, die 20 Räume |
 | `tools/park/gaenge.py` | Aufruf: backt, schreibt Karte, Orte, `data/leitungen.json` und die Tabellen unten |
 | `tools/park/data/leitungen.json` | vier Leitungsnetze, Gangnetz je Welt, Tore, alles in Feldern (für Plan-Ebenen und Röntgenblick) |
-| `js/quest/karten/park-gaenge.gen.js`, `js/ibiza/orte/park-gaenge.gen.js` | Spielkarte und Ortsverzeichnis |
-| `art/ibiza/in-park-gaenge/` | Bilder, 32 Pixel je Feld, fünf Stufen |
+| `js/park/karten/park-gaenge.gen.js`, `js/park/orte/park-gaenge.gen.js` | Spielkarte und Ortsverzeichnis |
+| `art/park/karte-park-gaenge/` | Bilder, 32 Pixel je Feld, fünf Stufen |
 | `test/park/gaenge.test.mjs` | zehn Prüfungen |
 
 Neu erzeugen: `export PYTHONIOENCODING=utf-8; python tools/park/gaenge.py` (alles) oder `… gaenge.py daten` (ohne Bilder), danach immer `python tools/park/spiel.py`.

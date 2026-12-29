@@ -9,7 +9,7 @@
   python tools/park/bake.py regeln <bereich>            was die Regeln setzen (Name für WEG, Baustein, Feld)
   python tools/park/bake.py bausteine [modul]           Namen aller Bausteine (bau, wald, platz, gruen, hafen, mauern, boden, haeuser)
   python tools/park/bake.py naht [n]                    Selbstprüfung: überlappende Fenster sind Pixel für Pixel gleich
-  python tools/park/bake.py all [prozesse]              ganze Karte: Bilder nach art/ibiza/in-park/, js/ibiza/park/licht.gen.js, Spielkarte mit bake (tools/park/spiel.py)
+  python tools/park/bake.py all [prozesse]              ganze Karte: Bilder nach art/park/karte-park/, js/ibiza/park/licht.gen.js, Spielkarte mit bake (tools/park/spiel.py)
   python tools/park/bake.py teil X0 Y0 X1 Y1 [prozesse]  wie all, aber nur die Blöcke (64 x 64 Felder), die das Rechteck schneidet; gröbere Stufen, Licht und Spielkarte ganz
   python tools/park/bake.py grenzen [prozesse]          Selbstprüfung nach all: Streifen quer über jede Blockgrenze neu gerechnet, gegen die gebackenen Bilder verglichen
   python tools/park/bake.py stufen [ordner]             Selbstprüfung nach all: Farben der gröberen Stufen gegen Stufe 0, Farbsprünge an den Grenzen der Bildstücke gegen ihre Mitte
@@ -176,9 +176,9 @@ def _bloecke(): return [(bx, by, min(BLOCK, WP - bx), min(BLOCK, HP - by)) for b
 
 
 def backe(procs=3, out=None, nur=None):
-    """Bilder nach art/ibiza/in-park/ -> (bake-Objekt für zusatz.mission, Lichter). Dieselben Dateien, Stufen und Angaben wie zusatz.backe, aber `procs` Prozesse rechnen und packen
+    """Bilder nach art/park/karte-park/ -> (bake-Objekt für zusatz.mission, Lichter). Dieselben Dateien, Stufen und Angaben wie zusatz.backe, aber `procs` Prozesse rechnen und packen
     gleichzeitig. Wer eine kleine Probe über den Rahmen backen will: zusatz.backe(id, render.fenster, groesse=(W, H)). nur = Rechteck in Feldern: nur dessen Blöcke, der Rest bleibt liegen"""
-    out = pathlib.Path(out or K.ROOT / f"art/ibiza/in-{K.KARTE}"); stufen = max(1, min(6, math.ceil(math.log2(max(WP, HP) / 2048)) + 1)); assert math.ceil(WP / CHUNK) <= 100, "höchstens 100 Bildstücke je Zeile"
+    out = pathlib.Path(out or K.ROOT / f"art/park/karte-{K.KARTE}"); stufen = max(1, min(6, math.ceil(math.log2(max(WP, HP) / 2048)) + 1)); assert math.ceil(WP / CHUNK) <= 100, "höchstens 100 Bildstücke je Zeile"
     out.mkdir(parents=True, exist_ok=True); t = time.time()
     L_ = [b for b in _bloecke() if not nur or b[0] < nur[2] * TP and b[0] + b[2] > nur[0] * TP and b[1] < nur[3] * TP and b[1] + b[3] > nur[1] * TP]
     with Pool(procs, maxtasksperchild=12) as pool:                                # neue Prozesse nach 12 Blöcken: gemerkte Häuser geben ihren Speicher frei
@@ -190,7 +190,7 @@ def backe(procs=3, out=None, nur=None):
     tops = {L: [int(y) * 100 + int(x) for f in out.glob(f"top-{L}-*.webp") for x, y in [f.stem.split("-")[2:]]] for L in range(stufen)}
     h = hashlib.sha256(); fs = sorted(out.glob("*.webp")); [(h.update(f.name.encode()), h.update(f.read_bytes())) for f in fs]
     print(f"Zusatzkarte {K.KARTE}: {WP} x {HP} Pixel, {stufen} Stufen, {len(fs)} Bildstücke, {sum(f.stat().st_size for f in fs) / 1e6:.1f} MB, {time.time() - t:.0f}s -> {out}")
-    return {"dir": f"art/ibiza/in-{K.KARTE}", "chunk": CHUNK, "levels": stufen, "top": {L: sorted(v) for L, v in tops.items()}, "v": h.hexdigest()[:8]}, licht
+    return {"dir": f"art/park/karte-{K.KARTE}", "chunk": CHUNK, "levels": stufen, "top": {L: sorted(v) for L, v in tops.items()}, "v": h.hexdigest()[:8]}, licht
 
 
 def _min(t): h, m = t.split(":"); return int(h) * 60 + int(m)
@@ -222,7 +222,7 @@ def licht(procs=3):
 
 def _gebacken(name, x, y, w, h):
     """Ausschnitt (Weltpixel) aus den Bildstücken der feinsten Stufe"""
-    im = Image.new("RGB" if name == "base" else "RGBA", (w, h)); out = K.ROOT / f"art/ibiza/in-{K.KARTE}"
+    im = Image.new("RGB" if name == "base" else "RGBA", (w, h)); out = K.ROOT / f"art/park/karte-{K.KARTE}"
     for Y in range(y // CHUNK, (y + h - 1) // CHUNK + 1):
         for X in range(x // CHUNK, (x + w - 1) // CHUNK + 1):
             f = out / f"{name}-0-{X}-{Y}.webp"
@@ -254,7 +254,7 @@ def grenzen(procs=4, breit=256):
 def stufen(ordner=None):
     """Selbstprüfung nach all: Farben der gröberen Stufen, je Feld gemittelt, gegen Stufe 0. Prüft den Farbfehler je Feld und den Farbsprung (Unterschied des Fehlers zweier Nachbarfelder)
     an den Grenzen der Bildstücke gegen die Mitte der Stücke: Eine Grenze darf nicht zu sehen sein"""
-    ordner = pathlib.Path(ordner or K.ROOT / f"art/ibiza/in-{K.KARTE}"); schlecht = []
+    ordner = pathlib.Path(ordner or K.ROOT / f"art/park/karte-{K.KARTE}"); schlecht = []
 
     def mittel(L):
         s = TP >> L; n = -(-(WP >> L) // CHUNK); g = np.zeros((F.H, F.W, 3), np.float32); k = CHUNK // s

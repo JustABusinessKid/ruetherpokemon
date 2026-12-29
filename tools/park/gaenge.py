@@ -16,8 +16,8 @@ for p in (HIER, HIER.parent / "ibiza"): sys.path.insert(0, str(p))
 import zusatz, karte as K, gaenge_plan as P, gaenge_bild as BI, gaenge_raeume as GR
 from gaenge_bild import T, OX, OY, B, H
 
-if hasattr(zusatz, "park"): zusatz.park()             # eigene Verzeichnisse der Park-Welt, sobald der Rahmen sie hat (docs/park/karten-umzug.md)
-ABLAGE = getattr(zusatz, "ABLAGE", {"karten": "js/quest/karten", "orte": "js/ibiza/orte", "bilder": "art/ibiza/in-{id}"})
+zusatz.park()             # eigene Verzeichnisse der Park-Welt (docs/park/karten-umzug.md)
+ABLAGE = zusatz.ABLAGE
 KID = P.KID
 FELDZIEL = "tuerZiel" in (K.ROOT / "js/ibiza/figuren.js").read_text(encoding="utf-8")
 NAME = "Servicegänge"

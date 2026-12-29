@@ -9,7 +9,7 @@ import * as F from '../../js/ibiza/figuren.js';
 const pfad = p => fileURLToPath(new URL(`../../${p}`, import.meta.url)), lies = p => JSON.parse(readFileSync(pfad(p), 'utf8'));
 // Karten und Orte ziehen mit dem Rahmen der zweiten Welt um (tools/park/umzug.py): neuer Ort zuerst
 const lade = async (neu, alt) => (await import(new URL(`../../${existsSync(pfad(neu)) ? neu : alt}`, import.meta.url))).default;
-const karteVon = id => lade(`js/park/karten/${id}.gen.js`, `js/quest/karten/${id}.gen.js`), orteVon = id => lade(`js/park/orte/${id}.gen.js`, `js/ibiza/orte/${id}.gen.js`);
+const karteVon = id => lade(`js/park/karten/${id}.gen.js`), orteVon = id => lade(`js/park/orte/${id}.gen.js`);
 const [unten, oben, ORTE, OBEN] = await Promise.all([karteVon('park-gaenge'), karteVon('park'), orteVon('park-gaenge'), orteVon('park')]);
 const J = lies('tools/park/data/imaginelane-karte.json'), D = lies('tools/park/daten.json'), LTG = lies('tools/park/data/leitungen.json');
 const S = J.innen.servicegaenge, R = S.raster, W = 560, H = 560, FELD = D.karte.breite / W;

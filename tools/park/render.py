@@ -103,8 +103,8 @@ def _weg(name, regel, fx=-9, fy=-9):
 
 @functools.lru_cache(None)
 def orte():
-    """Orte der Spielkarte mit ihren Stellen (js/ibiza/orte/park.gen.js, geschrieben von tools/park/spiel.py): 'park.<kennung>' -> {name, rect, kind, tags, spots}"""
-    t = (K.ROOT / "js/ibiza/orte/park.gen.js").read_text(encoding="utf-8"); return json.loads("{" + t[t.index("{") + 1:t.rindex(",\n}")] + "}")
+    """Orte der Spielkarte mit ihren Stellen (js/park/orte/park.gen.js, geschrieben von tools/park/spiel.py): 'park.<kennung>' -> {name, rect, kind, tags, spots}"""
+    t = (K.ROOT / "js/park/orte/park.gen.js").read_text(encoding="utf-8"); return json.loads("{" + t[t.index("{") + 1:t.rindex(",\n}")] + "}")
 
 
 _gemeldet = set()

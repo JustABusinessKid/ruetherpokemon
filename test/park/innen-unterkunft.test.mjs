@@ -6,8 +6,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { KARTEN } from '../../js/quest/karten/index.js';
-import { ZUSATZ_ORTE as ORTE } from '../../js/ibiza/orte/index.js';
+import { KARTEN } from '../../js/park/karten/index.js';
+import { ZUSATZ_ORTE as ORTE } from '../../js/park/orte/index.js';
 import * as F from '../../js/ibiza/figuren.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));

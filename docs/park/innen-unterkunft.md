@@ -8,7 +8,7 @@ dem versteckten Zugang und dem Fluchtweg in den Servicegang. Die Karten sind nic
 | `tools/park/innen_unterkunft.py` | die 13 Raumpläne, Tabelle `LAGE` (Name, Preis, Lage, Zugang, Gangfeld), `pruefe_lage()` gegen das Raster der JSON |
 | `tools/park/moebel_unterkunft.py` | Böden, Wände, Mauerkronen, Türen, Sicherheitstechnik, Raumklasse `Raum` |
 | `tools/park/moebel_unterkunft2.py` | Möbel, Wanddeko und Deckenstücke je Welt |
-| `js/quest/karten/park-u-*.gen.js`, `js/ibiza/orte/park-u-*.gen.js`, `art/ibiza/in-park-u-*/` | erzeugt, nicht von Hand ändern |
+| `js/park/karten/park-u-*.gen.js`, `js/park/orte/park-u-*.gen.js`, `art/park/karte-park-u-*/` | erzeugt, nicht von Hand ändern |
 | `test/park/innen-unterkunft.test.mjs` | Tests mit Messwerten |
 
 Bauen: `python tools/park/innen_unterkunft.py` (alle) oder mit Kennung (eine). Danach `node --test test/park/innen-unterkunft.test.mjs`.

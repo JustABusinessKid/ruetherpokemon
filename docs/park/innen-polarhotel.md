@@ -7,7 +7,7 @@ Quelle: `tools/park/innen_polarhotel.py` (Grundrisse, Bereiche, Türen), `tools/
 Bauen, je Karte ein Aufruf:
 
 ```
-python tools/ibiza/zusatz.py raum tools/park/innen_polarhotel.py park-polarhotel        (ebenso -og1, -og2, -og3)
+python tools/ibiza/zusatz.py park raum tools/park/innen_polarhotel.py park-polarhotel        (ebenso -og1, -og2, -og3)
 ```
 
 **Zimmerpreis im Schnitt 340 Euro** (Detailbuch F2). 80 Zimmer: 28 + 28 + 24, davon **24 Premiumzimmer** mit Polarlicht-Glasdecke.

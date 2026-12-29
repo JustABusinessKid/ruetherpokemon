@@ -4,7 +4,7 @@ einen Punkt (unterkuenfte[].meter), die beiden Dokumente nennen Eindruck, Einric
 
 Bauen:   python tools/park/innen_unterkunft.py            (alle 13; prüft vorher LAGE gegen das Raster der JSON)
          python tools/park/innen_unterkunft.py park-u-eishoehle
-         python tools/ibiza/zusatz.py raum tools/park/innen_unterkunft.py park-u-eishoehle       (dasselbe für eine Karte)
+         python tools/ibiza/zusatz.py park raum tools/park/innen_unterkunft.py park-u-eishoehle       (dasselbe für eine Karte)
 Danach:  node --test test/park/innen-unterkunft.test.mjs
 
 Jede Karte hat zwei Türen: x = der versteckte Zugang (enter „back“, welt.tuer zeigt auf das Feld des Zugangs) und die Tür „Fluchtweg ·
@@ -471,6 +471,6 @@ def pruefe_lage():
 
 
 if __name__ == "__main__":
-    import zusatz
+    import zusatz; zusatz.park()
     pruefe_lage()
     for kid in sys.argv[1:] or list(BAU): zusatz.raum(sys.modules[__name__], kid)

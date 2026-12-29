@@ -1,6 +1,6 @@
 """Innenraeume der Hafenstadt bauen und ansehen.
     python tools/park/innen_hafen_bau.py probe <ordner> [kennung …]   Raeume rendern (ohne Schreiben) und als PNG in den Ordner legen, Feldraster ausgeben
-    python tools/park/innen_hafen_bau.py bau [kennung …]              Bilder backen, Karten und Orte schreiben (tools/ibiza/zusatz.py raum)
+    python tools/park/innen_hafen_bau.py bau [kennung …]              Bilder backen, Karten und Orte schreiben (tools/ibiza/zusatz.py park raum)
     python tools/park/innen_hafen_bau.py bild <ordner> [kennung …]    gebackene Stuecke je Karte wieder zu einem PNG zusammensetzen
 Ohne Kennungen: alle Karten aus innen_hafen.build()."""
 import pathlib, sys
@@ -10,6 +10,7 @@ ROOT = HIER.parent.parent
 sys.path.insert(0, str(HIER)); sys.path.insert(0, str(HIER.parent / "ibiza"))
 from PIL import Image
 import zusatz, sprites as SPR
+zusatz.park()          # js/park/karten, js/park/orte, art/park/karte-<id>
 import innen_hafen as M
 import innen_hafen_basis as B
 
@@ -30,7 +31,7 @@ def probe(ordner, kennungen):
 
 def bild(ordner, kennungen):
     for kid in kennungen:
-        d = ROOT / f"art/ibiza/in-{kid}"
+        d = ROOT / f"art/park/karte-{kid}"
         xs = sorted({int(f.stem.split("-")[2]) for f in d.glob("base-0-*.webp")}); ys = sorted({int(f.stem.split("-")[3]) for f in d.glob("base-0-*.webp")})
         teile = {(x, y): Image.open(d / f"base-0-{x}-{y}.webp") for x in xs for y in ys}
         W = sum(teile[(x, 0)].width for x in xs); Hh = sum(teile[(0, y)].height for y in ys)

@@ -73,7 +73,7 @@ Eine Karte für alle 18 Anlagen: Jedes dieser Türfelder braucht in `park` `ente
 wer nicht durch eine Tür kam, landet vor `wc-ma`.
 
 **Schild der Welt.** Dem Eingang gegenüber hängt ein Leuchtkasten mit leerer Scheibe. Dazu liegen vier Bilder ohne Schrift, 39 × 39 Pixel, 32 Pixel je Feld wie die Karte:
-`art/ibiza/in-park-wc/schild-maschinen.webp` (Zahnrad), `schild-hafen.webp` (Anker), `schild-dschungel.webp` (Pyramide), `schild-polar.webp` (Schneestern). Ihre Mitte
+`art/park/karte-park-wc/schild-maschinen.webp` (Zahnrad), `schild-hafen.webp` (Anker), `schild-dschungel.webp` (Pyramide), `schild-polar.webp` (Schneestern). Ihre Mitte
 gehört auf Feld 10; 5,84 (viertes und fünftes Feld der Stelle `schild`), dann decken sie die Scheibe genau. Welches Bild hängt, folgt aus der Tür, durch die man kam
 (Spalte Welt der Tabelle). Gemalt wird es noch nicht, siehe „Fehlt“.
 

@@ -6,11 +6,11 @@ Sechs Zusatzkarten: `park-hafenhotel` (Erdgeschoss) und `park-hafenhotel-og1` bi
 | Datei | Inhalt |
 |---|---|
 | `tools/park/innen_hafenhotel_plan.py` | Umriss als Raster, Raumaufteilung, Türen, Zimmernummern; einzeln ausführbar: prüft Zimmerzahl, Zusammenhang und Wände zwischen den Räumen (`naehte`), nennt Mauerwerk ohne Raum (`bloecke`), druckt mit `0` bis `5` ein Geschoss |
-| `tools/park/innen_hafenhotel.py` | Einrichtung; Modul für `zusatz.py raum`; Prüfbild: `python tools/park/innen_hafenhotel.py <stock> <ziel.png>` |
+| `tools/park/innen_hafenhotel.py` | Einrichtung; Modul für `zusatz.py park raum`; Prüfbild: `python tools/park/innen_hafenhotel.py <stock> <ziel.png>` |
 | `tools/park/moebel_hafenhotel.py`, `moebel_hafenhotel2.py` | Böden, Wandstile, Möbel, Kanal und Umgebung; Musterblatt: `python tools/park/moebel_hafenhotel2.py <ziel.png>` |
 | `test/park/innen-hafenhotel.test.mjs` | vierzehn Tests mit Messwerten |
 
-Neu backen (je Karte ein Lauf): `python tools/ibiza/zusatz.py raum tools/park/innen_hafenhotel.py park-hafenhotel-og3`. Gleichzeitige Läufe schreiben dieselben
+Neu backen (je Karte ein Lauf): `python tools/ibiza/zusatz.py park raum tools/park/innen_hafenhotel.py park-hafenhotel-og3`. Gleichzeitige Läufe schreiben dieselben
 beiden Verzeichnisse; danach nachsehen, ob dort alle zwölf Einträge stehen.
 
 Jeder Bau endet mit `pruefe()` und bricht ab, wenn sich zwei Möbel auf dem Bild um mehr als 8 % des kleineren überdecken (gemessen an den gemalten Pixeln), eine Laterne
@@ -104,7 +104,7 @@ zeigen, was dort im Raster liegt (`blick()`): Wasser, Hecke und Bäume, Dächer 
 `park-hafenhotel…: welt.tuer zeigt auf kein begehbares Feld`, weil es die Karte `park` in diesem Stand nicht gibt; danach käme `Tür G führt nach park-gaenge, die Karte gibt es
 nicht`. Mit Ersatzkarten für `park` und `park-gaenge` besteht derselbe Test 9 von 9.
 
-Vier Tests der Ibiza-Welt gehen über alle Orte und zählen die Hotelorte mit, solange die Karten in `js/quest/karten/` stehen:
+Vier Tests der Ibiza-Welt gehen über alle Orte und zählen die Hotelorte mit, solange die Karten in `js/park/karten/` stehen:
 
 | Datei | Meldung |
 |---|---|

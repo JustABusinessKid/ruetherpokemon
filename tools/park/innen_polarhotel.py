@@ -1,7 +1,7 @@
 """Innenraeume des Hotels „Polarforschungsstation“ (Park „Imaginelane“, Polarlichterwelt): Erdgeschoss und drei Kabinendecks.
 Bauen (je Karte ein Aufruf, aus dem Wurzelordner):
-    python tools/ibiza/zusatz.py raum tools/park/innen_polarhotel.py park-polarhotel
-    python tools/ibiza/zusatz.py raum tools/park/innen_polarhotel.py park-polarhotel-og1      (ebenso -og2, -og3)
+    python tools/ibiza/zusatz.py park raum tools/park/innen_polarhotel.py park-polarhotel
+    python tools/ibiza/zusatz.py park raum tools/park/innen_polarhotel.py park-polarhotel-og1      (ebenso -og2, -og3)
 Danach: node --test test/park/innen-polarhotel.test.mjs
 
 Fest (tools/park/data/imaginelane-karte.json, Auftrag, Detailbuch F2): Lage und Umriss (rechteck 411/218 bis 455/252, 45 x 35 Felder zu 1,28 m),

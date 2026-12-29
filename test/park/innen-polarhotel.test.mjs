@@ -1,14 +1,14 @@
 // Park „Imaginelane“, Stufe 8: Innenräume des Hotels Polarforschungsstation (Erdgeschoss und drei Kabinendecks).
 // Geprüft wird gegen tools/park/data/imaginelane-karte.json (rechteck, umriss_meter, Türfeld, Treppe zum Servicegang) und gegen den Vertrag der
-// Park-Innenräume (docs/park/innen-polarhotel.md). Bauen: python tools/ibiza/zusatz.py raum tools/park/innen_polarhotel.py <kennung>.
+// Park-Innenräume (docs/park/innen-polarhotel.md). Bauen: python tools/ibiza/zusatz.py park raum tools/park/innen_polarhotel.py <kennung>.
 // Die Karten park, park-gaenge und park-polarhalle bauen andere Pakete: Hier wird nur geprüft, dass die Verweise dorthin stehen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as F from '../../js/ibiza/figuren.js';
-import { KARTEN } from '../../js/quest/karten/index.js';
-import { ZUSATZ_ORTE } from '../../js/ibiza/orte/index.js';
+import { KARTEN } from '../../js/park/karten/index.js';
+import { ZUSATZ_ORTE } from '../../js/park/orte/index.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const PLAN = JSON.parse(readFileSync(root + 'tools/park/data/imaginelane-karte.json', 'utf8'));
@@ -38,7 +38,7 @@ test('Karten: alle vier Geschosse laden, sind so groß wie das rechteck der JSON
   let bytes = 0, stuecke = 0;
   for (const id of ALLE) {
     const m = KARTEN[id];
-    assert.ok(m, `${id}: Karte fehlt im Verzeichnis js/quest/karten/index.js`);
+    assert.ok(m, `${id}: Karte fehlt im Verzeichnis js/park/karten/index.js`);
     assert.equal(m.id, `ibiza-${id}`);
     assert.deepEqual([rows(id)[0].length, rows(id).length], [W, H], `${id}: Größe`);
     assert.ok(rows(id).every(r => r.length === W));
@@ -49,7 +49,7 @@ test('Karten: alle vier Geschosse laden, sind so groß wie das rechteck der JSON
     assert.equal(m.welt.massstab, FELD, `${id}: 1,28 m je Feld wie draußen`);
     assert.ok(ZUSATZ_ORTE[id]?.map === id && ZUSATZ_ORTE[id].rect.join() === `0,0,${W - 1},${H - 1}`, `${id}: Ort über die ganze Karte`);
     const dir = root + m.bake.dir;
-    assert.equal(m.bake.dir, `art/ibiza/in-${id}`);
+    assert.equal(m.bake.dir, `art/park/karte-${id}`);
     for (let y = 0; y * 16 < H; y++) for (let x = 0; x * 16 < W; x++) assert.ok(existsSync(`${dir}/base-0-${x}-${y}.webp`), `${id}: Bildstück base-0-${x}-${y}`);
     for (const f of readdirSync(dir)) { bytes += statSync(`${dir}/${f}`).size; stuecke++; }
   }

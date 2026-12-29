@@ -3,9 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { KARTEN } from '../../js/quest/karten/index.js';
-import { ZUSATZ_ORTE as ORTE } from '../../js/ibiza/orte/index.js';
-import * as K from '../../js/ibiza/index.js';
+import { KARTEN } from '../../js/park/karten/index.js';
+import { ZUSATZ_ORTE as ORTE } from '../../js/park/orte/index.js';
+import * as K from '../../js/park/index.js';
 import * as F from '../../js/ibiza/figuren.js';
 
 const wurzel = new URL('../../', import.meta.url);

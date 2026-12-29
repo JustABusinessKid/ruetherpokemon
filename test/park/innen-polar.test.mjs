@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { KARTEN } from '../../js/quest/karten/index.js';
-import { ZUSATZ_ORTE as ORTE } from '../../js/ibiza/orte/index.js';
+import { KARTEN } from '../../js/park/karten/index.js';
+import { ZUSATZ_ORTE as ORTE } from '../../js/park/orte/index.js';
 import { PARK } from '../../js/park/daten.gen.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -57,7 +57,7 @@ test('jede Karte lädt: Größe wie das rechteck der JSON, begehbar nur im Umris
     const drin = (x, y) => { let n = 0; for (let a = 0; a < 6; a++) for (let b = 0; b < 6; b++) n += imVieleck(x + (a + 0.5) / 6, y + (b + 0.5) / 6, P); return n >= 18; };
     const draussen = R.flatMap((r, y) => [...r].flatMap((c, x) => (c !== '#' && !m.legend[c] && !drin(x, y) ? [[x, y]] : [])));
     assert.deepEqual(draussen, id === 'park-polarimbiss' ? [[9, 6]] : [], `${id}: begehbare Felder oder Möbel außerhalb des Umrisses`);
-    assert.equal(m.bake.dir, `art/ibiza/in-${id}`);
+    assert.equal(m.bake.dir, `art/park/karte-${id}`);
     const bilder = readdirSync(join(root, m.bake.dir));
     assert.equal(bilder.filter(f => f.startsWith('base-0-')).length, Math.ceil(R[0].length / 16) * Math.ceil(R.length / 16), `${id}: Bildstücke`);
     assert.equal(stellen(id, 'belegt').length, 0, `${id}: im Bild sitzt schon jemand`);

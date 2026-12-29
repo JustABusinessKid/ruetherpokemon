@@ -3,8 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { KARTEN } from '../../js/quest/karten/index.js';
-import { ZUSATZ_ORTE as ORTE } from '../../js/ibiza/orte/index.js';
+import { KARTEN } from '../../js/park/karten/index.js';
+import { ZUSATZ_ORTE as ORTE } from '../../js/park/orte/index.js';
 
 const wurzel = new URL('../../', import.meta.url);
 const lies = p => readFileSync(new URL(p, wurzel), 'utf8').replace(/\r/g, '');
@@ -39,11 +39,11 @@ const anteil = (k, i, j, S = 8) => { // Anteil des Feldes, der im umriss_meter l
 test('Vierzehn Karten sind eingetragen, gebacken, haben Ausgang und welt.tuer', () => {
   assert.equal(ALLE.length, 14);
   for (const [id, k, g] of ALLE) {
-    const m = KARTEN[id]; assert.ok(m, `${id} fehlt in js/quest/karten/index.js`);
+    const m = KARTEN[id]; assert.ok(m, `${id} fehlt in js/park/karten/index.js`);
     assert.equal(m.legend.x.enter, g ? `park-${k}` : 'back', `${id}: Ziel des Ausgangs`);
     assert.equal(felder(id, c => c === 'x').length, 1, `${id}: genau ein Ausgang`);
     assert.deepEqual(m.welt.tuer, { karte: 'park', at: k === 'leuchtturm' ? LEUCHTTURM : AUSSEN.gebaeude_eingang[k] }, `${id}: welt.tuer`);
-    assert.equal(m.welt.massstab, FELD, id); assert.equal(m.bake.dir, `art/ibiza/in-${id}`);
+    assert.equal(m.welt.massstab, FELD, id); assert.equal(m.bake.dir, `art/park/karte-${id}`);
     const R = reihen(id);
     for (let y = 0; y * 16 < R.length; y++) for (let x = 0; x * 16 < R[0].length; x++) assert.ok(existsSync(new URL(`${m.bake.dir}/base-0-${x}-${y}.webp`, wurzel)), `${id}: Bildstück ${x}-${y} fehlt`);
     if (g) assert.ok(tueren(`park-${k}`)[id], `${id}: Im Erdgeschoss fehlt die Tür hierher`);

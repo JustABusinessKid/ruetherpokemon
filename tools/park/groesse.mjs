@@ -7,14 +7,14 @@ import { fileURLToPath } from 'node:url';
 const pfad = p => fileURLToPath(new URL(`../../${p}`, import.meta.url)), mb = n => +(n / 1048576).toFixed(1), ms = n => +n.toFixed(1);
 const heap = () => { globalThis.gc?.(); return process.memoryUsage().heapUsed; }, alles = () => { const m = process.memoryUsage(); return m.heapUsed + m.external; };
 const M = {};
-M['park.gen.js (Karte), kB'] = Math.round(statSync(pfad('js/quest/karten/park.gen.js')).size / 1024);
-M['park.gen.js (Orte), kB'] = Math.round(statSync(pfad('js/ibiza/orte/park.gen.js')).size / 1024);
+M['park.gen.js (Karte), kB'] = Math.round(statSync(pfad('js/park/karten/park.gen.js')).size / 1024);
+M['park.gen.js (Orte), kB'] = Math.round(statSync(pfad('js/park/orte/park.gen.js')).size / 1024);
 
 let h0 = heap(), t0 = performance.now();
-const karte = (await import('../../js/quest/karten/park.gen.js')).default;
+const karte = (await import('../../js/park/karten/park.gen.js')).default;
 M['Karte laden, ms'] = ms(performance.now() - t0); M['Karte im Speicher, MB'] = mb(heap() - h0);
 h0 = heap(); t0 = performance.now();
-const ORTE = (await import('../../js/ibiza/orte/park.gen.js')).default;
+const ORTE = (await import('../../js/park/orte/park.gen.js')).default;
 M['Orte laden, ms'] = ms(performance.now() - t0); M['Orte im Speicher, MB'] = mb(heap() - h0);
 M['Orte'] = Object.keys(ORTE).length; M['Stellen'] = Object.values(ORTE).reduce((n, o) => n + Object.values(o.spots).reduce((a, l) => a + l.length, 0), 0);
 
@@ -41,8 +41,8 @@ M['createQuest (Spielzustand), ms'] = ms(performance.now() - t0); M['Spielzustan
 M['Spielzustand: Türobjekte'] = st.objs.length; M['Spielzustand: Figuren am Start'] = st.units.map(u => `${u.x}/${u.y}`).join(' ');
 
 // Licht bei Nacht: Lampen aus Stellen und Mauern, Wasserflächen (js/ibiza/licht.js; braucht die eingetragene Karte)
-const K = await import('../../js/ibiza/index.js'), { lichtquellen } = await import('../../js/ibiza/licht.js'), rows = karte.layouts[0].map;
-t0 = performance.now(); const Q = lichtquellen('park', G.w, G.h, (x, y) => rows[y][x]);
+const K = await import('../../js/park/index.js'), { lichtquellen } = await import('../../js/ibiza/licht.js'), rows = karte.layouts[0].map;
+t0 = performance.now(); const Q = lichtquellen('park', G.w, G.h, (x, y) => rows[y][x], ORTE);
 M['lichtquellen, ms'] = ms(performance.now() - t0); M['Lampen bei Nacht'] = Q.lampen.length; M['Wasserfelder als Becken / als Meer'] = `${Q.becken.size} / ${Q.meer.size}`;
 // Türliste der Jagd: derselbe Ausdruck wie js/ibiza/welt.js 232 (jedes Feld gegen jedes Zeichen der Legende), einmal je Flucht
 t0 = performance.now(); const z = Object.keys(karte.legend), T = rows.flatMap((r, y) => [...r].flatMap((c, x) => (z.includes(c) ? [[x, y]] : [])));
