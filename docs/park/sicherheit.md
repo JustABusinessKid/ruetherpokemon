@@ -20,6 +20,8 @@ den Stand, stellt die Leute hin und gibt Befehle ab.
 Ablauf für den Spieler: Meldung über Funk, Knopf „Funk: entscheiden“ oben links. Das Gespräch sagt, was geschieht, was als Nächstes zu entscheiden ist und was daraus folgt. „Wir kommen hin“ führt an den Ort.
 Dort steht, wer zuständig ist, führt dasselbe Gespräch und lässt mithelfen. Ohne Antwort entscheidet die Zentrale. Am nächsten Tag (9 bis 18 Uhr) steht am Ort, was davon übrig ist.
 
+Auf dem Parkplan gibt es die Ebenen „Störfälle“, „Defis“ und „Sammelplätze“, aber nur, solange ein Störfall läuft: `test/park/rahmen.test.mjs` verlangt den Plan sonst ohne weitere Ebenen.
+
 ## Kennungen für andere
 
 - Ereignisse wie in `welt.md`: `sicherheit-kind`, `-stillstand`, `-notfall`, `-gewitter`, `-stromausfall`, `-rohrbruch`, `-kaelte`, `-gedraenge`, `-raeumung`. Sie gelten, solange der Ablauf läuft.

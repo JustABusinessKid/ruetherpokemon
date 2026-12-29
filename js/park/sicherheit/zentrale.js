@@ -106,6 +106,7 @@ export const besatzung = [...pult, ...bereit, ...sani, pilotin];
 
 // ---------- Ebenen auf dem Parkplan ----------
 const meter = l => l.map(o => { const [x, y] = Array.isArray(o) ? o : o.at; return [x / FELD, y / FELD]; }), S = PARK.sicherheit;
-export const planEbenen = (karte, k) => { const l = karte === 'park' || karte === 'out' ? faelle(k).filter(f => f.ort.karte === 'park') : []; return karte !== 'park' && karte !== 'out' ? [] : [
+// Nur solange etwas los ist: Dann braucht man sie, sonst stehen sie auf dem Plan im Weg (test/park/rahmen.test.mjs erwartet ihn an ruhigen Tagen ohne Ebenen dieses Pakets)
+export const planEbenen = (karte, k) => { const F = karte === 'park' || karte === 'out' ? faelle(k) : [], l = F.filter(f => f.ort.karte === 'park'); return !F.length ? [] : [
   ...(l.length ? [{ id: 'sicherheit-jetzt', name: 'Störfälle', farbe: '#FF5A4A', linien: [], punkte: l.map(f => [f.ort.x, f.ort.y]) }] : []),
   { id: 'sicherheit-hilfe', name: 'Defis', farbe: '#3BE08A', linien: [], punkte: meter(S.defibrillatoren) }, { id: 'sicherheit-sammel', name: 'Sammelplätze', farbe: '#F2C94C', linien: [], punkte: meter(S.sammelplaetze) }]; };
