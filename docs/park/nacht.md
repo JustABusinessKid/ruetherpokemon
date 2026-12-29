@@ -19,10 +19,8 @@ Stahltor sagt es an („Was ist heute Nacht los?“), im Blatt „Heute“ steht
 
 ## Bausteine
 
-- **Fahrten.** Ort, Höhe, Tempo und g-Kräfte kommen aus `fahrt(id, sekunde, wagen)` in `js/park/sim/bahnen/`. Die Aktivität (Form `dauer`, ohne Ort) zählt nur
-  die Zeit; die Schicht `nacht-fahrten` setzt die Gruppe je Bild auf die Wagen, zeichnet den Zug in `kronen` (die Schienen liegen in der oberen Ebene) und die
-  Barkasse in `figuren`. Metergleich mit den gemalten Schienen (Faktor 1,28). „Alles aus“ setzt über `hell` Lampen, Fenster und Feuer des ganzen Parks auf 0.
-  Bei Gewitter und bei einer Bahn, die die Simulation als gestört meldet, fährt nichts.
+- **Fahrten.** Swantje lässt dieselben Fahrten fahren wie der Tag: `platzwahl(b, akt, wenn)` und `mitfahrt(b, { nachts, danach, heim, ab, … })` aus `js/park/bahnen/index.js`. Zug, Kamera, Szenen, Foto und Stempel kommen von dort;
+  `nachts(k)` gibt `{ dunkel, kanister, rufe }` mit (ohne Scheinwerfer, Wasserkanister auf den freien Plätzen, eigene Rufe), `danach` schreibt Swantjes Protokoll. Die Schicht `nacht-fahrten` macht nur noch „Alles aus“ (`hell`: Lampen, Fenster, Feuer auf null).
 - **Rennen.** Strecke aus `netz.gaenge` der Karte, Lage der Gruppe nur vorwärts gezählt (`weit`), damit Abkürzen nichts bringt. Ladeschleifen (x 1,5) und nasse
   Stellen (x 0,5) liegen je Nacht woanders (`belag(tag)`). Kalle hat vier Tempi, nach jedem Sieg das nächste (84, 75, 68, 63 Sekunden). Gemessen mit Tippen alle
   0,35 Sekunden: 61 Sekunden. Während des Rennens hält `tuer()` alle Türen zu (neuer Haken im Rahmen). Bestzeit: `stand.pakete.nacht.best`.

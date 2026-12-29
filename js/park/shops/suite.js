@@ -4,6 +4,7 @@ import { stand, RAHMEN } from './stand.js';
 import { frei } from './bote.js';
 import { einmalig } from '../kueche/bau.js';
 import { fotoText } from './foto.js';
+import { dasselbe } from '../bahnen/foto.js';
 
 export const KARTE = 'park-hafenhotel-og5';
 export const PLATZ = [['Kaminsims, links', 4.55, 135.35], ['Kaminsims, rechts', 5.85, 135.35], ['Esstisch', 11.45, 139.7], ['Anrichte', 12.2, 136.3], ['Klavier', 13.9, 140.75], ['Seekiste in der Diele', 9.5, 133.65]]; // Mitte unten des Dings
@@ -22,7 +23,7 @@ export function punkte(stellbar) {
       ...stellbar.map(s => ({ text: s.text, wenn: k => stand(k).regal[i] === s.id && k.s.einmal[`shops-tu-${s.id}`] !== k.l.tag, wirkung: k => { if (s.heiss) stand(k).heiss[s.id] = k.l.ms + s.heiss * MIN_MS; wirke({ einmal: `shops-tu-${s.id}`, ...s.wirkung }, k); }, sagt: s.tat })),
       { text: 'Einpacken', wirkung: k => { const S = stand(k), d = S.regal[i]; S.regal[i] = null; if (d) wirke({ gib: d }, k); }, sagt: 'Eingepackt. Auf dem Möbel bleibt ein sauberer Fleck, genau so groß.' }, { text: 'Stehen lassen' }] }] })),
     { id: 'shops-fotowand', name: 'Fotowand', karte: KARTE, at: [8.5, 131.2], zeichen: 'kamera', art: 'ansehen', klein: true, ohneMerk: true, wenn: k => stand(k).fotos.length + stand(k).wand.length > 0, rede: [{ sagt: k => { const n = stand(k).wand.length; return n ? `In der Diele hängen ${n === 1 ? 'ein Foto' : `${n} Fotos`}. ${stand(k).wand.map(fotoText)[k.l.tag % n]}.` : 'Vier leere Rahmen in der Diele. Hildegard hat sie schon abgestaubt.'; }, wahl: [
-      { text: 'Die neuesten Fotos aufhängen', wenn: k => stand(k).fotos.slice(-RAHMEN).some(f => !stand(k).wand.some(w => w.b === f.b && w.t === f.t && w.g === f.g)), wirkung: k => { stand(k).wand = stand(k).fotos.slice(-RAHMEN); wirke([{ zaehle: 'shops-gehaengt', ton: 'tap' }, einmalig('shops-wand', { laune: 5 })], k); }, sagt: 'Ein Hammer, drei Meinungen, ein Bild hängt schief. Es bleibt so. Christian nennt es dynamisch.' },
+      { text: 'Die neuesten Fotos aufhängen', wenn: k => stand(k).fotos.slice(-RAHMEN).some(f => !stand(k).wand.some(w => w.b === f.b && dasselbe(w.bild, f.bild))), wirkung: k => { stand(k).wand = stand(k).fotos.slice(-RAHMEN); wirke([{ zaehle: 'shops-gehaengt', ton: 'tap' }, einmalig('shops-wand', { laune: 5 })], k); }, sagt: 'Ein Hammer, drei Meinungen, ein Bild hängt schief. Es bleibt so. Christian nennt es dynamisch.' },
       { text: 'Alle abnehmen', wenn: k => stand(k).wand.length > 0, wirkung: k => { stand(k).wand = []; }, sagt: 'Die Rahmen sind leer, die Mappe ist voll.' }, { text: 'Weitergehen' }] }] },
   ];
 }

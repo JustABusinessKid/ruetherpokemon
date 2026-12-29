@@ -6,6 +6,9 @@ const flaeche = () => { const g = new Proxy({ rufe: [], globalAlpha: 1 }, { get:
 globalThis.document = { createElement: () => ({ getContext: flaeche }) };
 const B = await import('../../js/park/bild/dschungel.js'), { setSimulation } = await import('../../js/park/simwelt.js'), bild = B.default;
 
+// Der Sturz ist das Boot der Bahn: seine Uhr so stellen, dass es bei Sekunde s steht (0 oben an der Kante)
+const Lauf = await import('../../js/park/bahnen/lauf.js'), { wagenBei, sekBeiMeter } = await import('../../js/park/bahnen/plan.js');
+function boot(s, ms) { Lauf.vergiss(); const U = Lauf.stelleUhr(B.WW, 'faehrt'); for (let i = 0; i < 1300; i++) { const S = B.sturz({ ms }); if (Math.abs(S.s - s) < 0.06) return S; U.e += 0.05; } throw new Error(`kein Boot bei ${s}`); }
 const lage = (o = {}) => ({ ms: 0, tag: 20487, min: 720, ereignisse: [], wind: { x: 1, y: 0, kraft: 0.2 }, wetter: { schoen: true, klar: true, naesse: 0, nebel: 0, faellt: 0, staerke: 0 }, ...o });
 const HELL = { sonne: [1, 1, 1], schatten: [1, 1, 1], dunkel: 0, lampen: 0, ruhe: 0 }, NACHT = { sonne: [0.3, 0.3, 0.5], schatten: [0.2, 0.2, 0.4], dunkel: 1, lampen: 1, ruhe: 0 };
 function c(x, y, o = {}) {
@@ -33,16 +36,17 @@ test('Licht: im Tor wird es dunkel, in der Klimaschleuse kalt, draußen bleibt e
   assert.ok(drin.sonne[1] > 0.95 && drin.sonne[0] < drin.sonne[1], 'ein wenig grün'); assert.ok(schleuse.sonne[2] < 0.7 && schleuse.sonne[0] < schleuse.sonne[2], 'dunkel und blau');
 });
 
-test('Der Sturz: Das Boot kippt, fällt immer schneller, gleitet unter die Pyramide; gemalt wird es nur, wenn die Bahn fährt', () => {
-  const y = [1.3, 1.8, 2.3, 2.8, 3.3].map(s => B.boot(s).y), weg = y.slice(1).map((v, i) => v - y[i]);
-  assert.ok(weg.every((v, i) => v > 0 && (!i || v > weg[i - 1])), `schneller: ${weg.map(v => v.toFixed(1))}`); assert.equal(B.boot(15), null); assert.ok(B.boot(9).da < 1 && B.boot(9).y < 175);
-  const an = (min, extra = {}) => { B.probe(); return male(c(354, 168, { L: { ms: 2500, min, ...extra }, t: 2500 })); };
-  const auf = an(720), zu = an(1300), blitz = an(720, { wetter: { gewitter: true, naesse: 1, nebel: 0 } });
-  assert.ok(auf.unten.some(r => r[0] === 'drawImage' && r[4] === -30), 'mittags fällt ein Boot'); for (const [n, x] of [['nach Schluss', zu], ['bei Gewitter', blitz]]) assert.ok(!x.unten.some(r => r[0] === 'drawImage' && r[4] === -30), `${n} fällt keins`);
+test('Der Sturz ist das Boot der Bahn: Es fällt auf der gemalten Rutsche immer schneller, schlägt im See auf und fährt unter die Pyramide zurück', () => {
+  const auf = sekBeiMeter(B.WW, B.STURZ.meter), an = s => wagenBei(B.WW, auf + s)[0], y = [-2.6, -2, -1.4, -0.8, -0.2].map(s => an(s).y), weg = y.slice(1).map((v, i) => v - y[i]);
+  assert.ok(weg.every((v, i) => v > 0 && (!i || v > weg[i - 1])), `schneller: ${weg.map(v => v.toFixed(1))}`); assert.ok(Math.hypot(an(0).x - B.SEE[0], an(0).y - B.SEE[1]) < 1, 'der Aufschlag liegt, wo die Gischt steigt');
+  for (let s = -3; s < 32; s += 0.5) { const w = an(s); if (w.karte === 'park') assert.ok(w.x > 347.5 && w.x < 361 && w.y > 145 && w.y < 190.5, `${s}: ${w.x.toFixed(1)}/${w.y.toFixed(1)} im See`); }
+  const eins = boot(2, 1000), U = Lauf.uhr(B.WW); assert.ok(Math.abs(B.sturz({ ms: 2500 }).s - eins.s - 1.5) < 0.06, 'wer nachfragt, holt die Uhr nach'); const e = U.e; Lauf.takte(B.WW, 1.5, 2500); assert.equal(U.e, e, 'und die Schicht rechnet es nicht doppelt');
+  const an2 = (min, extra = {}) => { B.probe(); boot(6, 2500); return male(c(354, 176, { L: { ms: 2500, min, ...extra }, t: 2500 })).unten.filter(r => r[0] === 'fillRect' && r[2] === '#E6F8FF').length; };
+  assert.ok(an2(720) > 20, 'mittags laufen Ringe über den See'); assert.equal(an2(1300), 0, 'nach Schluss nicht'); assert.equal(an2(720, { wetter: { gewitter: true, naesse: 1, nebel: 0 } }), 0, 'bei Gewitter nicht');
 });
 
 test('Man hört ihn im ganzen Dschungel, mit dem Weg leiser und später; im Hafen nicht', () => {
-  const hoere = (x, y) => { B.probe(); const l = []; for (let ms = 3300; ms < 5400; ms += 20) { const q = c(x, y, { L: { ms }, t: ms }); bild.takt(q, 20); for (const w of q.toene) if (!Array.isArray(w) && w.type === 'sawtooth' && w.f < 200) l.push([ms, w.g]); } return l[0]; };
+  const hoere = (x, y) => { B.probe(); boot(B.STURZ.kippt + B.STURZ.faellt - 0.2, 3300); const l = []; for (let ms = 3300; ms < 5400; ms += 20) { const q = c(x, y, { L: { ms }, t: ms }); bild.takt(q, 20); for (const w of q.toene) if (!Array.isArray(w) && w.type === 'sawtooth' && w.f < 200) l.push([ms, w.g]); } return l[0]; };
   const nah = hoere(354, 196), mitte = hoere(300, 142), tor = hoere(262, 157);
   assert.ok(nah && mitte && tor, 'am See, am Pfad der Ahnen und am Wurzeltunnel zu hören'); assert.ok(nah[1] > mitte[1] && mitte[1] > tor[1] && tor[1] > 0.004); assert.ok(nah[0] < mitte[0] && mitte[0] < tor[0], 'der Schall braucht seine Zeit');
   assert.equal(hoere(230, 170), undefined);
@@ -50,7 +54,7 @@ test('Man hört ihn im ganzen Dschungel, mit dem Weg leiser und später; im Hafe
 
 test('Und man sieht ihn: Steht die Pyramide außerhalb des Bildes, steigt an ihrem Rand der Dunst auf', () => {
   const rand = B.amRand({ x0: 293, y0: 130, x1: 307, y1: 154 }); assert.equal(rand[0], 307, 'die Pyramide steht im Osten'); assert.equal(B.amRand({ x0: 347, y0: 160, x1: 361, y1: 184 }), null);
-  const an = min => { B.probe(); return bilder(male(c(300, 142, { L: { ms: 4600, min } })).oben); };
+  const an = min => { B.probe(); boot(5.1, 4600); return bilder(male(c(300, 142, { L: { ms: 4600, min } })).oben); };
   assert.equal(an(1199) - an(1201), 9, 'eine Minute vor Schluss neun Ballen mehr als danach');
 });
 

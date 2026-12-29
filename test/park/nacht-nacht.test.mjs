@@ -4,34 +4,37 @@ import assert from 'node:assert/strict';
 import { ORTE, KARTEN } from './hilfe.mjs';
 import { REG } from '../../js/park/index.js';
 import { gitter } from '../../js/ibiza/figuren.js';
-import { fahrt } from '../../js/park/sim/bahnen/index.js';
+import { bildVon } from '../../js/park/bahnen/foto.js';
+import { zustand } from '../../js/park/bild/bahnen.js';
 import { setSimulation } from '../../js/park/simwelt.js';
-import { BAHNEN, laeuft } from '../../js/park/nacht/fahrten.js';
+import { BAHNEN } from '../../js/park/nacht/fahrten.js';
 import * as R from '../../js/park/nacht/rennen.js';
 import { GAESTE, fliegt } from '../../js/park/nacht/uebung.js';
 import { FUNDE, NUR, FAHRTEN, PLAN, OFFEN, heuteNacht } from '../../js/park/nacht/nacht.js';
 import { SCHNUERT } from '../../js/park/nacht/nurnachts.js';
 import { FLAGGE } from '../../js/park/jahreszeit/jahr.js';
 import { gilt, ortDaten } from '../../js/ibiza/kern.js';
-import { N, welt, um, naechste, bild, geh, waehle, kann, punkt, sprich, steht, laufe, fertig, hatte, schicht, imBlick, treff } from './nacht-hilfe.mjs';
+import { N, welt, um, naechste, bild, geh, waehle, kann, punkt, sprich, steht, laufe, folge, fertig, hatte, schicht, imBlick, treff } from './nacht-hilfe.mjs';
 
 const LOHN = (T, vor) => T.e.sats - vor;
 const nur = (T, id) => hatte(T, NUR, N(`o-${id}`));
 
-test('Fahrten: Swantje zieht durch fünf Stationen, die Gruppe sitzt auf der Schiene und steigt am Zugang wieder aus', () => {
+// Einsteigen über Swantje und die Platzwahl der Bahn, dann so lange fahren, bis der Zug draußen ist
+const einsteigen = (T, re) => { sprich(T, N('swantje')); waehle(T, re); waehle(T, /Erste Reihe|^Einsteigen$|Ohne Viktor/); for (let i = 0; i < 80 && !(T.welt.akt?.fahrt?.sek > 1 && T.welt.akt.fahrt.karte === 'park' && !T.welt.akt.fahrt.wartet); i++) { laufe(T, 0.5); folge(T); } return T.welt.akt?.fahrt; };
+const amZugang = (T, b) => { const a = T.e.versetzt.at(-1) || { karte: T.welt.karte ?? 'park', ...T.v.u }, t = ORTE[BAHNEN[b].ort].spots.treff[0]; assert.ok(a?.karte === 'park' && Math.hypot(a.x - t[0], a.y - t[1]) < 3, `${b}: zurück am Zugang (${JSON.stringify(a)})`); };
+test('Fahrten: Swantje zieht durch fünf Stationen, die Gruppe fährt dieselbe Fahrt wie am Tag, mit Kanistern statt Gästen, und steigt am Zugang wieder aus', () => {
   for (const [b, B] of Object.entries(BAHNEN)) {
     const T = welt({ zeit: B.um[0], n: 3 }); T.vor(8); T.welt.zu(); assert.equal(steht(T, N('swantje')).ort, B.ort, b);
-    sprich(T, N('swantje')); waehle(T, b === 'kanal' ? /^Einsteigen$/ : /Scheinwerfer/); assert.ok(T.welt.akt && laeuft(), b);
-    laufe(T, 6); const z = laeuft(), q = fahrt(B.bahn, z.s, 0).ort, u = T.v.st.units[0];
-    assert.ok(Math.hypot(u.x - q[0] / 1.28, u.y - q[1] / 1.28) < 1.5, `${b}: vorn im Zug`); assert.equal(new Set(T.v.st.units.map(x => `${x.x.toFixed(1)}/${x.y.toFixed(1)}`)).size, 3, `${b}: jeder hat einen Platz`);
-    fertig(T); assert.equal(laeuft(), null); assert.ok(hatte(T, FAHRTEN, N(`f-${b}`)), b); assert.ok(!nur(T, 'dunkel'));
-    const a = T.e.versetzt.at(-1) || T.v.u, t = ORTE[B.ort].spots.treff[0]; assert.ok(Math.hypot((a.x ?? a.at?.[0]) - t[0], (a.y ?? a.at?.[1]) - t[1]) < 3 || Math.hypot(T.v.u.x - t[0], T.v.u.y - t[1]) < 3, `${b}: zurück am Zugang`);
+    const F = einsteigen(T, b === 'kanal' ? /^Einsteigen$/ : /Scheinwerfer/); assert.equal(F?.b, B.b, b); assert.ok(F.kanister && !F.dunkel);
+    laufe(T, 1); folge(T); const Q = zustand().Z.filter(q => q.b === B.b && q.z.faehrt); assert.equal(Q.length, 1, `${b}: nachts fährt nur dieser Zug`); assert.ok(Q[0].eigen && zustand().kamera, `${b}: die Mitfahrkamera führt`);
+    assert.deepEqual(F.wer, b === 'kanal' ? ['christian', 'hildegard'] : ['christian', 'hildegard', 'viktor'], `${b}: Viktor steigt in kein Boot`);
+    fertig(T); assert.ok(hatte(T, FAHRTEN, N(`f-${b}`)), b); assert.ok(!nur(T, 'dunkel')); assert.ok(hatte(T, 'bahnen-pass', B.b.x), `${b}: Stempel im Mitfahr-Pass`); assert.ok(bildVon({ s: T.S() }, B.b.x)?.fotos.length, `${b}: das Foto liegt im selben Album`); amZugang(T, b);
   }
 });
 test('Fahrten: „Alles aus“ löscht die Lampen im Park nur für die Fahrt, bei Gewitter fährt nichts, Abbrechen führt an den Zugang', () => {
-  let T = welt({ zeit: '20:30' }); sprich(T, N('swantje')); waehle(T, /alles aus/); laufe(T, 2); assert.equal(T.v.ebene.lichtJetzt().lampen, 0); assert.equal(T.v.ebene.lichtJetzt().fenster, 0); fertig(T); assert.ok(nur(T, 'dunkel')); assert.ok(T.v.ebene.lichtJetzt().lampen > 0);
+  let T = welt({ zeit: '20:30' }); let F = einsteigen(T, /alles aus/); laufe(T, 1); assert.ok(F.dunkel); assert.equal(T.v.ebene.lichtJetzt().lampen, 0); assert.equal(T.v.ebene.lichtJetzt().fenster, 0); fertig(T); assert.ok(nur(T, 'dunkel')); folge(T); laufe(T, 0.2); assert.ok(T.v.ebene.lichtJetzt().lampen > 0);
   T = welt({ zeit: '20:30', wetter: 'gewitter' }); sprich(T, N('swantje')); assert.ok(!kann(T, /Mitfahren/));
-  T = welt({ zeit: '20:30' }); sprich(T, N('swantje')); waehle(T, /Scheinwerfer/); laufe(T, 3); T.welt.aktKnopf('ab'); T.welt.takt(16); assert.equal(laeuft(), null); assert.ok(!hatte(T, FAHRTEN, N('f-sturz')));
+  T = welt({ zeit: '20:30' }); F = einsteigen(T, /Scheinwerfer/); assert.ok(!F.dunkel); assert.ok(T.v.ebene.lichtJetzt().lampen > 0); T.e.versetzt.length = 0; T.welt.aktKnopf('ab'); T.welt.takt(16); assert.equal(T.welt.akt, null); assert.ok(!hatte(T, FAHRTEN, N('f-sturz'))); amZugang(T, 'sturz');
 });
 test('Kartrennen: Die Strecke liegt ganz im Gang, der Belag wechselt je Nacht, Kalle wird mit jedem Sieg schneller', () => {
   const G = gitter(KARTEN['park-gaenge']); assert.ok(R.RUNDE > 560 && R.RUNDE < 640);

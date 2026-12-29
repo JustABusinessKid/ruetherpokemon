@@ -27,8 +27,9 @@ Alle 14 Fahrgeschäfte zum Zusehen und Mitfahren. Rechenkern: `js/park/sim/bahne
 ## Kennungen für andere
 
 - Bahn, Punkt und Schlange: `bahnen-dive`, `-mlc`, `-inka`, `-familie`, `-schweber`, `-flug`, `-eis`, `-turm`, `-rafting`, `-grotte`, `-rundfahrt`, `-grabkammern`, `-wildwasser`, `-nordlicht`.
+- Für andere Pakete aus `index.js`: `platzwahl(b, akt, wenn)` (Reihe wählen, Viktor fragen) und `mitfahrt(b, …)` (die Fahrt als Aktivität); `nacht` baut daraus die Prüffahrten. Aus `lauf.js`: `bis(b, ms, k)` holt die Uhr einer Bahn nach, `vorbei(b, m)` sagt, wann zuletzt einer Meter m passiert hat.
 - Aktivitäten `<bahn>-anstehen`, `<bahn>-fahrt`, `bahnen-trocknen`. Ereignis `bahnen-stopp-<x>`: Die Bahn hält an.
-- Figuren `bahnen-<x>-personal`, `bahnen-<x>-fotodruck` (8 Bahnen), `bahnen-<x>-gast-a` bis `-e`. Punkte `bahnen-foto-<x>`, `bahnen-trockner-<x>` (`rafting`, `wildwasser`), `bahnen-spritze-a` und `-b`.
+- Figuren `bahnen-<x>-personal`, `bahnen-<x>-gast-a` bis `-e`. Punkte `bahnen-trockner-<x>` (`rafting`, `wildwasser`), `bahnen-spritze-a` und `-b`.
 - Album `bahnen-pass` (Einträge: die Kürzel und `steg`).
 - Zähler: `<bahn>` (Fahrten bis ins Ziel), `bahnen-start-<x>`, `bahnen-stillstand`, `bahnen-vorgelassen`, `bahnen-viktor-nass`, `bahnen-getroffen`, `bahnen-ausgeteilt`.
 - `s.pakete.bahnen`: `{ v, fahrten, sitz, bild: { <x>: { wer, sitz, wahl, tag, min, fotos } } }`.
@@ -63,7 +64,7 @@ In `ANNAHMEN.md`, Zeilen `bahnen-1` bis `bahnen-14`.
 ## Fehlt
 
 - Die Menge um die fünf Figuren ist gemalt: Man kann sie nicht ansprechen. Becher vom Wagen halten nur die Gemalten.
-- Fotos kauft man nicht, sie gehen aufs Haus. Bezahlen und Lieferung ins Hotel gehören zu `shops`.
+- Das Bild im Mitfahr-Pass ist umsonst. Den Stand mit Fotograf und Bildschirm, den Abzug auf Papier und die Rahmen der Suite führt `shops`, die Fotoseite und den Chat `parkapp`; beide lesen `bildVon(k, x)` und malen mit `maleFoto` (`js/park/bahnen/foto.js`).
 - Mini-Fabrik, Eiswand, Tempelpfad und Forschungslager sind keine der 14 Bahnen und hier nicht gebaut.
 - Auf einem echten Handy noch nicht gespielt.
 

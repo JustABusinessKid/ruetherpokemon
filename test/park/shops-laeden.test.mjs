@@ -66,10 +66,13 @@ test('Kleidung wirkt: Weste in den Tempelsaal, Parka in die Eisbar, Ölzeug häl
   assert.ok(nass() > 60); assert.equal(nass('shops-oelzeug'), 0); assert.equal(nass('shops-parka'), 0);
 });
 
-test('Fotodruck: ohne Fahrt nur der Pappwagen, nach der Fahrt der Schirm mit den Mitfahrern, Abzug in Mappe, Sammlung und Rahmen', () => {
-  const T = welt(); assert.match(satz(oeffne(T, 'shops-foto-mlc')), /Auf den Bildern seid ihr nicht/); waehl(T, 'Pappwagen'); let k = T.welt.kontext(); assert.equal(stand(k).fotos.length, 1); assert.ok(stand(k).fotos[0].g); assert.equal(summe(k), 12); assert.ok(!k.s.alben['shops-fotos']); assert.equal(hat(k.s, 'shops-mappe'), 1);
-  k.s.heute.n['bahnen-mlc'] = 1; assert.deepEqual(aufDemBild(k, 'mlc'), k.team); assert.match(satz(oeffne(T, 'shops-foto-mlc')), /Da seid ihr/); waehl(T, 'Abzug kaufen'); k = T.welt.kontext(); assert.ok(k.s.alben['shops-fotos']['shops-f-mlc'] != null); assert.equal(summe(k), 24);
-  assert.ok(!oeffne(T, 'shops-foto-mlc').wahl.some(w => /Abzug/.test(w.text)), 'ein Abzug je Fahrt und Tag'); oeffne(T, 'shops-fotowand'); waehl(T, 'aufhängen'); assert.equal(stand(T.welt.kontext()).wand.length, 2);
+test('Fotodruck: ohne Fahrt nur der Pappwagen, nach der Fahrt das Bild aus dem Mitfahr-Pass, Abzug in Mappe und Rahmen', () => {
+  const T = welt(), bild = (tag, n = 1) => ({ wer: ['christian', 'viktor'], sitz: 0, wahl: 0, tag, min: 700, fotos: [{ nr: 0, tempo: 72, h: 2, g: 3 }, { nr: 1, tempo: 40, h: 9, g: 1 }].slice(0, n) }), S = b => STAENDE.find(s => s.b === b);
+  assert.match(satz(oeffne(T, 'shops-foto-mlc')), /Auf den Bildern seid ihr nicht/); waehl(T, 'Pappwagen'); let k = T.welt.kontext(); assert.equal(stand(k).fotos.length, 1); assert.ok(stand(k).fotos[0].bild.pappe); assert.equal(summe(k), 12); assert.equal(k.s.pakete.bahnen?.bild?.mlc, undefined, 'Pappe klebt nicht im Pass'); assert.equal(hat(k.s, 'shops-mappe'), 1);
+  k.s.pakete.bahnen = { v: 1, fahrten: 1, bild: { mlc: bild(k.l.tag - 1) } }; assert.equal(aufDemBild(k, S('mlc')), null, 'von gestern hängt nichts mehr'); k.s.pakete.bahnen.bild.mlc = bild(k.l.tag, 2); assert.equal(aufDemBild(k, S('mlc')).bild, k.s.pakete.bahnen.bild.mlc);
+  assert.match(satz(oeffne(T, 'shops-foto-mlc')), /Da seid ihr.*Viktor/); waehl(T, 'Abzug kaufen'); k = T.welt.kontext(); assert.equal(summe(k), 24); assert.ok(!oeffne(T, 'shops-foto-mlc').wahl.some(w => /Abzug/.test(w.text)), 'ein Abzug je Bild');
+  k.s.pakete.bahnen.bild.mlc.wahl = 1; assert.ok(oeffne(T, 'shops-foto-mlc').wahl.some(w => /Abzug/.test(w.text)), 'das der anderen Kamera ist ein anderes'); assert.equal(stand(k).fotos.at(-1).bild.wahl, 0, 'der Abzug ändert sich nicht mehr'); k.s.pakete.bahnen.bild.grabkammern = bild(k.l.tag); assert.equal(aufDemBild(k, S('wildwasser')).b, 'grabkammern', 'in der Pyramide ein Stand für beide Bahnen');
+  oeffne(T, 'shops-fotowand'); waehl(T, 'aufhängen'); assert.equal(stand(T.welt.kontext()).wand.length, 2); assert.deepEqual(cleanShops(JSON.parse(JSON.stringify(stand(k)))).wand, stand(k).wand);
   T.welt.zu(); T.welt.benutze('shops-mappe'); assert.match(satz(T.welt.blatt), /2 Bilder/); T.welt.zu(); T.welt.stelle({ zeit: '21:00' }); T.vor(1); assert.match(satz(oeffne(T, 'shops-foto-mlc')), /schwarz/);
   for (const s of STAENDE) { const L = KARTEN[s.karte].layouts[0]; assert.ok(s.schirm[0] < L.map[0].length && s.schirm[1] < L.map.length && s.schirm[1] > 1, s.b); }
 });

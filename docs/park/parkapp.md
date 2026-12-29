@@ -8,10 +8,10 @@ Einstieg: Knopf „App“ oben links (heißt „App: neue Nachricht“, solange 
 | Datei | Inhalt |
 |---|---|
 | `daten.js` | Tabellen (14 Bahnen, 15 Lokale, Speisen mit Allergenen), Zahlen aus der Simulation (`bahnLage`, `lokalLage`, `speisen`), Stand und `clean` |
-| `fenster.js` | Zeitfenster: buchen, rufen, mitrücken, neu vergeben, verfallen, zurückgeben (`naechster`: nie nach Parkschluss, nie zwei zur selben Zeit); Figuren `parkapp-einlass-<bahn>`; Ersatzfahrt `parkapp-<bahn>-fahrt` |
+| `fenster.js` | Zeitfenster: buchen, rufen, mitrücken, neu vergeben, verfallen, zurückgeben (`naechster`: nie nach Parkschluss, nie zwei zur selben Zeit); Figuren `parkapp-einlass-<bahn>`. `darfVor(k, id)` und `loese(k, id)` fragt auch das Personal der Station (Paket `bahnen`) |
 | `essen.js` | Vorbestellung, Figuren `parkapp-holt-<lokal>`, Tische mit Platzanweiser `parkapp-tisch-<lokal>`, Rechnung |
 | `schatz.js` | sieben Siegel, Rätsel, heiß und kalt, Wiebke (Start), Enno (Kiste, fester Platz auf dem Steg am Leuchtturm) |
-| `fotos.js` | Fotos nach einer Fahrt; das Bild malt sich jedes Mal neu aus Bahn, Kamera und `sprites/`, gespeichert wird keins |
+| `fotos.js` | Liste der Onride-Fotos aus `s.pakete.bahnen.bild` (dieselben wie im Mitfahr-Pass) und die Sprüche dazu; im Chat liegt ein Abzug `{ x, bild }` |
 | `chat.js` | 14 Fragen der Familie, Meldungen auf Anlässe, Störfälle als Parkfunk |
 | `vip.js` | Premium-Lounge, VIP-Begleitung mit fünf Stationen unter der Erde (Schicht `parkapp-tour` stellt sie neben die Gruppe) |
 | `flug.js` | Kamerafahrt, Schicht `parkapp-flug`: 60 Sekunden oben, 30 unten entlang der Gänge; jedes Kapitel nennt seinen Ort, die Prüfung misst, ob er im Bild ist; danach steht die Gruppe wieder, wo sie war, auch nach Abbruch oder Neuladen |
@@ -34,7 +34,7 @@ Einstieg: Knopf „App“ oben links (heißt „App: neue Nachricht“, solange 
 | Quelle | Wofür | Fehlt sie |
 |---|---|---|
 | `simwelt.js` und die Rechenkerne gaeste, bahnen, betrieb, leitung | Wartezeit, offen und Grund, freie Plätze, Preise, Kontingente, Ampeln | Öffnungszeit des Parks, sonst keine Zahl („–“) |
-| `bahnen-<bahn>-fahrt` (Aktivität und Zähler `akt:…`) | Einlösen am App-Einlass, Fotos | eigene kurze Fahrt |
+| `bahnen-<bahn>-anstehen` (`dran.rede`), `s.pakete.bahnen.bild` | Einlösen am App-Einlass (Reihe wählen, Viktor fragen), Fotos | ohne `bahnen` nichts |
 | Ereignis `…-stopp-<bahn>` | Bahn steht | nur die Simulation |
 | Karte eines anderen Pakets im selben Lokal mit mindestens zwei Europreisen | App zeigt dieselben Speisen; liest `euro`, `text`, `veg`, `drin` | eigene Speisen |
 | Merker `eigentuemer-umbenannt` | Rütherland statt Imaginelane | Imaginelane |

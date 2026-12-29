@@ -6,7 +6,6 @@ import * as F from './fenster.js';
 import * as E from './essen.js';
 import * as S from './schatz.js';
 import * as C from './chat.js';
-import * as P from './fotos.js';
 import * as FL from './flug.js';
 import { haken } from './haus.js';
 import { BLAETTER } from './app.js';
@@ -25,7 +24,6 @@ export default {
   figuren: [...F.EINLASS, ...E.ABHOLUNG, ...E.PLATZANWEISER, ...S.FIGUREN, ...VIP],
   punkte: S.PUNKTE,
   karten: E.TISCHKARTEN,
-  aktivitaeten: F.FAHRTEN,
   sammlungen: S.ALBUM,
   dinge: {
     'parkapp-handy': { name: 'Park-App', text: 'Wartezeiten, Zeitfenster, Essen, Plan, Familie. Der Akku hält erstaunlich lange.', benutzen: { wirkung: app, sagt: '', bleibt: true } },
@@ -37,7 +35,7 @@ export default {
     minute(k) {
       if (st(k).tag !== k.l.tag) { alleOrte(k); st(k).tag = k.l.tag; }
       if (!k.s.flags['parkapp-da']) { wirke({ flag: { 'parkapp-da': true }, gib: { 'parkapp-handy': 1 } }, k); sag(k, 'Die Park-App ist da. Oben links auf „App“ tippen, oder in der Tasche.'); }
-      F.takt(k); E.takt(k); P.takt(k); C.takt(k);
+      F.takt(k); E.takt(k); C.takt(k);
     },
     tag(k) { // die Nacht räumt auf: Rechnung, abgelaufene Fenster, Bestellungen, Tisch, Tageskarte, Leihjacke
       const s = st(k), offen = E.offeneSumme(k); s.fenster = []; s.best = []; s.tisch = null; if (s.karte && s.karte.tag !== k.l.tag) s.karte = null;

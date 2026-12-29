@@ -1,5 +1,5 @@
 // Park-Welt, Bildschicht „dschungel“ (Paket js/park/dschungel/): Nebel aus den Luftbefeuchtern, Vögel und ihre Schatten, Schmetterlinge, nachts Glühwürmchen, der kleine Wasserfall
-// am Tempelpfad, das Boot der Wildwasserbahn auf der Rutsche, die Übergänge zu Hafen, Maschinen und Polar, Blüten im Frühling, das Erwachen des Tempels.
+// am Tempelpfad, was der Sturz der Wildwasserbahn auslöst (das Boot selbst zeichnet die Schicht „bahnen“), die Übergänge zu Hafen, Maschinen und Polar, Blüten im Frühling, das Erwachen des Tempels.
 // Wie tief man im Dschungel steht, sagt tiefe(x, y): 0 an der Grenze der Welt, 1 nach 28 Metern Weg. Daran hängen Nebel, Licht und Klang, darum gibt es keinen harten Schnitt.
 // Alles folgt aus Lage, Uhr und rnd(). prefers-reduced-motion: keine Vögel, kein Flackern; Boot und Wasser bleiben.
 import { rnd, hashStr } from '../../ibiza/kern.js';
@@ -7,6 +7,8 @@ import { fern } from '../../quest/ibiza-life.js';
 import { PARK } from '../daten.gen.js';
 import { offen } from '../simwelt.js';
 import { KRONEN } from '../dschungel/kronen.gen.js';
+import { BAHNEN } from '../bahnen/plan.js';
+import * as Lauf from '../bahnen/lauf.js';
 import { sanft, ballen, heller } from './leben.js';
 
 const T = 32, H = hashStr('park-dschungel'), DOM = typeof document !== 'undefined', klemm = v => Math.max(0, Math.min(1, v)), rampe = (m, a, b) => klemm((m - a) / (b - a)), TAU = Math.PI * 2;
@@ -30,15 +32,13 @@ export function tor(x, y) { // → { id, k: 0 Dschungelseite … 1 drüben } ode
 }
 
 // ---------- Der Sturz der Wildwasserbahn ----------
-export const SEE = [354.3, 173], STURZ = { alle: 20_000, kippt: 1.2, faellt: 2.2, gleitet: 6.5 }; // ms Weltzeit (vier Parkminuten), dann Sekunden. Oben kippt es, unten im See gleitet es unter die Pyramide zurück
-const AUFSCHLAG = STURZ.kippt + STURZ.faellt, BAHN = [[354.3, 172.4], [354.5, 176.5], [356.6, 179.6], [360, 180.2], [362.8, 177.8], [363.3, 173.2]];
-export const sturz = L => ({ nr: Math.floor(L.ms / STURZ.alle), s: (L.ms % STURZ.alle) / 1000 });
-export function boot(s) { // Sekunde im Umlauf → { x, y, dreh, da (0..1 zu sehen) } oder null
-  if (s < STURZ.kippt) return { x: SEE[0], y: 145.4 + s, dreh: 0, da: klemm(s * 2) };
-  if (s < AUFSCHLAG) return { x: SEE[0], y: 146.6 + (BAHN[0][1] - 146.6) * ((s - STURZ.kippt) / STURZ.faellt) ** 1.7, dreh: 0, da: 1 };
-  const q = (s - AUFSCHLAG) / STURZ.gleitet; if (q >= 1) return null;
-  const w = (1 - (1 - q) ** 1.8) * (BAHN.length - 1), i = Math.min(BAHN.length - 2, Math.floor(w)), f = w - i, [a, b] = BAHN[i], [c, d] = BAHN[i + 1];
-  return { x: a + (c - a) * f, y: b + (d - b) * f, dreh: Math.atan2(d - b, c - a) - Math.PI / 2, da: klemm((1 - q) * 7) };
+export const SEE = [354.3, 173], WW = BAHNEN.wildwasser, STURZ = { kippt: 1.2, faellt: 2.7, meter: 117 }; // Sekunden: Oben kippt das Boot, dann fällt es bis zum Aufschlag bei Meter 117 seiner Strecke
+const AUFSCHLAG = STURZ.kippt + STURZ.faellt;
+/** Der Sturz des nächsten oder letzten Boots → { nr, s }: s läuft von 0 (oben an der Kante) über STURZ.kippt und den Aufschlag weiter bis zum nächsten Boot. k (Kontext) stellt die Uhr nach dem Stand der Bahn */
+let zuletzt = {};
+export function sturz(L, k) {
+  Lauf.bis(WW, L.ms, k); const e = Lauf.uhr(WW)?.e; if (zuletzt.ms === L.ms && zuletzt.e === e) return zuletzt.S;
+  const v = Lauf.vorbei(WW, STURZ.meter, AUFSCHLAG); zuletzt = { ms: L.ms, e, S: v ? { nr: v.nr, s: AUFSCHLAG + v.s } : { nr: -1, s: 1e3 } }; return zuletzt.S;
 }
 // Fährt sie gerade? Ohne Simulation nach der Uhr: 9 bis 20 Uhr, nicht bei Gewitter
 export function faehrt(k) { const o = offen(k, 'bahnen-wildwasser'); return o ? o.offen : k.l.min >= 540 && k.l.min < 1200 && !k.l.wetter.gewitter; }
@@ -82,7 +82,7 @@ const Z = { u: null, tick: -1, ruf: 0, sturz: null, schrei: null, echo: [], faeh
 export const probe = () => Object.assign(Z, { u: null, tick: -1, ruf: 0, sturz: null, schrei: null, echo: [], faehrt: false, frag: -1e9, warm: 0, dampf: 0, ruht: 0, weg: new Map() }); // Tests: von vorn
 function takt(c, dt = 16) {
   const u = c.u, L = c.L, t = c.echt; Z.ruht = u && Z.u && Math.hypot(u.x - Z.u[0], u.y - Z.u[1]) < 0.01 ? Z.ruht + dt : 0; Z.u = u ? [u.x, u.y] : null; if (!u) return;
-  if (t - Z.frag > 1000 || t < Z.frag) { Z.frag = t; const k = c.kx?.(); Z.faehrt = !!k && faehrt(k); }
+  if (t - Z.frag > 1000 || t < Z.frag) { Z.frag = t; const k = c.kx?.(); Z.faehrt = !!k && faehrt(k); if (k) Lauf.bis(WW, L.ms, k); }
   const n = tiefe(u.x, u.y), G = tor(u.x, u.y), spiel = x => c.kx?.().env?.ton?.(x), auf = L.min >= 540 && L.min < 1200;
   // Wer warm und feucht aus dem Dschungel in die Kälte tritt, dampft eine Weile
   if (n > 0.6) Z.warm = Math.min(90_000, Z.warm + dt); else if (n === 0) { if (G?.id === 'polar' && G.k > 0.5 && Z.warm > 20_000) Z.dampf = 9000; Z.warm = 0; }
@@ -98,7 +98,7 @@ function takt(c, dt = 16) {
       if (!L.wetter.regen || nacht) { const g = (nacht ? 0.028 : 0.05) * n * (0.5 + 0.5 * rnd(i, 4, H)), h = 0.86 + 0.28 * rnd(i, 5, H); spiel(l[Math.floor(rnd(i, 6, H) * l.length)].map(q => ({ type: 'sine', ...q, f: q.f * h, f2: q.f2 * h, g }))); }
     }
     const S = sturz(L), d = abstand(u, SEE), schall = d * PARK.karte.feld / 340 * 1000, hoert = Math.max(n, 0.2);
-    if (Z.faehrt && S.s >= STURZ.kippt && Z.schrei !== S.nr) { Z.schrei = S.nr; if (S.s < AUFSCHLAG && d < 46) for (let i = 0; i < 3; i++) Z.echo.push([t + schall + i * 170, { f: 720 + 160 * rnd(S.nr, i, H), f2: 1000 + 200 * rnd(S.nr, i, H + 1), type: 'triangle', t: 0.9, g: 0.035 * hoert * leise(d, 16) }]); }
+    if (Z.faehrt && S.s >= STURZ.kippt && Z.schrei !== S.nr) { Z.schrei = S.nr; if (S.s < AUFSCHLAG && d < 46 && (!c.view || amRand(c.view)) /* im Bild schreit das Boot selbst */) for (let i = 0; i < 3; i++) Z.echo.push([t + schall + i * 170, { f: 720 + 160 * rnd(S.nr, i, H), f2: 1000 + 200 * rnd(S.nr, i, H + 1), type: 'triangle', t: 0.9, g: 0.035 * hoert * leise(d, 16) }]); }
     if (Z.faehrt && S.s >= AUFSCHLAG && Z.sturz !== S.nr) { // der Aufschlag: ein Grollen, je weiter weg, desto tiefer
       Z.sturz = S.nr;
       if (S.s < AUFSCHLAG + 2) { const g = 0.2 * hoert * leise(d, 45); for (const x of [{ f: 58 + 60 * leise(d, 20), f2: 34, type: 'sawtooth', t: 1.6, g: g * 0.55 }, { f: 88, f2: 41, type: 'triangle', t: 1.3, g }, ...(d < 40 ? [{ f: 900, f2: 160, type: 'sawtooth', t: 0.7, g: g * 0.16 }] : [])]) Z.echo.push([t + schall, x]); }
@@ -119,14 +119,6 @@ const sitzvogel = i => hol(`p${i}`, () => muster(SITZT, { k: PAPAGEI[i][0], a: P
 const wolke = i => hol(`w${i}`, () => { // eine Nebelbank, 64 × 26 grobe Punkte, der Rand franst aus
   const c = flaeche(64, 26), g = c.getContext('2d'), l = Array.from({ length: 9 }, (_, n) => [8 + 48 * rnd(n, i, H + 20), 8 + 10 * rnd(n, i, H + 21), 7 + 8 * rnd(n, i, H + 22)]);
   for (let y = 0; y < 26; y++) for (let x = 0; x < 64; x++) { let k = 0; for (const [a, b, r] of l) k = Math.max(k, 1 - Math.hypot(x - a, (y - b) * 1.7) / r); k = Math.min(1, k * 1.5); if (k > 0.04 && (k > 0.22 || (x + y) % 2)) { g.fillStyle = `rgba(226,240,232,${(0.62 * k).toFixed(2)})`; g.fillRect(x, y, 1, 1); } }
-  return c;
-});
-const bootBild = nr => hol(`b${nr % 3}`, () => { // zehn Plätze in fünf Reihen, von oben; die Arme sind oben
-  const c = flaeche(60, 116), g = c.getContext('2d'), R = (f, x, y, w, h) => { g.fillStyle = f; g.fillRect(x, y, w, h); };
-  for (let y = 0; y < 116; y += 2) { const b = 26 * Math.sin(Math.PI * Math.min(0.5, (y + 12) / 60)) * (y > 92 ? 1 - (y - 92) / 60 : 1); R('#2A1C12', 30 - b, y, b * 2, 2); R('#8A5D36', 32 - b, y, b * 2 - 4, 2); if (y % 8 === 0) R('#6E4728', 32 - b, y, b * 2 - 4, 2); }
-  R('#F2C94C', 26, 104, 8, 8); R('#B8862B', 28, 106, 4, 4); R('#4B3020', 14, 14, 32, 84); // Bug mit Sonnenscheibe, Sitzwanne
-  for (let i = 0; i < 10; i++) { const x = i % 2 ? 33 : 15, y = 18 + (i >> 1) * 16, haut = ['#F2C79E', '#D9A06B', '#8C5A3A', '#F6D3B4'][Math.floor(rnd(i, nr % 3, H + 30) * 4)], hemd = ['#E0634C', '#3FC1B0', '#F2C94C', '#7B5EA7', '#EDEDED', '#3F6FB5'][Math.floor(rnd(i, nr % 3, H + 31) * 6)], haar = ['#3A2A1C', '#C9943A', '#1E1A1A', '#8A4A24'][Math.floor(rnd(i, nr % 3, H + 32) * 4)];
-    R(hemd, x, y + 4, 12, 8); R(haut, x - 1, y - 4, 3, 9); R(haut, x + 10, y - 4, 3, 9); R(haar, x + 2, y, 8, 8); R(haut, x + 3, y + 5, 6, 3); }
   return c;
 });
 const BLUETEN = [['#F7B7D2', '#E86FA6'], ['#FFFFFF', '#F2C94C'], ['#FFD75E', '#E08A2A'], ['#C99BEF', '#7E48BF'], ['#FF8F70', '#D2402E']];
@@ -150,11 +142,7 @@ export const farbe = (t, z = 0) => { const k = 0.5 + 0.5 * Math.sin(t / 2600 + z
 const css = (f, a) => `rgba(${f.map(v => Math.round(v * 255)).join()},${a})`;
 const nachts = c => (c.hell?.ohneStrom ? 0 : klemm((c.hell?.dunkel || 0) * 1.4) * klemm(c.hell?.lampen || 0) * (c.hell?.ruhe > 0.6 ? 0.55 : 1));
 
-function malBoot(g, c, S) {
-  const b = boot(S.s); if (!b || !da(c.view, b.x, b.y, 5)) return;
-  const B = bootBild(S.nr), k = S.s < AUFSCHLAG ? 1 : 0.96 + 0.03 * Math.sin(c.t / 300);
-  g.save(); g.globalAlpha = b.da; g.translate(Math.round(b.x * T), Math.round(b.y * T)); g.rotate(b.dreh); g.scale(k, k); g.drawImage(B, -30, -70); g.restore();
-  if (S.s > STURZ.kippt && S.s < AUFSCHLAG) { g.fillStyle = '#F2FDFF'; for (let i = 0; i < 26; i++) { const q = rnd(i, Math.floor(c.t / 60), H + 50), s = i % 2 ? 1 : -1; g.globalAlpha = 0.75 * (1 - q); g.fillRect(Math.round(b.x * T + s * (26 + 40 * q)), Math.round((b.y - 1.6) * T - 90 * q + 50 * rnd(i, 7, H)), 4, 9); } } // Bugwelle links und rechts, hinter ihm her
+function ringe(g, c, S) { // vom Aufschlag laufen drei Wellen über den See
   if (S.s > AUFSCHLAG) { g.fillStyle = '#E6F8FF'; for (let r = 0; r < 3; r++) { const a = (S.s - AUFSCHLAG) / 4 - r * 0.16; if (a > 0 && a < 1) for (let i = 0; i < 40; i++) { const w = i / 40 * TAU; g.globalAlpha = 0.6 * (1 - a); g.fillRect(Math.round((SEE[0] + Math.cos(w) * (2 + 11 * a)) * T), Math.round((SEE[1] + 3 + Math.sin(w) * (1 + 7.5 * a)) * T), 6, 3); } } }
 }
 function gischt(g, c, S) { // der Aufschlag über dem See: Wasser steigt und fällt, darüber steht noch lange der Dunst
@@ -254,7 +242,7 @@ export default {
       for (let i = 0; i < 9; i++) { const [x, y] = aufLinie(FALL, i / 8); if (da(v, x, y, 4)) { g.globalAlpha = 0.18 * nk; g.fillStyle = css(farbe(c.t, i * 0.6 + 2), 1); g.fillRect(Math.round((x - 1.7) * T), Math.round((y - 0.8) * T), Math.round(3.4 * T), Math.round(1.6 * T)); } }
       g.globalCompositeOperation = 'source-over';
     }
-    if (Z.faehrt) malBoot(g, c, sturz(c.L));
+    if (Z.faehrt && da(v, ...SEE, 14)) ringe(g, c, sturz(c.L));
     if (!weit) { g.fillStyle = '#0E1E16'; schwaerme(c, s => { for (let i = 0; i < s.n; i++) { const [x, y] = mitglied(s, i); if (da(v, x, y)) { g.globalAlpha = 0.2; g.fillRect(Math.round((x + 1.6) * T - 7), Math.round((y + 2.6) * T - 3), 15, 6); } } }); }
     if (!weit && fruehling(c.s)) for (const e of kronenIn(v)) if (rnd(e.i, 1, H + 43) < 0.75) for (let n = 0; n < 5; n++) { g.globalAlpha = 0.85; g.fillStyle = BLUETEN[sorte(e.i % 15)][0]; g.fillRect(Math.round((e.x + (rnd(n, e.i, H + 44) - 0.5) * 4.6) * T), Math.round((e.y + 0.6 + rnd(n, e.i, H + 45) * 2) * T), 4, 3); } // Blütenblätter am Boden
     if (wach(c.L) && da(v, ...SONNE, 9)) { // der Sonnenstein auf dem Tempelplatz leuchtet, seine Strahlen wandern

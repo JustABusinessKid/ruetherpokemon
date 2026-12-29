@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KARTEN, fakeG } from './hilfe.mjs';
 import schicht, { boote, moewenflug, lampen, TEMPO } from '../../js/park/bild/hafenstadt.js';
+import { BAHNEN, wagenLage } from '../../js/park/bahnen/plan.js';
+import * as Lauf from '../../js/park/bahnen/lauf.js';
 import { KANAL, RING } from '../../js/park/hafenstadt/fahrrinne.gen.js';
 import { BECKEN, DUESEN, POLLER, WAGENPLATZ, imBecken, FUTTER } from '../../js/park/hafenstadt/hilfe.js';
 
@@ -23,6 +25,17 @@ test('Boote: immer auf Wasser oder unter einer Brücke, keins fährt durchs ande
   assert.equal(boote(LAGE(1500), 123456).length, 0, 'nachts um eins fährt keins mehr');
   assert.ok(boote(LAGE(1300), 1e6).every(b => ['lichtboot', 'barkasse'].includes(b.art)), 'abends fahren die beleuchteten');
   assert.ok(KANAL.length / 2 / TEMPO > 180 && RING.length / 2 / TEMPO < 100);
+});
+
+test('Vorfahrt: Den Barkassen der Hafenrundfahrt kommt im Becken kein anderes Boot zu nah, und trotzdem fahren dort welche', () => {
+  const RF = BAHNEN.rundfahrt; Lauf.vergiss(); Lauf.stelleUhr(RF, 'faehrt'); let nah = 99, runden = new Set(), alle = 0;
+  try {
+    for (let t = 0; t < 1500; t += 0.5) {
+      Lauf.laufe(RF, 0.5); const R = Lauf.einheiten(RF).filter(z => z.faehrt).map(z => wagenLage(RF, z)[0]), ring = boote(LAGE(700 + (t / 5) % 300), t * 1000).filter(b => b.P === RING); alle = Math.max(alle, R.length);
+      for (const b of ring) { runden.add(Math.floor(t / 84)); for (const w of R) nah = Math.min(nah, Math.hypot(w.x - b.x, w.y - b.y)); }
+    }
+    assert.ok(nah > 4, `${nah.toFixed(1)} Felder`); assert.ok(runden.size >= 9, `in ${runden.size} von 18 Runden fährt eins`); assert.ok(alle >= 3);
+  } finally { Lauf.vergiss(); }
 });
 
 test('Möwen: sitzen auf den Pollern, fliegen eine Runde über das Wasser und kommen zurück, fliegen auf, wenn einer kommt', () => {

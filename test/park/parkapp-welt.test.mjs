@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { los } from './parkapp-hilfe.mjs';
 import { KARTEN, ORTE } from './hilfe.mjs';
 import { SIEGEL, PUNKTE, waerme, stufe } from '../../js/park/parkapp/schatz.js';
-import { BAHNEN, LOKALE } from '../../js/park/parkapp/daten.js';
+import { BAHNEN, LOKALE, clean } from '../../js/park/parkapp/daten.js';
 import { spruch } from '../../js/park/parkapp/fotos.js';
 import { hausBei } from '../../js/park/parkapp/haus.js';
 import * as F from '../../js/ibiza/figuren.js';
@@ -40,12 +40,14 @@ test('Der Weg zur Kiste endet bei Enno: über die Spur, über „Hinlaufen“ un
 test('Das Siegel des Eises liegt im Eis: in der Klimaschleuse, auf der Seite der Polarwelt, auf freiem Boden', () => {
   const q = SIEGEL[5], [x, y] = q.at, T = los(), p = F.stelleVon(PUNKTE[5], ORTE), r = ORTE['park.tor-eis'].rect; assert.deepEqual([p.karte, p.x, p.y], ['park', x + 0.5, y + 0.5]); assert.ok(x >= r[0] && x <= r[2] && y > (r[1] + r[3]) / 2 && y <= r[3], 'südliche Hälfte der Schleuse'); assert.ok(T.welt.figuren.N.G.park.frei(p.x, p.y));
 });
-test('Onride-Fotos: Fahrt mit Kamera legt zwei ab, ohne Kamera keins, teilen im Chat', () => {
-  const T = los({ zeit: '11:00' }); T.vor(1); T.welt.stand.zaehler['akt:bahnen-inka-fahrt'] = 1; T.vor(1); assert.equal(T.st().fotos.length, 2); assert.deepEqual(T.st().fotos.map(f => f.kam), [1, 2]);
-  T.welt.stand.zaehler['akt:bahnen-turm-fahrt'] = 1; T.vor(1); assert.equal(T.st().fotos.length, 2); T.app('fotos'); assert.equal(T.welt.blatt.fotos.length, 2); T.bild();
-  const nr = T.st().fotos[0].nr; T.tu('foto', nr); T.bild(); T.tu('schicke', nr); assert.equal(T.welt.blatt.seite, 'chat'); assert.ok(T.welt.blatt.posts.some(p => p.foto?.nr === nr)); assert.ok(T.st().chat.length >= 2); T.bild(); T.tu('schicke', nr); assert.equal(T.st().chat.filter(c => c.foto === nr && c.wer === 'ich').length, 1);
-  for (let i = 0; i < 9; i++) assert.ok(spruch({ nr: i, wer: ['viktor', 'christian'] }));
-  T.welt.stand.zaehler['akt:bahnen-inka-fahrt'] = 40; T.vor(1); assert.ok(T.st().fotos.length <= 24);
+test('Onride-Fotos: Die App zeigt die Bilder aus dem Mitfahr-Pass, mit derselben Kamera, und schickt einen Abzug in den Chat', () => {
+  const T = los({ zeit: '11:00' }), tag = T.welt.lage.tag, bild = (min, n) => ({ wer: ['viktor', 'christian'], sitz: 0, wahl: 0, tag, min, fotos: [{ nr: 0, tempo: 60, h: 9, g: 2 }, { nr: 1, tempo: 40, h: 3, g: 1 }].slice(0, n) });
+  T.app('fotos'); assert.equal(T.welt.blatt.fotos.length, 0); assert.match(T.bild(), /Noch kein Foto/); T.welt.stand.pakete.bahnen = { v: 1, fahrten: 2, bild: { inka: bild(610, 2), turm: bild(650, 1) } };
+  T.app('fotos'); assert.deepEqual(T.welt.blatt.fotos.map(f => f.x), ['turm', 'inka'], 'das neueste zuerst, auch von Bahnen mit einer Kamera'); T.bild(); T.tu('foto', 'inka'); assert.match(T.bild(), /Kamera 1 von 2/); T.tu('kamera', 'inka'); assert.equal(T.welt.stand.pakete.bahnen.bild.inka.wahl, 1, 'die Wahl gilt auch im Pass'); assert.match(T.bild(), /Kamera 2 von 2/);
+  T.tu('schicke', 'inka'); assert.equal(T.welt.blatt.seite, 'chat'); assert.ok(T.welt.blatt.posts.some(p => p.foto?.x === 'inka')); assert.ok(T.st().chat.length >= 2); T.bild(); T.tu('schicke', 'inka'); assert.equal(T.st().chat.filter(c => c.foto && c.wer === 'ich').length, 1);
+  T.welt.stand.pakete.bahnen.bild.inka = bild(660, 2); assert.equal(T.st().chat.find(c => c.foto).foto.bild.min, 610, 'im Chat bleibt der Abzug von damals'); T.app('foto', { bahn: 'inka' }); assert.equal(T.welt.blatt.foto.chat, false); assert.equal(clean(JSON.parse(JSON.stringify(T.st()))).chat.find(c => c.foto).foto.bild.min, 610);
+  for (let i = 0; i < 9; i++) assert.ok(spruch({ x: 'inka', bild: bild(600 + i, 1) })); assert.deepEqual(BAHNEN.map(b => b.kam > 0), BAHNEN.map(() => true), 'an jeder Bahn hängt eine Kamera'); for (const x of ['dive', 'mlc', 'inka', 'familie', 'flug', 'eis']) assert.equal(BAHNEN.find(b => b.id === x).kam, 2, x);
+  T.app('fotos'); T.tu('pass'); assert.equal(T.welt.blatt.art, 'album'); assert.equal(T.welt.blatt.id, 'bahnen-pass');
 });
 test('Plan: alle Orte sind bekannt, die Suche ist da; Einstieg über Tasche und Knopf', () => {
   const T = los(); T.vor(1); for (const [o] of KARTEN.park.welt.plan) assert.ok(T.welt.stand.kennt.includes(o), o); assert.equal(REST(T)['parkapp-handy'], 1);
@@ -94,4 +96,5 @@ test('Kamerafahrt: 90 Sekunden, vier Welten, unter die Erde, zurück an die alte
   assert.deepEqual(T.e.versetzt.at(-1), { karte: 'park', x: Math.floor(da[0]), y: Math.floor(da[1]) }); T.bild();
   // Abbruch mitten im Flug
   T.welt.zu(); T.app(); T.tu('flug'); for (let i = 0; i < 40; i++) T.welt.takt(100); assert.equal(T.welt.blatt.form, 'parkapp-flug'); T.tu('flugaus'); assert.equal(T.st().flug, null); for (let i = 0; i < 20; i++) T.welt.takt(100); assert.equal(FL.fliegt(), false); assert.equal(T.welt.stand.zaehler['parkapp-flug'], 1);
+  assert.match(FL.start({ ...T.welt.kontext(), gerade: () => [{ akt: { id: 'bahnen-dive-fahrt' } }] }), /Erst zu Ende/, 'mitten in einer Fahrt führt die Fahrt die Kamera'); assert.equal(FL.fliegt(), false);
 });
