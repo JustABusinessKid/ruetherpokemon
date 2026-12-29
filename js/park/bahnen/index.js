@@ -4,7 +4,7 @@
 import { REG, hashStr, rnd, wirke } from '../../ibiza/kern.js';
 import { offen, park, schlange } from '../simwelt.js';
 import bild, { spritze, strahl } from '../bild/bahnen.js';
-import { ALLE, fahrzeit } from './plan.js';
+import { ALLE, dauer, fahrzeit, sekBeiMeter } from './plan.js';
 import * as Lauf from './lauf.js';
 import { maleFoto } from './foto.js';
 import { ANSAGE } from './szenen.js';
@@ -60,20 +60,21 @@ function merkeFoto(k, F) { if (!F.fotos.length) return; const A = fach(k), alt =
 function weit(b) { return (k, ms, lauf) => {
   const F = lauf.fahrt ||= Object.assign(Lauf.neueFahrt(b, mitFahrt(k, b), fach(k).sitz || 0), { nr: Lauf.naechsteAbfahrt(b), texte: ANSAGE[b.x] });
   const w = Lauf.fahre(F, ms, { karte: k.karte, art: Lauf.artVon(k, b) });
-  if (F.plan == null) F.plan = klemmt(k, b) ? F.sek + fahrzeit(b) * (0.3 + 0.3 * rnd(k.l.tag, hashStr(b.x), 9)) : 0;
+  if (F.plan == null) F.plan = klemmt(k, b) ? haltBei(b, rnd(k.l.tag, hashStr(b.x), 9)) : 0;
   if (F.plan && F.sek > F.plan && F.stand === 'faehrt') { F.plan = 0; park(k)?.befehl('bahnen', { art: 'notstopp', bahn: b.sim }); } // die Anlage hält sich selbst an, wie im Betrieb auch: Zentrale, Technik und Schlange bekommen es mit
   if (F.fertig) zuletzt = F;
   return w;
 }; }
 // Im Mittel bleibt jede zwölfte Fahrt stehen, nie die erste
 const klemmt = (k, b) => (fach(k).fahrten || 0) > 0 && b.art !== 'turm' && rnd(k.l.tag, Math.floor(k.l.min), hashStr(b.x)) < 1 / 12;
+const haltBei = (b, z) => { const l = b.art === 'schiene' ? Lauf.haltepunkte(b).filter(m => m < b.mess.laenge * 0.9) : []; return l.length ? Math.max(3, sekBeiMeter(b, l[Math.floor(z * l.length)]) - 6) : dauer(b) * (0.3 + 0.3 * z); }; // Züge kurz vor einem Haltepunkt: Dann steht man dort, bis das Team kommt
 const nachher = b => k => { const F = zuletzt; if (!F) return; const A = fach(k); A.fahrten++; const neu = merkeFoto(k, F), fuer = { ...k, fuer: F.wer };
   if (b.wasser && ['rafting', 'wildwasser'].includes(b.x)) wirke({ nass: 85 }, fuer); else if (b.x === 'grotte') wirke({ nass: 30 }, fuer);
   if (F.stand0 > 6) wirke({ zaehle: N('stillstand') }, k);
   wirke({ sagt: F.fertig === 'steg' ? 'Unten. Mit Helm. Der Zug kommt ohne euch nach.' : F.fertig === 'not' ? 'Zurück in der Station, ganz langsam und ohne Strom.' : b.druck ? `Ausgestiegen. ${neu ? 'Euer Foto hängt am Fotodruck.' : 'Am Fotodruck hängt ein neues Bild von euch.'}` : 'Ausgestiegen. Die Beine wissen es noch nicht.',
     tagebuch: F.fertig === 'steg' ? `${b.name}: stehen geblieben. Zu Fuß über den Steg zurück.` : `Mitgefahren: ${b.name}.${F.wer.includes('viktor') && b.wasser ? ' Viktor auch. Er redet nicht darüber.' : ''}` }, k);
   k.s.einmal[N(`viktor-${b.x}`)] = null; };
-const stand = b => k => { const F = imGang(k); if (!F) return ''; if (F.stand === 'steg') return `Auf dem Steg · noch ${Math.max(0, Math.round(Lauf.hoehe(F)))} m über dem Boden`; const h = `${Math.max(0, Math.round(F.z.ort[2]))} m`; return F.stand === 'steht' ? `Der Zug steht · ${h}${F.team ? '' : ' · Team ist unterwegs'}` : `${Math.round(F.tempo)} km/h · ${h}${b.art === 'schiene' || b.x === 'wildwasser' ? ` · ${F.z.g.vertikal.toFixed(1).replace('.', ',')} g` : ''}`; };
+const stand = b => k => { const F = imGang(k); if (!F) return ''; if (F.stand === 'steg') return `Auf dem Steg · noch ${Math.max(0, Math.round(Lauf.hoehe(F)))} m`; const h = `${Math.max(0, Math.round(F.z.ort[2]))} m`; return F.stand === 'steht' ? `Steht · ${h}${F.team ? '' : ' · Team kommt'}` : `${Math.round(F.tempo)} km/h · ${h}${b.art === 'schiene' || b.x === 'wildwasser' ? ` · ${F.z.g.vertikal.toFixed(1).replace('.', ',')} g` : ''}`; };
 
 const aktivitaeten = Object.fromEntries(ALLE.flatMap(b => [
   [`${b.id}-anstehen`, { form: 'anstehen', name: `Anstehen: ${kurzName(b)}`, text: 'Hinten angestellt. Vorn wird eingestiegen, sobald ein Platz frei ist.', ort: b.reihe[0], schlange: b.id, min: 3, ruf: RUF,

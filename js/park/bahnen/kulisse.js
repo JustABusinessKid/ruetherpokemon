@@ -121,3 +121,19 @@ export function maleSchiene(g, b, F, W) { // was von der Bahn noch zu sehen ist:
   const alt = { p: null }; for (let i = -9; i <= 16; i++) { const f = fahrt(b.sim, klemm(F.sek + i * 0.16, 0, 143.9)), p = lage(b, f); if (p.karte !== W[0]?.karte) { alt.p = null; continue; } const x = p.x * T, y = p.y * T; g.globalAlpha = 0.85 * (1 - Math.abs(i - 3) / 14); if (alt.p) { const [a, c] = alt.p, d = Math.hypot(x - a, y - c) || 1, nx = -(y - c) / d, ny = (x - a) / d; g.strokeStyle = '#0B1016'; g.lineWidth = 9; g.beginPath(); g.moveTo(a, c); g.lineTo(x, y); g.stroke(); g.lineWidth = 3; for (const s of [-10, 10]) { g.strokeStyle = '#9FB6C6'; g.beginPath(); g.moveTo(a + nx * s, c + ny * s); g.lineTo(x + nx * s, y + ny * s); g.stroke(); } g.strokeStyle = '#5A7486'; g.beginPath(); g.moveTo(x + nx * 13, y + ny * 13); g.lineTo(x - nx * 13, y - ny * 13); g.stroke(); } alt.p = [x, y]; }
   g.globalAlpha = 1;
 }
+
+// ---------- Dunkelheit um den eigenen Wagen, Lichtadern im Eis ----------
+export const DUNKEL = { eis: { 1: 0.45, 2: 0.74, 3: 0.7, 4: 0.45 }, mlc: { 2: 0.62 }, rafting: { 5: 0.56 }, grotte: { 1: 0.35, 2: 0.45, 5: 0.66, 7: 0.3 }, wildwasser: { 2: 0.66, 3: 0.5 }, grabkammern: { 1: 0.3, 5: 0.5 } }; // je Szene, wie schwarz es drumherum wird
+export function maleDunkel(g, F, W, view, t) {
+  const soll = F.stand === 'steg' ? 0 : DUNKEL[F.b.x]?.[F.szene] || 0, dt = Math.min(200, t - (F.dunkelT ?? t)); F.dunkelT = t; F.dunkel = (F.dunkel || 0) + (soll - (F.dunkel || 0)) * Math.min(1, dt / 420); const d = F.dunkel, w = W[0]; if (d < 0.02 || !w) return d;
+  const X0 = view.x0 * T, Y0 = view.y0 * T, B = (view.x1 - view.x0) * T, H = (view.y1 - view.y0) * T, x = (w.x + w.rx) * T, y = (w.y + w.ry) * T, r = 7 * T;
+  const G = g.createRadialGradient(x, y, 1.6 * T, x, y, r); G?.addColorStop(0, 'rgba(6,10,18,0)'); G?.addColorStop(1, `rgba(6,10,18,${d.toFixed(3)})`); g.fillStyle = G; g.fillRect(X0, Y0, B, H);
+  if (F.b.x === 'rafting') { g.strokeStyle = '#CFE6F2'; g.lineWidth = 2; g.globalAlpha = d; g.beginPath(); for (let i = 0; i < 70; i++) { const s = Math.floor(t / 70) + i * 13, a = X0 + rnd(s, i, 1) * B, c = Y0 + rnd(s, i, 2) * H; g.moveTo(a, c); g.lineTo(a - 7, c + 22); } g.stroke(); g.globalAlpha = 1; }
+  return d;
+}
+// Durch das Eis: Eine Ader im Eis leuchtet auf und zeigt die nächste Kurve, erst im letzten Moment
+export function maleAdern(g, b, F, t) {
+  const an = klemm((F.sek - 20) / 3) * klemm((44 - F.sek) / 2); if (an <= 0) return 0; let alt = null, n = 0;
+  for (let i = 2; i <= 16; i++) { const p = lage(b, fahrt(b.sim, F.sek + i * 0.13)), x = p.x * T, y = p.y * T, k = an * (1 - i / 18) * (0.7 + 0.3 * Math.sin(t / 90 - i)); if (alt) for (const s of [-1, 1]) { const zack = (rnd(Math.round(p.x * 2), Math.round(p.y * 2), s + 2) - 0.5) * 16, ox = -p.ry * (40 + zack) * s, oy = p.rx * (40 + zack) * s; for (const [f, l, a] of [['#2FA8E0', 11, 0.3], ['#7FE0FF', 5, 0.75], ['#F2FDFF', 2, 1]]) { g.globalAlpha = k * a; g.strokeStyle = f; g.lineWidth = l; g.beginPath(); g.moveTo(alt[s][0], alt[s][1]); g.lineTo(x + ox, y + oy); g.stroke(); } alt[s] = [x + ox, y + oy]; n++; } else alt = { [-1]: [x + p.ry * 40, y - p.rx * 40], 1: [x - p.ry * 40, y + p.rx * 40] }; }
+  g.globalAlpha = 1; return n;
+}
