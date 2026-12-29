@@ -26,7 +26,7 @@ const akt = (T, max = 60) => { for (let i = 0; i < max * 12 && T.welt.akt; i++) 
 
 test('Wer wo steht: Jede Figur steht zu ihrer Zeit auf ihrem Feld, und von dort ist ein freies Feld in Sprechweite', () => {
   const T = start(), nah = (x, y) => { const f = F.naheFrei(G, x, y, 6); return Math.hypot(f[0] - x, f[1] - y); };
-  const platz = { amalia: [280, 107], ottokar: [275, 106], ruprecht: [298, 180], tau: [269, 112], runa: [254, 159], knut: [400, 206], elster: [342, 197], holger: [272, 143], mats: [270, 142], tukan: [289, 110], affe: [261, 158], katze: [293, 183], python: [260, 125], ameisen: [303, 149], leguan: [304, 174], papagei: [282, 107], krokodil: [265, 98], kolibri: [301, 110], spatz: [276, 135] };
+  const platz = { amalia: [280, 107], ottokar: [274, 105], ruprecht: [298, 180], tau: [269, 112], runa: [254, 159], knut: [400, 206], elster: [342, 197], holger: [272, 143], mats: [270, 142], tukan: [289, 110], affe: [261, 158], katze: [293, 183], python: [260, 125], ameisen: [303, 149], leguan: [304, 174], papagei: [282, 107], krokodil: [265, 98], kolibri: [301, 110], spatz: [276, 135] };
   for (const [id, [x, y]] of Object.entries(platz)) { const p = wo(T, id); assert.ok(p && p.karte === 'park' && Math.abs(p.x - x) <= 1 && Math.abs(p.y - y) <= 1, `${id}: ${p?.karte} ${p?.x}/${p?.y} statt ${x}/${y}`); assert.ok(nah(x, y) <= 4.2, `${id} ist zu weit vom Weg`); }
   T.welt.stelle({ zeit: '19:00' }); assert.equal(wo(T, 'kolibri')?.karte ?? null, null, 'der Kolibri lädt'); assert.ok(wo(T, 'flughund')); assert.equal(wo(T, 'leguan')?.karte ?? null, null);
   T.welt.stelle({ zeit: '21:30' }); T.vor(20); for (const id of ['amalia', 'tukan', 'runa', 'tau']) assert.equal(wo(T, id)?.karte ?? null, null, `${id} hat Feierabend`); assert.equal(wo(T, 'doerte').karte, 'park', 'die Figurentechnik fängt an');
@@ -78,7 +78,7 @@ test('Der Affe klaut das Dosenbier, hält es hoch, und am nächsten Tag hat es d
 });
 
 test('Was man heute tut, merkt man morgen: Papagei, Faultier, Tukan nach der Ölung, Opferschale, Linsen', () => {
-  const T = start(); hin(T, 281, 108); rede(T, 'papagei'); waehle(T, '„Der Chef zahlt!“ beibringen'); hin(T, 296, 137); rede(T, 'faultier'); waehle(T, 'Anfeuern'); hin(T, 268, 91); const sats = T.e.sats; punkt(T, 'f-altar-p'); waehle(T, '100 Sats opfern'); assert.equal(T.e.sats, sats - 100);
+  const T = start(); hin(T, 281, 108); rede(T, 'papagei'); waehle(T, '„Der Chef zahlt!“ beibringen'); hin(T, 296, 140); rede(T, 'faultier'); waehle(T, 'Anfeuern'); hin(T, 268, 91); const sats = T.e.sats; punkt(T, 'f-altar-p'); waehle(T, '100 Sats opfern'); assert.equal(T.e.sats, sats - 100);
   hin(T, 275, 109); rede(T, 'ottokar'); waehle(T, 'Umrühren'); rede(T, 'ottokar'); const satt = S(T).werte.satt; waehle(T, 'Einen Löffel probieren'); assert.ok(S(T).werte.satt > satt); rede(T, 'ottokar'); waehle(T, 'Einen Löffel probieren'); assert.ok(gesagt(T, 'Ein Löffel am Tag'));
   T.welt.zu(); T.welt.stelle({ zeit: '21:30' }); T.vor(20); const p = wo(T, 'doerte'); T.view('park', p.x, p.y, 3); rede(T, 'doerte'); waehle(T, 'Die Taschenlampe halten');
   morgen(T); hin(T, 279, 108); T.welt.stelle({ flag: { [`${D}schritt`]: 1 } }); assert.match(rede(T, 'amalia'), /Zeichen/); assert.match(rede(T, 'tukan'), /bis zum Boden/); assert.match(rede(T, 'faultier'), /weiter vorn/); hin(T, 268, 91); assert.match(punkt(T, 'f-altar-p').text, /Reinigung/); hin(T, 281, 109); T.welt.stelle({ werte: { satt: 90 } }); const laut = []; for (let i = 0; i < 24; i++) { lauf(T, 0.25); laut.push(...T.welt.blasen.map(b => b.text)); } assert.ok(laut.includes('Der Chef zahlt! Der Chef zahlt!'), `der Papagei kann es: ${[...new Set(laut)].join(' | ')}`);
@@ -117,16 +117,19 @@ test('Der Sturz richtet sich nach der Simulation: Störung heißt kein Boot und 
 });
 
 test('Lagerfeuer: vier Abende, vier Geschichten, der Reihe nach; die Expedition sitzt drum herum', () => {
+  const Z = start(); hin(Z, 275, 108); Z.welt.stelle({ zeit: '18:00' }); lauf(Z, 170, 500); assert.ok(Z.welt.lage.ereignisse.includes(`${D}lagerfeuer`)); for (const [id, x] of [['amalia', 279], ['ottokar', 278], ['ruprecht', 274]]) assert.equal(wo(Z, id).x, x, `${id} sitzt um 18:34 am Feuer`);
   const T = start(), soll = ['linsen', 'karte', 'kiste', 'schwester'];
-  for (let i = 0; i < 4; i++) { if (i) morgen(T, '18:35'); else T.welt.stelle({ zeit: '18:35' }); hin(T, 275, 108); T.vor(3); if (!i) { assert.ok(T.welt.lage.ereignisse.includes(`${D}lagerfeuer`)); assert.equal(wo(T, 'ruprecht').x, 273); assert.equal(wo(T, 'wanja').x, 279); } punkt(T, 'sitz-feuer'); assert.equal(T.welt.akt?.id, `${D}feuer`); akt(T); assert.deepEqual(alb(T, 'geschichten'), soll.slice(0, i + 1)); }
+  for (let i = 0; i < 4; i++) { if (i) morgen(T, '18:35'); else T.welt.stelle({ zeit: '18:35' }); hin(T, 275, 108); T.vor(3); if (!i) { assert.ok(T.welt.lage.ereignisse.includes(`${D}lagerfeuer`)); assert.equal(wo(T, 'ruprecht').x, 274); assert.equal(wo(T, 'wanja').x, 273); } punkt(T, 'sitz-feuer'); assert.equal(T.welt.akt?.id, `${D}feuer`); akt(T); assert.deepEqual(alb(T, 'geschichten'), soll.slice(0, i + 1)); }
   punkt(T, 'sitz-feuer'); if (T.welt.akt) akt(T); assert.equal(alb(T, 'geschichten').length, 4);
   const R = start({ wetter: 'regen' }); R.welt.stelle({ zeit: '18:35' }); assert.ok(!R.welt.lage.ereignisse.includes(`${D}lagerfeuer`), 'bei Regen brennt nichts');
 });
 
 test('Trommeln: dreimal am Tag ziehen die drei zum Tempelplatz, die vierte Trommel ist frei; mitgemacht heißt: der Rhythmus sitzt', () => {
-  const T = start(); T.welt.stelle({ zeit: '11:00' }); assert.ok(wo(T, 'trommler').y < 100); for (const zeit of ['11:33', '14:33', '17:33']) { T.welt.stelle({ zeit }); T.vor(0.5); assert.ok(T.welt.lage.ereignisse.includes(`${D}trommeln`), zeit); }
+  const alle = T => ['trommler#0', 'trommler#1', 'trommler#2'].map(i => wo(T, i)), Z = start(); hin(Z, 316, 182); Z.welt.stelle({ zeit: '11:05' }); assert.ok(alle(Z).every(p => p.y < 100)); lauf(Z, 127, 500); // ohne Sprung: elf Uhr einunddreißig
+  assert.ok(Z.welt.lage.ereignisse.includes(`${D}trommeln`)); assert.deepEqual(alle(Z).map(p => p.y > 175 && !p.geht), [true, true, true], 'zu Beginn stehen alle drei an ihren Trommeln');
+  const T = start(); T.welt.stelle({ zeit: '11:00' }); for (const zeit of ['11:33', '14:33', '17:33']) { T.welt.stelle({ zeit }); T.vor(0.5); assert.ok(T.welt.lage.ereignisse.includes(`${D}trommeln`), zeit); }
   T.vor(3); hin(T, 316, 182); assert.ok(wo(T, 'trommler').y > 175); punkt(T, 'vierte-trommel'); assert.equal(T.welt.akt?.id, `${D}kreis`); akt(T); assert.equal(flag(T, 'takt'), true);
-  rede(T, 'trommler'); T.vor(20); hin(T, 321, 97); T.vor(4); rede(T, 'trommler'); T.e.toene.length = 0; waehle(T, 'Den Rhythmus vormachen'); assert.equal(T.e.toene.flat().length, 3, 'kurz, kurz, lang ist zu hören');
+  rede(T, 'trommler'); T.welt.stelle({ zeit: '18:20' }); hin(T, 321, 97); T.vor(4); rede(T, 'trommler'); T.e.toene.length = 0; waehle(T, 'Den Rhythmus vormachen'); assert.equal(T.e.toene.flat().length, 3, 'kurz, kurz, lang ist zu hören');
 });
 
 test('Eine Kiste tragen, am Wasserfall sitzen, Wege zeigen lassen', () => {

@@ -41,9 +41,9 @@ export const ZEICHEN = [
     { sagt: k => (schritt(k) > 5 ? 'Es schläft. Ihr wisst ja, wie das geht.' : 'Alle vier Zeichen sind da. Das Idol atmet. Im Buch steht: „Einer muss es wecken.“'), wahl: [
       { text: 'Hand auf die Stirn', sagt: 'Warm. Dann summt es, tief, bis in die Zähne. Gold läuft über den Boden, die Kronen hinauf, bis zur Pyramide. Alle Trommeln gleichzeitig.', wirkung: [
         { wenn: k => schritt(k) === 5, wirkung: { sats: 1500, tagebuch: 'Wir haben das Idol geweckt. Der ganze Dschungel war golden. Die Professorin hat geweint und es auf die Pollen geschoben.', flag: { 'ziel-ort': 'park.weg-der-vergessene-tempel-3' } } },
-        { wirkung: k => { k.s.flags['dschungel-schritt'] = 6; k.s.flags['dschungel-wach'] = k.l.tag; } }, { wirkung: { loese: { 'dschungel-erwacht': 20 }, laune: 12, ton: 'win', effekt: [{ art: 'blitzt', farbe: '#FFD75E', ms: 700 }, { art: 'bebt', ms: 900 }, { art: 'jubelt', r: 14 }] } }] },
+        { wirkung: k => { k.s.flags['dschungel-schritt'] = 6; k.s.flags['dschungel-wach'] = k.l.tag; } }, { wirkung: { loese: { 'dschungel-erwacht': 30 }, laune: 12, ton: 'win', effekt: [{ art: 'blitzt', farbe: '#FFD75E', ms: 700 }, { art: 'bebt', ms: 900 }, { art: 'jubelt', r: 14 }] } }] },
       { text: 'Lieber schlafen lassen', sagt: 'Es schnarcht dankbar.' }] }]),
-  { id: 'dschungel-kalebasse', karte: 'park', at: [265.1, 102.7], vor: [267, 104], name: 'Kalebasse', bild: 'park/dschungel/kalebasse', wenn: k => schritt(k) === 2 && !k.s.tasche['dschungel-wasser'], tun: { wirkung: { gib: { 'dschungel-wasser': 1 }, trage: 'dschungel-wasser', ton: [{ f: 500, f2: 900, t: 0.12 }, { f: 420, f2: 800, t: 0.12 }], effekt: { art: 'spritzt', farbe: '#9ADBD0', n: 6 }, flag: { 'ziel-ort': SEITEN[2].ort } }, sagt: 'Voll bis zum Rand. Das Krokodil hat zugesehen. Jetzt zum Steinfrosch, und nicht rennen.' } },
+  { id: 'dschungel-kalebasse', karte: 'park', at: [265.1, 102.7], vor: [267, 104], name: 'Kalebasse', zeichen: 'hand', bild: 'park/dschungel/kalebasse', wenn: k => schritt(k) === 2 && !k.s.tasche['dschungel-wasser'], tun: { wirkung: { gib: { 'dschungel-wasser': 1 }, trage: 'dschungel-wasser', ton: [{ f: 500, f2: 900, t: 0.12 }, { f: 420, f2: 800, t: 0.12 }], effekt: { art: 'spritzt', farbe: '#9ADBD0', n: 6 }, flag: { 'ziel-ort': SEITEN[2].ort } }, sagt: 'Voll bis zum Rand. Das Krokodil hat zugesehen. Jetzt zum Steinfrosch, und nicht rennen.' } },
 ];
 
 // ---------- Fotomotive ----------
@@ -105,11 +105,13 @@ function RUF_SPATZ() { return [{ f: 3100, f2: 2600, t: 0.05 }, { f: 3300, f2: 27
 
 const fundPunkt = f => ({ id: `${f.id}-p`, karte: 'park', at: mitte(f.at), vor: f.vor, name: f.name, ...(f.bild ? { bild: f.bild } : { zeichen: 'lupe' }), ...(f.wenn && { wenn: f.wenn }), rede: [{ sagt: f.sagt, wahl: [...f.wahl, { text: 'Weitergehen' }] }] });
 const TROMMEL = (id, l, wenn) => l.map((at, i) => ({ id: `dschungel-trommel-${id}${i}`, karte: 'park', at, passiv: true, bild: 'park/dschungel/trommel', wenn }));
-const zeremonie = k => ['dschungel-trommeln', 'dschungel-erwacht'].some(e => k.l.ereignisse.includes(e));
+const zeremonie = k => ['dschungel-aufzug', 'dschungel-erwacht'].some(e => k.l.ereignisse.includes(e));
+// Das Zeichen schwebt über dem Ding, statt es zu verdecken: Das Bild ist ein eigener stiller Punkt, einen halben Meter tiefer
+const mitBild = ({ bild, ...p }) => (bild && !p.passiv ? [{ id: `${p.id}-bild`, karte: p.karte, at: [p.at[0], p.at[1] + 1], passiv: true, bild, ...(p.wenn && { wenn: p.wenn }) }, { zeichen: 'lupe', ...p }] : [bild ? { bild, ...p } : p]);
 export const PUNKTE = [...ZEICHEN, ...FUNDE.map(fundPunkt), { ...OHR, at: mitte(OHR.at) }, ...FOTOS.map(fotoPunkt), ...BLUETEN.map(blueteP),
   { id: 'dschungel-sitz-wasserfall', karte: 'park', at: [267, 142], vor: [268, 141], name: 'Stein am Wasserfall', zeichen: 'tropfen', art: 'setzen', tun: { aktivitaet: 'dschungel-lauschen' } },
-  { id: 'dschungel-sitz-feuer', karte: 'park', at: [275.7, 104.3], vor: [275, 108], name: 'Lagerfeuer', zeichen: 'stern', wenn: { ereignis: 'dschungel-lagerfeuer' }, tun: { aktivitaet: 'dschungel-feuer' } },
-  { id: 'dschungel-vierte-trommel', karte: 'park', at: [318, 184], vor: [319, 183], name: 'Freie Trommel', bild: 'park/dschungel/trommel', wenn: { ereignis: 'dschungel-trommeln' }, tun: { aktivitaet: 'dschungel-kreis' } },
+  { id: 'dschungel-sitz-feuer', karte: 'park', at: [276.5, 102.6], vor: [275, 108], name: 'Lagerfeuer', zeichen: 'stern', wenn: { ereignis: 'dschungel-lagerfeuer' }, tun: { aktivitaet: 'dschungel-feuer' } },
+  { id: 'dschungel-vierte-trommel', karte: 'park', at: [318, 184], vor: [319, 183], name: 'Freie Trommel', zeichen: 'musik', bild: 'park/dschungel/trommel', wenn: { ereignis: 'dschungel-trommeln' }, tun: { aktivitaet: 'dschungel-kreis' } },
   { id: 'dschungel-kruemel-p', ort: 'park.expeditionscafe', platz: 'sitz', i: 2, name: 'Krümel streuen', zeichen: 'hand', art: 'machen', wenn: k => k.l.min >= 510 && k.l.min < 1140 && !hatte(k, 'dschungel-tiere', 'dschungel-t-spatz'), tun: { aktivitaet: 'dschungel-kruemel' } },
   ...TROMMEL('p', [[310, 182.8], [313, 184.8], [316, 184.8]], zeremonie), ...TROMMEL('h', [[319, 95.8], [321, 95.8], [323, 95.8]], k => !zeremonie(k) && k.l.min >= 540 && k.l.min < 1215),
-];
+].flatMap(mitBild);

@@ -40,9 +40,12 @@ export default {
     'dschungel-blueten': { name: 'Frühlingserwachen', text: 'Blüten, die nur kommen, wenn die Leitung den Frühling ausruft.', wenn: k => fruehling(k.s), eintraege: BLUETEN.map(eintrag), belohnung: [{ alle: true, text: 'Alle vier Blüten', wirkung: { sats: 800, laune: 6 } }] },
   },
   ereignisse: [
+    // Wer zu Fuß kommt, muss vorher los: Die Trommler ziehen zwanzig Minuten vor der Zeremonie quer durch den Dschungel, die Expedition geht zum Feuer, bevor es brennt
+    { id: 'dschungel-aufzug', name: 'Die Trommler ziehen los', um: ['11:10', '14:10', '17:10'], dauer: 33, still: true, wenn: { nicht: { wetter: 'gewitter' } } },
+    { id: 'dschungel-abend', name: 'Die Expedition geht zum Feuer', um: '18:05', dauer: 130, still: true, wenn: { nicht: { wetter: ['regen', 'gewitter'] } } },
     { id: 'dschungel-trommeln', name: 'Trommeln am Tempelplatz', um: ['11:30', '14:30', '17:30'], dauer: 12, still: true, ort: 'park.tempelplatz', wenn: { nicht: { wetter: 'gewitter' } }, wirkung: [{ wenn: { ort: 'park.dschungel' }, wirkung: { sagt: 'Vom Tempelplatz ruft die große Trommel. Es steht noch eine frei.' } }] },
     { id: 'dschungel-lagerfeuer', name: 'Lagerfeuer im Forscherlager', um: '18:30', dauer: 105, still: true, ort: 'park.weg-der-vergessene-tempel-3', wenn: { nicht: { wetter: ['regen', 'gewitter'] } }, wirkung: [{ wenn: { ort: 'park.tempelpfad' }, wirkung: { sagt: 'Im Forscherlager brennt das Feuer. Einer rückt zur Seite.' } }] },
-    { id: 'dschungel-erwacht', name: 'Das Idol ist wach', text: 'Der Dschungel läuft golden an. Alle Trommeln zum Tempelplatz!', chance: 0, dauer: 20, ort: 'park.tempelplatz' },
+    { id: 'dschungel-erwacht', name: 'Das Idol ist wach', text: 'Der Dschungel läuft golden an. Alle Trommeln zum Tempelplatz!', chance: 0, dauer: 30, ort: 'park.tempelplatz' },
     { id: 'dschungel-nebelstoss', name: 'Alle Düsen auf', text: 'Zweiundsechzig Düsen gleichzeitig. Man sieht die Hand vor Augen, mehr nicht.', chance: 0, dauer: 12, ort: 'park.tempelpfad' },
     { id: 'dschungel-beute', name: 'Der Affe hat eine Dose', chance: 0, still: true, dauer: 240 }, { id: 'dschungel-schnapp', name: 'Schnapp', chance: 0, still: true, dauer: 1 },
     { id: 'dschungel-papa-da', name: 'Herr Pohl ist wieder da', chance: 0, still: true, dauer: 600 },

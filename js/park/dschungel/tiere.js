@@ -62,8 +62,8 @@ export const TIERE = [
     { sagt: k => (k.s.flags['dschungel-spatz-tipp'] ? 'Der Echte. Er ist schneller als ihr. Krümel, hat es geheißen, und still sitzen.' : 'Ein Spatz. Grau, braun, ganz schlecht verarbeitet. Er hüpft weg, sobald ihr näher kommt.') }], { tags: ['tier'] }),
 ];
 
-// Das Faultier: je Wochentag eine Stelle weiter Richtung Schweber
-const WOCHE = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'], FAUL = [[296, 138], [297, 139], [298, 139], [299, 140], [300, 141], [301, 142], [302, 143]];
+// Das Faultier: je Wochentag eine Stelle weiter am Rand des Riesenbaums, Richtung Schweber
+const WOCHE = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'], FAUL = [[294, 139], [294, 140], [295, 141], [296, 142], [297, 143], [298, 144], [298, 145]];
 export const PLAETZE = [
   steht('dschungel-tukan', { ort: T, at: [[289, 110]], wenn: { ereignis: 'dschungel-trommeln' }, als: { bewegt: 'wippt' } }, { ort: T, at: [[289, 110]] }),
   steht('dschungel-affe', { ort: P, at: [[261, 158]], wenn: { ereignis: 'dschungel-beute' }, als: { ansicht: 'dose' }, tut: 'hält eine Dose hoch' }, { ort: P, at: [[261, 158]] }),
@@ -74,7 +74,7 @@ export const PLAETZE = [
   steht('dschungel-ameisen', { ort: P, at: [[303, 149]] }),
   steht('dschungel-leguan', { ort: 'park.tempelplatz', at: [[304, 174]] }),
   steht('dschungel-papagei', { ort: T, at: [[282, 107]] }),
-  steht('dschungel-flughund', { ort: P, at: [[293, 141]] }),
+  steht('dschungel-flughund', { ort: P, at: [[298, 147]] }),
   steht('dschungel-krokodil', { ort: T, at: [[265, 98]], wenn: { ereignis: 'dschungel-schnapp' }, als: { ansicht: 'auf' }, tut: 'schnappt' }, { ort: T, at: [[265, 98]] }),
   steht('dschungel-kolibri', { ort: T, at: [[301, 110]] }),
   steht('dschungel-spatz', { ort: 'park.expeditionscafe', at: [[276, 135]] }),

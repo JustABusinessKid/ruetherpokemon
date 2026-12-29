@@ -151,11 +151,11 @@ export const LEUTE = [
 // Wer wo steht. Reihenfolge = Vorrang: Das Idol ist wach, dann das Lagerfeuer oder die Zeremonie, sonst der Stammplatz
 const E = id => ({ ereignis: `dschungel-${id}` });
 export const ORTE_DER_LEUTE = [
-  steht('dschungel-amalia', { ort: 'park.tempelpfad', at: [[293, 109]], wenn: E('erwacht'), als: { bewegt: 'jubelt' }, tut: 'bestaunt das Idol' }, { ort: 'park.tempelpfad', at: [[278, 107]], wenn: E('lagerfeuer'), tut: 'sitzt am Feuer' }, { ort: 'park.tempelpfad', at: [[280, 107]], wenn: TROCKEN, tut: 'liest die Inschrift' }),
-  steht('dschungel-ottokar', { ort: 'park.tempelpfad', at: [[291, 109]], wenn: E('erwacht'), als: { bewegt: 'jubelt' }, tut: 'staunt' }, { ort: 'park.tempelpfad', at: [[275, 106]], wenn: TROCKEN, tut: 'rührt um' }),
-  steht('dschungel-ruprecht', { ort: 'park.tempelpfad', at: [[296, 110]], wenn: E('erwacht'), tut: 'zeichnet alles ein' }, { ort: 'park.tempelpfad', at: [[273, 109]], wenn: E('lagerfeuer'), tut: 'sitzt am Feuer' }, { ort: 'park.tempelplatz', at: [[298, 180]], wenn: TROCKEN, tut: 'zeichnet die Karte' }),
-  steht('dschungel-wanja', { ort: 'park.tempelpfad', at: [[279, 109]], wenn: E('lagerfeuer'), als: { hand: 'krug' }, tut: 'sitzt am Feuer' }),
-  steht('dschungel-trommler', { ort: 'park.tempelplatz', at: [[310, 182], [313, 184], [316, 184]], wenn: { eins: [E('trommeln'), E('erwacht')] }, als: { bewegt: 'wippt' }, tut: 'trommelt' }, { ort: 'park.inka-station', at: [[319, 95], [321, 95], [323, 95]], wenn: TROCKEN, als: { bewegt: 'wippt' }, tut: 'trommelt' }),
+  steht('dschungel-amalia', { ort: 'park.tempelpfad', at: [[293, 109]], wenn: E('erwacht'), als: { bewegt: 'jubelt' }, tut: 'bestaunt das Idol' }, { ort: 'park.tempelpfad', at: [[279, 106]], wenn: E('abend'), tut: 'sitzt am Feuer' }, { ort: 'park.tempelpfad', at: [[280, 107]], wenn: TROCKEN, tut: 'liest die Inschrift' }),
+  steht('dschungel-ottokar', { ort: 'park.tempelpfad', at: [[291, 109]], wenn: E('erwacht'), als: { bewegt: 'jubelt' }, tut: 'staunt' }, { ort: 'park.tempelpfad', at: [[278, 105]], wenn: E('abend'), tut: 'rührt um' }, { ort: 'park.tempelpfad', at: [[274, 105]], wenn: TROCKEN, tut: 'rührt um' }),
+  steht('dschungel-ruprecht', { ort: 'park.tempelpfad', at: [[296, 110]], wenn: E('erwacht'), tut: 'zeichnet alles ein' }, { ort: 'park.tempelpfad', at: [[274, 105]], wenn: E('abend'), tut: 'sitzt am Feuer' }, { ort: 'park.tempelplatz', at: [[298, 180]], wenn: TROCKEN, tut: 'zeichnet die Karte' }),
+  steht('dschungel-wanja', { ort: 'park.tempelpfad', at: [[273, 106]], wenn: E('abend'), als: { hand: 'krug' }, tut: 'sitzt am Feuer' }),
+  steht('dschungel-trommler', { ort: 'park.tempelplatz', at: [[310, 182], [313, 184], [316, 184]], wenn: { eins: [E('aufzug'), E('erwacht')] }, als: { bewegt: 'wippt' }, tut: 'trommelt' }, { ort: 'park.inka-station', at: [[319, 95], [321, 95], [323, 95]], wenn: TROCKEN, als: { bewegt: 'wippt' }, tut: 'trommelt' }),
   steht('dschungel-tau', { ort: 'park.tempelpfad', at: [[269, 112]], wenn: TROCKEN, tut: 'stellt die Düsen' }),
   steht('dschungel-runa', { ort: 'park.tor-dschungel', at: [[254, 159]], wenn: TROCKEN, tut: 'weist den Weg' }),
   steht('dschungel-knut', { ort: 'park.weg-eisspalte', at: [[400, 206]], wenn: TROCKEN, tut: 'führt Buch' }),
