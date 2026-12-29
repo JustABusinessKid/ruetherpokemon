@@ -3,6 +3,7 @@
 import { wirke } from '../../ibiza/kern.js';
 import { H, MARKT, WINTER, TRACHT, davor, fuettere, w } from './hilfe.js';
 import { FUNDE, BUCH, fund } from './funde.js';
+import { STUECK } from '../kueche/bau.js';
 
 const GEWITTER = { wetter: 'gewitter' }, STEHT = { fisch: [205, 203], tau: [203, 208], karte: [201, 214], laterne: [197, 217] }; // links neben dem Tisch
 export const ereignis = { id: MARKT, name: 'Markt am Ostkai', um: '10:00', dauer: 480, ort: 'park.hafenbecken', wenn: { nicht: GEWITTER }, grund: 'Gewitter' };
@@ -36,17 +37,17 @@ export const figuren = [
 ];
 const po = (id, name, euro, text, mehr) => ({ id: H(id), name, euro, text, ohneEintrag: true, ...mehr });
 export const karten = {
-  [H('fischstand')]: { name: 'Fischstand', ort: 'park.hafenbecken', zettel: 'auf den Zettel', nurEuro: true, wo: 'Markt am Ostkai', stueck: true, warte: 0, art: 'markt', text: 'Alles schaut einen an. Auch der Rollmops, und der hat keine Augen.', posten: [
+  [H('fischstand')]: { name: 'Fischstand', ort: 'park.hafenbecken', ...STUECK, wo: 'Markt am Ostkai', warte: 0, art: 'markt', text: 'Alles schaut einen an. Auch der Rollmops, und der hat keine Augen.', posten: [
     po('p-hering', 'Hering am Stück', 2, 'Zum Mitnehmen. Hände weg von den Möwen, oder gerade nicht.', { wirkung: { gib: { [H('hering')]: 1 } }, sagt: 'In Zeitung gewickelt. Drei Möwen lesen mit.' }),
     po('p-rollmops', 'Rollmops', 3, 'Das ehrlichste Frühstück nach einem unehrlichen Abend.', { wirkung: { satt: 9, kater: -20, laune: 2 }, sagt: 'Es zieht euch alles zusammen, auch die Gedanken.' }),
     po('p-krabben', 'Krabben, gepult', 9, 'Gepult von jemandem, der nur kurz gefragt hat.', { wirkung: { satt: 22, laune: 6 }, sagt: 'Süß, salzig, weg.' })] },
-  [H('seilstand')]: { name: 'Seilerei Knut', ort: 'park.hafenbecken', zettel: 'auf den Zettel', nurEuro: true, wo: 'Markt am Ostkai', stueck: true, warte: 0, art: 'markt', text: 'Vom Schnürsenkel bis zum Festmacher. Dazwischen nichts.', posten: [
+  [H('seilstand')]: { name: 'Seilerei Knut', ort: 'park.hafenbecken', ...STUECK, wo: 'Markt am Ostkai', warte: 0, art: 'markt', text: 'Vom Schnürsenkel bis zum Festmacher. Dazwischen nichts.', posten: [
     po('p-tau', 'Tau, vier Meter', 6, 'Zum Festmachen, Flicken und Ziehen.', { wirkung: { gib: { [H('tau')]: 1 } }, sagt: 'Aufgerollt wie eine schlafende Schlange.' }),
     po('p-senkel', 'Schnürsenkel, geteert', 3, 'Reißen nie. Gehen auch nie wieder auf.', { wirkung: { laune: 4, ruf: { personal: 1 } }, sagt: 'Die Schuhe sitzen jetzt. Für immer.' })] },
-  [H('kartenstand')]: { name: 'Seekarten von Lene', ort: 'park.hafenbecken', zettel: 'auf den Zettel', nurEuro: true, wo: 'Markt am Ostkai', stueck: true, warte: 0, art: 'markt', text: 'Handgezeichnet. Der Maßstab ist eine Frage der Laune.', posten: [
+  [H('kartenstand')]: { name: 'Seekarten von Lene', ort: 'park.hafenbecken', ...STUECK, wo: 'Markt am Ostkai', warte: 0, art: 'markt', text: 'Handgezeichnet. Der Maßstab ist eine Frage der Laune.', posten: [
     po('p-seekarte', 'Seekarte der Hafenstadt', 8, 'Zeigt immer die nächste Stelle, die ihr noch nicht kennt.', { wenn: k => !k.s.tasche[H('seekarte')], sperre: 'Ihr habt schon eine. Sie rollt sich gerade in der Tasche auf.', wirkung: { gib: { [H('seekarte')]: 1 } }, sagt: 'Zusammengerollt, mit Band. In der Tasche auf „Kreuz suchen“ tippen.' }),
     po('p-postkarte', 'Postkarte „Gruß vom Kai“', 2, 'Eine Möwe, ein Turm, viel Himmel.', { wirkung: { laune: 3, tagebuch: 'Eine Postkarte aus der Hafenstadt geschrieben: „Wetter gut, Fisch schaut.“' }, sagt: 'Ihr schreibt sie sofort und werft sie in einen Kasten. Es war ein Vogelhaus.' })] },
-  [H('laternenstand')]: { name: 'Laternen von Momme', ort: 'park.hafenbecken', zettel: 'auf den Zettel', nurEuro: true, wo: 'Markt am Ostkai', stueck: true, warte: 0, art: 'markt', text: 'Vier Farben. Sie leuchten alle gelb.', posten: [
+  [H('laternenstand')]: { name: 'Laternen von Momme', ort: 'park.hafenbecken', ...STUECK, wo: 'Markt am Ostkai', warte: 0, art: 'markt', text: 'Vier Farben. Sie leuchten alle gelb.', posten: [
     po('p-laterne', 'Handlaterne', 14, 'Messing und Glas. Für die Hand.', { wirkung: { gib: { [H('laterne')]: 1 }, trage: H('laterne') }, sagt: 'Warm, schwer, sofort feierlich.' })] },
 };
 export const dinge = {

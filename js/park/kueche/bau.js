@@ -3,11 +3,12 @@
 // Was offen hat und was aus ist, sagt die Simulation; fehlt sie, gelten die Zeiten der Beschreibung, und alles ist da.
 import { hhmm, minuten, rnd, hashStr, wirke, karte as speisen } from '../../ibiza/kern.js';
 import { park, offen as imPark, parkuhr } from '../simwelt.js';
-import { stand } from './zettel.js';
+import { stand, schreibeAn } from './zettel.js';
 
 const BILD = 'park/kueche/';
 // Karten mit diesen Merkmalen bucht zettel.js auf den Eigentümerzettel, egal aus welchem Paket: je Kopf (Essen, Getränke) oder je Stück (Ware, Minibar)
-export const ZETTEL = { zettel: 'je Kopf auf den Zettel', nurEuro: true }, STUECK = { zettel: 'auf den Zettel', nurEuro: true, stueck: true };
+const trinkgeld = { text: 'Trinkgeld dazuschreiben (5 €)', wirkt: (k, K) => schreibeAn(k, { name: 'Trinkgeld', wo: K.wo || K.name, euro: 5, wer: k.team }) };
+export const ZETTEL = { zettel: 'je Kopf auf den Zettel', nurEuro: true, trinkgeld }, STUECK = { zettel: 'auf den Zettel', nurEuro: true, stueck: true, trinkgeld };
 export const sim = (k, modul) => park(k)?.lies(modul) ?? null;
 // Posten: veg = ohne Fleisch und Fisch, drin = Allergene, artikel = Ware im Lager (js/park/sim/betrieb, Artikelkennung)
 export const po = (id, name, euro, bild, text, wirkung, x = {}) => ({ id: `kueche-${id}`, name, euro, bild: BILD + bild, text: x.veg ? `${text} Vegetarisch.` : text, wirkung, ...x });

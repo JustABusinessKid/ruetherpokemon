@@ -785,8 +785,10 @@ export function verzehr(id, pid) {
 // Trinkgeld: Sats gegen Ruf im Kreis der Karte (100 Sats = 1 Punkt, höchstens 5 je Gabe)
 export function trinkgeld(id, sats, k) {
   const K = REG.karten.get(id);
-  if (!K?.ruf || !(sats > 0) || (k.env?.sats?.get?.() ?? 0) < sats) return false;
-  k.env.sats.take(sats);
+  if (!K?.ruf || !(sats > 0)) return false;
+  if (K.trinkgeld) K.trinkgeld.wirkt(k, K); // steht auf dem Zettel statt aus der Tasche (Park)
+  else if ((k.env?.sats?.get?.() ?? 0) < sats) return false;
+  else k.env.sats.take(sats);
   wirke({ ruf: { [K.ruf]: Math.min(5, sats / 100) }, zaehle: 'trinkgeld', laune: 2 }, k);
   return true;
 }

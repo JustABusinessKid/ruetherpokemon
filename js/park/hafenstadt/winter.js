@@ -1,6 +1,7 @@
 // Park-Welt, Paket „hafenstadt“: Wintertraum. Steht der Merker eigentuemer-jahreszeit auf 'winter' (auch 'wintertraum'), liegt die Hafenstadt im Schnee, auf dem Hansaplatz steht der Baum, und von 14 bis 22 Uhr ist
 // Weihnachtsmarkt: drei Buden, Heizpilze, Tassen mit Pfand. Gezeichnet in ../bild/hafenstadt-winter.js. Bezahlt wird über den Eigentümerzettel (Karten mit zettel).
 import { H, WINTER, MARKT, WMARKT, TUCH, MUETZE, an, davor, w } from './hilfe.js';
+import { ZETTEL } from '../kueche/bau.js';
 
 export const MERKER = 'eigentuemer-jahreszeit', winter = s => /^winter/i.test(String(s?.flags?.[MERKER] ?? ''));
 export const BUDEN = [{ id: 'glueh', at: [167.6, 114], wer: [169, 113], vor: [169, 115] }, { id: 'marone', at: [180.5, 110.8], wer: [182, 110], vor: [182, 112] }, { id: 'kerze', at: [176.5, 118.6], wer: [178, 118], vor: [180, 118] }], BAUM = [175, 113.2], PILZE = [[171, 115.6], [179, 113.4], [173.6, 118]];
@@ -41,7 +42,7 @@ export const figuren = [
   { id: H('marktgaeste'), n: 14, versatz: 30, tags: ['besucher'], name: 'Besucher', tag: [{ von: '05:30', weg: true }, { von: '14:15', runde: ['park.hansaplatz', 'park.weg-ankergasse-5', 'park.weg-teergasse-6'], takt: 14, wenn: OFFEN, als: { hand: 'glas', handFarbe: '#B02830' }, tut: 'wärmt sich die Hände' }, { von: '14:15', weg: true }, { von: '22:00', weg: true }],
     rede: [{ sagt: ['Ich halte nur die Tasse. Trinken tut die alleine.', 'Schnee am Hafen. Und keiner hat Salz gestreut. Außer Bente, auf die Mandeln.'] }] },
 ];
-const po = (id, name, euro, text, mehr) => ({ id: H(id), name, euro, text, ohneEintrag: true, ...mehr }), stand = (name, text, posten) => ({ name, ort: 'park.hansaplatz', zettel: 'je Kopf auf den Zettel', nurEuro: true, wo: 'Weihnachtsmarkt', warte: 1, art: 'markt', text, posten: posten.map(p => ({ wenn: OFFEN, sperre: 'Der Weihnachtsmarkt hat von 14 bis 22 Uhr auf.', ...p })) });
+const po = (id, name, euro, text, mehr) => ({ id: H(id), name, euro, text, ohneEintrag: true, ...mehr }), stand = (name, text, posten) => ({ name, ort: 'park.hansaplatz', ...ZETTEL, wo: 'Weihnachtsmarkt', warte: 1, art: 'markt', text, posten: posten.map(p => ({ wenn: OFFEN, sperre: 'Der Weihnachtsmarkt hat von 14 bis 22 Uhr auf.', ...p })) });
 export const karten = {
   [H('gluehstand')]: stand('Bentes Glühwein', 'Alles in Tassen mit Tannenbaum. Gäste zahlen drei Euro Pfand, Eigentümer einen strengen Blick.', [
     po('p-glueh', 'Glühwein rot', 5, 'Zimt, Nelke, Orange, kein Mitleid.', { wirkung: { pegel: 14, laune: 7, nass: -15, gib: { [H('tasse')]: 1 } }, sagt: 'Er wärmt erst die Hände, dann den Bauch, dann die Meinung.' }),

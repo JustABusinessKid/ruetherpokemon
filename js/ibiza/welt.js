@@ -890,7 +890,7 @@ export function createWelt(env0) {
     const an = m.K.isst, u0 = um || fuehrer(); // isst: { ort, platz } = Die Karte gehört zur Theke, gegessen wird an diesen Plätzen, sobald einer in der Nähe ist
     if (an) { if (u0 && pose?.fuer !== 'blatt' && K.stellen(an.ort, an.platz).some(p => Math.hypot(p[0] - u0.x, p[1] - u0.y) < 5)) poseAus({ haltung: 'sitzt', ...an }, um, 'blatt'); }
     else if ((m.K.platz || m.K.haltung) && !(pose?.fuer === 'blatt')) poseAus(m.K, um, 'blatt'); // am Tresen, am Tisch: Die Gruppe sitzt (an den freien Plätzen neben der Stelle), solange die Karte offen ist
-    blatt = { art: 'karte', id, name: m.K.name, text: sagt || m.K.text || '', ruf: m.ruf, trinkgeld: !!m.K.ruf, posten: m.posten.map(q => ({ id: q.p.id, name: q.p.name, text: q.p.text || '', bild: q.p.bild || null, sats: q.sats, euro: q.euro, nimmt: q.nimmt, rechnung: q.rechnung, aus: q.aus, grund: q.grund, neu: q.neu })) };
+    blatt = { art: 'karte', id, name: m.K.name, text: sagt || m.K.text || '', ruf: m.ruf, trinkgeld: !!m.K.ruf && (m.K.trinkgeld?.text || true), posten: m.posten.map(q => ({ id: q.p.id, name: q.p.name, text: q.p.text || '', bild: q.p.bild || null, sats: q.sats, euro: q.euro, nimmt: q.nimmt, rechnung: q.rechnung, aus: q.aus, grund: q.grund, neu: q.neu })) };
     ui?.blatt(blatt);
   }
   function bestelle(pid) {

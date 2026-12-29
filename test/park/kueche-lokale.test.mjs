@@ -110,6 +110,11 @@ test('Eisbar nur mit Umhang, Forschungsstation abends nur mit Zimmernummer, Dach
   const k = isst(T, 'kueche-separee-2', 'kueche-sp2-stulle'); assert.match(zeilen(k).join(), /Stulle nach Wunsch \(Séparée\)/);
 });
 
+test('Trinkgeld steht auf dem Zettel und kommt nicht aus der Tasche', () => {
+  const T = testWelt(); zeit(T, '12:00'); T.view('park-kesselhaus', 8, 8, 3); T.vor(1); const sats = T.e.sats, k = T.welt.kontext(); T.welt.oeffneKarte('kueche-kesselhaus'); assert.match(T.welt.blatt.trinkgeld, /5 €/); T.welt.trinkgeld(100);
+  assert.equal(T.e.sats, sats); assert.equal(summe(k), 5); assert.match(zeilen(k)[0], /Trinkgeld \(Kesselhaus\), 5 €/);
+});
+
 test('Vorbestellen: zur festen Zeit beim Presser am Fenster, zu spät ist es kalt; der getaufte Hummer steht nicht mehr auf der Karte', () => {
   const T = testWelt(); zeit(T, '17:30'); T.view('park-dampfkessel', 8, 6, 3); T.vor(1);
   const l = HAEUSER.find(q => q.id === 'dampfkessel'), vor = (id, um) => { const b = vorbestellen(T.welt.kontext(), l, { [id]: 3 }, um); assert.ok(b.ok, b.text); }, sagt = () => { T.welt.sprich('kueche-dampfkessel-presse'); return T.welt.blatt.text ?? T.welt.blatt.knoten.sagt; };
