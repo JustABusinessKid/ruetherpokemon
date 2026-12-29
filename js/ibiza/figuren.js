@@ -725,7 +725,7 @@ export function maleDing(g, form, farbe, x, y, u = 2) {
 export function lookVon(fig, e) {
   const s = fig.seed, d = fig.def.look || {};
   fig.look ||= { haut: d.haut || HAUT[Math.floor(rnd(s, 1) * HAUT.length)], haar: d.haar || HAAR[Math.floor(rnd(s, 2) * HAAR.length)], hemd: d.hemd || STOFF[Math.floor(rnd(s, 4) * STOFF.length)],
-    hose: d.hose || STOFF[Math.floor(rnd(s, 5) * STOFF.length)], hut: d.hut ?? (rnd(s, 6) < 0.2 ? 'stroh' : null), brille: d.brille ?? rnd(s, 7) < 0.15, hand: d.hand ?? null, rot: d.rot || 0, kurz: d.kurz ?? true, aermel: !!d.aermel /* lang, bis zur Hand: Winterjacke */, handFarbe: d.handFarbe || null };
+    hose: d.hose || STOFF[Math.floor(rnd(s, 5) * STOFF.length)], hut: d.hut ?? (rnd(s, 6) < 0.2 ? 'stroh' : null), brille: d.brille ?? rnd(s, 7) < 0.15, hand: d.hand ?? null, rot: d.rot || 0, kurz: d.kurz ?? true, aermel: !!d.aermel /* lang, bis zur Hand: Winterjacke */, handFarbe: d.handFarbe || null, teile: d.teile || null };
   return e?.als ? { ...fig.look, ...e.als } : fig.look;
 }
 // g ist auf Weltpixel gestellt; (x, y) = Füße in Weltpixeln, k = Größe. api = { img(src), faceFrame(g, bild, x, y, größe, seltenheit, opt) }
@@ -740,7 +740,7 @@ function vorrat(fig, p, t, api, k) {
   if (m && m.e === p.e && m.h === p.haltung && m.schritt === schritt && m.links === links && m.k === k) return m.c;
   const L = lookVon(fig, p.e);
   if (L.form || (L.bewegt && !p.geht)) return null;
-  const key = [L.haut, L.haar, L.hemd, L.hose, L.hut, L.brille, L.hand, L.handFarbe, L.rot, L.kurz, L.aermel, p.haltung, schritt, links, k].join('|');
+  const key = [L.haut, L.haar, L.hemd, L.hose, L.hut, L.brille, L.hand, L.handFarbe, L.rot, L.kurz, L.aermel, L.teile, p.haltung, schritt, links, k].join('|');
   let c = VORRAT.get(key);
   if (!c) {
     if (VORRAT.size >= VORRAT_MAX) VORRAT.clear();
@@ -798,5 +798,6 @@ function maleEcht(g, fig, p, x, y, t, api, k) {
     if (L.brille) R(INK, -2, -13.5 + dy, 4, 1);
     if (L.hut === 'stroh') { R('#F0D48A', -4, -16.5 + dy, 8, 1); R('#F0D48A', -2, -18 + dy, 4, 2); } else if (L.hut === 'kappe') { R(L.hemd, -2, -17 + dy, 4, 1.5); R(L.hemd, p.dx < 0 ? -4 : 2, -16 + dy, 2, 1); }
   }
+  for (const [c, a, b, w, h] of (!nass && L.teile) || []) R(c, a, b + dy, w, h); // Arbeitskleidung (Schürze, Weste, Mütze): look.teile = [[Farbe, x, y, b, h], …] im Raster der Figur, y 0 = Füße
   if (liegt) g.restore();
 }

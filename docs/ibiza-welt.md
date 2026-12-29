@@ -752,6 +752,9 @@ ansagen: [{ phase: 'fruehstueck', text: 'Das Buffet ist eröffnet.', tagebuch: '
   `wenn` mit dem Kontext der Gruppe; `text` auch als Funktion oder Liste) und ruft `on.phase(k, { neu, alt })`.
 - „Nach der Flut“ ist `wetter: 'nachflut'` (25 echte Minuten nach einem Unwetter mit Höchstpegel ab 0,3).
 
+- **`vor: [x, y]`** am Punkt: Dort bleibt die Gruppe stehen, auch wenn das Feld des Punkts selbst frei ist (der Zweite steht ein Feld nördlich vom Ersten).
+- **`grund: 'Gewitter'`** am Ereignis: Dieser Grund steht im Programm, wenn das Wetter es verhindert (sonst rät `uhr.js`: Hochwasser, Regen, alles nass, es zieht zu).
+
 #### Was sich ausschließt: `sperrt`
 
 ```js

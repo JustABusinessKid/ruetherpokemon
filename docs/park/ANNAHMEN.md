@@ -178,6 +178,17 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P-maschinen 6 | `maschinen`: Zu Halloween fährt die Kohlen-Lore bis 23 Uhr, sonst wären die Kohlenaugen der Nachtschicht nie zu kaufen | `takt.js` `loreBis` |
 | P-maschinen 7 | `maschinen`: Steht der blaue Kinderwagen wieder in Bucht eins, geht die Mutter nach 45 Minuten mit ihm heim | `wagen.js` |
 | P-maschinen 8 | `maschinen`: Das Lorenkarussell hält alle vier Minuten vier Minuten lang. Treibt die Gruppe das Rad an, fährt es durch | `takt.js` `kinderFahren` |
+| P70 | `hafenstadt`: Wintertraum gilt, wenn `eigentuemer-jahreszeit` mit `winter` beginnt; fehlt der Merker, ist normaler Februar. Schalter im Spiel: Frau Petersen, unter dem Tresen der Information Hafen | `js/park/hafenstadt/winter.js` |
+| P71 | `hafenstadt`: Die Schatzsuche der Hafenstadt heißt „Das verlorene Logbuch“ und bleibt im Hafen; die Siegelsuche durch alle vier Welten gehört `parkapp`. Beide beginnen an der Information Hafen, bei verschiedenen Leuten | `js/park/hafenstadt/schatz.js` |
+| P72 | `hafenstadt`: Kein eigener Deckel. Karten tragen `zettel: true` und `euro`, die Rechnung schreibt `kueche` | `js/park/hafenstadt/markt.js`, `winter.js` |
+| P73 | `hafenstadt`: Der Kinderwagenparkplatz liegt südlich der Tür der Information Hafen auf freiem Pflaster (155 bis 158, 219 bis 222), sechs Plätze | `js/park/hafenstadt/hilfe.js` `WAGENPLATZ` |
+| P74 | `hafenstadt`: Von 19:00 bis 19:50 Uhr ist das Becken frei von fahrenden Booten; der Leuchtturm ist in der Show aus | `js/park/bild/hafenstadt.js`, `hafenstadt-show.js` |
+| P75 | `hafenstadt`: Im Wintertraum fällt der Markt am Ostkai aus. Der Schnee liegt nur im Umriss der Hafenstadt; fällt im ganzen Park Schnee, gilt der dickere von beiden | `js/park/hafenstadt/winter.js`, `js/park/bild/hafenstadt-winter.js` |
+| P110 | `hafenstadt`: Eigentümer zahlen am Weihnachtsmarkt kein Tassenpfand; eine zurückgegebene Tasse bringt kein Geld | `js/park/hafenstadt/winter.js` |
+| P111 | `hafenstadt`: Die Lichtbilder sind ein Ereignis von 19:45 bis 22:49 Uhr mit zwölf Bildern darin. „Hin“ führt an den Nordkai (182, 175), dort lässt sich auf das nächste warten | `js/park/hafenstadt/show.js` |
+| P112 | `hafenstadt`: Hafenkleidung (Streifenhemd, Wollmütze, Tuch) tragen alle, die im Hafen arbeiten; Rike bleibt im Taucheranzug, der Kapitän in Uniform, die Buden am Hansaplatz in Mantel, Schal und Mütze | `js/park/hafenstadt/hilfe.js` `TRACHT` |
+| P113 | `hafenstadt`: Der Wetterschutz am Weihnachtsmarkt ist ein Glasdach auf Holzpfosten (169 bis 173, 114,6 bis 117,2). Es wirkt nur, wenn die ganze Gruppe darunter steht | `js/park/hafenstadt/winter.js` `DACH` |
+| P114 | `hafenstadt`: Bei Räumung steht der Kapitän als Letzter auf dem Steg, bei Gewitter sitzt er in der Kneipe. Die Lichtbilder ab 20:00 Uhr sagt die Räumung nicht ab | `js/park/hafenstadt/show.js`, `leute.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

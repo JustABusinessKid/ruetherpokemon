@@ -1,0 +1,31 @@
+// Park-Welt, Paket „hafenstadt“: das Album „Hafen im Bild“. Zwölf Fotostellen; jede hat ihren Augenblick (Licht, Wetter, ein Ereignis). Steht man zur falschen Zeit da, sagt die Stelle, wann er kommt.
+import { tageslicht } from '../../ibiza/licht.js';
+import { showMinute } from '../bild/hafenstadt-show.js';
+import { H, w, WINTER, WMARKT, MARKT, KURZ } from './hilfe.js';
+
+export const ALBUM = H('motive');
+// Der Strahl dreht sich, wenn es dunkel genug ist (dieselbe Schwelle wie ../bild/leben.js), und in der Abendshow erst wieder zum Schluss, wenn der Turm angeht (hell in ../bild/hafenstadt-show.js)
+export const dreht = L => { const m = showMinute(L); return tageslicht(L.min).lampen > 0.35 && !(m != null && m < 13.1); };
+// [Kennung, Feld, Name, wann der Augenblick da ist, wann er kommt (Hinweis), Anblick, das Bild]
+export const MOTIVE = [
+  ['sonne', [155, 199], 'Sonnenaufgang am Westkai', { zeit: ['07:15', '08:30'], nicht: { wetter: 'nass' } }, 'Morgens zwischen Viertel nach sieben und halb neun, wenn es trocken ist.', 'Hinter dem Leuchtturm wird der Himmel orange. Eine Möwe steht genau richtig.', 'Der Turm schwarz, das Wasser aus Gold. Die Möwe hat geblinzelt.'],
+  ['turm', [155, 221], 'Der Lichtkegel', k => dreht(k.l), 'Im Dunkeln, von halb sechs am Abend bis zum Morgen, solange das Leuchtfeuer dreht. In der Abendshow ist es aus.', 'Der Strahl kommt alle paar Sekunden vorbei. Man muss nur schneller sein als er.', 'Ein weißer Strich über dem ganzen Park. Unten rechts euer Daumen.'],
+  ['licht', [186, 177], 'Lichtbild über den Dächern', { ereignis: KURZ }, 'Am Nordufer, ab acht Uhr abends, alle Viertelstunde ein paar Minuten lang.', 'Auf den Fassaden schwimmt etwas, das keine Fassade ist.', 'Ein leuchtender Fisch, zwei Schornsteine, kein Kommentar.'],
+  ['schiff', [179, 177], 'Das Schiff über den Dächern', { ereignis: H('akt-schiff') }, 'Während der Abendshow, wenn am Himmel Segel auftauchen. Es dauert keine drei Minuten.', 'Ein Dreimaster fährt über die Häuser. Er wirft einen Schatten. Das dürfte er nicht.', 'Scharf. Wirklich. Man sieht sogar, dass am Ruder ein Kater steht.'],
+  ['regen', [188, 176], 'Der Hafen steht kopf', { wetter: 'nass' }, 'Wenn es regnet oder gerade geregnet hat.', 'Das Pflaster ist ein Spiegel. Die Häuser stehen zweimal da, einmal davon richtig herum.', 'Ihr dreht das Bild um. Es ist genauso gut. Vielleicht besser.'],
+  ['schnee', [168, 178], 'Hafen unter Schnee', { eins: [{ ereignis: WINTER }, { wetter: 'decke' }] }, 'Wenn auf den Dächern Schnee liegt.', 'Weiß auf den Dächern, weiß auf den Pollern, weiß auf einer Möwe, die das nicht komisch findet.', 'Eine Postkarte. Nur kälter.'],
+  ['blitz', [204, 183], 'Blitz hinter dem Turm', { wetter: 'gewitter' }, 'Bei Gewitter. Nur kurz, und nicht unter dem Mast stehen.', 'Es grollt. Ihr zählt: eins, zwei …', 'Drei. Taghell. Der Turm, der Blitz und Christian mit geschlossenen Augen.'],
+  ['moewen', [207, 190], 'Möwe mit Haltung', null, '', 'Sie sitzt auf dem Poller und weiß genau, von welcher Seite sie besser aussieht.', 'Profil von links. Sie dreht sich danach um und will das Honorar in Pommes.'],
+  ['laternen', [172, 109], 'Die blaue Stunde', { zeit: ['17:30', '19:00'] }, 'Zwischen halb sechs und sieben, wenn die Laternen angehen.', 'Der Himmel ist blau, die Fenster sind gelb, dazwischen passt gerade noch ein Seufzer.', 'Der Hansaplatz wie aus einem alten Film. Hinten rechts isst einer Backfisch.'],
+  ['markt', [203, 210], 'Marktschirme', { ereignis: MARKT }, 'Zwischen zehn und sechs, wenn am Ostkai Markt ist.', 'Vier Schirme, ein Fisch, der herausschaut, und eine Frau, die „Hering“ ruft, mitten ins Bild.', 'Der Hering hat als Einziger in die Kamera gesehen.'],
+  ['bruecke', [187, 146], 'Boot unter der Brücke', { zeit: ['08:00', '22:00'] }, 'Tagsüber, solange auf dem Kanal Boote fahren.', 'Gleich kommt eins. Der Mann darauf duckt sich. Er hätte noch zwei Meter Platz.', 'Ein Bug, ein Bogen, ein geduckter Mann. Titel: „Vorsicht“.'],
+  ['baum', [171, 110], 'Der Baum auf dem Hansaplatz', { ereignis: WMARKT, zeit: ['17:15', '22:00'] }, 'Nur im Wintertraum: wenn auf dem Hansaplatz der Baum brennt. Also leuchtet.', 'Lichter, Schnee, dampfende Tassen. Irgendwer singt, und es ist nicht mal schlimm.', 'Alle drauf, alle rote Nasen. Das kommt auf den Kaminsims.'],
+];
+export const punkte = MOTIVE.map(([id, at, name, wenn, wann, anblick, bild]) => { const nimm = { sammle: { [ALBUM]: H(`m-${id}`) } }, klick = { effekt: { art: 'blitzt', karte: 'park', farbe: '#FFFFFF', ms: 260 } };
+  return { id: H(`foto-${id}`), karte: 'park', at, name: `Fotostelle: ${name}`, zeichen: 'kamera', klein: true, ohneMerk: true, rede: [
+    { wenn: [...(wenn ? [wenn] : []), k => k.s.alben[ALBUM]?.[H(`m-${id}`)] == null], sagt: anblick, wahl: [{ text: 'Abdrücken', sagt: bild, wirkung: w(nimm, { laune: 5, ton: 'tap' }, klick) },
+      { text: 'Die ganze Familie davor', sagt: k => `„Enger zusammen. Noch enger. ${k.team.includes('hildegard') ? 'Hildegard, die Tasche runter.' : 'Und jetzt alle gucken, als wär es Absicht.'}“ ${bild}`, wirkung: w(nimm, { dauert: 3, laune: 8, tagebuch: `Familienbild: „${name}“.` }, klick) }] },
+    { wenn: k => k.s.alben[ALBUM]?.[H(`m-${id}`)] != null, sagt: `Das Bild habt ihr: „${name}“. Es wird nicht besser. Ihr könntet höchstens besser schauen.`, wahl: [{ text: 'Noch eins', sagt: 'Klick. Jetzt hat jemand anderes die Augen zu.', wirkung: w({ laune: 1 }, klick) }, { text: 'Weiter' }] },
+    ...(wenn ? [{ sagt: `Eine Messingplatte im Boden, darauf zwei Schuhabdrücke und eine Kamera. „${name}“. ${wann}` }] : [])] }; });
+export const sammlung = { [ALBUM]: { name: 'Hafen im Bild', text: 'Zwölf Fotostellen in der Hafenstadt. Jede hat ihren Augenblick.', eintraege: MOTIVE.map(([id, , name, , wann, , bild]) => ({ id: H(`m-${id}`), name, text: bild, hinweis: wann || 'Am Ostkai, jederzeit.' })),
+  belohnung: [{ ab: 6, text: 'Sechs Bilder: Frau Petersen hängt eins in die Information. Das mit der Möwe.', wirkung: { ruf: { gaeste: 5 }, sats: 300 } }, { alle: true, text: 'Alle zwölf: Frau Petersen druckt einen Kalender. Ihr seid jeder Monat.', wirkung: { ruf: { gaeste: 10 }, sats: 1200, tagebuch: 'Unser Hafenkalender ist gedruckt. Im Februar sieht man Christian mit geschlossenen Augen.' } }] } };
