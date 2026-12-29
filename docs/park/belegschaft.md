@@ -39,7 +39,7 @@ Freitag, Oksanas Suppe nach 23 Uhr, Lucas Kohle auf dem Wagen, Kallmeyers Schild
 - **gaenge**: `gaenge/verkehr.js` fährt den allgemeinen Verkehr um die Gruppe. `wagen.js` fährt nur zum Schichtwechsel (06:37, 09:07, 13:07, 14:59, 21:59, 22:07, je eine halbe Parkstunde) und die Fahrten,
   die die Simulation meldet. Beide halten vor der Gruppe, aber nicht voreinander. Beim Zusammenführen: `flotte()` aus `wagen.js` liefert `l` und `ware` mit `q = { x, y, dx, dy }`.
 - **betriebshof**: Öffnet ein anderes Paket an einem Punkt in `park-kantine` eine Karte, verschwindet `belegschaft-kantine-theke` von selbst (`fremd()` in `tag.js`).
-- **kueche**: In Restaurants steht nur namenloses Personal; wer dort eigene Figuren aufstellt, hat Vorrang, `bild.js` weicht aus.
+- **kueche**: In Restaurants steht nur namenloses Personal; wer dort eigene Figuren aufstellt, hat Vorrang: Unsere Leute rücken daneben, keiner fällt weg.
 - **js/park/personal.js** (Posten): zählen in `bild.js` als belegte Stelle.
 
 ## Fehlt

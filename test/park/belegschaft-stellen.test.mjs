@@ -5,7 +5,7 @@ import { testWelt, KARTEN, ORTE } from './hilfe.mjs';
 import { personal, park, parkuhr } from '../../js/park/simwelt.js';
 import { figuren as POSTEN } from '../../js/park/personal.js';
 import * as F from '../../js/ibiza/figuren.js';
-import { aufstellung, luecke, PLAN, S } from '../../js/park/belegschaft/stellen.js';
+import { aufstellung, luecke, runde, PLAN, S } from '../../js/park/belegschaft/stellen.js';
 
 const T = testWelt(); T.view(); const N = T.welt.figuren.N;
 const posten = new Set(POSTEN.flatMap(f => f.tag.filter(e => e.ort).flatMap(e => ORTE[e.ort].spots.personal.filter(q => q[2] === e.was).slice(0, f.n).map(p => `${ORTE[e.ort].map}:${p[0]},${p[1]}`))));
@@ -67,4 +67,8 @@ test('Umkleiden: Keiner steht auf Spind, Ständer oder Theke; in der Kantine war
   for (const zeit of ['06:32', '06:36', '15:05', '18:08', '22:05']) for (const q of stelle(zeit).an) if (q.karte === 'park-gaenge' && drin(q) && !q.fest && !U.spots.spind.some(p => p[0] === q.x && p[1] === q.y)) { n++; assert.ok(G.frei(q.x, q.y) && (Math.floor(q.y) === U.rect[3] || G.frei(q.x, q.y + 1)), `${zeit}: ${q.p.id} steht auf Möbeln (${q.x} ${q.y})`); }
   for (const zeit of ['14:22', '14:30', '14:40', '18:12']) for (const q of stelle(zeit).an) if (q.rolle === 'ansteht') { warten++; assert.ok(N.G['park-kantine'].frei(q.x, q.y), `${zeit}: ${q.x} ${q.y}`); }
   assert.ok(n > 200 && warten >= 4, `${n} ${warten}`);
+});
+test('Stellt ein anderes Paket eigene Figuren auf unsere Plätze, rücken wir daneben, und keiner fehlt', () => {
+  const an = ['notfall', 'kesselhaus', 'schmuggler'].flatMap(s => [...PLAN[s].fest, ...runde(s, N)].slice(0, PLAN[s].fest.length + 6)), auf = (x, y, m) => an.some(p => p.karte === m && Math.hypot(p.x - x, p.y - y) < 0.5);
+  for (const zeit of ['12:00', '13:20']) { const a = stelle(zeit, { besetzt: auf }), da = sauber(a, zeit); assert.deepEqual(a.leute.filter(p => p.status === 'dienst' && !da.has(p.id)).map(p => p.id), [], zeit); for (const q of a.an) assert.ok(!auf(q.x, q.y, q.karte), `${zeit}: ${q.p.id} steht auf einer fremden Figur (${q.karte} ${q.x} ${q.y})`); }
 });

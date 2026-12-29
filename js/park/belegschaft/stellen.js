@@ -105,14 +105,14 @@ export function aufstellung(karte, leute, um) {
     // Stellen in fester Folge: zwei feste, eine Runde, wo bedient wird; sonst erst alle festen
     const plaetze = []; let f = 0, r = 0;
     while (f < P.fest.length || r < R.length) { if (f < P.fest.length && !(dienst && plaetze.length % 3 === 2 && r < R.length)) plaetze.push({ f: f++ }); else if (r < R.length) plaetze.push({ r: r++ }); else break; }
-    const frei = plaetze.filter(q => q.f == null || (q.f !== leer && !besetzt(P.fest[q.f].x, P.fest[q.f].y, P.fest[q.f].karte))), name = q => (q.f != null ? `f${q.f}` : `r${q.r}`), hat = new Map(), offen = new Set(frei.slice(0, l.length).map(name));
+    const zu = plaetze.filter(q => q.f != null && q.f !== leer && besetzt(P.fest[q.f].x, P.fest[q.f].y, P.fest[q.f].karte)), frei = plaetze.filter(q => q.f !== leer && !zu.includes(q)), name = q => (q.f != null ? `f${q.f}` : `r${q.r}`), hat = new Map(), offen = new Set(frei.slice(0, l.length).map(name));
     for (const p of l) { const n = alt.get(p.id); if (offen.has(n)) { hat.set(p.id, n); offen.delete(n); } }
     const rest = [...offen]; for (const p of l) if (!hat.has(p.id) && rest.length) hat.set(p.id, rest.shift());
     const b = Math.floor((uhr + hashStr(id) % 7) / 3), nach = new Map(frei.map(q => [name(q), q]));
     l.forEach((p, i) => {
-      const n = hat.get(p.id), q = nach.get(n); if (!q) { if (karte === 'park') dazu(p, p.ort.x, p.ort.y, { rolle: 'aufsicht' }); return; } alt.set(p.id, n);
+      const n = hat.get(p.id), neben = !nach.has(n), q = nach.get(n) || zu.shift(); if (!q) { if (karte === 'park') dazu(p, p.ort.x, p.ort.y, { rolle: 'aufsicht' }); return; } if (!neben) alt.set(p.id, n); // neben: An seinem Platz steht eine andere Figur, er stellt sich daneben
       const prueft = zustand === 'prueft' && i < 2, s = q.f != null ? P.fest[q.f] : R[(q.r + b) % R.length];
-      if (s.karte === karte) dazu(p, s.x, s.y, { rolle: prueft ? 'pruefer' : s.rolle, fest: q.f != null && !gruppe(s.x, s.y), ort: s.ort, tut: prueft ? 'prüft die Bahn' : zustand === 'leer' ? 'wartet auf den leeren Zug' : '' });
+      if (s.karte === karte) dazu(p, s.x, s.y, { rolle: prueft ? 'pruefer' : s.rolle, neben, fest: q.f != null && !neben && !gruppe(s.x, s.y), ort: s.ort, tut: prueft ? 'prüft die Bahn' : zustand === 'leer' ? 'wartet auf den leeren Zug' : '' });
     });
   }
   if (karte === 'park-kantine') {
@@ -134,13 +134,14 @@ export function aufstellung(karte, leute, um) {
     const p = leute.find(q => q.status === 'dienst' && q.station.startsWith('rein-')), e = ORTE['park-wc.putzecke']?.spots.personal[0];
     if (p && e && um.wc != null && (uhr + um.wc) % 20 < 5) dazu(p, e[0], e[1], { rolle: 'reinigung', fest: true, tut: 'putzt' });
   }
-  return karte === 'park' || karte === 'park-gaenge' ? entzerre(aus, N.G[karte], voll) : aus;
+  return N.G[karte] ? entzerre(aus, N.G[karte], voll, karte === 'park' || karte === 'park-gaenge' ? () => true : q => q.neben || (!q.fest && voll(q.x, q.y))) : aus; // im Haus weicht nur aus, wer auf seiner Runde auf eine andere Figur trifft
 }
-// Im Freien und in den Gängen treffen sich Truppen auf demselben Punkt (die Simulation stellt Einlass und Sicherheit auf dieselben Felder): Wer später kommt, stellt sich daneben
-function entzerre(l, G, besetzt) {
+// Im Freien und in den Gängen treffen sich Truppen auf demselben Punkt (die Simulation stellt Einlass und Sicherheit auf dieselben Felder): Wer später kommt, stellt sich daneben. weicht(q): Darf dieser zur Seite
+function entzerre(l, G, besetzt, weicht) {
   const zellen = new Map(), z = (x, y) => (Math.floor(x) << 12) | Math.floor(y), eng = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const q of zellen.get(z(x + dx, y + dy)) || []) if (Math.hypot(q.x - x, q.y - y) < 0.85) return true; return false; };
-  for (const q of l) {
-    let x = q.x, y = q.y, ok = (stehplatz(G, x, y) || q.fest) && !eng(x, y) && !besetzt(x, y);
+  const geht = new Set(l.filter(weicht));
+  for (const q of [...l.filter(q => !geht.has(q)), ...geht]) {
+    let x = q.x, y = q.y, ok = !geht.has(q) || (stehplatz(G, x, y) || q.fest) && !eng(x, y) && !besetzt(x, y);
     if (!ok) suche: for (let r = 1; r <= 7; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const a = Math.floor(q.x) + dx + 0.5, b = Math.floor(q.y) + dy + 0.5; if (stehplatz(G, a, b) && !eng(a, b) && !besetzt(a, b)) { x = a; y = b; ok = true; break suche; } }
     if (!ok) { q.weg = true; continue; } // so voll, dass keiner mehr hineinpasst (Umkleiden um drei)
     q.x = x; q.y = y; (zellen.get(z(x, y)) || zellen.set(z(x, y), []).get(z(x, y))).push(q);
