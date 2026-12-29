@@ -28,6 +28,7 @@ test('Hildegards Auftrag: Wer Christian Bescheid sagt, sieht ihn um sechs am Tis
   T.welt.stelle({ zeit: '18:06', werte: { satt: 30 } }); const satt = 30; T.sprich('hildegard'); T.wahl(/dazu/); T.welt.weiter(); assert.equal(T.welt.akt?.id, 'bekannte-abendessen'); for (let i = 0; i < 80 && T.welt.akt; i++) T.lauf(250);
   assert.ok(!T.welt.akt && T.s().werte.satt > satt + 40); assert.ok(T.buch(/Alle fünf/)); T.sprich('hildegard'); assert.ok(!T.kann(/dazu/), 'einmal am Tag');
   T.zeit('19:40'); T.geh('park', 300, 200); assert.notEqual(T.fig('christian').karte, 'park-pyramide', 'danach ist er wieder in seinem Tag');
+  const O = spiel({ zeit: '17:55' }), da = () => K.zugang(TISCH.ort, O.welt.kontext()).ok; assert.ok(!da(), 'ohne Tisch und ohne Hildegard kommt keiner hinein'); O.sprich('hildegard'); O.wahl(/um sechs mit/); assert.ok(da()); O.zeit('19:20'); assert.ok(!da(), 'danach gilt wieder das Buch');
   const V = spiel({ zeit: '14:30' }); V.sprich('hildegard'); V.wahl(/zu tun/); V.wahl(/nachher/); V.zeit('18:20'); V.sprich('christian'); assert.match(V.wahl(/Um sechs ist Essen/), /nach sechs/); V.nacht(); assert.match(V.sprich('hildegard'), /leer/);
 });
 test('Sie reagieren auf Preise und Störfälle, und ohne Simulation reden sie auch', () => {
