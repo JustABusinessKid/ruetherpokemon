@@ -1,5 +1,5 @@
 // Kleine Ergänzungen am Rahmen, die das Paket hafenstadt braucht und jedes andere benutzen darf: hell().turmAus, hell().schnee, blick().zoom,
-// ziel-ort = Kennung eines Punkts, vor an der Figur, look.teile, grund am Ereignis
+// ziel-ort = Kennung eines Punkts, vor an der Figur, look.teile, grund am Ereignis, at am Planeintrag
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -27,7 +27,7 @@ test('blick().zoom: Die Kamera nimmt den Ausschnitt der Schicht, in Grenzen, und
 
 const PU = 'rahmenprobe-stein', TRESEN = 'rahmenprobe-wirt', LAEUFER = 'rahmenprobe-bote';
 K.installPaket({ id: 'rahmenprobe', punkte: [{ id: PU, karte: 'park', at: [181, 214], name: 'Stein', wenn: () => false, rede: [{ sagt: 'Ein Stein.' }] }],
-  figuren: [[TRESEN, 'park.schmugglergrotte', { vor: [198, 182] }], [LAEUFER, 'park.eiskiosk', { vor: p => [Math.floor(p.x) + 3, Math.floor(p.y)] }], ['rahmenprobe-gast', 'park.schiffskammer', { vor: () => null }]].map(([id, ort, q]) => ({ id, name: id, look: {}, ...q, tag: [{ von: '05:30', ort, platz: 'treff', tut: 'steht' }], rede: [{ sagt: `${id} grüßt.` }] })),
+  figuren: [[TRESEN, 'park.schmugglergrotte', { vor: [198, 182] }], [LAEUFER, 'park.eiskiosk', { vor: p => [Math.floor(p.x) + 3, Math.floor(p.y)] }], ['rahmenprobe-gast', 'park.schiffskammer', { vor: () => null }]].map(([id, ort, q]) => ({ id, name: id, look: {}, ...q, tag: [{ von: '05:30', ort, platz: 'treff', tut: 'steht' }], rede: [{ sagt: `${id} grüßt.` }] })).concat([['posten', { at: [184, 222] }], ['wache', { vorrang: true, at: [[178, 223]] }]].map(([n, q]) => ({ id: `rahmenprobe-${n}`, name: n, look: {}, versatz: 0, tag: [{ von: '05:30', ort: 'park.eiskiosk', platz: 'treff', tut: 'steht' }, { von: '05:31', ort: 'park.hafenbecken', tut: 'steht', ...q }], rede: [{ sagt: 'Hier.' }] }))),
   ereignisse: [{ id: 'rahmenprobe-fest', name: 'Fest', um: '19:00', dauer: 30, ort: 'park.hafenbecken', wenn: { nicht: { wetter: 'gewitter' } }, grund: 'Gewitter' }, { id: 'rahmenprobe-tee', name: 'Tee', um: '19:00', dauer: 30, ort: 'park.hafenbecken', wenn: { nicht: { wetter: 'gewitter' } } }] });
 const malt = v => { v.st.objs ||= []; const u = v.st.units[0]; v.ebene.male('boden', fakeG(), { x0: u.x - 9, y0: u.y - 14, x1: u.x + 9, y1: u.y + 14 }, 0); };
 
@@ -53,4 +53,9 @@ test('look.teile: zusätzliche Kleidungsstücke liegen über Körper und Kopf', 
 test('grund am Ereignis: Bei Gewitter steht „Gewitter“ im Programm, ohne grund bleibt es beim geratenen „Regen“', () => {
   const T = testWelt(); T.welt.stelle({ zeit: '12:00', wetter: 'gewitter' }); T.view('park', 182.5, 224.5, 1); T.vor(0.1);
   const g = id => ausfaelle(T.welt.lage).find(x => x.id === id)?.grund; assert.deepEqual([g('rahmenprobe-fest'), g('rahmenprobe-tee')], ['Gewitter', 'Regen']); setWetter(null);
+});
+
+test('at am Planeintrag: ohne vorrang steht die Figur genau auf diesem Feld, mit vorrang bleibt es die Liste der Plätze', () => {
+  const T = testWelt(), wo = id => { const p = stand(T.welt.figuren, figur(T.welt.figuren, id), T.welt.lage, { n: 99 }); return [Math.floor(p.x), Math.floor(p.y)]; };
+  T.view('park', 182.5, 224.5, 1); T.welt.stelle({ zeit: '11:00' }); T.vor(0.1); assert.deepEqual(wo('rahmenprobe-posten'), [184, 222]); assert.deepEqual(wo('rahmenprobe-wache'), [178, 223]);
 });
