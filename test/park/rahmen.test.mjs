@@ -53,7 +53,7 @@ test('Beide Füllungen in einem Prozess: Die zweite wirft, in jeder Reihenfolge'
 // Ein Tag in der Testwelt: Leiste, alle Blätter und Meldungen werden mitgelesen
 const LESEN = ['heute', 'plan', 'tasche', 'buch', 'album', 'umschauen', 'mehr', 'zustaende'];
 function tageslauf(o = {}) {
-  const T = testWelt({ wetter: null, ...o }), texte = new Set(), lese = x => { if (typeof x === 'string') texte.add(x); else if (x && typeof x === 'object') Object.values(x).forEach(lese); };
+  const T = testWelt({ wetter: null, ...o }), texte = new Set(), lese = x => { if (typeof x === 'string') texte.add(x); else if (x && typeof x === 'object') for (const n in x) if (n !== 'stelle') lese(x[n]); }; // stelle = wohin „Umschauen“ geht: die Figur samt Plan, nichts zum Lesen, und sie verweist im Kreis
   T.view(undefined, undefined, undefined, 3); T.welt.stelle({ zeit: '05:30' });
   for (let i = 0; i < 288; i++) { T.vor(5); lese(T.welt.hud()); if (i % 12 === 0) for (const f of LESEN) { T.welt[f](); lese(T.welt.blatt); T.welt.zu(); } }
   lese(T.e.gesagt); return { T, texte: [...texte] };
