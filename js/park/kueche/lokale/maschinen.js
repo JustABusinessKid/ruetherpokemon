@@ -70,7 +70,7 @@ export default [
       { k: 'kellner', name: 'Bosse', ort: 'park-schornstein-lounge.gastraum', platz: null, runde: ['park-schornstein-lounge.gastraum', 'park-schornstein-lounge-og1.kamin'], takt: 10, tut: 'räumt ab', look: { hemd: '#F4EFE4', hose: '#28282F' }, als: { hand: 'tablett' }, sagt: ['Noch Kaffee? Das war keine Frage.', 'Oben ist der Kamin an. Unten ist der Kuchen. Man muss sich entscheiden.'] },
     ] },
 
-  { id: 'kohlenlore', name: 'Die Kohlen-Lore', theke: null, wo: 'Die Kohlen-Lore, Wagen 1', sim: 'kohlenlore', zeiten: [['12:00', '14:00']], text: 'Grubenwagen mit Süßem in Kohleoptik. Zwei Stunden am Tag, dann rollen sie zurück.', warte: 1, bringt: false,
+  { id: 'kohlenlore', name: 'Grubenwagen der Kohlen-Lore', theke: null, wo: 'Die Kohlen-Lore, Wagen 1', sim: 'kohlenlore', zeiten: [['12:00', '14:00']], text: 'Fünf Wagen, von Hand geschoben, von zwölf bis zwei in den Gassen. Auf den Gleisen fährt den ganzen Tag Frau Brikett.', warte: 1, bringt: false,
     stellen: WAGEN,
     posten: [
       po('kl-brikett', 'Brikett', 4, 'brikett', 'Schwarzer Biskuit, Kirsche innen. Bricht wie Kohle, schmeckt besser.', { satt: 12, laune: 6 }, { artikel: 'kohlenlore:suesses-in-kohleoptik', veg: true, drin: 'Gluten, Ei, Milch', sagt: 'Schwarze Finger. Die Hose auch. Das gehört dazu.' }),
@@ -81,7 +81,7 @@ export default [
       po('kl-diamant', 'Rohdiamant', 5, 'zuckerkristall', 'Kandis am Stiel. Kohle, nur mit mehr Geduld.', { laune: 8, zustand: { 'kueche-zucker': 25 } }, { artikel: 'kohlenlore:suesses-in-kohleoptik', veg: true, drin: 'nichts davon', sagt: 'Christian hält ihn ins Licht und schätzt ihn. Fünf Euro, sagt der Wagen.' }),
     ],
     personal: WAGEN.map((w, i) => ({ k: `wagen${i}`, name: ['Kumpel Jupp', 'Kumpel Änne', 'Kumpel Schorsch', 'Kumpel Henni', 'Kumpel Atze'][i], ...w, look: { hemd: '#2E2E36', hose: '#2E2E36', hut: 'kappe', haar: '#1E1A18' }, tut: 'verkauft vom Wagen', als: { hand: 'tuete' }, nah: ['Glück auf! Die Kohle von heute ist aus Biskuit.', 'Zwei Stunden, dann rolle ich zurück.', 'Frische Kohle, noch warm!', 'Nicht einatmen, nur kauen.', 'Wer schmutzig wird, hat es richtig gemacht.'][i],
-      sagt: [['Der Wagen wiegt leer dreihundert Kilo. Voll merkt man es an der Steigung.', 'Früher hatte ich Kohle auf der Lore. Jetzt habe ich welche in der Kasse.'], ['Von zwölf bis zwei, wenn alle Hunger haben und keiner sitzen will.', 'Micha war dreimal hier. Er sagt, er vergleicht.'], ['Die Schwarzen sind süß, die anderen sind aus.', 'Mein Vater hat noch richtige gefördert. Er sagt, meine schmecken besser.'],
+      sagt: [['Der Wagen wiegt leer dreihundert Kilo. Voll merkt man es an der Steigung.', 'Früher hatte ich Kohle auf der Lore. Jetzt habe ich welche in der Kasse.', 'Frau Brikett hat das Gleis und den Motor. Wir haben Arme. Zuckerkohle verkauft nur sie.'], ['Von zwölf bis zwei, wenn alle Hunger haben und keiner sitzen will.', 'Micha war dreimal hier. Er sagt, er vergleicht.'], ['Die Schwarzen sind süß, die anderen sind aus.', 'Mein Vater hat noch richtige gefördert. Er sagt, meine schmecken besser.'],
         ['Ich stehe am Ventil. Wenn es zischt, ist der Kakao fertig. Meistens.', 'Der Zucker klebt an den Schienen. Mit Wasser geht das ab, ohne Wasser rolle ich langsamer.'], ['Die Kinder aus der Mini-Fabrik zahlen mit Muttern. Nehme ich. Sammle ich.', 'Fünf Wagen, eine Grube. Mittags sind wir der längste Zug im Park.']][i] })) },
 ];
 

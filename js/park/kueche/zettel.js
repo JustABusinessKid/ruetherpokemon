@@ -68,6 +68,8 @@ export function nachgereicht(k) {
 }
 /** Der Zettel auf dem Tagesbericht: Herr Klemm (Paket eigentuemer) bekommt eine Zeile mehr, solange heute oder gestern etwas angeschrieben wurde */
 const zuletzt = k => { const Z = heute(k); return Z.posten.length ? { satz: kommentar(k, Z), was: kurz(k) } : (t => (t && t.tag === k.l.tag - 1 ? { satz: t.satz, was: `${t.zahl} Posten, zusammen ${euro(t.summe)}` } : null))(Z.tage.at(-1)); };
+/** Dieselbe Zahl auf der Seite „Tagesbericht“ im Leitstand: ab 23 Uhr der Zettel von heute, davor der von gestern */
+export function tageszettel(k) { const Z = heute(k), t = Z.tage.at(-1); return k.l.min >= 1380 && Z.posten.length ? `Eigentümerzettel: ${kurz(k)}` : t?.tag === k.l.tag - 1 ? `Eigentümerzettel: ${t.zahl} Posten, zusammen ${euro(t.summe)}` : ''; }
 export const BERICHT = { figur: 'eigentuemer-klemm', wahl: [{ text: 'Und unser eigener Zettel?', wenn: k => !!k.s.flags['eigentuemer-da'] && !!zuletzt(k), sagt: k => { const z = zuletzt(k); return `Liegt auf dem Tagesbericht, obenauf: ${z.was}. ${mitChristian(k) ? `Christian liest mit: „${z.satz}“` : 'Herr Rüther sollte sich dazu setzen.'}`; } }] };
 const ABENDREDE = [
   { einmal: 'tag', wirkung: { einmal: 'kueche-abend', ton: 'click' }, sagt: k => `Quittek, Buchhaltung. Der Eigentümerzettel von heute: ${kurz(k)}. Größter Posten: ${teuerster(heute(k))?.n} (${teuerster(heute(k))?.w}). ${mitChristian(k) ? 'Herr Rüther, eine Unterschrift genügt.' : 'Herr Rüther ist nicht da? Dann lese ich ihn Ihnen vor.'}`, wahl: [

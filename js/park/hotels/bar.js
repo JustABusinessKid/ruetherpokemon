@@ -37,10 +37,10 @@ export function betrete(k, ort) {
 
 // ---------- Drei Kordeln, drei Gastgeber ----------
 // Wo der Gastgeber gerade ist, bis wann das stimmt und wie man hinkommt: Butler, Türschild und Barkeeper lesen dieselbe Tafel wie die Tagespläne der drei
-const HARMS = 'hotels-harms', ADEBAR = 'hotels-adebar';
-export const GASTGEBER = { 1: { wer: 'Kapitän Harms', fig: HARMS, ab: 'sieben', drin: '18:55', wann: [
-  ['17:25', 'Kapitän Harms kommt um halb sechs an den Tresen.'], ['19:00', 'Kapitän Harms sitzt noch vorn am Tresen. Wer ihm zuhört, darf mit.', hin(HAUS, 10, 133, 'zu Kapitän Harms')],
-  ['22:55', 'Kapitän Harms sitzt schon drin. Morgen ab halb sechs ist er wieder am Tresen, da lädt er ein.'], ['29:00', 'Kapitän Harms ist im Bett. Morgen ab halb sechs ist er wieder am Tresen.']] },
+const BOYSEN = 'hotels-harms', ADEBAR = 'hotels-adebar';
+export const GASTGEBER = { 1: { wer: 'Kapitän Boysen', fig: BOYSEN, ab: 'sieben', drin: '18:55', wann: [
+  ['17:25', 'Kapitän Boysen kommt um halb sechs an den Tresen.'], ['19:00', 'Kapitän Boysen sitzt noch vorn am Tresen. Wer ihm zuhört, darf mit.', hin(HAUS, 10, 133, 'zu Kapitän Boysen')],
+  ['22:55', 'Kapitän Boysen sitzt schon drin. Morgen ab halb sechs ist er wieder am Tresen, da lädt er ein.'], ['29:00', 'Kapitän Boysen ist im Bett. Morgen ab halb sechs ist er wieder am Tresen.']] },
 2: { wer: 'Ehepaar Brandt', fig: 'hotels-brandt-1', ab: 'acht', drin: '19:55', wann: [
   ['18:00', 'Ehepaar Brandt steht ab sechs im Wandelgang am Fenster.'], ['19:57', 'Ehepaar Brandt steht im Wandelgang am Fenster und sucht jemanden, der sie fotografiert.', hin(HAUS, 11, 109, 'zu Ehepaar Brandt')],
   ['22:45', 'Brandts feiern schon drin. Sie feiern die ganze Woche: Morgen ab sechs stehen sie wieder im Wandelgang.'], ['29:00', 'Brandts sind im Bett. Morgen ab sechs stehen sie wieder im Wandelgang.']] },
@@ -67,7 +67,7 @@ const figuren = [
     { text: 'Micha darf auch mal', wenn: k => k.team.includes('micha') && k.s.einmal['hotels-klavier-micha'] !== k.l.tag, chance: { basis: 0.4, kunst: 'technik' }, wirkung: { einmal: 'hotels-klavier-micha', dauert: 5 }, gut: { sagt: 'Micha spielt den Startton seines alten Rechners. Mehrstimmig. Der Tresen klatscht.', wirkung: { laune: 14, ruf: { hotel: 4 } } }, schlecht: { sagt: 'Es klingt wie ein Update. Herr Clausen übernimmt wieder und entschuldigt sich beim Flügel.', wirkung: { laune: 3 } } },
     { text: 'Weiter wie bisher', wirkung: { flagWeg: LIED } }] }] },
   butler(1), butler(2), butler(3),
-  { id: HARMS, name: 'Kapitän a. D. Harms', zeigName: true, tags: ['hotels-gast'], look: { hemd: '#2B2F4A', haar: '#F4EFE4', hut: 'kappe', hand: 'glas' }, tag: [WEG, { von: '17:25', ort: BAR, platz: 'theke', tut: 'sitzt am Tresen' }, { von: '18:55', ort: sep(1), platz: 'sitz', tut: 'erzählt' }, weg('22:55')], rede: [
+  { id: BOYSEN, name: 'Kapitän a. D. Boysen', zeigName: true, tags: ['hotels-gast'], look: { hemd: '#2B2F4A', haar: '#F4EFE4', hut: 'kappe', hand: 'glas' }, tag: [WEG, { von: '17:25', ort: BAR, platz: 'theke', tut: 'sitzt am Tresen' }, { von: '18:55', ort: sep(1), platz: 'sitz', tut: 'erzählt' }, weg('22:55')], rede: [
     { wenn: { tut: 'sitzt am Tresen', einmal: EIN(1) }, sagt: 'Vierzig Jahre Kümo. Sie wissen nicht, was ein Kümo ist. Macht nichts, dafür bin ich da. Haben Sie einen Moment? Oder ein Glas?', wahl: [
       { text: 'Ein Lotsenfeuer für den Kapitän (13 Euro)', sagt: 'So. Sie sind in Ordnung. Ab sieben sitze ich hinter Kordel eins. Kommen Sie, sonst erzähle ich es der Wand.', wirkung: [{ wirkung: { einmal: EIN(1), ruf: { hotel: 2 } } }, { wirkung: schreib('Lotsenfeuer', 13) }] }, { text: 'Ein andermal' }] },
     { wenn: { tut: 'sitzt am Tresen' }, sagt: 'Ab sieben, Kordel eins. Und nicht zu nüchtern.' },
@@ -100,6 +100,6 @@ const punkte = [
 const orte = { [BAR]: { klang: [{ wenn: k => k.l.min >= 1190 && k.l.min < 1370 && k.s.flags[LIED] === 'schnell', musik: musik(168, SCHNELL), rauschen: { laut: 0.2, tief: 900 } }, { wenn: k => k.l.min >= 1190 && k.l.min < 1370 && k.s.flags[LIED] === 'traurig', musik: musik(66, TRAURIG) }, { wenn: abends, musik: musik(92, RUHIG), rauschen: { laut: 0.14, tief: 900 } }, { wenn: { zeit: ['16:00', '23:00'] }, rauschen: { laut: 0.14, tief: 900 } }] },
   ...Object.fromEntries([1, 2, 3].map(n => [sep(n), { dicht: true, zugang: [{ wenn: { nicht: { zeit: ['23:00', '05:00'] } }, sonst: 'Sperrstunde. Ab elf hängt die Kordel, für alle.' },
     ...GASTGEBER[n].wann.map((w, i) => ({ wenn: k => eingeladen(k, n) || jetzt(n, k.l.min) !== w, sonst: `Séparée ${n}. Nur auf Einladung. ${w[1]}`, ...(i && { wer: `hotels-kordel-${n}` }) })), { wenn: { zeit: ['17:20', '05:00'] }, sonst: 'Der Butler deckt noch. Ab zwanzig nach fünf hält er die Kordel auf.' }] }])) };
-const dinge = { 'hotels-pfeife': { name: 'Lotsenpfeife', text: 'Messing, von Kapitän Harms. Ein Ton, und alle drehen sich um.', stapel: 1, zeichen: 'musik', benutzen: { bleibt: true, sagt: 'Ein Ton wie ein Schiff, das Hunger hat. Im Umkreis von zehn Metern jubelt alles.', wirkung: [{ wirkung: { ton: 'pfeifen', effekt: { art: 'jubelt', gruppe: true, r: 10, ms: 2600 } } }, einmalJe('hotels-gepfiffen', { laune: 2 })] } } };
+const dinge = { 'hotels-pfeife': { name: 'Lotsenpfeife', text: 'Messing, von Kapitän Boysen. Ein Ton, und alle drehen sich um.', stapel: 1, zeichen: 'musik', benutzen: { bleibt: true, sagt: 'Ein Ton wie ein Schiff, das Hunger hat. Im Umkreis von zehn Metern jubelt alles.', wirkung: [{ wirkung: { ton: 'pfeifen', effekt: { art: 'jubelt', gruppe: true, r: 10, ms: 2600 } } }, einmalJe('hotels-gepfiffen', { laune: 2 })] } } };
 export const SCHLUSS = FEIERABEND;
 export default { figuren, punkte, orte, dinge, auswege, minute, betrete };

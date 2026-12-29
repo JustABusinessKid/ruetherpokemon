@@ -58,25 +58,12 @@ const luecken = HAEUSER.map(s => { const q = luecke(s), n = S[s].name; return { 
 function geholfen(k) { const m = merk(k, 'dienst'), s = m.wo; if (!S[s]) return; const M = mein(k); M.hilfe[s] = (M.hilfe[s] || 0) + 1; M.lob[s] = k.l.tag; ruf(k, 4); schicke(k, s); k.meld.push({ art: 'text', text: EINSATZ[typ(s)][1] }); wirke({ zaehle: id('einsatz'), tagebuch: `Bei „${S[s].name}“ eine halbe Stunde mitgearbeitet, weil jemand fehlte.` }, k); }
 
 // ---------- Kantine ----------
-const fremd = () => [...REG.punkte.values()].some(p => p.paket !== 'belegschaft' && /^park-kantine/.test(p.ort || p.karte || '') && p.tun?.karte); // hat der Betriebshof dort eine eigene Karte, bleibt diese weg
-const nachts = k => k.l.min >= 1380, freitag = k => k.l.wt === 4 && ['wurst', 'beides'].includes(wahl(k, 'broemme')), suppe = k => wahl(k, 'oksana') === 'suppe' && seit(k, 'oksana') >= 1;
-export const kantineOffen = k => (k.l.min >= 420 && k.l.min < 1380) || (nachts(k) && suppe(k));
-const tags = k => !nachts(k) && kantineOffen(k), ZU = 'Die Kantine hat von 07:00 bis 23:00 offen.';
-const WOCHE = ['Linseneintopf', 'Frikadelle mit Kartoffelbrei', 'Nudelauflauf', 'Erbsensuppe mit Einlage', 'Quinoa mit Ofengemüse', 'Hühnerfrikassee', 'Braten mit Klößen'];
-const KARTE = { id: id('kantine'), name: 'Mitarbeiterkantine', ort: 'park-kantine.ausgabe', preis: 0, warte: 2, ruf: 'personal', art: 'essen', posten: [
-  ...WOCHE.map((n, i) => ({ id: id(`kantine-${i}`), name: n, text: i === 4 ? 'Gesund. Sagt die Tabelle.' : 'Das Tagesgericht. Umsonst für jeden im Betrieb. Auch für Chefs.', versteckt: true, wenn: k => tags(k) && k.l.min >= 660 && k.l.wt === i && !(i === 4 && wahl(k, 'broemme') === 'wurst'), wirkung: { satt: 45, laune: 3 } })),
-  { id: id('kantine-wurst'), name: 'Currywurst-Freitag', text: 'Mit Pommes. Die Schlange geht bis zur Tür und singt.', versteckt: true, wenn: k => tags(k) && freitag(k), wirkung: { satt: 50, laune: 10, tagebuch: 'Currywurst-Freitag in der Kantine. Man kennt uns da jetzt.' } },
-  { id: id('kantine-fruehstueck'), name: 'Schichtfrühstück', text: 'Zwei Brötchen, ein Ei, kein Gespräch vor sieben.', versteckt: true, wenn: k => tags(k) && k.l.min < 660, wirkung: { satt: 35, laune: 3 } },
-  { id: id('kantine-kaffee'), name: 'Kaffee', text: 'Schwarz. Milch steht da, wo sie immer steht. Keiner sagt, wo.', wenn: tags, sperre: ZU, wirkung: { erholung: 4, laune: 2 } },
-  { id: id('kantine-kuchen'), name: 'Blechkuchen', text: 'Streusel. Der Rand ist zuerst weg.', wenn: k => tags(k) && k.l.min >= 840, sperre: 'Kuchen gibt es ab 14:00.', wirkung: { satt: 15, laune: 5 } },
-  { id: id('kantine-suppe'), name: 'Suppe für die Nachtschicht', text: 'Kartoffelsuppe aus dem großen Topf. Wer hier sitzt, wenn draußen keiner mehr ist, gehört dazu.', versteckt: true, wenn: k => nachts(k) && suppe(k), wirkung: { satt: 35, laune: 8, erholung: 4 } },
-] };
+// Karte, Teller und Ausgabe führt der Betriebshof (betriebshof/arbeit.js); er liest Brömmes Freitag und Oksanas Suppe aus den Merkern
 
 // ---------- Mützen, Zeichnung, Bootsname, Spind ----------
 const muetze = (n, ort, platz, i, sagt) => ({ id: id(`muetze-${n}`), ort, platz, i, name: 'Schiebermütze', zeichne: { form: 'tasche', farbe: '#6B665C' }, zeichen: 'lupe', wenn: k => wahl(k, 'tadsen') === 'suchen' && !k.s.flags[id(`muetze-${n}`)], tun: { wirkung: [{ flag: id(`muetze-${n}`) }, k => { merk(k, 'tadsen').muetzen = (merk(k, 'tadsen').muetzen || 0) + 1; }], sagt: k => { const r = MUETZEN - (merk(k, 'tadsen').muetzen || 0); return `${sagt} ${r > 0 ? `Noch ${r}.` : 'Das waren alle. Ab zu Frau Tadsen in die Umkleiden.'}`; } } });
 export const punkte = [
   tafel('umkleiden', { karte: 'park-gaenge', at: [358.5, 377.5] }), tafel('kantine', { karte: 'park-kantine', at: [15.5, 8.5] }), tafel('verwaltung', { ort: 'park-zentrale.empfang', platz: 'geraet', was: 'prospekte' }),
-  { id: id('kantine-theke'), ort: 'park-kantine.ausgabe', platz: 'buffet', was: 'food', name: 'Ausgabe', zeichen: 'teller', wenn: () => !fremd(), tun: { karte: KARTE.id } },
   ...luecken,
   { id: id('palette'), ort: 'park-lager.rampe', platz: 'palette', jede: true, name: 'Frischware', zeichen: 'hand', wenn: k => k.l.min < 375 && (betrieb(k)?.warenweg.heute.angeliefert ?? 0) > 0, rede: [{ sagt: 'Eine Palette Frischware, um fünf gekommen. Jemand muss sie abladen, bevor der Salat müde wird. Zwei Leute, viele Kisten.', wahl: [{ text: 'Mit anpacken.', tun: { aktivitaet: id('anpacken') } }, { text: 'Im Weg stehen.', sagt: 'Das macht schon einer.' }] }] },
   muetze(1, 'park.kesselplatz', 'sitz', 3, 'Unter der Bank am Kesselplatz. Noch warm. Nein, das ist der Dampf.'), muetze(2, 'park.fabrikhof', 'sitz', 2, 'Auf dem Fabrikhof. Jemand hat Popcorn darin gesammelt.'), muetze(3, 'park.verteilerplatz', 'sitz', 4, 'Am Verteilerplatz. Eine Taube schaut euch nach.'), { ...muetze(4, 'park-giesshalle', 'sitz', 0, 'In der Gießhalle, sauber zusammengelegt. Der war ordentlich und vergesslich.') },
@@ -127,4 +114,4 @@ export function minute(k) {
   if (schlecht && chef(k)) ruf(k, -Math.min(2, schlecht)); // erst wer den Park übernommen hat, ist auch schuld
   if (k.s.flags[id('fest-tag')] === k.l.tag && k.l.min >= 1230 && k.l.min < 1235 && k.s.eigen[id('fest')]?.tag !== k.l.tag) wirke({ loese: { [id('fest')]: 150 } }, k);
 }
-export const karten = [KARTE];
+

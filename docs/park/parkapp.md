@@ -10,7 +10,7 @@ Einstieg: Knopf „App“ oben links (heißt „App: neue Nachricht“, solange 
 | `daten.js` | Tabellen (14 Bahnen, 15 Lokale, Speisen mit Allergenen), Zahlen aus der Simulation (`bahnLage`, `lokalLage`, `speisen`), Stand und `clean` |
 | `fenster.js` | Zeitfenster: buchen, rufen, mitrücken, neu vergeben, verfallen, zurückgeben (`naechster`: nie nach Parkschluss, nie zwei zur selben Zeit); Figuren `parkapp-einlass-<bahn>`; Ersatzfahrt `parkapp-<bahn>-fahrt` |
 | `essen.js` | Vorbestellung, Figuren `parkapp-holt-<lokal>`, Tische mit Platzanweiser `parkapp-tisch-<lokal>`, Rechnung |
-| `schatz.js` | sieben Siegel, Rätsel, heiß und kalt, Wiebke (Start), Enno (Kiste, fester Platz auf dem Steg am Leuchtturm) |
+| `schatz.js` | sieben Siegel, Rätsel, heiß und kalt, Wencke (Start), Tjark (Kiste, fester Platz auf dem Steg am Leuchtturm) |
 | `fotos.js` | Fotos nach einer Fahrt; das Bild malt sich jedes Mal neu aus Bahn, Kamera und `sprites/`, gespeichert wird keins |
 | `chat.js` | 14 Fragen der Familie, Meldungen auf Anlässe, Störfälle als Parkfunk |
 | `vip.js` | Premium-Lounge, VIP-Begleitung mit fünf Stationen unter der Erde (Schicht `parkapp-tour` stellt sie neben die Gruppe) |
@@ -42,7 +42,7 @@ Einstieg: Knopf „App“ oben links (heißt „App: neue Nachricht“, solange 
 ## Prüfungen
 
 `test/park/parkapp-{rahmen,app,essen,welt,stub}.test.mjs`: 38 Tests, mit Simulation, ohne sie und bei jedem der neun Störfälle. Im Firefox bei 412 × 780 mit echtem Tippen durchgegangen: alle Seiten, Plan mit Suche
-und Ausschnitt, Infokarten, ganze Kamerafahrt, Abholung, App-Einlass, Tour, Tisch im Tempelsaal, Karten für morgen, Enno am Leuchtturm, Siegel in der Klimaschleuse.
+und Ausschnitt, Infokarten, ganze Kamerafahrt, Abholung, App-Einlass, Tour, Tisch im Tempelsaal, Karten für morgen, Tjark am Leuchtturm, Siegel in der Klimaschleuse.
 
 ## Fehlt
 

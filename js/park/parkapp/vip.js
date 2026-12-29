@@ -26,10 +26,10 @@ export const schicht = { id: 'parkapp-tour', takt(c) {
   da = n; setze(f, c.karte, u.x + 2.5, u.y, { tut: 'führt VIP-Gäste' }); const k = c.kx(); wirke({ besuch: { figur: 'parkapp-begleitung', ruft: 'Hier entlang.', rede: rede(n) } }, k); c.fertig(k);
 } };
 export const VIP = [
-  { id: 'parkapp-begleitung', name: 'Frau Kessler · VIP-Begleitung', zeigName: true, tags: ['personal', 'parkapp-begleitung'], look: { hemd: '#2A2A33', haar: '#8A5A2A', hand: 'klemmbrett' }, tag: [{ von: '05:30', weg: true }, { von: '08:50', ort: 'park.verteilerplatz', platz: 'treff', tut: 'wartet auf VIP-Gäste' }, { von: '20:00', weg: true }],
+  { id: 'parkapp-begleitung', name: 'Frau Tillmann · VIP-Begleitung', zeigName: true, tags: ['personal', 'parkapp-begleitung'], look: { hemd: '#2A2A33', haar: '#8A5A2A', hand: 'klemmbrett' }, tag: [{ von: '05:30', weg: true }, { von: '08:50', ort: 'park.verteilerplatz', platz: 'treff', tut: 'wartet auf VIP-Gäste' }, { von: '20:00', weg: true }],
     nah: [{ wenn: k => hatKarte(k, 'vip') && !st(k).karte.tour, r: 6, kommt: true, sagt: 'Da sind ja meine VIP-Gäste. Hier entlang.' }],
     rede: [
-      { wenn: k => hatKarte(k, 'vip') && !st(k).karte.tour, sagt: k => `Kessler, angenehm. Ich begleite heute genau fünf Gäste durch ${parkname(k)}, und keiner davon trägt seine Tasche selbst. Zur Tour hinunter?`, wahl: [{ text: 'Hinter die Kulissen', wirkung: nach(1) }, { text: 'Später' }] },
+      { wenn: k => hatKarte(k, 'vip') && !st(k).karte.tour, sagt: k => `Tillmann, angenehm. Ich begleite heute genau fünf Gäste durch ${parkname(k)}, und keiner davon trägt seine Tasche selbst. Zur Tour hinunter?`, wahl: [{ text: 'Hinter die Kulissen', wirkung: nach(1) }, { text: 'Später' }] },
       { wenn: k => hatKarte(k, 'vip'), sagt: 'Sofortzugang gilt noch den ganzen Tag: einfach beim App-Einlass die Karte zeigen. Noch eine Runde durch den Keller?', wahl: [{ text: 'Noch einmal', wirkung: nach(1) }, { text: 'Danke' }] },
       { sagt: 'Ich warte auf VIP-Gäste. Fünf am Tag, die Karte gibt es in der App.', wahl: [{ text: 'Tickets ansehen', wirkung: { blatt: { id: 'parkapp-app', seite: 'tickets' } } }, { text: 'Viel Erfolg' }] },
     ] },

@@ -77,8 +77,8 @@ test('Ines fährt mit: Gespräch, Arbeit am Pult, sie ist solange fort, danach e
   while (T.welt.lage.min < ab + 13) T.bild(1000); assert.equal(da()?.karte, 'park-turbinenhalle', 'sie steht wieder am Pult'); sprich(T, { fig }); assert.match(T.welt.blatt.text, /Ich habe geschrien, Chef/);
 });
 test('Zu wenig Personal in der Kantine: Auf das Essen wartet man wirklich 1,7-mal so lang; auf dem Platz davor steht nichts davon', () => {
-  const [x, y] = ORTE['park-kantine.ausgabe'].spots.schlange[0], T = hin('park-kantine', '12:30', x, y), KARTE = 'belegschaft-kantine', knapp = REG.zustaende.get('belegschaft-knapp');
-  const warte = () => { for (let i = 0; i < 6; i++) T.bild(1000); const k = { ...T.welt.kontext(), zaehle: () => 0 }, p = REG.karten.get(KARTE).posten.find(q => gilt(q.wenn, k)); return bestelle(KARTE, p.id, k).warteMs; };
+  const [x, y] = ORTE['park-kantine.ausgabe'].spots.schlange[0], T = hin('park-kantine', '12:30', x, y), KARTE = 'betriebshof-kantine', knapp = REG.zustaende.get('belegschaft-knapp');
+  const warte = () => { for (let i = 0; i < 6; i++) T.bild(1000); const k = { ...T.welt.kontext(), zaehle: () => 0 }, p = REG.karten.get(KARTE).posten.find(q => !q.wenn || gilt(q.wenn, k)); return bestelle(KARTE, p.id, k).warteMs; };
   const vor = warte(); assert.equal(knapp.wenn(T.welt.kontext()), false); const P = park(T.welt.kontext()); for (const schicht of ['frueh', 'haupt']) assert.ok(P.befehl('betrieb', { art: 'schicht', station: 'kantine', schicht, zahl: 0 }).ok);
   for (let i = 0; i < 40; i++) T.bild(1000); const nach = warte(); assert.equal(knapp.wenn(T.welt.kontext()), true); assert.ok(Math.abs(nach / vor - 1.7) < 0.01, `${vor} → ${nach}`);
 });

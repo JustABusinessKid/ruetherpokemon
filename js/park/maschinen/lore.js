@@ -17,7 +17,7 @@ const brikett = { id: M('lore-frau'), name: 'Frau Brikett', zeigName: true, bild
     { wenn: k => lore(k.l, k.s).faehrt, sagt: k => `Nicht aufspringen! Um ${uhr(abfahrt(k.l))} halte ich wieder, ${HALTE[HALTE.reduce((n, h, i) => (loreAn(k.l, i, k.s) === abfahrt(k.l) ? i : n), 0)].name.replace('Verteilerplatz, ', 'an der ').replace('Stahltor', 'am Stahltor').replace('Kesselplatz', 'am Kesselplatz')}.`, wahl: [{ text: 'Bis gleich' }] },
     { sagt: k => `Zuckerkohle, Glutdrops, Ventilschnecken. Der Wagen steht bis ${uhr(abfahrt(k.l))}.`, wahl: [
       { text: 'Was gibt es?', tun: { karte: KARTE } },
-      { text: 'Warum fährt der Stand?', sagt: 'Weil Kinder nicht laufen, Gleise aber schon da waren. Früher kam hier wirklich Kohle. Der Kessel frisst inzwischen aus einem Rohr, ich nicht.' }, { text: 'Danke' }] }] };
+      { text: 'Warum fährt der Stand?', sagt: 'Weil Kinder nicht laufen, Gleise aber schon da waren. Früher kam hier wirklich Kohle. Der Kessel frisst inzwischen aus einem Rohr, ich nicht.' }, { text: 'Und die Wagen in den Gassen?', sagt: 'Meine fünf Kumpel. Sie schieben von Hand, von zwölf bis zwei, mit Briketts aus Biskuit und Kakao. Zuckerkohle und Glutdrops habe nur ich.' }, { text: 'Danke' }] }] };
 
 const halt = (i, at) => ({ id: M(`halt-${i}`), karte: 'park', at, name: 'Halt der Kohlen-Lore', zeichen: 'teller', rede: [
   { wenn: k => steht(k, i), sagt: k => `Die Kohlen-Lore steht hier bis ${uhr(abfahrt(k.l))}. Es riecht nach Lakritz und Dampf.`, wahl: [{ text: 'An den Tresen', tun: { karte: KARTE } }, { text: 'Weiter' }] },

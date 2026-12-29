@@ -25,6 +25,7 @@ test('Hildegards Auftrag: Wer Christian Bescheid sagt, sieht ihn um sechs am Tis
   T.geh('park-gaenge', karte[0] + 3, karte[1] + 6); T.sprich('christian'); assert.match(T.wahl(/Um sechs ist Essen/), /Wecker/); assert.ok(!T.kann(/Um sechs ist Essen/));
   T.zeit('18:05'); T.geh('park-pyramide', 9, 9); const p = T.fig('christian'); assert.equal(p.karte, 'park-pyramide'); assert.equal(p.haltung, 'sitzt');
   assert.match(T.sprich('hildegard'), /Konfirmation/); assert.equal(T.hat('bekannte-stulle'), 2); assert.ok(T.album('sechs'));
+  T.welt.zu(); T.welt.sprich('kueche-tempelsaal-maitre'); T.wahl(/Zu Hildegard, an den langen/); T.wahl(/Sakkos/); T.wahl(/Zu Hildegard, bitte/); // am Empfang vorbei kommt auch die Familie nur in Fein
   T.welt.stelle({ zeit: '18:06', werte: { satt: 30 } }); const satt = 30; T.sprich('hildegard'); T.wahl(/dazu/); T.welt.weiter(); assert.equal(T.welt.akt?.id, 'bekannte-abendessen'); for (let i = 0; i < 80 && T.welt.akt; i++) T.lauf(250);
   assert.ok(!T.welt.akt && T.s().werte.satt > satt + 40); assert.ok(T.buch(/Alle fünf/)); T.sprich('hildegard'); assert.ok(!T.kann(/dazu/), 'einmal am Tag');
   T.zeit('19:40'); T.geh('park', 300, 200); assert.notEqual(T.fig('christian').karte, 'park-pyramide', 'danach ist er wieder in seinem Tag');
