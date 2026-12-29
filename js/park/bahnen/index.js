@@ -92,7 +92,7 @@ const nachher = (b, danach) => k => { const F = zuletzt; if (!F) return; const A
   if (b.wasser && ['rafting', 'wildwasser'].includes(b.x)) wirke({ nass: 85 }, fuer); else if (b.x === 'grotte') wirke({ nass: 30 }, fuer);
   if (F.stand0 > 6) wirke({ zaehle: N('stillstand') }, k); k.s.einmal[N(`viktor-${b.x}`)] = null;
   if (danach && F.fertig === 'ziel') { danach(k, F); return; }
-  wirke({ sagt: F.fertig === 'steg' ? 'Unten. Mit Helm. Der Zug kommt ohne euch nach.' : F.fertig === 'not' ? 'Zurück in der Station, ganz langsam und ohne Strom.' : `${RAUS[b.x]}${!F.fotos.length ? '' : b.druck ? ' Euer Foto hängt am Fotodruck und klebt im Mitfahr-Pass.' : ' Das Foto klebt im Mitfahr-Pass.'}`,
+  wirke({ sagt: F.fertig === 'steg' ? `Unten. Mit Helm. ${b.boot ? 'Das Boot' : 'Der Zug'} kommt ohne euch nach.` : F.fertig === 'not' ? 'Zurück in der Station, ganz langsam und ohne Strom.' : `${RAUS[b.x]}${!F.fotos.length ? '' : b.druck ? ' Euer Foto hängt am Fotodruck und klebt im Mitfahr-Pass.' : ' Das Foto klebt im Mitfahr-Pass.'}`,
     tagebuch: F.fertig === 'steg' ? `${b.name}: stehen geblieben. Zu Fuß über den Steg zurück.` : `Mitgefahren: ${b.name}.${F.wer.includes('viktor') && b.wasser ? ' Viktor auch. Er redet nicht darüber.' : ''}` }, k); };
 const stand = b => k => { const F = imGang(k); if (!F) return ''; if (F.stand === 'steg') return `Auf dem Steg · noch ${Math.max(0, Math.round(Lauf.hoehe(F)))} m`; const h = `${Math.round(F.z.ort[2])} m`.replace('-', '−'); /* im Schacht des Sturzes geht es unter null */ return F.stand === 'steht' ? `Steht · ${h}${F.team ? '' : ' · Team kommt'}` : `${Math.round(F.tempo)} km/h · ${h}${b.art === 'schiene' || b.x === 'wildwasser' ? ` · ${F.z.g.vertikal.toFixed(1).replace('.', ',')} g` : ''}`; };
 
@@ -100,7 +100,7 @@ const stand = b => k => { const F = imGang(k); if (!F) return ''; if (F.stand ==
 export const mitfahrt = (b, { nachts, danach, heim = heimat(b), ab = 'Augen zu bis zum Schluss. Als ihr sie aufmacht, steht ihr am Ausstieg. Den Stempel gibt es nur fürs Hinsehen.', ...x } = {}) => ({
   form: 'dauer', name: b.name, quer: true, haltung: 'steht', abKnopf: 'Zum Ausstieg', min: Math.ceil(fahrzeit(b) / 5), sek: Math.ceil(fahrzeit(b) / 5) * 5, stand: stand(b), weit: weit(b, nachts), darfAb: k => { const F = imGang(k), w = F && Lauf.bleibt(F); if (w) wirke(w, k); return !w; }, start: { zaehle: N(`start-${b.x}`), effekt: { art: 'blende', gruppe: true, ms: 700 } },
   ende: [{ wenn: k => zuletzt?.fertig !== 'steg' && zuletzt?.fotos.length > 0, wirkung: { sammle: { [PASS]: b.x }, zaehle: b.id, laune: 8 } }, { wenn: k => zuletzt?.fertig === 'steg', wirkung: { sammle: { [PASS]: 'steg' }, laune: 2, ruf: { [RUF]: 1 } } }, { wirkung: nachher(b, danach) }, { wirkung: heim }],
-  abbruch: [{ effekt: { art: 'blende', gruppe: true, ms: 700 }, sagt: ab }, heim], ...x });
+  abbruch: [{ wirkung: () => Lauf.losgelassen() }, { effekt: { art: 'blende', gruppe: true, ms: 700 }, sagt: ab }, heim], ...x });
 const aktivitaeten = Object.fromEntries(ALLE.flatMap(b => [
   [`${b.id}-anstehen`, { form: 'anstehen', name: `Anstehen: ${kurzName(b)}`, text: 'Hinten angestellt. Vorn wird eingestiegen, sobald ein Platz frei ist.', schlange: b.id, min: 3, ruf: RUF, stand: k => vorn(k, b),
     dran: { rede: { id: N(`einstieg-${b.x}`), name: STATION[b.x].wer, ohneMerk: true, rede: [{ ...platzwahl(b), nur: false, wirkung: { ruf: { [RUF]: 1 } } }, { sagt: k => `Ihr steht vorn, und es geht nicht weiter: ${zu(k, b) || 'Gleich.'}`, wahl: [{ text: 'Später' }] }] } },

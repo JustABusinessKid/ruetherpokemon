@@ -65,8 +65,10 @@ export function naechsteAbfahrt(b) {
 /** Wo bei einem Halt wirklich ein Zug hängt: Dorthin fährt die Technik der Zentrale. Zuerst zählt die eigene Fahrt, sonst die Einheit, die `nahe` am nächsten steht. fall: Kennung des Störfalls; die Stelle bleibt, auch wenn
  *  die Bahn danach wieder fährt. → { karte: 'park', x, y } oder null (alle in der Halle) */
 let haengt = null; const STELLEN = new Map();
+/** Hängt die Gruppe gerade selbst in dieser Bahn? Dann stehen Steg und Team schon an ihrem Zug (bild/bahnen.js), und die Zentrale schickt kein zweites */
+export const haengtSelbst = name => haengt?.b.name === name, losgelassen = () => { haengt = null; };
 export function haltestelle(name, nahe, fall) {
-  const b = ALLE.find(q => q.name === name), eigen = haengt?.b === b && haengt; if (!b) return null; if (!eigen && STELLEN.has(fall)) return STELLEN.get(fall);
+  const b = ALLE.find(q => q.name === name), eigen = !!b && haengtSelbst(name) && haengt; if (!b) return null; if (!eigen && STELLEN.has(fall)) return STELLEN.get(fall);
   if (!uhr(b) || (!uhr(b).steht && uhr(b).heim === null)) stelleUhr(b, 'steht'); const U = uhr(b); if (!U.steht && !eigen) return null;
   const l = eigen ? wagenBei(b, eigen.sek) : zuegeBei(b.sim, U.e, { halte: [...U.halte.slice(0, -1), [U.halte.at(-1)[0], 1e4]], steht: true }).map(z => wagenLage(b, z)[0]), w = l.filter(q => q.karte === 'park').sort((p, q) => Math.hypot(p.x - nahe.x, p.y - nahe.y) - Math.hypot(q.x - nahe.x, q.y - nahe.y))[0];
   const o = w ? { karte: 'park', x: w.x, y: w.y } : null; if (STELLEN.size > 20) STELLEN.clear(); STELLEN.set(fall, o); return o;
@@ -109,6 +111,7 @@ function schritt(F, d, karte, art) {
   if (F.stand === 'steht') {
     F.tempo = 0; F.seit += d; F.stand0 += d;
     if (F.seit > RUFT && !F.team) { F.team = true; if (NOTFAHRT(b)) { F.not = true; F.stand = 'faehrt'; melde(F, 'notfahrt'); } else melde(F, 'team'); }
+    else if (art === 'raeumt' && F.team) { F.alle = true; aussteigen(F); } // die Zentrale räumt: Jetzt bleibt keiner mehr sitzen
     return;
   }
   let v = rate(b, F.sek) * (F.not ? 3 : 1), da = false;
@@ -124,7 +127,8 @@ const FOTOS = new Map(), sekBeiMeterFest = (b, m) => { const q = `${b.x}|${m}`; 
 // Über den Steg: Die Gruppe steigt aus und geht mit dem Team hinunter
 export function aussteigen(F) { if (F.stand !== 'steht' || !F.team) return false; F.stand = 'steg'; F.seit = 0; melde(F, 'steg'); return true; }
 // Das Team steht am Zug und redet; wer „Zum Ausstieg“ tippt, bekommt dasselbe Gespräch noch einmal
-export const teamRede = F => ({ id: 'bahnen-team', name: 'Das Evakuierungsteam', ohneMerk: true, rede: [{ sagt: `„Helme auf, Geländer links. ${F.b.boot ? 'Wir gehen über den Betriebssteg zurück' : F.z.ort[2] > 6 ? `Es sind ${Math.round(F.z.ort[2])} Meter, aber die Treppe ist breit` : 'Es sind nur ein paar Stufen'}. Oder Sie warten, bis die Technik fertig ist.“`,
+export const TEAM = 'Das Evakuierungsteam', teamWort = sagt => ({ id: 'bahnen-team', name: TEAM, ohneMerk: true, rede: [{ sagt, wahl: [{ text: 'Gut' }] }] });
+export const teamRede = F => ({ id: 'bahnen-team', name: TEAM, ohneMerk: true, rede: [{ sagt: `„Helme auf, Geländer links. ${F.b.boot ? 'Wir gehen über den Betriebssteg zurück' : F.z.ort[2] > 6 ? `Es sind ${Math.round(F.z.ort[2])} Meter, aber die Treppe ist breit` : 'Es sind nur ein paar Stufen'}. Oder Sie warten, bis die Technik fertig ist.“`,
   wahl: [{ text: 'Über den Steg gehen', wirkung: k => { if (!aussteigen(F)) wirke({ sagt: 'Zu spät: Die Bügel klicken, es geht weiter.' }, k); } }, { text: 'Sitzen bleiben', sagt: '„Wie Sie wollen. Wir bleiben auch hier.“' }] }] });
 // Darf man gerade aussteigen? null = ja (es rollt, man macht die Augen zu bis zum Bahnsteig), sonst eine Wirkung, die sagt, warum nicht
 export function bleibt(F) {

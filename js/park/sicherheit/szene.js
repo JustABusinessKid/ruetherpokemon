@@ -7,7 +7,7 @@ import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { fahrgeschaefte, punkte } from '../sim/sicherheit/regeln.js';
 import { ABLAEUFE } from '../sim/sicherheit/ablaeufe.js';
 import { FELD } from './lage.js';
-import { haltestelle } from '../bahnen/lauf.js';
+import { haltestelle, haengtSelbst } from '../bahnen/lauf.js';
 
 export const RENNT = 5.5, GEHT = 2.4, KIND = 1.9, FAEHRT = 13, SCHRITT = 7; // Felder je echter Sekunde
 const feld = ([x, y]) => ({ karte: 'park', x: x / FELD, y: y / FELD }), von = o => ({ karte: 'park', x: o.x / FELD, y: o.y / FELD }), um = (o, dx, dy) => ({ ...o, x: o.x + dx, y: o.y + dy });
@@ -102,8 +102,9 @@ const SZENEN = {
       D('werkzeug', 'werkzeug', um(T, 0.2, 1.7));
     }
     if (raus && !ist('neustart')) {
-      if (!ende || nach < 6) D('treppe', 'treppe', um(T, -2.6, 0.6)); else D('absperrung', 'zu', um(T, -2, 1.6));
-      for (let i = 0; i < 4; i++) F('evak', `e${i}`, um(T, [-4.6, -1.4, -3.4, 0.2][i], [1.6, 0.4, 2.2, 1.8][i]), ['nimmt jeden an der Hand, der unten ankommt', 'öffnet Bügel für Bügel von Hand', 'zählt mit: Keiner bleibt sitzen', 'sagt jedem denselben Satz: Eine Stufe nach der anderen'][i], { tempo: RENNT, leiter: i === 0, weg: ende && nach > 6 });
+      const team = !haengtSelbst(f.d.bahn); // sitzt die Gruppe selbst im Zug, sind Steg und Team des Pakets bahnen schon da
+      if (team && (!ende || nach < 6)) D('treppe', 'treppe', um(T, -2.6, 0.6)); else if (team) D('absperrung', 'zu', um(T, -2, 1.6));
+      if (team) for (let i = 0; i < 4; i++) F('evak', `e${i}`, um(T, [-4.6, -1.4, -3.4, 0.2][i], [1.6, 0.4, 2.2, 1.8][i]), ['nimmt jeden an der Hand, der unten ankommt', 'öffnet Bügel für Bügel von Hand', 'zählt mit: Keiner bleibt sitzen', 'sagt jedem denselben Satz: Eine Stufe nach der anderen'][i], { tempo: RENNT, leiter: i === 0, weg: ende && nach > 6 });
       if (!ende) for (let i = 0; i < 6; i++) F('gast', `raus${i}`, um(St, -2 + i * 0.9, 2.4), hilfe ? 'hat eine Decke um und einen Tee in der Hand' : 'geht über Steg und Treppe hinunter', { strom: um(T, -4, 1.6), folge: i, als: hilfe ? TEE : DECKE });
       else for (let i = 0; i < 5; i++) F('gast', `raus${i}`, um(St, -2 + i, 2.4), ['erzählt es schon am Telefon, mit doppelter Höhe', 'lacht zu laut', 'will gleich noch einmal', 'trinkt den Tee in einem Zug', 'umarmt die Treppe'][i], { als: i ? TEE : HANDY });
       D('decken', 'decken', um(St, -3.4, 3)); D('absperrung', 'sperre', um(St, -0.2, 0.2));

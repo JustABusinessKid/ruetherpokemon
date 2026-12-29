@@ -52,6 +52,8 @@ const drehung = F => ((F.sek * 12 + (F.z.abschnitt === 'Strudel' ? F.sek * 40 : 
 function sage(c, F, l) { const da = F.wer.filter(id => l?.[id]); if (!da.length) return; const id = da[Math.floor(rnd(F.saat, F.szene, 5) * da.length)], t = l[id]; spruch = { id, t: Array.isArray(t) ? t[Math.floor(rnd(F.saat, Math.floor(F.sek), 6) * t.length)] : t, bis: jetzt + 3400 }; }
 let ansage = null; // { t, bis }: Wechselt die Karte, steht die neue Ansicht ohne Text da. Was noch zu lesen war, sagt sie noch einmal
 function sage0(c, t, ms) { ansage = { t, bis: jetzt + ms }; c.sag(t, ms); }
+// Steht das Team mit seiner Frage noch im Bild, sagt es selbst, was jetzt geschieht: Die Frage gilt dann nicht mehr
+const teamSagt = (c, t, ms) => (c.kx().gerade().some(q => q.blatt?.art === 'rede' && q.blatt.name === Lauf.TEAM) ? wirk(c, { tun: { rede: Lauf.teamWort(t) } }) : sage0(c, t, ms));
 function meldungen(c, F) {
   for (const p of F.post.splice(0)) {
     const { b } = F, ich = W0(F);
@@ -60,10 +62,10 @@ function meldungen(c, F) {
     else if (p.art === 'foto') { c.effekt({ art: 'blitzt', gruppe: true, farbe: 'rgba(255,255,255,.85)' }); ton(c, 'click'); }
     else if (p.art === 'halt') { ton(c, b.boot ? TON.knack : TON.bremse); if (!b.boot) M.stoss('funke', c.karte, ich.x, ich.y, 16); sage0(c, b.art === 'schiene' ? '„Betriebsstörung. Dieser Zug hält am nächsten Haltepunkt.“' : 'Es ruckt. Dann nichts mehr.', 3600); }
     else if (p.art === 'steht') { ton(c, TON.kling); sage0(c, DURCHSAGE[b.art] || DURCHSAGE.boot, 6500); spruch = null; sage(c, F, HALT); }
-    else if (p.art === 'weiter') { ton(c, TON.kling); sage0(c, 'Es geht weiter. Die Technik hat etwas gefunden und sagt nicht, was.', 4600); }
+    else if (p.art === 'weiter') { ton(c, TON.kling); teamSagt(c, 'Es geht weiter. Die Technik hat etwas gefunden und sagt nicht, was.', 4600); }
     else if (p.art === 'notfahrt') sage0(c, b.art === 'turm' ? 'Der Notablass läuft. Die Gondel sinkt langsam nach unten, ganz ohne Strom.' : 'Der Notantrieb zieht alle Gondeln langsam in die Station.', 6000);
     else if (p.art === 'team') wirk(c, { tun: { rede: Lauf.teamRede(F) } });
-    else if (p.art === 'steg') { ton(c, 'step'); sage0(c, 'Einer nach dem anderen. Das Team geht vor und hinter euch.', 4200); spruch = null; sage(c, F, STEGWORT); }
+    else if (p.art === 'steg') { ton(c, 'step'); teamSagt(c, `${F.alle ? 'Die Zentrale räumt die Bahn, alle steigen aus. ' : ''}Einer nach dem anderen. Das Team geht vor und hinter euch.`, 4200); spruch = null; sage(c, F, STEGWORT); }
   }
 }
 const DURCHSAGE = { schiene: '„Bitte sitzen bleiben, die Bügel bleiben zu. Der Zug steht an einem sicheren Haltepunkt.“', boot: '„Bitte sitzen bleiben, die Hände im Boot. Es ist nur die Pumpe.“', seil: '„Bitte sitzen bleiben. Das Seil hält, es zieht nur gerade nicht.“', turm: '„Hier spricht Kapitän Sturmwind. Flaute.“' };

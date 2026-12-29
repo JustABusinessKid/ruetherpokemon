@@ -71,7 +71,7 @@ test('Stillstand im Zug: Haltepunkt, Durchsage, Team, über den Steg nach unten;
   const b = BAHNEN.dive, los = (vor = 33) => { const T = an(b, { team: ['christian', 'hildegard'] }); T.welt.starteAkt('bahnen-dive-fahrt'); T.fahre(1); const F = T.welt.akt.fahrt; F.sek = F.uhr = vor; F.karte = 'park'; T.view('park', 172, 286, 2); F.plan = 0.001; return [T, F]; };
   let [T, F] = los(); T.fahre(40, () => F.team); assert.equal(F.stand, 'steht'); assert.equal(park(T.welt.kontext()).lies('bahnen').fahrgeschaefte['bahn-dive'].status, 'notstopp', 'Zentrale und Technik wissen es'); assert.ok(F.z.ort[2] > 40, 'ganz oben'); assert.ok(T.e.gesagt.some(t => /Betriebsstörung/.test(t)) && T.e.gesagt.some(t => /Bitte sitzen bleiben/.test(t)));
   assert.match(T.welt.blatt.text, /4\d Meter, aber die Treppe/); waehle(T, 'Über den Steg'); assert.equal(F.stand, 'steg'); T.fahre(30); T.folge(); assert.ok(!T.welt.akt); assert.ok(T.e.save.alben['bahnen-pass']?.steg != null, 'geheimer Stempel'); assert.ok(T.e.save.alben['bahnen-pass']?.dive == null, 'ohne Ziel kein Stempel der Bahn'); assert.equal(T.e.save.zaehler['bahnen-stillstand'], 1);
-  [T, F] = los(); T.fahre(40, () => F.team); waehle(T, 'Sitzen bleiben'); T.fahre(160); T.folge(); assert.ok(!T.welt.akt); assert.ok(T.e.save.alben['bahnen-pass']?.dive != null, 'die Technik hat es repariert, die Fahrt zählt'); assert.ok(T.e.gesagt.some(t => /Es geht weiter/.test(t)));
+  [T, F] = los(); T.fahre(40, () => F.team); waehle(T, 'Sitzen bleiben'); T.fahre(60, () => /Es geht weiter/.test(T.welt.blatt?.text)); assert.equal(F.stand, 'faehrt', 'das Team sagt es, sobald es weitergeht'); T.welt.zu(); T.fahre(160); T.folge(); assert.ok(!T.welt.akt); assert.ok(T.e.save.alben['bahnen-pass']?.dive != null, 'die Technik hat es repariert, die Fahrt zählt');
 } finally { ende(); } });
 
 test('Aussteigen vor dem Ziel gibt keinen Stempel; die erste Fahrt bleibt nie von selbst stehen', () => { try {
@@ -125,5 +125,9 @@ test('Stillstand unter der Zentrale: Technik und Treppe stehen am wirklichen Zug
     Lauf.laufe(b, 60); const W = Lauf.einheiten(b).map(z => wagenLage(b, z)[0]); assert.ok(W.some(w => Math.hypot(w.x - o.x, w.y - o.y) < 1), `${x}: dort hängt ein Zug`); assert.ok(Math.hypot(t.x - o.x, t.y - o.y) < 2, `${x}: die Technik ist bei ihm`);
     for (let i = 0; i < 40 && fall() && fall().schritt !== 'evakuierung'; i++) { const q = fall(); if (q.frage) park(k()).befehl('sicherheit', { art: 'entscheid', ablauf: q.id, schritt: q.schritt, wahl: q.schritt === 'wasser' ? 'nein' : 'evakuierung' }); T.vor(1); }
     assert.equal(fall()?.schritt, 'evakuierung', x); assert.equal(Lauf.artVon(k(), b), 'raeumt'); assert.ok(!Lauf.wasser(k(), b), 'Nein heißt Nein'); assert.deepEqual(Lauf.haltestelle(b.name, H, f.id), o, 'die Stelle bleibt');
+    // Sitzt die Gruppe selbst darin: ein Team, nicht zwei, und wenn die Zentrale räumt, steigt auch sie aus
+    const F = Lauf.neueFahrt(b, ['christian'], 0), evak = () => szene(fall(), { um: fall().start + 14, frei: p => p }).leute.filter(p => p.rolle === 'evak').length; Lauf.losgelassen(); assert.ok(evak() > 0); Lauf.fahre(F, 5000); for (let i = 0; i < 900 && F.stand !== 'steht'; i++) Lauf.fahre(F, 200, { art: 'steht' });
+    assert.equal(F.stand, 'steht'); assert.ok(Lauf.haengtSelbst(b.name)); assert.equal(evak(), 0, `${x}: das Team steht schon am eigenen Zug`); Lauf.fahre(F, 13000, { art: 'steht' }); assert.ok(F.team && F.stand === 'steht', 'solange geprüft wird, darf man sitzen bleiben');
+    Lauf.fahre(F, 1000, { art: Lauf.artVon(k(), b) }); assert.equal(F.stand, 'steg'); Lauf.fahre(F, 15000, { art: 'raeumt' }); assert.equal(F.fertig, 'steg'); assert.ok(!Lauf.haengtSelbst(b.name));
   }
 } finally { ende(); } });
