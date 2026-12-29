@@ -7,9 +7,9 @@ import { FIGUREN as KAEUFER, zustaende, clean, minute, neuerTag, ort } from './f
 import { schicht } from './leute.js';
 import { ereignisse, zeichen } from './zeichen.js';
 import { ANKUNFT, FAMILIE, schritt, stunde } from '../einzug/schritt.js';
-import { bild, dabei, jetzt, merkTag, war } from './hilfe.js';
+import { bild, dabei, jetzt, war } from './hilfe.js';
 
-const geladen = k => k.team.includes('hildegard') || war(HI, 'auftrag')(k) || war(HI, 'tisch')(k); // dieselben Merker liest Madame Zineb (js/park/kueche/lokale/dschungel.js)
+const geladen = k => war(HI, 'auftrag')(k) || war(HI, 'tisch')(k); // dieselben Merker liest Madame Zineb (js/park/kueche/lokale/dschungel.js)
 
 const dinge = {
   'bekannte-stulle': { name: 'Stulle von Hildegard', text: 'In Alufolie. Mit Butter bis in die Ecken.', stapel: 4, bild: 'ibiza-welt/familie/stulle', benutzen: { wirkung: { satt: 25, laune: 3, dauert: 10 }, sagt: 'Schmeckt wie früher. Auf dem Papier steht: Mütze auf.' } },
@@ -52,9 +52,9 @@ export default {
   // Spielt das Paket einzug eine Szene mit der Familie, ist sie dort und nicht auch noch hier; Rubberts und Krämers kommen erst nach dem Festakt. Moshes Käufer: fuehrung.js
   figuren: [...ohne(FAMILIE, [...RUETHERS, moshe]), ...KAEUFER, ...ohne(ANKUNFT, [...RUBBERTS, ...KRAEMERS])],
   dinge, aktivitaeten, sammlungen, zustaende: { ...zustaende, ...ruetherZustaende, ...rubbertZustaende }, ereignisse, schichten: [schicht],
-  // Geht Hildegard in der Gruppe mit, sitzt sie noch nicht dort und kann keinen dazubitten: Dann setzt man sich selbst
-  punkte: [{ id: 'bekannte-tafel', ort: TISCH.ort, platz: 'tisch', i: 20, name: 'Der lange Tisch', art: 'essen', wenn: { team: 'hildegard', zeit: ['17:55', '18:30'], einmal: 'bekannte-tisch' }, tun: { aktivitaet: 'bekannte-abendessen' } }],
+  // Wer eingeladen im Saal steht, tippt den Tisch an oder Hildegard: Beides ist dasselbe Essen
+  punkte: [{ id: 'bekannte-tafel', ort: TISCH.ort, platz: 'tisch', i: 20, name: 'Der lange Tisch', art: 'essen', wenn: { zeit: ['17:55', '18:30'], einmal: 'bekannte-tisch' }, tun: { aktivitaet: 'bekannte-abendessen' } }],
   // „Man hört“: Wer eingeladen ist (Frau Ordner sagt es am ersten Tag, sonst Hildegard selbst), liest, wo gedeckt ist, die anderen ab halb fünf, wen sie fragen
-  gehoert: k => { if (schritt(k) || stunde(k) || k.l.min >= 1110 || k.s.einmal['bekannte-tisch'] === k.l.tag) return []; const da = geladen(k); return da || k.l.min >= 990 ? [{ id: 'bekannte-tisch', jetzt: k.l.min >= 1065, text: `Um sechs isst die ganze Familie im Tempelsaal, am langen Tisch.${da ? ' Hildegard teilt aus' : ' Wer mitessen will, sagt es vorher Hildegard'}`, ort: da ? TISCH.ort : jetzt(k, HI)?.ort }] : []; },
-  clean, on: { tag: neuerTag, minute: k => { minute(k); auftrag(k); zeichen(k); if (k.l.min >= 1065 && k.l.min < 1085 && k.team.includes('hildegard')) merkTag(HI, 'tisch')(k) /* wer um sechs mit ihr unterwegs ist, isst mit */; }, ort },
+  gehoert: k => { if (schritt(k) || stunde(k) || k.l.min >= 1110 || k.s.einmal['bekannte-tisch'] === k.l.tag) return []; const da = geladen(k); return da || k.l.min >= 990 ? [{ id: 'bekannte-tisch', jetzt: k.l.min >= 1065, text: `Um sechs isst die ganze Familie im Tempelsaal, am langen Tisch.${da ? ' Hildegard teilt aus' : ' Wer mitessen will, sagt es vorher Hildegard'}`, ort: !da ? jetzt(k, HI)?.ort : k.l.min < 1070 ? 'park-pyramide.empfang' /* vor zehn vor sechs lässt Madame Zineb noch keinen in den Saal */ : TISCH.ort }] : []; },
+  clean, on: { tag: neuerTag, minute: k => { minute(k); auftrag(k); zeichen(k); }, ort },
 };
