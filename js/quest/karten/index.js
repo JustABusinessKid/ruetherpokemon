@@ -59,6 +59,15 @@ import k_park_dschungelcamp from './park-dschungelcamp.gen.js';
 import k_park_expeditionscafe from './park-expeditionscafe.gen.js';
 import k_park_info_ds from './park-info-ds.gen.js';
 import k_park_medizin_2 from './park-medizin-2.gen.js';
+import k_park_arktisches_cafe from './park-arktisches-cafe.gen.js';
+import k_park_arktisstation from './park-arktisstation.gen.js';
+import k_park_polarimbiss from './park-polarimbiss.gen.js';
+import k_park_info_po from './park-info-po.gen.js';
+import k_park_forschungsstation from './park-forschungsstation.gen.js';
+import k_park_forschungsstation_og1 from './park-forschungsstation-og1.gen.js';
+import k_park_forschungsstation_og2 from './park-forschungsstation-og2.gen.js';
+import k_park_polarhalle from './park-polarhalle.gen.js';
+import k_park_forschungsstation_ug from './park-forschungsstation-ug.gen.js';
 export const KARTEN = {
   'stadt': k_stadt,
   'stadt-club': k_stadt_club,
@@ -117,4 +126,13 @@ export const KARTEN = {
   'park-expeditionscafe': k_park_expeditionscafe,
   'park-info-ds': k_park_info_ds,
   'park-medizin-2': k_park_medizin_2,
+  'park-arktisches-cafe': k_park_arktisches_cafe,
+  'park-arktisstation': k_park_arktisstation,
+  'park-polarimbiss': k_park_polarimbiss,
+  'park-info-po': k_park_info_po,
+  'park-forschungsstation': k_park_forschungsstation,
+  'park-forschungsstation-og1': k_park_forschungsstation_og1,
+  'park-forschungsstation-og2': k_park_forschungsstation_og2,
+  'park-polarhalle': k_park_polarhalle,
+  'park-forschungsstation-ug': k_park_forschungsstation_ug,
 };
