@@ -205,6 +205,7 @@ export function createWelt(env0) {
     const teilt = T.ids.length > 1 && (T === ich || !(tutWas(T) || T.tuer || T.blatt));
     if (T === ich && !teilt) { v.waehle?.(ich.ids); const wer = v.st.units[i].id; if ((!blatt || blatt.art === 'akt') && Kleider.drang(S(), wer, K.aussen(karteId))) zustaende(wer); return; } // schon gewählt: Die Kamera kommt zurück. Trägt er ein Not-Zeichen, sagt das Blatt, was es heißt und was hilft
     if (S().in) return sag('Erst aussteigen, dann geht jeder seinen Weg.');
+    if (mitten()) return;
     if (warten) { if (akt) akt.schnell = false; warten.schlange ? warten = null : wartenAus(); }
     if (anliegen) anliegenAus();
     if (blatt && !['akt', 'warte', 'reise'].includes(blatt.art)) zeige(null);
@@ -838,7 +839,7 @@ export function createWelt(env0) {
   }
 
   // ---------- Blätter: Gespräch, Karte, Tasche, Tagebuch, Album, Aktivität, Mission, Platz, Fahrzeug ----------
-  const aktBlatt = () => { const A = K.REG.aktivitaeten.get(akt.id); return { art: 'akt', id: akt.id, form: akt.form, name: A.name, text: A.text || '', k: 0, vor: akt.form === 'anstehen', schnell: !!akt.schnell, schau: !!akt.bis, anruf: anliegen ? { name: anliegen.quelle.name, text: anliegen.ruft } : null, ...(akt.nick && { ...schlafBlatt(kx(), akt), nick: true }) }; };
+  const aktBlatt = () => { const A = K.REG.aktivitaeten.get(akt.id); return { art: 'akt', id: akt.id, form: A.quer ? 'fahrt' : akt.form, ab: A.abKnopf /* statt „Abbrechen“ */, name: A.name, text: A.text || '', k: 0, vor: akt.form === 'anstehen', schnell: !!akt.schnell, schau: !!akt.bis, anruf: anliegen ? { name: anliegen.quelle.name, text: anliegen.ruft } : null, ...(akt.nick && { ...schlafBlatt(kx(), akt), nick: true }) }; };
   const unterwegs = () => blatt?.art === 'reise' || (blatt?.art === 'akt' && blatt.form === 'weg'); // etwas wird gerade irgendwohin gebracht: Man läuft und spricht weiter
   const zeige = b => {
     const zu = !b;
@@ -931,6 +932,7 @@ export function createWelt(env0) {
     return best && { karte: Or.map, x: best.x, y: best.y };
   }
   function reiseNach(v0, x = {}) {
+    if (mitten()) return null;
     const u = fuehrer(), roh = typeof v0 === 'string' ? { ort: v0 } : v0, ort = K.ortRef(roh?.ort, kx()), H = roh?.art === 'zug' && Wege.HALTE.find(h => h.id === roh.halt);
     if (!u || !W || gejagt()) return false;
     if (S().in && !aussteigen(false)) return false;
@@ -1083,10 +1085,11 @@ export function createWelt(env0) {
     const da = [...K.REG.sammlungen.values()].filter(A => Object.keys(s.alben[A.id] || {}).length || (A.wenn && K.gilt(A.wenn, k)));
     if (!sid) return zeige({ art: 'alben', rest: K.REG.sammlungen.size - da.length, liste: da.map(A => ({ id: A.id, name: A.name, text: A.text || '', bild: A.bild || null, ...K.albumStand(s, A.id) })) });
     const A = K.REG.sammlungen.get(sid);
-    if (A) zeige({ art: 'album', id: sid, name: A.name, text: A.text || '', ...K.albumStand(s, sid), eintraege: A.eintraege.map(e => { const da = s.alben[sid]?.[e.id] != null; return { id: e.id, da, name: da || !e.geheim ? e.name : '???', text: da ? e.text || '' : e.hinweis || '', bild: da ? e.bild || null : null }; }),
+    if (A) zeige({ art: 'album', id: sid, name: A.name, text: A.text || '', ...K.albumStand(s, sid), eintraege: A.eintraege.map(e => { const da = s.alben[sid]?.[e.id] != null; return { id: e.id, da, name: da || !e.geheim ? e.name : '???', text: da ? e.text || '' : e.hinweis || '', bild: da ? e.bild || null : null, male: da && e.male ? cv => e.male(cv, kx()) : null /* eintrag.male(canvas, k): erst hier gemalt (echte Gesichter), nie eine Datei */ }; }),
       belohnung: A.belohnung.map((b, i) => ({ text: b.text || (b.alle ? 'Alle gesammelt' : `${b.ab} gesammelt`), da: !!s.lohn[`${sid}:${i}`] })) });
   }
   const gejagt = () => !hinten && Vf.jagt(ich.ids) && (sag('Nicht jetzt. Da rennt einer hinter euch her.'), true);
+  const mitten = () => !!akt && !!K.REG.aktivitaeten.get(akt.id).quer && (sag('Erst ankommen, dann geht jeder seinen Weg.'), true); // aus einer Fahrt über mehrere Karten (quer) löst sich keiner heraus
   function starteAkt(id, x = {}) {
     if (gejagt()) return;
     if (akt) return sag('Eins nach dem anderen.');
@@ -1094,6 +1097,7 @@ export function createWelt(env0) {
     if (inReihe) return sag(`${namen(inReihe)} steht schon an. Einer reicht.`); // die Schlangen der Welt kennen nur eine Gruppe
     const doppelt = !K.REG.aktivitaeten.get(id)?.merke && andere().find(T => T.akt?.id === id);
     if (doppelt) return sag(`${namen(doppelt)} ${doppelt.ids.length > 1 ? 'machen' : 'macht'} das schon.`); // sonst gäbe es denselben Termin und denselben Lohn zweimal
+    if (K.REG.aktivitaeten.get(id)?.quer && !alleMit(() => starteAkt(id, x))) return; // sie wechselt die Karte: Das geht nur gemeinsam
     const k = kx(), r = K.starte(id, k, x), A = K.REG.aktivitaeten.get(id);
     fertig(k);
     if (!r.ok) return r.art ? tuerZu(A.ort, r) : sag(r.grund);
@@ -1105,12 +1109,12 @@ export function createWelt(env0) {
     blatt = aktBlatt(); ui?.blatt(blatt);
   }
   function weckeEinen(id) { if (!akt?.nick?.wer.includes(id)) return; const k = kx(); wache(k, akt, id); fertig(k); } // er geht weg, die anderen schlafen weiter
-  function aktEnde() { if (akt?.nick) { const k = kx(); K.melde('ruhe', k, akt); fertig(k); } /* Ladenschluss, Kartenwechsel: Keiner schlafwandelt */ if (warten?.schlange) warten = null; if (akt?.schlange && W) { F.gastRaus(W); if (pose?.fuer === 'akt') pose.zurueck = { ...pose.pl[0] }; } if (akt?.fig && W) F.lasse(W, akt.fig, L); akt = null; loesePose('akt'); } // aus der Schlange tritt man dort, wo man stand
+  function aktEnde() { if (akt?.nick) { const k = kx(); K.melde('ruhe', k, akt); fertig(k); } /* Ladenschluss, Kartenwechsel: Keiner schlafwandelt */ if (warten?.schlange) warten = null; if (akt?.schlange) anliegen = null; /* wer in der Schlange etwas wollte, bleibt dort stehen */ if (akt?.schlange && W) { F.gastRaus(W); if (pose?.fuer === 'akt') pose.zurueck = { ...pose.pl[0] }; } if (akt?.fig && W) F.lasse(W, akt.fig, L); akt = null; loesePose('akt'); } // aus der Schlange tritt man dort, wo man stand
   const aktStand = akt => { const A = K.REG.aktivitaeten.get(akt.id); const z = akt.bis && ereignisZeiten(K.REG.ereignisse.get(akt.bis), L.tag).find(q => L.min >= q.von && L.min < q.bis); return Math.max(0, Math.min(1, akt.bis ? (z ? (L.min - z.von) / (z.bis - z.von) : 0) : akt.form === 'dauer' ? 1 - akt.rest / (akt.nick?.min ?? A.min ?? 10) : akt.form === 'anstehen' ? (akt.vorne != null ? 1 - akt.vorne / Math.max(1, akt.von) : akt.t / akt.ms) : akt.sek ? akt.t / (akt.sek * 1000) : 0)); };
   function aktSchritt(dt) {
     const k = kx(), A = K.REG.aktivitaeten.get(akt.id);
     const q = akt.schlange && W ? F.gastStand(W, L) : null;
-    if (pose) { if (q) { const p = pose.pl[0], d = Math.hypot(q.x - p.x, q.y - p.y), f = Math.min(1, 1.6 * dt / 1000 / (d || 1)); p.x += (q.x - p.x) * f; p.y += (q.y - p.y) * f; } } // vorrücken
+    if (pose) { if (q) { const p = pose.pl[0], d = Math.hypot(q.x - p.x, q.y - p.y), f = q.genau ? 1 : Math.min(1, 1.6 * dt / 1000 / (d || 1)); p.x += (q.x - p.x) * f; p.y += (q.y - p.y) * f; } } // vorrücken
     if (akt.fig && A.zeilen) quatsche(A.zeilen);
     const r = K.aktTakt(akt, k, dt);
     if (akt.nick) { // einer schläft: Zs über ihm, und das Blatt sagt es
@@ -1149,6 +1153,7 @@ export function createWelt(env0) {
     if (akt.nick) { if (was === 'streich') return tun({ rede: streiche(kx(), akt) }); akt.rest = 0; return aktSchritt(0); } // wecken geht sofort
     const k = kx();
     if (was === 'vor' && akt.form === 'anstehen') { const r = K.vordraengeln(akt, k); fertig(k); return sag(r.sagt || (r.gut ? 'Durchgemogelt.' : 'Das hat jemand gesehen. Zurück ans Ende.')); }
+    if (K.REG.aktivitaeten.get(akt.id).darfAb?.(k) === false) return fertig(k); // aktivitaet.darfAb(k) → false: Hier steigt gerade keiner aus; warum, sagt sie selbst (wirke)
     K.aktAbbruch(akt, k); aktEnde(); fertig(k); zu();
   }
   function platzBlatt(id, i) {
@@ -1579,13 +1584,14 @@ export function createWelt(env0) {
       // <<<
       for (const q of v.st.units) {
         const { pose } = stand(q);
-        if (!pose || pose.art === 'steht' || stehtAllein(pose, q)) continue;
+        if (!pose || q.versteckt || pose.art === 'steht' || stehtAllein(pose, q)) continue;
         const p = v.upos(q), x = Math.round(p.x * TILE), y = Math.round(p.y * TILE), hemd = getragen(q).find(D => D.platz === 'oben')?.zeichne?.farbe || TEAL, haut = strandDa() ? hautFarbe(s, q.id) : '#F6C9A8', R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x + a * US), Math.round(y + b * US), Math.round(w * US), Math.round(h * US)); };
         if (pose.art === 'sitzt') { R(INK, -9, 10, 18, 11); R(hemd, -8, 11, 16, 9); R(INK, -9, 19, 7, 9); R(INK, 2, 19, 7, 9); R(haut, -8, 20, 5, 7); R(haut, 3, 20, 5, 7); }
         else if (pose.art === 'liegt') { R(INK, 12, -7, 27, 14); R(hemd, 13, -6, 14, 12); R(haut, 27, -5, 11, 4); R(haut, 27, 1, 11, 4); }
       }
     } else if (ebene === 'oben') {
       for (const u of v.st.units) {
+        if (u.versteckt) continue; // unit.versteckt: eine Bildschicht zeichnet ihn selbst (Mitfahrer im Zug)
         const p = v.upos(u), x = p.x * TILE, y = p.y * TILE - 2;
         g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(US, US); if (stand(u).pose?.art === 'liegt') g.rotate(haltung(u)?.dreh || 0); // wie das Gesicht darunter
         anFigur(g, u, t);
@@ -1660,7 +1666,8 @@ export function createWelt(env0) {
     if (reise && reise.legs[reise.i]?.karte !== id) reise = null; // eine Reise geht durch Türen weiter
     if (warten) warten = null;
     v = view; karteId = id; ziel = null; Licht = v.lichtEl ? createLicht(id, st.w, st.h, (x, y) => st.tiles[y * st.w + x], v.lichtEl, ORTE) : null; zeichenL = []; zeichenAb = 0; wegweiser = null; gezeigt = []; sichtAb = 0; bildRect = null; orte = new Set(); pose = null; letztOk = null; walk0 = st.walk || null; fx = []; blasen = []; wach.clear(); nahDa.clear(); umAb = echt + 400; anliegen = null; daAb = echt; ruheBis = Math.max(ruheBis, echt + 8000);
-    if (akt?.form !== 'weg') { if (akt) aktEnde(); akt = null; } // nur „etwas von A nach B bringen“ geht über Türen hinweg
+    const quer = !!akt && !!K.REG.aktivitaeten.get(akt.id)?.quer; // aktivitaet.quer: Eine Fahrt führt aus der Halle ins Freie und zurück
+    if (akt?.form !== 'weg' && !quer) { if (akt) aktEnde(); akt = null; } // nur „etwas von A nach B bringen“ geht über Türen hinweg
     for (const f of [gehalten, ...trupps.flatMap(T => [von(T, 'gehalten'), von(T, 'akt')?.fig]), ...geholt.map(x => x.fig)]) if (f) f.lokal = f.q = f.c = null; // wer mit uns sprach oder zu uns kam, ist wieder bei seinem Plan (wer uns im Gespräch wegschickte, stand sonst stundenlang da)
     if (W && andere().some(T => T.akt?.schlange)) F.gastRaus(W);
     const jagt = Vf.jagt(ich.ids); gehalten = null; geholt = []; gast = null; einTrupp();
@@ -1675,7 +1682,7 @@ export function createWelt(env0) {
     // <<<
     // Die Ansicht braucht 2 × 2 freie Felder zum Absetzen (js/app.js outsideAt), im Zimmer gibt es die nicht: Wer versetzt wurde oder dort weitermacht, steht genau an seiner Stelle
     if (landung?.karte === id) setzeGruppe(Math.floor(landung.x) + 0.5, Math.floor(landung.y) + 0.5);
-    landung = null;
+    landung = null; if (quer) poseAus(K.REG.aktivitaeten.get(akt.id), null, 'akt');
     if (jagt) Vf.karte(id); else Vf.aus();
     ui ||= env.ui?.(view.stage, api) || null;
     ui?.an(view.el);

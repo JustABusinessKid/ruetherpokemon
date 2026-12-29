@@ -522,9 +522,10 @@ function reihe(W, Q, L) {
   if (gast && vorGast < 0) vorGast = n++;
   return (Q.pos = { ms: L.ms, sig: L.sig, idx, n, gast: Math.max(0, vorGast) });
 }
-const platzIn = (Q, i) => { const s = Q.slots[Math.min(i, Q.slots.length - 1)], mehr = Math.max(0, i - Q.slots.length + 1); return [s[0] + (mehr ? ((mehr * 7) % 5 - 2) * 0.22 : 0), s[1] + (mehr ? ((mehr * 3) % 5 - 2) * 0.22 : 0)]; };
+// schlange.platz(i, gast) → [x, y]: Solange die Gruppe ansteht (gast = ihr Platz), sagt die Schlange selbst, wo der i-te steht (viele Gemalte davor)
+const platzIn = (Q, i, gast = null) => { const p = gast == null ? null : Q.def.platz?.(i, gast); if (p) return p; const s = Q.slots[Math.min(i, Q.slots.length - 1)], mehr = Math.max(0, i - Q.slots.length + 1); return [s[0] + (mehr ? ((mehr * 7) % 5 - 2) * 0.22 : 0), s[1] + (mehr ? ((mehr * 3) % 5 - 2) * 0.22 : 0)]; };
 function inSchlange(W, fig, c, L) { // rückt vor, sobald vorn jemand geht (örtlich weich gezogen)
-  const Q = W.schlangen.get(c.e.schlange), i = reihe(W, Q, L).idx.get(c.e) ?? 0, s = platzIn(Q, i);
+  const Q = W.schlangen.get(c.e.schlange), R = reihe(W, Q, L), i = R.idx.get(c.e) ?? 0, s = platzIn(Q, i, W.gast?.q === Q.id ? R.gast : null);
   const q = fig.q && fig.q.e === c.e ? fig.q : (fig.q = { e: c.e, x: s[0], y: s[1], ms: L.ms });
   const d = Math.hypot(s[0] - q.x, s[1] - q.y), kann = GEH * 0.6 * Math.abs(L.ms - q.ms) / 1000, f = d <= kann || d > 6 ? 1 : kann / d, dx = s[0] - q.x;
   q.x += (s[0] - q.x) * f; q.y += (s[1] - q.y) * f; q.ms = L.ms;
@@ -560,9 +561,9 @@ export function nachbarn(W, L) {
 export function gastStand(W, L) { // → { vorne, offen, x, y, karte } | null
   const Q = W.gast && W.schlangen.get(W.gast.q);
   if (!Q) return null;
-  const vorne = reihe(W, Q, L).gast, s = platzIn(Q, vorne);
+  const vorne = reihe(W, Q, L).gast, s = platzIn(Q, vorne, vorne);
   const ab = [].concat(Q.def.ab || []).flat().filter((z, i, l) => l.length < 2 || i % 2 === 0).find(z => minuten(z) > L.min); // wann es das nächste Mal weitergeht
-  return { vorne, offen: schlangeOffen(Q, L), auf: ab || null, karte: Q.karte, x: s[0], y: s[1], n: Q.pos.n };
+  return { vorne, offen: schlangeOffen(Q, L), auf: ab || null, karte: Q.karte, x: s[0], y: s[1], genau: !!Q.def.platz, n: Q.pos.n };
 }
 // → { karte, x, y, haltung, e (Planeintrag), geht, dx } | null (nicht in der Welt)
 export function stand(W, fig, L, budget = null) {
