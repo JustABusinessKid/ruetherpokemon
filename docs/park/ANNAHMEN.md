@@ -88,6 +88,18 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P58 | `pk-bau-bild`: Nach Parkschluss liegt das Wasser schwarz und still, ab 7 Uhr wird es wieder blau. Die beiden Wasserfälle bleiben hell | `js/park/bild/licht.js` `ZEITEN.ruhe` |
 | P59 | `pk-bau-bild`: Das Pflaster wird in einer Viertelstunde nass und trocknet in gut einer Stunde. Wo Schnee fällt, ist der Himmel zu: kein Mond, keine Sterne, kein Polarlicht | `js/park/wetter.js` `naesseAm`, `js/park/bild/licht.js` `hell` |
 | P60 | `pk-bau-bild`: Auf den beiden Dachkarten liegt ringsum die Stadt aus der Außenkarte, unscharf und dunkler, weil sie tiefer liegt | `tools/park/wetterkarte.py` `daecher()` |
+| P90 | `gaenge`: Karts fahren nur vor 9 und nach 20 Uhr hinauf und dort im Schritt; tagsüber bleibt der Fahrzeuglift für Karts zu, zu Fuß geht er immer | `js/park/gaenge/kart.js` |
+| P91 | `gaenge`: Man wählt Ziel, Gas und Bremse, die Spur hält das Kart selbst. Drei Rempler an einem Tag kosten die Schlüssel, zwanzig Minuten Unterweisung bei Herrn Radtke bringen sie zurück | `js/park/gaenge/kart.js` |
+| P92 | `gaenge`: Brandtore halten nur Fahrzeuge auf, Fußgänger nehmen die Schlupftür. Alle 17 schließen bei Alarmstufe Rot, vier bei Löschgas im Serverraum, eines sechs Parkminuten lang nach der Handprobe | `js/park/gaenge/stand.js` |
+| P93 | `gaenge`: Der Röntgenblick kommt als Knopf, sobald man einmal unten war. Unten sieht man ihn nicht | `js/park/gaenge/index.js` |
+| P94 | `gaenge`: Der Verkehr unten entsteht rund um die Gruppe nach Tageszeit und ist nicht der gezählte Verkehr aus `betrieb` | `js/park/gaenge/verkehr.js` |
+| P95 | `betriebshof`: Der Welttag beginnt um 5:30, darum steht der Lieferwagen von 5:30 bis 6:30 da statt ab 5:00. Etwa jeder vierte hat das falsche Kennzeichen. Wer nicht entscheidet, dem nimmt es die Pforte um 5:52 ab | `js/park/betriebshof/stand.js` |
+| P96 | `betriebshof`: Der Park hat keinen eigenen Hubschrauber. Einmal am Tag landet die Luftrettung zur Übung, nur bei Tageslicht und gutem Wetter; ihre echten Einsätze malt das Paket `sicherheit` | `js/park/betriebshof/hof.js` |
+| P97 | `betriebshof`: Die beiden Drohnen gehören dem Dach der Verwaltung und fliegen für den Spieler nur als Livebild, zwei Minuten je Ladung. Sie melden, entscheiden tut die Zentrale | `js/park/betriebshof/drohne.js` |
+| P98 | `betriebshof`: In der Kantine trägt man selbst: Tablett, Tisch, Rückgabe. Satt wird man am Tisch. Quinoa steht freitags auf dem Plan, bis Christian dem Küchenchef etwas anderes sagt | `js/park/betriebshof/arbeit.js` |
+| P99 | `betriebshof`: Lagerunde täglich um 11 Uhr, danach genau eine Anweisung am Tag | `js/park/betriebshof/haus.js` |
+| P100 | `betriebshof`: Prüfwerte der Anlieferung: Fisch höchstens 7 Grad, Tiefkühl höchstens −18 Grad, Milch mindestens zwei Tage haltbar | `js/park/betriebshof/stand.js` |
+| P101 | `betriebshof`: Einen Druck auf die Blase gibt es im Park nicht. Die Toiletten bieten je Anlage einen Türspruch, den Reinigungsplan und einen Wischmopp | `js/park/betriebshof/wc.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
