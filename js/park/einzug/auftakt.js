@@ -1,6 +1,6 @@
 // Park-Welt, Paket „einzug“: vom Gewinnlos bis zum Festakt. Die Gespräche der Schritte 1, 2, 7 und 8 (3 bis 6 führt das Paket lounge) und wer dabei zu sehen ist.
 import { gib, nimm, wirke } from '../../ibiza/kern.js';
-import { AN, ST, LETZTER, MIT, PERSONEN, SZENEN, aktuell, oeffne, parkName, redeZu, schritt, szeneAn, taufe, weiter } from './schritt.js';
+import { AN, ST, LETZTER, MIT, PERSONEN, SZENEN, aktuell, geh, oeffne, parkName, redeZu, schritt, szeneAn, taufe, weiter } from './schritt.js';
 
 const B = n => `park/einzug/${n}`, vor = von => k => { weiter(k, von); };
 export const PFIFF = [{ f: 880, t: 0.12, type: 'sine' }, { f: 1175, f2: 1100, t: 0.6, type: 'sine' }], RATTERN = Array.from({ length: 8 }, (_, i) => ({ f: 95 + (i % 2) * 40, t: 0.09, type: 'square', g: 0.12 }));
@@ -23,7 +23,7 @@ const LOS = { name: 'Ramona', gesicht: 'ramona', ohneMerk: true, rede: [
     { text: 'Aufessen, bis das Los kommt', weiter: 'los', dauert: 4, wirkung: { satt: 25, laune: 2, zaehle: 'einzug-aufgegessen' } },
     ueberspringen] },
   { id: 'los', nur: true, wirkung: { gib: { 'einzug-los': 1 }, ton: 'coin' }, sagt: k => `${k.s.zaehler['einzug-aufgegessen'] ? 'Ganz unten in der leeren Packung' : 'Zwischen zwei blauen, unter dem Couchtisch,'} klebt ein Los. Nummer 274. Hauptgewinn: ein Freizeitpark, ein Februar lang. Trostpreis: ein Schlüsselanhänger. Hildegard: „Junge, hoffentlich der Anhänger. Den kann man wenigstens abstauben.“`, wahl: [
-    { text: 'Zur Losfee, da vorn am Modell', wirkung: [{ wirkung: vor(1) }, { wirkung: { reise: { ort: 'park-lounge.parkmodell', name: 'Ziehung', at: { karte: 'park-lounge', x: 10.5, y: 9.5 } } } }] },
+    { text: 'Zur Losfee, da vorn am Modell', wirkung: k => { weiter(k, 1); geh(k); } },
     { text: 'Nur kurz sitzen bleiben', wirkung: vor(1), sagt: 'Die Losfee klopft auf ihre Trommel. Sie hat Zeit. Oben links steht, wie es weitergeht.' }] }] };
 
 // ---------- 2: Ziehung ----------
@@ -37,7 +37,7 @@ const FEE = { name: 'Gitti Glück, Losfee', bild: B('losfee'), ohneMerk: true, r
     { text: 'Hildegard angelt sie mit dem Regenschirm', dauert: 1, weiter: 'vier' }] },
   { id: 'vier', nur: true, wirkung: { ton: 'win', laune: 8, nimm: { 'einzug-los': 1 }, effekt: [{ art: 'jubelt', gruppe: true, r: 8 }, { art: 'steigt', was: 'stern', gruppe: true, n: 12 }] }, sagt: k => `${k.s.zaehler['einzug-gekrochen'] ? 'Staub, ein Keks von 2014 und die Kugel.' : 'Ein Haken, ein Ruck. Sie hat das schon öfter gemacht.'} Die Vier. „274! Der Freizeitpark Imaginelane! Vier Welten, vierzehn Fahrgeschäfte, zwei Hotels, 395 Angestellte. Einen Februar lang!“ Eine Frau in Reihe zwei wacht auf und klatscht.`, wahl: [
     { text: 'Christian unterschreibt', weiter: 'unterschrift', wirkung: { gib: { 'einzug-urkunde': 1 } } }] },
-  { id: 'unterschrift', nur: true, sagt: 'Christian unterschreibt, ohne die Rückseite zu lesen. Damit ist er Parkleiter. „Was kostet das im Unterhalt?“ – „Das steht hinten drauf.“ Gitti packt die Trommel ein. „Sehen Sie sich die vier Nischen da oben an. Das gehört jetzt alles Ihnen.“', wirkung: { tagebuch: 'Los Nummer 274. Wir haben einen Freizeitpark gewonnen. Christian hat unterschrieben, ohne umzudrehen.' }, wahl: [{ text: 'Zu den vier Welten', wirkung: vor(2) }] }] };
+  { id: 'unterschrift', nur: true, sagt: 'Christian unterschreibt, ohne die Rückseite zu lesen. Damit ist er Parkleiter. „Was kostet das im Unterhalt?“ – „Das steht hinten drauf.“ Gitti packt die Trommel ein. „Sehen Sie sich die vier Nischen da oben an. Das gehört jetzt alles Ihnen.“', wirkung: { tagebuch: 'Los Nummer 274. Wir haben einen Freizeitpark gewonnen. Christian hat unterschrieben, ohne umzudrehen.' }, wahl: [{ text: 'Zu den vier Welten', wirkung: k => { weiter(k, 2); geh(k); } }] }] };
 
 // ---------- 7: Übergabe am Stahltor ----------
 const ROST = { name: 'Eberhard von Rost, Direktion', bild: B('rost'), ohneMerk: true, rede: [
@@ -52,14 +52,14 @@ const ROST = { name: 'Eberhard von Rost, Direktion', bild: B('rost'), ohneMerk: 
   { id: 'liste', nur: true, sagt: '„Alles.“ Er blättert. Er blättert lange. „Es läuft aber auch so“, sagt Frau Kessel leise.', wahl: [{ text: '„Dann ist die Wartung abgesagt.“', weiter: 'hebel', wirkung: { flag: { 'einzug-wartung': 'gelesen' } }, sagt: 'Christian klappt das Buch zu. Es staubt.' }] },
   { id: 'hebel', nur: true, sagt: 'Von Rost zeigt auf einen Hebel am linken Turm. „Dann machen Sie auf. Sechs Sekunden. Finger weg von den Zahnrädern.“', wahl: [{ text: 'Hebel umlegen', weiter: 'auf', wirkung: [{ wirkung: k => { k.s.flags['einzug-tor'] = Math.round(k.l.ms); } }, { wirkung: { ton: [...RATTERN, ...PFIFF], effekt: { art: 'bebt', ms: 900 }, laune: 6 } }] }] },
   { id: 'auf', nur: true, sagt: 'Sieben Zahnräder drehen sich. Dampf zischt aus beiden Türmen, irgendwo pfeift ein Kessel. Der Park ist offen. Im Februar. Von Rost nimmt den Hut ab. „Am Kesselplatz wartet das Personal. Es gibt einen Festakt. Und einen Zettel mit Namen.“', wirkung: k => { wirke({ tagebuch: `Wartung abgesagt, Stahltor geöffnet. ${parkName(k)} hat im Februar auf.`, kennt: ['park.tor', 'park.kesselplatz'] }, k); }, wahl: [
-    { text: 'Zum Kesselplatz laufen', wirkung: [{ wirkung: vor(7) }, { wirkung: { reise: { ort: 'park.kesselplatz', name: 'Festakt', at: { karte: 'park', x: 255.5, y: 299.5 } } } }] },
+    { text: 'Zum Kesselplatz laufen', wirkung: k => { weiter(k, 7); geh(k); } },
     { text: 'Erst mal schauen', wirkung: vor(7), sagt: 'Der Festakt fängt ohne euch nicht an. Die goldenen Fußspuren führen hin.' }] }] };
 
 // ---------- 8: Festakt ----------
 const heisstJetzt = { weiter: 'enthuellt' };
 const enthuellen = k => { k.s.flags['eigentuemer-umbenannt'] = true; taufe(k); wirke({ ton: 'win', laune: 10, kennt: '@zimmer', tagebuch: 'Der Park heißt jetzt Rütherland. Das R ist größer als der Rest.', effekt: [{ art: 'jubelt', at: [255, 298], karte: 'park', r: 14, ms: 5000 }, ...['#F2C94C', '#E0634C', '#3FC1B0'].map(farbe => ({ art: 'fliegt', at: [255, 296], karte: 'park', was: 'ball', farbe, n: 10, r: 6, ms: 3400, pfuetze: false }))] }, k); };
 const FESTAKT = { name: 'Festakt', bild: B('rost'), ohneMerk: true, rede: [
-  { sagt: 'Eine Bühne, eine Kapelle, das halbe Personal. Von Rost am Mikrofon: „Der neue Eigentümer sagt traditionell ein paar Worte. Traditionell wenige.“', wahl: [
+  { sagt: 'Eine Bühne, eine Kapelle, das halbe Personal, und ihr steht oben. Von Rost am Mikrofon: „Der neue Eigentümer sagt traditionell ein paar Worte. Traditionell wenige.“', wahl: [
     { text: 'Christian redet über Umsatz', weiter: 'name', wirkung: { flag: { 'einzug-rede': 'umsatz' }, effekt: { art: 'ruft', at: [255, 295], karte: 'park', text: 'Geschenke zahlen Eintritt!' } }, sagt: '„Dieser Park ist ein Geschenk. Der Eintritt ist es nicht.“ Die Kapelle spielt aus Versehen an der richtigen Stelle.' },
     { text: 'Christian redet über Familie', weiter: 'name', wirkung: { flag: { 'einzug-rede': 'familie' }, laune: 3, effekt: { art: 'steigt', was: 'herz', at: [255, 295], karte: 'park', n: 6 } }, sagt: '„Ohne meine Familie stünde ich nicht hier.“ Er schaut zu Viktor. „Ohne einige schon eine Stunde früher.“ Hildegard ruft, er soll die Jacke zumachen.' },
     { text: 'Christian sagt nur „Auf.“', weiter: 'name', wirkung: { flag: { 'einzug-rede': 'auf' }, ton: 'bells', effekt: { art: 'jubelt', at: [255, 298], karte: 'park', r: 12 } }, sagt: '„Auf.“ Das war die ganze Rede. Sie bekommt den längsten Applaus in 41 Jahren.' },
@@ -86,12 +86,12 @@ export const ruft = (id, sagt, r = 4) => [{ r, einmal: 'besuch', wenn: k => aktu
 // Eberhard von Rost, je Auftritt eine Figur: So steht er da, bevor man selbst da ist
 export const rost = (id, szene, ort, at, tut, schrittId, sagt, r, rede) => ({ id, name: 'Eberhard von Rost', zeigName: true, nachts: true, bild: B('rost'), tag: auftritt(szene, ort, at, tut), nah: ruft(schrittId, sagt, r),
   rede: [{ wenn: k => aktuell(k)?.id === schrittId, sagt: 'Von Rost räuspert sich.', wahl: [{ text: 'Es kann losgehen.', tun: { rede } }, { text: 'Gleich' }] }, { sagt: '„Gehen Sie nur. Ich schaue noch einen Moment.“' }] });
-const LEUTE = [['kessel', 'Hedwig Kessel, Direktion', [282, 390], [257, 295], [282, 390]], ['kolben', 'Anton Kolben, Direktion', [278, 390], [253, 295], [278, 390]]]; // je Auftritt ihr Feld: Übergabe, Festakt, Finale
+const LEUTE = [['kessel', 'Hedwig Kessel, Direktion', [282, 390], [258, 295], [282, 390]], ['kolben', 'Anton Kolben, Direktion', [278, 390], [252, 295], [278, 390]]]; // je Auftritt ihr Feld: Übergabe, Festakt, Finale
 const SAETZE = {
   kessel: ['„Der Park läuft wie ein Uhrwerk. Sie dürfen ihn nur nicht aufziehen.“', '„Ich habe den Namen damals ausgesucht. Niemand konnte ihn aussprechen. Niemand hat etwas gesagt.“'],
   kolben: ['„28 Tage Wartung. Jedes Jahr. Seit 41 Jahren.“ Er streichelt das Buch.', '„Achten Sie auf Ventil neun. Mehr sage ich nicht. Achten Sie einfach drauf.“'],
 };
-const STEHT = { hildegard: [252, 298], christian: [255, 295], micha: [251, 299], viktor: [258, 298], ramona: [259, 299], moshe: [248, 298] }, AMTOR = { hildegard: [277, 392], christian: [284, 391], micha: [276, 391], viktor: [276, 393], ramona: [284, 393], moshe: [286, 392] };
+const STEHT = { hildegard: [252, 298], christian: [255, 296], micha: [251, 299], viktor: [258, 298], ramona: [259, 299], moshe: [248, 298] }, AMTOR = { hildegard: [277, 392], christian: [284, 391], micha: [276, 391], viktor: [276, 393], ramona: [284, 393], moshe: [286, 392] };
 const FAMILIE = {
   hildegard: ['Hildegard', '„Ein Freizeitpark. Und wer macht die Fenster?“', '„28 Tage, und keiner hat einmal Nein zu Kuchen gesagt. Ich bin zufrieden.“'],
   christian: ['Christian', '„Rütherland. Das klingt wie ein Land. Dann kann man auch Steuern nehmen.“', '„Ich habe das Schild behalten. Und den Hebel. Und das Tor, im Grunde.“'],
@@ -107,7 +107,7 @@ const GAESTE = Array.from({ length: 16 }, (_, i) => [(i % 2 ? 258 : 246) + (i >>
 export const figuren = [
   { id: 'einzug-losfee', name: 'Gitti Glück, Losfee', zeigName: true, nachts: true, bild: B('losfee'), tag: auftritt('einzug-ziehung', BAR, [10, 8], 'dreht die Lostrommel'), nah: ruft('an-2', 'Ein Los? Hat hier jemand ein Los?', 3), rede: [{ wenn: k => schritt(k) === 2, sagt: '„Na endlich. Ein Los.“', wahl: [{ text: 'Zeigen', tun: { rede: FEE } }] }, { sagt: '„Erst das Los suchen. In der Packung, Schätzchen, nicht darunter.“' }] },
   rost('einzug-rost', 'einzug-uebergabe', TOR, [280, 390], 'wartet am Tor', 'an-7', 'Da kommt jemand. Pünktlich. Das fängt gut an.', 5, ROST),
-  rost('einzug-rost-fest', 'einzug-festakt', PLATZ, [256, 295], 'steht am Mikrofon', 'an-8', 'Test. Test. Der Eigentümer ist da!', 6, FESTAKT),
+  rost('einzug-rost-fest', 'einzug-festakt', PLATZ, [257, 295], 'steht am Mikrofon', 'an-8', 'Test. Test. Der Eigentümer ist da!', 6, FESTAKT),
   ...['einzug-uebergabe', 'einzug-festakt', 'einzug-schluss'].flatMap((szene, i) => LEUTE.map(([id, name, ...wo]) => ({ id: `einzug-${id}${['', '-fest', '-schluss'][i]}`, name, nachts: true, bild: B(id), tag: auftritt(szene, i === 1 ? PLATZ : TOR, wo[i], i === 1 ? 'steht auf der Bühne' : 'wartet am Tor'), rede: [{ sagt: SAETZE[id][i ? 1 : 0] }] }))),
   ...PERSONEN.map(p => ({ id: `einzug-f-${p}`, name: FAMILIE[p][0], gesicht: p, nachts: true, tag: [{ von: '05:30', weg: true }, { von: '05:31', wenn: { alle: [{ ereignis: MIT(p) }, { ereignis: 'einzug-schluss' }] }, ort: TOR, at: AMTOR[p], tut: 'ist zur Übergabe gekommen' }, { von: '05:31', wenn: { alle: [{ ereignis: MIT(p) }, { ereignis: 'einzug-festakt' }] }, ort: PLATZ, at: STEHT[p], tut: 'steht beim Festakt' }],
     rede: [{ wenn: { ereignis: 'einzug-schluss' }, sagt: FAMILIE[p][2] }, ...(p === 'moshe' ? [{ wenn: k => k.s.flags['eigentuemer-umbenannt'] && !k.s.tasche['einzug-buchstabe'], sagt: '„Echte Buchstaben vom alten Schild. Das I ist schon weg. Zwei sogar.“', wahl: [{ text: 'Das G, für 900 Sats', kostet: { sats: 900 }, wirkung: { gib: { 'einzug-buchstabe': 1 }, laune: 3 }, sagt: '„Guter Buchstabe. Steht auch für Gewährleistung. Gibt es keine.“' }, { text: 'Danke, wir haben jetzt ein eigenes' }] }] : []), { sagt: FAMILIE[p][1] }] })),

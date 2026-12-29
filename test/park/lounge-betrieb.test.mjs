@@ -44,7 +44,7 @@ test('Übergepäck: anziehen, aufessen oder zahlen, jedes Mal geht es weiter; nu
 });
 test('Bildschicht: Der Bus steht im Park, verdeckt, wer hinter ihm steht, und liegt unter dem, der davor steht; Lämpchen in der Lounge', () => {
   let n = []; const G = fakeG(); G.drawImage = () => n.push('bus'); G.fillRect = () => n.push('r');
-  const c = (karte, y, mit = true) => ({ karte, echt: 5000, view: { x0: 270, y0: 405, x1: 300, y1: 430 }, u: { x: 289, y }, v: mit ? { img: () => ({ width: 128, height: 64 }), loadImg() {} } : null });
+  const c = (karte, y, mit = true) => ({ karte, echt: 5000, view: { x0: 270, y0: 405, x1: 300, y1: 430 }, u: { x: 288, y }, v: mit ? { img: () => ({ width: 128, height: 64 }), loadImg() {} } : null });
   const male = (was, x) => { n = []; bild[was](G, x); return n.includes('bus'); };
   assert.ok(male('boden', c('park', 422))); assert.ok(!male('kronen', c('park', 422))); assert.ok(male('kronen', c('park', 418))); assert.ok(!male('boden', c('park', 418))); assert.doesNotThrow(() => male('boden', c('park', 422, false)));
   assert.doesNotThrow(() => { bild.takt(c('park-lounge', 5)); male('boden', c('park-lounge', 5)); });

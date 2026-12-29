@@ -1,7 +1,7 @@
 // Park-Welt, Paket „lounge“: Bildschicht. Im Park steht der Shuttlebus am Straßenrand vor dem Haupteingang, in der Lounge zeigen vier Lämpchen auf dem Modell, wie voll die Welten gerade sind.
 import { dichte, parkuhr } from '../simwelt.js';
 import { schritt } from '../einzug/schritt.js';
-const T = 32, BUS = [289.6, 420.6]; // Mitte und Radkante des Busses in Feldern
+const T = 32, BUS = [287.9, 420.4]; // Mitte und Radkante des Busses in Feldern
 const LAMPEN = { hafen: [8.6, 6.1], maschinen: [9.3, 7.3], dschungel: [10.8, 6.2], polar: [12.4, 6.9] }, FARBE = { gruen: '#5BE07A', gelb: '#F2C94C', rot: '#E0634C' };
 const Z = { um: -1e9, licht: {} };
 const R = (g, f, x, y, w, h) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), w, h); };
@@ -23,7 +23,7 @@ export default {
   },
   boden(g, c) {
     if (c.karte === 'park') { if (da(c) && davor(c)) bus(g, c); return; }
-    for (const [i, [w, [x, y]]] of Object.entries(LAMPEN).entries()) { const f = Z.licht[w], X = x * T, Y = y * T; R(g, '#1A2A24', X - 4, Y - 4, 8, 8); if (!f) continue; g.globalAlpha = 0.22 + 0.16 * Math.sin(c.echt / 420 + i * 1.6); R(g, f, X - 9, Y - 9, 18, 18); g.globalAlpha = 1; R(g, f, X - 3, Y - 3, 6, 6); R(g, '#FFFFFF', X - 2, Y - 2, 2, 2); }
+    for (const [i, [w, [x, y]]] of Object.entries(LAMPEN).entries()) { const f = Z.licht[w], X = x * T, Y = y * T; R(g, '#1A2A24', X - 3, Y - 3, 6, 6); if (!f) { R(g, '#7C8894', X - 2, Y - 2, 4, 4); continue; } g.globalAlpha = 0.22 + 0.16 * Math.sin(c.echt / 420 + i * 1.6); R(g, f, X - 9, Y - 9, 18, 18); g.globalAlpha = 1; R(g, f, X - 3, Y - 3, 6, 6); R(g, '#FFFFFF', X - 2, Y - 2, 2, 2); }
   },
   kronen(g, c) { if (c.karte === 'park' && da(c) && !davor(c)) bus(g, c); },
   licht: c => (c.karte === 'park' && da(c) ? [[BUS[0] + 3.6, BUS[1] - 0.6, 3, [1, 0.92, 0.7], 0.6]] : []),

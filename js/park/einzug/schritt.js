@@ -10,7 +10,7 @@ export const parkName = k => (k.s.flags['eigentuemer-umbenannt'] ? 'Rütherland'
 export function taufe(k) { const name = parkName(k), O = ortDaten('park'), W = weltDef().worte; if (O) O.name = name; if (W) W.ort = name; }
 export const schritt = k => +k.s.flags[AN] || 0;
 export const stunde = k => (schritt(k) ? 0 : +k.s.flags[ST] || 0);
-export const oeffne = (rede, k) => wirke({ tun: { rede, frei: true } }, k); // nur, wenn gerade nichts offen ist; unterwegs bei der Ankunft
+export const oeffne = (rede, k) => wirke({ tun: { rede: { gesicht: null, ...rede } /* sonst erbt es das Gesicht des Gesprächs, aus dem man kommt */, frei: true } }, k); // nur, wenn gerade nichts offen ist; unterwegs bei der Ankunft
 
 
 const L = 'park-lounge', HH = 'park-hafenhotel-og5';
@@ -34,7 +34,7 @@ const AUFTAKT = [null,
   { name: 'Check-in', ort: `${L}.checkin`, at: [L, 15, 9] },
   { name: 'Transfer zum Park', ort: `${L}.transfer`, at: [L, 10, 10] },
   { name: 'Übergabe am Stahltor', ort: 'park.tor', at: ['park', 280, 392], szene: 'einzug-uebergabe' },
-  { name: 'Festakt am Kesselplatz', ort: 'park.kesselplatz', at: ['park', 255, 299], szene: 'einzug-festakt', mit: true },
+  { name: 'Festakt am Kesselplatz', ort: 'park.kesselplatz', at: ['park', 254, 295] /* auf der Bühne, neben von Rost */, szene: 'einzug-festakt', mit: true },
 ];
 const STUNDE = [null,
   { name: 'Eigentümersuite', ort: '@zimmer', at: [HH, 8, 131], szene: 'einzug-suite' },

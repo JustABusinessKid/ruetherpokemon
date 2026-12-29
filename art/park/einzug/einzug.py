@@ -233,7 +233,7 @@ def _(d):  # Podest von schräg oben, Wimpel, Rückwand; das Schild hängt die S
     r(d, 6, 4, 97, 27, (120, 26, 26)); [r(d, x, 4, x + 3, 27, (150, 40, 36)) for x in range(8, 97, 8)]; r(d, 4, 1, 6, 28, HOLZ_D); r(d, 97, 1, 99, 28, HOLZ_D); r(d, 4, 2, 99, 4, HOLZ)
     r(d, 2, 28, 101, 40, HOLZ_H); [r(d, 2, y, 101, y, HOLZ) for y in (31, 34, 37)]; r(d, 2, 40, 101, 44, HOLZ_D); [r(d, x, 40, x, 44, HOLZ) for x in range(10, 101, 13)]
     for i, x in enumerate(range(4, 100, 8)): p(d, [(x, 40), (x + 7, 40), (x + 3, 44)], (GOLD, ROT, TEAL)[i % 3])
-    r(d, 51, 24, 52, 36, DUNKEL); o(d, 49, 20, 54, 25, GRAU_D)
+    r(d, 75, 24, 76, 36, DUNKEL); o(d, 73, 20, 78, 25, GRAU_D)
 
 
 # ---------- Räder des Stahltors, aus der Karte geschnitten ----------
