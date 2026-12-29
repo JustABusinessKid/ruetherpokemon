@@ -77,9 +77,10 @@ test('Suite: drei Weckzeiten, jede mit eigenem Morgen; umziehen; Zettel am Anfan
   const T = frisch('10:00', [SUITE.replace('zimmer-528', 'suite-schlafraum'), 'bett', 0]); punkt(T, 'hotels-schrank'); waehle(T, /Direktorenjacke/); T.vor(1); assert.ok(zustand(T, 'hotels-direktion') && hat(T, 'hotels-jacke') === T.welt.kontext().team.length); T.welt.zu(); punkt(T, 'hotels-schrank'); waehle(T, /zurückhängen/); assert.equal(hat(T, 'hotels-jacke'), 0);
   T.welt.zu(); punkt(T, 'hotels-suite-zettel'); waehle(T, /Verstanden/); T.welt.zu(); assert.equal(punkt(T, 'hotels-suite-zettel'), null);
 });
+const kommtHer = (T, id) => { T.vor(1.6); /* acht Sekunden */ const p = wo(T, id); assert.equal(p.karte, T.welt.kontext().karte); assert.ok(Math.hypot(p.x - T.v.u.x, p.y - T.v.u.y) < 2.5, `${id} steht bei der Gruppe: ${p.x}/${p.y}`); };
 test('Swantje: füllt die Minibar und lässt etwas da; ist jemand zu Hause, fragt sie; mit Schild kommt sie nicht', () => {
   const T = frisch('10:40', [`${HAUS}.lobby`, 'treff', 0]); PH(T).bar['hotels-mb-nuesse'] = 2; for (let i = 0; i < 14; i++) T.vor(1); assert.ok(PH(T).gemacht === T.welt.lage.tag && !PH(T).bar['hotels-mb-nuesse']); steh(T, [SUITE.replace('zimmer-528', 'suite-schlafraum'), 'bett', 0]); punkt(T, 'hotels-suite-bett'); waehle(T, /Wie nett/); assert.equal(S(T).zaehler['hotels-hupferl'], 1);
-  const H = frisch('10:47', [SUITE.replace('zimmer-528', 'suite-wohnraum'), 'treff', 0]); PH(H).bar['hotels-mb-nuesse'] = 2; for (let i = 0; i < 8 && !H.welt.blatt; i++) H.vor(1); assert.equal(H.welt.blatt?.name, 'Swantje, Zimmermädchen'); waehle(H, /herein/); assert.equal(PH(H).gemacht, H.welt.lage.tag);
+  const H = frisch('10:47', [SUITE.replace('zimmer-528', 'suite-wohnraum'), 'treff', 0]); PH(H).bar['hotels-mb-nuesse'] = 2; for (let i = 0; i < 8 && !H.welt.blatt; i++) H.vor(1); assert.equal(H.welt.blatt?.name, 'Swantje, Zimmermädchen'); kommtHer(H, 'hotels-maid-5'); waehle(H, /herein/); assert.equal(PH(H).gemacht, H.welt.lage.tag);
   const N = frisch('10:40', [SUITE.replace('zimmer-528', 'suite-diele'), 'geraet', 1]); punkt(N, 'hotels-suite-schild'); waehle(N, /nicht stören/); N.welt.zu(); for (let i = 0; i < 20; i++) N.vor(1); assert.ok(PH(N).gemacht !== N.welt.lage.tag && !N.welt.blatt);
 });
 test('Abendshow aus der Suite um halb acht, Klavier nach zehn holt Janosch', () => {
@@ -111,7 +112,7 @@ test('Keine Schleife füllt Werte oder Ruf: Schirm, Klavierwunsch und Pfeife geb
 });
 test('Séparées: Türschild, Butler und Barkeeper sagen, wo der Gastgeber jetzt ist, und der Weg dorthin endet bei ihm', () => {
   const T = frisch('18:10', [`${HAUS}.hotelbar`, 'sitz', 0]), sep = n => `${HAUS}.separee-${n}`, WER = [0, 'hotels-harms', 'hotels-brandt-1', 'hotels-adebar'];
-  for (const [zeit, soll] of [['12:00', ['kommt um halb sechs', 'ab sechs', 'kommt gegen sechs']], ['18:10', ['vorn am Tresen', 'im Wandelgang', 'vorn am Tresen']], ['19:50', ['schon drin', 'Galerie', 'vorn am Tresen']], ['20:30', ['schon drin', 'schon drin', 'schon drin']], ['23:20', ['Sperrstunde', 'Sperrstunde', 'Sperrstunde']]]) {
+  for (const [zeit, soll] of [['12:00', ['kommt um halb sechs', 'ab sechs', 'kommt gegen sechs']], ['18:10', ['vorn am Tresen', 'im Wandelgang', 'vorn am Tresen']], ['19:50', ['schon drin', 'im Wandelgang', 'vorn am Tresen']], ['20:01', ['schon drin', 'schon drin', 'schon drin']], ['20:30', ['schon drin', 'schon drin', 'schon drin']], ['23:20', ['Sperrstunde', 'Sperrstunde', 'Sperrstunde']]]) {
     T.welt.zu(); T.welt.stelle({ zeit }); T.vor(1); T.welt.zu(); T.vor(1);
     for (const n of [1, 2, 3]) {
       T.welt.zu(); T.welt.stelle({ zeit }); T.vor(1); const z = K.zugang(sep(n), T.welt.kontext()), p = wo(T, WER[n]), re = new RegExp(soll[n - 1]); assert.ok(!z.ok); assert.match(z.grund, re, `${zeit}, Kordel ${n}`); assert.ok(!z.wer || wo(T, z.wer), `${zeit}: ${z.wer} steht wirklich da`);
@@ -134,4 +135,7 @@ test('Nachts in die Eishöhle: Hat Jonte Feierabend, hängen die Parkas zum Selb
   const T = frisch('22:30', [`${POLAR}.ausruestung`, 'schlange', 0]); T.vor(1); assert.ok(!wo(T, 'hotels-jonte')); punkt(T, 'hotels-parkas-haken'); waehle(T, /für alle nehmen/); assert.equal(hat(T, 'hotels-parka'), T.welt.kontext().team.length); T.welt.zu(); assert.equal(punkt(T, 'hotels-parkas-haken'), null);
   const tags = frisch('12:00', [`${POLAR}.ausruestung`, 'schlange', 0]); assert.equal(punkt(tags, 'hotels-parkas-haken'), null, 'tagsüber verleiht Jonte');
   T.welt.stelle({ zeit: '02:00' }); T.vor(1); assert.deepEqual([...K.REG.figuren.values()].filter(f => f.id.startsWith('hotels-') && f.tags?.includes('personal') && wo(T, f.id)).map(f => f.id).sort(), ['hotels-butler', 'hotels-nachtportier', 'hotels-nachtwaesche', 'hotels-ragna']);
+});
+test('Klavier nach elf: Janosch schläft, also kommt Herr Voss herauf', () => {
+  const T = frisch('23:40', [SUITE.replace('zimmer-528', 'suite-wohnraum'), 'treff', 0]); T.vor(1); T.welt.zu(); punkt(T, 'hotels-suite-klavier'); fertig(T, 'hotels-klavier'); T.vor(1); assert.equal(T.welt.blatt?.name, 'Herr Voss, Nachtportier'); assert.match(T.welt.blatt.text, /noch lange schön/); kommtHer(T, 'hotels-nachtportier'); waehle(T, /Deckel zu/); assert.equal(S(T).ruf.hotel, 0);
 });

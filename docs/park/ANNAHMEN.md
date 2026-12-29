@@ -93,6 +93,9 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | hotels 3 | `hotels`: Die elf Türen sind nur für den zu, der davorsteht; durch die Fluchtwege aus den Gängen kommt man hintenherum hinein, wer einmal dort geschlafen hat, geht immer durch | `js/park/hotels/naechte.js`, `offenFuer` |
 | hotels 4 | `hotels`: Aufwachzeiten der elf Betten und ihre Zustände am nächsten Tag stehen in der Quelle nicht und sind gesetzt; schlafen kann man dort ab 20 Uhr | `js/park/hotels/verstecke.js` |
 | hotels 5 | `hotels`: Vor jedem Versteck steht ein Wäschesack mit Zettel. Er ist der Hinweis in der Welt; das Brett an der Rezeption nennt nur Welt und Preis | `js/park/hotels/naechte.js` |
+| hotels 6 | `hotels`: Kissen bringt man je Zimmer einmal am Tag und höchstens drei im Haus, danach sind alle versorgt. Schirm, Klavierwunsch und Lotsenpfeife zählen einmal am Tag | `js/park/hotels/leute.js`, `bar.js` |
+| hotels 7 | `hotels`: Die Abendshow sieht man aus dem Bürofenster der Suite. Vier Akte zu knapp vier Minuten; bei Gewitter fällt sie aus wie in der Simulation | `js/park/hotels/suite.js`, `bild.js` |
+| hotels 8 | `hotels`: Was ein Versteck am Morgen besonders macht, läuft ab der Weckzeit 90 Minuten; Züge und Boote fahren sonst nur von 9 bis 20 Uhr | `js/park/hotels/verstecke.js`, `bild.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

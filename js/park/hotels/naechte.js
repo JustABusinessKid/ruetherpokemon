@@ -71,10 +71,10 @@ export function morgen(k) {
   p.schlief[N.wo] = (p.schlief[N.wo] || 0) + 1;
   wirke([{ wirkung: { erholung: plus, tagebuch: `${V.name}: ${text}` } }, { wirkung: w }, { wirkung: h >= 6 ? GUT[N.wo] : { tagebuch: 'Zu kurz geschlafen. Das Bett kann nichts dafür.' } }, { wirkung: { sammle: { [ALBUM]: `hotels-n-${N.wo}` } } }], k);
 }
-// Gleich nach dem Aufwachen: was es nur jetzt zu sehen gibt, und hin mit einem Tipp
+// Eine Minute nach dem Aufwachen (vorher liest man, wie die Nacht war): was es nur jetzt zu sehen gibt, und hin mit einem Tipp
 export function minute(k) {
   const id = P(k).nacht?.wo;
-  if (!VERSTECK[id] || k.karte !== karte(id) || k.s.einmal['hotels-morgenruf'] === k.l.tag || !morgenDa(k, id)) return;
+  if (!VERSTECK[id] || k.karte !== karte(id) || k.s.einmal['hotels-morgenruf'] === k.l.tag || k.l.min < weckzeit(id) + 1 || !morgenDa(k, id)) return;
   const V = VERSTECK[id];
   wirke({ einmal: 'hotels-morgenruf', tun: { frei: true, gleich: true, rede: { name: V.frueh.name, ohneMerk: true, rede: [{ sagt: V.frueh.text, wahl: [{ text: 'Hingehen', wirkung: hinUndLos(`hotels-frueh-${id}`) }, { text: 'Gleich', sagt: `Aber nicht zu lange: Um ${hhmm(weckzeit(id) + FRUEH)} ist es vorbei.` }] }] } } }, k);
 }
