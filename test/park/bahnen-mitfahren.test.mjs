@@ -89,3 +89,8 @@ test('Schlange im Bild: so viele wie in der Simulation, keine zwei auf einem Fel
   const alles = { x0: 0, y0: 0, x1: 90, y1: 90 }, buehne = (karte, boote, F) => maleBuehne(fakeG(), karte, alles, 500, boote, F); assert.equal(buehne('park-pyramide', []).waechter, 0, 'der Wächter schläft, bis einer kommt'); assert.equal(buehne('park-pyramide', [{ x: 41, y: 30.5 }]).waechter, 1); assert.equal(buehne('park-pyramide', [{ x: 19.5, y: 30.5 }]).sonne, 1); assert.equal(buehne('park-polarhalle', [], { b: BAHNEN.nordlicht, stand: 'faehrt', sek: 160 }).vorhang, 1);
   assert.deepEqual([projektion(0).a, projektion(40).a, projektion(143).a], [0, 1, 0], 'die Halle verschwindet erst, wenn die Sitze kippen'); assert.ok(projektion(72).bruch > 0 && projektion(95).nacht === 1 && projektion(122).nordlicht === 1);
 });
+
+test('Leuchtturm: nach Parkschluss für Hotelgäste eine Nachtfahrt, für alle anderen Bahnen ist Schluss', () => { try {
+  let T = an(BAHNEN.turm, { team: ['christian', 'ramona'], zeit: '21:30' }); assert.match(spricht(T, 'bahnen-turm').text, /Nachtfahrt/); waehle(T, 'Aye'); T.fahre(1); assert.equal(T.welt.akt?.id, 'bahnen-turm-fahrt'); T.fahre(130); T.folge(); assert.ok(T.e.save.alben['bahnen-pass']?.turm != null);
+  T = an(BAHNEN.grotte, { team: ['christian'], zeit: '21:30' }); assert.match(spricht(T, 'bahnen-grotte').text, /Im Moment fährt nichts/);
+} finally { ende(); } });

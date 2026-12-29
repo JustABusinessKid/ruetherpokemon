@@ -21,7 +21,8 @@ export function clean(raw) { // bild[x]: was die Kameras von der letzten Fahrt g
 const fach = k => (plain(k.s.pakete.bahnen) && k.s.pakete.bahnen.bild ? k.s.pakete.bahnen : (k.s.pakete.bahnen = clean(k.s.pakete.bahnen)));
 const kurzName = b => b.name.replace(/^(Der|Die|Das) /, ''), hatViktor = k => k.team.includes('viktor'), mitFahrt = (k, b) => k.team.filter(id => !(b.wasser && id === 'viktor' && !k.s.einmal[N(`viktor-${b.x}`)]));
 const imPass = (k, x) => k.s.alben[PASS]?.[x] != null, imGang = k => k.gerade?.().map(t => t.akt?.fahrt).find(Boolean) || null;
-const zu = (k, b) => { const o = offen(k, b.id); if (o && !o.offen) return o.grund || 'Gerade geschlossen.'; return Lauf.faehrt(k, b) ? null : k.l.ereignisse.includes(Lauf.stopp(b.x)) ? 'Die Bahn steht. Die Technik ist dran.' : 'Gefahren wird von neun bis acht.'; };
+const nachtfahrt = (k, b) => b.x === 'turm' && k.l.min >= 1230 && k.l.min < 1380 && k.l.wetter !== 'gewitter'; // für Hotelgäste fährt der Turm nachts außer der Reihe, und die Rüthers wohnen im Hafenhotel
+const zu = (k, b) => { if (nachtfahrt(k, b)) return null; const o = offen(k, b.id); if (o && !o.offen) return o.grund || 'Gerade geschlossen.'; return Lauf.faehrt(k, b) ? null : k.l.ereignisse.includes(Lauf.stopp(b.x)) ? 'Die Bahn steht. Die Technik ist dran.' : 'Gefahren wird von neun bis acht.'; };
 const wartet = (k, b) => { const q = schlange(k, b.id); return q && q.wartende > 0 ? `Wartezeit rund ${Math.max(1, Math.round(q.minuten))} Minuten, ${q.wartende} Leute stehen an.` : 'Gerade ist fast nichts los.'; };
 const wuerfel = (k, salz, l) => l[Math.floor(rnd(k.l.tag, Math.floor(k.l.min), salz) * l.length) % l.length];
 
@@ -35,6 +36,7 @@ const sperrt = b => ({ sagt: '„Tut mir leid, Chef. Die lassen Sie nicht durch.
 const einsteigen = (b, sitz) => ({ wirkung: k => { fach(k).sitz = sitz; }, tun: { aktivitaet: `${b.id}-fahrt` } });
 const rede = b => { const S = STATION[b.x], schiene = b.art === 'schiene', PLATZ = N(`platz-${b.x}`), WARTE = { text: 'Hinten anstellen', tun: { aktivitaet: `${b.id}-anstehen` } }, SPAETER = { text: 'Später' };
   return [
+    ...(b.x === 'turm' ? [{ wenn: k => nachtfahrt(k, b), sagt: '„Nachtfahrt. Nur für Hotelgäste, außer der Reihe. Der ganze Park unter euch, und keiner drängelt. Aye?“', wahl: [{ text: 'Aye. Einsteigen', ...einsteigen(b, 0) }, SPAETER] }] : []),
     { wenn: k => !!zu(k, b), sagt: k => `${S.gruss} Im Moment fährt nichts: ${zu(k, b)}`, wahl: [{ text: 'Was ist das hier?', weiter: N(`was-${b.x}`) }, SPAETER] },
     { sagt: k => `${S.gruss} ${wartet(k, b)}${imPass(k, b.x) ? '' : ' Im Mitfahr-Pass fehlt sie noch.'}`, wahl: [WARTE,
       { text: 'Als Eigentümer nach vorn gehen', wenn: { ruf: { [RUF]: { ab: -11 } } }, wirkung: vorbei(b), weiter: PLATZ },
@@ -106,7 +108,7 @@ const DRAUSSEN = new Set(['dive', 'mlc', 'inka', 'familie', 'schweber', 'turm', 
 // Fünf Gäste je Bahn stehen reihum an: Alle TAKT Parkminuten kommt einer hinten dazu und einer steigt vorn ein, so stehen immer drei bis fünf da. Wer dahinter noch wartet, malt die Bildschicht (kulisse.js).
 const TAKT = 3, REIHE = (b, i) => { const t = [{ von: '05:30', weg: true }], wenn = DRAUSSEN.has(b.x) ? { nicht: { wetter: 'gewitter' } } : null; for (let m = 528 + i * TAKT; m < 1190; m += 5 * TAKT) t.push({ von: uhr(m), schlange: b.id, tut: 'steht an', ...(wenn && { wenn }) }, { von: uhr(m + 5 * TAKT - 1), weg: true, tut: 'fährt mit' }); return t; };
 const figuren = ALLE.flatMap(b => { const S = STATION[b.x], [ort, platz, was] = S.stelle; return [
-  { id: N(`${b.x}-personal`), name: S.wer, tags: ['personal'], look: S.look, tag: [{ von: '05:30', weg: true }, { von: '08:30', ort, platz, ...(was && { was }), tut: S.tut }, { von: '20:15', weg: true }], rede: rede(b) },
+  { id: N(`${b.x}-personal`), name: S.wer, tags: ['personal'], look: S.look, tag: [{ von: '05:30', weg: true }, { von: '08:30', ort, platz, ...(was && { was }), tut: S.tut }, { von: b.x === 'turm' ? '23:05' : '20:15', weg: true }], rede: rede(b) },
   ...(b.druck ? [{ id: N(`${b.x}-fotodruck`), name: 'Fotodruck', tags: ['personal'], look: { hemd: '#28282F', hose: '#2B3440', hut: 'kappe', kurz: false }, tag: [{ von: '05:30', weg: true }, { von: '08:45', ort: b.druck[0], platz: 'personal', ...(FOTOMANN[b.x] && { was: FOTOMANN[b.x] }), tut: 'hängt Bilder auf' }, { von: '20:15', weg: true }], rede: druckRede(b) }] : []),
   ...[0, 1, 2, 3, 4].map(i => ({ id: N(`${b.x}-gast-${'abcde'[i]}`), name: 'Gast in der Schlange', look: { kurz: false }, tag: REIHE(b, i) })),
 ]; });
