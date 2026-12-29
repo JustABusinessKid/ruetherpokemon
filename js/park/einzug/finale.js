@@ -43,6 +43,7 @@ export const figuren = [rost('einzug-rost-schluss', 'einzug-schluss', 'park.tor'
 
 export const AB = new Date(2027, 1, 28).getTime(); // 28.2.2027, 0 Uhr (Ortszeit)
 export const reif = k => (k.env?.now?.() ?? 0) >= AB && k.s.einmal['einzug-finale-fertig'] == null;
+export const bald = k => { const t = k.env?.now?.() ?? 0; return t >= AB - 2 * 864e5 && t < AB; }; // zwei Tage vorher steht es unter „Heute“
 export function minute(k) { // zwischen 9 und 23 Uhr der Parkuhr, sobald die Ankunft vorbei ist
   if (k.s.flags[FIN] || schritt(k) || !reif(k) || k.l.min < 540 || k.l.min > 1380 || k.karte === 'park-lounge') return;
   finaleAn(k); wirke({ kennt: 'park.tor', sagt: 'Der 28. Februar. Die alte Direktion wartet am Stahltor, die ganze Familie ist da.' }, k);

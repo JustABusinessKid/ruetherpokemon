@@ -1,7 +1,7 @@
 // Park-Welt, Paket „einzug“: die erste Stunde nach dem Festakt. Suite, Leitstand (Casual oder Simulation, jederzeit umschaltbar), erste Fahrt, erste Entscheidung, dazu die Parkleiter-Mappe.
-import { wirke } from '../../ibiza/kern.js';
+import { REG, wirke } from '../../ibiza/kern.js';
 import { MODUS, modus, offen, park, parkuhr, schlange, stoerfaelle } from '../simwelt.js';
-import { ST, WELTEN, aktuell, ersteWelt, geh, redeZu, rundgangAus, stunde, weiterStunde } from './schritt.js';
+import { ST, WELTEN, aktuell, ersteWelt, geh, oeffne, redeZu, rundgangAus, stunde, weiterStunde } from './schritt.js';
 import { auftritt, ruft } from './auftakt.js';
 
 const B = n => `park/einzug/${n}`, vor = von => k => { weiterStunde(k, von); };
@@ -53,18 +53,25 @@ const FAHRT = {
   polar: ['Frida Frost, Fahrtleiterin', 'Die Sitze klappen nach vorn. Ihr hängt mit dem Gesicht nach unten, und unter euch wird der Boden zu Eis.', 'Die Wände fliegen mit, der Schnee auch. Viktor breitet die Arme aus. „Wie Zocken“, ruft er, „nur kalt!“', 'Der Zug steht, die Sitze klappen zurück. Moshe hat sich zwischendurch den Preis für das Nordlicht notiert.'],
 };
 const status = k => offen(k, ersteWelt(k).id), geht = k => status(k)?.offen !== false;
+// Hat das Paket bahnen die Bahn gebaut (feste Kennung <bahn>-fahrt), wird wirklich gefahren, und nach dem Aussteigen geht es hier weiter; sonst erzählt die Fahrtleitung die Fahrt
+const akt = (W, was) => REG.aktivitaeten.has(`${W.id}-${was}`), los1 = (W, was) => ({ wirkung: k => { wirke({ tun: { aktivitaet: `${W.id}-${was}` } }, k); } });
+const welt = k => Object.keys(WELTEN).find(w => WELTEN[w] === ersteWelt(k)), ausgestiegen = k => stunde(k) === 3 && (k.s.zaehler[`akt:${ersteWelt(k).id}-fahrt`] || 0) > 0;
 const fahrt = w => { const [name, a, b, c] = FAHRT[w], W = WELTEN[w], nass = w === 'hafen';
   return { name, bild: B(`chef-${w}`), ohneMerk: true, rede: [
     { sagt: k => { const s = status(k), Q = schlange(k, W.id); return s?.offen === false ? `„Der Eigentümer! Schlechter Moment. ${s.grund}“ ${name.split(' ')[0]} hebt trotzdem das Seil. „Probesitzen geht immer.“`
       : `„Der Eigentümer! ${W.bahn}, alles bereit.“ ${Q?.wartende > 1 ? `${zahl(Q.wartende)} Leute stehen an und schauen, was ihr jetzt macht.` : 'Es steht noch keiner an. Ein seltenes Bild.'}`; }, wahl: [
-      { text: 'Erste Reihe, sofort', wenn: geht, weiter: 'a', wirkung: { zaehle: 'einzug-vorgelassen', ton: RUMPELN, effekt: { art: 'bebt', ms: 700 } } },
-      { text: 'Hinten anstellen wie alle', wenn: geht, weiter: 'a', dauert: 6, wirkung: { zaehle: 'einzug-angestellt', laune: 3, ton: RUMPELN, effekt: { art: 'steigt', was: 'herz', gruppe: true } }, sagt: 'Die Leute machen Fotos. Nicht von der Bahn, vom Chef in der Schlange.' },
+      { text: 'Erste Reihe, sofort', wenn: k => geht(k) && akt(W, 'fahrt'), tun: los1(W, 'fahrt') }, { text: 'Hinten anstellen wie alle', wenn: k => geht(k) && akt(W, 'fahrt') && akt(W, 'anstehen'), tun: los1(W, 'anstehen') },
+      { text: 'Erste Reihe, sofort', wenn: k => geht(k) && !akt(W, 'fahrt'), weiter: 'a', wirkung: { zaehle: 'einzug-vorgelassen', ton: RUMPELN, effekt: { art: 'bebt', ms: 700 } } },
+      { text: 'Hinten anstellen wie alle', wenn: k => geht(k) && !akt(W, 'fahrt'), weiter: 'a', dauert: 6, wirkung: { zaehle: 'einzug-angestellt', laune: 3, ton: RUMPELN, effekt: { art: 'steigt', was: 'herz', gruppe: true } }, sagt: 'Die Leute machen Fotos. Nicht von der Bahn, vom Chef in der Schlange.' },
       { text: 'Probesitzen', wenn: k => !geht(k), weiter: 'sitz' }, { text: 'Gleich' }] },
     { id: 'a', nur: true, sagt: a, wahl: [{ text: 'Arme hoch', weiter: 'b', wirkung: { flag: { 'einzug-foto': 'arme' }, ton: WIND, effekt: [{ art: 'bebt', ms: 1100 }, { art: 'blitzt', ms: 200 }] } }, { text: 'Festhalten', weiter: 'b', wirkung: { flag: { 'einzug-foto': 'fest' }, ton: WIND, effekt: [{ art: 'bebt', ms: 1100 }, { art: 'blitzt', ms: 200 }] } }] },
     { id: 'b', nur: true, sagt: b, wirkung: nass ? { nass: 60, effekt: { art: 'spritzt', gruppe: true, n: 24, r: 2 } } : { laune: 4 }, wahl: [{ text: 'Weiter', weiter: 'c', wirkung: { ton: [{ f: 180, f2: 60, t: 0.5, type: 'sawtooth', g: 0.12 }], effekt: { art: 'steigt', was: 'rauch', gruppe: true, n: 6 } } }] },
     { id: 'c', nur: true, dauert: 2, wirkung: { gib: { 'einzug-foto': 1 }, laune: 6, tagebuch: `Erste Fahrt als Eigentümer: ${W.bahn}.` }, sagt: k => `${c} Am Ausgang hängt schon das Foto. ${k.s.flags['einzug-foto'] === 'arme' ? 'Alle Arme oben. Auch die von dem Mann dahinter, der sein Eis verliert.' : 'Vier Leute, acht Hände, ein Bügel. Sehr würdevoll.'}`, wahl: [los(3, 'Zum Büro, die erste Entscheidung wartet'), { text: 'Noch ein bisschen bleiben', wirkung: vor(3), sagt: 'Ab jetzt gilt für euch, was für alle gilt: anstellen, einsteigen, festhalten.' }] },
     { id: 'sitz', nur: true, wirkung: { laune: 3, tagebuch: `Probegesessen: ${W.bahn}. Sie fuhr nicht, wir trotzdem ein bisschen.` }, sagt: 'Ihr sitzt im stehenden Zug. Christian macht die Geräusche. Micha legt sich in die Kurve. „Doch“, sagt Christian. „Die behalten wir.“', wahl: [los(3, 'Zum Büro, die erste Entscheidung wartet'), { text: 'Sitzen bleiben', wirkung: vor(3) }] }] }; };
 const FAHRTEN = Object.fromEntries(Object.keys(WELTEN).map(w => [w, fahrt(w)]));
+const DANACH = Object.fromEntries(Object.entries(FAHRT).map(([w, [name, , , c]]) => [w, { name, bild: B(`chef-${w}`), ohneMerk: true, rede: [{ sagt: `${c} „Bis morgen, Herr Direktor?“`, wahl: [los(3, 'Zum Büro, die erste Entscheidung wartet'), { text: 'Noch ein bisschen bleiben', wirkung: vor(3) }] }] }]));
+/** Nach einer echten Fahrt meldet sich die Fahrtleitung, sobald alle wieder stehen (jede Minute gefragt; ein offenes Blatt oder eine Aktivität wartet sie ab) */
+export const nachFahrt = k => { if (ausgestiegen(k)) oeffne(DANACH[welt(k)], k); };
 
 // ---------- 4: erste Entscheidung ----------
 const EINTRITT = ['erwachsene', 'kinder', 'familie'];
@@ -84,7 +91,7 @@ const BUERO = { name: 'Gerlinde Ordner, Vorzimmer', bild: B('ordner'), ohneMerk:
   { id: 'fertig', nur: true, sagt: 'Oben klappt am Kassenhaus die Tafel um. „Was daraus wird, steht morgen früh im Parkbuch“, sagt Frau Ordner. „Das war die erste Stunde. Der Rest ist Ihr Park.“', wirkung: { tagebuch: 'Die erste Entscheidung ist gefallen: der Eintritt. Frau Ordner hat gestempelt.' }, wahl: [
     { text: 'Was ist heute los?', wirkung: vor(4), tun: { heute: true } }, { text: 'Einfach loslaufen', wirkung: vor(4), sagt: 'Die Mappe steckt in der Tasche. Der Park wartet oben.' }] }] };
 
-for (const [id, r] of [['st-1', SUITE], ['st-2', LEITSTAND], ['st-3', k => FAHRTEN[k.s.flags['lounge-erste-welt']] || FAHRTEN.maschinen], ['st-4', BUERO]]) redeZu(id, r);
+for (const [id, r] of [['st-1', SUITE], ['st-2', LEITSTAND], ['st-3', k => (ausgestiegen(k) ? DANACH : FAHRTEN)[welt(k)]], ['st-4', BUERO]]) redeZu(id, r);
 
 const wartend = (id, frage, rede) => [{ wenn: k => aktuell(k)?.id === id, sagt: frage, wahl: [{ text: 'Ja', tun: { rede } }, { text: 'Gleich' }] }, { sagt: '„Schönen Tag noch, Herr Direktor.“' }];
 export const figuren = [
@@ -92,7 +99,7 @@ export const figuren = [
   ...Object.entries(WELTEN).map(([w, W]) => ({ id: `einzug-chef-${w}`, name: FAHRT[w][0], zeigName: true, nachts: true, tags: ['personal'], bild: B(`chef-${w}`), tag: auftritt(`einzug-bahn-${w}`, W.ort, W.chef.slice(1), 'hält das Seil auf'), nah: ruft('st-3', 'Platz da, der Eigentümer!', 4), rede: wartend('st-3', '„Eine Runde, Herr Direktor?“', FAHRTEN[w]) })),
   { id: 'einzug-ordner', name: 'Gerlinde Ordner', zeigName: true, nachts: true, tags: ['personal'], bild: B('ordner'), tag: auftritt('einzug-buero', 'park-gaenge.buero', [275, 195], 'sortiert Ordner'), nah: ruft('st-4', 'Herr Direktor. Eine Unterschrift, bitte.', 4), rede: wartend('st-4', '„Haben Sie eine Minute für den Eintritt?“', BUERO) },
 ];
-export const punkte = [['suite', 'park-hafenhotel-og5', [10.5, 145.5]], ['buero', 'park-gaenge', [272.5, 194.5]]].map(([n, karte, at]) => ({ id: `einzug-pult-${n}`, karte, at, name: 'Leitstand: Betriebsart', art: 'ansehen', rede: PULT }));
+export const punkte = [['suite', 'park-hafenhotel-og5', [10, 145]], ['buero', 'park-gaenge', [272, 194]]].map(([n, karte, at]) => ({ id: `einzug-pult-${n}`, karte, at, name: 'Leitstand: Betriebsart', art: 'ansehen', rede: PULT }));
 export const dinge = {
   'einzug-mappe': { name: 'Parkleiter-Mappe', text: 'Zahlen von heute, Casual oder Simulation, der nächste Schritt.', stapel: 1, bild: B('mappe'), benutzen: { bleibt: true, wirkung: { tun: { rede: MAPPE } } } },
   'einzug-foto': { name: 'Foto von der ersten Fahrt', text: 'Alle drauf. Auch der Mann dahinter.', stapel: 1, bild: B('foto') },

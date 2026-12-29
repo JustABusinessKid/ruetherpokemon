@@ -6,6 +6,7 @@ import { spiel, F } from './einzug-spiel.mjs';
 import { park, setSimulation } from '../../js/park/simwelt.js';
 import { bilanz, AB } from '../../js/park/einzug/finale.js';
 import { FIN } from '../../js/park/einzug/schritt.js';
+import einzug from '../../js/park/einzug/index.js';
 import tor, { DAUER } from '../../js/park/einzug/tor.js';
 
 const T28 = AB + 11 * 3600e3;
@@ -15,7 +16,7 @@ function finale(t, sim) {
 }
 const durch = (T, muster) => { const l = []; for (let i = 0; i < 400; i++) { const b = T.welt.blatt; if (b?.art === 'rede') { if (l.at(-1) !== b.text) l.push(b.text); const j = muster ? b.wahl.findIndex(o => muster.test(o.text)) : -1; if (!b.wahl.length) T.welt.weiter(); else T.welt.waehle(j >= 0 ? j : 0); } else if (b) T.welt.zu(); else if (T.welt.stand.einmal['einzug-finale-fertig'] != null) break; else if (!T.welt.reise) T.welt.knopf('einzug-weiter'); T.welt.takt(400); } return l; };
 
-test('Vor dem 28.2. steht nichts vom Finale da', () => { const T = finale(AB - 26 * 3600e3); assert.ok(!T.welt.stand.flags[FIN]); assert.equal(F(T, 'einzug-rost-schluss'), null); });
+test('Vor dem 28.2. steht nichts vom Finale da', () => { const T = finale(AB - 26 * 3600e3); assert.ok(!T.welt.stand.flags[FIN]); assert.equal(F(T, 'einzug-rost-schluss'), null); assert.match(JSON.stringify(einzug.gehoert(T.welt.kontext())), /28\. Februar kommt/); assert.deepEqual(einzug.gehoert(finale(AB - 80 * 3600e3).welt.kontext()), []); });
 test('28.2.: Direktion, ganze Familie und Moshe stehen am Tor, wer in der Gruppe ist, nicht doppelt; Schlüssel, zweiter Bund, danach läuft der Park weiter', () => {
   const T = finale(T28); assert.equal(T.welt.stand.flags[FIN], true); assert.match(T.welt.knoepfe()[0].name, /Schlüsselübergabe/);
   for (const id of ['einzug-rost-schluss', 'einzug-kessel-schluss', 'einzug-kolben-schluss', 'einzug-f-hildegard', 'einzug-f-micha', 'einzug-f-ramona', 'einzug-f-moshe']) assert.equal(F(T, id)?.karte, 'park', id);

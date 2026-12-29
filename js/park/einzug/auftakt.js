@@ -117,7 +117,7 @@ export const figuren = [
   ...GAESTE,
 ];
 // Ramonas Packung liegt auf dem Couchtisch, bis das Los gefunden ist
-export const punkte = [{ id: 'einzug-packung', karte: 'park-lounge', at: [3.5, 10.5], name: 'Ramonas M&M-Packung', art: 'ansehen', zeichen: 'lupe', wenn: k => schritt(k) === 1, rede: LOS.rede }];
+export const punkte = [{ id: 'einzug-packung', karte: 'park-lounge', at: [3, 10], name: 'Ramonas M&M-Packung', art: 'ansehen', zeichen: 'lupe', wenn: k => schritt(k) === 1, rede: LOS.rede }];
 export const ereignisse = [...SZENEN, ...PERSONEN.map(MIT)].map(id => ({ id, name: 'Auftritt', chance: 0, still: true, dauer: 900 }));
 export const anreise = { zeit: '10:00', ort: { karte: 'park-lounge', x: 4, y: 9 }, wirkung: k => { nimm(k.s, 'generalschluessel', k.s.tasche.generalschluessel || 0); k.s.flags[AN] = 1; wirke({ nie: 'ankunft-da', kennt: 'park-lounge' }, k); szeneAn(k); } };
 export const dinge = {

@@ -69,3 +69,14 @@ test('Umschalten jederzeit: am Pult in der Suite, im Büro und aus der Mappe', (
   um(() => T.welt.benutze('einzug-mappe'), /Auf Casual/); assert.equal(T.welt.stand.flags['sim-modus'], 'casual');
   T.view('park-gaenge', 272, 196); T.vor(1); um(() => T.welt.punkt('einzug-pult-buero'), /Auf Simulation/); assert.equal(T.welt.stand.flags['sim-modus'], 'simulation');
 });
+test('Hat das Paket bahnen die Fahrt gebaut, wird sie gefahren; nach dem Aussteigen führt die Fahrtleitung weiter', () => {
+  const id = 'bahnen-mlc-fahrt', alt = REG.aktivitaeten.get(id); if (!alt) REG.aktivitaeten.set(id, { id, paket: 'probe', form: 'dauer', name: 'Probefahrt', haltung: 'steht', min: 3, sek: 3, ende: { laune: 1 } });
+  try {
+    const T = testWelt(); T.view(...WELTEN.maschinen.at); Object.assign(T.welt.stand.flags, { 'lounge-erste-welt': 'maschinen', 'einzug-schritt': 3, 'eigentuemer-umbenannt': true }); T.welt.stelle({ zeit: '11:00' }); T.vor(1); T.vor(1); T.welt.zu(); T.welt.knopf('einzug-weiter');
+    for (let i = 0; i < 40 && T.welt.reise; i++) T.welt.takt(500);
+    const l = T.welt.blatt.wahl.filter(o => /Erste Reihe/.test(o.text)); assert.equal(l.length, 1); T.welt.waehle(T.welt.blatt.wahl.findIndex(o => /Erste Reihe/.test(o.text)));
+    assert.equal(T.welt.kontext().akt?.()?.id ?? id, id); assert.equal(stunde(T.welt.kontext()), 3);
+    for (let i = 0; i < 400 && !(T.welt.stand.zaehler[`akt:${id}`] > 0); i++) T.welt.takt(500); assert.ok(T.welt.stand.zaehler[`akt:${id}`] > 0, 'gefahren');
+    for (let i = 0; i < 60 && !/Zum Büro/.test(JSON.stringify(T.welt.blatt?.wahl ?? [])); i++) T.welt.takt(500); const w = T.welt.blatt.wahl; T.welt.waehle(w.findIndex(o => /Zum Büro/.test(o.text))); assert.equal(stunde(T.welt.kontext()), 4);
+  } finally { if (!alt) REG.aktivitaeten.delete(id); }
+});
