@@ -8,6 +8,7 @@ import * as FIG from '../../js/ibiza/figuren.js';
 import { anlage } from '../../js/park/betriebshof/wc.js';
 import P from '../../js/park/betriebshof/index.js';
 import { lies } from '../../js/park/gaenge/stand.js';
+import { WELTEN } from '../../js/park/betriebshof/haus.js';
 import { clean, leer, fach, flug, landung, wagen, posten, ANFLUG, STEHT, ABFLUG, jetzt } from '../../js/park/betriebshof/stand.js';
 import { F, sicht, takt as drohnenTakt } from '../../js/park/betriebshof/drohne.js';
 import { zweiter, aufWeg, WEG, FAHRT } from '../../js/park/bild/betriebshof.js';
@@ -47,7 +48,7 @@ test('Kantine: Ausgabe, Tisch, Rückgabe; satt wird man erst am Tisch, es kostet
 test('Lagerunde: um elf sitzen alle am Tisch, vier Welten berichten, danach gilt die Anweisung im Rechenkern', () => {
   const T = hin(gang('11:00'), 'park-zentrale-og1', 4, 4); zu(T, 'betriebshof-tisch'); T.wahl('Dazusetzen'); assert.equal(T.welt.blatt.art, 'akt'); const texte = new Set(), A = REG.aktivitaeten.get('betriebshof-lagerunde'); bis(T, () => { const t = T.welt.blatt?.art === 'akt' ? A.stand(T.k()) : ''; for (const w of ['Reich der Maschinen:', 'Hafenstadt:', 'Dschungelabenteuer:', 'Polarlichterwelt:']) if (t.includes(w)) texte.add(w); return T.welt.blatt?.art === 'rede'; });
   assert.equal(texte.size, 4, [...texte].join()); assert.match(T.welt.blatt.text, /Eine Anweisung/); T.wahl('Wasser und Snacks'); assert.ok(T.welt.blatt?.text || T.e.gesagt.length); assert.equal(T.s().einmal['betriebshof-lagerunde'], T.k().l.tag);
-  const U = gang('09:00'); zu(U, 'betriebshof-tisch'); assert.match(U.welt.blatt.text, /Um elf/); const sitzt = P.figuren.filter(f => f.tag.some(e => e.tut === 'sitzt in der Lagerunde')); assert.equal(sitzt.length, 6); assert.deepEqual([...new Set(Object.values(ORTE).filter(o => o.kind === 'welt').map(o => o.name))].filter(n => /Dschungelwelt|Polarwelt/.test(n)), []); assert.equal(new Set(sitzt.map(f => f.tag.find(e => e.tut === 'sitzt in der Lagerunde').i)).size, 6, 'jeder auf seinem Stuhl');
+  const U = gang('09:00'); zu(U, 'betriebshof-tisch'); assert.match(U.welt.blatt.text, /Um elf/); const sitzt = P.figuren.filter(f => f.tag.some(e => e.tut === 'sitzt in der Lagerunde')); assert.equal(sitzt.length, 6); for (const [w, name] of WELTEN) assert.ok(ORTE[`park.${w}`].name.startsWith(name), `${name}: auf der Karte heißt die Welt ${ORTE[`park.${w}`].name}`); assert.equal(new Set(sitzt.map(f => f.tag.find(e => e.tut === 'sitzt in der Lagerunde').i)).size, 6, 'jeder auf seinem Stuhl');
 });
 
 test('Lagerunde: Jede Anweisung, die dasteht, nimmt der Rechenkern an, zehn Tage lang; Springer schickt man nur, solange einer frei ist', () => {
