@@ -72,6 +72,7 @@ export function drinnen(M, dt, e) { // e = { frei, einheiten, breit, hoch, beset
   H.hinaus = hinaus;
   const frei = l => l.filter(T => !T.g && !(T.plaetze || [[T.x, T.y]]).some(p => e.besetzt?.(p[0], p[1]))), stufe = (l, i) => rnd(i, l.length, hashStr(H.karte)); // welcher Tisch zuerst voll wird: fest, sonst flackert die Verteilung
   for (const g of M.gruppen) {
+    if (g.spricht > M.takt && e.einheiten?.some(u => Math.hypot(u.x - g.x, u.y - g.y) < 2.8)) g.halt = Math.max(g.halt, M.takt + 1200);
     if (g.halt > M.takt) { /* spricht gerade */ }
     else if (g.z === 'geht') {
       g.s += g.v * 0.85 * dt / 1000; if (g.dann === 'raus' && !e.sieht(g.x, g.y)) g.fort = true;

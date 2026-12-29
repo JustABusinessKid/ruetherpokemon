@@ -63,7 +63,7 @@ export function neueGruppe(M, art = null) {
   if (!art) { const w = wurf(M); art = w < M.arten[0] ? 'familie' : w < M.arten[0] + M.arten[1] ? 'paar' : 'gruppe'; }
   const n = art === 'familie' ? 3 + Math.floor(wurf(M) * 3) : art === 'paar' ? 2 : 3 + Math.floor(wurf(M) * 3), g = { nr: ++M.nr, art, koepfe: [], z: 'geht', ab: -1, pts: [], s: 0, laenge: 0, i: 0, quer: 0, hb: 0, v: TEMPO * (0.82 + 0.36 * wurf(M)) * (art === 'familie' ? 0.9 : 1), ziel: null, bis: 0, halt: 0, x: 0, y: 0 };
   const einzeln = art === 'familie' && wurf(M) < 0.25;     // ein Erwachsener allein mit Kindern
-  FORM[art].slice(0, n).forEach(([seit, hinten, klein], i) => { if (!(einzeln && i === 1)) g.koepfe.push(kopf(M, M.nass && wurf(M) < 0.3 ? aus(M, PONCHO) : aus(M, klein ? KIND : GROSS), !!klein, seit, hinten)); });
+  FORM[art].slice(0, n).forEach(([seit, hinten, klein], i) => { if (!(einzeln && i === 1)) g.koepfe.push(kopf(M, M.nass && wurf(M) < (M.ponchos ? 0.75 : 0.3) ? aus(M, PONCHO) : aus(M, klein ? KIND : GROSS), !!klein, seit, hinten)); });
   return g;
 }
 
@@ -116,7 +116,7 @@ export function zielNeu(M, ab) { // nie gleich wieder hinaus
 }
 function neuesZiel(M, ab) {
   if (M.raus) return zielVon('Ausgang');
-  if (M.nahe.length && wurf(M) < 0.35) return aus(M, M.nahe); // Türen im Bild: Sonst sähe man nur Leute, die vorbeigehen
+  if (M.nahe.length && wurf(M) < (M.sturm ? 0.95 : 0.35)) return aus(M, M.nahe); // Türen im Bild: Sonst sähe man nur Leute, die vorbeigehen
   for (let i = 0; i < 4 && M.ziele.length; i++) { const z = aus(M, M.ziele); if (z.ab !== ab) return z; }
   let i; do i = Math.floor(wurf(M) * A.length); while (i === ab || i === VORP || A[i].art === 'notgasse'); return { name: A[i].n, ab: i, typ: 'platz' };
 }
@@ -197,7 +197,7 @@ export function ruecke(k, v, dt, einheiten, frei) {
   k.p.geht = d > 0.12 || (d > 0.02 && k.p.geht && s > v * 0.5 * dt / 1000); k.p.haltung = k.p.geht ? 'geht' : k.sitzt ? 'sitzt' : 'steht'; if (k.p.geht) { if (Math.abs(dx) > 0.03) k.p.dx = dx; } else if (k.schaut) k.p.dx = k.schaut;
 }
 
-const RECHT = (v, r) => ({ x0: v.x0 - r, y0: v.y0 - r, x1: v.x1 + r, y1: v.y1 + r }), in_ = (R, x, y) => !!R && x >= R.x0 && x <= R.x1 && y >= R.y0 && y <= R.y1;
+const RECHT = (v, r) => ({ x0: v.x0 - r, y0: v.y0 - r, x1: v.x1 + r, y1: v.y1 + r }), in_ = (R, x, y, r = 0) => !!R && x >= R.x0 - r && x <= R.x1 + r && y >= R.y0 - r && y <= R.y1 + r;
 /** Wie viele Köpfe gehören in diesen Ausschnitt? Summe über die Messpunkte, dazu der Faktor, der ein weit herausgezogenes Bild unter der Höchstzahl hält */
 export function erwartet(M, R) {
   const G = geo(); let n = 0; for (let ky = Math.floor(R.y0 / T8); ky <= Math.floor(R.y1 / T8); ky++) for (let kx = Math.floor(R.x0 / T8); kx <= Math.floor(R.x1 / T8); kx++) for (const q of (kx >= 0 && ky >= 0 && G.kacheln.get((kx << 8) | ky)) || []) if (in_(R, q.x, q.y)) n += koepfeJeFeld(M.dicht[q.ab]) * G.felder[q.ab];
@@ -216,14 +216,15 @@ export function schritt(M, dt, e) {
   }
   const engen = e.view, sicht = RECHT(engen, 0.5);
   for (const g of M.gruppen) {
-    const tempo = g.v * M.eilig * (g.eilt ? 1.8 : 1) * (g.ab >= 0 && M.dicht[g.ab] > 1 ? klemm(1.6 / M.dicht[g.ab], 0.3, 1) : 1), hier = in_(sicht, g.x, g.y);
-    if (g.folgt) g.folgt(g, dt);
+    const tempo = g.folgt ? 3.4 : g.v * M.eilig * (g.eilt ? 1.8 : 1) * (g.ab >= 0 && M.dicht[g.ab] > 1 ? klemm(1.6 / M.dicht[g.ab], 0.3, 1) : 1), hier = in_(sicht, g.x, g.y);
+    if (g.spricht > M.takt && e.einheiten?.some(u => Math.hypot(u.x - g.x, u.y - g.y) < 2.8)) g.halt = Math.max(g.halt, M.takt + 1200);
+    if (g.folgt) { /* läuft der Gruppe nach: ./leben.js */ }
     else if (g.halt > M.takt) { /* spricht gerade */ }
-    else if (g.z === 'steht') { if (M.takt > g.bis || M.raus && !g.fest) { g.ziel = neuesZiel(M, g.ab); if (!schicke(M, g, g.ziel, e.frei)) g.fort = !hier; if (!g.fort) g.bis = M.takt + 8000; } }
+    else if (g.z === 'steht') { if (!g.fest && (M.takt > g.bis || M.raus)) { g.ziel = neuesZiel(M, g.ab); if (!schicke(M, g, g.ziel, e.frei)) g.fort = !hier; if (!g.fort) g.bis = M.takt + 8000; } }
     else if (g.z === 'geht') { g.s += tempo * dt / 1000; if (g.hb !== g.hbZiel) g.hb += klemm(g.hbZiel - g.hb, -dt / 500, dt / 500); if (g.s >= g.laenge && !weiter(M, g)) ankunft(M, g, e.frei); }
     if (g.halt <= M.takt || g.z === 'steht') richte(M, g, e.frei);
     for (const k of g.koepfe) ruecke(k, tempo, dt, hier ? e.einheiten : null, hier && g.dann !== 'rein' && e.frei);
-    if (!g.fest && !in_(R, g.x, g.y) && !in_(alt || R, g.x, g.y)) g.fort = true;
+    if ((!g.fest || g.sonder && !g.folgt) && !in_(R, g.x, g.y) && !in_(alt || R, g.x, g.y)) g.fort = true;
   }
   M.gruppen = M.gruppen.filter(g => { if (g.fort && g.drin && M.kam) M.kam.set(g.ziel.key, M.takt); return !g.fort; });
   if (M.takt >= M.ab) { M.ab = M.takt + 400; ausgleich(M, e, R, sicht); }
