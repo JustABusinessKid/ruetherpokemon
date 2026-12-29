@@ -257,6 +257,23 @@ vorfaelle(k)                                       // die letzten 60 Ereignisse 
 - **Module.** `js/park/sim/index.js` reicht den Verbund der sechs Rechenkerne durch (`js/park/sim/bund.js`, `docs/park/sim-bund.md`); einen anderen Weg gibt es nicht. Ein Befehl zwischen zwei Minuten steht
   sofort im Spielstand.
 
+### Was die Welt von der Simulation zeigt
+
+Alle Funktionen stehen in `js/park/simwelt.js`, nehmen den Kontext `k` und lesen die gerechnete Minute; keine rechnet oder ändert etwas. `wo` ist ein Ort der Karten
+(`'park.hansaplatz'`, `'park-kesselhaus-og1'`, `'park-pyramide.tempelsaal'`), eine Bahn (`'bahnen-mlc'`, siehe „Feste Kennungen“), eine Welt (`'hafen'`) oder der Name aus der Simulation (`'Volldampf'`).
+Stellen kommen als `{ karte, x, y }` in Feldern. Was es nicht gibt, ist `null` (Listen: leer), ebenso alles ohne Simulation. Tests: `test/park/simwelt-ansicht.test.mjs`.
+
+| Funktion | Ein Satz |
+| --- | --- |
+| `parkuhr(k)` | Tag, Minute, `zeit` („14:05“), Wochentag, Öffnung (`auf`, `zu`, `offen`) und wie viele Minuten die Simulation noch nachholt (`hinkt`). |
+| `gaeste(k, x, y, radius)` | Die Gäste rund um ein Feld der Karte `park` als Grüppchen zum Zeichnen: `figuren` mit Art, Feld, nächstem Feld, Tun und Ziel, dazu Personen, Dichte und Ampel. |
+| `dichte(k, wo)` | Wie voll es ist: in einer Welt, auf einem Weg oder Platz Personen, Gäste je m² und Ampel, in einem Haus Personen, Wartende und freie Plätze. |
+| `schlange(k, wo)` | Wartende, Minuten, Gäste mit Zeitfenster und Plätze je Stunde an einer Bahn, am Eiskiosk oder an einem mobilen Stand; Lokale mit Tischen haben keine Schlange. |
+| `offen(k, wo)` | Ob ein Tor, eine Bahn oder ein Betrieb offen ist, und wenn nicht, warum, in einem Satz für den Spieler. |
+| `personal(k, wo)` | Alle im Dienst (rund 650) mit Station, Kleidung, Status und Platz auf der Karte `park` oder `park-gaenge`; mit `wo` nur die von dort. |
+| `stoerfaelle(k)` | Die laufenden Störfälle mit dem Ereignis des Pakets `sicherheit`, Ort, Schritt (`nr` von `von`), Text, wer handelt, Restminuten und offener Frage. |
+| `licht(k, wo)` | Ob ein Haus, Raum, Platz oder eine Welt Strom hat und ob Licht brennt (`an`, `notlicht`, `aus`); draußen brennen die Laternen von 18 bis 6 Uhr. |
+
 ### Zwei Spieler
 
 Jeder führt seinen eigenen Park (Sebis Entscheidung vom 28.12.2026). Beide rechnen mit demselben Seed (2027) auf derselben Uhr.

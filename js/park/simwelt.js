@@ -4,8 +4,12 @@
 //   modus(k)           → 'casual' | 'simulation' · umschalten mit der Wirkung { flag: { 'sim-modus': 'simulation' } }
 //   vorfaelle(k)       → die letzten Ereignisse [{ tag, minute, modul, art, ort, schwere, text }], das jüngste zuletzt
 //   parkzeit(l, tag0)  → { tag, minute } der Simulation zur Lage l
+//   parkuhr, gaeste, dichte, schlange, offen, personal, stoerfaelle, licht  → was im Bild zu sehen ist, siehe unten „Was die Welt zeigt“
+import { hhmm } from '../ibiza/kern.js';
 import { PARK } from './daten.gen.js';
 import { simulation } from './sim/index.js';
+import { ORTE, sichtbar } from './sim/gaeste/index.js';
+import { STATIONEN, personal as leute } from './sim/betrieb/index.js';
 
 const TAG = 1440, SEED = 2027, STUNDE = 60, GROB = 5, MELDE_AB = 3, MERKT = 60;
 export const MODUS = 'sim-modus';
@@ -63,6 +67,87 @@ function schritt(k, frei = scheibe) { // bis: die nächste Parkminute, die noch 
 export const park = k => (!bauer ? null : lebt?.hinten && lebt.z === k.s.pakete.sim ? lebt.S : schritt(k)); // holt sie gerade nach, gilt der letzte Stand
 const nachholen = (k, frei) => { try { schritt(k, frei); } catch (e) { console.warn('Park-Simulation', e); } return !!lebt?.hinten; }; // ein Fehler im Modul hält weder das Betreten noch das Bild an
 export const vorfaelle = k => k.s.pakete.sim?.log ?? [];
+
+// ---------- Was die Welt zeigt ----------
+// Kleine Fragen der Pakete an die gerechnete Minute, jede mit dem Kontext k. wo ist ein Ort der Karten ('park.kesselhaus', 'park-kesselhaus-og1', 'park-pyramide.tempelsaal'),
+// eine Bahn ('bahnen-mlc'), eine Welt ('hafen') oder der Name, den die Simulation sagt ('Volldampf'). Stellen kommen als { karte, x, y } in Feldern zurück.
+// Kennt die Simulation etwas nicht oder läuft keine, ist die Antwort null (bei Listen leer).
+const FELD = 1.28; // Meter je Feld: Die Simulation rechnet in Metern, die Karten in Feldern
+const BAHNEN = { dive: 'Der Sturz der Maschine', mlc: 'Volldampf', inka: 'Die Rache der Inka', familie: 'Familienachterbahn', schweber: 'Der Dschungel-Schweber', flug: 'Flug über die Arktis', eis: 'Durch das Eis',
+  turm: 'Leuchtturm der Winde', rafting: 'Sturmbucht', grotte: 'Die Schmugglergrotte', rundfahrt: 'Hafenrundfahrt', grabkammern: 'Pyramide: Grabkammern', wildwasser: 'Pyramide: Wildwasserbahn', nordlicht: 'Die Legende des Nordlichts' };
+const RAEUME = { 'park-pyramide.tempelsaal': 'Tempelsaal', 'park-pyramide.tempelwaechter': 'Der Tempelwächter', 'park-pyramide-ug': 'Tempelbar', 'park-polarhalle.eisbar': 'Eisbar', 'park-polarhalle.eiswand': 'Die Eiswand',
+  'park-polarhalle.forschungslager': 'Das Forschungslager', 'park-hafenhotel.hotelbar': 'Hotelbar im Hafenhotel' };
+// Räume unten und ihre Verbraucher im Stromnetz, soweit sie dort anders heißen
+const UNTEN = { buero: 'buero-des-eigentuemers', wasser: 'wasseraufbereitung', bahnwerkstatt: 'achterbahnwerkstatt', ...Object.fromEntries([1, 2, 3].map(n => [`bereitschaft-${n}`, `bereitschaftsraum-${n}`])),
+  ...Object.fromEntries(['maschinen', 'hafen', 'dschungel', 'polar'].map(w => [`ruhe-${w}`, `beruhigungsraum-${w}`])) };
+const TORE = ['tor', 'tor-hafen', 'tor-schlucht', 'tor-dschungel', 'tor-eis', 'tor-kohle']; // Reihenfolge der sechs Sektortore in PARK.sicherheit
+const PLATZ = { eingang: 'tor', maschinen: 'kesselplatz', hafen: 'hansaplatz', dschungel: 'tempelplatz', polar: 'dorfplatz', betrieb: 'energie' }; // die Laternen einer Welt hängen am Netz ihres Platzes
+const STEHT = { geschlossen: 'Geschlossen.', wartung: 'Wartung.', pruefung: 'Probefahrt.', bereit: 'Gleich geht es los.', stoerung: 'Störung.', stillstand: 'Die Bahn steht.', evakuierung: 'Die Gäste werden gerade geholt.', wettersperre: 'Gewitter.', fernstopp: 'Von der Zentrale gestoppt.', notstopp: 'Notstopp.' };
+const EREIGNIS = { kind: 'kind', bahn: 'stillstand', medizin: 'notfall', gewitter: 'gewitter', strom: 'stromausfall', rohrbruch: 'rohrbruch', kaelte: 'kaelte', gasse: 'gedraenge', raeumung: 'raeumung' }; // Ablauf der Zentrale → Ereignis des Pakets sicherheit
+const schlicht = t => t.toLowerCase().replaceAll('ä', 'ae').replaceAll('ö', 'oe').replaceAll('ü', 'ue').replaceAll('ß', 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const WEGE = PARK.wege.map((w, i, l) => { const g = l.filter(x => x.name === w.name); return `weg-${schlicht(w.name)}${g.length > 1 ? `-${g.indexOf(w) + 1}` : ''}`; }); // wie die Orte auf der Karte park: gleiche Namen durchgezählt
+const ORT_IN = ORTE.map(o => o.key), STATION_IN = Object.fromEntries(STATIONEN.map(s => [s.id, s.ort])); // in welchem Haus eine Stelle der Gäste, eine Station liegt
+const HAEUSER = new Set(Object.values(PARK.orte).map(o => o.name));
+const feld = ([x, y], unten) => ({ karte: unten ? 'park-gaenge' : 'park', x: x / FELD, y: y / FELD });
+const haus = wo => { const [a, b] = wo.split('.'); return a === 'park' ? b ?? a : a.replace(/^park-/, '').replace(/-(og\d|ug|gondel)$/, ''); }; // Schlüssel in PARK.orte
+const nameVon = wo => BAHNEN[/^bahnen-(.+)/.exec(wo)?.[1]] ?? RAEUME[wo] ?? RAEUME[wo.split('.')[0]] ?? wo;
+const frag = (k, modul) => park(k)?.lies(modul) ?? null;
+// Was unter einem Namen oder in einem Haus liegt, dazu die Halle nicht, in der man bei Gewitter steht
+const stellen = (G, wo) => { const name = nameVon(wo), l = G.orte.filter(o => o.typ !== 'halle'), eins = l.filter(o => o.name === name); if (eins.length) return eins; const h = haus(wo), n = PARK.orte[h]?.name; return n ? l.filter(o => ORT_IN[o.nr] === h) : []; };
+
+/** Uhr des Parks: { tag, minute, zeit: '14:05', wochentag (0 = Montag), auf, zu (Minuten), offen, hinkt (Minuten, die noch nachzurechnen sind) } */
+export function parkuhr(k) {
+  const L = frag(k, 'leitung'); if (!L) return null;
+  const z = k.s.pakete.sim, um = z.bis - 1, minute = um % TAG, tag = Math.floor(um / TAG) + 1, p = parkzeit(k.l, z.tag0), { von, bis } = L.oeffnung;
+  return { tag, minute, zeit: hhmm(minute), wochentag: (tag - 1) % 7, auf: von, zu: bis, offen: minute >= von && minute < bis, hinkt: Math.max(0, (p.tag - 1) * TAG + p.minute - um) };
+}
+/** Gäste im Bild rund um ein Feld der Karte park: { personen, wartend, dichte, ampel, figuren: [{ art, personen, gruppen, feld, nach, tut, ziel }] } */
+export const gaeste = (k, x, y, radius = 14) => (frag(k, 'gaeste') ? sichtbar(park(k).z.m.gaeste, x, y, radius) : null);
+/** Wie voll es ist, in einer Welt, auf einem Weg oder Platz, in einem Haus: draußen { personen, dichte (je m²), ampel ('gruen' | 'gelb' | 'rot') }, im Haus { personen, wartend, frei (Plätze, null ohne Tische) } */
+export function dichte(k, wo) {
+  const G = frag(k, 'gaeste'), h = haus(wo); if (!G) return null;
+  const B = G.bereiche[h]; if (B) return { personen: B.personen, dichte: B.dichte, ampel: ['rot', 'gelb'].find(f => G.abschnitte.some(a => a.welt === h && a.ampel === f)) ?? 'gruen' };
+  const w = [h, h.replace(/-\d+$/, '')].map(n => WEGE.indexOf(n)).find(i => i >= 0), W = w === undefined ? G.abschnitte.find(a => a.name === wo || (a.art === 'platz' && schlicht(a.name) === h)) : G.wege[w];
+  if (W) return { personen: W.personen, dichte: W.dichte, ampel: W.ampel };
+  const l = stellen(G, wo); return l.length ? { personen: l.reduce((n, o) => n + o.drin, 0), wartend: l.reduce((n, o) => n + o.schlange, 0), frei: l.some(o => o.frei !== undefined) ? l.reduce((n, o) => n + (o.frei ?? 0), 0) : null } : null;
+}
+/** Anstehen an einer Bahn, am Eiskiosk, an einem Stand: { wartende, minuten, app (Gäste mit Zeitfenster), proStunde }; wo es Tische gibt, steht niemand an, dort sagt dichte, wie viele Plätze frei sind */
+export function schlange(k, wo) {
+  const G = frag(k, 'gaeste'), l = G ? stellen(G, wo).filter(q => q.wartezeit !== undefined) : [], o = l[0];
+  return l.length === 1 ? { // in Pyramide und Polarhalle stehen mehrere Schlangen: null, bis man sagt, welche
+    wartende: o.schlange, minuten: o.wartezeit, app: (o.virtuell ?? 0) + (o.gerufen ?? 0), proStunde: o.proStunde ?? null } : null;
+}
+/** Offen oder zu, für ein Tor, eine Bahn, einen Betrieb: { offen, grund } (grund: ein Satz für den Spieler, leer wenn offen) */
+export function offen(k, wo) {
+  const S = park(k), G = S?.lies('gaeste'); if (!G) return null;
+  const ja = { offen: true, grund: '' }, nein = grund => ({ offen: false, grund }), name = nameVon(wo), t = TORE.indexOf(haus(wo)), T = S.lies('sicherheit').tore.find(x => x.nr === t || x.name === wo);
+  if (T) return T.zu ? nein('Das Tor ist zu.') : ja;
+  const F = Object.values(S.lies('bahnen').fahrgeschaefte).find(f => f.name === name); if (F) return F.status === 'offen' ? ja : nein(F.grund ? `${F.grund.replace(/\.$/, '')}.` : STEHT[F.status]);
+  const l = stellen(G, wo), betriebe = Object.values(S.lies('betrieb').betriebe), n = l[0]?.name ?? name, B = betriebe.find(b => b.name === n), Z = Object.values(S.lies('leitung').betriebe).find(b => b.name === n), { minute } = parkuhr(k);
+  if (!l.length && !B) return null;
+  if (l.length ? l.some(o => o.offen) : B.offen) return ja;
+  if (Z && (minute < Z.von || minute >= Z.bis)) return nein(`Geöffnet von ${hhmm(Z.von)} bis ${hhmm(Z.bis)} Uhr.`);
+  return nein(B?.ohneStrom ? 'Kein Strom.' : B?.vonHand ? 'Heute geschlossen.' : G.raeumung?.laeuft ? 'Der Park wird geräumt.' : B ? 'Gerade ist niemand da.' : 'Geschlossen.');
+}
+/** Wer Dienst hat, jeder mit seinem Platz: [{ id, station, name, schicht, welt, kleid, kleidung, status, ort: { karte, x, y } }]; mit wo (Station, Haus, Bahn) nur die von dort */
+export function personal(k, wo = null) {
+  if (!frag(k, 'betrieb')) return [];
+  const st = k.s.pakete.sim.stand; if (gemerkt.stand !== st) gemerkt = { stand: st, leute: leute(park(k).z.m.betrieb).map(({ ort, ebene, ...p }) => ({ ...p, ort: feld(ort, ebene !== 'oben') })) }; // einmal je Minute
+  if (!wo) return gemerkt.leute;
+  const name = nameVon(wo), h = PARK.orte[haus(wo)] && haus(wo); return gemerkt.leute.filter(p => p.station === wo || p.name === name || (h && STATION_IN[p.station] === h));
+}
+let gemerkt = { stand: null, leute: [] };
+/** Laufende Störfälle: [{ id, ereignis ('sicherheit-kind' …), name, schwere, ort, bei (wo der Schritt gerade spielt), schritt, nr, von, text, wer, rest (Minuten), frage }] */
+export const stoerfaelle = k => (frag(k, 'sicherheit')?.ablaeufe ?? []).map(a => {
+  const o = q => ({ ...feld([q.x, q.y], q.sektor === 'service' && !HAEUSER.has(q.name)), name: q.name });
+  return { id: a.id, ereignis: `sicherheit-${EREIGNIS[a.art]}`, name: a.name, schwere: a.schwere, ort: o(a.ort), bei: o(a.schrittOrt ?? a.ort), schritt: a.schritt, nr: a.schrittNr, von: a.schritte, text: a.text, wer: a.wer, rest: a.restMin, frage: a.entscheidung };
+});
+/** Strom und Licht in einem Haus, einem Raum, auf einem Platz oder in einer Welt: { strom, licht ('an' | 'notlicht' | 'aus') }; draußen brennen die Laternen nur, wenn es dunkel ist */
+export function licht(k, wo) {
+  const N = frag(k, 'netze'), h = haus(wo), raum = wo.split('.')[1]; if (!N) return null;
+  const unten = h === 'gaenge' || h.startsWith('u-'), V = N.verbraucher[h === 'gaenge' ? `raum-${UNTEN[raum] ?? raum}` : unten ? `unterkunft-${h.slice(2)}` : PLATZ[h] ?? h] ?? (unten ? N.verbraucher.gangnetz : null); if (!V) return null; // Flure und Reserveräume hängen am Netz der Gänge
+  const draussen = h in PLATZ || /platz$|^tor/.test(h); return { strom: V.strom, licht: draussen ? (V.strom && frag(k, 'betrieb').laternen ? 'an' : 'aus') : V.strom ? 'an' : N.strom.notlicht.an ? 'notlicht' : 'aus' };
+}
 
 const zahl = (v, d = 0) => (Number.isFinite(v) ? v : d), wort = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 export default {
