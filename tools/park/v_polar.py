@@ -64,7 +64,7 @@ GEBAEUDE = {
     "wc-po2": VH.holz("natur", "blau", hoehe=48, schild=None, lichter=False, zeug=[("ofenrohr", -.5, -.4), ("luke", .1, .5), ("luke", .5, .5)]),
     "wc-po": VH.holz("natur", "blau", hoehe=46, schild=None, lichter=False, zeug=[("ofenrohr", .5, -.4), ("luke", -.2, .5)]),
 }
-WEG = ["laterne", "bank", "tisch", "muelleimer", "stand", "vordach"]
+WEG = ["laterne", "bank", "tisch", "muelleimer", "stand"]
 
 
 # ---------------------------------------------------------------- Tannen: nach festem Muster auf allem, was frei ist
@@ -101,8 +101,9 @@ def tannen():
 
 # ---------------------------------------------------------------- Dinge von Hand: (Name, x, y[, dict]) in Feldern; Festes an Wänden, auf Schnee oder auf Feldecken
 LATERNEN = [(382, 237), (396, 226), (411, 240), (395, 251), (442, 254), (426, 254), (410, 254), (405, 224), (347, 237), (364, 243), (345, 246), (342, 255), (347, 266), (344, 276), (385, 228), (373, 234), (343, 285)]
+FEUER = ((386, 230), (405, 230), (386, 245), (405, 245))                          # die vier Feuerschalen des Dorfplatzes: Feld (fest, festes.py)
 SACHEN = [
-    ("feuerschale", 387, 231), ("feuerschale", 405, 231), ("feuerschale", 387, 245), ("feuerschale", 405, 245),
+    *[("feuerschale", x + .5, y + .7) for x, y in FEUER],
     # Dorfplatz, Rand
     ("eisfigur", 397.2, 224.5, dict(art="baer")), ("eisfigur", 407.3, 228.2, dict(art="eule")), ("eisfigur", 410.0, 245.7, dict(art="kristall")), ("wegweiser", 406.5, 226.7), ("kisten", 387.6, 225.4), ("eislaterne", 392.4, 224.4), ("eislaterne", 394.4, 224.2),
     ("grossfeuer", 407.6, 249.9), ("bank", 409.9, 249.2), ("holzstapel", 409.6, 247.7), ("schneemann", 409.7, 230.6), ("motorschlitten", 409.6, 251.6),
@@ -123,9 +124,8 @@ SACHEN = [
     ("iglu", 354.6, 316.8), ("bank", 357.6, 318.6), ("gestell", 358.8, 316.4), ("fass", 356.6, 320.8), ("schlitten", 354.0, 320.6), ("eisloch", 357.2, 321.6), ("eisloch", 352.6, 339.0), ("eisloch", 355.2, 340.4), ("eisloch", 351.8, 341.8), ("kisten", 356.4, 338.2), ("zelt", 354.4, 336.6, dict(farbe=1)),
     ("wetterstation", 414.0, 213.6), ("kisten", 416.2, 214.8), ("flagge", 412.2, 215.0), ("aggregat", 415.6, 217.4), ("iglu", 441.0, 216.7), ("flagge", 438.4, 215.9, dict(farbe=1)), ("motorschlitten", 437.4, 217.7, dict(farbe=2)),
     ("zelt", 324.6, 234.6), ("grossfeuer", 327.4, 236.8), ("schlitten", 324.4, 238.4), ("holzstapel", 328.4, 233.8), ("kisten", 322.6, 236.8), ("flagge", 329.4, 239.4)]
-# Türen, die nicht in einer sichtbaren Südwand liegen: Windfang über dem ersten Feld davor; Aushängeschilder (Zeichen statt Schrift)
-WINDFANG = [(364.5, 244.35, "rot"), (382.3, 239.4, "rot"), (392.2, 250.2, "blau"), (344.3, 274.4, "natur"), (348.2, 254.9, "ocker"), (411.0, 235.4, "rot")]
-SCHILDER = [("tasse", 383.4, 226.4, (52, 104, 84)), ("jacke", 384.0, 239.4, (150, 46, 40)), ("topf", 366.4, 243.0, (176, 116, 40)), ("fisch", 346.7, 254.8, (60, 48, 42)), ("rose", 394.0, 250.0, (52, 92, 134)), ("wc", 370.0, 234.2, (52, 92, 134)), ("wc", 344.6, 272.3, (52, 92, 134)), ("bett", 410.6, 233.4, (150, 46, 40))]
+# Aushängeschilder an Türen in der Südfassade (Zeichen statt Schrift); die übrigen Türen haben Vorbauten (k_eingang)
+SCHILDER = [("tasse", 383.4, 226.4, (52, 104, 84)), ("wc", 370.0, 234.2, (52, 92, 134))]
 RING = [(396 + 12.6 * math.cos(math.radians(w)), 238 + 12.0 * math.sin(math.radians(w))) for w in (28, 68, 112, 152, 208, 248, 292, 332)]
 MASTEN = [(round(x), round(y)) for x, y in RING]
 
@@ -171,12 +171,11 @@ def ZEICHNE(base, top, fe):
     for oid, o in R.orte().items():
         if "polar" not in o["tags"] or o["kind"] == "weg": continue
         for x, y, *_ in o["spots"].get("sitz", ()): ding("tisch" if o["kind"] == "gastro" else "bank", x, y + (0 if o["kind"] == "gastro" else .2))
-    for i, (x, y) in enumerate(K.staende()):
-        if F.bereich_von(x, y) == "polar": ding("stand", x, y + .35, ware=("wolle", "fackel")[i % 2])
+    for i, (x, y) in enumerate(K.standplatz()):
+        if F.bereich_von(x, y) == "polar": ding("stand", x, y - .05, ware=("wolle", "fackel")[i % 2])
     for a, b, s in ketten():                                                      # wo eine Kette nicht an einem Haus endet, steht ein Pfahl
         for x, y in (a, b):
             if HS.besitz()[int(y + 1.35), int(x)] == 0: ding("pfahl", x, y + 1.35)
-    for x, y, f in WINDFANG: ding("windfang", x, y, farbe=f)
     for n, x, y, f in SCHILDER: ding("schild", x, y, bild=n, farbe=f)
     for _, n, x, y, o in sorted(L, key=lambda e: (e[0], e[2])):
         if n == "tanne": VE.setze_tanne(base, top, x - fe.x0, y - fe.y0, o[0], o[1], (.62, .8, .45)[o[1] % 3], o[2])
@@ -185,7 +184,6 @@ def ZEICHNE(base, top, fe):
             if n in ("feuerschale", "grossfeuer"): fe.leuchte(x / TP, y / TP - (.5 if n == "feuerschale" else .8), "feuer", "orange", 3.4 if n == "feuerschale" else 5.0)
             elif n == "laterne": fe.leuchte(x / TP + .47 * o["seite"], y / TP - 1.45, "laterne", "warm", 3.0)
             elif n == "eislaterne": fe.leuchte(x / TP, y / TP - .2, "kerze", "warm", 1.4)
-            elif n == "windfang": fe.leuchte(x / TP, y / TP + .8, "laterne", "warm", 2.4)
             elif n == "schild": fe.leuchte(x / TP, y / TP, "schrift", "warm", 1.6, b=28, h=22)
             elif n == "mast": fe.leuchte(x / TP, y / TP - 3.4, "laterne", "warm", 2.2)
     # Rauch aus den Kaminen
@@ -209,5 +207,5 @@ def _kette(top, fe, a, b, seed, sack=14):
 
 
 if __name__ == "__main__":                                                       # Selbstprüfung: Festes steht nicht auf der Mitte eines begehbaren Felds
-    g = F.begehbar(); weich = {"windfang", "schild"}; fehl = [(n, x, y) for n, x, y, *_ in SACHEN + [("laterne", *p) for p in LATERNEN] + [("mast", *p) for p in MASTEN] if n not in weich and g[int(y), int(x)] and max(abs(x % 1 - .5), abs(y % 1 - .5)) < .34]
+    g = F.begehbar(); weich = {"schild", "feuerschale"}; fehl = [(n, x, y) for n, x, y, *_ in SACHEN + [("laterne", *p) for p in LATERNEN] + [("mast", *p) for p in MASTEN] if n not in weich and g[int(y), int(x)] and max(abs(x % 1 - .5), abs(y % 1 - .5)) < .34]
     aus = [(n, x, y) for n, x, y, *_ in SACHEN if F.bereich_von(x, y) != "polar"]; print(len(SACHEN), "Dinge,", len(tannen()) if "tannen" in __import__("sys").argv else "", "auf Feldmitten:", fehl, "außerhalb:", aus); assert not fehl and not aus

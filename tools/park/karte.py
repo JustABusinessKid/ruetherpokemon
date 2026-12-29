@@ -5,7 +5,8 @@ kein Wert wird abgetippt.
     import karte as K                      # sys.path: tools/park
     K.W, K.H, K.FELD_M, K.START            560, 560, 1.28 (Meter je Feld, aus Kartenbreite / Feldzahl), [280, 420]
     K.raster()                             560 Zeilen der JSON, unverändert (Zeichen: K.J["zeichen_aussen"])
-    K.spielraster()                        dasselbe mit den Notgassen aus data/notgassen.json (einzige Abweichung von der JSON)
+    K.spielraster()                        dasselbe mit den Notgassen aus data/notgassen.json (Grundlage des Bilds)
+    K.festes()                             [(x, y, Grund)]: was auf begehbaren Feldern fest gezeichnet ist; auf der Spielkarte T
     K.tueren()                             61 × {feld [x, y], name, kennung}; spätere Innenkarte: K.raumkarte(kennung) = "park-<kennung>"
     K.orte()                               89 × kennung -> {name, art, bereich, zone, rect, umriss (Felder), flaeche, hoehe, info, stellen}
     K.zonen()                              fünf Bereiche: kennung -> Umriss in Feldern; K.zone_von(x, y) -> kennung | None; K.zonenfeld()[y][x]
@@ -57,13 +58,19 @@ def notgassen():
 
 
 @functools.lru_cache(None)
+def festes():
+    """[(x, y, Grund)] aus data/festes.json (schreibt tools/park/festes.py): begehbare Felder der JSON, auf denen ein fester Körper gezeichnet ist"""
+    J_ = json.loads((DATEN / "festes.json").read_text(encoding="utf-8")); return [(x, y, was) for was, l in J_["felder"].items() for y, a, b in l for x in range(a, b + 1)]
+
+
+@functools.lru_cache(None)
 def spielraster():
-    """Raster der JSON mit den Notgassen (jedes geänderte Feld steht in data/notgassen.json und wird hier zu Pflaster)"""
+    """Raster der JSON mit den Notgassen (jedes geänderte Feld steht in data/notgassen.json und wird hier zu Pflaster, Wasser zu Steg)"""
     rows = [list(r) for r in raster()]
     for g in notgassen()["gassen"]:
         for x, y, vorher in g["felder"]:
             assert rows[y][x] == vorher, f"Notgasse {g['nr']}: Feld {x}/{y} ist {rows[y][x]!r}, erwartet {vorher!r} (JSON geändert? python tools/park/spiel.py neu laufen lassen)"
-            rows[y][x] = "."
+            rows[y][x] = "=" if vorher == "W" else "."
     return ["".join(r) for r in rows]
 
 
@@ -148,6 +155,15 @@ def wege():
 
 def staende():
     return [feld(p) for p in D["staende"]]
+
+
+# Stand -> verschobener Platz: an der Polarlichterhalle zwei Felder nach Westen (vor der Tür 406/258 bleibt es frei), am Kühlhaustor zwei nach Süden (der Bogen bleibt frei), am Tempel, im Lotsengang und in der Seitengasse der Hafenstadt an den Rand (daneben bleiben die 3,5 m Gasse des Auftrags)
+STAND_WEG = {3: (402, 258), 7: (331, 295), 6: (285, 108), 10: (222, 158), 12: (215, 217)}
+
+
+def standplatz():
+    """Wo die 15 Verkaufsstände gezeichnet und fest sind: [(X, Y)] = Mitte der Vorderkante auf einer Feldecke. Ein Stand füllt 2 x 2 Felder, X − 1 und X, Y − 2 und Y − 1 (die Stelle der JSON liegt darin)"""
+    return [STAND_WEG.get(i, (round(x), int(y) + 1)) for i, (x, y) in enumerate(staende())]
 
 
 def bauten():

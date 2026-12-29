@@ -335,15 +335,6 @@ def _schild(b, rng, bild="tasse", farbe=(60, 96, 132)):
     elif bild == "bett": b.recht(-9, 0, 9, 5, w, e, None); b.recht(-9, -5, -7, 8, w, e, None); b.recht(7, 0, 9, 8, w, e, None); b.oval(-6, -4, 0, 0, w, e, None)
 
 
-@ding("windfang", 40, 60, 44, 34)
-def _windfang(b, rng, farbe="rot", breit=46, tief=32):
-    """Windfang vor einer Tür (top, man geht darunter durch), Mitte (0, 0): Schneedach mit First, Pfosten, Laterne; am Boden (base) Matte und warmer Schein"""
-    w, h, f = breit // 2, tief // 2, dict(rot=ROT, blau=(62, 104, 146), gruen=(74, 128, 98), ocker=(206, 154, 72), natur=H2)[farbe]; b.recht(-14, h - 12, 14, h + 8, (150, 54, 46)); b.recht(-11, h - 9, 11, h + 5, None, rand=(226, 176, 96))
-    for x in (-w + 2, w - 3): b.recht(x - 1, -h + 6, x + 2, h + 10, H3, "t")
-    b.poly([(-w - 4, -h - 6), (0, -h - 14), (0, h + 2), (-w - 4, h + 6)], WEISS, "t", SCHNEE[5]); b.poly([(0, -h - 14), (w + 4, -h - 6), (w + 4, h + 6), (0, h + 2)], SCHNEE[2], "t", SCHNEE[5]); b.linie([(-w + 4, -h), (-w + 4, h + 2)], SCHNEE[2], 1, "t"); b.linie([(-w + 13, -h - 4), (-w + 13, h)], SCHNEE[2], 1, "t"); b.linie([(w - 8, -h - 2), (w - 8, h + 2)], SCHNEE[3], 1, "t")
-    b.poly([(-w - 5, h + 6), (0, h + 2), (w + 5, h + 6), (w + 5, h + 10), (0, h + 6), (-w - 5, h + 10)], f, "t"); [b.linie([(x, h + 9), (x, h + 11 + int(5 * rng.random()))], EIS[1], 1, "t") for x in range(-w, w + 1, 4)]; b.recht(-4, h + 6, 4, h + 15, WARM[1], "t", EISEN2); b.recht(-2, h + 8, 1, h + 12, WARM[0], "t", None)
-
-
 @ding("aggregat", 44, 60, 52, 14)
 def _aggregat(b, rng):
     """Kälteaggregat der Halle: Kasten mit zwei Lüftern, bereifte Rohre"""

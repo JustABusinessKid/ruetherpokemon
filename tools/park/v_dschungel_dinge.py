@@ -334,24 +334,6 @@ def schatt(base, P, w):
 def _linie(size, P, w): im = Image.new("1", size, 0); ImageDraw.Draw(im).line(P, fill=1, width=w); return np.asarray(im)
 
 
-# ---------------------------------------------------------------- Eingänge, die nicht in der Südfront sitzen
-def eingaenge(base, top, fe):
-    """Palmdach über der Tür, Bastmatte davor, Holztafel mit Bildzeichen am Türpfosten (statt des Vordachs aus dem Gerüst)"""
-    import render as R
-    geh = F.begehbar(); z = {(x, y): n for n, x, y in ZEICHEN}
-    for k, x, y, s in R.tuerlage():
-        if s == "o" or k == "pyramide" or F.bereich_von(x, y) != "dschungel" or not fe.drin(x, y, 3): continue
-        ax, ay = {"l": (1, 0), "r": (-1, 0), "u": (0, -1)}[s]
-        if not geh[y + ay, x + ax]: ax, ay = next(((p, q) for p, q in ((ax, ay), (ay, ax), (-ay, -ax), (-ax, -ay)) if geh[y + q, x + p]), (ax, ay))
-        cx, cy = fe.px(x + .5 + ax * .5, y + .5 + ay * .5); d = ImageDraw.Draw(base); f = lambda t, r: (cx + ax * t - ay * r, cy + ay * t + ax * r); mx, my = f(20, 0)
-        d.rectangle([mx - 15, my - 15, mx + 15, my + 15], fill=H[3], outline=INK); [d.line([(mx - 13, my + q), (mx + 13, my + q)], fill=B[1 + (q // 4) % 2], width=2) for q in range(-12, 14, 4)]; d.rectangle([mx - 8, my - 8, mx + 8, my + 8], outline=(188, 74, 48))
-        schatt(base, [f(24, -26), f(24, 38)], 26); d = ImageDraw.Draw(top); d.polygon([f(-20, -34), f(-20, 34), f(18, 40), f(18, -40)], fill=H[3], outline=INK); rnd = N.rnd(x * 7 + y)
-        for i in range(44): r = -37 + i * 1.72; e = 18 + int(rnd.integers(0, 8)); d.line([f(-18, r * .9), f(e, r)], fill=t_(DB.STROH)[int(rnd.integers(0, 5))], width=2)
-        d.line([f(-18, -32), f(-18, 32)], fill=t_(DB.STROH)[0], width=4); d.line([f(-14, -33), f(-14, 33)], fill=H[4]); [d.line([f(-20, r), f(-15, r)], fill=H[4], width=2) for r in range(-28, 30, 14)]
-        q = f(4, 50); w = f(4, -50); g = lambda p: geh[int((p[1] + fe.y0) // TP), int((p[0] + fe.x0) // TP)] if 0 <= (p[1] + fe.y0) // TP < F.H else True; q = w if g(q) and not g(w) else q
-        DB.schildchen(ImageDraw.Draw(top), int(q[0]), int(q[1]) - 6, z.get((x, y), "info"), 12); fe.leuchte(x + .5 + ax, y + .5 + ay, "laterne", "warm", 2.2)
-
-
 # ---------------------------------------------------------------- Bambusbrücke am Tempelpfad
 def bruecke(base, top, fe):
     if not fe.sieht(258, 121, 268, 136): return

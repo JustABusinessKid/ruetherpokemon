@@ -7,16 +7,17 @@ Abgehakt wird nur, was gebaut **und** geprüft ist. Nach einer Unterbrechung zue
 
 ## Lage
 
-- **Stand 29.12.2026, Stufe 1 fertig, Stufe 2 als Karte fertig (Branch `pk-karte`):** Die Karte `park` ist gebacken (2.895 Bildstücke, 88,6 MB, `art/ibiza/in-park/`), alle vier Welten, Betriebshof und Umland sind gezeichnet, keine Naht an den Blockgrenzen.
+- **Stand 29.12.2026, Stufe 1 fertig, Stufe 2 als Karte fertig (Branch `pk-karte`):** Die Karte `park` ist gebacken (2.896 Bildstücke, 107,9 MB, `art/ibiza/in-park/`), alle vier Welten, Betriebshof und Umland sind gezeichnet, keine Naht an den Blockgrenzen.
   Die Ebene `park-gaenge` ist eingemischt, die 27 Kulissentüren sind auf der Außenkarte zu sehen. Befehle, Messwerte, Schwächen je Bereich: `docs/park/karte.md`, „Bilder: Backstraße“; Gänge: `docs/park/gaenge.md`; Anleitung zum Zeichnen: `tools/park/NOTES.md`.
-  Prüfung: `node --test "test/park/*.test.mjs"` (22 von 22), `zusatzkarten`, `seite`, `rahmen` (23 von 23), Firefox in Handybreite an vier Stellen ohne Fehler in der Konsole.
+  Prüfung: `node --test "test/park/*.test.mjs"` (22 von 22), `zusatzkarten`, `seite`, `rahmen` (23 von 23), Firefox in Handybreite an sechzehn Stellen ohne Fehler in der Konsole.
+- **Nachbesserung 29.12.2026 (Branch `pk-karte`):** Farben der Bildstufen 1 bis 4 ohne Sprung an Stückgrenzen, gezeichnete Körper sind fest (Autos, Busse, Einlass, Stände, Fabrikhof, Stahltor), 46 Türen haben einen Vorbau, alle zehn Notgassen liegen,
+  die 649 Felder der Gänge stehen als Liste im Test. Einzelheiten: `docs/park/karte.md` („Festes auf begehbaren Feldern“, „Notgassen“, „Besuchertüren“, „Größe“).
 - **Nächster Schritt:** Mit dem Rahmen der zweiten Welt (`pk-r1` bis `pk-r5`) zusammenführen, dann `python tools/park/gaenge.py daten` und `python tools/park/spiel.py` (Türziele mit Feld), Bildschicht für `js/ibiza/park/licht.gen.js`, `sw.js` neu erzeugen.
-- **Notgassen:** acht von zehn liegen im Raster (3 Felder breit, zusammen 572 m, jedes geänderte Feld in `tools/park/data/notgassen.json`). Notausgang 3 und 4 liegen an der Außenwand des Hafenhotels:
-  Im Park führt kein Weg dorthin, der kein benanntes Gebäude quert. Dort gibt es nur den Durchlass durch den Zaunstreifen.
-- **Bekannte Fehler:** (1) Innere Notgasse zu Notausgang 3 und 4 fehlt. (2) Unten steht „Wasserfallgrotte (kapsel, 1500 Euro, 329/181)“; laut JSON und Auftrag liegt sie bei 340/188 (329/181 ist „Hinter dem Wasserfall“).
+- **Notgassen:** zehn von zehn (3 Felder breit, zusammen 637 m, jedes geänderte Feld in `tools/park/data/notgassen.json`). Die zu Notausgang 3 und 4 laufen zwischen zwei Häusern der Hotelzeile hindurch, die zu 3 über einen Steg.
+- **Bekannte Fehler:** (1) behoben. (2) Unten steht „Wasserfallgrotte (kapsel, 1500 Euro, 329/181)“; laut JSON und Auftrag liegt sie bei 340/188 (329/181 ist „Hinter dem Wasserfall“).
   (3) `test/ibiza-welt/langlauf.test.mjs`, „Urlaub 13“, schlägt fehl, seit `park` eingetragen ist („Gespräche ohne Ende“: Ousmane, Paket `laeden`); ohne `park` läuft er durch. Einzelheiten in `docs/park/karte.md`, „Was fehlt“.
-  (4) Bis zum neuen Rahmen führt jede Kulissentür an den Zugang Sicherheitszentrale. (5) Nachtlicht des Parks liegt nur als Daten vor. (6) Auf den Parkplätzen gehen Figuren über die gezeichneten Autos (Raster der JSON).
-- **Wichtige Entscheidungen:** `docs/park/ANNAHMEN.md`; zur Karte `docs/park/karte.md` (Türen ohne Ziel als Kulisse, Regeln der Notgassen, Arten und Merkmale der Orte, Stellen der versteckten Unterkünfte, Farbpalette der gröberen Bildstufen).
+  (4) Bis zum neuen Rahmen führt jede Kulissentür an den Zugang Sicherheitszentrale. (5) Nachtlicht des Parks liegt nur als Daten vor.
+- **Wichtige Entscheidungen:** `docs/park/ANNAHMEN.md`; zur Karte `docs/park/karte.md` (Türen ohne Ziel als Kulisse, Regeln der Notgassen, Arten und Merkmale der Orte, Stellen der versteckten Unterkünfte, Festes auf begehbaren Feldern, Rundung der Farben in den gröberen Bildstufen).
 - **Fehlt von außen:** nichts.
 
 ## Übertragung: 3D-Auftrag → Welt wie Ibiza
@@ -596,8 +597,8 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 **Notausgänge mit eigener beleuchteter Notgasse (3 m)**
 - [x] Notausgang 159/493
 - [x] Notausgang 143/381
-- [ ] Notausgang 139/258
-- [ ] Notausgang 220/106
+- [x] Notausgang 139/258
+- [x] Notausgang 220/106
 - [x] Notausgang 336/71
 - [x] Notausgang 482/72
 - [x] Notausgang 576/190

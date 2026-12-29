@@ -118,9 +118,6 @@ def _portal_west(base, top, fe):
         o = y - 118 if s < 0 else y + 26; d.rectangle([x + 10, o + 8, x + 146, o + 66], fill=g(4)); d.rectangle([x + 2, o - 2, x + 138, o + 56], fill=g(1), outline=INK); d.rectangle([x + 10, o + 6, x + 130, o + 36], fill=g(0), outline=g(4)); d.rectangle([x + 2, o + 40, x + 138, o + 92 - (30 if s < 0 else 0)], fill=g(2), outline=INK); d.rectangle([x, o + 38, x + 140, o + 44], fill=g(0), outline=INK)
         [d.rectangle([x + q, o + 48, x + q + 9, o + 88 - (30 if s < 0 else 0)], fill=g(1), outline=g(4)) for q in range(10, 126, 23)]
         for q in (24, 58, 92): d.ellipse([x + q, o + 12, x + q + 20, o + 30], fill=(214, 92, 60) if q == 58 else g(2), outline=g(4))
-    dt = ImageDraw.Draw(top)
-    for i in range(6): dt.polygon([(x - 26 + i * 10, y - 26), (x - 16 + i * 10, y - 26), (x - 16 + i * 10, y + 26), (x - 26 + i * 10, y + 26)], fill=(206, 84, 54) if i % 2 == 0 else (250, 232, 188), outline=(90, 40, 26))           # Sonnensegel über der Tür
-    dt.line([(x - 26, y - 26), (x - 26, y + 26)], fill=INK, width=2)
 
 
 # ---------------------------------------------------------------- See

@@ -8,9 +8,19 @@ import karte as K, flaechen as F, k_bau as KU, k_platz as KP
 import v_rand_dinge as D, v_rand_umland as U
 
 TP, INK = 32, D.INK
-ACHSEN = (("karte", 262, 274, D.KUPFER, (166, 94, 58)), ("bett", 276, 284, D.PATINA, (84, 146, 124)), ("krone", 286, 298, D.MESSING, (190, 146, 70)))     # Zeichen, Feldecken links und rechts, Metall, Farbe des Wegs
+ACHSEN = (("karte", (261, 264, 267, 270, 273), D.KUPFER, (166, 94, 58)), ("bett", (276, 279, 280, 283), D.PATINA, (84, 146, 124)), ("krone", (286, 289, 292, 295, 298), D.MESSING, (190, 146, 70)))
+# Zeichen, feste Feldspalten (außen die Pfeiler, dazwischen Tische und Drehkreuze; von Spalte zu Spalte zwei Felder Durchgang), Metall, Farbe des Wegs
 HALLEN = ((261, 405, 275, 414), (285, 405, 299, 414))                             # je 14 x 9 Felder = 206 m², zusammen 412 m² für 800 Personen
 ZEILE = 401                                                                       # Drehkreuze stehen auf dieser Linie
+GITTER = {261: (263, 266, 269, 272), 285: (287, 290, 293, 296)}                   # Spalten der Kupferrohre je Halle, die Reihen dazwischen sind zwei Felder breit
+
+
+def fest():
+    """[(Grund, x, y)]: Felder, auf denen am Einlass und am Bushalt etwas Festes steht (festes.py)"""
+    out = []
+    for _, sp, _, _ in ACHSEN: out += [("einlass", x, y) for x in sp for y in (397, 400)] + [("einlass", x, y) for x in sp[1:-1] for y in (394, 395, 401)]
+    out += [("gitter", x, y) for l in GITTER.values() for x in l for y in (406, 407, 411, 412)]
+    return out + [("bus", int(x) + i, y) for x in BUCHTEN for i in range(-4, 5) for y in (412, 413)] + [("wartehaus", round(x) + i, y) for x in BUCHTEN for i in range(-4, 4) for y in (406, 407)]
 
 
 def zeichne(base, top, fe):
@@ -21,8 +31,9 @@ def zeichne(base, top, fe):
 # ---------------------------------------------------------------- flach
 def boden(base, top, fe):
     d = ImageDraw.Draw(base)
-    for z, x0, x1, met, f in ACHSEN:                                              # drei farbige Wege von der Kontrolle zum Tor: Bänder aus glasiertem Klinker
-        m = (x0 + x1) / 2; ziel = {"karte": 277.6, "bett": 280.0, "krone": 282.4}[z]; band(d, fe.P([(m, 404), (m, 396.4), (ziel, 392.6), (ziel, 390.7)]), f)
+    for z, sp, met, f in ACHSEN:                                                  # drei farbige Wege von der Kontrolle zum Tor: Bänder aus glasiertem Klinker, durch die beiden mittleren Durchgänge
+        ziel = {"karte": 277.6, "bett": 280.0, "krone": 282.4}[z]; q = [(a + b + 1) / 2 for a, b in zip(sp, sp[1:]) if b - a > 1]
+        for m in q[len(q) // 2 - 1:len(q) // 2 + 1]: band(d, fe.P([(m, 404), (m, 396.4), (ziel, 392.6), (ziel, 390.7)]), f)
     mosaik(base, *fe.px(280, 409))
     for y in (411.95, 412.75):                                                    # Gleis der alten Werksbahn, eben ins Pflaster gelegt
         a, b = fe.px(247.2, y), fe.px(312.8, y); d.rectangle([a[0], a[1] - 5, b[0], a[1] + 4], fill=(92, 84, 78)); d.rectangle([a[0], a[1] - 2, b[0], a[1] + 1], fill=(170, 172, 172)); d.line([(a[0], a[1] - 2), (b[0], a[1] - 2)], fill=(222, 224, 224)); d.line([(a[0], a[1] + 2), (b[0], a[1] + 2)], fill=(48, 44, 42))
@@ -58,10 +69,10 @@ def mosaik(base, x, y, R=108):
 # ---------------------------------------------------------------- Körper: von hinten nach vorn
 def platz(base, top, fe):
     L = []
-    for z, x0, x1, met, f in ACHSEN:
-        L += [(395, taschen, (x, 395, i)) for i, x in enumerate(range(x0 + 2, x1 - 1, 4))] + [(398, scanner, (x, 398, met)) for x in range(x0 + 2, x1 - 1, 4)] + [(ZEILE, drehkreuz, (x, ZEILE, met, x > x0 + (3 if z == "krone" else 0))) for x in range(x0 + 2, x1, 2)] + [(ZEILE, portal, (x0, ZEILE, x1, z, met, f))]
+    for z, sp, met, f in ACHSEN:
+        L += [(395, taschen, (x + .5, 394.9, i)) for i, x in enumerate(sp[1:-1])] + [(398, scanner, (a + .5, 397.9, b + .5, met)) for a, b in zip(sp, sp[1:]) if b - a > 1] + [(ZEILE, drehkreuz, (x + .5, ZEILE, met, z != "krone" or x > sp[1])) for x in sp[1:-1]] + [(ZEILE, portal, (sp[0] + .5, ZEILE - .05, sp[-1] + .5, z, met, f))]
     for x0, y0, x1, y1 in HALLEN:
-        L += [(y1 - .1, gitter, (x, y0 + 1, y1 - 1, x % 4)) for x in range(x0 + 2, x1 - 1, 2)] + [(y1 + .2, halle, (x0, y0, x1, y1))]
+        L += [(y1 - .1, gitter, (x + .5, y, y + 1.8)) for x in GITTER[x0] for y in (y0 + 1.15, y0 + 6.15)] + [(y1 + .2, halle, (x0, y0, x1, y1))]
     L += [(y, absperr, (x, y)) for y in (415, 423) for x in list(range(248, 276, 3)) + list(range(285, 314, 3))]
     for y, fn, a in sorted(L, key=lambda e: e[0]):
         if fe.drin(a[0], a[1], 18): fn(base, top, fe, *a)
@@ -153,32 +164,32 @@ def portal(base, top, fe, x0, y, x1, zeichen, met, f):
 
 
 def drehkreuz(base, top, fe, x, y, met, arme=True):
-    """Drehkreuz auf einer Feldecke: schmales Gehäuse längs der Spur, Leser, kurze Arme"""
-    bx, by = fe.px(x, y); d = ImageDraw.Draw(base); D.schatten(base, [(bx - 8, by + 30), (bx + 8, by - 30), (bx + 20, by - 24), (bx + 20, by + 36), (bx + 4, by + 36)], 80); D.quader(d, bx - 8, by - 26, bx + 8, by + 32, 20, met[1], met[2]); d.rectangle([bx - 6, by - 43, bx + 6, by + 9], fill=D.STAHL[2], outline=D.STAHL[4]); d.rectangle([bx - 4, by - 38, bx + 4, by - 26], fill=(34, 60, 84), outline=INK); d.line([(bx - 2, by - 29), (bx + 2, by - 35)], fill=(150, 210, 230))
+    """Drehkreuz mitten auf seiner Feldspalte: Gehäuse längs der Spur, Leser, kurze Arme"""
+    bx, by = fe.px(x, y); d = ImageDraw.Draw(base); D.schatten(base, [(bx - 11, by + 30), (bx + 11, by - 30), (bx + 23, by - 24), (bx + 23, by + 36), (bx + 7, by + 36)], 80); D.quader(d, bx - 11, by - 26, bx + 11, by + 30, 20, met[1], met[2]); d.rectangle([bx - 8, by - 43, bx + 8, by + 7], fill=D.STAHL[2], outline=D.STAHL[4]); d.rectangle([bx - 4, by - 38, bx + 4, by - 26], fill=(34, 60, 84), outline=INK); d.line([(bx - 2, by - 29), (bx + 2, by - 35)], fill=(150, 210, 230))
     d.ellipse([bx - 4, by - 6, bx + 4, by + 2], fill=(70, 210, 120), outline=INK); d.rectangle([bx - 6, by + 14, bx + 6, by + 18], fill=met[0]); [d.point((bx + q, by + 26), fill=met[4]) for q in (-5, 0, 5)]
     if arme:
-        for s in (-1, 1): d.line([(bx + s * 8, by - 14), (bx + s * 15, by - 10)], fill=(226, 230, 232), width=4); d.line([(bx + s * 8, by - 12), (bx + s * 15, by - 8)], fill=(110, 116, 120), width=1)
+        for s in (-1, 1): d.line([(bx + s * 11, by - 14), (bx + s * 22, by - 9)], fill=(226, 230, 232), width=4); d.line([(bx + s * 11, by - 12), (bx + s * 22, by - 7)], fill=(110, 116, 120), width=1)
     fe.leuchte(x, y - .1, "laterne", "gruen", .6)
 
 
-def scanner(base, top, fe, x, y, met):
-    """Rahmen der Metallkontrolle: zwei schmale Pfosten auf Feldecken, Bogen in top"""
-    for q in (x - 1, x + 1):
+def scanner(base, top, fe, x, y, x1, met):
+    """Rahmen der Metallkontrolle über einem Durchgang: zwei schmale Pfosten auf den festen Spalten daneben, Bogen in top"""
+    for q in (x, x1):
         bx, by = fe.px(q, y); d = ImageDraw.Draw(base); D.schatten(base, [(bx - 4, by), (bx + 4, by), (bx + 32, by + 14), (bx + 24, by + 14)], 60); d.rectangle([bx - 5, by - 30, bx + 5, by + 3], fill=(206, 210, 210), outline=INK); d.line([(bx - 3, by - 28), (bx - 3, by + 1)], fill=(246, 248, 248)); d.rectangle([bx - 1, by - 26, bx + 2, by - 8], fill=(60, 66, 74))
-    (a, by), (b, _) = fe.px(x - 1, y), fe.px(x + 1, y); d = ImageDraw.Draw(top); [d.rectangle([q - 5, by - 58, q + 5, by - 28], fill=(206, 210, 210), outline=INK) for q in (a, b)]; d.rectangle([a - 7, by - 70, b + 7, by - 56], fill=met[1], outline=INK); d.line([(a - 5, by - 68), (b + 5, by - 68)], fill=met[0]); d.rectangle([(a + b) // 2 - 10, by - 67, (a + b) // 2 + 10, by - 59], fill=(30, 36, 44)); d.rectangle([(a + b) // 2 - 7, by - 65, (a + b) // 2 - 2, by - 61], fill=(70, 210, 120))
+    (a, by), (b, _) = fe.px(x, y), fe.px(x1, y); d = ImageDraw.Draw(top); [d.rectangle([q - 5, by - 58, q + 5, by - 28], fill=(206, 210, 210), outline=INK) for q in (a, b)]; d.rectangle([a - 7, by - 70, b + 7, by - 56], fill=met[1], outline=INK); d.line([(a - 5, by - 68), (b + 5, by - 68)], fill=met[0]); d.rectangle([(a + b) // 2 - 10, by - 67, (a + b) // 2 + 10, by - 59], fill=(30, 36, 44)); d.rectangle([(a + b) // 2 - 7, by - 65, (a + b) // 2 - 2, by - 61], fill=(70, 210, 120))
 
 
 def taschen(base, top, fe, x, y, i):
-    """Tisch der Taschenkontrolle, schmal und längs der Spur, mit Wannen und Tasche"""
-    bx, by = fe.px(x, y); d = ImageDraw.Draw(base); D.schatten(base, [(bx - 11, by + 40), (bx + 11, by + 40), (bx + 24, by + 46), (bx + 24, by - 34), (bx + 11, by - 40)], 76); D.quader(d, bx - 11, by - 38, bx + 11, by + 40, 13, D.HOLZ[1], D.HOLZ[3]); [d.line([(bx - 10, q), (bx + 10, q)], fill=D.HOLZ[2]) for q in range(by - 44, by + 26, 9)]; d.rectangle([bx - 11, by + 32, bx + 11, by + 35], fill=D.STAHL[2])
+    """Tisch der Taschenkontrolle, schmal und längs der Spur, mit Wannen und Tasche; füllt seine Feldspalte"""
+    bx, by = fe.px(x, y); d = ImageDraw.Draw(base); D.schatten(base, [(bx - 14, by + 34), (bx + 14, by + 34), (bx + 27, by + 40), (bx + 27, by - 28), (bx + 14, by - 34)], 76); D.quader(d, bx - 14, by - 32, bx + 14, by + 34, 13, D.HOLZ[1], D.HOLZ[3]); [d.line([(bx - 13, q), (bx + 13, q)], fill=D.HOLZ[2]) for q in range(by - 38, by + 20, 9)]; d.rectangle([bx - 14, by + 27, bx + 14, by + 30], fill=D.STAHL[2])
     for q, c in ((-42, (120, 128, 134)), (-14, (120, 128, 134))): d.rectangle([bx - 8, by + q, bx + 8, by + q + 18], fill=c, outline=INK); d.rectangle([bx - 6, by + q + 2, bx + 6, by + q + 15], fill=(86, 94, 100))
     c = ((190, 70, 56), (62, 110, 160), (232, 180, 62), (92, 140, 90))[i % 4]; d.rounded_rectangle([bx - 6, by - 38, bx + 5, by - 28], 2, fill=c, outline=INK); d.arc([bx - 3, by - 43, bx + 3, by - 34], 180, 360, fill=INK); d.rectangle([bx - 5, by - 10, bx - 1, by - 5], fill=(40, 44, 52)); d.rectangle([bx + 1, by - 9, bx + 5, by - 3], fill=(236, 226, 190)); d.rounded_rectangle([bx - 7, by + 12, bx + 7, by + 24], 2, fill=(238, 240, 238), outline=INK); d.rectangle([bx - 5, by + 14, bx + 5, by + 18], fill=(60, 160, 200))
 
 
-def gitter(base, top, fe, x, y0, y1, v):
-    """Reihe der Wartezone: Kupferrohr auf Eisenpfosten, längs der Laufrichtung, mit Durchlass in der Mitte"""
-    d = ImageDraw.Draw(base); m = (y0 + y1) / 2
-    for a, b in ((y0, m - 1), (m + 1, y1)):
+def gitter(base, top, fe, x, y0, y1):
+    """Reihe der Wartezone: Kupferrohr auf Eisenpfosten, längs der Laufrichtung"""
+    d = ImageDraw.Draw(base)
+    for a, b in ((y0, y1),):
         bx, ay = fe.px(x, a); _, by = fe.px(x, b); D.schatten(base, [(bx + 5, ay), (bx + 12, ay + 4), (bx + 12, by + 5), (bx + 5, by + 1)], 70)
         for q in (ay, (ay + by) // 2, by): d.rectangle([bx - 4, q - 4, bx + 4, q + 3], fill=D.STAHL[3], outline=INK); d.rectangle([bx - 2, q - 24, bx + 2, q], fill=D.STAHL[2], outline=INK)
         for h, c in ((10, D.STAHL), (23, D.KUPFER)): d.rectangle([bx - 2, ay - h, bx + 2, by - h], fill=c[2]); d.line([(bx - 2, ay - h), (bx - 2, by - h)], fill=c[0]); d.line([(bx + 2, ay - h), (bx + 2, by - h)], fill=c[4])

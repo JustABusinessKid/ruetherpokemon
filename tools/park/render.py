@@ -12,7 +12,7 @@ HIER = pathlib.Path(__file__).resolve().parent
 for _p in (str(HIER.parent / "stadt"),):
     if _p not in sys.path: sys.path.append(_p)
 sys.path.insert(0, str(HIER))
-import karte as K, haeuser as HS, flaechen as F, k_grund, k_wald as KW, k_bau as KU, k_platz as KP, k_bahn as KA, k_kulisse, gaenge_plan      # noqa: E402,F401
+import karte as K, haeuser as HS, flaechen as F, k_grund, k_wald as KW, k_bau as KU, k_platz as KP, k_bahn as KA, k_kulisse, k_eingang as KE, gaenge_plan      # noqa: E402,F401
 import k_boden as KB, k_haeuser as KH, k_gruen as KG, k_hafen as KF, k_mauern as KM                                  # noqa: E402
 sys.path[:] = [str(HIER)] + [p for p in sys.path if p != str(HIER)]                                                   # tools/stadt und tools/ibiza hängen sich vorn ein, dort heißen Module gleich
 
@@ -385,7 +385,7 @@ def gebaeudeliste():
         u = [(x * TP, y * TP) for x, y in o["umriss"]]; box = (min(p[0] for p in u) - 60, min(p[1] for p in u) - 60, max(p[0] for p in u) + 60, max(p[1] for p in u) + 60)
         if callable(a): out.append((box, k, a)); continue
         a = dict(a); hoehe = a.pop("hoehe", None) or KU.hoehe_px(o["hoehe"] or 5); seed = a.pop("seed", _h("geb", k) % 9973); daecher = a.pop("daecher", None); stile = a.pop("stile", None); teile = a.pop("teile", None); zeile = a.pop("zeile", False); a.pop("turm", None); a.pop("bogen", None)
-        tu = [((x + .5) * TP, (y + 1) * TP) for kk, x, y, s in tuerlage() if kk == k and s == "o"]; schild = a.pop("schild", None); L = []
+        tu = [((x + .5) * TP, (y + 1) * TP) for kk, x, y, s in tuerlage() if kk == k and s == "o" and k not in KE.TUEREN]; schild = a.pop("schild", None); L = []
         if tu: a.update(tueren=[t[0] for t in tu], tuer_y=tu[0][1], schild=schild)
         def teil(poly, j, **mehr):
             e = {**a, "polygon": poly, "hoehe": hoehe, "seed": seed + j * 17, "key": ("geb", k, j), **mehr}
@@ -431,20 +431,6 @@ def _bauten(fe, base, top):
     for k, fn in SONDER.items():
         r = K.orte()[k]["rect"]
         if fe.sieht(*r, rand=20) and not callable(aus(bereich_von_ort(k), "GEBAEUDE", {}).get(k)) and not _weg(bereich_von_ort(k), "sonder-" + k): fn(fe, base, top, K.orte()[k])
-    for k, x, y, s in tuerlage():                                                 # Türen, deren Haus nicht darüber liegt: Vordach und Lampe am Eingang
-        if s != "o" and fe.drin(x, y, 2) and not _weg(bereich_von_ort(k), "vordach", x, y): _eingang(fe, base, top, k, x, y, s)
-
-
-def _eingang(fe, base, top, k, x, y, s):
-    """Vordach und Matte an einer Tür, deren Haus nicht über ihr liegt (s = Seite des Hauses): Das Türfeld liegt am Rand des Umrisses, davor beginnt der Weg"""
-    from PIL import ImageDraw
-    a = geb_angaben(k); f = (a.get("schild") if isinstance(a, dict) else None) or (150, 56, 42); ax, ay = {"l": (1, 0), "r": (-1, 0), "u": (0, -1)}[s]; geh = F.begehbar()
-    if not geh[min(F.H - 1, y + ay), min(F.W - 1, x + ax)]: ax, ay = next(((p, q) for p, q in ((ax, ay), (ay, ax), (-ay, -ax), (-ax, -ay)) if geh[min(F.H - 1, y + q), min(F.W - 1, x + p)]), (ax, ay))
-    cx, cy = fe.px(x + .5 + ax * .5, y + .5 + ay * .5); d = ImageDraw.Draw(base); mx, my = cx + ax * 14, cy + ay * 14
-    d.rectangle([mx - 12, my - 12, mx + 12, my + 12], fill=(140, 58, 48), outline=KU.INK); d.rectangle([mx - 9, my - 9, mx + 9, my + 9], outline=KU.MESSING[1]); d = ImageDraw.Draw(top)
-    for i in range(5):
-        v = -30 + i * 12; q = [(-14, v), (-14, v + 12), (12, v + 12), (12, v)]; d.polygon([(cx + ax * t + ay * r, cy + ay * t + ax * r) for t, r in q], fill=f if i % 2 == 0 else (246, 236, 214), outline=KU.INK)
-    fe.leuchte(x + .5 + ax, y + .5 + ay, "laterne", "warm", 2.0)
 
 
 def _leuchtturm(fe, base, top, o):
@@ -541,7 +527,9 @@ def regeln():
     fest = [(round(p[0] - .5), round(p[1] - .5)) for o in orte().values() for p in o["spots"].get("gecko", ())]; tab = {(x, y) for x, y in fest}; ohne = np.zeros(pf.shape, bool)
     for k in TORE + ("heli",): r = K.orte()[k]["rect"]; ohne[max(0, r[1] - 1):r[3] + 2, max(0, r[0] - 1):r[2] + 2] = True
     kand = [(float(x + 1), float(y + 1)) for x, y in fest if 0 < x < F.W - 1 and 0 < y < F.H - 1] + sorted(((float(x) + 1, float(y) + 1) for y, x in zip(*np.nonzero(rand)) if (int(x), int(y)) not in tab), key=lambda c: (_h(c, "m") % 5, c[1], c[0]))
-    for x, y in _duenn([c for c in kand if not ohne[int(c[1]), int(c[0])]], 9): out.append(("laterne", "gruen:laterne", x, y, dict(typ=stil(F.bereich_von(x, y))["laterne"], seed=_h(x, y) % 97)))
+    for x, y in _duenn([c for c in kand if not ohne[int(c[1]), int(c[0])]], 9):
+        if any(abs(x - X) < 2 and -3 < y - Y < 2 for X, Y in K.standplatz()): continue                  # nicht vor einen Verkaufsstand
+        out.append(("laterne", "gruen:laterne", x, y, dict(typ=stil(F.bereich_von(x, y))["laterne"], seed=_h(x, y) % 97)))
     for oid, o in orte().items():
         n = None
         for i, p in enumerate(o["spots"].get("sitz", ())):
@@ -550,7 +538,7 @@ def regeln():
             else:
                 out.append(("bank", "gruen:bank", p[0], p[1] + .2, dict(typ=("holz", "eisen")[_h(oid) % 2], seed=_h(oid, i) % 97)))
                 if i % 2 == 0 and geh[int(p[1]), min(F.W - 1, int(p[0]) + 1)]: out.append(("muelleimer", "gruen:muelleimer", float(int(p[0]) + 1), float(int(p[1]) + 1), dict(typ="korb", seed=i)))
-    for i, (x, y) in enumerate(K.staende()): out.append(("stand", "gruen:stand", x, y + .35, dict(typ=stil(F.bereich_von(x, y))["stand"], seed=i * 7 + 3, breite=64)))
+    for i, (x, y) in enumerate(K.standplatz()): out.append(("stand", "gruen:stand", float(x), y - .05, dict(typ=stil(F.bereich_von(x, y))["stand"], seed=i * 7 + 3, breite=64)))
     for x, y in K.infra()["notausgaenge"]: out.append(("notausgang", "platz:notausgang", round(x) + .5, float(round(y)), dict(z=1)))
     return [e for e in out if not _weg(F.bereich_von(e[2], e[3]), e[0], e[2], e[3])]
 
@@ -567,7 +555,8 @@ def _dinge(fe, base, top):
             if F.bereich_von(x, y) != n: _melde(f"v_{n}: {name} bei {x}/{y} steht nicht im Bereich {n}, entfällt"); continue
             liste.append((o.get("z", 0), y, name, x, o, None))
     for z, y, name, x, o, regel in sorted(liste, key=lambda e: (e[0], e[1])):
-        try: fe.ding(base, top, name, x, y, **o)
+        unter = regel == "stand" and any(math.dist((x, y - 1), q[:2]) < 1.5 for b in K.bahnen() if not b["in_halle"] for q in b["linie"])              # unter einer Schiene: das Vordach nicht darüber malen
+        try: fe.ding(base, base if unter else top, name, x, y, **o)
         except Exception as ex:
             if regel: raise
             _melde(f"DINGE {name} bei {x}/{y}: {type(ex).__name__}: {ex}")
@@ -591,15 +580,32 @@ def _kulissen(fe, base, top):
     im Hafen und in der Polarlichterwelt (Feldecke; Maschinen und Dschungel zeichnen ihre selbst)"""
     for art, l, dx in (("defi", K.infra()["defibrillatoren"], 0), ("tourniquet", K.infra()["tourniquetspender"], 1)):
         for x, y in l:
-            if F.bereich_von(x, y) in ("hafen", "polar") and any(abs(x - u) < 2.5 and abs(y - v) < 2 for u, v, *_ in K.staende()): dx -= 3                     # die JSON stellt sie in einen Verkaufsstand
-            if F.bereich_von(x, y) in ("hafen", "polar") and fe.drin(x, y, 3): fe.ding(base, top, "bau:ma_retter", round(x) + dx, round(y), art=art); fe.leuchte(round(x) + dx, round(y) - 1.2, "schrift", "gruen" if art == "defi" else "rot", b=18, h=22)
+            u = next((X - 2 for X, Y in K.standplatz() if abs(x - X) < 4 and abs(y - Y) < 3), round(x))                                                     # die JSON stellt sie in einen Verkaufsstand: links daneben
+            if F.bereich_von(x, y) in ("hafen", "polar") and fe.drin(x, y, 3): fe.ding(base, top, "bau:ma_retter", u + dx - (u != round(x)), round(y), art=art); fe.leuchte(u + dx - (u != round(x)), round(y) - 1.2, "schrift", "gruen" if art == "defi" else "rot", b=18, h=22)
     for t in gaenge_plan.TUEREN:
         (x, y), (u, v) = t["park"], t["davor"]
         if not fe.drin(x, y, 3): continue
         fe.ding(base, top, "kulisse:tuer", x, y, welt=t["welt"], seite="s" if v > y else "n" if v < y else "o" if u > x else "w", breit=t["art"] == "L"); fe.leuchte(x + .5, y + .3, "schrift", "gruen", b=4, h=4, r=.7)
 
 
-SCHRITTE = (("boden", _boden), ("bewuchs", _bewuchs), ("verkehr", _verkehr), ("bauten", _bauten), ("bahnen", _bahnen), ("dinge", _dinge), ("bereiche", _bereiche), ("kulissen", _kulissen))
+# ---------------------------------------------------------------- 9. Vorbauten an den Türen, die in keiner sichtbaren Südfassade sitzen
+@functools.lru_cache(None)
+def vorbauten():
+    """[(Kennung, x, y, (ax, ay))]: Türfeld und Richtung hinaus, möglichst nicht nach Norden (sonst sieht man den Vorbau von hinten), vom Haus weg, sonst dorthin, wo am meisten Weg liegt"""
+    g = F.begehbar(); T = {tuple(t["feld"]) for t in K.tueren()}; frei = lambda x, y: 0 <= x < F.W and 0 <= y < F.H and bool(g[y, x]) and (x, y) not in T; out = []
+    for k, x, y, s in tuerlage():
+        assert s == "o" or k in KE.TUEREN, f"Tür {k} braucht einen Vorbau (k_eingang.TUEREN)"
+        if k in KE.TUEREN: out.append((k, x, y, max(((q >= 0, not frei(x - p, y - q), sum(frei(x + p * n, y + q * n) for n in range(1, 7)), p, q) for p, q in ((0, 1), (1, 0), (-1, 0), (0, -1)) if frei(x + p, y + q)))[3:]))
+    return out
+
+
+def _eingaenge(fe, base, top):
+    for k, x, y, (ax, ay) in vorbauten():
+        if not fe.drin(x, y, 5): continue
+        KE.vorbau(base, top, *fe.px(x, y), (ax, ay), bereich_von_ort(k), *KE.TUEREN[k]); fe.leuchte(x + .5 + ax, y + .5 + ay, "laterne", "warm", 2.4); fe.leuchte(x + .5, y - (.2 if ay < 0 else 1.1), "schrift", "warm", b=30, h=24)
+
+
+SCHRITTE = (("boden", _boden), ("bewuchs", _bewuchs), ("verkehr", _verkehr), ("bauten", _bauten), ("bahnen", _bahnen), ("dinge", _dinge), ("bereiche", _bereiche), ("kulissen", _kulissen), ("eingaenge", _eingaenge))
 
 
 def zeichne(px0, py0, w, h, nur=None, zeit=None, malen=True):

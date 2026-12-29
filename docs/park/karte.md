@@ -10,11 +10,12 @@ Alle Zahlen unter „Messwerte“ gibt `node --test test/park/` aus (Zeilen mit 
 |---|---|
 | `tools/park/karte.py` | lädt JSON und Tabellen einmal, gibt alles in Feldern her: `raster()`, `spielraster()` (mit Notgassen), `tueren()`, `orte()`, `zonen()`, `zonenfeld()`, `felder(umriss)`, `bahnen()`, `infra()`, `unterkuenfte()`, `wege()`, `staende()`, `bauten()`, `gaenge()`, `feld(p)` (Meter → Felder). Aufruf ohne Angabe prüft die Anzahlen. Jedes Werkzeug unter `tools/park/` holt seine Lage von hier |
 | `tools/park/spiel.py` | rechnet die Notgassen, schreibt Karte und Orte über `tools/ibiza/zusatz.py`, füllt die Tabellen unten. `python tools/park/spiel.py bild <png> [x0 y0 x1 y1 zoom]` malt ein Probebild mit Notgassen und Stellen |
-| `tools/park/data/notgassen.json` | jede Abweichung vom Raster der JSON: je Notausgang die Felder `[x, y, Zeichen vorher]`, Mittelfelder, Länge, Ziel |
+| `tools/park/festes.py`, `tools/park/data/festes.json` | Festes auf Feldern, die in der JSON begehbar sind (Autos, Busse, Drehkreuze, Stände …): je Grund die Felder. `K.festes()` liest sie, `spiel.py` schreibt sie als `T` auf die Spielkarte |
+| `tools/park/data/notgassen.json` | die Notgassen: je Notausgang die Felder `[x, y, Zeichen vorher]`, Mittelfelder, Länge, Ziel |
 | `tools/park/groesse.mjs` | misst, was die Karte im Rahmen kostet (frischer Prozess) |
-| `js/quest/karten/park.gen.js` | Spielkarte, 560 × 560 Felder, 333 kB. Dazu `doors` (späteres Ziel → Türfeld, alle 61) und `zonen` (Bereich je Feld, lauflängenkodiert wie `viertel` der Stadtkarte) |
-| `js/ibiza/orte/park.gen.js` | 239 Orte, 4.309 Stellen, 114 kB |
-| `test/park/karte.test.mjs` | neun Prüfungen mit Messwerten. `test/park/index.js` lädt alle `*.test.mjs` des Ordners, damit `node --test test/park/` unter Node 22 läuft (dort ist ein Ordner kein Suchmuster mehr) |
+| `js/quest/karten/park.gen.js` | Spielkarte, 560 × 560 Felder, 343 kB. Dazu `doors` (späteres Ziel → Türfeld, alle 61) und `zonen` (Bereich je Feld, lauflängenkodiert wie `viertel` der Stadtkarte) |
+| `js/ibiza/orte/park.gen.js` | 266 Orte, 4.370 Stellen, 121 kB |
+| `test/park/karte.test.mjs` | zehn Prüfungen mit Messwerten. `test/park/index.js` lädt alle `*.test.mjs` des Ordners, damit `node --test test/park/` unter Node 22 läuft (dort ist ein Ordner kein Suchmuster mehr) |
 
 Neu erzeugen: `export PYTHONIOENCODING=utf-8; python tools/park/spiel.py` (rund 1 s; zweimal gelaufen, Dateien Byte für Byte gleich).
 
@@ -31,7 +32,9 @@ Neu erzeugen: `export PYTHONIOENCODING=utf-8; python tools/park/spiel.py` (rund 
 | `.` | Pflaster, Weg | `.` | begehbar |
 | `D` | Tür (61) | je Tür ein eigenes Zeichen `■ □ ▢ …` (U+25A0 aufwärts, in der Reihenfolge von `aussen.tueren`) | Eintrag der Legende mit dem Namen der JSON |
 | `P` | Startfeld 280/420 | `P` auf 280/420, 281/420, 280/421, 281/421 | Start 2 × 2 Felder, `gate` = 280/420 |
-| `T`, `#` einer Notgasse | fest | `.` | begehbar (1.506 Felder, siehe unten) |
+| `T`, `#` einer Notgasse | fest | `.` | begehbar (1.631 Felder, siehe unten) |
+| `W` einer Notgasse | Wasser | `=` | Steg (20 Felder, nur Notausgang 3) |
+| `.`, `,`, `_` unter Festem | begehbar | `T` | fest (12.757 Felder, siehe „Festes auf begehbaren Feldern“) |
 
 Die 96 Zeichen ab U+25A0 haben im Rahmen keine Bedeutung, kennen kein Groß und Klein und sind je eine UTF-16-Einheit (`rows[y][x]` bleibt ein Feld).
 Buchstaben und Ziffern reichen nicht: Die Engine belegt `D L C S K X V B Z Q O T W H P k i`, frei bleiben 45.
@@ -57,7 +60,7 @@ Keine dieser Arten und keines der Merkmale kommt in einem `kind:`- oder `tag:`-V
 
 **Merkmale (`tags`):** immer `park`, dann die Art der JSON, dann der Bereich (`maschinen`, `hafen`, `dschungel`, `polar`, `betrieb`, `vorplatz`, `ausserhalb`). Dazu, wenn Name oder Info der JSON
 so heißt: `achterbahn` (Coaster, Achterbahn), `wasserbahn` (Rafting, Boot, Wildwasser), `kinder`, `turm` (Tower), `station` (Station, Einstieg, Anleger), `erste-hilfe`, `fruehstueck`, `warten` (Wartebereich).
-`welt` an den vier Welten, `backstage` an allem vom Betriebshof und an den Serviceeingängen, `rettung` an Notausgängen und Sammelplätzen, `ohne-gasse` an Notausgang 3 und 4.
+`welt` an den vier Welten, `backstage` an allem vom Betriebshof und an den Serviceeingängen, `rettung` an Notausgängen und Sammelplätzen.
 
 **Stellen** (`[x, y, …]` in Feldern, alle an Boden, den man vom Start aus erreicht):
 
@@ -69,12 +72,12 @@ so heißt: `achterbahn` (Coaster, Achterbahn), `wasserbahn` (Rafting, Boot, Wild
 | `sitz` (87) | gerechnet | Gastronomie: bis zu sechs Felder an der eigenen Hauswand; Plätze: sechs am Rand |
 | `verkauf` (4) | gerechnet | zwei Felder an der Hauswand der Shops |
 | `treff` (125) | gerechnet | vor der Tür; ohne Tür das begehbare Feld nächst der Mitte; Wege: Mitte der Linie |
-| `gecko` (94) | gerechnet | Laterne: vier je Platz, alle acht Felder (10 m) entlang jeder Notgasse (leuchtet nachts) |
+| `gecko` (101) | gerechnet | Laterne: vier je Platz, alle acht Felder (10 m) entlang jeder Notgasse (leuchtet nachts) |
 | `aussicht` (4) | gerechnet | am Kai des Hafenbeckens |
 | `wegpunkt` (124) | `daten.json` Wege | Knickpunkte der Linie, am nächsten begehbaren Feld (7 der 131 liegen in Gebäuden und fehlen) |
 | `parkplatz` (3.500) | Stellen der JSON | unverändert |
 | `defibrillator` (18), `tourniquet` (12) | `infrastruktur` | Lage der JSON; beim kleinsten Ort (Rechteck), in dem sie liegen |
-| `stand` (15) | `daten.json` Stände | `[x, y, 'mobil', nummer]` |
+| `stand` (15) | `daten.json` Stände | `[x, y, 'mobil', nummer]`. Gezeichnet und fest ist der Stand auf 2 × 2 Feldern daneben: `K.standplatz()`; fünf sind verschoben (`K.STAND_WEG`), höchstens drei Felder |
 | `sektortor` (6) | `infrastruktur` | `[x, y, name]` an den sechs Torbauten (`park.tor`, `park.tor-hafen`, `park.tor-schlucht`, `park.tor-dschungel`, `park.tor-eis`, `park.tor-kohle`) |
 | `notausgang` (10) | `infrastruktur` | Lage der JSON, am Ort `park.notausgang-NN` |
 | `tor` (2) | `infrastruktur` | Serviceeingänge |
@@ -96,29 +99,52 @@ Keiner der zehn Notausgänge hing im Raster der JSON am begehbaren Netz (vier li
 - 3 Felder breit (3,84 m; zwei Felder wären 2,56 m). Gesucht wird der Weg eines Blocks von 3 × 3 Feldern.
 - **Innen:** vom Durchlass im Zaun zum nächsten Pflaster im Park (hinter dem Stahltor; der Betriebshof zählt). Die Gasse bleibt im Park (Umrisse der Bereiche mit einem Feld Saum) und hält ein Feld Abstand zu allem, was vor dem Zaun begehbar ist.
 - **Außen:** vom Durchlass durch den Zaunstreifen bis vor den Zaun (Ringstraße oder Rasen).
-- Nie durch Wasser, nie durch ein Feld im Umriss eines benannten Orts (alle Arten außer `zone`, `platz`, `parken`), nie durch ein Türfeld, nie näher als 2 Felder an einer Schiene im Freien, die tiefer als 5 m läuft. Jede Gasse für sich (ein Feld Abstand zur nächsten).
-- Kosten: `T` 1, `#` 1,25. Gemessen: Mit 1,25 sind die Gassen so lang wie die kürzesten überhaupt (zusammen 572 m), brauchen aber 584 statt 739 Felder Baumasse. Mit 2 wären es 622 m und 301 Felder Baumasse.
+- Nie durch Wasser, nie durch ein Feld im Umriss eines benannten Orts (alle Arten außer `zone`, `platz`, `parken`; Ausnahme: Notausgang 3 und 4), nie durch ein Türfeld, nie näher als 2 Felder an einer Schiene im Freien, die tiefer als 5 m läuft. Jede Gasse für sich (ein Feld Abstand zur nächsten).
+- Kosten: `T` 1, `#` 1,25. Gemessen an den acht Gassen ohne 3 und 4: Mit 1,25 sind sie so lang wie die kürzesten überhaupt (zusammen 572 m), brauchen aber 584 statt 739 Felder Baumasse. Mit 2 wären es 622 m und 301 Felder Baumasse.
 - Die Stelle `notausgang` bleibt, wo die JSON sie nennt. Liegt sie in einem benannten Gebäude, sitzt der Durchlass bis zu zwei Felder daneben.
 
-Ergebnis: **acht Gassen, 572 m; Notausgang 3 und 4 haben nur den Durchlass.** Beide liegen an der Außenwand des Hafenhotels. Dessen Umriss läuft als Band an der Bereichsgrenze entlang, bei 3 liegt dahinter
-der Kanal West. Im Park führt kein Weg dorthin, der nicht das Hotel quert. Ohne die Regeln gemessen: 23,0 m bis zum Hansaplatz (42 Felder Hotel) und 44,8 m bis zur Teergasse (42 Felder Hotel, 20 Felder Wasser).
+Ergebnis: **zehn Gassen, 637 m, jeder Ausgang hat eine.** Notausgang 3 und 4 liegen an der Außenwand des Hafenhotels, dessen Umriss als Band an der Bereichsgrenze entlangläuft: Kein Weg hinein kommt ohne das Hotel aus.
+Ihre Gassen laufen zwischen zwei Häusern der Hotelzeile hindurch (`spiel.DURCH`, nur diese beiden, im Test gezählt): Notausgang 4 23,0 m bis zum Hansaplatz (44 Felder Hotel), Notausgang 3 42,2 m bis zur Teergasse
+(47 Felder Hotel), davon 20 Felder als Steg über den Kanal der Hafenrundfahrt. Das Bild zeigt beide als Hafengasse mit Laternen und Schild, die Brücke mit Geländer.
 Notgasse 8 läuft an der Ostwand des Polarhotels entlang und dann zwischen Hotel und Polarlichterhalle durch die Baumasse, die beide verbindet (in der JSON unbenannt: Der Umriss des Hotels endet bei Feldzeile 252, der der Halle beginnt bei 258).
 Die Notausgänge sind auf der Karte offen: Wer hingeht, kann hinaus und herein. Sperren kann der Rahmen ein Feld nicht (siehe unten).
 
-## Messwerte (28.12.2026)
+## Festes auf begehbaren Feldern
 
-- **Raster:** 312.002 von 313.600 Feldern gleich der JSON; anders sind 1.506 Felder Notgasse, 61 Türzeichen, 27 Kulissentüren, 4 Startfelder. Kein weiteres.
+Sebi will nicht über Autos laufen. Was als fester Körper gezeichnet ist und die Mitte eines Felds verdeckt, ist auf der Spielkarte fest (`T`), auch wenn die JSON dort Boden hat. Jeder Zeichner nennt seine Felder selbst
+(`fest()`), gezeichnet und gesperrt wird aus denselben Zahlen; `festes.py` sammelt sie, der Test zählt sie je Grund:
+
+| Grund | Felder | Was |
+|---|---|---|
+| `auto` | 9.956 | geparkte Wagen. Die Stellplätze sind dafür auf zwei Felder gerückt, jeder Wagen steht mittig auf einer Spalte, daneben bleibt ein Feld frei |
+| `insel` | 2.152 | Pflanzinseln zwischen den Stellplätzen |
+| `saeule` | 167 | Ladesäulen, Automaten, Stützen der Solardächer |
+| `einlass`, `gitter` | 52, 32 | Pfeiler, Drehkreuze, Taschentische und Scanner der drei Eingangsachsen; Leitgitter. Durchgänge zwischen zwei Säulen: zwei Felder |
+| `bus`, `wartehaus` | 54, 48 | drei Busse, drei Wartehäuschen |
+| `turm`, `karussell`, `wasserspiel` | 60, 38, 16 | Fabrikhof |
+| `stahltor`, `lok` | 40, 9 | Türme des Stahltors, soweit sie auf den Weg reichen; Dampflok an der Drehscheibe |
+| `stand`, `feuerschale` | 60, 7 | 15 Verkaufsstände zu 2 × 2 Feldern, Feuerschalen |
+| `tasche` | 66 | von Festem eingeschlossene Felder |
+
+- Begehbar bleiben: Flaches (Zahnradplatten, Kompass, Landeplatz, Zebrastreifen, Gleise), Kleines auf Feldecken (Laternen, Poller, Fässer, Baumstämme) und die Stellen `sitz` (dort sitzt eine Figur am Tisch).
+- Geprüft: alle 61 Türen, 27 Kulissentüren, 89 Orte, Sammelplätze und Notgassen vom Start aus erreichbar; keine Fahrspur und keine Gasse abgeschnitten; ein Paar nebeneinander kommt überall hin, wo es vorher hinkam, außer in die Lücken zwischen
+  zwei Autos und in 25 einzelne Nischenfelder. Engste Stelle der 27 Wege: 3,5 m.
+- **Solardächer** sind durchscheinend (dünne Rahmen, Glas mit 29 % Deckung), man sieht Autos und Gruppe darunter; die Stützen stehen auf festen Feldern.
+
+## Messwerte (29.12.2026)
+
+- **Raster:** 299.100 von 313.600 Feldern gleich der JSON; anders sind 1.651 Felder Notgasse, 12.757 Felder Festes, 61 Türzeichen, 27 Kulissentüren, 4 Startfelder. Kein weiteres.
 - **Türen:** 61 mit den Namen der JSON, jede grenzt an ein Gebäudefeld, jede vom Start aus erreichbar. 61 Kulisse, 0 mit `enter`.
 - **Kulissentüren:** 27 (Zeichen 62 bis 88 der Legende) führen in die Servicegänge `park-gaenge`: je ein festes Feld am Rand eines Bauwerks, Tabelle unten, Einzelheiten in `docs/park/gaenge.md`.
-- **Zu Fuß:** 158.826 begehbare Felder (260.221 m²), ein zusammenhängendes Netz. `F.gitter` sieht dieselben Felder, die 61 Türfelder und die 27 Kulissentüren.
+- **Zu Fuß:** 146.214 begehbare Felder (239.557 m²), ein zusammenhängendes Netz. `F.gitter` sieht dieselben Felder, die 61 Türfelder und die 27 Kulissentüren.
 - **Zählung:** 18 Defibrillatoren, 12 Tourniquet-Spender, 10 Notausgänge, 4 Sammelplätze, 6 Sektortore, 2 Serviceeingänge, 15 Stände, 27 Wege, 6 Plätze, 11 Unterkünfte, 18 Toiletten, 4 Informationen, 2 medizinische Stationen. Lage jeweils gleich der JSON (ein Hundertstel Feld Rundung).
 - **Gebäude:** 69 Orte mit Höhe, keine Überschneidung untereinander. Flächen und Anlagen ohne Höhe decken sich: Hafenhotel / Sturmbucht 11 m², Leuchtturm im Hafenbecken 215 m², Hafenbecken / Hafenrundfahrt 39 m², Schaltzentrale auf dem Kesselplatz 390 m².
 - **Bauten der Tabellen:** 84 von 84 mit der Mitte im Rechteck des gleichnamigen Orts, Höhen gleich.
 - **Flächen:** Umrisse im Raster gegen `flaeche_m2`: größte Abweichungen Zentralwerkstatt 447 statt 482 m², Stahltor 197 statt 211 m², Hafenkneipe 211 statt 198 m², Energiezentrale 452 statt 424 m². Bereiche: 51.528 statt 51.622, 37.519 statt 37.530, 55.615 statt 55.611, 27.810 statt 27.819, 6.211 statt 6.234 m².
-- **Pflaster in den vier Welten:** 14.745 Felder = **24.158 m²**, Auftrag 24.600 m², **−1,8 %** (−442 m²). Maschinen 9.440, Hafen 6.010, Dschungel 6.355, Polar 2.353 m². Dazu 53 Türfelder (87 m²). Mit Notgassen 26.290 m².
+- **Pflaster in den vier Welten:** 14.745 Felder = **24.158 m²**, Auftrag 24.600 m², **−1,8 %** (−442 m²). Maschinen 9.440, Hafen 6.010, Dschungel 6.355, Polar 2.353 m². Dazu 53 Türfelder (87 m²). Auf der Spielkarte mit Notgassen und ohne Festes 26.149 m².
   Darin sind 145 Felder (238 m²) Vorplatz vor dem Stahltor, die im Umriss des Reichs der Maschinen liegen. Spanne im Test: 5 %.
 - **Unbenanntes Pflaster:** Der Kai rund ums Hafenbecken (1.003 Felder, 1.643 m²) gehört zu keinem der 27 Wege und zu keinem Platz.
-- **Engste Stelle je Weg** (Sehne quer zur Linie, alle 0,25 Felder): kleinster Wert **4,2 m** (Zugang Pyramide), dann 4,3 m (Seitengasse Hafenstadt 2, Lotsengang, beide 5,6 m laut Auftrag), 4,8 m (Der vergessene Tempel). **Keine Stelle unter 3,5 m.** Alle 27 Werte gibt der Test aus.
+- **Engste Stelle je Weg** (Sehne quer zur Linie, alle 0,25 Felder): kleinster Wert **3,5 m** neben einem Verkaufsstand (ohne die Stände 4,2 m, Zugang Pyramide). **Keine Stelle unter 3,5 m.** Alle 27 Werte gibt der Test aus.
 - **Linie neben dem Pflaster:** Auf neun Stücken (1 bis 9 m) liegt die Linie des Auftrags in einem Gebäude: Dampfgasse, Schlackengasse, Ventilgasse und Kohlengasse beginnen oder enden in der Schaltzentrale mitten auf dem Kesselplatz; Gletscherspalte und die vier Zugänge enden hinter der Tür.
 - **Unterkünfte, Abstand der Stelle zur wahren Lage:** Maschinenkammer 50,5 m (vor der Tür der Gießhalle), Herz der Pyramide 41,3 m, Grabkammer 14,1 m (vor der Tür der Pyramide), Eishöhle 113,5 m (vor der Tür der Polarlichterhalle), Kanalgrotte 18,2 m, Wasserfall 13,3 m, Unterwasserkapsel 12,9 m, Untergrundgrotte 9,8 m, Dschungelversteck 5,4 m, Wurzelhöhle 5,4 m, Wasserfallgrotte 2,0 m.
   Die Wasserfallgrotte (340/188 m) liegt laut JSON im Umriss der Toiletten Ahnenpfad.
@@ -128,16 +154,16 @@ Die Notausgänge sind auf der Karte offen: Wer hingeht, kann hinaus und herein. 
 
 | Was | Messwert |
 |---|---|
-| `park.gen.js` Karte / Orte | 333 kB / 114 kB |
-| Karte laden / im Speicher | 4 bis 5 ms / 1,1 MB |
-| Orte laden / im Speicher | 4 bis 5 ms / 1,0 MB |
+| `park.gen.js` Karte / Orte | 343 kB / 121 kB |
+| Karte laden / im Speicher | 4 bis 5 ms / 1,6 MB |
+| Orte laden / im Speicher | 4 bis 5 ms / 1,3 MB |
 | `F.gitter` (begehbar je Feld, Taschen unter 30 Feldern) | 15 bis 18 ms |
-| Wegsuche Parkplatz Südwest → Hansaplatz (`F.reiseweg`, `F.wegVon`) | 25 bis 28 ms, 484 Felder, 703 m |
+| Wegsuche Parkplatz Südwest → Hansaplatz (`F.reiseweg`, `F.wegVon`) | 20 bis 28 ms, 469 Felder, 663 m |
 | Wegsuche Parkplatz Südwest → Sammelplatz Nord | 25 bis 29 ms, 824 m |
 | dieselbe Suche noch einmal | 0 ms (Zwischenspeicher) |
-| Puffer der Wegsuche | 6 bis 7 MB, bleiben liegen |
-| Spielzustand der Engine (`createQuest`) | 21 bis 27 ms, **16 bis 17 MB** (fünf Felder zu 8 Byte je Kartenfeld) |
-| Licht bei Nacht (`lichtquellen`) | 17 bis 26 ms, 407 Lampen |
+| Puffer der Wegsuche | 6 bis 11 MB, bleiben liegen |
+| Spielzustand der Engine (`createQuest`) | 21 bis 27 ms, **15 bis 17 MB** (fünf Felder zu 8 Byte je Kartenfeld) |
+| Licht bei Nacht (`lichtquellen`) | 17 bis 26 ms, 439 Lampen |
 | Türliste der Jagd (`js/ibiza/welt.js` 232: jedes Feld gegen jedes Zeichen der Legende), einmal je Flucht | 20 ms |
 | Prozess am Ende | 73 bis 93 MB Heap |
 
@@ -161,42 +187,56 @@ Zum Vergleich: Stadtkarte 435 × 390 = 169.650 Felder, 212 kB; `park` hat 313.60
 
 | Befehl (vorher `export PYTHONIOENCODING=utf-8`) | Was | Dauer |
 |---|---|---|
-| `python tools/park/bake.py all 4` | ganze Karte, `js/ibiza/park/licht.gen.js`, danach Spielkarte mit `bake` | 268 s (vier Prozesse) |
-| `python tools/park/bake.py teil X0 Y0 X1 Y1 4` | nur die Blöcke (64 × 64 Felder), die das Rechteck in Feldern schneidet; gröbere Stufen, Licht und Spielkarte ganz | 68 s für einen Block |
-| `python tools/park/bake.py grenzen 4` | nach `all`: 144 Streifen quer über alle Blockgrenzen neu gerechnet und mit den gebackenen Bildern verglichen, jeder Pixel | rund 110 s |
+| `python tools/park/bake.py all 3` | Festes sammeln, ganze Karte, `js/ibiza/park/licht.gen.js`, danach Spielkarte mit `bake` | 450 s (drei Prozesse, Rechner ausgelastet) |
+| `python tools/park/bake.py teil X0 Y0 X1 Y1 4` | nur die Blöcke (64 × 64 Felder), die das Rechteck in Feldern schneidet; gröbere Stufen, Licht und Spielkarte ganz | rund 100 s für einen Block |
+| `python tools/park/bake.py grenzen 3` | nach `all`: 144 Streifen quer über alle Blockgrenzen neu gerechnet und mit den gebackenen Bildern verglichen, jeder Pixel | 162 s |
+| `python tools/park/bake.py stufen` | nach `all`: Farben der Stufen 1 bis 4 gegen Stufe 0, Farbsprünge an den Grenzen der Bildstücke gegen ihre Mitte | rund 60 s |
 | `python tools/park/bake.py naht` | 20 Stellen, überlappende Fenster verglichen (ohne gebackene Bilder) | 45 s |
 | `python tools/park/bake.py view X Y W H [zoom] [datei] [plan]` | Ausschnitt ansehen, `vorlage` legt die Draufsicht daneben | 8 bis 20 s |
 
-`teil` holt die Lichter der übrigen Blöcke aus dem Temp-Ordner (`park-licht-*.json`, legt `all` an); fehlen sie, rechnet es sie nach. Wer Geometrie ändert, lässt zuerst `spiel.py`, dann `all` laufen.
+`teil` holt die Lichter der übrigen Blöcke aus dem Temp-Ordner (`park-licht-*.json`, legt `all` an); fehlen sie, rechnet es sie nach. Wer Geometrie ändert, lässt zuerst `spiel.schreibe_notgassen()` (nur wenn sich die Notgassen ändern sollen), `festes.py` und `spiel.py`, dann `all` laufen.
 
-**Ergebnis:** 17.920 × 17.920 Pixel, 5 Stufen, **2.895 Bildstücke, 88,6 MB** in `art/ibiza/in-park/` (1.664 `base`, 1.231 `top`). Nachtlicht: 14.076 Fenster, 1.575 Lichter, 10 Kerzen, 177 kB. `test/park/bild.test.mjs` hält Vollständigkeit und 90 MB fest.
+**Ergebnis:** 17.920 × 17.920 Pixel, 5 Stufen, **2.896 Bildstücke, 107,9 MB** in `art/ibiza/in-park/` (1.664 `base`, 1.232 `top`). Nachtlicht: 14.037 Fenster, 1.580 Lichter, 10 Kerzen, 177 kB. `test/park/bild.test.mjs` hält Vollständigkeit und 110 MB fest.
 
-**Größe:** Der erste Bake hatte 148,7 MB: Stufe 0 nur 48 MB (Pixelkunst mit 16 bis 1.000 Farben je Stück), Stufe 1 aber 62 MB, weil das Mitteln zehntausende Zwischenfarben erfindet. Alle Stufen bleiben verlustfrei gepackt,
-die gröberen (1 bis 4) bekommen vorher eine Palette je Stück: 128 Farben in den vier Welten und im Betriebshof (37 dB gegen das ungekürzte Bild), 48 bei Wald, Feldern und Parkplatz (39 dB). Stufe 0 ist unverändert. WebP mit Verlust wäre bei gleicher Größe schlechter (34 dB, die Farbauflösung halbiert sich).
+**Größe:** Der erste Bake hatte 148,7 MB: Stufe 0 nur 48 MB (Pixelkunst mit 16 bis 1.000 Farben je Stück), Stufe 1 aber 62 MB, weil das Mitteln zehntausende Zwischenfarben erfindet. Alle Stufen bleiben verlustfrei gepackt.
+Eine Palette je Stück (bis 28.12.2026) sparte zwar am meisten (88,6 MB), ließ aber jede Stückgrenze als Farbsprung stehen und verfärbte seltene Farben (Ringstraße, Autos, Waldwege, Polarhotel). Jetzt gilt überall dieselbe Regel:
+Jeder Farbkanal der Stufen 1 bis 4 wird gerundet, in Stufe 1 auf Zehner, in 2 auf Achter, in 3 auf Fünfer, in 4 auf Vierer (`bake.RUNDEN`), die Mitte zur geraden Zahl, damit keine Stufe heller wird als die andere. Gleiche Farbe bleibt gleiche Farbe, egal in welchem Stück.
+Gemessen mit `bake.py stufen` (mittlere Farbe je Feld gegen Stufe 0; Sprung von Feld zu Feld an den Grenzen der Stücke gegen die Mitte der Stücke):
+
+| Stufe | Farbsprung Grenze / Mitte vorher | jetzt | Sprünge über 10, Grenze / Mitte vorher | jetzt | Felder mit Farbstich über 8 vorher | jetzt |
+|---|---|---|---|---|---|---|
+| 1 | 1,75 / 1,09 | 1,16 / 1,13 | 1,76 / 0,53 % | 0 / 0 % | 1.431 | 0 |
+| 2 | 3,05 / 2,27 | 1,46 / 1,55 | 4,31 / 2,62 % | 0 / 0 % | 4.255 | 4 |
+| 3 | 4,51 / 3,45 | 1,65 / 1,63 | 9,78 / 5,94 % | 0 / 0 % | 9.129 | 15 |
+| 4 | 6,94 / 5,19 | 2,08 / 2,21 | 22,14 / 11,70 % | 0,09 / 0,04 % | 19.616 | 11 |
 
 **Türen in die Servicegänge:** Alle 27 Kulissentüren sind gezeichnet (`k_kulisse.py`, Schritt `kulissen`): aus dem Stoff der Welt (Ziegel, Planken, Quader mit Moos, Bohlen unter Eis, Blech), zu erkennen an Fuge, Lichtspalt, Kartenleser mit grünem Punkt und Gummimatte; die vier Lifte haben zwei Flügel.
 Liegt der Boden im Norden (neun Türen), sieht man die Türseite des Hauses nicht: Dort liegt ein Abgang mit halb offener Klappe. Vier Türen sind verlegt, weil sie unter Schienen, Stahltor oder Verbindungsgang lagen (`gaenge_plan.UEBERDACHT`, `_schiene_darueber`): Kesselhaus 272/330, Dampfkessel 231/308, Haupteingang 286/380, Polarhotel 425/251.
+
+**Besuchertüren:** Alle 61 sind im Bild als Eingang zu erkennen. 46 haben einen Vorbau (`k_eingang.py`, letzter Zeichenschritt, vor Schienen und Rohrbrücken): erleuchtete Doppeltür im Türfeld, Vordach im Stoff der Welt, Tafel mit
+Bildzeichen, zwei Lampen, Läufer und Lichtschein in Gehrichtung. Das sind alle Türen auf Nord- und Schmalseiten und elf in schrägen Südfassaden. Bei drei Türen führt der einzige Weg nach Norden (Polarlichterhalle, Kassen, Medizinische
+Station 1): Dort sieht man den Vorbau von hinten, Tafel und Lampen zeigen zur Kamera, der Läufer führt nach oben weg. Die übrigen 15 haben ein Portal in der Fassade.
 
 **Häuser:** 506 Kulissenhäuser (Maschinen 254, Hafen 177, Dschungel 57, Polar 18). Gemessen waren 721; 161 „Stein“-Häuser des Dschungels sind Felsmassive an derselben Stelle, 49 der Polarwelt Eisschollen mit Tannen (so zeigt es die Draufsicht), fünf stehen Schacht, Helix und der Polarwelt im Weg.
 Häuser unter einer Bahn enden 1,5 m tiefer als die Schiene (`render._bahn_ueber`).
 
 ### Im Browser (29.12.2026, Firefox über Playwright, 412 × 780, doppelte Auflösung)
 
+- Nach der Nachbesserung: zwölf Stellen angesehen (Parkplatz, Einlass, Bushalt, Fabrikhof, Brücke und Gasse der Notausgänge 3 und 4, sechs Türen), unter einem Solardach hindurch und zwischen den Autos gelaufen: Gruppe bleibt sichtbar, Konsole ohne Fehler.
 - Gelaufen an Verteilerplatz, Kesselplatz, Hafenbecken, Dorfplatz: Konsole ohne Fehler, keine fehlende Datei. Kulissentür an der Kantine führt hinunter. Ganz herausgezoomt und „Plan“ zeigen die ganze Karte.
 - Bildrate beim Laufen 34 bis 36 Bilder/s, Median 30,9 ms, höchstens 34 ms. Das ist der Takt des Testbrowsers (leere Seite: Median 30,6 ms; Stadt und Resort im selben Lauf 33 bis 37). Ohne diese Bremse (`layout.frame_rate` 1000): Park 111 bis 172, Stadt 123 bis 152, Resort 118 bis 162 Bilder/s. Auf einem Handy ist nichts gemessen.
 
 ### Bekannte Schwächen der Bilder
 
 - **Alle Bereiche:** Das Nachtlicht liegt nur als Daten vor; `js/ibiza/bild/stadt.js` liest fest `../stadt/licht.gen.js`, für `park` gibt es keine Bildschicht. Nachts leuchten bis dahin nur die Stellen des Ortsverzeichnisses. Dampf, Feuer, Wasser stehen still. Über Häusern fehlen Stützen der Bahnen.
-- **Reich der Maschinen:** Der Fabrikhof ist im Raster ganz begehbar; Türme, Rutschen und Karusselldach liegen deshalb in `top`, Figuren gehen darunter durch. Der Verteilerplatz ist offener als in der Draufsicht (dort stehen Häuser, das Raster hat Pflaster). Am Kühlhaustor verdeckt der Verkaufsstand einen Teil des Bogens. An der Grenze zu Hafen und Polar wechselt der Hofboden an einer geraden Linie.
-- **Hafenstadt:** Türen auf Nord- und Schmalseiten (Eiskiosk, Schiffskammer, Markthalle, drei Toiletten) zeigen nur Vordach und Dachschild. Die Markthalle wirkt nur nach Süden offen. Die Turmgondel fehlt (Laufzeit). Der Leuchtturm steht in Schrägsicht, die Vorlage zeigt ihn von oben.
-- **Dschungel:** Kein sichtbarer Zugang zu „Hinter dem Wasserfall“, Wasserfallgrotte und Grabkammer. Beide Tunnel sind oben offen (sonst sähe man die Figuren nicht). Die Tür der Schweber-Station sitzt in der schmalen Westwand.
-- **Polarlichterwelt:** Zwei Häuser der Draufsicht am Dorfplatz (409/226 und 409/248) fehlen, sie stehen nicht in der JSON. Verkaufsstände stehen auf dem Bohlenlauf (350,8/236,7) und dicht vor dem Halleneingang (403,9/257,8). Die zwei Notfallkästen dort sind drei Felder nach Westen gerückt, die JSON stellt sie in den Stand.
-- **Umland und Betriebshof:** Parkplätze und Bushalt sind im Raster begehbar, Figuren laufen über 2.886 gezeichnete Autos und drei Busse. Die Zufahrt des Hotelparkplatzes endet ein Feld vor der Ringstraße. Neben der Karte zeigt die Ansicht das Meerblau des Resorts (`theme: 'ibiza'`).
+- **Reich der Maschinen:** Der Fabrikhof ist im Raster ganz begehbar; Türme, Karussell und Wasserspiel sind fest (`festes.py`), unter Rutschen und Kletternetz geht man durch. Der Verteilerplatz ist offener als in der Draufsicht (dort stehen Häuser, das Raster hat Pflaster). An der Grenze zu Hafen und Polar wechselt der Hofboden an einer geraden Linie.
+- **Hafenstadt:** Die Markthalle wirkt nur nach Süden offen. Die Turmgondel fehlt (Laufzeit). Der Leuchtturm steht in Schrägsicht, die Vorlage zeigt ihn von oben.
+- **Dschungel:** Kein sichtbarer Zugang zu „Hinter dem Wasserfall“, Wasserfallgrotte und Grabkammer. Beide Tunnel sind oben offen (sonst sähe man die Figuren nicht).
+- **Polarlichterwelt:** Zwei Häuser der Draufsicht am Dorfplatz (409/226 und 409/248) fehlen, sie stehen nicht in der JSON. Ein Verkaufsstand steht auf dem Bohlenlauf (350,8/236,7). Der Stand vor der Halle (403,9/257,8) ist zwei Felder nach Westen gerückt, die zwei Notfallkästen stehen links daneben (die JSON stellt sie in den Stand): Die Tür 406/258 ist frei.
+- **Umland und Betriebshof:** Die Zufahrt des Hotelparkplatzes endet ein Feld vor der Ringstraße. Neben der Karte zeigt die Ansicht das Meerblau des Resorts (`theme: 'ibiza'`).
 
 ## Was fehlt
 
-- **Innere Notgasse zu Notausgang 3 und 4** (Grund und Messwerte oben). Gebaut ist je ein Durchlass durch den Zaunstreifen (19 und 22 Felder).
 - **Innenräume.** Keine der 61 Türen führt irgendwohin; `park-<kennung>` gibt es für keine.
 - **Ebene der Servicegänge:** gebaut, siehe `docs/park/gaenge.md`.
 - **Am Handy angesehen:** nein. Im Browser (Firefox, 412 × 780, doppelte Auflösung) am 29.12.2026: siehe „Im Browser“.
@@ -439,8 +479,8 @@ Häuser unter einer Bahn enden 1,5 m tiefer als die Schiene (`render._bahn_ueber
 | `park.weg-zugang-polarhotel` und `park.weg-zugang-polarhotel-1` bis `-1` | Zugang Polarhotel | gasse (Stücke: gassenstueck) | weg, polar | 401/231 bis 415/236 | treff 1, wegpunkt 1 |
 | `park.notausgang-01` | Notausgang 1 | notausgang | rettung, maschinen | 117/368 bis 196/386 | notausgang 1, treff 1, gecko 13 |
 | `park.notausgang-02` | Notausgang 2 | notausgang | rettung, maschinen | 105/259 bis 163/298 | notausgang 1, treff 1, gecko 13 |
-| `park.notausgang-03` | Notausgang 3 | notausgang | rettung, hafen, ohne-gasse | 101/200 bis 107/202 | notausgang 1, treff 1, gecko 1 |
-| `park.notausgang-04` | Notausgang 4 | notausgang | rettung, zaun, ohne-gasse | 169/77 bis 171/84 | notausgang 1, treff 1, gecko 1 |
+| `park.notausgang-03` | Notausgang 3 | notausgang | rettung, hafen | 101/196 bis 137/202 | notausgang 1, treff 1, gecko 5 |
+| `park.notausgang-04` | Notausgang 4 | notausgang | rettung, zaun | 170/77 bis 172/100 | notausgang 1, treff 1, gecko 4 |
 | `park.notausgang-05` | Notausgang 5 | notausgang | rettung, dschungel | 261/49 bis 271/108 | notausgang 1, treff 1, gecko 9 |
 | `park.notausgang-06` | Notausgang 6 | notausgang | rettung, dschungel | 375/50 bis 377/102 | notausgang 1, treff 1, gecko 7 |
 | `park.notausgang-07` | Notausgang 7 | notausgang | rettung, dschungel | 397/147 bis 455/162 | notausgang 1, treff 1, gecko 10 |
@@ -487,8 +527,8 @@ Häuser unter einer Bahn enden 1,5 m tiefer als die Schiene (`render._bahn_ueber
 |---|---|---|---|---|---|---|---|---|
 | 1 | 159.0/492.8 | maschinen | 113.9 m | Fabrikhof (Feld 195/368) | 93.4 m | 11.5 m | 285 (T 151, # 134) | – |
 | 2 | 143.4/380.8 | maschinen | 113.9 m | Schmugglertor (Feld 163/260) | 80.7 m | 11.5 m | 285 (T 225, # 60) | – |
-| 3 | 138.9/257.6 | hafen | **fehlt** | ohne die Regeln: 44.8 m bis Teergasse (Feld 136/197), Felder quer durch: Wasser 20, hafenhotel 42, Kulisse 44, hafenrundfahrt 1 | – | 7.7 m | 19 (T 19, # 0) | – |
-| 4 | 219.5/106.4 | – | **fehlt** | ohne die Regeln: 23.0 m bis Hansaplatz (Feld 170/100), Felder quer durch: Kulisse 14, hafenhotel 42 | – | 9.0 m | 22 (T 22, # 0) | – |
+| 3 | 138.9/257.6 | hafen | 42.2 m | Teergasse (Feld 136/197) | 36.2 m | 10.2 m | 117 (T 32, # 65, W 20), davon hafenhotel 47, hafenrundfahrt 19, Wasser 2 | – |
+| 4 | 219.5/106.4 | – | 23.0 m | Hansaplatz (Feld 171/100) | 21.8 m | 10.2 m | 69 (T 24, # 45), davon hafenhotel 44 | – |
 | 5 | 336.0/70.6 | dschungel | 80.6 m | Der vergessene Tempel (Feld 270/109) | 69.9 m | 10.2 m | 204 (T 159, # 45) | Die Rache der Inka 28.7 m |
 | 6 | 481.6/71.7 | dschungel | 61.4 m | Tempelring (Feld 376/103) | 60.2 m | 10.2 m | 159 (T 90, # 69) | Die Rache der Inka 15.0 m |
 | 7 | 575.7/190.4 | dschungel | 85.8 m | Tempelring (Feld 396/161) | 69.9 m | 10.2 m | 214 (T 101, # 113) | Familienachterbahn 5.9 m |

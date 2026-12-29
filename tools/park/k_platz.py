@@ -22,6 +22,7 @@ INK, REIFEN = (26, 28, 34), (34, 36, 42)
 LACK = [(244, 246, 246), (244, 246, 246), (198, 204, 210), (198, 204, 210), (112, 120, 130), (40, 44, 54), (40, 44, 54), (44, 88, 168), (44, 88, 168), (178, 46, 42), (236, 192, 48), (44, 112, 78)]
 WEISS = (232, 232, 224)
 GLAS = [(168, 200, 216), (62, 82, 104), (38, 52, 70)]
+MASSE = {"klein": (92, 42), "limousine": (112, 45), "kombi": (116, 46), "van": (120, 50)}      # Länge, Breite der Autos in Pixeln
 
 
 def _d(c, f): return tuple(int(v * f) for v in c)
@@ -31,7 +32,7 @@ def _h(c, a): return tuple(min(255, int(v + (255 - v) * a)) for v in c)
 @functools.lru_cache(400)
 def _autobild(farbe, art, richtung):
     """Auto von oben, Front nach oben gezeichnet, dann gedreht -> RGBA, Mitte = Bildmitte"""
-    L, B = {"klein": (92, 42), "limousine": (112, 45), "kombi": (116, 46), "van": (120, 50)}[art]; w, h = B + 12, L + 8; im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    L, B = MASSE[art]; w, h = B + 12, L + 8; im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     x0, y0, x1, y1 = 6, 4, 6 + B - 1, 4 + L - 1; c = farbe; mx = w // 2
     for y in (y0 + 14, y1 - 30):
         d.rectangle([x0 - 2, y, x0 + 3, y + 16], fill=REIFEN); d.rectangle([x1 - 3, y, x1 + 2, y + 16], fill=REIFEN)

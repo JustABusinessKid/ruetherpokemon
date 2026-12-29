@@ -32,7 +32,28 @@ const da = new Uint8Array(W * H);
 { const q = [karte.layouts[0].gate[1] * W + karte.layouts[0].gate[0]]; da[q[0]] = 1; for (let i = 0; i < q.length; i++) { const x = q[i] % W, y = (q[i] - x) / W; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (geh(x + dx, y + dy) && !da[(y + dy) * W + x + dx]) { da[(y + dy) * W + x + dx] = 1; q.push((y + dy) * W + x + dx); } } }
 const erreicht = (x, y) => x >= 0 && y >= 0 && x < W && y < H && da[y * W + x] === 1;
 
-test('Raster: Feld für Feld das Raster der JSON, bis auf Notgassen, Türzeichen, Kulissentüren und Start', t => {
+// Festes, das die Zeichner auf begehbare Felder der JSON stellen (tools/park/data/festes.json), gezählt je Grund. Sebi will nicht über Autos laufen (docs/park/ANNAHMEN.md, pk-karte).
+// Ändert ein Zeichner seine Lage: python tools/park/festes.py, die Zahl hier nachziehen und ansehen, was gewandert ist
+const FESTES = {
+  auto: 9956,         // geparkte Wagen auf den vier Parkplätzen (die Lücke dazwischen bleibt frei)
+  insel: 2152,        // Pflanzinseln zwischen den Stellplätzen
+  saeule: 167,        // Ladesäulen, Parkscheinautomaten und die Stützen der Solardächer
+  einlass: 52,        // Pfeiler, Drehkreuze, Taschentische und Scanner an den drei Eingangsachsen
+  gitter: 32,         // Leitgitter vor dem Einlass
+  bus: 54,            // drei Busse am Haltestreifen
+  wartehaus: 48,      // drei Wartehäuschen (Gründach und Glaswand)
+  turm: 60,           // Klettertürme im Fabrikhof
+  karussell: 38,      // Karussell im Fabrikhof
+  wasserspiel: 16,    // Wasserspiel im Fabrikhof
+  stahltor: 40,       // Türme des Stahltors, soweit sie auf den Weg reichen
+  lok: 9,             // Dampflok an der Drehscheibe
+  feuerschale: 7,     // Feuerschalen
+  stand: 60,          // 15 Verkaufsstände, je 2 x 2 Felder (K.standplatz())
+  tasche: 66          // von Festem eingeschlossen, zu Fuß nicht mehr erreichbar
+};
+const FEST = lies('tools/park/data/festes.json'), festes = new Map(Object.entries(FEST.felder).flatMap(([was, l]) => l.flatMap(([y, a, b]) => Array.from({ length: b - a + 1 }, (_, i) => [`${a + i},${y}`, was]))));
+
+test('Raster: Feld für Feld das Raster der JSON, bis auf Notgassen, Türzeichen, Kulissentüren, Start und gezähltes Festes', t => {
   assert.deepEqual([rows.length, rows[0].length, W, H], [560, 560, 560, 560]);
   assert.ok(rows.every(r => r.length === W));
   assert.ok(Math.abs(FELD - 1.28) < 1e-9 && karte.welt.massstab === FELD, 'ein Feld misst 1,28 m');
@@ -40,10 +61,11 @@ test('Raster: Feld für Feld das Raster der JSON, bis auf Notgassen, Türzeichen
   const [sx, sy] = A.startfeld, start = new Set([[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => `${sx + a},${sy + b}`));
   const tuer = new Map(A.tueren.map(d => [d.feld.join(), d]));
   const kulisse = new Set(Object.values(karte.gangtueren).map(p => p.join()));
-  const anders = [], n = { gasse: 0, tuer: 0, start: 0, gleich: 0, kulisse: 0 };
+  const anders = [], n = { gasse: 0, tuer: 0, start: 0, gleich: 0, kulisse: 0 }, fest = {};
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const k = `${x},${y}`, json = R[y][x], spiel = rows[y][x];
-    if (gasse.has(k)) { n.gasse++; if (spiel !== '.' || gasse.get(k) !== json || !'T#'.includes(json)) anders.push([k, json, spiel, 'Notgasse']); }
+    if (gasse.has(k)) { n.gasse++; if (spiel !== (json === 'W' ? '=' : '.') || gasse.get(k) !== json || !'T#W'.includes(json)) anders.push([k, json, spiel, 'Notgasse']); }
+    else if (festes.has(k)) { const was = festes.get(k); fest[was] = (fest[was] || 0) + 1; if (spiel !== 'T' || !'.,_='.includes(json)) anders.push([k, json, spiel, was]); }
     else if (json === 'D') { n.tuer++; if (L[spiel]?.name !== tuer.get(k)?.name) anders.push([k, json, spiel, 'Tür']); }
     else if (kulisse.has(k)) { n.kulisse++; if (!/^Kulissentür /.test(L[spiel]?.name) || !'T#'.includes(json)) anders.push([k, json, spiel, 'Kulissentür']); }
     else if (start.has(k)) { n.start++; if (spiel !== 'P' || !'.P'.includes(json)) anders.push([k, json, spiel, 'Start']); }
@@ -51,25 +73,31 @@ test('Raster: Feld für Feld das Raster der JSON, bis auf Notgassen, Türzeichen
   }
   assert.deepEqual(anders, [], 'abweichende Felder');
   assert.deepEqual([n.gasse, n.tuer, n.start, n.kulisse], [gasse.size, 61, 4, 27]);
+  assert.deepEqual(fest, FESTES, 'Festes je Grund');
   assert.deepEqual(karte.layouts[0].gate, A.startfeld, 'Start am Startfeld der JSON');
   // Zeichen: nur die des Rahmens, dazu je Tür eines der Legende
   const zeichen = new Set(rows.join(''));
   for (const c of zeichen) assert.ok('#WT,_=.P'.includes(c) || L[c], `Zeichen ${c}`);
-  t.diagnostic(`Felder gleich der JSON: ${n.gleich} von ${W * H}; Notgassen ${n.gasse}, Türen ${n.tuer}, Kulissentüren ${n.kulisse}, Start ${n.start}`);
+  t.diagnostic(`Felder gleich der JSON: ${n.gleich} von ${W * H}; Notgassen ${n.gasse}, Türen ${n.tuer}, Kulissentüren ${n.kulisse}, Start ${n.start}; fest geworden ${festes.size}: ${Object.entries(fest).map(e => e.join(' ')).join(', ')}`);
 });
 
-test('Notgassen: jede Abweichung steht in tools/park/data/notgassen.json; nie durch Wasser oder ein benanntes Gebäude; 3 Felder breit; jeder Ausgang hängt am Netz', t => {
+// Notausgang 3 und 4 liegen an der Außenwand des Hafenhotels, kein Weg hinein kommt ohne es aus. Nur diese beiden Gassen gehen durch benannte Orte, und nur durch so viele Felder:
+const QUER = { 3: { hafenhotel: 47, hafenrundfahrt: 19, Wasser: 2 }, 4: { hafenhotel: 44 } };
+
+test('Notgassen: jede Abweichung steht in tools/park/data/notgassen.json; nie durch Wasser oder ein benanntes Gebäude, außer an Notausgang 3 und 4; 3 Felder breit; jeder Ausgang hat eine innere Gasse', t => {
   assert.equal(N.gassen.length, 10);
   const benannt = Object.entries(A.orte).filter(([, o]) => !['zone', 'platz', 'parken'].includes(o.art)).map(([k, o]) => [k, o.rechteck, umriss(o)]);
   const pflaster = new Set();
   for (const g of N.gassen) {
     const [ax, ay] = g.ausgang, m = J.infrastruktur.notausgaenge[g.nr - 1];
     assert.ok(nahe(g.ausgang, feld(m)), `Ausgang ${g.nr} liegt, wo die JSON ihn nennt`);
+    const quer = {};
     for (const [x, y, c] of g.felder) {
-      assert.ok(c === 'T' || c === '#', `Gasse ${g.nr}: ${x}/${y} war ${c}`);
-      for (const [k, r, u] of benannt) assert.ok(!(x >= r[0] - 1 && x <= r[2] + 1 && y >= r[1] - 1 && y <= r[3] + 1 && inPoly(u, x + 0.5, y + 0.5)), `Gasse ${g.nr}: ${x}/${y} liegt im Umriss von ${k}`);
+      const drin = benannt.filter(([, r, u]) => x >= r[0] - 1 && x <= r[2] + 1 && y >= r[1] - 1 && y <= r[3] + 1 && inPoly(u, x + 0.5, y + 0.5)).map(([k]) => k);
+      if (QUER[g.nr]) { if (drin.length || c === 'W') { const k = drin[0] || 'Wasser'; quer[k] = (quer[k] || 0) + 1; } } else { assert.ok(c === 'T' || c === '#', `Gasse ${g.nr}: ${x}/${y} war ${c}`); assert.deepEqual(drin, [], `Gasse ${g.nr}: ${x}/${y} liegt im Umriss`); }
       assert.ok(!pflaster.has(`${x},${y}`), `Feld ${x}/${y} gehört zwei Gassen`); pflaster.add(`${x},${y}`);
     }
+    assert.deepEqual(quer, QUER[g.nr] || {}, `Gasse ${g.nr}: Felder in benannten Orten`);
     // 3 Felder breit: jedes Mittelfeld trägt einen begehbaren Block von 3 x 3 Feldern, die Mittelfelder hängen zusammen
     for (const mitte of [g.mitte || [], g.mitte_aussen || []]) mitte.forEach(([x, y], i) => {
       for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) assert.ok(geh(x + dx, y + dy), `Gasse ${g.nr}: ${x + dx}/${y + dy} ist nicht begehbar`);
@@ -78,12 +106,11 @@ test('Notgassen: jede Abweichung steht in tools/park/data/notgassen.json; nie du
     // am Netz: ein vom Start erreichbares Feld höchstens ein Feld neben dem Ausgang
     let nah = false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) nah ||= erreicht(Math.floor(ax) + dx, Math.floor(ay) + dy);
     assert.ok(nah, `Notausgang ${g.nr} hängt nicht am begehbaren Netz`);
-    if (g.laenge_m != null) { const [zx, zy] = g.ziel; assert.ok('.='.includes(R[zy][zx]), `Gasse ${g.nr} endet auf Pflaster der JSON`); }
-    t.diagnostic(`Notausgang ${g.nr} bei ${m.join('/')} m: ${g.laenge_m != null ? `Gasse ${g.laenge_m} m bis ${g.ziel_weg} (Feld ${g.ziel.join('/')}), Luftlinie ${g.luftlinie_m} m` : `innere Gasse FEHLT (ohne die Regeln ${g.ohne_regel.laenge_m} m bis ${g.ohne_regel.ziel_weg}, quer durch ${JSON.stringify(g.ohne_regel.felder_durch)})`}; Durchlass ${g.laenge_aussen_m} m; ${g.felder.length} Felder ${JSON.stringify(g.vorher)}`);
+    const [zx, zy] = g.ziel; assert.ok('.='.includes(R[zy][zx]), `Gasse ${g.nr} endet auf Pflaster der JSON`); assert.deepEqual(g.mitte.at(-1), g.ziel); assert.ok(erreicht(zx, zy), `Gasse ${g.nr} endet am Netz`);
+    t.diagnostic(`Notausgang ${g.nr} bei ${m.join('/')} m: Gasse ${g.laenge_m} m bis ${g.ziel_weg} (Feld ${g.ziel.join('/')}), Luftlinie ${g.luftlinie_m} m; Durchlass ${g.laenge_aussen_m} m; ${g.felder.length} Felder ${JSON.stringify(g.vorher)}`);
   }
-  const mit = N.gassen.filter(g => g.laenge_m != null), ohne = N.gassen.filter(g => g.laenge_m == null).map(g => g.nr);
-  t.diagnostic(`Notgassen bis zum nächsten Weg: ${mit.length} von 10, zusammen ${mit.reduce((s, g) => s + g.laenge_m, 0).toFixed(1)} m; ohne innere Gasse: ${ohne.join(', ') || 'keiner'}; geänderte Felder ${pflaster.size}`);
-  assert.deepEqual(art('notausgang').filter(([, o]) => o.tags.includes('ohne-gasse')).map(([k]) => +k.slice(-2)), ohne, 'das Ortsverzeichnis nennt die Ausgänge ohne innere Gasse');
+  t.diagnostic(`Notgassen bis zum nächsten Weg: 10 von 10, zusammen ${N.gassen.reduce((s, g) => s + g.laenge_m, 0).toFixed(1)} m; geänderte Felder ${pflaster.size}`);
+  assert.equal(art('notausgang').length, 10);
 });
 
 test('Türen: 61 mit den Namen der JSON, jede an ihrem Feld, an ihrem Gebäude, vom Start aus zu Fuß erreichbar; ohne Innenraum als Kulisse', t => {

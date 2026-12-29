@@ -16,7 +16,8 @@ DACH_Y = 446.5                                                                  
 
 @functools.lru_cache(None)
 def plaetze():
-    """[(x, y, art, auto)]: art frei, laden, schnell, rolli, familie, baum, busch, mast, rad, weg; auto = Startwert oder None. Jede zählbare Stelle des Ortsverzeichnisses bleibt ein Stellplatz, nur Lücken werden Inseln"""
+    """[(x, y, art, auto)]: art frei, laden, schnell, rolli, familie, baum, busch, mast, rad, weg; auto = Startwert oder None. Jede zählbare Stelle des Ortsverzeichnisses bleibt ein Stellplatz, nur Lücken werden Inseln.
+    x ist auf das Feldraster gerückt (_rasten)"""
     import render as R
     roh = R.stellplaetze(); gross = [e for e in roh if e[1] > 430]; klein = [e for e in roh if e[1] <= 430]; echt = [(x, y) for x, y, art, a in gross if art not in ("insel", "sperr")]; assert len(echt) == 3500
     laden = sorted((p for p in echt if 442 < p[1] < 451), key=lambda p: abs(p[0] - 280))[:200]; rang = {p: i for i, p in enumerate(laden)}; rolli = set(sorted((p for p in echt if p[1] < 440), key=lambda p: abs(p[0] - 280))[:36]); fam = set(sorted((p for p in echt if p[1] < 440), key=lambda p: abs(p[0] - 280))[36:84]); out = []
@@ -27,7 +28,42 @@ def plaetze():
         else: k = "schnell" if rang.get((x, y), 999) < 40 else "laden" if (x, y) in rang else "rolli" if (x, y) in rolli else "familie" if (x, y) in fam else "frei"; out.append((x, y, k, auto))
     for x, y, art, a in klein:
         ix, iy = int(x * 100), int(y * 100); z = h1(ix, iy, 304); k = ("baum" if z < .7 else "busch") if art in ("insel", "sperr") else "laden" if (ix + iy) % 9 == 0 else "frei"; out.append((x, y, k, int(z * 99991) if k in ("frei", "laden") and h1(ix, iy, 305) < .70 else None))
+    return _rasten(out)
+
+
+def _rasten(roh):
+    """Autos sind fest (festes.py): Jedes steht mitten auf einer Feldspalte, zwischen zwei Autos bleibt eine Spalte frei. Ein Stellplatz misst dafür 2 Felder (2,56 statt 2,50 m); was
+    ein Lauf dabei länger wird, geben die Inseln her: Sie sind 2 Felder breit (x.5, Mitte fest) oder nur eines (x.0, ein schmaler Streifen zwischen zwei Spalten)"""
+    out = []; reihen = {}
+    for e in roh: reihen.setdefault((e[1], int(e[0] > 280) if e[1] < 430 else 0), []).append(e)
+    for reihe in reihen.values():
+        reihe.sort(); spalte = []; x0 = None                                      # je Stelle die Spalte des Autos, None = Insel
+        for x, _, art, _ in reihe:
+            nach = spalte and spalte[-1] is not None and x - x0 < 2.2; spalte.append(None if art in INSEL else spalte[-1] + 2 if nach else int(x)); x0 = x
+        for i, (x, y, art, a) in enumerate(reihe):
+            c = spalte[i]; l, n = (spalte[i - 1] if i else None), (spalte[i + 1] if i + 1 < len(reihe) else None)
+            out.append((c + .5 if c is not None else (l + n + 1) / 2 if None not in (l, n) else int(x) + .5, y, art, a))
     return out
+
+
+def wagen(x, y, s):
+    """(Art, x, y, Länge in Feldern) des Autos mit Startwert s auf dem Stellplatz x/y"""
+    ka = ("klein", "limousine", "kombi", "kombi", "limousine", "van", "klein")[s // 7 % 7]; return ka, x + (s % 7 - 3) * .014, y + (s % 11 - 5) * .024, KP.MASSE[ka][0] / TP
+
+
+def fest():
+    """[(Grund, x, y)]: Felder, auf denen Autos, Inseln und Säulen stehen (festes.py)"""
+    out = []
+    for x, y, art, a in plaetze():
+        if a is not None: _, _, wy, l = wagen(x, y, a); out += [("auto", int(x), r) for r in range(int(y) - 3, int(y) + 4) if abs(r + .5 - wy) < l / 2 - .1]
+        if art in ("baum", "busch", "mast", "rad") and x % 1: out += [("insel", int(x), r) for r in range(int(y) - 2, int(y) + 3) if abs(r + .5 - y) < 1.7]
+        if art in ("laden", "schnell"): sx, sy = _saeule(x, y); out.append(("saeule", int(sx), int(sy - .2)))
+    return out + [("saeule", int(x), int(DACH_Y)) for d in daecher() for x in stuetzen(d)]
+
+
+def stuetzen(d):
+    """x der drei Mittelstützen eines Solardachs: in der Naht der Doppelreihe, in Spalten ohne Auto"""
+    voll = {int(e[0]) for e in plaetze() if e[2] not in INSEL and 442 < e[1] < 451}; return [min((x + .5 for x in range(int(d[0]), int(d[1]) + 1) if x not in voll), key=lambda x: abs(x - z)) for z in (d[0] + 1.2, (d[0] + d[1]) / 2, d[1] - 1.2)]
 
 
 def daecher():
@@ -46,13 +82,13 @@ def parken(base, top, fe):
         if art in INSEL: insel(base, top, fe, x, y, art)
         if art in ("laden", "schnell"): saeule(base, fe, x, y, art)
     for x0, x1 in daecher():
-        if fe.sieht(x0, DACH_Y - 6, x1, DACH_Y + 5): solardach(base, top, *fe.px(x0, DACH_Y - 3.1), 368, 184)
+        if fe.sieht(x0, DACH_Y - 6, x1, DACH_Y + 5): solardach(base, top, *fe.px(x0, DACH_Y - 3.1), 368, 184, [fe.px(q, 0)[0] for q in stuetzen((x0, x1))])
     if fe.sieht(26, 428, 534, 554): moebel(base, top, fe)
     for k, (x, y, r) in {"hotelparkplatz": (81.0, 155.9, 0), "polarparkplatz": (483.0, 234.5, 180), "personalparkplatz": (483.0, 355.6, 180)}.items(): einfahrt(base, top, fe, k, x, y, r)
 
 
 def platz(base, fe, x, y, art):
-    bx, by = fe.px(x, y); a, b, o, u = bx - 31, bx + 31, by - 62, by + 62; U_ = (fe.x0, fe.y0)
+    bx, by = fe.px(x, y); a, b, o, u = bx - 32, bx + 32, by - 62, by + 62; U_ = (fe.x0, fe.y0)
     if art in INSEL: return
     if art in ("laden", "schnell", "rolli", "familie"):
         f = {"laden": (66, 138, 96), "schnell": (38, 122, 128), "rolli": (52, 96, 160), "familie": (170, 104, 72)}[art]; unten = _unten(y, _k(x)); KP._abrieb(base, (a + 3, u - 46 if unten else o + 2, b - 2, u - 2 if unten else o + 46), f, 5, *U_, .86)
@@ -84,7 +120,7 @@ ZUBEHOER = ("box", "traeger", None, None, None, None, None, None, None, "sonne",
 
 
 def auto(base, top, fe, x, y, s, art):
-    f = LACK[s % len(LACK)]; bx, by = fe.px(x + (s % 7 - 3) * .014, y + (s % 11 - 5) * .024); r = 270 if s % 3 else 90; ka = ("klein", "limousine", "kombi", "kombi", "limousine", "van", "klein")[s // 7 % 7]; KP.auto(base, top, bx, by, seed=s, richtung=r, farbe=f, art=ka)
+    f = LACK[s % len(LACK)]; ka, wx, wy, _ = wagen(x, y, s); bx, by = fe.px(wx, wy); r = 270 if s % 3 else 90; KP.auto(base, top, bx, by, seed=s, richtung=r, farbe=f, art=ka)
     z = ZUBEHOER[s // 11 % len(ZUBEHOER)]; d = ImageDraw.Draw(base); v = 1 if r == 270 else -1
     if z == "box" and ka in ("kombi", "van"): c = ((46, 50, 58), (214, 218, 220), (150, 156, 162))[s % 3]; m = by + 10 * v; d.rounded_rectangle([bx - 13, m - 26, bx + 13, m + 24], 7, fill=c, outline=D.INK); d.line([(bx - 9, m - 20), (bx - 9, m + 16)], fill=D.hell(c, .4), width=2); d.line([(bx, m - 22), (bx, m + 20)], fill=D.dunkel(c, .7))
     elif z == "traeger" and ka == "kombi": m = by + 10 * v; [d.line([(bx - 17, m + q), (bx + 17, m + q)], fill=(60, 64, 70), width=3) for q in (-14, 14)]
@@ -107,41 +143,54 @@ def _inselbild(art, v):
     if art != "rad": X[m & (g < .18), :3] = (86, 148, 60); X[m & (g > .90), :3] = (136, 196, 92)
     else: X[m & (g < .15), :3] = (150, 144, 134)
     im = Image.fromarray(X); d = ImageDraw.Draw(im)
+    if art == "schmal": q = Image.new("RGBA", (31, 126), (0, 0, 0, 0)); q.paste(im.crop((0, 0, 16, 126)), (0, 0)); q.paste(im.crop((47, 0, 62, 126)), (16, 0)); return q
     if art == "baum": d.ellipse([18, 48, 44, 72], fill=(116, 88, 58), outline=(82, 60, 40)); [d.point((20 + (i * 7) % 22, 52 + (i * 5) % 16), fill=(150, 116, 78)) for i in range(16)]
     if art == "mast": [d.ellipse([12 + (i * 17) % 34, 14 + (i * 23) % 96, 16 + (i * 17) % 34, 18 + (i * 23) % 96], fill=((240, 214, 70), (246, 246, 240), (214, 104, 150))[(i + v) % 3]) for i in range(12) if not 44 < 14 + (i * 23) % 96 < 78]
     return im
 
 
 def insel(base, top, fe, x, y, art):
-    bx, by = fe.px(x, y); v = int(h1(int(x * 10), int(y * 10), 331) * 6); D.setz(base, _inselbild(art, v % 3), bx, by, 31, 63)
+    bx, by = fe.px(x, y); v = int(h1(int(x * 10), int(y * 10), 331) * 6)
+    if x % 1 == 0:                                                                # schmaler Streifen: niedrige Hecke, mit Baum, wenn dort einer hingehört
+        D.setz(base, _inselbild("schmal", v % 3), bx, by, 15, 63); [D.baum(base, top, bx, by + q, ("satt", "oliv", "tief")[(v + i) % 3], 11, v + i, oben=False, stamm=False) for i, q in enumerate((-44, -22, 0, 22, 44)) if art != "weg"]
+        if art == "baum": D.baum(base, top, bx, by - 2, ("satt", "frisch", "satt", "tief", "frisch", "oliv")[v], 34 + v * 2, v)
+        return
+    D.setz(base, _inselbild(art, v % 3), bx, by, 31, 63)
     if art == "baum": D.baum(base, top, bx, by - 2, ("satt", "frisch", "satt", "tief", "frisch", "oliv")[v], 39 + v * 3, v)
     elif art == "busch": [D.baum(base, top, bx + (-5, 6, -3)[i], by + q, ("satt", "oliv", "tief")[(v + i) % 3], 15 + (v + i) % 3 * 3, v + i, oben=False, stamm=False) for i, q in enumerate((-38, 0, 36))]
     elif art == "mast": D.mast(base, top, bx, by + 6); fe.leuchte(x, y - 4.6, "laterne", "kalt", 6.0)
     elif art == "rad": fe.ding(base, top, "gruen:fahrradstaender", x - .55, y - .4, n=3, raeder=v % 4); fe.ding(base, top, "gruen:fahrradstaender", x - .55, y + 1.3, n=3, raeder=(v + 2) % 4)
 
 
+def _saeule(x, y): return x + 1, DACH_Y + .4 if y > 430 else y + (-1.7 if _unten(y, _k(x)) else 1.9)       # Fußpunkt, mitten in der freien Spalte rechts vom Stellplatz
+
+
 def saeule(base, fe, x, y, art):
-    bx, by = fe.px(x + .98, DACH_Y if y > 430 else y + (-1.7 if _unten(y, _k(x)) else 1.9)); d = ImageDraw.Draw(base); c = (60, 180, 110) if art == "laden" else (40, 170, 190); g = 6 if art == "laden" else 9
+    bx, by = fe.px(*_saeule(x, y)); d = ImageDraw.Draw(base); c = (60, 180, 110) if art == "laden" else (40, 170, 190); g = 6 if art == "laden" else 9
     d.rectangle([bx - g, by - 24, bx + g, by + 4], fill=(238, 242, 242), outline=D.INK); d.rectangle([bx - g + 2, by - 21, bx + g - 2, by - 14], fill=c); d.rectangle([bx - g, by + 1, bx + g, by + 4], fill=(90, 96, 102)); d.line([(bx + g, by - 12), (bx + g + 6, by - 2), (bx + g + 1, by + 6)], fill=(24, 26, 30), width=2)
 
 
 @functools.lru_cache(None)
 def _dachbild(w, h):
-    """Solardach: zwei flache Pultdächer, Glasmodule, Rinne in der Mitte; nur top"""
-    im, d = D.neu(w + 1, h + 14); d.rectangle([0, 0, w, h], fill=(198, 206, 212), outline=D.INK); d.rectangle([0, h, w, h + 9], fill=(120, 128, 136), outline=D.INK); d.line([(1, h + 1), (w - 1, h + 1)], fill=(226, 232, 234))
-    n = (w - 8) // 45; o = (w - n * 45) // 2; m = h // 2
+    """Solardach: zwei flache Pultdächer aus durchscheinenden Glasmodulen in schmalen Rahmen, Rinne in der Mitte; nur top. Wer darunter zwischen den Autos geht, bleibt zu sehen"""
+    im, d = D.neu(w + 1, h + 14); n = (w - 8) // 45; o = (w - n * 45) // 2; m = h // 2; R_ = (198, 206, 212, 255)
     for r, (y0, y1) in enumerate(((5, m - 6), (m + 6, h - 5))):
         hh = (y1 - y0) // 2
         for i in range(n):
             for j in range(2):
-                a, b = o + i * 45, y0 + j * hh; f = (34, 58, 114) if (i * 7 + j * 3 + r) % 5 else (42, 70, 130); d.rectangle([a, b, a + 42, b + hh - 3], fill=f, outline=(20, 34, 70)); [d.line([(q, b + 1), (q, b + hh - 4)], fill=(56, 84, 146)) for q in range(a + 7, a + 42, 7)]; [d.line([(a + 1, q), (a + 41, q)], fill=(56, 84, 146)) for q in range(b + 9, b + hh - 4, 10)]
-                if (i + j + r) % 3 == 0: d.line([(a + 6, b + hh - 8), (a + 24, b + 4)], fill=(134, 170, 222), width=3); d.line([(a + 15, b + hh - 8), (a + 33, b + 4)], fill=(92, 128, 190))
-    d.rectangle([1, m - 5, w - 1, m + 5], fill=(150, 158, 166), outline=(92, 98, 106)); d.line([(2, m - 2), (w - 2, m - 2)], fill=(214, 220, 224)); [d.rectangle([q, m - 4, q + 8, m + 4], fill=(236, 240, 240), outline=(92, 98, 106)) for q in range(60, w - 20, 130)]
-    [d.rectangle([q, h + 2, q + 5, h + 12], fill=(92, 98, 106), outline=D.INK) for q in (10, w // 2, w - 16)]; return im
+                a, b = o + i * 45, y0 + j * hh; d.rectangle([a, b, a + 42, b + hh - 3], fill=((34, 72, 140) if (i * 7 + j * 3 + r) % 5 else (52, 96, 164)) + (74,), outline=(20, 34, 70, 210)); [d.line([(q, b + 1), (q, b + hh - 4)], fill=(30, 54, 112, 120)) for q in range(a + 14, a + 42, 14)]; d.line([(a + 1, b + hh // 2), (a + 41, b + hh // 2)], fill=(30, 54, 112, 120))
+                if (i + j + r) % 3 == 0: d.line([(a + 6, b + hh - 8), (a + 24, b + 4)], fill=(206, 226, 248, 130), width=3)
+    for q in (0, 1, w - 1, w): d.line([(q, 0), (q, h)], fill=R_)
+    for q in (0, 1, 2, h - 2, h - 1, h): d.line([(0, q), (w, q)], fill=R_)
+    d.rectangle([0, 0, w, h], outline=D.INK); d.rectangle([0, h, w, h + 6], fill=(120, 128, 136), outline=D.INK); d.line([(1, h + 1), (w - 1, h + 1)], fill=(226, 232, 234))
+    d.rectangle([1, m - 4, w - 1, m + 4], fill=(150, 158, 166), outline=(92, 98, 106)); d.line([(2, m - 1), (w - 2, m - 1)], fill=(214, 220, 224)); [d.rectangle([q, m - 3, q + 8, m + 3], fill=(236, 240, 240), outline=(92, 98, 106)) for q in range(60, w - 20, 130)]
+    return im
 
 
-def solardach(base, top, x, y, w, h):
-    D.schatten(base, [(x + 26, y + 46), (x + w + 26, y + 46), (x + w + 26, y + h + 46), (x + 26, y + h + 46)], 84); D.setz(top, _dachbild(w, h), x, y)
+def solardach(base, top, x, y, w, h, stuetzen):
+    D.schatten(base, [(x + 26, y + 46), (x + w + 26, y + 46), (x + w + 26, y + h + 46), (x + 26, y + h + 46)], 40); d = ImageDraw.Draw(base)
+    for q in stuetzen: d.rectangle([q - 9, y + 96, q + 9, y + 106], fill=(186, 186, 180), outline=D.INK); d.rectangle([q - 5, y + 66, q + 5, y + 101], fill=(92, 98, 106), outline=D.INK); d.line([(q - 3, y + 67), (q - 3, y + 100)], fill=(190, 198, 204), width=2)
+    D.setz(top, _dachbild(w, h), x, y)
 
 
 def boden(base, top, fe):

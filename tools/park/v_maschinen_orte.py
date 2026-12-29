@@ -34,6 +34,34 @@ def _blatt(w, h): im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); return im, Image
 def _setz(bild, im, fe, fx, fy, ax, ay): x, y = fe.px(fx, fy); KW._rand(bild, im, x - ax, y - ay)
 
 
+def _setz_geteilt(base, top, im, fe, fx, fy, ax, ay):
+    """wie _setz, aber nach Feldern geteilt: was über festen Feldern steht, kommt in base (wer davor steht, verdeckt es), was über Wege ragt, in top (wer dahinter geht, ist verdeckt)"""
+    x, y = fe.px(fx, fy); x -= ax; y -= ay; X, Y = (np.arange(im.width) + x + fe.x0) // TP, (np.arange(im.height) + y + fe.y0) // TP; g = F.begehbar().copy()
+    for q, r in fest_felder(): g[r, q] = False
+    a = np.array(im); weg = g[np.ix_(np.clip(Y, 0, F.H - 1), np.clip(X, 0, F.W - 1))]
+    for bild, m in ((base, weg), (top, ~weg)): t = a.copy(); t[m] = 0; KW._rand(bild, Image.fromarray(t), x, y)
+
+
+# ---------------------------------------------------------------- was im Fabrikhof, am Stahltor und auf den Plätzen fest ist (festes.py)
+TUERME = ((202, 347, 206, 351), (200, 353, 204, 357), (207, 352, 210, 355))       # die drei Türme der Kletterfabrik: x0, y0, x1, y1
+KARUSSELL, WASSERSPIEL = (199.0, 341.4, 3.4), (197.0, 364.0, 2.2)                 # Mitte, Halbmesser
+RUTSCHEN = (((208.3, 347.4), (211.6, 348.0)), ((205.8, 356.5), (208.6, 359.4)), ((210.8, 355.6), (212.4, 358.6)))      # die unteren Hälften, wo man nicht mehr darunter durchpasst
+NETZ = ((199.0, 348.8), (200.4, 346.4), (202.0, 346.4), (202.0, 349.0))
+FEUER = ((245, 300), (266, 300), (266, 317))                                      # Feuerschalen am Kesselplatz: Feld
+
+
+@functools.lru_cache(None)
+def fest_felder():
+    """{(x, y): Grund}: Felder unter Türmen, Rutschen, Karussell, Wasserspiel, Tortürmen, Lok und Feuerschalen"""
+    f = {(x, y): "turm" for a, b, c, e in TUERME for x in range(a, c) for y in range(b, e)}; f.update({(x, y): "turm" for x, y in K.felder(NETZ)})
+    for a, b in RUTSCHEN: f.update({(x, y): "turm" for x in range(190, 216) for y in range(340, 366) for t in [max(0, min(1, ((x + .5 - a[0]) * (b[0] - a[0]) + (y + .5 - a[1]) * (b[1] - a[1])) / ((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)))] if math.hypot(x + .5 - a[0] - t * (b[0] - a[0]), y + .5 - a[1] - t * (b[1] - a[1])) < .5})
+    for (mx, my, r), n in ((KARUSSELL, "karussell"), (WASSERSPIEL, "wasserspiel")): f.update({(x, y): n for x in range(int(mx - r) - 1, int(mx + r) + 2) for y in range(int(my - r) - 1, int(my + r) + 2) if math.hypot(x + .5 - mx, y + .5 - my) < r + .1})
+    f.update({(x, y): "stahltor" for x in (*range(269, 276), *range(283, 290)) for y in range(381, 385)}); f.update({(x, 384): "lok" for x in range(245, 254)}); f.update({p: "feuerschale" for p in FEUER}); return f
+
+
+def fest(): return [(n, x, y) for (x, y), n in fest_felder().items()]
+
+
 @functools.lru_cache(None)
 def _schlot(r, h, seed, lang):
     im, d = _blatt(2 * r + lang + 60, h + 90 + lang // 2); esse(im, d, r + 24, h + 50, r, h, seed, 26, lang); d = ImageDraw.Draw(im); x, y = r + 24, h + 50
@@ -201,11 +229,9 @@ def _stahltor(base, top, fe, ort):
     if not fe.sieht(268, 378, 292, 391, rand=6): return
     T, B = _tor_bild(); px, py = fe.px(x, fuss); px -= 14; py -= 300; sh = np.zeros((fe.h, fe.w), bool)
     for a, b in ((269.35, 276.0), (283.0, 289.6)): sh |= F.polygon_px([(a, 384), (b, 383.4), (b + 3.2, 385), (b + 3.2, 390.6), (a + 3, 390.6), (a, 389)], fe.x0, fe.y0, fe.w, fe.h)
-    sh |= F.polygon_px([(276, 385.4), (283, 385.4), (283, 389), (276, 389)], fe.x0, fe.y0, fe.w, fe.h); KW.KB.schatte(base, sh); KW._rand(base, T, px, py); d = ImageDraw.Draw(base)
+    sh |= F.polygon_px([(276, 385.4), (283, 385.4), (283, 389), (276, 389)], fe.x0, fe.y0, fe.w, fe.h); KW.KB.schatte(base, sh); _setz_geteilt(base, top, T, fe, x, fuss, 14, 300); d = ImageDraw.Draw(base)
     for q, s in ((276.0, 1), (283.0, -1)):                                       # die Torflügel stehen offen an den Türmen
         a, b = fe.px(q, 385.2); e = fe.px(q, 389.4)[1]; d.polygon([(a, b), (a + s * 7, b + 6), (a + s * 7, e + 6), (a, e)], fill=EISEN[2], outline=INK); [d.line([(a, z), (a + s * 7, z + 6)], fill=MESSING[2], width=2) for z in range(b + 14, e, 24)]
-    grenze = fe.px(0, 385)[1] - py                                               # was über die begehbaren Felder hinter den Türmen ragt, liegt über den Figuren
-    if grenze > 0: KW._rand(top, T.crop((0, 0, T.width, grenze)), px, py)
     KW._rand(top, B, px, py)
     for q in (276.6, 278.0, 281.0, 282.4): fe.leuchte(q, 387.2, "laterne", "orange", 2.6)
     for q in (272.6, 286.3): fe.leuchte(q, 386.6, "fenster"); fe.leuchte(q, 386.4, "laterne", "orange", 3.6)
@@ -264,7 +290,7 @@ def _rutsche(d, p, q, farbe, breit=20):
 @functools.lru_cache(None)
 def _kletterfabrik():
     """drei Türme auf Stelzen mit Brücken, drei Rutschen, Schornstein, Rad, Netz. Bild 640 x 640, Feldecke (200, 346) bei (160, 160) -> (Pfosten und Schatten, Aufbau)"""
-    U, du = _blatt(640, 640); O, d = _blatt(640, 640); g = lambda x, y: (int(160 + (x - 200) * 32), int(160 + (y - 346) * 32)); A, B, C = (202, 347, 206, 351), (200, 353, 204, 357), (207, 352, 210, 355)
+    U, du = _blatt(640, 640); O, d = _blatt(640, 640); g = lambda x, y: (int(160 + (x - 200) * 32), int(160 + (y - 346) * 32)); A, B, C = TUERME
     for x0, y0, x1, y1 in (A, B, C): (a, b), (c, e) = g(x0, y0), g(x1, y1); du.rectangle([a + 16, b + 10, c + 18, e + 12], fill=SCH); _pfosten(du, [g(x, y) for x in (x0, x1) for y in (y0, y1)])
     h = 44                                                                       # Deckhöhe über dem Boden: das Deck liegt 44 Pixel weiter oben im Bild
     def turm(q, dach):
@@ -313,7 +339,7 @@ def _minifabrik(base, top, fe):
         L = math.dist((ax, ay), (bx, by)); n = int(L * 32 / 14)
         for i in range(n): (x, y), w = fe.px(ax + (bx - ax) * (i + .5) / n, ay + (by - ay) * (i + .5) / n), math.atan2(by - ay, bx - ax); c, s = math.cos(w) * 7, math.sin(w) * 7; d.polygon([(math.floor(x + a * c - b * s + .5), math.floor(y + a * s + b * c + .5)) for a, b in ((-1, -.72), (1, -.72), (1, .72), (-1, .72))], fill=KLINK[1 + i % 3 % 2], outline=KLINK[4])
     for x, y, r, m, s in ((192.5, 353.5, 60, "messing", 1), (197.5, 358.5, 46, "kupfer", 2), (208.5, 362.5, 56, "eisen", 3)): fe.ding(base, top, "bau:ma_radplatte", x, y, R=r, metall=m, seed=s)
-    fe.ding(base, top, "bau:ma_wasserspiel", 197.0, 364.0, R=70, seed=4); U, O = _karussell(); g = 132; _setz(base, U, fe, 199.0, 341.4, g, g); _setz(top, O, fe, 199.0, 341.4, g, g); U, O = _kletterfabrik(); _setz(base, U, fe, 200, 346, 160, 160); _setz(top, O, fe, 200, 346, 160, 160)
+    fe.ding(base, top, "bau:ma_wasserspiel", *WASSERSPIEL[:2], R=70, seed=4); U, O = _karussell(); g = 132; m = KARUSSELL[:2]; _setz(base, U, fe, *m, g, g); _setz_geteilt(base, top, O, fe, *m, g, g); U, O = _kletterfabrik(); _setz(base, U, fe, 200, 346, 160, 160); _setz_geteilt(base, top, O, fe, 200, 346, 160, 160)
     for i in range(8): w = math.pi * i / 4; fe.leuchte(199 + 2.3 * math.cos(w), 340.8 + 2.1 * math.sin(w), "laterne", ("rot", "gelb")[i % 2], .9)
     for a, b in (((190.6, 336.4), (199.0, 340.0)), ((207.6, 334.8), (199.0, 340.0)), ((187.8, 356.4), (199.0, 340.0)), ((214.6, 346.8), (204.0, 346.2)), ((212.4, 365.4), (202.0, 353.0)), ((196.4, 369.4), (202.0, 353.0))): fe.ding(base, top, "gruen:wimpelkette", *a, nach=b, seed=int(a[0]))
 
@@ -339,8 +365,7 @@ def _plaetze(base, top, fe):
     if fe.sieht(238, 294, 271, 325):
         for i, (x, y) in enumerate(KANDELABER): _laterne(base, top, fe, x, y, i)
         for i, (x, y) in enumerate(TERRASSE): _schirm(base, top, fe, float(x), float(y), i)
-        for x, y in ((245.0, 300.0), (266.0, 300.0), (266.0, 317.0)):
-            if F.begehbar()[int(y), int(x)]: fe.ding(base, top, "bau:ma_feuerschale", x, y + .3, seed=int(x)); fe.leuchte(x, y - .3, "feuer", "orange", 4.0, blink=700)
+        for x, y in FEUER: fe.ding(base, top, "bau:ma_feuerschale", x + .5, y + .85, seed=x); fe.leuchte(x + .5, y + .25, "feuer", "orange", 4.0, blink=700)
     if fe.sieht(252, 350, 279, 377):
         fe.ding(base, top, "bau:ma_drehscheibe", *VB.DREH, R=128); m = (266.0, 357.0)
         for i, (x, y) in enumerate(STRAHLEN): _laterne(base, top, fe, x, y, i)
@@ -396,15 +421,15 @@ def _schacht(base, top, fe):
 
 
 def _tuerschilder(base, top, fe):
-    """hängendes Schild an jeder Tür des Bereichs"""
+    """hängendes Schild an jeder Tür in einer Südfassade; die übrigen haben eine Tafel am Vorbau (k_eingang)"""
     for k, x, y, s in R.tuerlage():
-        if k not in ZEICHEN or not fe.drin(x, y): continue
-        px, py, se = {"l": (x + 1.0, y - .75, 1), "r": (x + 0.0, y - .75, -1), "u": (x + 1.6, y + 1.0, 1), "o": (x + 1.9, y - .55, 1)}[s]; fe.ding(base, top, "bau:ma_schild", px, py, zeichen_=ZEICHEN[k], farbe=_farbe(k), seite=se); fe.leuchte(px + .45 * se, py + .6, "schrift", "warm", b=22, h=20)
+        if k not in ZEICHEN or s != "o" or k in R.KE.TUEREN or not fe.drin(x, y): continue
+        px, py, se = x + 1.9, y - .55, 1; fe.ding(base, top, "bau:ma_schild", px, py, zeichen_=ZEICHEN[k], farbe=_farbe(k), seite=se); fe.leuchte(px + .45 * se, py + .6, "schrift", "warm", b=22, h=20)
 
 
 def _staende(base, top, fe):
-    for i, (x, y) in enumerate(K.staende()):
-        if F.bereich_von(x, y) == "maschinen" and fe.drin(x, y): fe.ding(base, top, "bau:ma_kohlenlore", x, y + .35, seed=i); fe.leuchte(x, y - 1.2, "laterne", "warm", 2.4)
+    for i, (x, y) in enumerate(K.standplatz()):
+        if F.bereich_von(x, y) == "maschinen" and fe.drin(x, y): fe.ding(base, top, "bau:ma_kohlenlore", x, y - .1, seed=i); fe.leuchte(x, y - 1.6, "laterne", "warm", 2.4)
 
 
 def _retter(base, top, fe):

@@ -7,7 +7,8 @@
 Feldzeichen: Die JSON und der Rahmen meinen dasselbe mit # (fest, versperrt die Sicht), W (Wasser), T (fest: Hecke, Zaun, Gehölz), „,“ (Rasen, Schnee),
 _ (Asphalt), = (Steg, Brücke) und . (Pflaster). Übersetzt werden nur D (jede Tür bekommt ihr eigenes Zeichen der Legende) und P (Start 2 x 2 Felder).
 Abweichungen vom Raster der JSON: die Notgassen (notgassen(), jedes Feld steht in data/notgassen.json) und die 27 Kulissentüren zu den Servicegängen
-(gaenge_plan.TUEREN, je ein festes Feld am Rand eines Bauwerks; enter: „park-gaenge“, sobald es diese Karte gibt).
+(gaenge_plan.TUEREN, je ein festes Feld am Rand eines Bauwerks; enter: „park-gaenge“, sobald es diese Karte gibt) und Festes auf begehbaren Feldern (T: Autos, Busse, Drehkreuze,
+Stände, Karussell …; data/festes.json, tools/park/festes.py).
 Türen: Solange es js/quest/karten/park-<kennung>.gen.js nicht gibt, steht die Tür als Kulisse da (Türschild mit Namen, n: 0, kein enter);
 sobald die Datei da ist, schreibt derselbe Aufruf enter: „park-<kennung>“."""
 import functools, heapq, importlib.util, json, math, pathlib, re, sys
@@ -24,9 +25,12 @@ NACHBARN = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 # ---------- Notgassen ----------
 GASSE = 3                        # Felder breit: 3 x 1,28 m = 3,84 m (der Auftrag verlangt 3 m, zwei Felder wären 2,56 m)
-KOSTEN = {"T": 1.0, "#": 1.25}   # „kürzeste Gasse, bevorzugt durch T“: gemessen die Längen der kürzesten Führung (572 m zusammen), bei gleicher Länge durch Hecke statt Baumasse
+KOSTEN = {"T": 1.0, "#": 1.25, "W": 3.0}   # „kürzeste Gasse, bevorzugt durch T“: gemessen die Längen der kürzesten Führung (572 m zusammen), bei gleicher Länge durch Hecke statt Baumasse
 LICHTE_HOEHE = 5.0               # m: Wo eine Schiene tiefer als so über dem Boden läuft, kreuzt keine Notgasse (Auftrag: 5 m über Wegen)
 SCHIENE_ABSTAND = 2.0            # Felder neben der Mittellinie (Lichtraum 2,5 m)
+# Zwei Ausgänge liegen an der Außenwand des Hafenhotels, jeder Weg hinein quert es. Diese Gassen, und nur sie, führen zwischen zwei Häusern der Hotelzeile hindurch, die von Notausgang 3
+# danach auf einem Steg über das Becken der Hafenrundfahrt. Keine andere Gasse berührt einen benannten Ort oder Wasser.
+DURCH = {3: ("hafenhotel", "hafenrundfahrt"), 4: ("hafenhotel",)}
 FREI_ARTEN = ("zone", "platz", "parken")              # alles andere mit Namen ist „benannt“: Dort läuft keine Gasse durch
 
 
@@ -131,6 +135,14 @@ def _stempel(weg):
     return {(x + dx, y + dy) for x, y in weg for dx in (-1, 0, 1) for dy in (-1, 0, 1)}
 
 
+def _durch(G, nr):
+    """G mit den Ausnahmen aus DURCH: feste Felder der genannten Orte und, wo ein Wasser dabei ist, das Wasser gelten als baubar"""
+    if nr not in DURCH: return G
+    wasser = G["z"] == "W"; auf = maske([p for p, k in benannt().items() if k in DURCH[nr]]) & G["fest"] | (wasser if "hafenrundfahrt" in DURCH[nr] else False); nie = G["nie"] & ~(auf & ~G["tief"])
+    nie[0] = nie[-1] = True; nie[:, 0] = nie[:, -1] = True
+    return {**G, "nie": nie, "kosten": G["kosten"] + np.where(wasser, KOSTEN["W"], 0.0)}
+
+
 def _eine(G, ausgang, belegt):
     """Notgasse eines Ausgangs: innen bis zum nächsten Weg im Park, außen durch den Zaunstreifen bis vor den Zaun. belegt = Felder anderer Gassen (mit Saum).
     innen leer = im Park führt kein erlaubter Weg zum Ausgang (er liegt an der Außenwand eines benannten Gebäudes): Dann gibt es nur den Durchlass."""
@@ -186,32 +198,25 @@ def notgassen():
     leer = np.zeros((H, W), bool)
     roh = {i: _eine(G, p, leer) for i, p in enumerate(I["notausgaenge"], 1)}
     belegt = leer.copy(); fertig = {}
-    for i in sorted(roh, key=lambda i: (roh[i] is None, roh[i] and roh[i]["kosten"])):
-        g = _eine(G, I["notausgaenge"][i - 1], belegt)
+    for i in sorted(roh, key=lambda i: (i in DURCH, roh[i] is None, roh[i] and roh[i]["kosten"])):      # die Ausnahmen zuletzt, sie weichen den anderen aus
+        g = _eine(_durch(G, i), I["notausgaenge"][i - 1], belegt)
         fertig[i] = g
         if g: belegt |= um(maske(_stempel(g["innen"]) | _stempel(g["aussen"])))
     out = []; B = benannt()
     for i, p in enumerate(I["notausgaenge"], 1):
         g = fertig[i]; meter = K.J["infrastruktur"]["notausgaenge"][i - 1]
         e = dict(nr=i, ausgang=p, ausgang_meter=meter, zone=K.zone_von(*p))
-        if not g: out.append({**e, "fehlt": "kein Durchlass möglich", "felder": []}); continue
-        felder = sorted(((x, y, R[y][x]) for x, y in _stempel(g["innen"]) | _stempel(g["aussen"]) if R[y][x] in "T#"), key=lambda f: (f[1], f[0]))
-        assert not any(G["nie"][y, x] for x, y, _ in felder), f"Notgasse {i} trifft ein gesperrtes Feld"
+        assert g and g["innen"], f"Notausgang {i}: kein Weg hinein"
+        felder = sorted(((x, y, R[y][x]) for x, y in _stempel(g["innen"]) | _stempel(g["aussen"]) if R[y][x] in "T#W"), key=lambda f: (f[1], f[0]))
+        assert not any(_durch(G, i)["nie"][y, x] for x, y, _ in felder), f"Notgasse {i} trifft ein gesperrtes Feld"
         e.update(tor=list(g["tor"]), laenge_aussen_m=round(len(g["aussen"]) * K.FELD_M, 1), vorher=dict(Counter(c for _, _, c in felder)))
-        if g["innen"]:
-            ziel = g["innen"][-1]
-            e.update(ziel=list(ziel), ziel_weg=_zielname(*ziel), laenge_m=round(len(g["innen"]) * K.FELD_M, 1),
-                     luftlinie_m=round(math.hypot(ziel[0] - g["tor"][0], ziel[1] - g["tor"][1]) * K.FELD_M, 1), unter_schienen=_schienen(g["innen"] + g["aussen"]))
-        else:               # Messwert zum Bericht: der kürzeste Weg ohne die Regeln (durch benannte Gebäude und Wasser), nicht gebaut
-            frei = np.zeros((H, W), bool); frei[0] = frei[-1] = True; frei[:, 0] = frei[:, -1] = True
-            s = um(frei | um(G["draussen"]) | (G["z"] == "D")); s[g["tor"][1], g["tor"][0]] = False
-            _, weg = _suche([g["tor"]], G["innen"] & ~s, s, summe3(np.where(G["fest"] | (G["z"] == "W"), 2.0, 0.0)))
-            quer = Counter(B.get(f, "Kulisse") if R[f[1]][f[0]] != "W" else "Wasser" for f in _stempel(weg) if R[f[1]][f[0]] in "T#W")
-            e.update(fehlt="innere Gasse: Der Ausgang liegt an der Außenwand eines benannten Gebäudes, im Park führt kein Weg dorthin, der es nicht quert. Gebaut ist nur der Durchlass durch den Zaunstreifen.",
-                     ohne_regel=dict(laenge_m=round(len(weg) * K.FELD_M, 1), ziel=list(weg[-1]) if weg else None, ziel_weg=_zielname(*weg[-1]) if weg else None, felder_durch=dict(quer)))
+        if i in DURCH: e["durch"] = dict(Counter(B.get((x, y), "Wasser") for x, y, c in felder if (x, y) in B or c == "W"))
+        ziel = g["innen"][-1]
+        e.update(ziel=list(ziel), ziel_weg=_zielname(*ziel), laenge_m=round(len(g["innen"]) * K.FELD_M, 1),
+                 luftlinie_m=round(math.hypot(ziel[0] - g["tor"][0], ziel[1] - g["tor"][1]) * K.FELD_M, 1), unter_schienen=_schienen(g["innen"] + g["aussen"]))
         out.append({**e, "mitte": [list(c) for c in g["innen"]], "mitte_aussen": [list(c) for c in g["aussen"]], "felder": [list(f) for f in felder]})
     return dict(lies_mich=["Notgassen der Karte „park“: die einzige Abweichung vom Raster der JSON. Geschrieben von tools/park/spiel.py, nicht von Hand.",
-                           "felder = [x, y, Zeichen der JSON]: Diese Felder sind auf der Spielkarte Pflaster (.). mitte = Mittelfelder der Gasse vom Durchlass im Zaun (tor) bis zum Weg (ziel),",
+                           "felder = [x, y, Zeichen der JSON]: Diese Felder sind auf der Spielkarte Pflaster (.), Wasser wird Steg (=). durch = Felder in benannten Orten, nur bei den beiden Ausgängen am Hafenhotel. mitte = Mittelfelder der Gasse vom Durchlass im Zaun (tor) bis zum Weg (ziel),",
                            "mitte_aussen = vom Durchlass durch den Zaunstreifen bis vor den Zaun. Breite 3 Felder (3,84 m). Regeln und Kosten: tools/park/spiel.py, notgassen()."],
                 breite_felder=GASSE, feld_m=K.FELD_M, kosten=KOSTEN, lichte_hoehe_m=LICHTE_HOEHE, gassen=out)
 
@@ -229,6 +234,7 @@ def schreibe_notgassen():
 def spielkarte():
     """Feldraster des Spiels: Raster der JSON mit Notgassen, je Tür ein Zeichen der Legende, Start 2 x 2 Felder. -> dict(rows, legend, doors, labels)"""
     rows = [list(r) for r in K.spielraster()]
+    for x, y, was in K.festes(): assert rows[y][x] in GEH, f"Festes {was}: Feld {x}/{y} ist {rows[y][x]!r} (python tools/park/festes.py neu laufen lassen)"; rows[y][x] = "T"
     legend, doors = {}, {}
     for ch, t in zip(TUERZEICHEN, K.tueren()):
         x, y = t["feld"]; ziel = K.raumkarte(t["kennung"])
@@ -398,10 +404,10 @@ def orte(karte=None):
             out[f"{id_}-{n}"] = dict(name=w["name"], rect=kiste([a, b]), kind="gassenstueck", tags=["park", "weg", *zonen([[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]])], teil=id_, spots={})
     # 4. Notausgänge mit ihrer Gasse, Sammelplätze, Serviceeingänge
     for g in N["gassen"]:
-        x, y = g["ausgang"]; f = g["felder"]; innen = "laenge_m" in g
-        rect = [min(p[0] for p in f), min(p[1] for p in f), max(p[0] for p in f), max(p[1] for p in f)] if f else [int(x) - 1, int(y) - 1, int(x) + 1, int(y) + 1]
-        S = dict(notausgang=[[x, y]], treff=[M(g["tor"])] if "tor" in g else [], gecko=[M(c) for c in (g.get("mitte", []) + g.get("mitte_aussen", [])[1:])[::8]])      # Notlicht alle 8 Felder (rund 10 m)
-        out[kid(f"notausgang-{g['nr']:02d}")] = dict(name=f"Notausgang {g['nr']}", rect=rect, kind="notausgang", tags=["park", "rettung", g["zone"] or "zaun", *([] if innen else ["ohne-gasse"])], teil=K.KARTE,
+        x, y = g["ausgang"]; f = g["felder"]
+        rect = [min(p[0] for p in f), min(p[1] for p in f), max(p[0] for p in f), max(p[1] for p in f)]
+        S = dict(notausgang=[[x, y]], treff=[M(g["tor"])], gecko=[M(c) for c in (g["mitte"] + g["mitte_aussen"][1:])[::8]])      # Notlicht alle 8 Felder (rund 10 m)
+        out[kid(f"notausgang-{g['nr']:02d}")] = dict(name=f"Notausgang {g['nr']}", rect=rect, kind="notausgang", tags=["park", "rettung", g["zone"] or "zaun"], teil=K.KARTE,
                                                    spots={a: l for a, l in S.items() if l})
         plan.append([kid(f"notausgang-{g['nr']:02d}"), f"Notausgang {g['nr']}", "weg"])
     for art, liste, halb, tags in (("sammelplatz", I["sammelplaetze"], 5, ["park", "rettung", "ausserhalb"]), ("serviceeingang", I["serviceeingaenge"], 3, ["park", "backstage", "tor"])):
@@ -494,13 +500,9 @@ def doku(N, S, O):
         z.append(f"| `{k}`{f' und `{k}-1` bis `-{n}`' if n else ''} | {o['name']} | {o['kind']}{' (Stücke: gassenstueck)' if n else ''} | {', '.join(o['tags'][1:])} | {kiste(o)} | {stellen(o)} |")
     z += ["", "### Notgassen", "", "| Nr. | Ausgang (m) | Bereich | Gasse bis zum Weg | mündet auf | Luftlinie | Durchlass im Zaunstreifen | geänderte Felder | Schienen darüber |", "|---|---|---|---|---|---|---|---|---|"]
     for g in N["gassen"]:
-        v = g.get("vorher", {}); f = f"{len(g['felder'])} (T {v.get('T', 0)}, # {v.get('#', 0)})"; kopf = f"| {g['nr']} | {g['ausgang_meter'][0]}/{g['ausgang_meter'][1]} | {g['zone'] or '–'} |"
-        if "laenge_m" in g:
-            sch = ", ".join(f"{b['bahn']} {b['hoehe_m']} m" for b in g["unter_schienen"]) or "–"
-            z.append(f"{kopf} {g['laenge_m']} m | {g['ziel_weg']} (Feld {g['ziel'][0]}/{g['ziel'][1]}) | {g['luftlinie_m']} m | {g['laenge_aussen_m']} m | {f} | {sch} |")
-        else:
-            r = g["ohne_regel"]; quer = ", ".join(f"{a} {n}" for a, n in r["felder_durch"].items())
-            z.append(f"{kopf} **fehlt** | ohne die Regeln: {r['laenge_m']} m bis {r['ziel_weg']} (Feld {r['ziel'][0]}/{r['ziel'][1]}), Felder quer durch: {quer} | – | {g['laenge_aussen_m']} m | {f} | – |")
+        v = g["vorher"]; f = f"{len(g['felder'])} (" + ", ".join(f"{c} {v[c]}" for c in "T#W" if c in v) + ")" + (", davon " + ", ".join(f"{k} {n}" for k, n in g["durch"].items()) if "durch" in g else ""); kopf = f"| {g['nr']} | {g['ausgang_meter'][0]}/{g['ausgang_meter'][1]} | {g['zone'] or '–'} |"
+        sch = ", ".join(f"{b['bahn']} {b['hoehe_m']} m" for b in g["unter_schienen"]) or "–"
+        z.append(f"{kopf} {g['laenge_m']} m | {g['ziel_weg']} (Feld {g['ziel'][0]}/{g['ziel'][1]}) | {g['luftlinie_m']} m | {g['laenge_aussen_m']} m | {f} | {sch} |")
     return "\n".join(z)
 
 
@@ -548,7 +550,7 @@ if __name__ == "__main__":
         N, S, O = schreibe()
         schreibe_doku(N, S, O)
         for g in N["gassen"]:
-            print(f"Notausgang {g['nr']} bei {g['ausgang']} ({g['zone']}): " + (f"{g['laenge_m']} m bis {g['ziel_weg']} {g['ziel']}, Luftlinie {g['luftlinie_m']} m, Schienen {g['unter_schienen']}" if "laenge_m" in g else f"FEHLT {g.get('ohne_regel')}")
+            print(f"Notausgang {g['nr']} bei {g['ausgang']} ({g['zone']}): " + (f"{g['laenge_m']} m bis {g['ziel_weg']} {g['ziel']}, Luftlinie {g['luftlinie_m']} m, Schienen {g['unter_schienen']}, durch {g.get('durch')}")
                   + f"; Durchlass {g.get('laenge_aussen_m')} m; Felder {g.get('vorher')}")
         vp = verteilerplatz()
         print(f"geänderte Felder: {sum(len(g['felder']) for g in N['gassen'])} · Verteilerplatz gemessen: {len(vp)} Felder = {len(vp) * K.FELD_M ** 2:.0f} m² (Auftrag: {next(p['flaeche'] for p in K.D['plaetze'] if p['name'] == 'Verteilerplatz')} m²)")

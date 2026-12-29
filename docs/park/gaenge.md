@@ -55,6 +55,7 @@ Prüfbild: `python tools/park/gaenge.py bild <png> x y w h [zoom]` in Feldern.
 ## Messwerte (28.12.2026)
 
 - **Raster:** kein Feld ist gegenüber der JSON zusätzlich begehbar. 6.994 von 7.643 freien Feldern begehbar, 580 Möbel, 30 Zisterne, 39 Trennwand; 27 Türfelder. Alles hängt zusammen.
+  Die 649 festen Felder stehen je Raum mit Zahl und Grund in `test/park/gaenge.test.mjs` (`FEST_JE_RAUM`): größter Posten Zentrallager (131), dann Wasseraufbereitung (68, davon 30 Zisterne) und Kältezentrale (52).
 - **Länge:** 2.203,9 m, auf ganzer Länge begehbar (Auftrag 2.203 m). 41 Gangabschnitte mit 143 Stücken; der angezeigte Name stimmt auf 97,3 % der Gangfelder.
 - **Wege ab Zentrale** gegen `weg_ab_zentrale_m`: größte Abweichung Zentrallager 382 statt 365 m.
 - **Räume:** Mitte höchstens 0,93 m neben der Tabelle, Deckung mit den freien Feldern der JSON mindestens 95 %.

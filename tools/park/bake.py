@@ -12,6 +12,7 @@
   python tools/park/bake.py all [prozesse]              ganze Karte: Bilder nach art/ibiza/in-park/, js/ibiza/park/licht.gen.js, Spielkarte mit bake (tools/park/spiel.py)
   python tools/park/bake.py teil X0 Y0 X1 Y1 [prozesse]  wie all, aber nur die Blöcke (64 x 64 Felder), die das Rechteck schneidet; gröbere Stufen, Licht und Spielkarte ganz
   python tools/park/bake.py grenzen [prozesse]          Selbstprüfung nach all: Streifen quer über jede Blockgrenze neu gerechnet, gegen die gebackenen Bilder verglichen
+  python tools/park/bake.py stufen [ordner]             Selbstprüfung nach all: Farben der gröberen Stufen gegen Stufe 0, Farbsprünge an den Grenzen der Bildstücke gegen ihre Mitte
   python tools/park/bake.py licht [prozesse]            nur js/ibiza/park/licht.gen.js (ohne Bilder)"""
 import hashlib, json, math, pathlib, sys, tempfile, time
 from multiprocessing import Pool
@@ -131,23 +132,20 @@ def naht(n=len(NAHT), procs=4):
 
 # ---------------------------------------------------------------- ganze Karte
 KW = dict(lossless=True, quality=100, method=4)           # method 6 (zusatz.backe) braucht auf dieser Karte Stunden und spart nichts
-FARBEN = {"welt": 128, "rand": 48}                        # Palette der gröberen Stufen: Mitteln erfindet zehntausende Zwischenfarben, ungekürzt wäre Stufe 1 größer als Stufe 0 (Messwerte: docs/park/karte.md)
+RUNDEN = {1: 10, 3: 5, 4: 4}                                          # Schrittweite je Farbkanal in den gröberen Stufen (sonst 8): Mitteln erfindet zehntausende Zwischenfarben, ungekürzt wäre Stufe 1 größer als Stufe 0
 
 
-def _palette(im, L, X, Y):
-    """Farben eines Stücks der Stufe L auf FARBEN kürzen (ohne Rasterung, Deckung bleibt). Stücke ganz außerhalb der vier Welten und des Betriebshofs kommen mit weniger aus"""
-    s = (CHUNK << L) // TP; b = F.bereich_feld()[Y * s:(Y + 1) * s, X * s:(X + 1) * s]; n = FARBEN["welt" if (b != F.BEREICHE.index("rand")).any() else "rand"]
-    q = im.convert("RGB").quantize(n, method=Image.Quantize.MEDIANCUT, kmeans=2, dither=Image.Dither.NONE).convert("RGB")
-    if im.mode == "RGBA": q.putalpha(im.getchannel("A"))
-    return q
+def _runden(im, L):
+    """Farben eines Stücks der Stufe L auf feste Schritte runden: überall dieselbe Abbildung, also kein Farbsprung zwischen zwei Stücken, kein Farbstich, höchstens 5 von 255 daneben, die Mitte zur geraden Zahl (sonst würde jede Stufe heller). Deckung in Schritten von 17"""
+    n = RUNDEN.get(L, 8); return im.point([min(255, round(v / n) * n) for v in range(256)] * 3 + ([(v + 8) // 17 * 17 for v in range(256)] if im.mode == "RGBA" else []))
 
 
 def _packe(base, top, X0, Y0, stufe, out):
-    """Bildstücke eines Blocks schreiben, Namen wie zusatz.backe: <ebene>-<stufe>-<x>-<y>.webp; leere top-Stücke gibt es nicht"""
+    """Bildstücke eines Blocks schreiben, Namen wie zusatz.backe: <ebene>-<stufe>-<x>-<y>.webp; leere top-Stücke gibt es nicht. Gelöscht wird nichts: Ein Stück, das leer geworden ist, wird durchsichtig überschrieben"""
     for cy in range(0, base.height, CHUNK):
         for cx in range(0, base.width, CHUNK):
             X, Y = X0 + cx // CHUNK, Y0 + cy // CHUNK; box = (cx, cy, min(cx + CHUNK, base.width), min(cy + CHUNK, base.height)); base.crop(box).save(out / f"base-{stufe}-{X}-{Y}.webp", **KW); q = top.crop(box); f = out / f"top-{stufe}-{X}-{Y}.webp"
-            q.save(f, **KW) if q.getextrema()[3][1] > 0 else f.unlink(missing_ok=True)
+            q.save(f, **KW) if q.getextrema()[3][1] > 0 or f.exists() else None
 
 
 def _lichtdatei(x, y): return pathlib.Path(tempfile.gettempdir()) / f"park-licht-{x}-{y}.json"      # Lichter je Block, damit teil nur die eigenen Blöcke rechnet
@@ -166,7 +164,7 @@ def _grob(a):
             f = out / f"{layer}-{L - 1}-{2 * X + dx}-{2 * Y + dy}.webp"
             if f.exists(): im.paste(Image.open(f), (dx * CHUNK, dy * CHUNK)); da = True
     if not da: return
-    _palette(im.crop((0, 0, min(CHUNK * 2, wl - 2 * X * CHUNK), min(CHUNK * 2, hl - 2 * Y * CHUNK))).reduce(2), L, X, Y).save(out / f"{layer}-{L}-{X}-{Y}.webp", **KW)
+    _runden(im.crop((0, 0, min(CHUNK * 2, wl - 2 * X * CHUNK), min(CHUNK * 2, hl - 2 * Y * CHUNK))).reduce(2), L).save(out / f"{layer}-{L}-{X}-{Y}.webp", **KW)
 
 
 def _lichtblock(a):
@@ -181,7 +179,7 @@ def backe(procs=3, out=None, nur=None):
     """Bilder nach art/ibiza/in-park/ -> (bake-Objekt für zusatz.mission, Lichter). Dieselben Dateien, Stufen und Angaben wie zusatz.backe, aber `procs` Prozesse rechnen und packen
     gleichzeitig. Wer eine kleine Probe über den Rahmen backen will: zusatz.backe(id, render.fenster, groesse=(W, H)). nur = Rechteck in Feldern: nur dessen Blöcke, der Rest bleibt liegen"""
     out = pathlib.Path(out or K.ROOT / f"art/ibiza/in-{K.KARTE}"); stufen = max(1, min(6, math.ceil(math.log2(max(WP, HP) / 2048)) + 1)); assert math.ceil(WP / CHUNK) <= 100, "höchstens 100 Bildstücke je Zeile"
-    out.mkdir(parents=True, exist_ok=True); [f.unlink() for f in out.glob("*.webp") if not nur or f.name.split("-")[1] != "0"]; t = time.time()
+    out.mkdir(parents=True, exist_ok=True); t = time.time()
     L_ = [b for b in _bloecke() if not nur or b[0] < nur[2] * TP and b[0] + b[2] > nur[0] * TP and b[1] < nur[3] * TP and b[1] + b[3] > nur[1] * TP]
     with Pool(procs, maxtasksperchild=12) as pool:                                # neue Prozesse nach 12 Blöcken: gemerkte Häuser geben ihren Speicher frei
         for i, _ in enumerate(pool.imap_unordered(_block, [(*b, str(out)) for b in L_])): print(f"  Block {i + 1} von {len(L_)}, {time.time() - t:.0f}s", flush=True)
@@ -253,9 +251,35 @@ def grenzen(procs=4, breit=256):
     print("ok: keine Naht an den Blockgrenzen")
 
 
+def stufen(ordner=None):
+    """Selbstprüfung nach all: Farben der gröberen Stufen, je Feld gemittelt, gegen Stufe 0. Prüft den Farbfehler je Feld und den Farbsprung (Unterschied des Fehlers zweier Nachbarfelder)
+    an den Grenzen der Bildstücke gegen die Mitte der Stücke: Eine Grenze darf nicht zu sehen sein"""
+    ordner = pathlib.Path(ordner or K.ROOT / f"art/ibiza/in-{K.KARTE}"); schlecht = []
+
+    def mittel(L):
+        s = TP >> L; n = -(-(WP >> L) // CHUNK); g = np.zeros((F.H, F.W, 3), np.float32); k = CHUNK // s
+        for Y in range(n):
+            for X in range(n):
+                b = Image.open(ordner / f"base-{L}-{X}-{Y}.webp").convert("RGBA"); t = ordner / f"top-{L}-{X}-{Y}.webp"
+                if t.exists(): b = Image.alpha_composite(b, Image.open(t).convert("RGBA"))
+                a = np.asarray(b.convert("RGB"), np.float32); h, w = a.shape[0] // s, a.shape[1] // s; g[Y * k:Y * k + h, X * k:X * k + w] = a[:h * s, :w * s].reshape(h, s, w, s, 3).mean((1, 3))
+        return g
+
+    soll = mittel(0)
+    for L in range(1, 6):
+        if not (ordner / f"base-{L}-0-0.webp").exists(): break
+        e = mittel(L) - soll; k = CHUNK // (TP >> L); r = {}
+        for wo, off in (("Grenze", 0), ("Mitte", k // 2)):
+            q = [np.abs(e[:, x] - e[:, x - 1]).max(-1) for x in range(off or k, F.W, k)] + [np.abs(e[y] - e[y - 1]).max(-1) for y in range(off or k, F.H, k)]; q = np.concatenate(q); r[wo] = (float(q.mean()), float((q > 10).mean() * 100))
+        stich = np.abs(e - e.mean(-1, keepdims=True)).max(-1); fehler = np.abs(e).max(-1)
+        print(f"Stufe {L}: Farbfehler je Feld im Mittel {fehler.mean():.2f}, höchstens {fehler.max():.1f}; Farbstich über 8: {int((stich > 8).sum())} Felder; Farbsprung im Mittel {r['Grenze'][0]:.2f} an Grenzen, {r['Mitte'][0]:.2f} in der Mitte; über 10: {r['Grenze'][1]:.2f} % gegen {r['Mitte'][1]:.2f} %")
+        if r["Grenze"][0] > 1.15 * r["Mitte"][0] + .05 or fehler.mean() > 3: schlecht.append(L)
+    assert not schlecht, f"Stufen mit sichtbaren Stückgrenzen oder verfälschten Farben: {schlecht}"
+
+
 def alles(procs=3, nur=None):
-    import render, spiel                                                          # noqa: F401  (render zuerst: spiel lädt tools/ibiza/zusatz.py, dort heißt ein Modul gleich)
-    bake, li = backe(procs, nur=nur); licht_schreiben(li); spiel.schreibe(bake)
+    import render, spiel, festes                                                          # noqa: F401  (render zuerst: spiel lädt tools/ibiza/zusatz.py, dort heißt ein Modul gleich)
+    bake, li = backe(procs, nur=nur); licht_schreiben(li); festes.schreibe(); spiel.schreibe(bake)
 
 
 if __name__ == "__main__":
@@ -271,6 +295,7 @@ if __name__ == "__main__":
     elif b == "all": alles(int(a[1]) if len(a) > 1 else 3)
     elif b == "teil": alles(int(a[5]) if len(a) > 5 else 3, [float(v) for v in a[1:5]])
     elif b == "grenzen": grenzen(int(a[1]) if len(a) > 1 else 4)
+    elif b == "stufen": stufen(*a[1:2])
     elif b == "licht": licht(int(a[1]) if len(a) > 1 else 3)
     elif b == "bausteine":
         import render as R

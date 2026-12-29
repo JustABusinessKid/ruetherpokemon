@@ -31,11 +31,11 @@ DINGE = _Spaet()
 DD.SPERR[:] = [(x, y, r + .4) for _, x, y, _, r in DO.SZENEN] + [(x, y, l / 2 + .4) for x, y, l, *_ in DO.BOEGEN] + [(292.3, 146.4, 3.2), (383.3, 117.6, 2.6)]
 DG.FREI = lambda: [(x, y, .95) for n, x, y, o in DD.randdinge()] + [(x, y, .8) for x, y, _ in DD.notfaelle()] + DO.FREI               # hier wachsen keine Bäume
 LICHT = []
-WEG = ["vordach", ("laterne", 323.0, 93.0)]                                                                      # eigene Eingänge: DD.eingaenge
+WEG = [("laterne", 323.0, 93.0)]
 
 
 def ZEICHNE(base, top, fenster):
-    DP.see(base, top, fenster); DP.wasserfall(base, top, fenster); DD.bruecke(base, top, fenster); DD.stuetzen(base, fenster); DD.eingaenge(base, top, fenster)
+    DP.see(base, top, fenster); DP.wasserfall(base, top, fenster); DD.bruecke(base, top, fenster); DD.stuetzen(base, fenster)
     for a, b in DD.zaeune(): DD.male_zaun(base, fenster, a, b)
     for kiste, fn in DO.EXTRAS:
         if fenster.sieht(*kiste): fn(base, top, fenster)

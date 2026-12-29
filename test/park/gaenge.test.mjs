@@ -33,19 +33,46 @@ function entfernung(frei, [sx, sy]) {
 }
 const zentrale = S.tueren.find(t => t.name === 'Sicherheitszentrale').feld, WEIT = entfernung(G.frei, zentrale);
 
-test('Raster: deckungsgleich mit der JSON, kein Feld ist zusätzlich begehbar; fest geworden sind nur Möbel, Becken und Trennwände in Räumen', t => {
+// Die 649 Felder, die in der JSON frei und auf der Spielkarte fest sind: je Raum [Möbel H, Wasser W, Beton #, was dort steht]. Durch ein Möbel läuft man nicht; kein Feld wurde zusätzlich begehbar.
+// Ändert sich die Einrichtung (tools/park/gaenge_raeume.py), die Zahl hier nachziehen
+const FEST_JE_RAUM = {
+  sicherheitszentrale: [37, 0, 9, 'Glaswand zum Gang, Lagewand mit der Betonwand dahinter, drei Pulte, Funkanlage, Batterien'],
+  buero: [33, 0, 0, 'Glaswand zum Gang, Chefschreibtisch, zwei Sessel, Parkmodell, Tresor'],
+  'bereitschaft-1': [29, 0, 0, 'zwei Karts, Ladesäulen, Sofa, Tisch, Küche, Regal, Feldbett'],
+  'bereitschaft-2': [19, 0, 0, 'zwei Karts, Ladesäulen, Sofa, Tisch, Küche, Regal, Feldbett'],
+  'bereitschaft-3': [21, 0, 0, 'zwei Karts, Ladesäulen, Sofa, Tisch, Küche, Regal, zwei Feldbetten'],
+  zentrallager: [109, 0, 22, 'Regale, Paletten, Stapler, Rollenbahn, Geländer an der Rampe; zwei Kühlraumwände aus Beton mit Tor'],
+  'teillager-maschinen': [27, 0, 0, 'vier Regale, Rollwagen, Paletten, Kühlschränke'],
+  'teillager-hafen': [17, 0, 0, 'vier Regale, Rollwagen, Palette'],
+  'teillager-dschungel': [27, 0, 0, 'vier Regale, Rollwagen, Paletten, Kühlschränke'],
+  'teillager-polar': [21, 0, 0, 'vier Regale, Rollwagen, Palette'],
+  kaeltezentrale: [44, 0, 8, 'vier Kältesätze, vier Wärmetauscher, Kältemittel, Prüfbuch; Brandwand zwischen den zwei Anlagen'],
+  wasser: [38, 30, 0, 'vier Filterkessel, Rohrsatz, drei Pumpen, Labor, Schaltschränke; Zisterne mit 6 x 5 Feldern Wasser'],
+  umkleiden: [36, 0, 0, 'vier Duschen, zwei Spindreihen, Bänke, Kostümstangen, Ausgabe, Küche, Tisch'],
+  'kart-depot': [27, 0, 0, 'Karts, zwei Transporter, Kehrmaschine, Ladesäulen, Schrankreihe'],
+  bahnwerkstatt: [36, 0, 0, 'Zug auf der Hebebühne, Werkbank, Radprüfstand, Ersatzräder, Kiste, Prüfbuch'],
+  'ruhe-maschinen': [18, 0, 0, 'Sofa, Sessel, Aquarium, Stehlampe, Ruhekorb, Pflanze'],
+  'ruhe-hafen': [15, 0, 0, 'Sofa, Sessel, Aquarium, Stehlampe, Ruhekorb, Pflanze'],
+  'ruhe-dschungel': [16, 0, 0, 'Sofa, Sessel, Aquarium, Stehlampe, Ruhekorb, Pflanze'],
+  'ruhe-polar': [10, 0, 0, 'Sofa, Sessel, Aquarium, Stehlampe, Ruhekorb, Pflanze']
+};
+
+test('Raster: deckungsgleich mit der JSON, kein Feld ist zusätzlich begehbar; fest geworden sind nur die 649 gezählten Felder in Räumen', t => {
   assert.deepEqual([rows.length, rows[0].length, unten.welt.massstab], [H, W, FELD]);
-  const tuer = new Map(S.tueren.map(d => [d.feld.join(), d])), n = { '.': 0, H: 0, W: 0, '#': 0, tuer: 0 }, falsch = [];
-  const raum = art0 => Object.values(ORTE).filter(o => o.teil === 'park-gaenge' && art0.includes(o.kind)).map(o => o.rect), R20 = raum(['zentrale', 'buero', 'technik', 'bereitschaft', 'lager', 'umkleide', 'depot', 'werkstatt', 'ruheraum']);
+  const tuer = new Map(S.tueren.map(d => [d.feld.join(), d])), n = { '.': 0, H: 0, W: 0, '#': 0, tuer: 0 }, falsch = [], je = {};
+  const raum = art0 => orte.filter(([, o]) => o.teil === 'park-gaenge' && art0.includes(o.kind)).map(([k, o]) => ({ k: k.slice('park-gaenge.'.length), r: o.rect })), R20 = raum(['zentrale', 'buero', 'technik', 'bereitschaft', 'lager', 'umkleide', 'depot', 'werkstatt', 'ruheraum']);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const a = R[y][x], b = rows[y][x];
     if (a === '#') { if (b !== '#') falsch.push([x, y, a, b]); continue; }
     if (a === 'd' || a === 'L') { n.tuer++; if (!L[b] || !tuer.has(`${x},${y}`)) falsch.push([x, y, a, b]); continue; }
     if (b === '.' || b === 'P') { n['.']++; continue; }
-    if (!'HW#'.includes(b) || !R20.some(r => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3])) falsch.push([x, y, a, b]); else n[b]++;
+    const q = R20.filter(({ r }) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]).sort((p, z) => (p.r[2] - p.r[0]) * (p.r[3] - p.r[1]) - (z.r[2] - z.r[0]) * (z.r[3] - z.r[1]))[0];
+    if (!'HW#'.includes(b) || !q) falsch.push([x, y, a, b]); else { n[b]++; (je[q.k] ||= [0, 0, 0])['HW#'.indexOf(b)]++; }
   }
   assert.deepEqual(falsch, [], 'abweichende Felder');
   assert.equal(n.tuer, 27);
+  assert.deepEqual(je, Object.fromEntries(Object.entries(FEST_JE_RAUM).map(([k, v]) => [k, v.slice(0, 3)])), 'feste Felder je Raum');
+  assert.deepEqual([n.H, n.W, n['#'], n.H + n.W + n['#']], [580, 30, 39, 649]);
   t.diagnostic(`begehbar ${n['.']} von ${n['.'] + n.H + n.W + n['#']} freien Feldern der JSON; Möbel ${n.H}, Zisterne ${n.W}, Trennwände aus Beton ${n['#']}; 27 Türfelder`);
 });
 
