@@ -5,6 +5,7 @@
 import ibiza from '../ibiza/basis.js';
 import { ZUSATZ_ORTE } from './orte/index.js';
 import { figuren, wachen } from './personal.js'; // Posten in den Personalbereichen
+import { roentgen } from './gaenge/stand.js';
 import bild from './bild/index.js'; // Licht, Umland, Schnee, Rauch, Wasser und Wetter der Außenkarte
 
 const nimm = (von, ...ids) => Object.fromEntries(ids.map(id => [id, von[id]]));
@@ -57,7 +58,7 @@ export default {
   nacht: ibiza.nacht, // der Kater
   figuren, wachen, schichten: [...bild, wcSchild, verstecke, fuge],
   dinge: {
-    generalschluessel: { name: 'Generalschlüssel', text: 'Öffnet jede Tür im Park. Auch die, die wie Felsen aussehen.', stapel: 1, zeichen: 'karte' },
+    generalschluessel: { name: 'Generalschlüssel', text: 'Öffnet jede Tür im Park. Auch die, die wie Felsen aussehen.', stapel: 1, zeichen: 'karte', benutzen: { name: 'Röntgenblick an oder aus', wenn: roentgen.kann, sperre: 'Durch den Boden sieht man nur draußen im Park, und nur, wer schon einmal unten in den Gängen war.', wirkung: roentgen.schalte, bleibt: true } },
     dosenbier: { ...ibiza.dinge.dosenbier, text: 'Kalt. Der Februar kann auch etwas.' },
   },
 };

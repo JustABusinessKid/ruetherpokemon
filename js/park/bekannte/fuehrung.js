@@ -90,6 +90,7 @@ export function platzVon(z, id, l) {
   const heim = () => (m < HEIM ? hin('parkplatz', n, 'park.parkplatz', 'geht zum Auto') : null), beiMoshe = tut => (m < LOS_ZUM_FELS ? hin('moshe', i, KASSE, tut) : hin('geld', i, ENDE, tut));
   if ((i < 0 || !z.phase) && !z.kommen.length || (i < 0 && j < 0) || z.phase === 'laeuft' && i >= 0) return null;
   if (m < VORS_TOR) return hin('parkplatz', n, 'park.parkplatz', 'wartet auf dem Parkplatz, bis der Park aufmacht');
+  if (l.ereignisse?.includes('sicherheit-raeumung')) return hin('parkplatz', n, 'park.parkplatz', 'wartet auf dem Parkplatz, bis der Park wieder aufmacht');
   if (m < EINLASS + n * 2) return hin('tor', n, 'park.tor', 'steht vor dem Tor an');
   if (j >= 0 || !z.phase) return z.klage !== l.tag || m >= KLAGE[1] ? heim() : j >= 0 ? hin('info', j, INFO, 'beschwert sich am Informationspunkt') : hin('hinten', i, INFO, 'steht hinter den anderen und nickt');
   if (z.phase === 'kauft' || z.phase === 'wartet') return m < LOS_ZUM_FELS + i ? hin('moshe', i, KASSE, 'kauft bei Moshe das Paket Diamant') : hin('fels', i, TREFF, 'wartet vor einer Felswand auf die Führung');
@@ -98,7 +99,7 @@ export function platzVon(z, id, l) {
 // jede Urlaubsminute (und nach langem Schlaf gleich richtig): was sich am Tag ändert
 export function minute(k) {
   const z = neuerTag(k), m = k.l.min;
-  if (z.phase === 'kauft' && m >= WARTET) { z.phase = 'wartet'; if (m < ZU - 30) sag(k, 'Beim Dschungelcamp stehen vier Leute mit goldenem Band vor einer Felswand. Moshe hat ihnen eine Führung verkauft. Sie warten auf euch.'); }
+  if (z.phase === 'kauft' && m >= WARTET) { z.phase = 'wartet'; } // was los ist, sagt der Zustand „VIP-Gäste warten“ (unten), sobald er gilt
   if (z.phase === 'wartet' && m >= ZU) { z.phase = 'verpasst'; sag(k, 'Die vier vor der Felswand sind gegangen. Einer hat dreimal angeklopft. An den Felsen.'); wirke({ ruf: { gaeste: -2 } }, k); }
   if (z.phase === 'laeuft' && m >= SCHLUSS) { z.stimmung = Math.max(0, z.stimmung - 15); ende(k); sag(k, 'Eure VIP-Gruppe muss zum Bus. Sie winken. Zwei von vier.'); }
   if (z.klage === z.tag && m >= KLAGE[1]) { z.klage = 0; wirke({ ruf: { gaeste: -4 }, zaehle: 'bekannte-ein-stern', tagebuch: 'Am Informationspunkt haben zwei Leute eine Bewertung hinterlassen. Ein Stern. Für den Felsen.' }, k); sag(k, 'Am Informationspunkt haben zwei Leute eine Bewertung geschrieben. Ein Stern. Für den Felsen.'); }

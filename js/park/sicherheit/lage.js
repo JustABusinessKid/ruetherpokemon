@@ -1,7 +1,7 @@
 // Paket sicherheit: Was die Welt von den Störfällen weiß. Die Regeln rechnet js/park/sim/sicherheit, hier wird nur gelesen (faelle), entschieden (entscheide) und
 // mitgeschrieben (minute): neue Fälle melden, Vorentscheide abgeben, sobald die Frage dran ist, abgeschlossene Fälle als Akte für den nächsten Tag behalten.
-import { schreibe } from '../../ibiza/kern.js';
-import { park, stoerfaelle, parkzeit } from '../simwelt.js';
+import { schreibe, wirke } from '../../ibiza/kern.js';
+import { park, stoerfaelle, parkzeit, imAmt } from '../simwelt.js';
 import { ABLAEUFE } from '../sim/sicherheit/ablaeufe.js';
 import { PARK } from '../daten.gen.js';
 import { punkte } from '../sim/sicherheit/regeln.js';
@@ -10,7 +10,9 @@ const TAG = 1440;
 export const FELD = 1.28; // Meter je Feld
 export const EREIGNIS = { kind: 'sicherheit-kind', bahn: 'sicherheit-stillstand', medizin: 'sicherheit-notfall', gewitter: 'sicherheit-gewitter', strom: 'sicherheit-stromausfall', rohrbruch: 'sicherheit-rohrbruch', kaelte: 'sicherheit-kaelte', gasse: 'sicherheit-gedraenge', raeumung: 'sicherheit-raeumung' };
 export const ARTEN = Object.keys(EREIGNIS);
-const LANG = 1380; // Ereignisse gelten, bis der Ablauf zu Ende ist: loeseAus beendet sie
+// Bis es Rot wird, ist die Räumung ein Rauchmelder, den einer ansieht: Da steht noch keiner vor dem Tor (simwelt.js stoerfaelle ereignis)
+export const MELDER = 'sicherheit-rauchmelder', RAEUMT = EREIGNIS.raeumung;
+const LANG = 1380, KENNUNGEN = [...Object.values(EREIGNIS), MELDER]; // Ereignisse gelten, bis der Ablauf zu Ende ist. Die Räumung sperrt das Programm (index.js) und meldet darum je halbe Stunde weiter: Sonst fiele mittags schon die Abendshow aus
 
 const leer = () => ({ v: 1, vorab: {}, hilfe: {}, laufend: {}, akten: [], geschickt: [] });
 export const fach = s => (s.pakete.sicherheit?.v === 1 ? s.pakete.sicherheit : (s.pakete.sicherheit = leer()));
@@ -64,12 +66,14 @@ const spaeter = (f, q) => (q === 'zuege' && !f.d.zuege) || (q === 'ausloesen' &&
 
 /** Was man von einer Antwort sieht, als Satz. {min}: so lange dauert die Reparatur in diesem Fall. */
 const folge = (f, schritt, wahl) => (FRAGEN[f.art][schritt]?.optionen.find(o => o[0] === wahl)?.[2] ?? '').replace('{min}', f.d.reparaturMin);
+// Die Antwort der Familie hat gegolten. Wer die Gasse umleiten ließ, bekommt dafür die Seite im Gästebuch (Paket besucher)
+function gegolten(k, schritt, wahl) { k.s.zaehler['sicherheit-entschieden'] = (k.s.zaehler['sicherheit-entschieden'] || 0) + 1; if (schritt === 'umleiten' && wahl === 'umleitung') wirke({ laune: 2, sammle: { 'besucher-buch': 'gedraenge' } }, k); }
 /** Antwort der Familie: Ist die Frage offen, gilt sie sofort, sonst merkt sie sich die Zentrale. → { ok, text } */
 export function entscheide(k, f, schritt, wahl) {
   const P = fach(k.s), satz = folge(f, schritt, wahl);
   const a = fall(k, f.id);
   if (!a) return { ok: false, text: 'Das ist schon vorbei.' };
-  if (a.schritt === schritt && a.frage) { const r = park(k).befehl('sicherheit', { art: 'entscheid', ablauf: f.id, schritt, wahl }); vorrat.stand = null; if (r.ok) k.s.zaehler['sicherheit-entschieden'] = (k.s.zaehler['sicherheit-entschieden'] || 0) + 1; return { ok: r.ok, text: r.ok ? satz || r.text : r.text }; }
+  if (a.schritt === schritt && a.frage) { const r = park(k).befehl('sicherheit', { art: 'entscheid', ablauf: f.id, schritt, wahl }); vorrat.stand = null; if (r.ok) gegolten(k, schritt, wahl); return { ok: r.ok, text: r.ok ? satz || r.text : r.text }; }
   if (a.wahl[schritt]) return { ok: false, text: `Zu spät, die Zentrale hat entschieden: ${FRAGEN[f.art][schritt].optionen.find(o => o[0] === a.wahl[schritt])?.[1] ?? a.wahl[schritt]}.` };
   P.vorab[`${f.id}:${schritt}`] = wahl; return { ok: true, vorab: true, text: `Verstanden. Sobald es so weit ist, machen wir es so. ${satz}` };
 }
@@ -84,10 +88,10 @@ export const HILFSBEREIT = {
 export const letzte = new Map(); // die Fälle, wie sie zuletzt liefen: für die Minuten danach (buehne.js), nicht im Spielstand
 const URTEIL = { sauber: 'Es lief sauber.', holprig: 'Es lief holprig.', verschleppt: 'Es hat zu lange gedauert.' };
 const BEGINN = { // Fälle, die der Park nicht durchsagt (Schwere 2): Die Zentrale meldet sich über Funk
-  kind: f => `Funk: Ein Kind ist weg, ${f.d.alter ?? 6} Jahre. Die Eltern stehen am Infopunkt. Keine Durchsage, wir suchen still.`,
+  kind: f => `Funk: Ein Kind ist weg, ${f.d.alter ?? 6} Jahre. Die Eltern warten hier: ${f.ort.name}. Keine Durchsage, wir suchen still.`,
   rohrbruch: () => 'Funk: Druckabfall unten in den Gängen. Da läuft Wasser, wo keins laufen soll.',
   kaelte: f => `Funk: Kälteanlage ${f.d.anlage ?? 'A'} steht. Die andere trägt gerade den ganzen Winter allein.`,
-  gasse: f => `Funk: ${f.ort.name} ist zu voll. Es geht nicht vor und nicht zurück.`,
+  gasse: f => `Funk: ${f.ort.name} ist zu voll, ${f.d.dichte.toLocaleString('de-DE')} Leute auf dem Quadratmeter. Es geht nicht vor und nicht zurück.`,
 };
 const kurz = f => ({ id: f.id, art: f.art, name: f.name, ort: f.ort, start: f.start, wahl: { ...f.wahl }, d: { fund: f.d.fund ? { x: f.d.fund.x, y: f.d.fund.y } : null, bahn: f.d.bahn ?? null, befund: f.d.befund ?? null, begleitung: f.d.begleitung ?? null, echt: f.d.echt ?? null, geraeumt: !!f.d.geraeumt, evakuiert: !!f.d.evakuiert, anlage: f.d.anlage ?? null, warm: f.mess?.halleGrad > 13 } });
 // „Nur diese Welt“: Die Simulation wartet dann vier Minuten, bis die Feuerwehr doch alles räumen lässt, die Tore rührt sie nicht an. Zu machen wir sie, bei Rot öffnet sie alle selbst.
@@ -102,15 +106,17 @@ export function minute(k) {
   for (const f of F) {
     if (!P.laufend[f.id]) {
       s.zaehler['sicherheit-faelle'] = (s.zaehler['sicherheit-faelle'] || 0) + 1;
-      if (f.schwere < 3 && um - f.start < 30) k.meld.push({ art: 'text', text: BEGINN[f.art](f) });
-      if (s.einmal['sicherheit-funk-erklaert'] == null) { s.einmal['sicherheit-funk-erklaert'] = 1e6; k.meld.push({ art: 'text', text: 'Der Knopf „Funk“ oben verbindet euch mit der Zentrale. Dort sagt ihr, was passieren soll.' }); }
+      if (f.schwere < 3 && um - f.start < 30 && imAmt(k)) k.meld.push({ art: 'text', text: BEGINN[f.art](f) });
     }
+    if (s.einmal['sicherheit-funk-erklaert'] == null && imAmt(k)) { s.einmal['sicherheit-funk-erklaert'] = 1e6; k.meld.push({ art: 'text', text: 'Der Knopf „Funk“ oben verbindet euch mit der Zentrale. Dort sagt ihr, was passieren soll.' }); }
     P.laufend[f.id] = kurz(f); letzte.set(f.id, f);
     if (f.schritt === 'bereich') for (const i of toreDerWelt(f.ort)) if (!L.tore[i].zu) S.befehl('sicherheit', { art: 'tor', tor: i, zu: true });
-    if (!l.ereignisse.includes(EREIGNIS[f.art])) s.eigen = { ...s.eigen, [EREIGNIS[f.art]]: { tag: l.tag, von: Math.floor(l.min), bis: Math.min(1740, Math.floor(l.min) + LANG) } };
+    const id = f.ereignis, da = l.ereignisse.includes(id), z = s.eigen?.[id], um0 = Math.floor(l.min);
+    if (!da || (id === RAEUMT && z && z.bis - l.min < 3)) s.eigen = { ...s.eigen, [id]: { tag: l.tag, von: da ? z.von : um0, bis: Math.min(1740, um0 + (id === RAEUMT ? 33 : LANG)) } };
     const w = f.frage && P.vorab[`${f.id}:${f.schritt}`];
-    if (w) { const r = S.befehl('sicherheit', { art: 'entscheid', ablauf: f.id, schritt: f.schritt, wahl: w }); vorrat.stand = null; delete P.vorab[`${f.id}:${f.schritt}`]; k.meld.push({ art: 'text', text: r.ok ? `Funk: Es ist so weit. ${folge(f, f.schritt, w)}` : 'Funk: Das geht hier nicht. Die Zentrale nimmt den anderen Weg.' }); if (r.ok) s.zaehler['sicherheit-entschieden'] = (s.zaehler['sicherheit-entschieden'] || 0) + 1; }
+    if (w) { const r = S.befehl('sicherheit', { art: 'entscheid', ablauf: f.id, schritt: f.schritt, wahl: w }); vorrat.stand = null; delete P.vorab[`${f.id}:${f.schritt}`]; k.meld.push({ art: 'text', text: r.ok ? `Funk: Es ist so weit. ${folge(f, f.schritt, w)}` : 'Funk: Das geht hier nicht. Die Zentrale nimmt den anderen Weg.' }); if (r.ok) gegolten(k, f.schritt, w); }
   }
+  for (const id of KENNUNGEN) if (s.eigen?.[id]?.bis > l.min && !F.some(f => f.ereignis === id)) s.eigen = { ...s.eigen, [id]: { ...s.eigen[id], bis: Math.floor(l.min) } };
   P.geschickt = P.geschickt.filter(g => um < g.bis);
   for (const [id, a] of Object.entries(P.laufend)) {
     if (F.some(f => f.id === id)) continue;
@@ -118,8 +124,7 @@ export function minute(k) {
     delete P.laufend[id];
     P.akten.push({ ...a, wahl: { ...a.wahl, ...roh?.wahl }, ende: um, tag: E ? tag : Math.floor(a.start / TAG) + 1, urteil, hilfe: !!P.hilfe[id] }); if (P.akten.length > 12) P.akten.shift();
     delete P.hilfe[id]; for (const q of Object.keys(P.vorab)) if (q.startsWith(`${id}:`)) delete P.vorab[q];
-    if (!F.some(f => f.art === a.art) && s.eigen[EREIGNIS[a.art]]) s.eigen = { ...s.eigen, [EREIGNIS[a.art]]: { ...s.eigen[EREIGNIS[a.art]], bis: Math.min(s.eigen[EREIGNIS[a.art]].bis, Math.floor(l.min)) } };
-    k.meld.push({ art: 'text', text: `Funk: ${a.name}, ${a.ort.name}. Vorbei. ${URTEIL[urteil]}` });
+    if (imAmt(k)) k.meld.push({ art: 'text', text: `Funk: ${a.name}, ${a.ort.name}. Vorbei. ${URTEIL[urteil]}` });
     schreibe(s, l, `${a.name}, ${a.ort.name}. ${URTEIL[urteil]}${P.akten.at(-1).hilfe ? ' Wir haben mitgeholfen.' : ''}`);
   }
 }

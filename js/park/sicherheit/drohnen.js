@@ -11,7 +11,7 @@ export const fliegt = (l, strom = true) => strom && l.min >= 540 && l.min < 1200
 export function sieht(f) {
   switch (f.art) {
     case 'kind': return f.d.fund && f.schritt !== 'meldung' ? `Eine kleine Gestalt, allein, steht still. ${f.d.fund.name}.` : null;
-    case 'bahn': return haltAn(f.d.bahn, f.d.stelleNr) === stationVon(f.d.bahn) ? 'Von oben sieht man nur ein Dach. Das Dach ist in Ordnung.' : f.d.evakuiert ? 'Die Ersten gehen die Treppe hinunter. Keiner drängelt.' : f.d.anBord ? 'Der Zug steht. Alle sitzen, alle Bügel sind zu.' : 'Der Zug steht. Er ist leer.';
+    case 'bahn': return haltAn(f.d.bahn, f.d.stelleNr) === stationVon(f.d.bahn) ? null /* von oben sieht man nur ein Dach */ : f.d.evakuiert ? 'Die Ersten gehen die Treppe hinunter. Keiner drängelt.' : f.d.anBord ? 'Der Zug steht. Alle sitzen, alle Bügel sind zu.' : 'Der Zug steht. Er ist leer.';
     case 'medizin': return 'Der Weg für den Wagen ist frei. Mehr schaut sie sich dort nicht an.';
     case 'gasse': return ['lenken', 'abfluss', 'aufheben'].includes(f.schritt) ? 'Es wird lichter. Der Umweg füllt sich.' : 'Vorn steht es, hinten kommen Leute nach. Der Umweg ist leer.';
     case 'raeumung': return f.d.geraeumt ? 'Alle gehen nach draußen. Keiner geht zurück.' : f.d.echt ? 'Rauch, und das Dach ist an einer Stelle heiß.' : 'Rauch, aber nirgends etwas Heißes.';
@@ -28,7 +28,7 @@ export function takt(dt, l, faelle, t, strom = true) {
     const z = heim ? { x: DACH.x + d.nr * 3 - 4, y: DACH.y } : f ? { x: o.x + Math.cos(t / 2600) * 4, y: o.y - 4 + Math.sin(t / 2600) * 2.5 } : { x: p.x + d.nr * 2, y: p.y - 3 };
     const w = Math.hypot(z.x - d.x, z.y - d.y), s = Math.min(w, Math.min(TEMPO, 1.2 + w * 0.9) * Math.min(dt, 2000) / 1000); if (w > 1e-3) { d.x += (z.x - d.x) / w * s; d.y += (z.y - d.y) / w * s; }
     d.oben = !heim || w > 0.5; d.da = w < 5; d.fall = f && !heim ? f.id : null; d.wo = heim ? (d.oben ? 'auf dem Heimweg' : 'Station') : f ? f.ort.name : p.name;
-    const satz = d.fall && d.da && !gemeldet.has(f.id) && sieht(f); if (satz) { gemeldet.add(f.id); neu.push(`Drohne ${d.nr}, ${f.name}: ${satz}`); }
+    const satz = d.fall && d.da && !gemeldet.has(f.id) && sieht(f); if (satz) { gemeldet.add(f.id); neu.push(`Drohne ${d.nr}, ${f.name}${f.art === 'kind' ? '' /* wo es steht, sagt der Satz */ : `, ${f.ort.name}`}: ${satz}`); }
     if (!heim && !f && w < 1) { d.pause = (d.pause ?? 0) + dt; if (d.pause > 9000) { d.pause = 0; d.i++; } }
   }
   return neu;

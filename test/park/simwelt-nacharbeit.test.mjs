@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testWelt } from './hilfe.mjs';
+import { REG } from '../../js/ibiza/kern.js';
 import { PARK } from '../../js/park/daten.gen.js';
 import { simulation } from '../../js/park/sim/index.js';
 import { ARTEN } from '../../js/park/sim/sicherheit/ablaeufe.js';
@@ -54,7 +55,7 @@ test('Durchsagen: Was am wichtigsten ist, kommt zuerst und wartet nicht hinter a
   try {
     const T = testWelt({ wetter: 'schoen' }); T.view(undefined, undefined, undefined, 3); T.welt.stelle({ zeit: '10:00' }); T.vor(1); const k = T.welt.kontext(), { tag: t, minute } = parkuhr0(T);
     for (let i = 0; i < 14; i++) park(k).befehl('probe', { art: 'melden', tag: t, minute, schwere: 3, text: `Bahn ${i} wird leer.` }); park(k).befehl('probe', { art: 'melden', tag: t, minute, schwere: 4, text: 'Alle raus.' });
-    const k2 = T.welt.kontext(); k2.l = { ...k2.l, min: k2.l.min + 1 }; park(k2);
+    const k2 = T.welt.kontext(); k2.l = { ...k2.l, min: k2.l.min + 1, ms: k2.l.ms + 5000 }; REG.pakete.get('sim').on.minute(k2);
     assert.deepEqual(k2.meld.map(m => [m.text, !!m.vorn]), [['Alle raus.', true], ...Array.from({ length: 8 }, (_, i) => [`Bahn ${i} wird leer.`, false])]); assert.equal(vorfaelle(k2).length, 15, 'im Protokoll steht alles');
   } finally { setSimulation(); }
 });

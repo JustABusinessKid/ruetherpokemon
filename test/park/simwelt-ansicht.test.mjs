@@ -53,7 +53,7 @@ test('personal: jeder im Dienst einmal, mit seinem Platz auf der Karte', () => {
 });
 
 test('stoerfaelle: jeder der neun mit Ort, Schritt und dem Ereignis des Pakets sicherheit', () => {
-  const EREIGNISSE = { kind: 'kind', bahn: 'stillstand', medizin: 'notfall', gewitter: 'gewitter', strom: 'stromausfall', rohrbruch: 'rohrbruch', kaelte: 'kaelte', gasse: 'gedraenge', raeumung: 'raeumung' }, unten = new Set();
+  const EREIGNISSE = { kind: 'kind', bahn: 'stillstand', medizin: 'notfall', gewitter: 'gewitter', strom: 'stromausfall', rohrbruch: 'rohrbruch', kaelte: 'kaelte', gasse: 'gedraenge', raeumung: 'rauchmelder' /* bis es Rot wird, sieht nur einer nach */ }, unten = new Set();
   for (const [art, name] of Object.entries(EREIGNISSE)) {
     const T = um('13:00'); assert.ok(T.S().befehl('sicherheit', { art: 'ausloesen', ablauf: art }).ok, art); T.weiter(2);
     const f = stoerfaelle(T.k()).find(x => x.ereignis === `sicherheit-${name}`), a = T.S().lies('sicherheit').ablaeufe.find(x => x.art === art); assert.ok(f, art);

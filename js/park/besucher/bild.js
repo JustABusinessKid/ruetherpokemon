@@ -22,8 +22,8 @@ let gasse = null; // die letzte überfüllte Gasse: { id, ab, name, hoch, dichte
 function gedraenge(k, S, G, um) {
   M.voll = new Map(); for (const a of G.abschnitte) if (a.nr !== VORP && a.art !== 'notgasse' && (a.ampel !== 'gruen' || a.sperre !== 'frei')) M.voll.set(a.nr, { ampel: a.ampel, dichte: a.dichte, personen: a.personen, sperre: a.sperre });
   const f = S.lies('sicherheit')?.ablaeufe.find(a => a.art === 'gasse'), ort = f && stoerfaelle(k).find(a => a.id === f.id)?.ort, ab = gasse?.id === f?.id ? gasse?.ab : ort?.karte === 'park' ? wegVon(ort) : null;
-  if (ab != null) { const hoch = Math.max(mal(f.verlauf[0]?.text), f.mess.dichteMax || 0); gasse = { id: f.id, ab, name: f.ort.name, hoch, dichte: f.schritt === 'abfluss' ? Math.min(hoch, AMPEL[0] - 0.1 + 0.25 * (f.restMin || 0)) : f.schritt === 'aufheben' ? AMPEL[0] - 0.1 : hoch, frage: f.entscheidung ? f.schritt : null, bis: um + NACHLAUF, laeuft: true }; }
-  else if (gasse && (um > gasse.bis || um < gasse.bis - NACHLAUF - 1)) gasse = null; else if (gasse) gasse = { ...gasse, laeuft: false, frage: null, dichte: G.abschnitte[gasse.ab].dichte };
+  if (ab != null) { const hoch = Math.max(mal(f.verlauf[0]?.text), f.mess.dichteMax || 0); gasse = { id: f.id, ab, name: f.ort.name, hoch, dichte: f.schritt === 'abfluss' ? Math.min(hoch, AMPEL[0] - 0.1 + 0.25 * (f.restMin || 0)) : f.schritt === 'aufheben' ? AMPEL[0] - 0.1 : hoch, bis: um + NACHLAUF, laeuft: true }; }
+  else if (gasse && (um > gasse.bis || um < gasse.bis - NACHLAUF - 1)) gasse = null; else if (gasse) gasse = { ...gasse, laeuft: false, dichte: G.abschnitte[gasse.ab].dichte };
   if (gasse) M.voll.set(gasse.ab, { ampel: ampelVon(gasse.dichte), dichte: gasse.dichte, sperre: G.abschnitte[gasse.ab].sperre, gasse });
 }
 // Was die Simulation in dieser Minute sagt. Auf 1.400 Feldern stehen bei ihr oft null, dann wieder 28 Leute: Darum mittelt das Bild Abschnitt, Welt und die letzten Minuten
@@ -70,7 +70,7 @@ export default {
   takt(c, dt) {
     const u = c.u; if (!u || !c.W) return; if (wo !== c.karte || stand !== c.s) { if (stand !== c.s) gasse = null; if (stand) Leben.vergiss(M, stand); neu(); sofort = true; wo = c.karte; stand = c.s; } N = c.W.N.G[wo]; besetzt = (x, y) => c.W && (F.besetztBei(c.W, c.L, wo, [x, y]) || eng(x, y, 0.45, true)); figuren = () => F.sichtbar(c.W, c.L, wo, { x0: sicht.x0 - 7, y0: sicht.y0 - 7, x1: sicht.x1 + 7, y1: sicht.y1 + 7 }, { n: 0 }, leute).filter(o => !o.p.geht && o.p.haltung !== 'schwimmt').map(o => o.p); leute = c.v.st.units;
     const V = fest || (c.view.x1 > c.view.x0 ? c.view : { x0: Math.floor(u.x) - 7, y0: Math.floor(u.y) - 12, x1: Math.floor(u.x) + 7, y1: Math.floor(u.y) + 12 }); sicht.x0 = Math.floor(V.x0); sicht.y0 = Math.floor(V.y0); sicht.x1 = Math.ceil(V.x1); sicht.y1 = Math.ceil(V.y1);
-    if (Math.floor(c.L.min) !== min) { min = Math.floor(c.L.min); faellig = c.kx(); G0 = minute(faellig, u.x, u.y); M.um = null; if (gasse?.laeuft && Leben.funk(faellig, gasse)) c.fertig(faellig); }
+    if (Math.floor(c.L.min) !== min) { min = Math.floor(c.L.min); faellig = c.kx(); G0 = minute(faellig, u.x, u.y); M.um = null; }
     rechne(dt, c.kx); if (!G0) return; const an = !M.haus && Leben.mitlaufen(M, u, Math.min(dt, 100), frei); if (an) Leben.angekommen(M, an, frei, c); Leben.zurufe(M, c, u);
   },
   tipp: (x, y, k) => (G0 ? Leben.tipp(M, x, y, k, leute?.[0], frei) : null),

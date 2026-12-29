@@ -158,7 +158,7 @@ function steh(M, g, bis, frei) { // im Kreis, Gesicht zueinander
 }
 export function schicke(M, g, ziel, frei, eilt = false) { // „Da lang“: Die Gruppe geht sofort los
   g.ziel = ziel; g.halt = 0; g.eilt = eilt; g.fest = null; g.dann = null;
-  if (!g.pts.length) { g.z = 'geht'; return losVon(M, g, frei, g.x, g.y, ziel); }
+  if (!g.pts.length) { if (!losVon(M, g, frei, g.x, g.y, ziel)) return false; g.z = 'geht'; return true; } // ohne Weg bleibt sie stehen
   g.z = 'geht'; g.hbZiel = geo().halb[g.ab] || 1;
   if (g.ab === ziel.ab) return ankunft(M, g, frei);
   const e = einstieg(g.ab, wegtabelle(M, ziel.ab).kn[g.ab], g.x, g.y); if (!e) return false;

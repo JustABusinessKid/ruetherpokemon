@@ -122,7 +122,7 @@ const TAKT = 3, REIHE = (b, i) => { const t = [{ von: '05:30', weg: true }], wen
 const gastRede = (b, i) => [{ sagt: k => { const s = STUFE(k), l = stehtStill(b)(k) ? GAST.steht : s && i % 2 ? BUH[s] : i < 2 ? GAST[b.x] : GAST.alle; return l[(i + hashStr(b.x) % 97 + Math.floor(k.l.min / 9)) % l.length]; } }];
 const figuren = ALLE.flatMap(b => { const S = STATION[b.x], [ort, platz, was] = S.stelle; return [
   { id: N(`${b.x}-personal`), name: S.wer, tags: ['personal'], look: S.look, tag: [{ von: '05:30', weg: true }, { von: '08:30', ort, platz, ...(was && { was }), tut: S.tut }, { von: b.x === 'turm' ? '23:05' : '20:15', weg: true }], rede: rede(b) },
-  ...[0, 1, 2, 3, 4].map(i => ({ id: N(`${b.x}-gast-${'abcde'[i]}`), name: 'Gast in der Schlange', look: { kurz: false }, tag: REIHE(b, i), rede: gastRede(b, i) })),
+  ...[0, 1, 2, 3, 4].map(i => ({ id: N(`${b.x}-gast-${'abcde'[i]}`), name: 'Gast in der Schlange', tags: ['bahnen-gast'], look: { kurz: false }, tag: REIHE(b, i), rede: gastRede(b, i) })),
 ]; });
 const schlangen = Object.fromEntries(ALLE.map(b => [b.id, { kopf: { karte: b.halle, at: b.reihe[1] }, ort: b.reihe[0], richtung: b.reihe[2], ab: ['09:00', '20:00'], takt: TAKT, laenge: 12, abstand: 0.9, platz: (i, gast) => platz(b.x, b.halle, i, gast) }]));
 const punkte = ALLE.flatMap(b => [

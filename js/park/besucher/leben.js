@@ -40,7 +40,7 @@ export function tipp(M, x, y, k, u, frei, nurZeichen = false) { // nurZeichen: D
 // ---------- Was Antworten auslösen ----------
 const heraus = (M, g) => { // aus der Schlange: der Kopf und sein Nachbar gehen zusammen
   const [k] = g.koepfe, da = M.gruppen.find(q => q.koepfe.includes(k)); if (da) return da; const l = g.S.leute, i = l.indexOf(k); if (i < 0) return null;
-  const n = neueGruppe(M, 'paar'); n.koepfe = l.splice(i, l.length > i + 1 ? 2 : 1); n.koepfe.forEach((q, j) => { q.seit = j ? 0.35 : -0.35; q.hinten = 0; q.g = null; }); Object.assign(n, { x: k.x, y: k.y, dank: g.dank, thema: g.thema, quer: 0, rang: i }); M.gruppen.push(n); return n;
+  const n = neueGruppe(M, 'paar'); n.koepfe = l.splice(i, l.length > i + 1 ? 2 : 1); n.koepfe.forEach((q, j) => { q.seit = j ? 0.35 : -0.35; q.hinten = 0; q.g = null; }); Object.assign(n, { x: k.x, y: k.y, dank: g.dank, thema: g.thema, quer: 0, rang: i, z: 'steht', bis: 0, mx: k.x, my: k.y /* bis er einen Weg hat */ }); M.gruppen.push(n); return n;
 };
 // Wer sich beschwert, tritt neben die Schlange: Dort rückt er nicht auf und steigt nicht ein, während man zu ihm läuft. S und reihe behält er, darüber redet er ja
 function daneben(M, g, frei) {
@@ -97,8 +97,9 @@ const weg = (M, sonder) => { const g = M.gruppen.find(g => g.sonder === sonder);
 /** Die drei Bekannten; e = { frei, u, sofort }. Auch gefragt, wenn sich der Ausschnitt bewegt: Wer auf dem Platz steht, steht schon da, wenn er ins Bild kommt */
 export function sonderleute(M, k, G, e) {
   const P = parkuhr(k), p = stand(k); if (!P) return;
-  // Ordner: wo es voll ist oder die Zentrale gesperrt hat (./bild.js gedraenge), der nächste solche Abschnitt im Bild
-  const fern = ab => { const q = mitte(ab); return q && in_(M.um, q.x, q.y) ? Math.hypot(q.x - e.u.x, q.y - e.u.y) : Infinity; }, eng = [...M.voll.keys()].sort((a, b) => fern(a) - fern(b))[0];
+  // Ordner: wo es voll ist oder die Zentrale gesperrt hat (./bild.js gedraenge), der nächste solche Abschnitt im Bild. Läuft dort ein Störfall, steht der Trupp des Pakets sicherheit da
+  // und fragt; der Ordner löst ihn danach für eine halbe Stunde ab
+  const fern = ab => { const q = mitte(ab); return q && in_(M.um, q.x, q.y) ? Math.hypot(q.x - e.u.x, q.y - e.u.y) : Infinity; }, eng = [...M.voll.keys()].filter(ab => !M.voll.get(ab).gasse?.laeuft).sort((a, b) => fern(a) - fern(b))[0];
   if (eng != null && fern(eng) < Infinity) stelle(M, e.frei, ORDNER, eng, g => { g.art = 'paar'; g.v = 3; g.koepfe = [kopf(M, WESTE, false)]; }, e.sofort); else weg(M, ORDNER);
   const kl = klasseWo(P, p); if (kl && !G.raeumung?.laeuft) stelle(M, e.frei, WIESE, abVon.get(kl), g => { g.art = 'klasse'; g.v = 1.5; g.koepfe = [kopf(M, LEHRERIN, false, 0, 0), ...Array.from({ length: 12 }, (_, i) => { const q = kopf(M, null, true, i % 2 ? 0.45 : -0.45, 0.9 + 0.62 * Math.floor(i / 2)); q.fig.def = { look: { ...KIND[i % KIND.length], hut: 'kappe', hand: null } }; return q; })]; }, e.sofort); else weg(M, WIESE);
   if (p.bus.tag !== P.tag) p.bus = { tag: P.tag, was: '' }; const bw = busWo(P); if (bw && p.bus.was !== 'da') stelle(M, e.frei, NACHZUEGLER, abVon.get(bw), g => { g.art = 'paar'; g.v = 1.2; g.koepfe = ALT.map((l, i) => kopf(M, l, false, i ? 0.4 : -0.4)); }, e.sofort); else weg(M, NACHZUEGLER);
@@ -154,10 +155,6 @@ export function zurufe(M, c, u) {
 export function zeichen(M, g, c, k) {
   const T = c.TILE, B = ZEICHEN.breit, mal = (q, farbe, l) => { const x = Math.round(q.koepfe[0].x * T) - B + 2, y = Math.round(q.koepfe[0].y * T - ZEICHEN.unten - ZEICHEN.hoch + 2 + Math.sin(c.t / 260) * 2); g.fillStyle = '#28282F'; g.fillRect(x - 2, y - 2, 2 * B, ZEICHEN.hoch); g.fillRect(x + B - 5, y + ZEICHEN.hoch - 2, 6, 3); g.fillStyle = farbe; g.fillRect(x, y, 2 * B - 4, ZEICHEN.hoch - 4); g.fillStyle = '#FFFFFF'; for (const r of l) g.fillRect(x + r[0], y + r[1], r[2], r[3]); };
   for (const q of M.gruppen) if (q.koepfe.length && mitZeichen(q, k)) mal(q, ...(q.beschwerde ? ['#B03B2B', [[7, 3, 4, 8], [7, 13, 4, 3]]] : ['#2F6B4F', [[4, 3, 9, 3], [11, 4, 3, 5], [7, 8, 5, 3], [7, 13, 4, 3]]]));
-}
-/** Neue überfüllte Gasse: einmal über Funk, damit man weiß, wohin. true: Es gibt etwas anzuzeigen */
-export function funk(k, q) {
-  const p = stand(k); if (p.gasse === q.id) return false; p.gasse = q.id; k.meld.push({ art: 'text', text: `Funk: ${q.name} ist zu voll, ${q.hoch.toLocaleString('de-DE', { maximumFractionDigits: 1 })} Leute auf dem Quadratmeter. Ein Ordner geht hin.` }); return true;
 }
 /** Die Menge wird neu aufgestellt (andere Karte, Uhr gesprungen): Wer nachlief, ist weg, also auch die Punkte auf dem Boden */
 export const vergiss = (M, s) => { const g = M.gruppen.find(g => g.folgt); if (g && s.flags['ziel-ort'] === g.folgt.ort) delete s.flags['ziel-ort']; };

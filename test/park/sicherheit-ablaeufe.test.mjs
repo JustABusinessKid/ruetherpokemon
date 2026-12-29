@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testWelt, pruefePaket, datei, fakeG } from './hilfe.mjs';
-import { REG, cleanStand, rede, waehle } from '../../js/ibiza/kern.js';
+import * as F from '../../js/ibiza/figuren.js';
+import { REG, cleanStand, rede, waehle, zugang } from '../../js/ibiza/kern.js';
 import { park } from '../../js/park/simwelt.js';
 import { ABLAEUFE } from '../../js/park/sim/sicherheit/ablaeufe.js';
 import { ARTEN, EREIGNIS, FRAGEN, faelle, fall, frageZu, entscheide, fach, gestern, jetzt, clean } from '../../js/park/sicherheit/lage.js';
@@ -52,7 +53,7 @@ for (const art of ARTEN) test(`Ablauf ${art}: läuft in der Welt von selbst zu E
     const k = K(T), f = fall(k, f0.id);
     if (f) { const S = spiel(k, k.l, k.s), mein = { leute: S.leute.filter(q => q.fall === f0.id) }; const [karte, x, y] = sehplatz(T, f, mein); const key = `${karte},${x},${y}`; if (key !== wo) { v = T.view(karte, x, y); T.karte = karte; wo = key; } }
     T.vor(0.5); T.welt.takt(300); T.welt.takt(300); if (i % 3 === 0) male(T, v);
-    const W = T.welt.figuren, L = T.welt.lage; const noch = fall(K(T), f0.id); if (f && noch) assert.ok(L.ereignisse.includes(EREIGNIS[art]) || i < 3, `${art}: Ereignis steht in der Lage`);
+    const W = T.welt.figuren, L = T.welt.lage; const noch = fall(K(T), f0.id); if (f && noch) assert.ok(L.ereignisse.includes(noch.ereignis) || i < 3, `${art}: Ereignis ${noch.ereignis} steht in der Lage`); if (noch && art === 'raeumung') assert.equal(noch.ereignis === EREIGNIS.raeumung, noch.d.geraeumt === true, 'eine Räumung ist es erst bei Rot');
     const da = W.figs.filter(q => q.def.paket === 'sicherheit' && q.lokal);
     for (const q of da) { const p = q.lokal.ziel ?? q.lokal.p; assert.ok(W.N.G[p.karte].frei(p.x, p.y), `${art}/${f?.schritt}: ${q.def.id} steht auf ${p.x},${p.y} (${p.karte}) nicht auf dem Weg`); assert.ok(p.e.tut); }
     if (noch) gesehen.set(noch.schritt, Math.max(gesehen.get(f.schritt) ?? 0, da.length));
@@ -60,7 +61,16 @@ for (const art of ARTEN) test(`Ablauf ${art}: läuft in der Welt von selbst zu E
   }
   assert.ok(akte, 'zu Ende'); assert.equal(akte.urteil, 'sauber');
   const leer = [...gesehen].filter(([, n]) => !n).map(([s]) => s); assert.deepEqual(leer, [], 'in jedem Schritt steht jemand da'); assert.ok(gesehen.size >= Math.min(5, ABLAEUFE[art].schritte.length - 3), [...gesehen.keys()].join());
-  assert.ok(T.e.gesagt.some(t => t.includes('Vorbei')), 'das Ende wird gesagt'); assert.ok(T.e.save.buch.some(b => b.text.startsWith(f0.name)));
+  assert.ok(T.e.gesagt.some(t => t.includes('Vorbei')), 'das Ende wird gesagt'); assert.ok(T.e.save.buch.some(b => b.text.startsWith(akte.name))) /* aus dem Rauchmelder ist inzwischen eine Räumung geworden */;
   T.vor(1); T.vor(1); assert.ok(!T.welt.lage.ereignisse.includes(EREIGNIS[art]) || fall(K(T), art), 'das Ereignis ist vorbei');
   assert.deepEqual(kopie(T.e.save.pakete.sicherheit), clean(kopie(T.e.save.pakete.sicherheit)), 'der Stand übersteht das Laden');
+});
+
+test('Räumung in allen Paketen: Keiner steht mehr an, sitzt beim Tee oder wartet auf eine Führung; die Bekannten sammeln sich, das Haus mit dem Rauch ist zu und leer, danach ist alles wie vorher', () => {
+  const T = welt('14:00'), G = ['gast', 'besucher', 'hotels-gast', 'kaeufer', 'kind', 'bahnen-gast'], wer = () => T.welt.figuren.figs.filter(f => !f.def.id.startsWith('sicherheit-') && f.def.tags?.some(t => G.includes(t))).map(f => [f, F.stand(T.welt.figuren, f, T.welt.lage, { n: 99 })]).filter(([, p]) => p?.karte && !/Parkplatz/.test(p.e?.tut ?? '')), vorher = wer().length; assert.ok(vorher > 80, `${vorher} Gäste vorher`);
+  const f = los(T, 'raeumung', { echt: true }), haus = /Kesselhaus/.test(f.ort.name) ? 'park-kesselhaus' : /Pyramide/.test(f.ort.name) ? 'park-pyramide' : 'park-polarhalle'; T.v = T.view(haus); T.vor(1);
+  assert.match(T.welt.blatt?.text ?? '', /Der Rauchmelder\./, `${haus}: einer holt die Familie heraus`); T.welt.waehle(0); assert.equal(T.e.versetzt.at(-1).karte, 'park'); assert.equal(zugang(haus, K(T)).ok, false);
+  T.v = T.view('park', 280, 420); while (fall(K(T), f.id).schritt !== 'kontrolle') T.vor(1); assert.deepEqual(wer().map(([q, p]) => `${q.def.id}: ${p.e?.tut}`), []);
+  for (const n of ['vater', 'mutter', 'joerg', 'jana', 'finn', 'ramona', 'viktor', 'micha', 'hildegard', 'moshe', 'stefan', 'maita']) { const p = F.stand(T.welt.figuren, F.figur(T.welt.figuren, `bekannte-${n}`), T.welt.lage, { n: 99 }); assert.equal(p.karte, 'park', n); }
+  while (fall(K(T), f.id)) T.vor(2); T.vor(2); assert.ok(zugang(haus, K(T)).ok); assert.ok(wer().length > 60, `${wer().length} Gäste danach`);
 });
