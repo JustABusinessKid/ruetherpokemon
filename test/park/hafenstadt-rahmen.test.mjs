@@ -18,10 +18,10 @@ test('hell().turmAus: Der Leuchtturm geht aus, der Rest leuchtet weiter', () => 
 test('hell().schnee: Der Umriss wandert mit dem Ausschnitt mit', () => {
   assert.equal(umriss([[1, 2], [3, 2], [3, 4]], 0.5), 'polygon(16.0px 32.0px,48.0px 32.0px,48.0px 64.0px)');
 });
-test('blick().zoom: Die Kamera nimmt den Ausschnitt der Schicht, in Grenzen, und lässt ihn sonst in Ruhe', () => {
+test('blick().zoom: Die Kamera zieht auf den Ausschnitt der Schicht und lässt ihn sonst in Ruhe', () => {
   const V = readFileSync(new URL('../../js/quest/view.js', import.meta.url), 'utf8'), k = /function camera\(\) \{[\s\S]*?\r?\n  \}\r?\n/.exec(V)?.[0]; assert.ok(k, 'camera() in js/quest/view.js'); // läuft nur im Browser: Der Test holt die Funktion aus der Quelle und führt sie aus
-  const kamera = q => new Function('q', `const TILE = 32, ZOOM_MAX = 3, vw = 412, vh = 780, frameDt = 16, follow = true, sel = [0], st = { w: 560, h: 560, units: [{}] }, pos = () => ({ x: 9, y: 9 }), traegt = null, traegtLast = () => false, blickpunkt = l => l[0], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), welt = { blick: () => q }; let zoom = 1.5, cam = { x: 0, y: 0 }; ${k} camera(); return { zoom, cam };`)(q);
-  assert.equal(kamera({ x: 180, y: 200, zoom: 0.32 }).zoom, 0.32); assert.equal(kamera({ x: 180, y: 200, zoom: 0.01 }).zoom, 0.1); assert.equal(kamera({ x: 180, y: 200, zoom: 9 }).zoom, 3); assert.equal(kamera({ x: 180, y: 200 }).zoom, 1.5); assert.equal(kamera(null).zoom, 1.5);
+  const kamera = q => new Function('q', `const TILE = 32, ZOOM_MAX = 3, vw = 412, vh = 780, frameDt = 16, follow = true, sel = [0], st = { w: 560, h: 560, units: [{}] }, pos = () => ({ x: 9, y: 9 }), traegt = null, traegtLast = () => false, blickpunkt = l => l[0], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), welt = { blick: () => q }; let vorZoom = 0, zoom = 1.5, cam = { x: 0, y: 0 }; ${k} for (let i = 0; i < 400; i++) camera(); return { zoom: +zoom.toFixed(3), cam: { x: Math.round(cam.x), y: Math.round(cam.y) } };`)(q);
+  assert.equal(kamera({ x: 180, y: 200, zoom: 0.32 }).zoom, 0.32); assert.equal(kamera({ x: 180, y: 200 }).zoom, 1.5); assert.equal(kamera(null).zoom, 1.5);
   assert.deepEqual(kamera({ x: 180, y: 200, zoom: 0.32 }).cam, { x: 180 * 32, y: 200 * 32 });
 });
 

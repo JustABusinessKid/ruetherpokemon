@@ -39,7 +39,7 @@ export function tipp(M, x, y, k, u, frei, nurZeichen = false) { // nurZeichen: D
 // ---------- Was Antworten auslösen ----------
 const heraus = (M, g) => { // aus der Schlange: der Kopf und sein Nachbar gehen zusammen
   const [k] = g.koepfe, da = M.gruppen.find(q => q.koepfe.includes(k)); if (da) return da; const l = g.S.leute, i = l.indexOf(k); if (i < 0) return null;
-  const n = neueGruppe(M, 'paar'); n.koepfe = l.splice(i, l.length > i + 1 ? 2 : 1); n.koepfe.forEach((q, j) => { q.seit = j ? 0.35 : -0.35; q.hinten = 0; q.g = null; }); Object.assign(n, { x: k.x, y: k.y, dank: g.dank, thema: g.thema, quer: 0, platz: i }); M.gruppen.push(n); return n;
+  const n = neueGruppe(M, 'paar'); n.koepfe = l.splice(i, l.length > i + 1 ? 2 : 1); n.koepfe.forEach((q, j) => { q.seit = j ? 0.35 : -0.35; q.hinten = 0; q.g = null; }); Object.assign(n, { x: k.x, y: k.y, dank: g.dank, thema: g.thema, quer: 0, rang: i }); M.gruppen.push(n); return n;
 };
 // Wer sich beschwert, tritt neben die Schlange: Dort rückt er nicht auf und steigt nicht ein, während man zu ihm läuft. S und reihe behält er, darüber redet er ja
 function daneben(M, g, frei) {
@@ -49,7 +49,7 @@ function daneben(M, g, frei) {
 // Erledigt: zurück auf den alten Platz. Die Köpfe laufen von selbst hin; gibt es die Schlange nicht mehr, gehen sie weiter
 function zurueck(M, g) {
   const { S } = g; g.S = g.reihe = null; if (!alle(M).includes(S)) { g.bis = 0; return; }
-  S.leute.splice(Math.min(g.platz, S.leute.length), 0, ...g.koepfe); for (const k of g.koepfe) { k.g = null; Object.assign(ausReihe(M, S, k), { dank: g.dank, thema: g.thema, murrt: g.murrt }); } g.koepfe = []; g.fort = true;
+  S.leute.splice(Math.min(g.rang, S.leute.length), 0, ...g.koepfe); for (const k of g.koepfe) { k.g = null; Object.assign(ausReihe(M, S, k), { dank: g.dank, thema: g.thema, murrt: g.murrt }); } g.koepfe = []; g.fort = true;
 }
 export const tu = (M, frei, k) => ({
   hin(g, name, eilt = false) {

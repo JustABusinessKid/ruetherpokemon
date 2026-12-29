@@ -1,5 +1,5 @@
 // Service Worker: Rüther GO läuft komplett offline (auch als installierte App). Erzeugt von tools/make_sw.py – nicht von Hand ändern.
-const VERSION = '9da998fe34ff';
+const VERSION = '12c466df3b98';
 const APP = `app-${VERSION}`, FONTS = 'fonts-1', TILES = 'tiles-1', VIDS = 'ruether-vids', TILE_MAX = 3000;
 const PRECACHE = { // Datei: Anfang ihrer SHA-256
   './': '6b81d050d0',
@@ -108,7 +108,7 @@ const PRECACHE = { // Datei: Anfang ihrer SHA-256
   'js/quest/tippen.js': 'd5d4ff6a6f',
   'js/quest/tipps.js': 'b28c58c389',
   'js/quest/video.js': '1211b149f4',
-  'js/quest/view.js': 'b4010607a1',
+  'js/quest/view.js': '1122aae3d2',
   'js/quest/advent/bank.js': '16d4310b3c',
   'js/quest/advent/bruch.js': '8b92038407',
   'js/quest/advent/haus.js': '5e369860f5',
@@ -662,7 +662,7 @@ const PRECACHE = { // Datei: Anfang ihrer SHA-256
   'js/park/besucher/bild.js': '730f021338',
   'js/park/besucher/drinnen.js': '21fdeec374',
   'js/park/besucher/index.js': '1d187daa3f',
-  'js/park/besucher/leben.js': '01c0b4cc20',
+  'js/park/besucher/leben.js': '8a028a0b33',
   'js/park/besucher/menge.js': '3978e56b4c',
   'js/park/besucher/reden.js': 'dca5ee0ecf',
   'js/park/besucher/schlangen.js': '98c05c2b44',
@@ -687,7 +687,7 @@ const PRECACHE = { // Datei: Anfang ihrer SHA-256
   'js/park/bild/karten.gen.js': 'f2edabe994',
   'js/park/bild/kueche.js': 'c6230e07b8',
   'js/park/bild/lagen.js': '72ec9fbf66',
-  'js/park/bild/leben.js': '656d64f94f',
+  'js/park/bild/leben.js': 'd175cd3c48',
   'js/park/bild/licht.js': 'd4fdd4044c',
   'js/park/bild/maschinen-innen.js': '6533114991',
   'js/park/bild/maschinen.js': '385ed5b891',
@@ -984,7 +984,7 @@ const PRECACHE = { // Datei: Anfang ihrer SHA-256
   'js/park/sicherheit/figuren.js': '6e10b45ec8',
   'js/park/sicherheit/funk.js': '0bd11ff253',
   'js/park/sicherheit/index.js': 'ee8b0c39a6',
-  'js/park/sicherheit/lage.js': '5138ef39e4',
+  'js/park/sicherheit/lage.js': '52c8c4a7f0',
   'js/park/sicherheit/szene.js': 'd1ddef1d24',
   'js/park/sicherheit/zentrale.js': 'cfdbbd4549',
   'js/park/sim/bahnen/bloecke.js': 'fac1d61267',
@@ -1027,7 +1027,7 @@ const PRECACHE = { // Datei: Anfang ihrer SHA-256
   'js/park/sim/sicherheit/index.js': 'ea94431c47',
   'js/park/sim/sicherheit/plan.js': 'f3ee81e25f',
   'js/park/sim/sicherheit/regeln.js': '6a11b86e5d',
-  'js/park/simwelt.js': 'b2a560e182',
+  'js/park/simwelt.js': '71e9d34348',
   'js/park/wetter.js': 'a4d2e84c4a',
   'art/ab-boeller.png': 'f1a1859a74',
   'art/ab-buch.png': '6beb4cadf1',

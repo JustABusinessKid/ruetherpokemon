@@ -24,7 +24,7 @@ export function faelle(k) {
   const S = park(k), st = k.s.pakete.sim?.stand; if (!S?.lies('sicherheit')) return [];
   if (vorrat.stand === st) return vorrat.liste;
   const roh = S.z?.m?.sicherheit?.ablaeufe ?? [], L = S.lies('sicherheit').ablaeufe;
-  const liste = stoerfaelle(k).map((f, i) => { const a = roh.find(x => x.id === f.id), q = L[i]; return { ...f, ort: { ...f.ort, name: { strom: 'im ganzen Park', gewitter: 'über dem Park' }[q.art] ?? f.ort.name.split(' · ')[0].replace('unter: ', 'unter ') }, art: q.art, start: q.start, seit: q.verlauf.at(-1)?.von ?? q.start, verlauf: q.verlauf, mess: q.mess, d: a?.daten ?? {}, wahl: a?.wahl ?? {} }; });
+  const liste = stoerfaelle(k).map((f, i) => { const a = roh.find(x => x.id === f.id), q = L[i]; return { ...f, ort: { ...f.ort, name: { strom: 'im ganzen Park', gewitter: 'über dem Park' }[q.art] ?? f.ort.name.split(' · ')[0].replace('unter: ', 'unter ') }, art: q.art, start: q.start, seit: q.verlauf?.at(-1)?.von ?? q.start, verlauf: q.verlauf, mess: q.mess, d: a?.daten ?? {}, wahl: a?.wahl ?? {} }; });
   vorrat = { stand: st, liste }; return liste;
 }
 export const fall = (k, art) => faelle(k).find(f => f.art === art || f.id === art) ?? null;

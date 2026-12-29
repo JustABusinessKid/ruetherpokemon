@@ -5,7 +5,8 @@
 //   vorfaelle(k)       → die letzten Ereignisse [{ tag, minute, modul, art, ort, schwere, text }], das jüngste zuletzt
 //   parkzeit(l, tag0)  → { tag, minute } der Simulation zur Lage l
 //   parkuhr, gaeste, dichte, schlange, offen, personal, stoerfaelle, licht, heimwaerts  → was im Bild zu sehen ist, siehe unten „Was die Welt zeigt“
-import { hhmm } from '../ibiza/kern.js';
+import { hhmm, TAG0, MIN_MS } from '../ibiza/kern.js';
+import { tagBeginn } from '../ibiza/uhr.js';
 import { PARK } from './daten.gen.js';
 import { simulation } from './sim/index.js';
 import { ORTE, sichtbar } from './sim/gaeste/index.js';
@@ -77,7 +78,14 @@ function schritt(k, frei = scheibe) { // bis: die nächste Parkminute, die noch 
   z.stand = lebt.S.speichern(); lebt.hinten = z.bis <= jetzt; lebt.dran = true; sageAn();
   return lebt.S;
 }
-export const park = k => (!bauer ? null : lebt?.hinten && lebt.z === k.s.pakete.sim ? lebt.S : schritt(k)); // holt sie gerade nach, gilt der letzte Stand
+// Den Takt gibt nur on.minute. Wer sonst fragt, kommt manchmal mit einer anderen Zeit: „Hat das in einer Stunde noch offen?“ (js/ibiza/wege.js) stellt die Minute
+// vor, eine Prüfung in Häppchen (js/ibiza/welt.js pruefePunkte) hat noch die von vorhin. Gerechnet wird darum nur bis zur wirklichen Minute (l.ms) und nie zurück
+const wirklich = k => { const min = TAG0 + (k.l.ms - tagBeginn(k.l.tag)) / MIN_MS; return Math.abs(min - k.l.min) > 0.5 ? { ...k, l: { ...k.l, min } } : k; };
+export function park(k) {
+  if (!bauer) return null;
+  const z = k.s.pakete.sim, q = wirklich(k); if (lebt?.z !== z || !gueltig(z)) return schritt(q);
+  const p = parkzeit(q.l, z.tag0); return lebt.hinten /* holt sie gerade nach, gilt der letzte Stand */ || (p.tag - 1) * TAG + p.minute < z.bis ? lebt.S : schritt(q);
+}
 const nachholen = (k, frei) => { try { schritt(k, frei); } catch (e) { console.warn('Park-Simulation', e); } return !!lebt?.hinten; }; // ein Fehler im Modul hält weder das Betreten noch das Bild an
 export const vorfaelle = k => k.s.pakete.sim?.log ?? [];
 
@@ -116,7 +124,7 @@ const stellen = (G, wo) => { const name = nameVon(wo), l = G.orte.filter(o => o.
 
 /** Uhr des Parks: { tag, minute, zeit: '14:05', wochentag (0 = Montag), auf, zu (Minuten), offen, hinkt (Minuten, die noch nachzurechnen sind) } */
 export function parkuhr(k) {
-  const L = frag(k, 'leitung'); if (!L) return null;
+  const L = frag(k, 'leitung'); if (!L?.oeffnung) return null;
   const z = k.s.pakete.sim, um = z.bis - 1, minute = um % TAG, tag = Math.floor(um / TAG) + 1, p = parkzeit(k.l, z.tag0), { von, bis } = L.oeffnung;
   return { tag, minute, zeit: hhmm(minute), wochentag: (tag - 1) % 7, auf: von, zu: bis, offen: minute >= von && minute < bis, hinkt: Math.max(0, (p.tag - 1) * TAG + p.minute - um) };
 }
@@ -143,7 +151,7 @@ export function schlange(k, wo) {
  * Ein Tor zwischen den Welten ist offen, wenn es offen steht, das Stahltor (park.tor), wenn dort Gäste eingelassen werden.
  */
 export function offen(k, wo) {
-  const S = park(k), G = S?.lies('gaeste'); if (!G) return null;
+  const S = park(k), G = S?.lies('gaeste'); if (!G || !parkuhr(k)) return null;
   const ja = { offen: true, grund: '' }, nein = grund => ({ offen: false, grund }), von = l => `Geöffnet von ${l.join(' und von ')} Uhr.`, spanne = z => `${hhmm(z.von)} bis ${hhmm(z.bis)}`, { oeffnung, betriebe } = S.lies('leitung'), { minute } = parkuhr(k), jetzt = hhmm(minute);
   const t = TORE.indexOf(haus(wo)), T = S.lies('sicherheit').tore.find(x => x.nr === t || x.name === wo), E = G.einlass, leer = G.raeumung && (G.raeumung.laeuft ? 'Der Park wird geräumt.' : 'Der Park ist geräumt. Die Feuerwehr gibt ihn wieder frei.');
   if (T?.nr === 0 && !E.offen) return nein(leer || EINLASS[E.grund] || `Eingelassen wird von ${spanne(E)} Uhr.`);
@@ -187,7 +195,7 @@ export function licht(k, wo) {
 const zahl = (v, d = 0) => (Number.isFinite(v) ? v : d), wort = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 export default {
   id: 'sim',
-  on: { minute: k => { park(k); } },
+  on: { minute: k => { if (bauer && !(lebt?.hinten && lebt.z === k.s.pakete.sim)) schritt(k); } },
   schichten: [{ id: 'sim', takt: c => { if (lebt?.hinten && !lebt.dran) { const k = c.kx(); nachholen(k); c.fertig(k); } if (lebt) lebt.dran = false; } }],
   vorlauf: k => !!bauer && nachholen(k, 4 * scheibe), // die Welt ruft es vor dem Betreten, bis nichts mehr fehlt; durchgesagt wird davon nichts
   // Der Stand der Module gehört der Simulation: Passt er nicht, beginnt sie neu (starte). Geprüft wird hier nur die Hülle
