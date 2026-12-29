@@ -25,6 +25,7 @@ export function schreibeAn(k, { name, wo = '', euro, zahl: z = 1, wer = ziele(k)
   const Z = heute(k), da = Z.posten.find(p => p.n === name && p.w === wo && p.e === euro);
   if (da) { da.z += z; da.t = [...new Set([...da.t, ...wer])]; da.m = Math.floor(k.l.min); } else Z.posten.push({ n: name, w: wo, e: euro, z, t: [...wer], m: Math.floor(k.l.min) });
   while (Z.posten.length > 80) { const p = Z.posten.shift(); Z.rest += p.e * p.z; } // die ältesten Zeilen gehen in „Übertrag“ auf
+  k.s.flags['kueche-zettel-summe'] = summeVon(Z); k.s.flags['kueche-zettel-tag'] = k.l.tag; // Merker für die anderen Pakete (Tagesbericht des Eigentümers): Euro und Urlaubstag, immer auf dem neuesten Stand
   if (!k.s.tasche['kueche-zettel']) wirke({ gib: 'kueche-zettel' }, k);
 }
 export const on = { serviert: (k, { K, p }) => { if (K.zettel && p.euro > 0) schreibeAn(k, { name: p.name, wo: K.wo || K.name, euro: p.euro, zahl: K.stueck ? 1 : ziele(k).length }); },
@@ -57,7 +58,7 @@ export function kommentar(k) {
   return [zu[0], hoch[Math.floor(rnd(k.l.tag, S) * hoch.length)]].filter(Boolean).join(' ');
 }
 const mitChristian = k => k.team.includes('christian');
-function abschluss(k, wie) { const S = summe(k); k.s.flags['kueche-zettel-summe'] = S; k.s.flags['kueche-zettel-tag'] = k.l.tag; schreibe(k.s, k.l, `Eigentümerzettel ${wie}: ${kurz(k)}.${mitChristian(k) ? ` Christian: „${kommentar(k)}“` : ''}`); }
+function abschluss(k, wie) { schreibe(k.s, k.l, `Eigentümerzettel ${wie}: ${kurz(k)}.${mitChristian(k) ? ` Christian: „${kommentar(k)}“` : ''}`); }
 const ABENDREDE = [
   { einmal: 'tag', wirkung: { einmal: 'kueche-abend', ton: 'click' }, sagt: k => `Quittek, Buchhaltung. Der Eigentümerzettel von heute: ${kurz(k)}. Größter Posten: ${teuerster(heute(k))?.n} (${teuerster(heute(k))?.w}). ${mitChristian(k) ? 'Herr Rüther, eine Unterschrift genügt.' : 'Herr Rüther ist nicht da? Dann lese ich ihn Ihnen vor.'}`, wahl: [
     { text: 'Christian unterschreibt', wenn: k => mitChristian(k), wirkung: k => { abschluss(k, 'unterschrieben'); wirke({ laune: 3, ruf: { kueche: 2 }, sprich: { wer: 'christian', sagt: kommentar(k) } }, k); }, sagt: k => `Christian liest, unterschreibt und sagt: „${kommentar(k)}“ Quittek stempelt.` },
