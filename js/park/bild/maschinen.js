@@ -7,7 +7,7 @@ import { rnd } from '../../ibiza/kern.js';
 import * as F from '../../ibiza/figuren.js';
 import { fern } from '../../quest/ibiza-life.js';
 import { sanft, ballen, saeule, flamme, schein } from './leben.js';
-import { M, H, RAEDER, BUCHTEN, TOR, winkel, kurbel, greift, druck, handstoss, fahrt, schluss, offen, spukt, spuk, abstich, rad, stanzt, lore, wagen, absMin } from '../maschinen/takt.js';
+import { M, H, RAEDER, BUCHTEN, TOR, winkel, kurbel, greift, druck, handstoss, fahrt, schluss, offen, spukt, spuk, abstich, rad, stanzt, lore, wagen, OELSTELLEN, geoelt, HIER } from '../maschinen/takt.js';
 import { RING } from '../maschinen/gleise.gen.js';
 
 const T = 32, DOM = typeof document !== 'undefined', ORDNER = 'art/park/maschinen/', TAU = Math.PI * 2, klemm = v => Math.max(0, Math.min(1, v));
@@ -19,7 +19,7 @@ const mitte = (g, im, x, y) => { if (im) g.drawImage(im, Math.round(x - im.width
 const hellstufe = c => Math.round(klemm((c.hell.sonne[0] + c.hell.sonne[1] + c.hell.sonne[2]) / 3 * 1.12 - 0.12) * 7);
 
 // ---------- was von Hand gedreht wird, läuft hier mit: Winkel je Teil ----------
-const Z = { t: 0, karussell: 0, platte: [0, 0, 0], ring: 0, tor: 0, torOffen: null, tempo: 0, W: null, figs: null, schlag: null, funken: null };
+const Z = { ux: 0, uy: 0, ur: 1, t: 0, karussell: 0, platte: [0, 0, 0], ring: 0, oel: 0, tor: 0, torOffen: null, tempo: 0, W: null, figs: null, schlag: null };
 function schritt(c) {
   const dt = Math.min(0.1, Math.max(0, (c.t - Z.t) / 1000)); Z.t = c.t;
   if (sanft() || !dt) return;
@@ -27,6 +27,7 @@ function schritt(c) {
   Z.tempo += (ziel - Z.tempo) * Math.min(1, dt * 0.8); Z.karussell = (Z.karussell + Z.tempo * dt) % TAU;
   RAEDER.forEach((r, i) => { const n = rad(c.L, s, r.n); if (n > 0) Z.platte[i] = (Z.platte[i] + dt * (0.5 + Math.min(4, n) * 0.55) * (i === 1 ? -1 : 1)) % TAU; }); // läuft aus: je weniger Minuten, desto langsamer
   if (auf) Z.ring = (Z.ring + dt * (stanzt(c.L, s) != null ? 4.2 : 1.7)) % RINGLANG;
+  Z.oel = (Z.oel + dt * 0.8) % TAU;
   const soll = auf || nah(c, TOR.x, TOR.y, 8) > 0 ? 1 : 0; if (Z.torOffen == null) Z.torOffen = soll;
   const v = Math.sign(soll - Z.torOffen) * dt / TOR.sek; if (v) { Z.torOffen = klemm(Z.torOffen + v); if (Math.abs(soll - Z.torOffen) < 0.002) Z.torOffen = soll; }
   Z.tor += dt * ((auf ? 0.06 : 0) + (v ? 0.9 * Math.sign(v) : 0));
@@ -146,6 +147,20 @@ function parkplatz(g, c) {
   const s = bild(c, 'wagen-schild'); if (s) g.drawImage(s, Math.round(246.5 * T - 22), Math.round(351.1 * T - 62));
 }
 
+function geschoben(g, c) { // der blaue Wagen vor der Gruppe, solange sie ihn zurückschiebt
+  if (!c.s.flags[M('schiebt')] || !c.u) return; const im = bild(c, 'kinderwagen-3'); if (!im) return;
+  const dx = c.u.x - Z.ux; if (Math.abs(dx) > 0.01) Z.ur = Math.sign(dx); const rollt = Math.abs(dx) + Math.abs(c.u.y - Z.uy) > 0.004; Z.ux = c.u.x; Z.uy = c.u.y;
+  g.save(); g.translate(Math.round((c.u.x + 0.95 * Z.ur) * T), Math.round((c.u.y + 0.35) * T) - (rollt && !sanft() ? Math.floor(c.t / 120) % 2 : 0)); g.scale(Z.ur, 1); g.drawImage(im, -18, -28); g.restore();
+}
+
+// ---------- Kühlhaustor: Hier trifft kalte Luft auf warme, darum steht zwischen Polar und Maschinen immer eine Nebelbank ----------
+const BANK = Array.from({ length: 14 }, (_, i) => [325 + 15 * rnd(i, 31, H), 284 + 13 * rnd(i, 32, H), rnd(i, 33, H)]);
+function kuehltor(g, c) {
+  if (!da(c.view, 320, 280, 345, 300) || fern(g, 0.35)) return; const h = hellstufe(c);
+  for (const [i, [x, y, z]] of BANK.entries()) { const q = sanft() ? z : (c.t / 21000 + z) % 1, s = 90 + 80 * z + 60 * q; g.globalAlpha = 0.4 * Math.sin(Math.PI * q); g.drawImage(ballen('dampf', i & 3, h), Math.round((x - 4 * q) * T - s / 2), Math.round((y - 1.5 * q) * T - s * 0.35), Math.round(s), Math.round(s * 0.7)); }
+  g.globalAlpha = 1;
+}
+
 // ---------- Gießhalle von außen: Beim Abstich leuchtet das Dach, Funken steigen aus der Öffnung, aus der die Bahn kommt ----------
 const DACH = [180.4, 292.4];
 function giessdach(g, c) {
@@ -173,6 +188,13 @@ function spukOben(g, c) {
   g.globalAlpha = 1;
 }
 
+// ---------- Pfeife, wenn leben.js schweigt: von Hand gezogen, und zu Halloween nach acht ----------
+function pfeifen(c) {
+  const hand = c.s.flags[M('stoss')] ?? null, spaet = spuk(c.s) && c.L.min >= 1200 && c.L.min < 1380 ? Math.floor(c.L.min / 5) : null, nr = `${hand}/${spaet}`;
+  const war = Z.pfiff; Z.pfiff = nr; if (war == null || war === nr || nah(c, 255, 309, 30) <= 0 || (hand == war.split('/')[0] && spaet == null)) return;
+  const ton = c.kx?.().env?.ton; ton?.('gas'); for (const f of [587, 740, 880]) ton?.({ f, f2: f * 1.04, type: 'triangle', t: 1.3, g: 0.07 });
+}
+
 // ---------- Klang der Maschine: jeder Hub ein Schlag, umso leiser, je weiter weg ----------
 function schlagen(c) {
   const v = fahrt(c.L.min, schluss(c.s)), n = Math.floor(winkel(c.L, c.s) / Math.PI), k = nah(c, 255, 309, 26);
@@ -182,16 +204,17 @@ function schlagen(c) {
 
 export default {
   id: 'park-maschinen', karten: ['park'],
-  takt(c) { leute(c); if (!sanft()) schlagen(c); },
-  geht: lasse,
+  takt(c) { HIER.x = c.u?.x ?? null; HIER.y = c.u?.y ?? null; leute(c); pfeifen(c); if (!sanft()) schlagen(c); },
+  geht() { lasse(); HIER.x = HIER.y = null; },
   boden(g, c) {
     if (!DOM) return; schritt(c); const v = c.view, a0 = g.globalAlpha;
     if (da(v, 246, 301, 265, 317)) maschine(g, c);
     if (da(v, 187, 333, 216, 371)) fabrik(g, c);
-    parkplatz(g, c); if (spuk(c.s)) spukBoden(g, c); loreMalen(g, c); torFluegel(g, c); g.globalAlpha = a0;
+    parkplatz(g, c); for (const r of OELSTELLEN) if (geoelt(c.L, c.s, r.n) && da(v, r.x - 2, r.y - 2, r.x + 2, r.y + 2)) dreh(g, bild(c, r.bild), r.x * T, r.y * T, (r.n & 1 ? 1 : -1) * Z.oel, r.k); if (spuk(c.s)) spukBoden(g, c); loreMalen(g, c); torFluegel(g, c); g.globalAlpha = a0;
   },
+  figuren(g, c) { if (DOM) geschoben(g, c); },
   kronen(g, c) {
-    if (!DOM) return; const v = c.view, a0 = g.globalAlpha;
+    if (!DOM) return; const v = c.view, a0 = g.globalAlpha; kuehltor(g, c);
     if (da(v, 238, 290, 270, 318)) abdampf(g, c);
     fabrikOben(g, c); loreRauch(g, c); torRaeder(g, c); giessdach(g, c); if (spuk(c.s)) spukOben(g, c); g.globalAlpha = a0;
   },

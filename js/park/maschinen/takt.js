@@ -6,6 +6,8 @@ import { LORE, SCHEIBE } from './gleise.gen.js';
 
 export const M = x => `maschinen-${x}`;
 export const H = hashStr('maschinen');
+export const HIER = { x: null, y: null }; // Feld der Gruppe auf der Karte park, von der Bildschicht geführt (null: keine Ansicht)
+export const fernVon = (x, y) => (HIER.x == null ? null : Math.hypot(HIER.x - x, HIER.y - y));
 export const absMin = L => L.tag * 1440 + L.min; // fortlaufende Urlaubsminute, für Merker „läuft bis“
 const klemm = v => Math.max(0, Math.min(1, v));
 export const uhr = m => { const q = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(q / 60)).padStart(2, '0')}:${String(q % 60).padStart(2, '0')}`; };
@@ -29,8 +31,11 @@ export function drehung(min, bis = 1200) { // Umdrehungen seit dem Anheizen: die
 const zuletzt = (L, s) => { const a = absMin(L), r = a - (L.min % STOSS), x = s?.flags?.[M('stoss')]; return x != null && x <= a && x > r ? x : r; }; // Beginn des letzten Stoßes, von selbst oder von Hand
 export function druck(L, s) { // 0..1 am großen Druckmesser; ab ROT darf man ziehen
   const v = fahrt(L.min, schluss(s)), z = zuletzt(L, s), a = absMin(L) - z, bis = absMin(L) - (L.min % STOSS) + STOSS - z;
-  return Math.max(0.03, v * (a < 1.4 ? 1 - 0.85 * a / 1.4 : 0.15 + 0.85 * (a - 1.4) / Math.max(0.1, bis - 1.4)));
+  const heiss = (s?.flags?.[M('geheizt')] ?? 0) > absMin(L) ? 2 : 1; // frisch nachgelegt: Der Druck steigt doppelt so schnell
+  const x = s?.flags?.[M('stoss')], von = x < z && z - x < 1.4 ? 1 - 0.85 * (z - x) / 1.4 : 1; // eben erst von Hand gezogen: Der nächste Stoß fängt da an, wo der Druck steht
+  return Math.max(0.03, v * (a < 1.4 ? von - (von - 0.15) * a / 1.4 : 0.15 + 0.85 * Math.min(1, heiss * (a - 1.4) / Math.max(0.1, bis - 1.4))));
 }
+export const naechsterStoss = L => (Math.floor(L.min / STOSS) + 1) * STOSS;
 export const ROT = 0.7, bar = p => (p * 12).toFixed(1).replace('.', ',');
 export function handstoss(L, s) { const a = absMin(L) - (s?.flags?.[M('stoss')] ?? -1e9); return a >= 0 && a < 1.8 ? a / 1.8 : null; } // 0..1, solange der von Hand gezogene Stoß steht
 export const schwung = (L, s) => { const a = absMin(L) - (s?.flags?.[M('stoss')] ?? -1e9); return a >= 0 && a < 8 ? 6 * (1 - (1 - a / 8) ** 2) : 0; }; // danach dreht das Rad acht Minuten schneller: genau sechs Umdrehungen mehr, am Ende steht es, wo es stünde
@@ -76,6 +81,10 @@ export function loreAn(L, halt) { // nächste Ankunft an diesem Halt: Minute des
   return null;
 }
 export const abfahrt = L => { const m = L.min % 60; return Math.floor(L.min / 60) * 60 + TAKT.find(t => m >= t[0] && m < t[1])[1]; };
+
+// ---------- Vier Bodenräder, die Herr Fettig schmieren lässt: Wer eines ölt, sieht es den Rest des Tages laufen ----------
+export const OELSTELLEN = [{ n: 1, x: 252, y: 352.6, bild: 'platte-kupfer', k: 42 / 46 }, { n: 2, x: 279, y: 352.6, bild: 'platte-messing', k: 48 / 60 }, { n: 3, x: 281.6, y: 377.4, bild: 'platte-kupfer', k: 36 / 46 }, { n: 4, x: 246.6, y: 363.5, bild: 'platte-eisen', k: 34 / 56 }];
+export const geoelt = (L, s, n) => s?.flags?.[M(`oel-${n}`)] === L.tag;
 
 // ---------- Kinderwagenparkplatz: sechs Buchten vor der Information ----------
 export const BUCHTEN = [[247.6, 350.7], [248.7, 350.2], [249.8, 349.7], [250.9, 349.2], [252.0, 348.7], [253.1, 348.2]];

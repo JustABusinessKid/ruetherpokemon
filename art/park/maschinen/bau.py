@@ -173,12 +173,17 @@ def figuren():
     mensch("f-bremse", haut="#8A5A3C", haar="#1E1A18", hut="#26483C", hemd="#26483C", hand=lambda r: r("#FFF3C4", 12, 20, 3, 2)).fertig("f-bremse")
     for n, a in enumerate((dict(haar="#B4542A", hemd="#D9A93E", hose="#3E5A78"), dict(haar="#2B2420", hemd="#5E8C7D", hose="#7A3B2E", haut="#C98E66", lang=True), dict(haar="#E0C070", hemd="#B4342C", hose="#2B3A4A", hut="#7A3B2E"))): mensch("k", klein=True, **a).fertig(f"f-kind-{n + 1}")
     mensch("f-mutter", haar="#4A2E20", lang=True, hemd="#C9708A", hose="#3E4A54").fertig("f-mutter")
+    q = Raster(); [q.r("#26282E", *z) for z in ((8, 14, 14, 10), (18, 8, 9, 9), (18, 6, 2, 3), (25, 6, 2, 3), (9, 23, 3, 5), (18, 23, 3, 5), (5, 8, 2, 9), (6, 15, 4, 3))]; q.r("#F1E4C8", 9, 26, 3, 2).r("#F1E4C8", 18, 26, 3, 2).r("#FFC23A", 20, 11, 1, 2).r("#FFC23A", 24, 11, 1, 2).r("#C8788A", 22, 13, 1, 1).r("#4A4E58", 10, 15, 8, 1); q.fertig("f-kater")
+    q = Raster(); [q.r("#26282E", *z) for z in ((6, 17, 18, 9), (4, 20, 22, 5), (18, 14, 8, 7), (18, 12, 2, 3), (24, 12, 2, 3))]; q.r("#4A4E58", 9, 18, 8, 1).r("#5A5E68", 20, 18, 2, 1).r("#5A5E68", 23, 18, 2, 1).r("#F1E4C8", 14, 24, 4, 2); q.fertig("f-kater-liegt")
     # Die Nachtschicht: Darsteller der Horrorzone, geschminkt und beleuchtet
     mensch("f-spuk-heizer", haut="#A8C0B0", haar="#20262A", augen="#FF7A2A", hemd="#26282C", hose="#1C1E22", hut="#1C1E22", backen="#5A7268", hand=lambda r: (r("#5A4630", 25, 8, 1, 16), r("#7A848A", 24, 22, 4, 5), r("#FF7A2A", 12, 21, 2, 1), r("#FF7A2A", 16, 23, 3, 1))).fertig("f-spuk-heizer")
     mensch("f-spuk-frau", haut="#C4D0D4", haar="#E4E8EA", lang=True, augen="#6AE0C0", hemd="#4A4458", hose="#4A4458", hand=lambda r: (r("#4A4458", 9, 24, 14, 5), r("#5EC8B0", 23, 17, 4, 6), r("#D8FFF4", 24, 18, 2, 3))).fertig("f-spuk-frau")
     q = mensch("f-spuk-rad", haut="#8E9AA0", haar="#6A4A2A", augen="#FFD860", hemd="#5A4028", hose="#2B2D2F", bart="#6A767C"); [q.r("#C79A4E", x, y, 2, 2) for x, y in ((14, 1), (18, 1), (10, 3), (22, 3), (9, 7), (23, 7))]; q.r("#C79A4E", 11, 3, 10, 5).r("#5A4028", 14, 5, 4, 2); q.fertig("f-spuk-rad")
     q = Raster(); [q.r("#B9643A", *z) for z in ((13, 3, 6, 6), (15, 9, 2, 14), (9, 12, 14, 2), (8, 12, 2, 9), (22, 12, 2, 9), (11, 17, 10, 2), (12, 23, 2, 6), (18, 23, 2, 6), (10, 28, 5, 2), (17, 28, 5, 2))]; [q.r("#E09A62", *z) for z in ((13, 3, 1, 5), (15, 9, 1, 14), (9, 12, 13, 1))]; q.r("#FFD860", 14, 5, 1, 2).r("#FFD860", 17, 5, 1, 2).r("#18242C", 14, 8, 4, 1).r("#B4342C", 7, 20, 4, 3).r("#B4342C", 21, 20, 4, 3); q.fertig("f-spuk-rohr")
     # Dinge
+    q = Raster(); q.r("#B5894A", 7, 14, 13, 13).r("#D9B56A", 8, 15, 4, 11).r("#7A5628", 7, 24, 13, 3).r("#B5894A", 11, 9, 5, 5).r("#B5894A", 20, 15, 4, 2).r("#B5894A", 23, 10, 2, 6).r("#B5894A", 24, 7, 4, 2).r("#2B2D2F", 27, 9, 1, 3); q.fertig("d-oel")
+    q = Raster(); q.r("#7E8A92", 9, 9, 14, 3).r("#7E8A92", 9, 24, 14, 4).r("#FFD27A", 11, 12, 10, 12).r("#FFF6D0", 14, 14, 4, 8).r("#454E56", 10, 12, 1, 12).r("#454E56", 21, 12, 1, 12).r("#7E8A92", 13, 4, 6, 2).r("#7E8A92", 12, 5, 1, 4).r("#7E8A92", 19, 5, 1, 4); q.fertig("d-lampe")
+    q = Raster(); q.r("#F1E4C8", 7, 5, 18, 23).r("#7A3B2E", 9, 7, 14, 3).r("#B4342C", 10, 13, 4, 4).r("#2B2D2F", 16, 14, 6, 1).r("#B4342C", 10, 19, 4, 4).r("#2B2D2F", 16, 20, 6, 1).r("#C9BB98", 7, 26, 18, 2); q.fertig("d-stechkarte")
     for n, (a, b, c) in {"messing": ("#E8C070", "#B5894A", "#7A5628"), "kupfer": ("#E09A72", "#A65E3A", "#6A341E"), "eisen": ("#C4CCD0", "#7E8A92", "#454E56")}.items():
         q = Raster(); [q.r(b, *z) for z in ((10, 6, 12, 20), (6, 10, 20, 12), (8, 8, 16, 16), (13, 3, 6, 4), (13, 25, 6, 4), (3, 13, 4, 6), (25, 13, 4, 6), (5, 5, 5, 5), (22, 5, 5, 5), (5, 22, 5, 5), (22, 22, 5, 5))]; q.r(a, 10, 7, 12, 1).r(a, 7, 10, 1, 12).r(c, 11, 11, 10, 10).r(a, 13, 13, 6, 6).r(c, 15, 15, 2, 2); q.fertig(f"d-marke-{n}")
     q = Raster(); [q.r("#2B2D2F", *z) for z in ((6, 16, 10, 9), (15, 13, 11, 12), (10, 9, 9, 9), (4, 20, 24, 6))]; [q.r("#5A5E64", *z) for z in ((12, 10, 4, 2), (18, 15, 4, 2), (7, 18, 3, 2))]; q.r("#F1E4C8", 13, 14, 1, 1).r("#F1E4C8", 21, 19, 1, 1); q.fertig("d-kohle")
@@ -200,6 +205,19 @@ def gleise():
     (HIER.parents[2] / "js" / "park" / "maschinen" / "gleise.gen.js").write_text("// Erzeugt von art/park/maschinen/bau.py gleise: Schienen aus tools/park/v_maschinen_boden.py in Feldern\n" f"export const LORE = {str(a + [mitte] + b).replace(' ', '')}, SCHEIBE = {len(a)}, RING = {str(ring).replace(' ', '')};\n", encoding="utf-8"); print("gleise", len(a), len(b), len(ring))
 
 
+def giesshalle():  # Flicken aus der gebackenen Karte der Gießhalle (Kranbahn ohne Katze, Boden im Presshammer), dazu Laufkatze und Pfanne
+    def karte(x, y, b, h):  # Felder → Ausschnitt; Stücke zu 16 × 16 Feldern
+        im = Image.new("RGBA", (round(b * 32), round(h * 32)))
+        for cy in range(int(y) // 16, int(y + h) // 16 + 1):
+            for cx in range(int(x) // 16, int(x + b) // 16 + 1):
+                f = HIER.parent / "karte-park-giesshalle" / f"base-0-{cx}-{cy}.webp"
+                if f.exists(): im.paste(Image.open(f).convert("RGBA"), (round((cx * 16 - x) * 32), round((cy * 16 - y) * 32)))
+        return im
+    sichere("giess-balken", karte(19.2, 11, 1, 1.55)); sichere("giess-boden", karte(20.5, 15.6, 2.2, 2.4))
+    im, d = blatt(32, 32); d.rectangle((3, 1, 28, 30), INK); d.rectangle((5, 3, 26, 28), "#F0BC34"); d.rectangle((5, 3, 26, 6), "#FFDC78"); d.rectangle((11, 9, 20, 22), "#28282C"); d.rectangle((13, 11, 18, 14), "#8A969E"); [d.rectangle((x, 24, x + 3, 28), INK) for x in (7, 14, 21)]; sichere("laufkatze", im)
+    im, d = blatt(36, 34); d.arc((8, 0, 27, 22), 180, 360, INK, 3); d.polygon([(3, 11), (32, 11), (28, 31), (7, 31)], INK); d.polygon([(5, 13), (30, 13), (26, 29), (9, 29)], EISEN[0] if isinstance(EISEN, (list, tuple)) else "#4A5259"); d.rectangle((6, 15, 9, 26), "#6E7981"); d.ellipse((4, 8, 31, 17), INK); d.ellipse((6, 9, 29, 15), "#FF9A3C"); d.ellipse((10, 10, 25, 14), "#FFE9A0"); sichere("pfanne", im)
+
+
 if __name__ == "__main__":
-    for f in (schaltzentrale, vorn, fabrik, lore, dinge, figuren, gleise):
+    for f in (schaltzentrale, vorn, fabrik, lore, dinge, figuren, gleise, giesshalle):
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()
