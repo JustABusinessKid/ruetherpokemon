@@ -103,7 +103,7 @@ const el = (tag, cls, text = '') => { const e = document.createElement(tag); e.c
 function zeigeTafel(api) {
   if (!tafel) return;
   tafel.textContent = '';
-  tafel.append(el('p', 'hint', 'Jeder leitet seinen eigenen Park. Es zählt, was in den Tagesberichten vom Februar steht.'));
+  tafel.append(el('p', 'hint', 'Jeder leitet seinen eigenen Park. Es zählen die Einnahmen im Februar und die Zufriedenheit aus den Tagesberichten.'));
   const wahl = el('div', 'park-wahl');
   for (const [id, text] of TAFEL) { const b = el('button', id === nach ? 'primary' : '', text); b.setAttribute('aria-pressed', String(id === nach)); b.addEventListener('click', () => { api.sfx('click'); nach = id; zeigeTafel(api); }); wahl.append(b); }
   tafel.append(wahl);
