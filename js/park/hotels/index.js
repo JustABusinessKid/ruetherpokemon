@@ -5,8 +5,9 @@ import * as L from './leute.js';
 import * as PO from './polar.js';
 import bar from './bar.js';
 import suite from './suite.js';
+import bild from './bild.js';
 
-const TEILE = [N.default, L.default, bar, suite, PO.default];
+const TEILE = [N.default, L.default, bar, suite, PO.default, bild];
 const listen = key => TEILE.flatMap(t => t[key] || []), tabelle = key => Object.assign({}, ...TEILE.map(t => t[key]));
 const orte = {}; // Regeln desselben Orts aus zwei Teilen hängen aneinander
 for (const t of TEILE) for (const [o, R] of Object.entries(t.orte || {})) { const A = (orte[o] ||= {}); for (const [key, v] of Object.entries(R)) A[key] = Array.isArray(v) && A[key] ? [...A[key], ...v] : v; }
