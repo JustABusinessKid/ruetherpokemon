@@ -88,6 +88,12 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P58 | `pk-bau-bild`: Nach Parkschluss liegt das Wasser schwarz und still, ab 7 Uhr wird es wieder blau. Die beiden Wasserfälle bleiben hell | `js/park/bild/licht.js` `ZEITEN.ruhe` |
 | P59 | `pk-bau-bild`: Das Pflaster wird in einer Viertelstunde nass und trocknet in gut einer Stunde. Wo Schnee fällt, ist der Himmel zu: kein Mond, keine Sterne, kein Polarlicht | `js/park/wetter.js` `naesseAm`, `js/park/bild/licht.js` `hell` |
 | P60 | `pk-bau-bild`: Auf den beiden Dachkarten liegt ringsum die Stadt aus der Außenkarte, unscharf und dunkler, weil sie tiefer liegt | `tools/park/wetterkarte.py` `daecher()` |
+| P70 | `besucher`: Bei echter Dichte stünden an einem gewöhnlichen Tag zwei Leute im Bild (0,05 je m²). Unten zeigt das Bild darum mehr Köpfe als die Simulation, oben gleicht es sich an; die Zahlen in Gesprächen sind die echten | `js/park/besucher/menge.js` `koepfeJeFeld` |
+| P71 | `besucher`: Die Simulation bewegt 28 Leute je Kohorte 60 Felder je Parkminute. Im Bild gehen eigene Grüppchen in Schrittgeschwindigkeit mit denselben Zielen, Sperren und Schlangen; dieselbe Person findet man nach einem Kartenwechsel nicht wieder | `js/park/besucher/menge.js` |
+| P72 | `besucher`: Von der Schlange einer Bahn stehen 22 von 100 draußen, der Rest drinnen im Wartebereich. Für Tische und Toiletten rechnet die Simulation keine Schlange: Dort steht jemand an, sobald es im Haus eng wird | `js/park/besucher/schlangen.js`, `drinnen.js` |
+| P73 | `besucher`: Eine Beschwerde zur Zeit, frühestens alle 40 Parkminuten und nur mit Grund (Bahn steht oder ab 10 Minuten Wartezeit, Gedränge, Preise über der Liste, Hunger). Die 15 Minuten aus dem Auftrag laufen im Bild; danach liegt ein Brief beim Gästeservice | `js/park/besucher/leben.js` `grund` |
+| P74 | `besucher`: Klasse 4b kommt Montag bis Freitag mit Frau Wiese und zwölf Kindern, der Reisebus wartet jeden Abend bis 20:45 Uhr auf zwei Leute. Der Auftrag nennt beides nur als Wort | `js/park/besucher/leben.js` `KLASSE`, `BUS` |
+| P75 | `besucher`: Die Umfrage mit drei Fragen am Ausgang stellt die Gruppe selbst, die Antworten kommen aus der Zufriedenheit der Simulation; Herr Dornbusch am Stahltor zählt zusammen | `js/park/besucher/reden.js`, `index.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
