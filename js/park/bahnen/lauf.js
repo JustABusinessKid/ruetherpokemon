@@ -56,6 +56,8 @@ export function naechsteAbfahrt(b) {
   for (let i = 0; i < 2 * b.takt + 40; i++) { const l = an(), z = l.find(q => q.faehrt && spaet(q) && (vor.find(p => p.nr === q.nr)?.faehrt === false || vor.find(p => p.nr === q.nr)?.meter > q.meter + 5)); if (z) return z.nr; vor = l; U.e += 0.5; }
   return vor[0]?.nr ?? 1;
 }
+/** Nachts fährt nur, wer geprüft wird: die Einheit, die geparkt in der Station steht. Die Uhr der Bahn bleibt, wie sie ist */
+export function geparkt(b) { if (!uhr(b)) stelleUhr(b, 'heim'); const weg = z => (z.meter < 4 ? 0 : b.mess.laenge - z.meter); return einheiten(b).sort((p, q) => weg(p) - weg(q))[0]?.nr ?? 1; }
 
 // ---------- Eigene Fahrt ----------
 // Haltepunkte der Blocksicherung in Metern ab der Station: Bis dorthin rollt ein Zug bei einem Halt noch
@@ -96,7 +98,7 @@ function schritt(F, d, karte, art) {
   let v = rate(b, F.sek) * (F.not ? 3 : 1), da = false;
   if (F.stand === 'haelt') { const weg = F.ziel - F.sek; v = Math.min(v, Math.max(0.12, weg / 1.5)); da = weg <= d * v; }
   const vor = F.sek; F.sek = Math.min(D, vor + d * v);
-  F.z = fahrt(b.sim, F.sek); F.tempo = F.stand === 'haelt' ? F.z.tempo * Math.min(1, v / rate(b, F.sek)) : F.z.tempo;
+  F.z = fahrt(b.sim, F.sek); F.max = Math.max(F.max || 0, F.z.tempo); F.g = Math.max(F.g || 1, F.z.g.vertikal); F.tempo = F.stand === 'haelt' ? F.z.tempo * Math.min(1, v / rate(b, F.sek)) : F.z.tempo;
   for (const nr = szeneBei(b, F.z); F.szene < nr;) { F.szene++; melde(F, 'szene', { nr: F.szene }); }
   b.foto.forEach((m, i) => { const s = sekBeiMeterFest(b, m); if (vor < s && F.sek >= s) { F.fotos.push({ nr: i, tempo: Math.round(F.z.tempo), h: Math.round(F.z.ort[2]) + 0 /* nie -0 */, g: Math.round(F.z.g.vertikal * 10) / 10 }); melde(F, 'foto', { nr: i }); } });
   if (da) { F.stand = 'steht'; F.seit = 0; F.tempo = 0; melde(F, 'steht'); }

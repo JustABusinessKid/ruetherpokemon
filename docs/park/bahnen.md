@@ -27,6 +27,7 @@ Alle 14 Fahrgeschäfte zum Zusehen und Mitfahren. Rechenkern: `js/park/sim/bahne
 ## Kennungen für andere
 
 - Bahn, Punkt und Schlange: `bahnen-dive`, `-mlc`, `-inka`, `-familie`, `-schweber`, `-flug`, `-eis`, `-turm`, `-rafting`, `-grotte`, `-rundfahrt`, `-grabkammern`, `-wildwasser`, `-nordlicht`.
+- Für andere Pakete aus `index.js`: `platzwahl(b, akt, wenn)` (Reihe wählen, Viktor fragen) und `mitfahrt(b, …)` (die Fahrt als Aktivität); `nacht` baut daraus die Prüffahrten. Aus `lauf.js`: `bis(b, ms, k)` holt die Uhr einer Bahn nach, `vorbei(b, m)` sagt, wann zuletzt einer Meter m passiert hat.
 - Aktivitäten `<bahn>-anstehen`, `<bahn>-fahrt`, `bahnen-trocknen`. Ereignis `bahnen-stopp-<x>`: Die Bahn hält an.
 - Figuren `bahnen-<x>-personal`, `bahnen-<x>-gast-a` bis `-e`. Punkte `bahnen-trockner-<x>` (`rafting`, `wildwasser`), `bahnen-spritze-a` und `-b`.
 - Album `bahnen-pass` (Einträge: die Kürzel und `steg`).

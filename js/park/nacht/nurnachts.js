@@ -21,7 +21,7 @@ const fuchsNaeher = (k, sagt) => {
   wirke(n === 3 ? { sats: 900, sagt: 'Er läuft los, bleibt stehen, schaut. Hinter der Bank scharrt er etwas frei: Münzen, ein ganzer Haufen, glatt geschleckt. Neunhundert Sats. Er hat die ganze Zeit gesammelt.', tagebuch: 'Der Fuchs vom Hansaplatz hat uns seinen Schatz gezeigt. Wir haben ihm versprochen, niemandem die Bank zu nennen.' } : { sagt }, k);
 };
 // Alle Viertelstunde eine andere Stelle auf dem Platz. Feste Felder: Wer nur einen Platz nimmt, geht jedes Mal an denselben zurück
-export const SCHNUERT = [[173, 105], [177, 108], [181, 111], [178, 115], [173, 117], [169, 114], [168, 109], [172, 108], [176, 113], [180, 107]];
+export const SCHNUERT = [[173, 105], [177, 110], [181, 113], [178, 116], [173, 117], [169, 114], [168, 109], [171, 106], [176, 113], [180, 107]];
 const fuchs = { id: FU, name: 'Fuchs', bild: B('fuchs'), tags: ['tier'], nachts: true,
   tag: [{ von: '05:30', weg: true }, ...Array.from({ length: 28 }, (_, i) => ({ von: hhmm(1310 + i * 15), ort: 'park.hansaplatz', at: SCHNUERT[i % SCHNUERT.length], wenn: [TROCKEN, { nicht: { ereignis: N('hell-hansaplatz') } }], tut: 'schnürt' })), { von: '21:50', weg: true, wenn: { nicht: TROCKEN } }, { von: '04:55', weg: true }, NOCH_NICHT],
   nah: [{ wenn: k => naehe(k) >= 2, r: 5, sagt: 'Er bleibt stehen und wartet auf euch.', einmal: 'tag' }, { r: 2.4, sagt: '…', flieht: 5, einmal: 'besuch', wenn: k => naehe(k) < 1 }],

@@ -22,7 +22,7 @@ export function clean(raw) { // bild[x]: was die Kameras von der letzten Fahrt g
 const fach = k => (plain(k.s.pakete.bahnen) && k.s.pakete.bahnen.bild ? k.s.pakete.bahnen : (k.s.pakete.bahnen = clean(k.s.pakete.bahnen)));
 const kurzName = b => b.name.replace(/^(Der|Die|Das) /, ''), hatViktor = k => k.team.includes('viktor'), mitFahrt = (k, b) => k.team.filter(id => !(b.wasser && id === 'viktor' && !k.s.einmal[N(`viktor-${b.x}`)]));
 const imPass = (k, x) => k.s.alben[PASS]?.[x] != null, imGang = k => k.gerade?.().map(t => t.akt?.fahrt).find(Boolean) || null;
-const nachtfahrt = (k, b) => b.x === 'turm' && k.l.min >= 1230 && k.l.min < 1380 && k.l.wetter !== 'gewitter'; // für Hotelgäste fährt der Turm nachts außer der Reihe, und die Rüthers wohnen im Hafenhotel
+const nachtfahrt = (k, b) => b.x === 'turm' && k.l.min >= 1230 && k.l.min < 1380 && !k.l.wetter.gewitter; // für Hotelgäste fährt der Turm nachts außer der Reihe, und die Rüthers wohnen im Hafenhotel
 const zu = (k, b) => { if (nachtfahrt(k, b)) return null; const o = offen(k, b.id); if (o && !o.offen) return o.grund || 'Gerade geschlossen.'; return Lauf.faehrt(k, b) ? null : k.l.ereignisse.includes(Lauf.stopp(b.x)) ? 'Die Bahn steht. Die Technik ist dran.' : 'Gefahren wird von neun bis acht.'; };
 const wartet = (k, b) => { const q = schlange(k, b.id); return q && q.wartende > 0 ? `Wartezeit ${q.minuten > 1 ? `${q.minuten} Minuten` : 'eine Minute'}, ${q.wartende} Leute stehen an.` : 'Gerade ist fast nichts los.'; };
 const wuerfel = (k, salz, l) => l[Math.floor(rnd(k.l.tag, Math.floor(k.l.min), salz) * l.length) % l.length];
@@ -35,8 +35,18 @@ const sperrt = b => ({ sagt: '„Tut mir leid, Chef. Die lassen Sie nicht durch.
 
 // ---------- Gespräch an der Station ----------
 const setze = (k, b, sitz) => { fach(k).sitz = sitz; loese(k, b.x); }; // sitzt man, ist das Zeitfenster der App eingelöst
-const einsteigen = (b, sitz) => ({ wirkung: k => setze(k, b, sitz), tun: { aktivitaet: `${b.id}-fahrt` } });
-const rede = b => { const S = STATION[b.x], schiene = b.art === 'schiene', PLATZ = N(`platz-${b.x}`), WARTE = { text: 'Hinten anstellen', wirkung: { effekt: { art: 'blende', gruppe: true, ms: 500 } }, tun: { aktivitaet: `${b.id}-anstehen` } }, SPAETER = { text: 'Später' };
+const einsteigen = (b, sitz, akt = `${b.id}-fahrt`) => ({ wirkung: k => setze(k, b, sitz), tun: { aktivitaet: akt } });
+/** Vorn am Einstieg: Reihe wählen, Viktor fragen. akt: welche Fahrt beginnt (das Paket nacht hängt hier seine Prüffahrten ein), wenn: solange das geht */
+export const platzwahl = (b, akt = `${b.id}-fahrt`, wenn = k => !zu(k, b)) => { const schiene = b.art === 'schiene', los = sitz => einsteigen(b, sitz, akt); return {
+  id: N(`platz-${b.x}`), nur: true, wenn, sagt: k => (b.wasser && hatViktor(k) && mitFahrt(k, b).length < k.team.length ? `Ihr steht vorn, das Boot liegt da. ${wuerfel(k, 5, NEIN_VIKTOR)}` : schiene ? 'Ihr steht vorn. Die Bügel gehen auf. Welche Reihe?' : b.art === 'turm' ? 'Die Türen der Gondel stehen offen. „Festhalten ist freiwillig. Aye.“' : 'Ihr steht vorn. Einsteigen, solange es wackelt.'), wahl: [
+    ...(b.wasser ? [
+      { text: 'Ohne Viktor einsteigen', wenn: k => hatViktor(k) && k.team.length > 1 && mitFahrt(k, b).length < k.team.length, ...los(0) },
+      { text: 'Viktor unterhaken und hineinsetzen', wenn: k => hatViktor(k) && mitFahrt(k, b).length < k.team.length && k.team.length > 1, wirkung: k => { setze(k, b, 0); wirke({ einmal: N(`viktor-${b.x}`), laune: -4, zaehle: N('viktor-nass') }, k); }, sagt: '„Das ist Freiheitsberaubung.“ Er sitzt. Er hält sich an allem fest.', tun: { aktivitaet: akt } },
+      { text: 'Viktor allein? Niemals.', wenn: k => hatViktor(k) && k.team.length === 1, sagt: 'Viktor tritt einen Schritt zurück. Dann noch einen.' },
+      { text: 'Einsteigen', wenn: k => mitFahrt(k, b).length === k.team.length, ...los(0) },
+    ] : schiene ? [{ text: 'Erste Reihe', ...los(0) }, { text: 'Letzte Reihe', ...los(1) }] : [{ text: 'Einsteigen', ...los(0) }]),
+    { text: 'Doch nicht' }] }; };
+const rede = b => { const S = STATION[b.x], PLATZ = N(`platz-${b.x}`), WARTE = { text: 'Hinten anstellen', wirkung: { effekt: { art: 'blende', gruppe: true, ms: 500 } }, tun: { aktivitaet: `${b.id}-anstehen` } }, SPAETER = { text: 'Später' };
   return [
     ...(b.x === 'turm' ? [{ wenn: k => nachtfahrt(k, b), sagt: '„Nachtfahrt. Nur für Hotelgäste, außer der Reihe. Der ganze Park unter euch, und keiner drängelt. Aye?“', wahl: [{ text: 'Aye. Einsteigen', ...einsteigen(b, 0) }, SPAETER] }] : []),
     { wenn: k => !!zu(k, b), sagt: k => `${S.gruss} Im Moment fährt nichts: ${zu(k, b)}`, wahl: [{ text: 'Was ist das hier?', weiter: N(`was-${b.x}`) }, SPAETER] },
@@ -48,14 +58,7 @@ const rede = b => { const S = STATION[b.x], schiene = b.art === 'schiene', PLATZ
       { text: 'Was erwartet uns?', weiter: N(`was-${b.x}`) }, SPAETER] },
     { id: N(`stur-${b.x}`), nur: true, sagt: '„Hinten ist Platz. Oder Sie geben einen aus.“', wahl: [WARTE, SPAETER] },
     { id: N(`was-${b.x}`), nur: true, sagt: `„${S.kurz} ${S.mut}“`, wahl: [{ ...WARTE, wenn: k => !zu(k, b) }, SPAETER] },
-    { id: PLATZ, nur: true, wenn: k => !zu(k, b), sagt: k => (b.wasser && hatViktor(k) && mitFahrt(k, b).length < k.team.length ? `Ihr steht vorn, das Boot liegt da. ${wuerfel(k, 5, NEIN_VIKTOR)}` : schiene ? 'Ihr steht vorn. Die Bügel gehen auf. Welche Reihe?' : b.art === 'turm' ? 'Die Türen der Gondel stehen offen. „Festhalten ist freiwillig. Aye.“' : 'Ihr steht vorn. Einsteigen, solange es wackelt.'), wahl: [
-      ...(b.wasser ? [
-        { text: 'Ohne Viktor einsteigen', wenn: k => hatViktor(k) && k.team.length > 1 && mitFahrt(k, b).length < k.team.length, ...einsteigen(b, 0) },
-        { text: 'Viktor unterhaken und hineinsetzen', wenn: k => hatViktor(k) && mitFahrt(k, b).length < k.team.length && k.team.length > 1, wirkung: k => { setze(k, b, 0); wirke({ einmal: N(`viktor-${b.x}`), laune: -4, zaehle: N('viktor-nass') }, k); }, sagt: '„Das ist Freiheitsberaubung.“ Er sitzt. Er hält sich an allem fest.', tun: { aktivitaet: `${b.id}-fahrt` } },
-        { text: 'Viktor allein? Niemals.', wenn: k => hatViktor(k) && k.team.length === 1, sagt: 'Viktor tritt einen Schritt zurück. Dann noch einen.' },
-        { text: 'Einsteigen', wenn: k => mitFahrt(k, b).length === k.team.length, ...einsteigen(b, 0) },
-      ] : schiene ? [{ text: 'Erste Reihe', ...einsteigen(b, 0) }, { text: 'Letzte Reihe', ...einsteigen(b, 1) }] : [{ text: 'Einsteigen', ...einsteigen(b, 0) }]),
-      { text: 'Doch nicht' }] },
+    platzwahl(b),
   ]; };
 
 // ---------- Anstehen ----------
@@ -74,8 +77,8 @@ const mogel = (k, b) => Math.max(3, Math.round((imStehen(k, b)?.n || 0) * (0.1 +
 let zuletzt = null; // die eben beendete Fahrt: weit() setzt sie, ende liest sie im selben Augenblick
 const heimat = b => ({ versetze: { ort: b.aus[0], platz: b.aus[1] || (b.x === 'turm' ? 'einstieg' : 'ausstieg') } });
 function merkeFoto(k, F) { if (F.fotos.length) fach(k).bild[F.b.x] = { wer: [...F.wer], sitz: F.sitz, wahl: 0, tag: k.l.tag, min: Math.floor(k.l.min), fotos: F.fotos.map(q => ({ ...q })).sort((a, b) => a.nr - b.nr) }; }
-function weit(b) { return (k, ms, lauf) => {
-  const F = lauf.fahrt ||= Object.assign(Lauf.neueFahrt(b, mitFahrt(k, b), fach(k).sitz || 0), { nr: Lauf.naechsteAbfahrt(b), texte: ANSAGE[b.x] });
+function weit(b, nachts) { return (k, ms, lauf) => {
+  const F = lauf.fahrt ||= Object.assign(Lauf.neueFahrt(b, mitFahrt(k, b), fach(k).sitz || 0), { nr: nachts ? Lauf.geparkt(b) : Lauf.naechsteAbfahrt(b), texte: ANSAGE[b.x], ...(nachts && { plan: 0, ...nachts(k) }) });
   const w = Lauf.fahre(F, ms, { karte: k.karte, art: Lauf.artVon(k, b) });
   if (F.plan == null) F.plan = klemmt(k, b) ? haltBei(b, rnd(k.l.tag, hashStr(b.x), 9)) : 0;
   if (F.plan && F.sek > F.plan && F.stand === 'faehrt') { F.plan = 0; park(k)?.befehl('bahnen', { art: 'notstopp', bahn: b.sim }); } // die Anlage hält sich selbst an, wie im Betrieb auch: Zentrale, Technik und Schlange bekommen es mit
@@ -85,21 +88,24 @@ function weit(b) { return (k, ms, lauf) => {
 // Im Mittel bleibt jede zwölfte Fahrt stehen, nie die erste
 const klemmt = (k, b) => (fach(k).fahrten || 0) > 0 && b.art !== 'turm' && rnd(k.l.tag, Math.floor(k.l.min), hashStr(b.x)) < 1 / 12;
 const haltBei = (b, z) => { const l = b.art === 'schiene' ? Lauf.haltepunkte(b).filter(m => m < b.mess.laenge * 0.9) : []; return l.length ? Math.max(3, sekBeiMeter(b, l[Math.floor(z * l.length)]) - 6) : dauer(b) * (0.3 + 0.3 * z); }; // Züge kurz vor einem Haltepunkt: Dann steht man dort, bis das Team kommt
-const nachher = b => k => { const F = zuletzt; if (!F) return; const A = fach(k); A.fahrten++; merkeFoto(k, F); const fuer = { ...k, fuer: F.wer };
+const nachher = (b, danach) => k => { const F = zuletzt; if (!F) return; const A = fach(k); A.fahrten++; merkeFoto(k, F); const fuer = { ...k, fuer: F.wer };
   if (b.wasser && ['rafting', 'wildwasser'].includes(b.x)) wirke({ nass: 85 }, fuer); else if (b.x === 'grotte') wirke({ nass: 30 }, fuer);
-  if (F.stand0 > 6) wirke({ zaehle: N('stillstand') }, k);
+  if (F.stand0 > 6) wirke({ zaehle: N('stillstand') }, k); k.s.einmal[N(`viktor-${b.x}`)] = null;
+  if (danach && F.fertig === 'ziel') { danach(k, F); return; }
   wirke({ sagt: F.fertig === 'steg' ? 'Unten. Mit Helm. Der Zug kommt ohne euch nach.' : F.fertig === 'not' ? 'Zurück in der Station, ganz langsam und ohne Strom.' : `${RAUS[b.x]}${!F.fotos.length ? '' : b.druck ? ' Euer Foto hängt am Fotodruck und klebt im Mitfahr-Pass.' : ' Das Foto klebt im Mitfahr-Pass.'}`,
-    tagebuch: F.fertig === 'steg' ? `${b.name}: stehen geblieben. Zu Fuß über den Steg zurück.` : `Mitgefahren: ${b.name}.${F.wer.includes('viktor') && b.wasser ? ' Viktor auch. Er redet nicht darüber.' : ''}` }, k);
-  k.s.einmal[N(`viktor-${b.x}`)] = null; };
+    tagebuch: F.fertig === 'steg' ? `${b.name}: stehen geblieben. Zu Fuß über den Steg zurück.` : `Mitgefahren: ${b.name}.${F.wer.includes('viktor') && b.wasser ? ' Viktor auch. Er redet nicht darüber.' : ''}` }, k); };
 const stand = b => k => { const F = imGang(k); if (!F) return ''; if (F.stand === 'steg') return `Auf dem Steg · noch ${Math.max(0, Math.round(Lauf.hoehe(F)))} m`; const h = `${Math.round(F.z.ort[2])} m`.replace('-', '−'); /* im Schacht des Sturzes geht es unter null */ return F.stand === 'steht' ? `Steht · ${h}${F.team ? '' : ' · Team kommt'}` : `${Math.round(F.tempo)} km/h · ${h}${b.art === 'schiene' || b.x === 'wildwasser' ? ` · ${F.z.g.vertikal.toFixed(1).replace('.', ',')} g` : ''}`; };
 
+/** Die Fahrt als Aktivität. nachts(k) → Zusätze der Fahrt { dunkel: ohne Licht, kanister: Wasserkanister statt fremder Gäste, rufe }, danach(k, F): was nach dem Ziel statt des Ausstiegstexts geschieht, heim: wo man aussteigt, ab: Text beim Abbruch */
+export const mitfahrt = (b, { nachts, danach, heim = heimat(b), ab = 'Augen zu bis zum Schluss. Als ihr sie aufmacht, steht ihr am Ausstieg. Den Stempel gibt es nur fürs Hinsehen.', ...x } = {}) => ({
+  form: 'dauer', name: b.name, quer: true, haltung: 'steht', abKnopf: 'Zum Ausstieg', min: Math.ceil(fahrzeit(b) / 5), sek: Math.ceil(fahrzeit(b) / 5) * 5, stand: stand(b), weit: weit(b, nachts), darfAb: k => { const F = imGang(k), w = F && Lauf.bleibt(F); if (w) wirke(w, k); return !w; }, start: { zaehle: N(`start-${b.x}`), effekt: { art: 'blende', gruppe: true, ms: 700 } },
+  ende: [{ wenn: k => zuletzt?.fertig !== 'steg' && zuletzt?.fotos.length > 0, wirkung: { sammle: { [PASS]: b.x }, zaehle: b.id, laune: 8 } }, { wenn: k => zuletzt?.fertig === 'steg', wirkung: { sammle: { [PASS]: 'steg' }, laune: 2, ruf: { [RUF]: 1 } } }, { wirkung: nachher(b, danach) }, { wirkung: heim }],
+  abbruch: [{ effekt: { art: 'blende', gruppe: true, ms: 700 }, sagt: ab }, heim], ...x });
 const aktivitaeten = Object.fromEntries(ALLE.flatMap(b => [
   [`${b.id}-anstehen`, { form: 'anstehen', name: `Anstehen: ${kurzName(b)}`, text: 'Hinten angestellt. Vorn wird eingestiegen, sobald ein Platz frei ist.', schlange: b.id, min: 3, ruf: RUF, stand: k => vorn(k, b),
-    dran: { rede: { id: N(`einstieg-${b.x}`), name: STATION[b.x].wer, ohneMerk: true, rede: [{ ...rede(b).find(e => e.id === N(`platz-${b.x}`)), nur: false, wirkung: { ruf: { [RUF]: 1 } } }, { sagt: k => `Ihr steht vorn, und es geht nicht weiter: ${zu(k, b) || 'Gleich.'}`, wahl: [{ text: 'Später' }] }] } },
+    dran: { rede: { id: N(`einstieg-${b.x}`), name: STATION[b.x].wer, ohneMerk: true, rede: [{ ...platzwahl(b), nur: false, wirkung: { ruf: { [RUF]: 1 } } }, { sagt: k => `Ihr steht vorn, und es geht nicht weiter: ${zu(k, b) || 'Gleich.'}`, wahl: [{ text: 'Später' }] }] } },
     vor: { plaetze: 0, chance: { basis: 0.45, ruf: { [RUF]: 0.03 } }, gut: { sagt: k => `${mogel(k, b)} Plätze weiter vorn. ${wuerfel(k, 3, DANKE)} Das galt dem vor euch.`, wirkung: k => { ruecke(k, b, mogel(k, b)); wirke({ ruf: { [RUF]: -1 } }, k); } }, schlecht: { sagt: '„Eigentümer oder nicht: hinten ist das Ende.“ Zurück ans Ende.', wirkung: k => { ruecke(k, b, -1e6); wirke({ ruf: { [RUF]: -2 }, laune: -2, effekt: { art: 'blende', gruppe: true, ms: 500 } }, k); } }, zurueck: 99 } }],
-  [`${b.id}-fahrt`, { form: 'dauer', name: b.name, quer: true, haltung: 'steht', abKnopf: 'Zum Ausstieg', min: Math.ceil(fahrzeit(b) / 5), sek: Math.ceil(fahrzeit(b) / 5) * 5, stand: stand(b), weit: weit(b), darfAb: k => { const F = imGang(k), w = F && Lauf.bleibt(F); if (w) wirke(w, k); return !w; }, start: { zaehle: N(`start-${b.x}`), effekt: { art: 'blende', gruppe: true, ms: 700 } },
-    ende: [{ wenn: k => zuletzt?.fertig !== 'steg' && zuletzt?.fotos.length > 0, wirkung: { sammle: { [PASS]: b.x }, zaehle: b.id, laune: 8 } }, { wenn: k => zuletzt?.fertig === 'steg', wirkung: { sammle: { [PASS]: 'steg' }, laune: 2, ruf: { [RUF]: 1 } } }, { wirkung: nachher(b) }, { wirkung: heimat(b) }],
-    abbruch: [{ effekt: { art: 'blende', gruppe: true, ms: 700 }, sagt: 'Augen zu bis zum Schluss. Als ihr sie aufmacht, steht ihr am Ausstieg. Den Stempel gibt es nur fürs Hinsehen.' }, heimat(b)] }],
+  [`${b.id}-fahrt`, mitfahrt(b)],
 ]));
 aktivitaeten[N('trocknen')] = { form: 'dauer', name: 'Trockner', text: 'Ein Gebläse so groß wie eine Tür. Hemden flattern, Frisuren entstehen.', knopf: 'Hineinstellen', haltung: 'steht', min: 6, sek: 6, wirkt: { nass: -1000 }, start: { ton: [{ f: 110, f2: 240, type: 'sawtooth', t: 1.6, g: 0.05 }], effekt: { art: 'steigt', was: 'rauch', n: 6, gruppe: true } }, ende: { laune: 3, sagt: 'Trocken. Die Haare stehen jetzt in Fahrtrichtung.' } };
 
