@@ -44,6 +44,12 @@ import k_park_leuchtturm from './park-leuchtturm.gen.js';
 import k_park_leuchtturm_gondel from './park-leuchtturm-gondel.gen.js';
 import k_park_leuchtturm_og1 from './park-leuchtturm-og1.gen.js';
 import k_park_schmugglergrotte from './park-schmugglergrotte.gen.js';
+import k_park_hafenhotel from './park-hafenhotel.gen.js';
+import k_park_hafenhotel_og1 from './park-hafenhotel-og1.gen.js';
+import k_park_hafenhotel_og2 from './park-hafenhotel-og2.gen.js';
+import k_park_hafenhotel_og3 from './park-hafenhotel-og3.gen.js';
+import k_park_hafenhotel_og4 from './park-hafenhotel-og4.gen.js';
+import k_park_hafenhotel_og5 from './park-hafenhotel-og5.gen.js';
 export const KARTEN = {
   'stadt': k_stadt,
   'stadt-club': k_stadt_club,
@@ -87,4 +93,10 @@ export const KARTEN = {
   'park-leuchtturm-gondel': k_park_leuchtturm_gondel,
   'park-leuchtturm-og1': k_park_leuchtturm_og1,
   'park-schmugglergrotte': k_park_schmugglergrotte,
+  'park-hafenhotel': k_park_hafenhotel,
+  'park-hafenhotel-og1': k_park_hafenhotel_og1,
+  'park-hafenhotel-og2': k_park_hafenhotel_og2,
+  'park-hafenhotel-og3': k_park_hafenhotel_og3,
+  'park-hafenhotel-og4': k_park_hafenhotel_og4,
+  'park-hafenhotel-og5': k_park_hafenhotel_og5,
 };

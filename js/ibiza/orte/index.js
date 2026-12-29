@@ -43,6 +43,12 @@ import o_park_leuchtturm from './park-leuchtturm.gen.js';
 import o_park_leuchtturm_gondel from './park-leuchtturm-gondel.gen.js';
 import o_park_leuchtturm_og1 from './park-leuchtturm-og1.gen.js';
 import o_park_schmugglergrotte from './park-schmugglergrotte.gen.js';
+import o_park_hafenhotel from './park-hafenhotel.gen.js';
+import o_park_hafenhotel_og1 from './park-hafenhotel-og1.gen.js';
+import o_park_hafenhotel_og2 from './park-hafenhotel-og2.gen.js';
+import o_park_hafenhotel_og3 from './park-hafenhotel-og3.gen.js';
+import o_park_hafenhotel_og4 from './park-hafenhotel-og4.gen.js';
+import o_park_hafenhotel_og5 from './park-hafenhotel-og5.gen.js';
 export const ZUSATZ_ORTE = {
   ...o_stadt,
   ...o_stadt_club,
@@ -86,4 +92,10 @@ export const ZUSATZ_ORTE = {
   ...o_park_leuchtturm_gondel,
   ...o_park_leuchtturm_og1,
   ...o_park_schmugglergrotte,
+  ...o_park_hafenhotel,
+  ...o_park_hafenhotel_og1,
+  ...o_park_hafenhotel_og2,
+  ...o_park_hafenhotel_og3,
+  ...o_park_hafenhotel_og4,
+  ...o_park_hafenhotel_og5,
 };
