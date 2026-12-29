@@ -76,6 +76,7 @@ export function createUi(stage, welt) {
       <ul class="iw-album">${b.eintraege.map(e => `<li class="${e.da ? 'da' : ''}">${e.bild ? `<img src="art/${esc(e.bild)}.png" alt="">` : '<span class="iw-leer"></span>'}<b>${esc(e.name)}</b><small>${esc(e.text)}</small></li>`).join('')}</ul>
       ${b.belohnung.map(x => `<p class="iw-lohn ${x.da ? 'da' : ''}">${esc(x.text)}</p>`).join('')}<div class="iw-fuss"><button data-a="alben">Alle Sammlungen</button></div>`,
     akt: b => `<div class="iw-kopfzeile"><b>${esc(b.name)}</b></div><p class="iw-text">${esc(b.text)}</p><p class="iw-text iw-stand"></p><div class="iw-bar"><i></i></div>${b.anruf ? `<p class="iw-text iw-anruf"><b>${esc(b.anruf.name)}:</b> ${esc(b.anruf.text)}</p>` : ''}<div class="iw-fuss">${b.anruf ? '<button data-a="antworten" class="primary">Antworten</button>' : ''}${b.vor ? `<button data-a="akt" data-id="schnell" class="${b.schnell ? 'gold' : ''}">${b.schnell ? 'Zeit läuft schneller' : 'Warten'}</button><button data-a="akt" data-id="vor">Vordrängeln</button>` : ''}${b.streich ? '<button data-a="akt" data-id="streich">Streich spielen</button>' : ''}<button data-a="akt" data-id="ab">${b.nick ? 'Aufwecken' : b.form === 'anstehen' || b.schau ? 'Gehen' : 'Abbrechen'}</button></div>`,
+    tafel: b => `${kopf(b.titel, b.neben)}${b.html}`, // Oberfläche eines Pakets (welt.js tafel): Das Paket liefert fertiges html und maskiert selbst
     platz: b => `${kopf(b.name)}<p class="iw-text">${esc(b.text)}${b.bis ? ` Bis ${esc(b.bis)}.` : ''}</p><div class="iw-fuss">${b.frei ? `<button data-a="platz" class="primary">${esc(b.knopf)}</button>` : ''}${b.nutzen ? `<button data-a="platz" data-id="nutzen" class="primary">${esc(b.nutzen)}</button>` : ''}${b.mein ? '<button data-a="platz">Freigeben</button>' : ''}${b.raeumen ? `<button data-a="platz" data-id="raeumen">${esc(b.raeumen)}</button>` : ''}${b.nehmen ? `<button data-a="platz" data-id="nehmen">${esc(b.nehmen)}</button>` : ''}</div>`,
     fahrzeug: b => `${kopf(b.name)}<p class="iw-text">${esc(b.text)}</p><div class="iw-fuss">${b.ok ? `<button data-a="einsteigen" class="primary">${esc(b.knopf)}${b.kostet ? ` (${esc(b.kostet)})` : ''}</button>` : ''}<button data-a="zu">Lieber nicht</button></div>`,
     mission: b => `${kopf(b.name)}<p class="iw-text">${esc(b.text)}</p>${b.ok ? `${b.sats || !b.neu ? `<p class="iw-text">${b.sats ? `<b>${fmt(b.sats)} Sats</b>` : ''}${b.neu ? '' : ' (schon geschafft)'}</p>` : ''}<div class="iw-fuss"><button data-a="los" class="primary">Los</button><button data-a="zu">Später</button></div>` : ''}`,
@@ -151,7 +152,7 @@ export function createUi(stage, welt) {
     if (a === 'zu') { if (test) { test = false; zeigeBlatt(null); } else welt.zu(); }
     else if (a === 'tasche') welt.tasche(); else if (a === 'buch') welt.buch(); else if (a === 'alben') welt.album(); else if (a === 'album') welt.album(id);
     else if (a === 'wer') welt.waehleWer(+b.dataset.i); else if (a === 'alle') welt.sammle(); else if (a === 'bleib') welt.bleibHier();
-    else if (a === 'wahl') welt.waehle(+b.dataset.i); else if (a === 'weiter') welt.weiter();
+    else if (a === 'tafel') welt.tafel(id); else if (a === 'wahl') welt.waehle(+b.dataset.i); else if (a === 'weiter') welt.weiter();
     else if (a === 'bestell') welt.bestelle(id); else if (a === 'trinkgeld') welt.trinkgeld(100);
     else if (a === 'ding') welt.benutze(id); else if (a === 'wen') welt.tasche(welt.blatt?.offen === id ? null : id); else if (a === 'fuer') welt.benutze(id, b.dataset.wer); else if (a === 'pflege') welt.pflege(); else if (a === 'befinden') welt.zustaende(b.dataset.wer); else if (a === 'akt') welt.aktKnopf(id); else if (a === 'platz') welt.platzKnopf(id || ''); else if (a === 'los') welt.missionLos();
     else if (a === 'einsteigen') welt.steigEin(); else if (a === 'antworten') welt.antworten(); else if (a === 'raus') welt.steigAus();
@@ -179,11 +180,12 @@ export function createUi(stage, welt) {
     an(r) { root = r; root.classList.add('q-welt'); el.classList.remove('hidden'); },
     aus() { el.classList.add('hidden'); zeigeBlatt(null); plan?.karte.weg(); if (root) { root.classList.remove('q-welt', 'iw-schwankt', 'iw-bebt', 'iw-testan'); root.style.removeProperty('--iw-filter'); root.style.removeProperty('--iw-ton'); root.style.removeProperty('--iw-schwank'); } sichtKey = ''; },
     blatt: zeigeBlatt,
+    gedrueckt: () => !!blattEl.querySelector('button:active'), // ein Finger liegt auf einem Knopf: jetzt nicht neu zeichnen
     uhr(t, lauf) { const z = $('.iw-zeit'); if (z.textContent !== t) z.textContent = t; z.classList.toggle('lauf', lauf); }, // im Zeitraffer sieht man die Minuten laufen
     fortschritt(k, t = null, vor = true) { const i = blattEl.querySelector('.iw-bar:not(.klein) i'); if (i) i.style.width = `${Math.round(Math.max(0, Math.min(1, k)) * 100)}%`; const s = t != null && blattEl.querySelector('.iw-stand'); if (s && s.textContent !== t) s.textContent = t; const v = blattEl.querySelector('[data-a="akt"][data-id="vor"]'); if (v) v.hidden = !vor; },
     bebt(ms = 500) { if (!root) return; root.classList.add('iw-bebt'); setTimeout(() => root?.classList.remove('iw-bebt'), ms); }, // Effekt „bebt“
     hud(h) {
-      const key = JSON.stringify(h);
+      const key = JSON.stringify([h, welt.knoepfe?.()]); // auch ein Knopf allein ist eine Änderung (sonst fehlt er nach einem Blatt bis zur nächsten Minute)
       if (key === hudKey) return;
       hudKey = key;
       // Wen man steuert: Gold = gewählt, Balken = so weit ist er, Ausrufezeichen = etwas wartet auf ihn. „Alle“ holt die Gruppe zusammen

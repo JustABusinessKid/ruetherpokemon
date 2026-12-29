@@ -523,7 +523,7 @@ export function createWelt(env0) {
     const kleinster = [...neu].sort((a, b) => fl(ORTE[a]) - fl(ORTE[b]))[0];
     // an der Hauswand steht man „Am …“ der nächsten Tür: Die Gebäude heißen im Verzeichnis nach allem, was drin ist
     const H = ORTE[kleinster], tuer = H?.kind === 'gebaeude' && [...(H.spots.tuer || [])].sort((a, b) => Math.hypot(a[0] - u.x, a[1] - u.y) - Math.hypot(b[0] - u.x, b[1] - u.y))[0];
-    ortName = tuer ? `Vor: ${ORTE[tuer[2]]?.name || H.name}` : H ? H.name : K.kartenName(karteId);
+    ortName = tuer ? `Vor: ${ORTE[tuer[2]]?.name || H.name}` : K.heisst(H ? kleinster : karteId, H ? H.name : K.kartenName(karteId), S());
     if (dazu.length) Wege.lerne(S(), dazu);
     if (dazu.length) { const k = kx(); for (const o of dazu) K.melde('ort', k, o); fertig(k); }
   }
@@ -1052,7 +1052,7 @@ export function createWelt(env0) {
       const M = env.karten[R], g = W?.N.G[R], da0 = karteId === R ? u : tuerAuf(R, karteId), alle = Wege.planVon(R).filter(p => ORTE[p.ort]), ms = K.massstab(R);
       const stelle1 = O => (O.map === R ? { x: (O.rect[0] + O.rect[2] + 1) / 2, y: (O.rect[1] + O.rect[3] + 1) / 2 } : (t => t && { x: t.x + 0.5, y: t.y + 0.5 })(tuerAuf(R, O.map)));
       const da = alle.filter(p => Wege.kennt(s, p.ort)).map(p => { const z = stelle1(ORTE[p.ort]); return z && { ort: p.ort, name: K.REG.orte.get(p.ort)?.name || p.name, art: p.art, farbe: Wege.FARBE[p.art] || Wege.FARBE.weg, x: z.x, y: z.y, zeit: ['haus', 'essen', 'bar'].includes(p.art) ? Wege.zeitText(p.ort, k) : '', m: da0 ? Math.round(Math.hypot(z.x - da0.x, z.y - da0.y) * ms / 10) * 10 : 0, zug: null }; }).filter(Boolean).sort((a, b) => a.m - b.m);
-      return zeige({ art: 'plan', titel: M.welt?.name || M.name, ohneZug: true, orte: da, rest: alle.length - da.length, wahl, leute: karteId === R ? [...andere(), ich].map(T => { const q = v?.st.units[T.ids[0]]; return q && { x: q.x, y: q.y, id: q.id }; }).filter(Boolean) : da0 ? [{ x: da0.x, y: da0.y, id: u?.id || env.team()[0] }] : [], b: g?.w || 224, h: g?.h || 224, bilder: M.bake || {}, ...ebenen });
+      return zeige({ art: 'plan', titel: K.heisst(R, M.welt?.name || M.name, s), ohneZug: true, orte: da, rest: alle.length - da.length, wahl, leute: karteId === R ? [...andere(), ich].map(T => { const q = v?.st.units[T.ids[0]]; return q && { x: q.x, y: q.y, id: q.id }; }).filter(Boolean) : da0 ? [{ x: da0.x, y: da0.y, id: u?.id || env.team()[0] }] : [], b: g?.w || 224, h: g?.h || 224, bilder: M.bake || {}, ...ebenen });
     }
     const orte0 = Wege.PLAN.filter(p => p.ort === '@zimmer' ? Wege.kennt(s, '@zimmer') : ORTE[p.ort]), da = orte0.filter(p => Wege.kennt(s, p.ort)).map(p => { const z = Wege.planStelle(p.ort, s, tueren); return z && { ort: p.ort, name: p.name, art: p.art, farbe: Wege.FARBE[p.art], x: z.x, y: z.y, zeit: ['haus', 'essen', 'bar'].includes(p.art) && p.ort !== '@zimmer' ? Wege.zeitText(p.ort, k) : '', m: hier ? Math.round(Math.hypot(z.x - hier.x, z.y - hier.y) * 2.5 / 10) * 10 : 0, zug: Wege.HALTE.find(h => h.ort === p.ort)?.id || null }; }).filter(Boolean).sort((a, b) => a.m - b.m);
     zeige({ art: 'plan', orte: da, rest: orte0.length - da.length, wahl, leute: karteId === 'out' ? [...andere(), ich].map(T => { const u = v?.st.units[T.ids[0]]; return u && { x: u.x, y: u.y, id: u.id }; }).filter(Boolean) : hier ? [{ x: hier.x, y: hier.y, id: fuehrer()?.id || env.team()[0] }] : [], b: W?.N.G.out?.w || 224, bilder: env.karten.out?.bake || {}, ...ebenen });
@@ -1175,9 +1175,18 @@ export function createWelt(env0) {
     zeige({ art: 'mission', id, name: m.S.name, text: m.ok ? m.S.text || '' : m.grund, ok: m.ok, neu: m.neu, sats: m.ok ? (m.neu ? m.S.sats | 0 : m.S.again ?? Math.round((m.S.sats | 0) * 0.1)) : 0 });
   }
   function missionLos() { const b = blatt; if (b?.art !== 'mission' || !b.ok) return; zeige(null); const los = () => { aussteigen(true); Rez.entlasse(S()); /* zur Mission kommen alle */ sichern(); env.startMission?.(K.REG.starts.get(b.id)); }; if (alleMit(los)) los(); }
+  // Eigene Oberfläche eines Pakets über den ganzen Bildschirm (Leitstand): tun: { tafel: T } mit T = { male(k, zu) → { titel, html }, tipp(k, zu, id) }. zu = ihr Zustand, solange sie offen ist (welche Seite);
+  // Knöpfe im html tragen data-a="tafel" data-id="…" und landen in tipp. Danach und jede Urlaubsminute zeichnet sie sich neu; gibt tipp false zurück, geht sie zu
+  const tafel = (T, zu = {}) => zeige({ art: 'tafel', T, zu, min: Math.floor(L.min), ...T.male(kx(), zu) });
+  function tafelTipp(id) {
+    const b = blatt; if (b?.art !== 'tafel') return;
+    const k = kx(), r = b.T.tipp(k, b.zu, id); if (r === false) zeige(null);
+    fertig(k); sichern(); if (blatt === b) tafel(b.T, b.zu); // hat der Tipp woandershin geführt (Gespräch, Reise), bleibt es dabei
+  }
   // Was eine Stelle, eine Option oder das Ende einer Aktivität auslöst
   function tun(t, quelle = null) {
     if (!t) return;
+    if (t.tafel) return tafel(t.tafel);
     if (t.karte) return oeffneKarte(t.karte, '', quelle?.x != null ? { x: quelle.x, y: quelle.y } : null);
     if (t.haelt) return haltAuf(t, quelle);
     if (t.aktivitaet) return starteAkt(t.aktivitaet, quelle?.x != null ? { um: { x: quelle.x, y: quelle.y } } : {});
@@ -1250,6 +1259,7 @@ export function createWelt(env0) {
     ansagenL = ansagenL.filter(a => Math.abs(L.ms - a.um) < 15 * K.MIN_MS && (a.seite == null || landung || a.seite === K.fern(karteId))); // nach einer Viertelstunde (Warten, Schlafen) ist es keine Nachricht mehr
     if (ansagenL.length && v && !landung /* gleich wechselt die Karte: drüben liest man es */ && echt >= redetBis) { const a = ansagenL.shift(); sag(a.t, ansagenL.length && !a.zuerst /* warum man plötzlich woanders steht, muss man zu Ende lesen können */ ? Math.min(a.ms, 2600) : a.ms); }
     if (echt >= hudAb) { hudAb = echt + (Vf.laeuft ? 250 : 500); ui?.hud(hud()); kulisse(); }
+    if (blatt?.art === 'tafel' && blatt.min !== Math.floor(L.min) && !ui?.gedrueckt?.()) tafel(blatt.T, blatt.zu);
     ui?.uhr(`${WT_NAME[K.WT[L.wt]].slice(0, 2)} ${K.hhmm(L.min + K.aktivVon(s).reduce((n, id) => n + (K.REG.zustaende.get(id)?.uhr || 0), 0)) /* uhr am Zustand: Die Armbanduhr geht falsch (Blitz) */}`, raffer > 10);
     wahr = K.wahrnehmung(s);
     const A = akt && K.REG.aktivitaeten.get(akt.id), Fz = s.in && K.REG.fahrzeuge.get(s.in);
@@ -1727,7 +1737,7 @@ export function createWelt(env0) {
     landung = A.ort; s.ort = { ...A.ort }; env.persist?.();
     return A.ort;
   }
-  const api = { anreise, vorlauf, betritt, sichern: () => { if (v) sichern(); }, pflege: () => oeffneRede(pflege), darfDurch, lande: o => { landung = o; }, missionEnde, stelle: stelleWelt, takt, tipp, waehle, weiter, zu, oeffneKarte, bestelle, trinkgeld, tasche, benutze, buch, album, umschauen, heute, merken, plan, zeigWeg, wegWeg, mehr, zustaende, bleibHier, reiseNach, reiseZum, reiseAus: () => reiseAus('Angehalten.'), warteBis: min => warteBis(min, { suche: true }), wartenAus: () => wartenAus(), starteAkt, aktKnopf, platzKnopf, missionLos, tun, antworten, steigEin, steigAus: () => aussteigen(false), effekt, versetze, marken, waehleWer, sammle, heimTuer: id => herVon(id) || F.heimTuer(env.karten, id), kam /* js/app.js: hinein durch diese Tür */, tuerAnkunft: (von, at, enter) => F.tuerAnkunft(env.karten, von, at, enter) /* Türziel '<karte>:<x>,<y>' und seine Gegenrichtung (figuren.js) */, wort: K.weltWort, get karte() { return karteId; }, get trupps() { ablegen(ich); return trupps; }, get ich() { return ich; },
+  const api = { anreise, vorlauf, betritt, sichern: () => { if (v) sichern(); }, pflege: () => oeffneRede(pflege), darfDurch, lande: o => { landung = o; }, missionEnde, stelle: stelleWelt, takt, tipp, waehle, weiter, zu, oeffneKarte, bestelle, trinkgeld, tasche, benutze, buch, album, umschauen, heute, merken, plan, zeigWeg, wegWeg, mehr, zustaende, bleibHier, reiseNach, reiseZum, reiseAus: () => reiseAus('Angehalten.'), warteBis: min => warteBis(min, { suche: true }), wartenAus: () => wartenAus(), starteAkt, aktKnopf, platzKnopf, missionLos, tun, tafel: tafelTipp, antworten, steigEin, steigAus: () => aussteigen(false), effekt, versetze, marken, waehleWer, sammle, heimTuer: id => herVon(id) || F.heimTuer(env.karten, id), kam /* js/app.js: hinein durch diese Tür */, tuerAnkunft: (von, at, enter) => F.tuerAnkunft(env.karten, von, at, enter) /* Türziel '<karte>:<x>,<y>' und seine Gegenrichtung (figuren.js) */, wort: K.weltWort, get karte() { return karteId; }, get trupps() { ablegen(ich); return trupps; }, get ich() { return ich; },
     get blatt() { return blatt; }, get lage() { return L; }, get stand() { return S(); }, get figuren() { return W; }, get akt() { return akt; }, get warte() { return warte; }, get pose() { return pose; }, get effekte() { return fx; }, get blasen() { return blasen; }, hud, kontext: kx,
     get kulisse() { return kulKey; }, get reise() { return reise; }, get warten() { return warten; }, get raffer() { return raffer; }, get zeichen() { return zeichenL; }, get wachen() { return wach; }, get anliegen() { return anliegen; }, get jagd() { return Vf.laeuft; },
     sprich(id) { const fig = W && F.figur(W, id); if (fig) oeffneFigur(fig); return blatt; }, punkt(id) { const k = kx(), p = allePunkte().find(z => z.id === id), o = p && punktStelle(p, S()), q = p ? o && punktDa(p, o, k) : ((sichtAb = 0), punkteJetzt().find(z => z.p.id === id)); if (q) { sichtAb = 0; oeffnePunkt(q.p, q.x, q.y); } return blatt; } }; // wie ein Tipp: nur, wenn die Stelle gerade da ist

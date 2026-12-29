@@ -648,7 +648,7 @@ karten: {
   `zeichen`: `ausruf`, `frage`, `glas`, `teller`, `kamera`, `stern`, `hand`, `tuch`, `bett`, `lupe`, `tuer`, `dose`, `karte`, `tropfen`,
   `safe`, `pfote`, `ball`, `musik`; oder `bild` (PNG 64×64); oder `zeichne: { form: <Ding-Form>, farbe, gross }` (ein Ding steht da).
   `klein: true` = kleines Zeichen, erst aus der Nähe. `passiv: true` = nicht antippbar (Kulisse). `wenn` = sichtbar.
-- **`tun`:** `{ karte }` · `{ aktivitaet }` · `{ mission }` · `{ platz: [aktivität, i] }` · `{ fahrzeug }` · `{ album: true | '<sammlung>' }` ·
+- **`tun`:** `{ tafel: T }` (eigene Oberfläche eines Pakets über den ganzen Bildschirm, `welt.js` `tafel`) · `{ karte }` · `{ aktivitaet }` · `{ mission }` · `{ platz: [aktivität, i] }` · `{ fahrzeug }` · `{ album: true | '<sammlung>' }` ·
   `{ rede: [ … ] }` · `{ wirkung, sagt }` (benutzen, kaufen, abgeben).
 - **Karte:** `ort` = wo sie gilt (seine Öffnungszeiten und Zugangsregeln; darf `'@zimmer'` sein: die Minibar). `ai: true` = all
   inclusive ab Bändchen `band` (Vorgabe `blau`). **Preis je Posten** in einer von vier Währungen:
@@ -1709,6 +1709,7 @@ dieser Haken: Ohne sie gilt an jeder Stelle, was bisher galt. Je Haken stehen zw
 | `licht.tag: { auf, unter }` (Minuten) | `licht.js` `tageslicht` | 380 und 1212. Die Tabelle bleibt, Morgen und Abend verschieben sich; der Tag muss mindestens vier Stunden haben |
 | `netz: { nieDurch: ['<karte>', …] }` | `figuren.js` `baueNetz`, `naechste` | die Türfolge mit den wenigsten Türen, je Kartenpaar die erste. Gesetzt: der kürzeste Weg über alle Türen (eine Tür mehr zählt wie 30 Felder), durch die genannten Karten führt kein Weg anderswohin |
 | `worte: { <schlüssel>: Text }` | `weltWort(schlüssel, heutiger Text)` | der heutige Text |
+| `heisst(id, s)` → Name | `heisst(id, Name aus den Daten, s)`: Ortsschild, Titel des Plans, `wege.js` `nameVon` | der Name aus den Daten. Für einen Ort oder eine Karte, die im Lauf der Geschichte umgetauft wird |
 
 Schlüssel in `worte`, die der Rahmen liest: `tasche` (Knopf der Leiste und Überschrift), `band` (Tasche, Meldung, Hinweis auf der Karte), `tagebuch`, `plan` (beide nur Überschrift; die Knöpfe heißen fest „Tagebuch“ und „Plan“), `abreise` (Knopf unter „Mehr“),
 `neuerTag`, `programm-leer`, `warteorte` (beide im Tagesprogramm), `kein-warteort` (Meldung). Die Ansicht und `js/app.js` fragen mit eigenen Schlüsseln über `wort(schlüssel, heutiger Text)` an der Weltebene (`betritt`) und an der Welt.

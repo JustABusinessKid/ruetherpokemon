@@ -1,1 +1,56 @@
 /* Park-Welt, Paket „leitstand“: Leitstand. Alle Klassen beginnen mit .pw-leitstand- */
+.iw-blatt.iw-b-tafel:has([class*='pw-leitstand-']) { display: flex; flex-direction: column; padding: 10px 10px 8px; color: #E9F4F6; background: #12232B; border-color: #071318; box-shadow: inset 0 0 0 2px #2E5563, inset 0 0 60px rgba(0, 0, 0, .45); } /* eine Glasplatte, kein Blatt Papier */
+.iw-b-tafel:has([class*='pw-leitstand-']) .iw-kopfzeile b { font-size: 20px; }
+.iw-b-tafel:has([class*='pw-leitstand-']) .iw-kopfzeile button { width: auto; min-width: 48px; min-height: 44px; }
+.iw-b-tafel:has([class*='pw-leitstand-']) .iw-text { color: #C3D9DE; font-size: 15px; line-height: 1.35; }
+.iw-b-tafel:has([class*='pw-leitstand-']) .iw-ruf { color: #9FE8F2; background: none; border: 0; box-shadow: none; font-size: 16px; }
+
+.pw-leitstand-chips { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 8px; }
+.pw-leitstand-chips span { padding: 4px 8px; font-weight: 800; font-size: 13px; line-height: 1.15; color: #D7E9ED; background: #1E3A46; border: 1px solid #3A6878; }
+.pw-leitstand-chips .gruen { color: #0B2214; background: #6FD08C; border-color: #6FD08C; }
+.pw-leitstand-chips .gelb { color: #2B1D00; background: #F4C542; border-color: #F4C542; }
+.pw-leitstand-chips .rot { color: #fff; background: #D23B32; border-color: #FF8A80; }
+
+.pw-leitstand-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.pw-leitstand-liste li { display: flex; gap: 5px; min-width: 0; }
+.iw-blatt .pw-leitstand-zeile { flex: 1; min-width: 0; width: auto; min-height: 54px; display: flex; align-items: center; gap: 9px; padding: 6px 10px; text-align: left; font: inherit; color: #E9F4F6; background: #1B343F; border: 1px solid #34606F; box-shadow: none; }
+.iw-blatt button.pw-leitstand-zeile { cursor: pointer; border-left: 4px solid #4F8EA2; }
+.iw-blatt button.pw-leitstand-zeile:active { background: #2A5160; }
+.pw-leitstand-liste .rot .pw-leitstand-zeile { background: #4A1F22; border-color: #E5564B; }
+.pw-leitstand-liste .gelb .pw-leitstand-zeile { background: #3B3417; border-color: #D9AE36; }
+.pw-leitstand-zeile span { flex: 1; min-width: 0; }
+.pw-leitstand-zeile b { display: block; font: 700 16px/1.15 var(--font-pixel); overflow-wrap: anywhere; }
+.pw-leitstand-zeile small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 2px; font-size: 13px; line-height: 1.25; color: #A9C4CB; }
+.pw-leitstand-zeile em { flex: none; max-width: 42%; text-align: right; font-style: normal; font-weight: 800; font-size: 16px; line-height: 1.15; font-variant-numeric: tabular-nums; color: #9FE8F2; } /* Zahlen in der Lesefarbe und Leseschrift: Der Pixelschrift fehlt das Eurozeichen */
+.pw-leitstand-liste .rot em { color: #FFB3AB; }
+.pw-leitstand-liste .gelb em { color: #FFDF87; }
+.pw-leitstand-licht { flex: none; width: 11px; height: 11px; border-radius: 50%; background: #6FD08C; box-shadow: 0 0 7px #6FD08C; }
+.pw-leitstand-licht.gelb { background: #F4C542; box-shadow: 0 0 7px #F4C542; }
+.pw-leitstand-licht.rot { background: #FF5A4E; box-shadow: 0 0 9px #FF5A4E; animation: pw-leitstand-blink 1s steps(2) infinite; }
+@keyframes pw-leitstand-blink { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .pw-leitstand-licht.rot { animation: none; } }
+
+.iw-blatt .pw-leitstand-schritt, .iw-blatt .pw-leitstand-neben { flex: none; width: 52px; min-height: 54px; padding: 0; text-align: center; font: 700 24px/1 var(--font-pixel); color: #E9F4F6; background: #2C5666; border: 1px solid #4F8EA2; box-shadow: none; }
+.iw-blatt .pw-leitstand-neben { width: 78px; font-size: 15px; }
+.iw-blatt .pw-leitstand-schritt:active, .iw-blatt .pw-leitstand-neben:active { background: #3E7689; }
+.iw-blatt .pw-leitstand-neben.rot, .pw-leitstand-knoepfe button.rot { color: #fff; background: #B8322A; border-color: #FF8A80; }
+.iw-blatt .pw-leitstand-neben.gold, .pw-leitstand-knoepfe button.gold { color: #2B1D00; background: #F4C542; border-color: #FFE08A; }
+
+.pw-leitstand-knoepfe, .pw-leitstand-fuss { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.pw-leitstand-fuss { margin-top: auto; padding-top: 8px; }
+.iw-blatt .pw-leitstand-knoepfe button, .iw-blatt .pw-leitstand-fuss button { width: auto; min-height: 50px; padding: 6px 8px; text-align: center; font: 700 15px/1.15 var(--font-pixel); border-width: 1px; border-style: solid; box-shadow: none; }
+.iw-blatt .pw-leitstand-knoepfe button:not(.gold, .rot) { color: #E9F4F6; background: #234552; border-color: #4F8EA2; }
+.iw-blatt .pw-leitstand-knoepfe button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.iw-blatt .pw-leitstand-fuss button { color: #BFD7DD; background: #172B34; border-color: #34606F; }
+.iw-blatt .pw-leitstand-fuss button:only-child { grid-column: 1 / -1; }
+.pw-leitstand-sagt { margin: 0 0 8px; padding: 8px 10px; font-size: 15px; line-height: 1.3; color: #0B2214; background: #A6E6B8; border-left: 5px solid #2F9E55; }
+.pw-leitstand-sagt.schlecht { color: #2B1D00; background: #FBE3A2; border-color: #D9930F; }
+.pw-leitstand-sagt small { display: block; margin-top: 3px; font-size: 13px; }
+.pw-leitstand-sagt ~ .pw-leitstand-liste .pw-leitstand-zeile, .pw-leitstand-sagt ~ .pw-leitstand-liste .pw-leitstand-schritt, .pw-leitstand-sagt ~ .pw-leitstand-liste .pw-leitstand-neben { min-height: 46px; padding-top: 4px; padding-bottom: 4px; } /* mit einer Antwort darüber rücken die Zeilen zusammen */
+.pw-leitstand-sagt ~ .pw-leitstand-liste small { -webkit-line-clamp: 1; }
+@media (max-height: 700px) {
+  .iw-blatt .pw-leitstand-zeile, .iw-blatt .pw-leitstand-schritt, .iw-blatt .pw-leitstand-neben { min-height: 46px; padding-top: 4px; padding-bottom: 4px; }
+  .pw-leitstand-zeile small { -webkit-line-clamp: 1; }
+  .iw-blatt .pw-leitstand-knoepfe button, .iw-blatt .pw-leitstand-fuss button { min-height: 44px; }
+}
+.q-screen.q-welt:has([class*='pw-leitstand-']) .q-msg { top: 6px; bottom: auto; left: 8px; right: 76px; max-width: none; margin: 0; box-sizing: border-box; min-height: 46px; max-height: 58px; overflow: hidden; font-size: 13px; line-height: 1.25; transform: none; } /* Meldungen oben über dem Titel: Dort liegt kein Knopf, „Zu“ bleibt frei */
