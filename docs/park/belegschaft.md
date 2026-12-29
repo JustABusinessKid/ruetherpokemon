@@ -11,19 +11,19 @@ unterbesetzte Stationen, Schwarzes Brett, Kantine, Mannschaftswagen zum Schichtw
 | `kleidung.js` | `KLEID` je Welt (Detailbuch G3), `anzug(kleid, id, rolle)` = Aussehen, `nameVon(id)` |
 | `bild.js` | Schicht `belegschaft`: 90 Figuren (`belegschaft-p0…p89`), wer im Ausschnitt arbeitet, bekommt eine. Rechnet je Parkminute 2 bis 4 ms, je Bild unter 0,1 ms |
 | `reden.js` | Was Namenlose sagen: Auskunft ihrer Station aus der laufenden Simulation (`lage(k, id)`), Lob, Vorstellung, Gruß |
-| `leute.js` | Baukasten `mensch({ … })` für Benannte; `entscheide`, `wahl`, `seit`, `ruf`, `fort` (kurz nicht da), Gäste des Betriebsfests |
+| `leute.js` | Baukasten `mensch({ … })` für Benannte; `entscheide`, `wahl`, `seit`, `ruf`, Gäste des Betriebsfests |
 | `vorn.js`, `hinten.js` | die 24 Leute (im Park, im Betrieb) |
 | `tag.js` | Tafeln, Schilder an leeren Stellen, Kantine, Punkte, Dinge, Sammlung, Aktivitäten, Tagesereignisse, `on.minute` |
-| `wagen.js` | Schicht `belegschaft-wagen`: Mannschaftswagen, gemeldete Warenfahrten, Enten |
-| `stand.js` | `s.pakete.belegschaft` = `{ lob, hilfe, kennt, knapp, tag }`, Fragen und Befehle an die Simulation (`fehlt`, `springer`, `schicke`, `bahn`) |
+| `wagen.js` | Schicht `belegschaft-wagen`: Mannschaftswagen, gemeldete Fahrten mit Ware und Müll, Enten |
+| `stand.js` | `s.pakete.belegschaft` = `{ lob, hilfe, kennt, knapp, tag }`, Fragen und Befehle an die Simulation (`fehlt`, `allein`, `springer`, `schicke`, `bahn`, `zettel` = Kallmeyers Mängel von heute) |
 
 ## Feste Kennungen
 
 - **Figuren** `belegschaft-<id>`: samuel, ines, fiete, jonte, paula, nele, renate, sina, luca, hatun, oksana, kallmeyer · tadsen, broemme, yusuf, marlies, torben, gisela, bogdan, anselm, hannelore, eberhard, tilda, klaas.
   Merkmale `personal`, `belegschaft`; nachts arbeitend zusätzlich `nachtschicht`. Die Entscheidung steht in `s.merk['belegschaft-<id>'].wahl`, ihr Tag in `.seit`.
 - **Sammlung** `belegschaft-namen` (ab 6 eine Tasse, ab 12 ein Spind: Merker `belegschaft-spind`).
-- **Ereignisse** `belegschaft-anlieferung` 05:30, `-frueh` 06:30, `-pruefung` 07:00, `-rundgang` 08:30, `-spaet` 13:00, `-nachtschicht` 22:00, `-fest` (nur über `loese`, Tag in Merker `belegschaft-fest-tag`).
-- **Zustand** `belegschaft-knapp` (Wartezeit × 1,7), solange die Gruppe in einem Haus steht, in dem jemand fehlt.
+- **Ereignisse** `belegschaft-anlieferung` 05:30, `-frueh` 06:30, `-pruefung` 07:00, `-rundgang` 08:30, `-spaet` 13:00, `-nachtschicht` 22:00, `-fest` (nur über `loese`, Tag in Merker `belegschaft-fest-tag`), `-ines-faehrt` (nur über `loese`, elf Minuten: Ines steht so lange nicht am Pult).
+- **Zustand** `belegschaft-knapp` (Wartezeit × 1,7), solange die Gruppe in einem Haus steht, in dem jemand fehlt und man auf etwas wartet (eine Karte oder eine Aktivität `anstehen` in diesem Haus).
 - **Punkte** `belegschaft-tafel-{umkleiden,kantine,verwaltung}`, `belegschaft-fehlt-<station>`, `belegschaft-kantine-theke`. **Karte** `belegschaft-kantine`.
 - **Zähler** `belegschaft-einsatz` (selbst mitgearbeitet), `belegschaft-verlobung`. **Ding** `belegschaft-warn` (Arbeitsblau, Merkmal `kittel`), `belegschaft-ente`.
 - Ruf: `s.ruf.personal`, −50 bis 100.
@@ -44,6 +44,6 @@ Freitag, Oksanas Suppe nach 23 Uhr, Lucas Kohle auf dem Wagen, Kallmeyers Schild
 
 ## Fehlt
 
-- Der Tag der Anlieferung beginnt in der Weltuhr um 05:30; die halbe Stunde davor (LKW an der Rampe) sieht niemand, nur ihre Paletten bis 06:15.
-- In der Kantine ist es zur echten Pausenzeit der Simulation voll (ab 14:20), um zwölf nicht.
+- Der Weltuhr fehlt die halbe Stunde von 05:00 bis 05:30. Den LKW am Tor Ost und an der Rampe zeigt das Paket `betriebshof` von 05:30 bis 06:30, hier liegen dazu die Paletten bis 06:15. Am allerersten Tag kommt keine Ware, die Tafel sagt dann „Ausgefallen“.
+- In der Kantine ist es zur echten Pausenzeit der Simulation voll (ab 14:20), um zwölf nicht. Sie hat 64 Stühle, in der Pause sind bis zu 146: Wer keinen Stuhl hat, ist nicht zu sehen.
 - Leerfahrten: Die zwei Prüfer stehen am Gleis und warten auf den Zug; den Zug selbst zeigt das Paket `bahnen`.

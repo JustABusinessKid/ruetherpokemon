@@ -9,7 +9,6 @@ import { aufstellung } from './stellen.js';
 import { anzug, nameVon } from './kleidung.js';
 import { rede, nah, plausch } from './reden.js';
 import { fehlt, bahn } from './stand.js';
-import { FORT } from './leute.js';
 
 export const POOL = 90, WER = new Map(); // Figur → Person, die sie gerade ist
 const VOR = 'belegschaft-p', GROSS = new Set(['park', 'park-gaenge']), RAND = 6;
@@ -27,7 +26,8 @@ export function tuer(karte, x, y) {
 }
 
 let M = null;
-const neu = (W, karte) => ({ W, karte, an: new Map(), geher: [], frei: W.figs.filter(f => f.def.pool).reverse(), namhaft: W.figs.filter(f => f.def.station), liste: [], vorher: null, alt: new Map(), minute: -1, ab: 0 });
+const NUMMER = new WeakMap(), nummern = W => NUMMER.get(W) || NUMMER.set(W, new Map()).get(W); // wer welche Stelle hat, gilt über alle Karten: Sonst stünde derselbe in zwei Stockwerken
+const neu = (W, karte) => ({ W, karte, an: new Map(), geher: [], frei: W.figs.filter(f => f.def.pool).reverse(), namhaft: W.figs.filter(f => f.def.station), liste: [], vorher: null, alt: nummern(W), minute: -1, ab: 0 });
 export const lage = () => M; // nur Tests
 function frei(M, a) { if (a.fig.lokal) a.fig.lokal = null; a.fig.c = null; WER.delete(a.fig.def.id); M.frei.push(a.fig); }
 export function geht() { if (M) { for (const a of [...M.an.values(), ...M.geher]) frei(M, a); M = null; } }
@@ -37,13 +37,13 @@ function zaehle(M, c, k) {
   const { W, L, karte } = c, u = parkuhr(k); M.vorher = M.liste.length ? new Set(M.liste.map(q => q.p.id)) : null;
   if (!u) { M.liste = []; return; }
   const v = GROSS.has(karte) ? { x0: c.view.x0 - 14, y0: c.view.y0 - 14, x1: c.view.x1 + 14, y1: c.view.y1 + 14 } : null;
-  const andere = [...F.sichtbar(W, L, karte, v, { n: 0 }).filter(o => !o.fig.def.pool).map(o => o.p), ...(c.v?.st.units || []).filter(q => !q.path?.length)];
+  const je = new Map(), andere = m => je.get(m) || je.set(m, F.sichtbar(W, L, m, m === 'park' ? v : null, { n: 0 }).filter(o => !o.fig.def.pool).map(o => o.p)).get(m), wir = (c.v?.st.units || []).filter(q => !q.path?.length), auf = (l, x, y) => l.some(p => Math.hypot(p.x - x, p.y - y) < 0.5);
   M.liste = aufstellung(karte, personal(k), { N: W.N, uhr: u.tag * 1440 + u.minute, alt: M.alt, wc: TOILETTE(c.s), fehlt: id => fehlt(k, id), bahn: id => bahn(k, id),
-    besetzt: (x, y) => andere.some(p => Math.hypot(p.x - x, p.y - y) < 0.5), benannt: id => M.namhaft.filter(f => f.def.station === id && F.stand(W, f, L, { n: 0 })).length });
+    besetzt: (x, y, m) => auf(andere(m), x, y), gruppe: (x, y) => auf(wir, x, y), benannt: id => M.namhaft.filter(f => f.def.station === id && F.stand(W, f, L, { n: 0 })).length });
 }
 const kleidFuer = q => (['zieht sich um', 'kleider-ausgabe'].includes(q.rolle) ? 'zivil' : q.p.kleid), HAND = { 'kleider-ausgabe': 'handtuch', 'kleider-rueckgabe': 'handtuch', wartet: null };
 const eintrag = q => ({ tut: q.tut, ort: q.ort || null, als: { ...anzug(kleidFuer(q), q.p.id, q.p.station.startsWith('stand-') ? 'verkauf' : q.rolle), ...(q.rolle in HAND && { hand: HAND[q.rolle] }) } });
-const gleich = (a, b) => a.rolle === b.rolle && a.tut === b.tut && a.haltung === b.haltung;
+const gleich = (a, b) => a.rolle === b.rolle && a.tut === b.tut && a.haltung === b.haltung && a.fest === b.fest;
 
 function stelle(a, W, karte) { const q = a.q; F.setze(a.fig, karte, q.x, q.y, a.e); Object.assign(a.fig.lokal.p, { haltung: q.haltung, pi: q.fest ? 0 : -1, dx: hashStr(q.p.id) % 2 ? 1 : -1 }); a.da = 0; a.p = a.fig.lokal.p; }
 function gehe(a, c, x, y) { const { W, L } = c, l = F.hole(W, a.fig, L, x, y); a.da = l ? L.ms + l.leg.ms : 1; }
@@ -53,7 +53,6 @@ export function takt(c) {
   const { W, L, karte, u, view, echt } = c; if (!W || !u) return;
   if (M?.W !== W || M.karte !== karte) { geht(); M = neu(W, karte); }
   const gross = GROSS.has(karte), minute = Math.floor(L.min), jetzt = minute !== M.minute;
-  for (const [id, bis] of FORT) { const f = M.namhaft.find(q => q.def.id === id); if (!f || L.ms >= bis || L.ms < bis - 6e5) { FORT.delete(id); if (f?.lokal?.p.karte === 'fort') f.lokal = null; } else if (f.lokal?.p.karte !== 'fort') F.setze(f, 'fort', 0, 0, {}); }
   if (jetzt) { M.minute = minute; zaehle(M, c, c.kx()); }
   if (jetzt || (gross && echt >= M.ab)) { M.ab = echt + 400; verteile(M, c, jetzt); }
   for (const a of M.an.values()) {
@@ -77,7 +76,7 @@ function verteile(M, c, jetzt) {
   for (const [id, q] of will) {
     let a = M.an.get(id);
     if (a) {
-      const weit = Math.hypot(a.q.x - q.x, a.q.y - q.y) > 0.6, anders = !gleich(a.q, q); a.q = q;
+      const d = Math.hypot(a.q.x - q.x, a.q.y - q.y), weit = d > 0.6, anders = !gleich(a.q, q) || d > 0.05; a.q = q; // der nächste Stuhl steht nur 0,49 Felder weiter
       if (anders) { a.e = eintrag(q); if (a.fig.lokal) { a.fig.lokal.p.e = a.e; if (a.fig.lokal.ziel) a.fig.lokal.ziel.e = a.e; } }
       if (a.fig.lokal?.zu) continue;
       if (weit) { const p = F.stand(W, a.fig, L); if (p && Math.hypot(p.x - q.x, p.y - q.y) < 45) gehe(a, c, q.x, q.y); else stelle(a, W, karte); } else if (anders && !a.da) stelle(a, W, karte);

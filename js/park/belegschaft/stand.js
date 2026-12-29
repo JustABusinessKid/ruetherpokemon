@@ -19,5 +19,14 @@ export function fehlt(k, id) { const B = betrieb(k); return B?.personal.unterbes
 export function bahn(k, id) { const f = fahrt(k, id); return f?.status !== 'pruefung' ? '' : /Leerfahrt/i.test(f.phase) ? 'leer' : 'prueft'; }
 export const springer = (k, id) => { const B = betrieb(k); if (!B || !S[id]) return 0; const von = B.stationen[S[id].bereich === 'Shops' ? 'springer-shop' : 'springer-fahrt']; return Math.max(0, von.ist - von.pause); };
 export function schicke(k, id, zahl = 1) { const r = park(k)?.befehl('betrieb', { art: 'springer', nach: id, zahl }) ?? { ok: false }; if (r.ok) mein(k).hilfe[id] = (mein(k).hilfe[id] || 0) + 1; return r.ok; }
+/** Auf dem Posten ist gerade nur einer */
+export const allein = (k, id) => (betrieb(k)?.stationen[id]?.ist ?? 0) <= 1;
+/** Was der Betriebsleiter auf seinem Zettel hat: vor der Öffnung, was er unterwegs sieht, danach das Ergebnis der Simulation von heute (vorher steht dort noch das von gestern oder nichts) */
+export function zettel(k) {
+  const B = betrieb(k); if (!B) return []; if (B.rundgang?.tag === B.tag) return B.rundgang.maengel;
+  const n = B.personal.unterbesetzt.length, zu = Object.values(B.bahnen).filter(q => !q.geprueft).length;
+  return [n && `${eins(n, 'Station', 'Stationen')} unterbesetzt`, zu && `${eins(zu, 'Bahn', 'Bahnen')} ungeprüft`].filter(Boolean);
+}
+export const min = zeit => +zeit.slice(0, 2) * 60 + +zeit.slice(3); // Parkminute; minuten() aus kern.js zählt vor halb sechs zum Vortag
 export const zahl = n => Math.round(n).toLocaleString('de-DE');
 export const eins = (n, a, b) => `${zahl(n)} ${n === 1 ? a : b}`;

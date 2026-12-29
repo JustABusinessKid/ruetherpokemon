@@ -23,4 +23,7 @@ test('Wer später dazukommt, sieht die Wagen da, wo sie jetzt sind; außerhalb d
 test('Die Hotelwäsche fährt, wenn die Simulation sie meldet', () => {
   unten('11:31', 330.5, 371.5); const l = [...flotte().ware.values()]; assert.ok(l.some(w => /Hotelwäsche/.test(w.text))); assert.ok(l.every(w => w.bahn.l > 30 && Number.isFinite(auf(w.bahn, 20).x)));
 });
+test('Um halb zwölf nachts fährt der Müll aus den Welten ins Lager, und am Steuer sitzt jemand', () => {
+  unten('23:31', 330.5, 371.5); const l = [...flotte().ware.values()].filter(w => /^Müll/.test(w.text)); assert.ok(l.length >= 3, `${l.length} Wagen`); assert.ok([...flotte().ware.values()].every(w => w.fahrer.hemd && w.fahrer.haut));
+});
 test('361 Enten liegen im Wasser', () => { const T = testWelt(); T.view(); T.welt.takt(16); const G = T.welt.figuren.N.G.park, l = entenListe(G); assert.equal(l.length, 361); assert.ok(l.every(([x, y]) => G.wasser(x, y))); });

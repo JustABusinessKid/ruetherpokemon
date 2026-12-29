@@ -40,7 +40,7 @@ const gemerkt = new WeakMap();
 export function runde(id, N) {
   let m = gemerkt.get(N); if (!m) gemerkt.set(N, m = new Map());
   if (m.has(id)) return m.get(id);
-  const P = PLAN[id], aus = [...P.geht], alle = [], enge = []; // enge: Bereiche, in denen sonst keiner bedient; nur für Häuser, die anders keinen Platz haben (Eiskiosk, Raftingstation)
+  const P = PLAN[id], aus = [...P.geht], alle = [], enge = [], ids = Object.keys(PLAN), fremd = ids.slice(0, ids.indexOf(id)).filter(s => PLAN[s].orte.some(([, o]) => P.orte.some(([, q]) => q.map === o.map))).flatMap(s => [...PLAN[s].fest, ...runde(s, N)]); // fremd: Felder der Station, mit der man sich das Haus teilt (Wildwasser und Grabkammern); enge: Bereiche, in denen sonst keiner bedient; nur für Häuser, die anders keinen Platz haben (Eiskiosk, Raftingstation)
   for (const [ort, o] of P.orte) {
     if (o.tags?.some(t => t === 'nur-personal' || t === 'verboten') || !N.G[o.map]) continue;
     const hin = NICHT_HIER.test(ort) || !o.spots ? enge : alle;
@@ -48,7 +48,7 @@ export function runde(id, N) {
     for (let y = o.rect[1]; y <= o.rect[3]; y++) for (let x = o.rect[0]; x <= o.rect[2]; x++) if (G.frei(x, y) && !meide.some(([p, r]) => Math.hypot(p[0] - x - 0.5, p[1] - y - 0.5) < r)) hin.push({ karte: o.map, ort, x: x + 0.5, y: y + 0.5, rolle: 'service' });
   }
   for (const l of [alle, enge]) l.sort((a, b) => rnd(a.x * 2, a.y * 2, 5) - rnd(b.x * 2, b.y * 2, 5));
-  for (const [r, l, bis] of [[2.4, alle, 18], [1.4, alle, 18], [1.4, enge, 10], [1, enge, 10], [1, alle, 10]]) for (const q of l) if (aus.length < bis && ![...aus, ...P.fest].some(p => p.karte === q.karte && Math.hypot(p.x - q.x, p.y - q.y) < r)) aus.push(q);
+  for (const [r, l, bis] of [[2.4, alle, 18], [1.4, alle, 18], [1.4, enge, 10], [1, enge, 10], [1, alle, 10]]) for (const q of l) if (aus.length < bis && ![...aus, ...P.fest].some(p => p.karte === q.karte && Math.hypot(p.x - q.x, p.y - q.y) < r) && !fremd.some(p => p.karte === q.karte && Math.hypot(p.x - q.x, p.y - q.y) < 0.9)) aus.push(q);
   m.set(id, aus); return aus;
 }
 
@@ -76,25 +76,28 @@ export const ANSTEHEN = [[360.5, 384.5], [361.5, 384.5], [362.5, 384.5], [363.5,
 export const istInKantine = p => p.status === 'pause' && p.ort.karte === 'park' && Math.hypot(p.ort.x - KANTINE[0], p.ort.y - KANTINE[1]) < 2;
 const halbe = l => [...l.filter((_, i) => i % 4 < 2), ...l.filter((_, i) => i % 4 >= 2)]; // erst jeden zweiten Stuhl
 let raumVon = null, raum = null;
+const imRaum = (x, y) => x >= U.rect[0] && x <= U.rect[2] + 1 && y >= U.rect[1] && y <= U.rect[3] + 1;
+const stehplatz = (G, x, y) => G.frei(x, y) && (!imRaum(x, y) || Math.floor(y) === U.rect[3] || G.frei(x, y + 1)); // Umkleiden: Spinde, Ständer und Theke sind höher gemalt als ihr Feld, gleich dahinter stünde man darauf
 function umkleide(N) { // Spinde, dann die freien Felder dazwischen
   if (raumVon === N) return raum;
   const G = N.G['park-gaenge'], [x0, y0, x1, y1] = U.rect, frei = []; raumVon = N;
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (G.frei(x, y) && ![...ANSTEHEN, ...U.spots.spind, ...U.spots.sitz, ...U.spots.personal].some(p => Math.hypot(p[0] - x - 0.5, p[1] - y - 0.5) < 0.8)) frei.push([x + 0.5, y + 0.5]);
-  return raum = [...U.spots.spind, ...frei.sort((a, b) => rnd(a[0] * 2, a[1] * 2, 3) - rnd(b[0] * 2, b[1] * 2, 3))];
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (stehplatz(G, x, y) && ![...ANSTEHEN, ...U.spots.spind, ...U.spots.sitz, ...U.spots.personal].some(p => Math.hypot(p[0] - x - 0.5, p[1] - y - 0.5) < 0.8)) frei.push([x + 0.5, y + 0.5]);
+  return raum = [...U.spots.spind.map(p => { const b = U.spots.sitz.find(q => Math.abs(q[0] - p[0]) < 0.3 && Math.abs(q[1] - p[1]) < 0.3); return b ? [b[0], b[1], 'sitzt'] : p; }) /* vor den Spinden stehen Bänke: Wer dort dran ist, sitzt */, ...frei.sort((a, b) => rnd(a[0] * 2, a[1] * 2, 3) - rnd(b[0] * 2, b[1] * 2, 3))];
 }
 
 const schief = (q, p) => { const h = hashStr(p.id); return [q[0] + (rnd(h, 1) - 0.5) * 0.6, q[1] + (rnd(h, 2) - 0.5) * 0.5]; }; // keiner steht in Reih und Glied
 const nummer = p => ['frueh', 'haupt', 'spaet', 'nacht'].indexOf(p.schicht) * 100 + +p.id.split(':')[2];
 /**
  * Wer steht auf dieser Karte wo? → [{ p (Person), x, y, rolle, haltung, fest (bleibt genau da), tut }]
- * um: { N (Türnetz), uhr (Minuten seit Tag 1), fehlt(id) → Köpfe, bahn(id) → 'prueft' | 'leer' | '', alt: Map Person → Nummer ihrer Stelle, besetzt(x, y) → steht da schon ein anderer, benannt(id) → so viele der Station gibt es als eigene Figur }
+ * um: { N (Türnetz), uhr (Minuten seit Tag 1), fehlt(id) → Köpfe, bahn(id) → 'prueft' | 'leer' | '', alt: Map Person → Nummer ihrer Stelle (bleibt über Karten hinweg dieselbe), besetzt(x, y, karte) → steht da schon eine andere Figur,
+ *   gruppe(x, y) → steht hier die Reisegruppe, benannt(id) → so viele der Station gibt es als eigene Figur }. Die Nummern einer Station gelten für alle ihre Stockwerke: Was sie bestimmt, darf nicht davon abhängen, welche Karte man gerade ansieht
  */
 export function aufstellung(karte, leute, um) {
-  const { N, uhr, fehlt = () => 0, bahn = () => '', alt = new Map(), besetzt = () => false, benannt = () => 0 } = um, aus = [], je = new Map();
+  const { N, uhr, fehlt = () => 0, bahn = () => '', alt = new Map(), besetzt = () => false, gruppe = () => false, benannt = () => 0 } = um, aus = [], je = new Map(), unterwegs = new Map(), voll = (x, y) => besetzt(x, y, karte) || gruppe(x, y);
   const dazu = (p, x, y, mehr) => aus.push({ p, x, y, rolle: '', haltung: 'steht', fest: false, tut: '', ...mehr });
-  for (const p of leute) if (p.status === 'dienst') (je.get(p.station) || je.set(p.station, []).get(p.station)).push(p);
+  for (const p of leute) if (p.status === 'dienst') (je.get(p.station) || je.set(p.station, []).get(p.station)).push(p); else if (p.status === 'rundgang') unterwegs.set(p.station, (unterwegs.get(p.station) || 0) + 1);
   for (const [id, alle] of je) {
-    const l = alle.sort((a, b) => nummer(a) - nummer(b)).slice(0, Math.max(0, alle.length - benannt(id)));
+    const l = alle.sort((a, b) => nummer(a) - nummer(b)).slice(0, Math.max(0, alle.length - Math.max(0, benannt(id) - (unterwegs.get(id) || 0)))); // wer den Rundgang geht, ist schon abgezogen
     if (STREIFE.test(id) && !DRAUSSEN(id)) { if (karte === 'park') l.forEach((p, i) => dazu(p, ...Object.values(streife(id, i, l.length, uhr)), { rolle: id.startsWith('rein') ? 'reinigung' : '', tut: id.startsWith('rein') ? 'fegt' : id.startsWith('sich') ? 'geht Streife' : '' })); continue; }
     if (DRAUSSEN(id)) { if (karte === 'park') for (const p of l) dazu(p, p.ort.x, p.ort.y, { rolle: id.startsWith('stand') || id === 'kohlenlore' ? 'theke' : '', fest: true }); continue; }
     const P = PLAN[id], R = P && runde(id, N); if (!P || !(karte === 'park' ? l.length >= P.fest.length + R.length : P.orte.some(([, o]) => o.map === karte))) continue; // auf dem Platz davor steht, wer drinnen keinen mehr findet (Raftingstation)
@@ -102,26 +105,28 @@ export function aufstellung(karte, leute, um) {
     // Stellen in fester Folge: zwei feste, eine Runde, wo bedient wird; sonst erst alle festen
     const plaetze = []; let f = 0, r = 0;
     while (f < P.fest.length || r < R.length) { if (f < P.fest.length && !(dienst && plaetze.length % 3 === 2 && r < R.length)) plaetze.push({ f: f++ }); else if (r < R.length) plaetze.push({ r: r++ }); else break; }
-    const frei = plaetze.filter(q => q.f == null || (q.f !== leer && !(P.fest[q.f].karte === karte && besetzt(P.fest[q.f].x, P.fest[q.f].y)))), name = q => (q.f != null ? `f${q.f}` : `r${q.r}`), hat = new Map(), offen = new Set(frei.slice(0, l.length).map(name));
+    const frei = plaetze.filter(q => q.f == null || (q.f !== leer && !besetzt(P.fest[q.f].x, P.fest[q.f].y, P.fest[q.f].karte))), name = q => (q.f != null ? `f${q.f}` : `r${q.r}`), hat = new Map(), offen = new Set(frei.slice(0, l.length).map(name));
     for (const p of l) { const n = alt.get(p.id); if (offen.has(n)) { hat.set(p.id, n); offen.delete(n); } }
     const rest = [...offen]; for (const p of l) if (!hat.has(p.id) && rest.length) hat.set(p.id, rest.shift());
     const b = Math.floor((uhr + hashStr(id) % 7) / 3), nach = new Map(frei.map(q => [name(q), q]));
     l.forEach((p, i) => {
       const n = hat.get(p.id), q = nach.get(n); if (!q) { if (karte === 'park') dazu(p, p.ort.x, p.ort.y, { rolle: 'aufsicht' }); return; } alt.set(p.id, n);
       const prueft = zustand === 'prueft' && i < 2, s = q.f != null ? P.fest[q.f] : R[(q.r + b) % R.length];
-      if (s.karte === karte) dazu(p, s.x, s.y, { rolle: prueft ? 'pruefer' : s.rolle, fest: q.f != null, ort: s.ort, tut: prueft ? 'prüft die Bahn' : zustand === 'leer' ? 'wartet auf den leeren Zug' : '' });
+      if (s.karte === karte) dazu(p, s.x, s.y, { rolle: prueft ? 'pruefer' : s.rolle, fest: q.f != null && !gruppe(s.x, s.y), ort: s.ort, tut: prueft ? 'prüft die Bahn' : zustand === 'leer' ? 'wartet auf den leeren Zug' : '' });
     });
   }
   if (karte === 'park-kantine') {
-    const l = leute.filter(istInKantine), holt = new Set(l.filter(p => rnd(hashStr(p.id), Math.floor(uhr / 4)) < 0.12).slice(0, 4)), A = ORTE['park-kantine.ausgabe'].spots.schlange, sitze = halbe(K.spots.sitz).filter(p => !besetzt(p[0], p[1])); let i = 0;
-    for (const p of l) if (holt.has(p)) dazu(p, A[i][0], A[i++][1] + 1, { rolle: 'ansteht', tut: 'holt sich etwas' }); else { const n = +(alt.get(`k:${p.id}`) ?? NaN), j = sitze[n] ? n : hashStr(p.id) % sitze.length; for (let d = 0; d < sitze.length; d++) { const s = sitze[(j + d) % sitze.length]; if (s && !s.weg) { alt.set(`k:${p.id}`, (j + d) % sitze.length); dazu(p, s[0], s[1], { rolle: 'isst', haltung: 'sitzt', fest: true, tut: 'isst' }); sitze[(j + d) % sitze.length] = Object.assign([...s], { weg: true }); break; } } }
+    const l = leute.filter(istInKantine), holt = new Set(l.filter(p => rnd(hashStr(p.id), Math.floor(uhr / 4)) < 0.12).slice(0, 4)), A = ORTE['park-kantine.ausgabe'].spots.schlange, sitze = halbe(K.spots.sitz), leer = sitze.map(p => !voll(p[0], p[1])), platz = p => alt.get(`k:${p.id}`); let i = 0;
+    l.sort((a, b) => (platz(b) != null) - (platz(a) != null)); // wer schon sitzt, behält seinen Stuhl
+    for (const p of l) if (holt.has(p)) dazu(p, A[i][0], A[i++][1], { rolle: 'ansteht', tut: 'holt sich etwas' }); else for (let d = 0, ab = platz(p) ?? hashStr(p.id) % sitze.length; d < sitze.length; d++) { const j = (ab + d) % sitze.length; if (!leer[j]) continue; leer[j] = false; alt.set(`k:${p.id}`, j); dazu(p, sitze[j][0], sitze[j][1], { rolle: 'isst', haltung: 'sitzt', fest: true, tut: 'isst' }); break; }
   }
   if (karte === 'park-gaenge') {
     const raum = umkleide(N), je = new Map(); let u = 0, a = 0, s = 0;
     for (const p of leute) {
-      if (p.status === 'umkleide' && u < raum.length) { const spind = u < U.spots.spind.length, q = spind ? raum[u] : schief(raum[u], p); u++; dazu(p, q[0], q[1], { rolle: 'zieht sich um', fest: spind, tut: 'zieht sich um' }); }
+      if (p.status === 'umkleide' && u < raum.length) { const spind = u < U.spots.spind.length, q = spind ? raum[u] : schief(raum[u], p); u++; dazu(p, q[0], q[1], { rolle: 'zieht sich um', haltung: raum[u - 1][2] || 'steht', fest: spind, tut: 'zieht sich um' }); }
       else if ((p.status === 'ausgabe' || p.status === 'rueckgabe') && a < ANSTEHEN.length + raum.length) { const q = a < ANSTEHEN.length ? ANSTEHEN[a] : schief(raum[a - ANSTEHEN.length], p); a++; dazu(p, q[0], q[1], { rolle: `kleider-${p.status}`, tut: p.status === 'ausgabe' ? 'holt die Arbeitskleidung' : 'gibt die Arbeitskleidung zurück' }); }
-      else if (p.status === 'pause' && p.ort.karte === karte && s < U.spots.sitz.length && Math.hypot(p.ort.x - 357, p.ort.y - 380) < 12) { const q = U.spots.sitz[s++]; if (!besetzt(q[0], q[1])) dazu(p, q[0], q[1], { rolle: 'isst', haltung: 'sitzt', fest: true, tut: 'macht Pause' }); }
+      else if (p.status === 'pause' && p.ort.karte === karte && s < U.spots.sitz.length && Math.hypot(p.ort.x - 357, p.ort.y - 380) < 12) { const q = U.spots.sitz[s++]; if (!voll(q[0], q[1])) dazu(p, q[0], q[1], { rolle: 'isst', haltung: 'sitzt', fest: true, tut: 'macht Pause' }); }
+      else if (p.status === 'pause' && p.ort.karte === karte) dazu(p, p.ort.x, p.ort.y, { rolle: 'isst', tut: 'macht Pause' }); // nachts in den kleinen Pausenräumen
       else if (p.status === 'zugang' && p.ort.karte === karte) { const z = `${Math.round(p.ort.x)}:${Math.round(p.ort.y)}`, n = je.get(z) || 0; if (n < 8) { je.set(z, n + 1); dazu(p, p.ort.x + [0, 1, -1, 0, 1, -1, 0, 1][n], p.ort.y + Math.floor(n / 3) * 0.9, { rolle: 'wartet', tut: 'wartet auf den Aufzug' }); } }
     }
   }
@@ -129,14 +134,14 @@ export function aufstellung(karte, leute, um) {
     const p = leute.find(q => q.status === 'dienst' && q.station.startsWith('rein-')), e = ORTE['park-wc.putzecke']?.spots.personal[0];
     if (p && e && um.wc != null && (uhr + um.wc) % 20 < 5) dazu(p, e[0], e[1], { rolle: 'reinigung', fest: true, tut: 'putzt' });
   }
-  return karte === 'park' || karte === 'park-gaenge' ? entzerre(aus, N.G[karte], besetzt) : aus;
+  return karte === 'park' || karte === 'park-gaenge' ? entzerre(aus, N.G[karte], voll) : aus;
 }
 // Im Freien und in den Gängen treffen sich Truppen auf demselben Punkt (die Simulation stellt Einlass und Sicherheit auf dieselben Felder): Wer später kommt, stellt sich daneben
 function entzerre(l, G, besetzt) {
   const zellen = new Map(), z = (x, y) => (Math.floor(x) << 12) | Math.floor(y), eng = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const q of zellen.get(z(x + dx, y + dy)) || []) if (Math.hypot(q.x - x, q.y - y) < 0.85) return true; return false; };
   for (const q of l) {
-    let x = q.x, y = q.y, ok = (G.frei(x, y) || q.fest) && !eng(x, y) && !besetzt(x, y);
-    if (!ok) suche: for (let r = 1; r <= 7; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const a = Math.floor(q.x) + dx + 0.5, b = Math.floor(q.y) + dy + 0.5; if (G.frei(a, b) && !eng(a, b) && !besetzt(a, b)) { x = a; y = b; ok = true; break suche; } }
+    let x = q.x, y = q.y, ok = (stehplatz(G, x, y) || q.fest) && !eng(x, y) && !besetzt(x, y);
+    if (!ok) suche: for (let r = 1; r <= 7; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const a = Math.floor(q.x) + dx + 0.5, b = Math.floor(q.y) + dy + 0.5; if (stehplatz(G, a, b) && !eng(a, b) && !besetzt(a, b)) { x = a; y = b; ok = true; break suche; } }
     if (!ok) { q.weg = true; continue; } // so voll, dass keiner mehr hineinpasst (Umkleiden um drei)
     q.x = x; q.y = y; (zellen.get(z(x, y)) || zellen.set(z(x, y), []).get(z(x, y))).push(q);
   }

@@ -1,9 +1,9 @@
 // Paket belegschaft, bild.js und reden.js: Die Leute der Simulation stehen als Figuren da, gehen durch Türen, reden und merken sich etwas.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { testWelt, KARTEN, fakeG } from './hilfe.mjs';
+import { testWelt, KARTEN, ORTE, fakeG } from './hilfe.mjs';
 import * as F from '../../js/ibiza/figuren.js';
-import { REG } from '../../js/ibiza/kern.js';
+import { REG, bestelle, gilt } from '../../js/ibiza/kern.js';
 import { setSimulation, park } from '../../js/park/simwelt.js';
 import { lage, WER, POOL } from '../../js/park/belegschaft/bild.js';
 import { lage as auskunft } from '../../js/park/belegschaft/reden.js';
@@ -54,4 +54,31 @@ test('Ohne Simulation steht einfach keiner da; ein kaputter Stand wird geputzt',
   setSimulation(null); try { const T = hin('park-kesselhaus', '12:00'); assert.equal(lage().an.size, 0); assert.equal(park(T.welt.kontext()), null); } finally { setSimulation(); }
   assert.deepEqual(clean({ lob: { kesselhaus: 3, quatsch: 4, dive: 'x' }, kennt: { 'kesselhaus:frueh:1': 2, '<b>': 1 }, hilfe: 7 }), { lob: { kesselhaus: 3 }, hilfe: {}, kennt: { 'kesselhaus:frueh:1': 2 }, knapp: {}, tag: -1 });
   assert.ok(REG.figuren.has('belegschaft-p0'));
+});
+test('Pause in der Kantine: Eine halbe Stunde lang sitzen nie zwei auf einem Stuhl', () => {
+  const T = hin('park-kantine', '14:20'); let n = 0;
+  for (let i = 0; i < 150; i++) { T.bild(1000); const l = F.sichtbar(T.welt.figuren, T.welt.lage, 'park-kantine', null, { n: 0 }).filter(o => !o.fig.lokal?.leg); n = Math.max(n, l.length);
+    l.forEach((a, j) => l.slice(j + 1).forEach(b => assert.ok(Math.hypot(a.p.x - b.p.x, a.p.y - b.p.y) > 0.45, `${T.welt.lage.zeit}: ${a.fig.def.id} auf ${b.fig.def.id} bei ${a.p.x} ${a.p.y}`))); }
+  assert.ok(n > 40, `${n} in der Kantine`);
+});
+test('Verwaltung: Unten und oben arbeiten verschiedene Leute, und beim Treppensteigen wechselt keiner den Platz', () => {
+  const T = hin('park-zentrale', '12:00'), leute = () => new Map([...lage().an.values()].filter(a => a.q.p.station === 'verwaltung').map(a => [a.q.p.id, `${a.q.ort}`])), auf = karte => { const g = KARTEN[karte].layouts[0].gate, v = T.view(karte, g[0], g[1]); v.st.objs = []; v.st.legend = {}; T.v = v; for (const e of ['boden', 'figuren']) v.ebene.male(e, fakeG(), { x0: 0, y0: 0, x1: 40, y1: 40 }, T.e.t); T.welt.takt(16); };
+  const eg = leute(); auf('park-zentrale-og1'); const og = leute(); auf('park-zentrale'); const wieder = leute();
+  assert.ok(eg.size >= 5 && og.size >= 5, `${eg.size} ${og.size}`); for (const p of og.keys()) assert.ok(!eg.has(p), `${p} unten und oben`); for (const p of wieder.keys()) assert.ok(!og.has(p), p);
+  const namen = T.welt.figuren.figs.filter(f => f.def.station === 'verwaltung' && F.stand(T.welt.figuren, f, T.welt.lage, { n: 0 })).length; assert.equal(eg.size + og.size + namen, park(T.welt.kontext()).lies('betrieb').stationen.verwaltung.ist);
+});
+test('Ines fährt mit: Gespräch, Arbeit am Pult, sie ist solange fort, danach erzählt sie davon', () => {
+  const T = hin('park-turbinenhalle', '07:30'), fig = T.welt.figuren.figs.find(f => f.def.id === 'belegschaft-ines'), da = () => F.stand(T.welt.figuren, fig, T.welt.lage); T.welt.stand.tasche.generalschluessel = 1;
+  const zu = () => { for (let i = 0; i < 6 && T.welt.blatt; i++) { T.welt.zu(); T.bild(16); } }, kann = r => T.welt.blatt?.wahl?.some(o => r.test(o.text));
+  sprich(T, { fig }); assert.ok(kann(/^Fahr\./), T.welt.blatt?.text); nimm(T, /^Fahr\./); T.bild(16); zu(); while (T.welt.lage.ereignisse.includes('belegschaft-ines-faehrt') || !da()) T.bild(1000); // zugemacht, bevor es losging: Sie steht wieder da und fragt nicht noch einmal
+  sprich(T, { fig }); assert.ok(!kann(/^Fahr\./)); nimm(T, /^Jetzt aber/); T.welt.weiter(); T.bild(16); assert.equal(T.welt.akt?.id, 'belegschaft-vertretung', 'wir stehen am Pult');
+  assert.ok(T.welt.lage.ereignisse.includes('belegschaft-ines-faehrt')); assert.equal(da(), null, 'sie sitzt im Zug'); const ab = T.welt.lage.min;
+  for (let i = 0; i < 200 && !T.welt.stand.merk['belegschaft-ines'].vertreten; i++) T.bild(500); assert.equal(T.welt.stand.merk['belegschaft-ines'].vertreten, 1, 'die Schicht am Pult ist zu Ende'); zu();
+  while (T.welt.lage.min < ab + 13) T.bild(1000); assert.equal(da()?.karte, 'park-turbinenhalle', 'sie steht wieder am Pult'); sprich(T, { fig }); assert.match(T.welt.blatt.text, /Ich habe geschrien, Chef/);
+});
+test('Zu wenig Personal in der Kantine: Auf das Essen wartet man wirklich 1,7-mal so lang; auf dem Platz davor steht nichts davon', () => {
+  const [x, y] = ORTE['park-kantine.ausgabe'].spots.schlange[0], T = hin('park-kantine', '12:30', x, y), KARTE = 'belegschaft-kantine', knapp = REG.zustaende.get('belegschaft-knapp');
+  const warte = () => { for (let i = 0; i < 6; i++) T.bild(1000); const k = { ...T.welt.kontext(), zaehle: () => 0 }, p = REG.karten.get(KARTE).posten.find(q => gilt(q.wenn, k)); return bestelle(KARTE, p.id, k).warteMs; };
+  const vor = warte(); assert.equal(knapp.wenn(T.welt.kontext()), false); const P = park(T.welt.kontext()); for (const schicht of ['frueh', 'haupt']) assert.ok(P.befehl('betrieb', { art: 'schicht', station: 'kantine', schicht, zahl: 0 }).ok);
+  for (let i = 0; i < 40; i++) T.bild(1000); const nach = warte(); assert.equal(knapp.wenn(T.welt.kontext()), true); assert.ok(Math.abs(nach / vor - 1.7) < 0.01, `${vor} → ${nach}`);
 });

@@ -3,12 +3,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testWelt, KARTEN, ORTE } from './hilfe.mjs';
 import * as F from '../../js/ibiza/figuren.js';
+import { readFileSync, readdirSync } from 'node:fs';
 import { REG } from '../../js/ibiza/kern.js';
 import { park } from '../../js/park/simwelt.js';
 import { menschen, figuren, minute, hier, kantineOffen } from '../../js/park/belegschaft/tag.js';
 import { NAMEN, id, seit, wahl } from '../../js/park/belegschaft/leute.js';
 import { luecke } from '../../js/park/belegschaft/stellen.js';
-import { clean, fehlt, mein } from '../../js/park/belegschaft/stand.js';
+import { clean, fehlt, mein, zettel } from '../../js/park/belegschaft/stand.js';
 
 function welt(zeit = '12:00', { chef = true } = {}) {
   const T = testWelt(); T.view(); T.welt.stelle({ zeit }); T.vor(0); T.welt.stand.tasche.generalschluessel = chef ? 1 : 0;
@@ -96,4 +97,34 @@ test('Betriebsfest: am nächsten Montag um halb neun geht in der Kantine die Mus
   const T = welt('12:00'); sag(T, 'klaas', /Nächsten Montag/); const tag = T.welt.stand.flags[id('fest-tag')]; assert.ok(tag >= T.welt.lage.tag && tag <= T.welt.lage.tag + 7);
   while (T.welt.lage.tag < tag) tagWeiter(T); assert.equal(T.welt.lage.wt, 0); T.welt.stelle({ zeit: '20:29' }); T.vor(0); for (let i = 0; i < 5; i++) T.vor(1); assert.ok(T.welt.lage.ereignisse.includes(id('fest')), T.welt.lage.zeit);
   T.vor(20); const l = da(T).filter(o => o.p.karte === 'park-kantine' && o.p.e?.tut === 'feiert'); assert.ok(l.length >= 20, `${l.length} feiern`); l.forEach((a, i) => l.slice(i + 1).forEach(b => assert.ok(Math.hypot(a.p.x - b.p.x, a.p.y - b.p.y) > 0.9)));
+});
+test('Am ersten Tag, Stunde für Stunde in einer neuen Welt: Jeder Satz von jedem geht, auch bevor es einen Rundgang gab', () => {
+  for (const zeit of ['05:40', '07:00', '08:15', '08:45', '09:30']) {
+    const T = welt(zeit), k = T.k();
+    for (const m of menschen) { const kk = { ...k, f: REG.figuren.get(m.id) }; for (const e of m.rede) { if (e.nur || (typeof e.wenn === 'function' ? e.wenn(kk) : !e.wenn)) assert.ok(!SCHLECHT.test(texte(e.sagt, kk)), `${zeit} ${m.id}`); for (const o of e.wahl || []) if (!o.wenn || (typeof o.wenn === 'function' && o.wenn(kk))) assert.ok(!SCHLECHT.test(`${texte(o.text, kk)} ${o.wirkung ? '' : texte(o.sagt, kk) || ''}`), `${zeit} ${m.id}`); } }
+  }
+});
+test('Kallmeyers Zettel: vor der Öffnung, was er unterwegs sieht, danach das Ergebnis von heute, nie das von gestern', () => {
+  const T = welt('08:40'), M = () => park(T.k()).lies('betrieb'); assert.equal(M().rundgang, null); assert.ok(zettel(T.k()).every(x => /\d+ (Station|Bahn)/.test(x)));
+  T.welt.stelle({ zeit: '09:05' }); T.vor(1); assert.equal(M().rundgang.tag, M().tag); assert.deepEqual(zettel(T.k()), M().rundgang.maengel);
+  tagWeiter(T, '08:40'); const g = M().rundgang; assert.notEqual(g.tag, M().tag); g.maengel.push('Gestern'); assert.ok(!zettel(T.k()).includes('Gestern'));
+});
+test('Kallmeyer ist zum Rundgang am Tor: Um halb neun steht er dort, sichtbar vor dem Zahnrad, wie Samuel; an jedem Halt kommt er an, bevor er weitergeht', () => {
+  const T = welt('08:00'), wo = n => da(T).find(o => o.f.def.id === wer(n))?.p, halt = new Map(); let tor = 0;
+  T.welt.stelle({ zeit: '08:28' }); T.vor(0); for (let i = 0; i < 12; i++) { const p = wo('kallmeyer'); if (p && !p.geht && p.karte === 'park' && p.y > 388) tor++; T.vor(1); }
+  assert.ok(tor >= 10, `${tor} Minuten am Tor`);
+  for (let i = 0; i < 125; i++) { const p = wo('kallmeyer'); if (p && !p.geht && p.karte === 'park') halt.set(p.e.ort, (halt.get(p.e.ort) || 0) + 1); T.vor(1); }
+  assert.deepEqual([...halt.keys()], ['park.tor', 'park.verteilerplatz', 'park.kesselplatz', 'park.dorfplatz', 'park.tempelplatz', 'park.hansaplatz']); assert.ok([...halt.values()].every(n => n >= 1), JSON.stringify([...halt]));
+  const s = wo('samuel'); assert.ok(s.karte === 'park' && s.y > 388.4 && s.y < 393, `${s.x} ${s.y}`); const z = REG.punkte.get(id('zeichnung')).at; assert.ok(z[1] > 388.4 && T.welt.figuren.N.G.park.frei(z[0], z[1]));
+});
+test('„Was steht heute an?“ folgt der Uhr und sagt, was ausfiel: Am ersten Tag kam keine Ware', () => {
+  const p = REG.punkte.get(id('tafel-kantine')).rede.find(e => e.id === 'heute'), T = welt('10:00'), s = p.sagt(T.k()); assert.match(s, /Ausgefallen/); assert.ok(!SCHLECHT.test(s), s);
+  for (const zeit of ['06:10', '10:00', '15:30', '20:00', '23:50']) { T.welt.stelle({ zeit }); T.vor(0); const l = park(T.k()).lies('betrieb').programm, m = z => +z.slice(0, 2) * 60 + +z.slice(3), jetzt = park(T.k()).lies('betrieb').minute ?? m(zeit), kommt = l.find(x => m(x.um) > jetzt); if (kommt) assert.ok(p.sagt(T.k()).includes(`${kommt.um} ${kommt.text}`), `${zeit}: ${p.sagt(T.k())}`); }
+});
+test('Texte: Kein Witz steht zweimal da', () => {
+  const je = new Map(), SZENE = /gasse am kanal|neuen eigentümer|leeren zug/; // Ortsangabe des Antrags, Überschrift am Brett, Zustand der Leerfahrt
+  for (const f of readdirSync(new URL('../../js/park/belegschaft/', import.meta.url))) for (const m of readFileSync(new URL(`../../js/park/belegschaft/${f}`, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '').matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) {
+    const w = m[1].toLowerCase().replace(/[„“.,!?:;…]/g, ' ').split(/\s+/).filter(Boolean); for (let i = 0; i + 5 <= w.length; i++) { const s = w.slice(i, i + 5).join(' '); if (!/[=$(]/.test(s) && !SZENE.test(s)) (je.get(s) || je.set(s, new Set()).get(s)).add(m[1]); }
+  }
+  assert.deepEqual([...je].filter(([, l]) => l.size > 1).map(([s]) => s), []);
 });

@@ -88,12 +88,13 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P58 | `pk-bau-bild`: Nach Parkschluss liegt das Wasser schwarz und still, ab 7 Uhr wird es wieder blau. Die beiden Wasserfälle bleiben hell | `js/park/bild/licht.js` `ZEITEN.ruhe` |
 | P59 | `pk-bau-bild`: Das Pflaster wird in einer Viertelstunde nass und trocknet in gut einer Stunde. Wo Schnee fällt, ist der Himmel zu: kein Mond, keine Sterne, kein Polarlicht | `js/park/wetter.js` `naesseAm`, `js/park/bild/licht.js` `hell` |
 | P60 | `pk-bau-bild`: Auf den beiden Dachkarten liegt ringsum die Stadt aus der Außenkarte, unscharf und dunkler, weil sie tiefer liegt | `tools/park/wetterkarte.py` `daecher()` |
-| P61 | `belegschaft`: Mannschaftswagen fahren zum Schichtwechsel mit echten 45 km/h eine halbe Parkstunde lang; in der Simulation sind dieselben Leute nach drei Minuten am Platz. Gezeigt wird die Fahrt, gerechnet wird die Simulation | `js/park/belegschaft/wagen.js` |
-| P62 | `belegschaft`: Wer am Schild einer leeren Stelle selbst einspringt, arbeitet eine halbe Parkstunde, bekommt dafür Ruf beim Personal, und ein freier Springer kommt nach. Unterbesetzt kostet Ruf erst nach 45 Minuten je Station und Tag, höchstens 2 auf einmal | `js/park/belegschaft/tag.js` |
-| P63 | `belegschaft`: In einem Haus mit zu wenig Personal dauert jedes Warten 1,7-mal so lang | `js/park/belegschaft/tag.js` `zustaende` |
-| P64 | `belegschaft`: Essen in der Mitarbeiterkantine kostet auch die Eigentümer nichts: 7 bis 23 Uhr, je Wochentag ein Gericht; Currywurst freitags und Suppe nachts erst nach der Entscheidung | `js/park/belegschaft/tag.js` `KARTE` |
-| P65 | `belegschaft`: 24 benannte Mitarbeiter sind frei erfunden (Namen, Leben, Anliegen); sie zählen an ihrer Station mit und ersetzen dort eine namenlose Figur. Jedes Anliegen hat mindestens zwei Antworten mit Folgen, keine ist falsch | `js/park/belegschaft/{vorn,hinten}.js` |
-| P66 | `belegschaft`: Betriebsfest: am nächsten Montag um 20:30 in der Kantine, nach Parkschluss; die Nachtschicht arbeitet weiter | `js/park/belegschaft/hinten.js` |
+| belegschaft-1 | `belegschaft`: Mannschaftswagen fahren zum Schichtwechsel mit echten 45 km/h eine halbe Parkstunde lang; in der Simulation sind dieselben Leute nach drei Minuten am Platz. Gezeigt wird die Fahrt, gerechnet wird die Simulation | `js/park/belegschaft/wagen.js` |
+| belegschaft-2 | `belegschaft`: Wer am Schild einer leeren Stelle selbst einspringt, arbeitet eine halbe Parkstunde, bekommt dafür Ruf beim Personal, und ein freier Springer kommt nach. Unterbesetzt kostet Ruf erst nach 45 Minuten je Station und Tag, höchstens 2 auf einmal | `js/park/belegschaft/tag.js` |
+| belegschaft-3 | `belegschaft`: In einem Haus mit zu wenig Personal dauert jedes Warten 1,7-mal so lang; wo man auf nichts warten kann, steht auch nichts davon da | `js/park/belegschaft/tag.js` `zustaende` |
+| belegschaft-4 | `belegschaft`: Essen in der Mitarbeiterkantine kostet auch die Eigentümer nichts: 7 bis 23 Uhr, je Wochentag ein Gericht; Currywurst freitags und Suppe nachts erst nach der Entscheidung | `js/park/belegschaft/tag.js` `KARTE` |
+| belegschaft-5 | `belegschaft`: 24 benannte Mitarbeiter sind frei erfunden (Namen, Leben, Anliegen); sie zählen an ihrer Station mit und ersetzen dort eine namenlose Figur. Jedes Anliegen hat mindestens zwei Antworten mit Folgen, keine ist falsch | `js/park/belegschaft/{vorn,hinten}.js` |
+| belegschaft-6 | `belegschaft`: Betriebsfest: am nächsten Montag um 20:30 in der Kantine, nach Parkschluss; die Nachtschicht arbeitet weiter | `js/park/belegschaft/hinten.js` |
+| belegschaft-7 | `belegschaft`: Kallmeyers Zettel zeigt vor der Öffnung, was er unterwegs sieht (unterbesetzte Stationen, ungeprüfte Bahnen), ab neun das Ergebnis der Simulation; um halb neun steht er am Tor, darum geht er um 08:08 im Büro los | `js/park/belegschaft/{stand,vorn}.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

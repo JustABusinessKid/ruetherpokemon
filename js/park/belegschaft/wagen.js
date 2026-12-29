@@ -31,9 +31,9 @@ function takt(c) {
   if (c.karte !== KARTE) { S = null; return; }
   const L = c.L, plan = ABFAHRT.findLast(([a]) => L.min >= a && L.min < a + DAUER) || null, was = plan ? `${L.tag}|${plan[0]}` : '', minute = Math.floor(L.min); S ||= { was: null, l: [], ware: new Map(), min: L.min, minute: -1 };
   if (S.was !== was) neu(c, plan, L.tag);
-  if (S.minute !== minute) { // gemeldete Warenfahrten: kommt eine dazu, fährt sie los
+  if (S.minute !== minute) { // gemeldete Fahrten mit Ware und Müll: kommt eine dazu, fährt sie los
     S.minute = minute; const z = park(c.kx())?.z.m.betrieb;
-    for (const f of z?.v.fahrten || []) if (f.k === 'ware' && !f.aussen && f.kn.length > 1 && !S.ware.has(f.nr)) S.ware.set(f.nr, { id: `ware${f.nr}`, text: f.text, bahn: bahnAus(f.kn.map(n => KNOTEN[n].map(v => v / M))), s: 0, v: 0, ab: 0 });
+    for (const f of z?.v.fahrten || []) if ((f.k === 'ware' || f.k === 'reinigung') && !f.aussen && f.kn.length > 1 && !S.ware.has(f.nr)) S.ware.set(f.nr, { id: `ware${f.nr}`, text: f.text, fahrer: anzug('arbeit', `fahrer${f.nr}`, 'rampe'), bahn: bahnAus(f.kn.map(n => KNOTEN[n].map(v => v / M))), s: 0, v: 0, ab: 0 });
   }
   const dt = Math.min(0.25, Math.max(0, (L.min - S.min) * 5)), el = plan ? (L.min - plan[0]) * 5 : 0; S.min = L.min; if (!dt) return;
   const alle = fahrend(), wir = (c.v?.st?.units || []).map(q => c.v.upos(q));
@@ -57,16 +57,16 @@ function male(g, w, T, t) {
   if (quer) {
     for (const a of [-17, 15]) { R('#1B2126', a - 3, -1 - rollt * 0.4, 6, 5); R('#8A949B', a - 1, 0.6, 2, 2); }
     R('#3B4852', -B, -9, 2 * B, 9); R('#2E6E8E', -B, -4, 2 * B, 4); R('#E8E24A', -B, -1, 2 * B, 1);
-    for (let i = 0; i < 4; i++) { const a = -r * (B - 5) + r * i * 9.4; if (w.wer) { if (wer[i * 2]) kopf(wer[i * 2], a, -8); } else kiste(a, -9, i); }
+    for (let i = 0; i < 4; i++) { const a = -r * (B - 5) + r * i * 9.4; if (w.wer) { if (wer[i * 2]) kopf(wer[i * 2], a, -8); } else if (i < 3) kiste(a, -9, i); }
     if (w.wer) R('#4E5C66', -B, -7, 2 * B, 1.4);
-    for (let i = 0; i < 4; i++) { const a = -r * (B - 5) + r * i * 9.4; if (w.wer) { if (wer[i * 2 + 1]) kopf(wer[i * 2 + 1], a, -3); } else kiste(a, -3.4, i + 1); }
+    for (let i = 0; i < 4; i++) { const a = -r * (B - 5) + r * i * 9.4; if (w.wer) { if (wer[i * 2 + 1]) kopf(wer[i * 2 + 1], a, -3); } else if (i < 3) kiste(a, -3.4, i + 1); else kopf(w.fahrer, a, -4); }
     R('#2E6E8E', -B, -4, 2 * B, 3.2); R('#E8E24A', -B, -1.2, 2 * B, 1); // Bordwand vor den Leuten
     R('#22303A', r > 0 ? B - 2 : -B - 2, -13, 4, 13); R('#FFF2B8', r > 0 ? B + 1 : -B - 2, -4, 1.4, 2);
   } else {
     for (const b of [-H + 4, 0]) for (const a of [-B - 1, B - 1]) R('#1B2126', a, b - 2 + rollt, 2.4, 6);
     R('#3B4852', -B, -H, 2 * B, H + 2);
     if (r < 0) R('#22303A', -B, -H - 6, 2 * B, 7);
-    for (let i = 0; i < 4; i++) for (const s of [0, 1]) { const n = r > 0 ? 3 - i : i, b = -H + 8 + i * 5.2, a = s ? 5 : -5; if (w.wer) { if (wer[n * 2 + s]) kopf(wer[n * 2 + s], a, b); } else kiste(a, b, i + s); }
+    for (let i = 0; i < 4; i++) for (const s of [0, 1]) { const n = r > 0 ? 3 - i : i, b = -H + 8 + i * 5.2, a = s ? 5 : -5; if (w.wer) { if (wer[n * 2 + s]) kopf(wer[n * 2 + s], a, b); } else if (n) kiste(a, b, i + s); else if (s) kopf(w.fahrer, 0, b); }
     R('#2E6E8E', -B, -1, 2 * B, 4); R('#E8E24A', -B, 2, 2 * B, 1);
     if (r > 0) { R('#22303A', -B, -4, 2 * B, 5); R('#FFF2B8', -B + 1, 0, 3, 1.6); R('#FFF2B8', B - 4, 0, 3, 1.6); } else { R('#E4572E', -B + 1, 0, 3, 1.4); R('#E4572E', B - 4, 0, 3, 1.4); }
   }

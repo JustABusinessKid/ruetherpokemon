@@ -3,11 +3,11 @@
 import { rnd, hashStr } from '../../ibiza/kern.js';
 import { park } from '../simwelt.js';
 import { S } from './stellen.js';
-import { betrieb, bahn, chef, fahrt, fehlt, mein, parkname, schicke, springer, zahl, eins } from './stand.js';
+import { allein, betrieb, bahn, chef, fahrt, fehlt, mein, parkname, schicke, springer, zahl, eins } from './stand.js';
 
 // Über den Arbeitsplatz, je Station
 const PLATZ = {
-  dive: ['Oben steht der Zug drei Sekunden still. Unten glauben alle, das sei ein Fehler. Ist es nicht.', 'Bügel zu, Daumen hoch, weg. Hundertmal am Tag, und jedes Mal schreit einer schon vorher.'],
+  dive: ['Oben steht der Zug drei Sekunden still. Unten glauben alle, das sei ein Fehler. Ist es nicht.', 'Hundertmal am Tag lasse ich los. Und jedes Mal schreit einer schon vorher.'],
   volldampf: ['Erst Dunkelheit, dann zweiundsiebzig. Ich höre seit Mittwoch nur noch die hohen Töne.', 'Zwanzig Plätze je Zug. Neunzehn wollen in die erste Reihe.'],
   inka: ['Viermal kopfüber. Ich sage immer: Handy weg. Dann holen wir das Handy.', 'Gestern ein Gebiss. Der Herr hat es wieder. Er hat gelacht, so gut es ging.'],
   familie: ['Hier fahren Großeltern mit. Die Großeltern wollen zweimal.', 'Ab einem Meter zehn. Auf Zehenspitzen sind es alle.'],
@@ -17,7 +17,7 @@ const PLATZ = {
   wildwasser: ['Vorn sitzt, wer es nicht weiß. Hinten sitzt, wer schon mal da war.', 'Senkrecht hinauf, kurz über den Park schauen, und dann ist unter dem Boot nichts mehr. Das sieht der ganze Dschungel.'],
   schmuggler: ['Beim Kartenspiel verrät einer jedes Mal den Schatz. Seit Jahren. Er lernt es nicht.', 'Leise, da kommt ein Boot.'],
   grabkammern: ['Die Mumie heißt bei uns Horst. Bitte nicht weitersagen.', 'Es ist dunkel, weil es dunkel sein soll. Die eine Lampe da hinten ist kaputt.'],
-  nordlicht: ['Achtmal je Stunde dieselbe Legende. Beim Ende habe ich trotzdem Gänsehaut.', 'Das Nordlicht ist echt gemacht. Also gemacht. Aber echt gut.'],
+  nordlicht: ['Den ganzen Tag dieselbe Legende. Beim Ende habe ich trotzdem Gänsehaut.', 'Das Nordlicht ist echt gemacht. Also gemacht. Aber echt gut.'],
   leuchtturm: ['Oben ist Wind. Unten ist Schlange. Dazwischen bin ich.', 'Die Gondel dreht sich beim Aufstieg. Vierzig Plätze, und jeder will am Fenster stehen.'],
   rundfahrt: ['Unter Brücken und Wäscheleinen durch. Ein Hemd hängt seit der Eröffnung. Es gehört jetzt dazu.', 'Die Boote kennen den Weg. Wir winken nur.'],
   schweber: ['Wer oben schwebt, sieht den ganzen Dschungel. Wer unten steht, sieht Schuhe.', 'Der Schweber ist leise. Die Leute darin nicht.'],
@@ -62,11 +62,11 @@ const PLATZ = {
 const BEREICH = {
   'Mobile Stände': ['Ich stehe, wo viele laufen. Laufen weniger, werde ich geschoben.', 'Um zwölf machen wir auf. Um fünf nach kennt mich hier jeder.'],
   Standardsicherheit: ['Ich gehe meine Runde. Wenn alles gut geht, hat mich abends keiner gesehen.', 'Meistens suche ich Mützen. Und die Kinder dazu.', 'Bitte nicht rennen. Außer Sie sind auf dem Weg zum Klo.'],
-  'Präventionsteam in Zivil': ['Ich? Ich bin Gast. Ich gucke nur.', 'Schöner Park, oder? Ich stehe hier ganz zufällig.', 'Meine Frau ist gerade auf der Toilette. Seit heute früh.'],
-  Bereitschaftsteam: ['Zwei Minuten bis zu jeder Stelle im Park. Wir üben es, damit es keiner braucht.', 'Die Stiefel stehen offen. Man steigt nur hinein.'],
-  Reinigung: ['Popcorn ist leicht. Kaugummi ist persönlich.', 'Keiner bemerkt, dass es sauber ist. Alle bemerken, wenn nicht.', 'Achtzehn Toiletten, alle zwanzig Minuten. Ich kenne sie beim Vornamen.'],
+  'Präventionsteam in Zivil': ['Ich? Ich bin Gast. Ich gucke nur.', 'Schöner Park, oder? Ich stehe hier ganz zufällig.', 'Ich stehe hier an. Seit neun. Vorgelassen habe ich schon vierhundert.'],
+  Bereitschaftsteam: ['Unter sechzig Sekunden zu jeder Stelle im Park. Wir üben es, damit es keiner braucht.', 'Die Stiefel stehen offen. Man steigt nur hinein.'],
+  Reinigung: ['Popcorn ist leicht. Kaugummi ist persönlich.', 'Keiner bemerkt, dass es sauber ist. Alle bemerken, wenn nicht.', 'Achtzehn Toiletten, alle zwanzig Minuten. Fertig ist man nie. Nur kurz vorn.'],
   'Notfall- und Evakuierungsteam': ['Wir holen Leute herunter, wo andere Leute hinaufwollen.', 'Der Gurt ist geprüft, das Seil ist geprüft, der Kaffee ist kalt. So muss das.'],
-  Sanitäter: ['Kreislauf, Knie, Kreislauf, Splitter, Kreislauf. Ein ruhiger Tag.', 'Pflaster mit Totenköpfen. Seitdem fallen die Kinder absichtlich hin.'],
+  Sanitäter: ['Kreislauf, Knie, Kreislauf, Splitter, Kreislauf. Ein ruhiger Tag.', 'Wir haben eine Liege. Meistens liegt darauf eine Jacke. So soll es sein.'],
   'Eingang und Information': ['Am häufigsten fragen sie nach der Toilette. Danach, ob es hier M&Ms gibt.', 'Ich sage hundertmal am Tag „links“. Abends gehe ich rechts nach Hause.'],
   Hotels: ['Um drei wollen alle ins Zimmer. Um elf will keiner heraus.', 'Jeder Koffer rollt. Nur der eine, den ich trage, nicht.'],
   'Leitung und Verwaltung': ['Siebenhundert Leute, siebenhundert Urlaubswünsche, ein Kalender.', 'Hier oben ist Papier. Draußen ist Park. Man vergisst es, dann hört man einen schreien und weiß wieder, wofür.'],
@@ -112,9 +112,9 @@ function anfang(p, k) {
   const n = fehlt(k, p.station), wetter = k.l.wetter, chefin = chef(k), da = kennt(p, k);
   const gruss = zivil(p) ? '' : da ? eines(['Sie schon wieder. Schön.', 'Ah, Sie. Ich habe von Ihnen erzählt.', 'Na? Immer noch da?'], p, k, 11) : chefin ? eines(['Chef.', 'Guten Tag, Chef.', 'Oh. Die neuen Eigentümer.'], p, k, 12) : eines(['Hallo.', 'Moin.', 'Guten Tag.'], p, k, 13);
   if (p.status !== 'dienst') return `${gruss} ${eines(STATUS[p.status] || STATUS.unterwegs, p, k, 14)}`.trim();
-  if (p.tut === 'prüft die Bahn') return `${gruss} Vorsicht am Gleis. Wir prüfen zu zweit: Einer schaut, einer glaubt es nicht.`.trim();
+  if (p.tut === 'prüft die Bahn') return `${gruss} Vorsicht am Gleis. Wir prüfen zu zweit. Er sagt „fest“, ich sage „zeig“.`.trim();
   if (p.tut === 'wartet auf den leeren Zug') return `${gruss} Psst. Der Zug fährt leer. Beim ersten Mal des Tages hören wir zu, wie er klingt.`.trim();
-  if (n) return `${gruss} ${eines([`Uns fehlt hier ${n === 1 ? 'einer' : 'jemand'}. Ich mache gerade zwei Sachen und beide halb.`, 'Einer ist krank, einer bin ich. Rechnen Sie selbst.', 'Entschuldigung, es dauert heute. Wir sind zu wenige.'], p, k, 15)}`;
+  if (n) return `${gruss} ${eines([`Uns fehlt hier ${n === 1 ? 'einer' : 'jemand'}. Ich mache gerade zwei Sachen und beide halb.`, allein(k, p.station) ? 'Hier stehe ich. Mehr gibt es heute nicht.' : `Wir sind ${zahl(betrieb(k).stationen[p.station].ist)}. Im Plan stehen ${zahl(betrieb(k).stationen[p.station].soll)}. Rechnen Sie selbst.`, 'Entschuldigung, es dauert heute. Wir sind zu wenige.'], p, k, 15)}`;
   if (!zivil(p) && p.ort.karte === 'park' && mal(p, k, 21 + Math.floor(k.l.min / 30)) < 0.3 && (wetter.schnee || wetter.regen || wetter.gewitter)) return `${gruss} ${wetter.gewitter ? 'Bei Gewitter stehen alle Bahnen. Nur wir stehen draußen.' : wetter.schnee ? 'Schnee. Schön, solange man nicht streuen muss.' : 'Regen. Es gibt kein schlechtes Wetter, es gibt nur meine Schuhe.'}`;
   return `${gruss} ${platzsatz(p, k)}`.trim();
 }
@@ -137,12 +137,12 @@ export const rede = WER => [{ sagt: k => { const p = WER.get(k.f?.id); return p 
 let grussAb = 0; // in vollen Räumen redet einer nach dem anderen, nicht zwölf zugleich
 export const nah = WER => [{ r: 2.6, einmal: 'tag', wirkung: k => { grussAb = k.l.ms + 5000; }, wenn: k => { const p = WER.get(k.f?.id); return !!p && !zivil(p) && (k.l.ms > grussAb || grussAb > k.l.ms + 5000) && (kennt(p, k) || mal(p, k, 31 + Math.floor(k.l.min / 60)) < (fehlt(k, p.station) ? 0.6 : 0.3)); },
   sagt: k => { const p = WER.get(k.f.id), n = p.status === 'dienst' && fehlt(k, p.station);
-    if (n) return eines(['Moment! Ich bin allein hier!', 'Komme gleich! Gleich!', 'Wir sind heute zu wenige.'], p, k, 32);
+    if (n) return eines([allein(k, p.station) ? 'Moment! Ich bin allein hier!' : 'Moment! Hier fehlt einer!', 'Komme gleich! Gleich!', 'Wir sind heute zu wenige.'], p, k, 32);
     if (kennt(p, k)) return eines(['Ach, Sie! Hallo!', 'Da sind Sie ja wieder.'], p, k, 33);
     if (p.status !== 'dienst') return eines({ umkleide: ['Besetzt!', 'Hat wer meinen zweiten Schuh?'], pause: ['Pause.', 'Mahlzeit.'], rueckgabe: ['Schönen Feierabend.'] }[p.status] || ['Vorsicht, bitte.', 'Ich muss hoch.'], p, k, 34);
     return chef(k) ? eines(['Chef.', 'Tag, Chef.', 'Läuft, Chef.'], p, k, 35) : eines([`Willkommen im Park ${parkname(k)}.`, 'Moin.', 'Hallo zusammen.'], p, k, 36); } }];
 
 // Unter sich. Jede Figur trägt ein paar dieser Gespräche; der Nachbar antwortet
 const PLAUSCH = [['Hast du die Kerstin gesehen?', 'Welche?', 'Eben.'], ['Wie viele heute?', 'Alle.'], ['Meine Schuhe quietschen.', 'Das ist nicht der Schuh, das ist der Boden.'], ['Tauschst du Sonntag?', 'Gegen was?', 'Gegen Dank.'], ['Riechst du das?', 'Popcorn.', 'Gut. Dann brennt nichts.'],
-  ['Mein Spind klemmt.', 'Tritt ihn.', 'Er hat zurückgetreten.'], ['Kantine?', 'Was gibt es?', 'Schlange.'], ['Der eine Gast war schon wieder da.', 'Der mit dem Hut?', 'Der ohne.'], ['Funk eins, hörst du?', 'Ich stehe neben dir.'], ['Noch wie lange?', 'Frag nicht.', 'Also lange.'], ['Ich habe heute einen Heiratsantrag gesehen.', 'Und?', 'Er war höhenkrank.'], ['Die Neuen sollen nett sein.', 'Welche Neuen?', 'Die mit dem Park.']];
+  ['Mein Spind klemmt.', 'Tritt ihn.', 'Er hat zurückgetreten.'], ['Kantine?', 'Was gibt es?', 'Schlange.'], ['Der eine Gast war schon wieder da.', 'Der mit dem Hut?', 'Der ohne.'], ['Funk eins, hörst du?', 'Ich stehe neben dir.'], ['Noch wie lange?', 'Frag nicht.', 'Also lange.'], ['Einer wollte sein Geld zurück.', 'Warum?', 'Es war zu schnell vorbei.'], ['Die Neuen sollen nett sein.', 'Welche Neuen?', 'Die mit dem Park.']];
 export const plausch = i => [0, 1, 2].map(n => PLAUSCH[(i * 5 + n * 4) % PLAUSCH.length]);

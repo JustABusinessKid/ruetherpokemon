@@ -16,10 +16,6 @@ export const ruf = (k, n) => { k.s.ruf.personal = Math.max(-50, Math.min(100, (k
 export function entscheide(k, kurz, was, n = 3) { const m = merk(k, kurz); m.wahl = was; m.seit = k.l.tag; if (n) ruf(k, n); }
 const text = (t, k) => (typeof t === 'function' ? t(k) : t);
 
-// Wer gerade nicht da ist, obwohl sein Plan es sagt (Ines fährt mit): Kennung → bis wann (ms der Urlaubsuhr). bild.js nimmt die Figur so lange von der Karte
-export const FORT = new Map();
-export const fort = (kurz, k, minuten) => FORT.set(id(kurz), k.l.ms + minuten * 5000);
-
 // Beim Betriebsfest ist jeder in der Kantine, die Hälfte tanzt; nur wer nachts arbeitet, arbeitet. Feste Felder, jeder nimmt das nächste (figuren.js vorrang + at); vorrang gilt nur für die, die nach ihrem Plan da sind, darum der erste Eintrag
 const TANZ = [[15, 3], [13, 3], [15, 5], [15, 7], [15, 9], [14, 10], [12, 10], [14, 4], [11, 3], [21, 9], [20, 11]], TISCH = [[16, 2], [18, 2], [20, 2], [17, 4], [19, 4], [21, 4], [16, 7], [18, 7], [20, 7], [17, 10], [19, 10]];
 let gast = 0;
