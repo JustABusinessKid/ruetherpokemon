@@ -94,10 +94,11 @@ export function minute(M, k, G, e) {
   klagen(M, k, G, e, p, P.tag * 1440 + P.minute);
 }
 // Eine Beschwerde zur Zeit: Sie hat einen Grund in der Lage, steht mit einem Zeichen im Bild und wartet fünfzehn Parkminuten. Danach schreibt sie an den Gästeservice (./index.js)
+const imBild = ({ view: V }, q) => q.x > V.x0 + 1.5 && q.x < V.x1 - 1.5 && q.y > V.y0 + 4 && q.y < V.y1 - 4; // oben und unten liegen Uhr und Knöpfe darüber
 function grund(M, G, k, e) {
-  if (!M.haus) { const l = G.abschnitte.filter(a => a.ampel !== 'gruen'), g = l.length && M.gruppen.find(g => !g.sonder && !g.fest && l.some(a => a.nr === g.ab) && in_(M.view, g.x, g.y, -3)); if (g) return { art: 'gedraenge', g, wo: A[g.ab].n }; }
-  for (const S of alle(M)) { const i = S.typ === 'fahrt' ? S.leute.findIndex(q => in_(M.view, q.x, q.y, -3) && Math.hypot(q.x - e.u.x, q.y - e.u.y) > 2.5) : -1; if (i < 0) continue; const g = ausReihe(M, S, S.leute[i]), f = fakten(M, g, k); if (!f.bahn) continue; const art = !f.bahn.offen || f.bahn.steht ? 'steht' : f.bahn.wartezeit >= 10 ? 'warten' : null; if (art) return { art, g, wo: f.bahn.name }; }
-  const g = M.gruppen.find(g => !g.sonder && !g.fest && !g.dann && !g.draussen && !g.folgt && in_(M.view, g.x, g.y, -3)); if (!g || M.haus) return null; const f = fakten(M, g, k);
+  if (!M.haus) { const l = G.abschnitte.filter(a => a.ampel !== 'gruen'), g = l.length && M.gruppen.find(g => !g.sonder && !g.fest && l.some(a => a.nr === g.ab) && imBild(M, g)); if (g) return { art: 'gedraenge', g, wo: A[g.ab].n }; }
+  for (const S of alle(M)) { const i = S.typ === 'fahrt' ? S.leute.findIndex(q => imBild(M, q) && Math.hypot(q.x - e.u.x, q.y - e.u.y) > 2.5) : -1; if (i < 0) continue; const g = ausReihe(M, S, S.leute[i]), f = fakten(M, g, k); if (!f.bahn) continue; const art = !f.bahn.offen || f.bahn.steht ? 'steht' : f.bahn.wartezeit >= 10 ? 'warten' : null; if (art) return { art, g, wo: f.bahn.name }; }
+  const g = M.gruppen.find(g => !g.sonder && !g.fest && !g.dann && !g.draussen && !g.folgt && imBild(M, g)); if (!g || M.haus) return null; const f = fakten(M, g, k);
   return f.teuer ? { art: 'preis', g, wo: f.teuer.name || 'Eintritt' } : G.hunger > 0.75 ? { art: 'hunger', g, wo: A[g.ab]?.n || '' } : null;
 }
 function klagen(M, k, G, e, p, um) {

@@ -59,9 +59,9 @@ test('Gedränge: Der Ordner steht am vollen Abschnitt, seine Umleitung gilt in d
 });
 
 test('Beschwerde: hat einen Grund, ein Zeichen und fünfzehn Parkminuten; ohne Antwort liegt sie beim Gästeservice', () => {
-  const teuer = T => park(T.k()).befehl('leitung', { art: 'preisstufe', betrieb: 'kesselhaus', stufe: 5 }); let T = auf('13:00'); T.vor(1); T.lauf(1); assert.equal(stand(T.k()).offen, null, 'ohne Grund keine Beschwerde'); assert.ok(teuer(T).ok); for (let i = 0; i < 4 && !stand(T.k()).offen; i++) { T.vor(1); T.lauf(1); }
+  const teuer = T => park(T.k()).befehl('leitung', { art: 'preisstufe', betrieb: 'kesselhaus', stufe: 5 }); let T = auf('13:00'); T.vor(1); T.lauf(1); assert.equal(stand(T.k()).offen, null, 'ohne Grund keine Beschwerde'); assert.ok(teuer(T).ok); for (let i = 0; i < 12 && !stand(T.k()).offen; i++) { T.vor(1); T.lauf(1); }
   const p = stand(T.k()), g = B.M.klage; assert.equal(p.offen?.art, 'preis'); assert.equal(g.beschwerde, 'preis'); const r = red(g, T.k()); assert.equal(r.name, 'Beschwerde'); wahl(r, /normale Preis/).wirkung(T.k()); assert.equal(stand(T.k()).offen, null); T.vor(1); assert.equal(park(T.k()).lies('leitung').betriebe.kesselhaus.stufe, 3);
-  T = auf('13:00'); teuer(T); for (let i = 0; i < 4 && !stand(T.k()).offen; i++) { T.vor(1); T.lauf(1); } assert.ok(stand(T.k()).offen); for (let i = 0; i < 18; i++) T.vor(1); const q = stand(T.k()); assert.equal(q.post.length, 1); assert.equal(q.heute.murren, 1); assert.equal(q.offen, null);
+  T = auf('13:00'); teuer(T); for (let i = 0; i < 12 && !stand(T.k()).offen; i++) { T.vor(1); T.lauf(1); } assert.ok(stand(T.k()).offen); for (let i = 0; i < 18; i++) T.vor(1); const q = stand(T.k()); assert.equal(q.post.length, 1); assert.equal(q.heute.murren, 1); assert.equal(q.offen, null);
   const D = T.v = T.view('park-kassen', 8, 4, 1); T.vor(1); T.welt.punkt('besucher-gaesteservice'); assert.match(T.welt.blatt.text, /Zu teuer: Kesselhaus/); T.welt.waehle(T.welt.blatt.wahl.findIndex(o => /Freikarten/.test(o.text))); assert.equal(stand(T.k()).post.length, 0); assert.equal(stand(T.k()).treue, 4); assert.ok(D);
 });
 
