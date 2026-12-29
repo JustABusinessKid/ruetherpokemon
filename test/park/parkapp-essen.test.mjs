@@ -33,7 +33,7 @@ test('Tisch: reservieren, Dresscode mit Leihjacke, zum Tisch, Karte auf die Rech
   T.welt.zu(); while (min(T) < um - 9) T.vor(1); assert.ok(T.e.gesagt.some(t => /Euer Tisch im Lokal/.test(t))); assert.equal(T.welt.stand.flags['ziel-ort'], 'park-pyramide.tempelsaal');
   T.hin('park-pyramide.empfang', 'personal'); const b = T.rede('parkapp-tisch-tempelsaal'); assert.match(b.text, /Leihjacken/); T.sag('Leihjacke anziehen'); assert.equal(T.welt.stand.an.oben, 'parkapp-leihjacke'); T.sag('Mitgehen'); T.v = T.view('park-pyramide', 25, 20, 3); T.vor(0); if (T.welt.blatt?.dann) T.welt.weiter();
   assert.equal(T.st().tisch.da, true); assert.equal(T.welt.stand.zaehler['parkapp-am-tisch'], 1);
-  const S = T.e.sats; if (T.welt.blatt?.art !== 'karte') T.welt.oeffneKarte('parkapp-tisch-tempelsaal'); assert.equal(T.welt.blatt.art, 'karte'); T.welt.bestelle(T.welt.blatt.posten[0].id); T.vor(4); assert.equal(T.e.sats, S, 'am Tisch wird nichts abgebucht'); assert.ok(T.st().rechnung.length >= 1);
+  const S = T.e.sats; if (T.welt.blatt?.art !== 'karte') T.welt.oeffneKarte('parkapp-tisch-tempelsaal'); assert.equal(T.welt.blatt.art, 'karte'); for (const p of T.welt.blatt.posten.filter(p => p.euro)) assert.equal(p.rechnung, satsVon(T.welt.kontext(), p.euro), 'die Tischkarte nennt denselben Betrag wie die App'); assert.ok(T.welt.blatt.posten.some(p => p.rechnung > 0)); T.welt.bestelle(T.welt.blatt.posten[0].id); T.vor(4); assert.equal(T.e.sats, S, 'am Tisch wird nichts abgebucht'); assert.ok(T.st().rechnung.length >= 1);
   T.app('rechnung'); const offen = T.welt.blatt.sats; T.tu('zahle'); assert.equal(T.e.sats, S - offen); assert.equal(T.st().rechnung.length, 0); T.bild();
 });
 test('Tisch verfällt nach einer halben Stunde; Premium findet immer einen', () => {
