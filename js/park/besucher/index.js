@@ -2,9 +2,11 @@
 // Hier: Einlass und Abschied am Stahltor, der Reisebus, der Gästeservice in der Kassenhalle, das Gästebuch und der Zustand im Gedränge.
 import { wirke } from '../../ibiza/kern.js';
 import { park, parkuhr, offen } from '../simwelt.js';
+import { A, VORP } from '../sim/gaeste/netz.js';
+import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import bild, { M } from './bild.js';
 import { clean, sammlungen, stand, parkName } from './reden.js';
-import { busWo, klasseWo } from './leben.js';
+import { busWo, klasseWo, BUS } from './leben.js';
 
 const G = k => park(k)?.lies('gaeste'), o = (text, sagt, wirkung = null, x = {}) => ({ text, sagt, wirkung, ...x }), ade = (text = 'Weiter so.') => ({ text });
 const uhr = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
@@ -22,9 +24,17 @@ export const amTor = k => {
   return g.einlass.offen ? `${g.imPark} im Park, ${g.gekommen} kamen heute durch dieses Tor.${g.vorDemTor ? ` ${g.vorDemTor} warten davor.` : ''}${klasse(k)}` : `Zu. ${offen(k, 'park.tor')?.grund || ''} ${g.vorDemTor} warten davor.`;
 };
 export const umfrage = k => { const u = stand(k).heute.umfrage, n = u.length; if (!n) return 'Noch keiner gefragt. Wer nach Hause geht, hat drei Antworten frei. Fragen müsst ihr, mir sagen sie nur Tschüss.'; const m = Math.round(u.reduce((s, q) => s + q.warten, 0) / n), t = u.filter(q => q.preis).length, w = u.filter(q => q.wieder).length;
-  return `${n} Zettel. Zu lang gewartet: im Schnitt ${m} Minuten. Zu teuer: ${t}. Kommen wieder: ${w}.${n < 5 ? ` Bei fünf hefte ich es zusammen.` : ' Zusammengeheftet.'}`; };
-export const bilanz = k => { const p = stand(k), g = G(k), z = g?.zufriedenheit, l = z ? [['die Schlangen', z.abzugWartezeit], ['das Gedränge', z.abzugGedraenge], ['der Hunger', z.abzugHunger], ['die Preise', z.abzugPreis], ['der Dreck', z.abzugSauberkeit]].sort((a, b) => b[1] - a[1])[0] : null;
+  return `${n} Zettel. Angestanden: im Schnitt ${m} Minuten. Zu teuer: ${t}. Kommen wieder: ${w}.${n < 5 ? ` Bei fünf hefte ich es zusammen.` : ' Zusammengeheftet.'}`; };
+export const bilanz = k => { const p = stand(k), g = G(k); if (g && !g.eingelassen) return 'Fragt mich nach neun. Noch ist keiner drin, der sich beschweren könnte.'; const z = g?.zufriedenheit, l = z ? [['die Schlangen', z.abzugWartezeit], ['das Gedränge', z.abzugGedraenge], ['der Hunger', z.abzugHunger], ['die Preise', z.abzugPreis], ['der Dreck', z.abzugSauberkeit]].sort((a, b) => b[1] - a[1])[0] : null;
   return `${z ? `Zufrieden sind sie zu ${Math.round(z.gesamt)} von 100. ${l[1] >= 0.5 ? `Am meisten stören ${l[0]}.` : 'Es stört sie nichts Größeres.'}`.replace('stören der', 'stört der').replace('stören das', 'stört das') : ''} Geholfen habt ihr heute ${p.heute.geholfen}-mal.${p.heute.murren ? ` ${p.heute.murren}-mal ging einer brummend weiter.` : ''}`; };
+
+// Wo es am vollsten ist: erst, was die Zentrale meldet (überfüllte Gasse, gelbe Ampel), sonst der dichteste Weg dieser Minute. ort: für die Punkte auf dem Boden, manche Seitengasse hat keinen
+const slug = n => n.toLowerCase().replace(/[äöüß]/g, c => ({ ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' })[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+export function vollste(k) {
+  const g = G(k), l = [...M.voll].filter(([, v]) => v.ampel !== 'gruen' || v.gasse?.laeuft).map(([ab, v]) => ({ ab, ...v })), a = (l.length ? l : (g?.abschnitte || []).filter(a => a.nr !== VORP && a.art !== 'notgasse' && a.personen).map(a => ({ ab: a.nr, dichte: a.dichte, ampel: a.ampel }))).sort((a, b) => b.dichte - a.dichte)[0];
+  return a ? { ...a, name: a.gasse?.name || A[a.ab].n, ort: [`park.weg-${slug(A[a.ab].n)}`, `park.${slug(A[a.ab].n)}`].find(o => ORTE[o]) || null } : null;
+}
+const wo = k => { const a = vollste(k); return a ? `${a.name}. ${a.dichte.toLocaleString('de-DE', { maximumFractionDigits: 1 })} Leute auf den Quadratmeter. ${a.ampel === 'rot' ? 'Das ist rot. Ein Ordner steht schon da.' : a.ampel === 'gelb' ? 'Das ist gelb. Ein Ordner steht schon da.' : 'Ab zwei wird es gelb. Heute schieben sie nur, wenn sie wollen.'}${a.ort ? ' Den Punkten nach.' : ''}` : 'Nirgends. Man hört die Vögel.'; };
 
 const fahrer = (id, von, bis, feld, tut, x) => ({ id, name: 'Herr Lüders', zeigName: true, look: FAHRER, tags: ['reisebus'], versatz: 0, text: 'Fährt Reisebus. Sagt nie, wie lange schon.', tag: [{ von: '05:30', weg: true }, { von, ort: 'park.tor', platz: 'treff', tut }, { von: bis, weg: true }, { von, ort: 'park.tor', vorrang: true, at: [feld], tut }], ...x });
 export const figuren = [
@@ -34,7 +44,7 @@ export const figuren = [
     rede: [{ sagt: amTor, wahl: [
       o('Einlass stoppen.', () => antwort.text, befehl({ art: 'einlass', offen: false }), { wenn: k => !!G(k)?.einlass.offen }),
       o('Tor aufmachen.', () => antwort.text, befehl({ art: 'einlass', offen: true }), { wenn: k => !!G(k)?.einlass.gesperrt }),
-      o('Wie sind die Leute drauf?', bilanz), o('Was sagen die, die gehen?', umfrage, null, { wenn: k => { const P = parkuhr(k); return !!P && P.minute > 960; } }), ade()] }] },
+      o('Wie sind die Leute drauf?', bilanz), o('Wo ist es am vollsten?', wo, k => { const a = vollste(k); if (a?.ort) k.s.flags['ziel-ort'] = a.ort; }, { wenn: k => !!G(k)?.eingelassen }), o('Was sagen die, die gehen?', umfrage, null, { wenn: k => { const P = parkuhr(k); return !!P && P.minute > 960; } }), ade()] }] },
   // Herr Lüders steht tagsüber am Bus und abends am Tor. Zwei Figuren, weil ein festes Feld (vorrang, at) den ganzen Dienst lang gilt
   fahrer('besucher-busfahrer-halt', '08:30', '18:10', [336, 409], 'wischt den Spiegel', { nah: [{ r: 5, wenn: { zeit: ['08:30', '10:30'] }, sagt: ['Um acht heute Abend fahre ich. Um acht!', 'Merken Sie sich den Bus. Er ist der, der hier steht.'] }],
     rede: [{ sagt: k => (parkuhr(k)?.minute < 660 ? 'Alle ausgestiegen. Einer hat gefragt, ob ich mitkomme. Ich komme nie mit.' : 'Um acht geht es heim. Bis dahin habe ich eine Zeitung. Eine.'), wahl: [ade('Schönen Tag.')] }] }),
@@ -42,6 +52,7 @@ export const figuren = [
     rede: [{ wenn: k => stand(k).bus.was === 'da' && parkuhr(k)?.tag === stand(k).bus.tag, sagt: 'Achtundvierzig. Voll. So früh waren wir noch nie zu spät.', wahl: [ade('Gute Fahrt.')] },
       { wenn: k => busFehlt(k), sagt: k => `Achtundvierzig Plätze, sechsundvierzig Leute. Reihe sieben fehlt. Zuletzt gesehen: ${busWo(parkuhr(k))}. Bis Viertel vor neun warte ich hier am Tor, dann schlafen mir die anderen ein.`,
         wahl: [o('Wir holen sie.', k => `Zwei ältere Herrschaften. Er mit neuen Schuhen. Den Punkten nach zum ${busWo(parkuhr(k))}.`, k => { stand(k).bus = { tag: parkuhr(k).tag, was: 'sucht' }; k.s.flags['ziel-ort'] = `park.${busWo(parkuhr(k)).toLowerCase()}`; }), o('Fahren Sie ruhig.', 'Ohne Reihe sieben? Die haben die Kühltasche.')] },
+      { wenn: k => parkuhr(k)?.minute >= BUS[1], sagt: 'Reihe sieben bleibt leer. Die zwei nehmen ein Taxi, hat die Zentrale gesagt. Ich habe gewartet, bis der Erste geschnarcht hat.', wahl: [ade('Gute Fahrt.')] },
       { sagt: 'Um acht geht es heim. Spätestens. Meistens später.', wahl: [ade('Schönen Abend.')] }] }),
 ];
 const busFehlt = k => { const P = parkuhr(k); return !!P && !!busWo(P) && !(stand(k).bus.tag === P.tag && stand(k).bus.was === 'da'); };

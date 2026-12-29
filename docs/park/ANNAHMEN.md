@@ -93,7 +93,9 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P72 | `besucher`: Von der Schlange einer Bahn stehen 22 von 100 draußen, der Rest drinnen im Wartebereich. Für Tische und Toiletten rechnet die Simulation keine Schlange: Dort steht jemand an, sobald es im Haus eng wird | `js/park/besucher/schlangen.js`, `drinnen.js` |
 | P73 | `besucher`: Eine Beschwerde zur Zeit, frühestens alle 40 Parkminuten und nur mit Grund (Bahn steht oder ab 10 Minuten Wartezeit, Gedränge, Preise über der Liste, Hunger). Die 15 Minuten aus dem Auftrag laufen im Bild; danach liegt ein Brief beim Gästeservice | `js/park/besucher/leben.js` `grund` |
 | P74 | `besucher`: Klasse 4b kommt Montag bis Freitag mit Frau Wiese und zwölf Kindern, der Reisebus wartet jeden Abend bis 20:45 Uhr auf zwei Leute. Der Auftrag nennt beides nur als Wort | `js/park/besucher/leben.js` `KLASSE`, `BUS` |
-| P75 | `besucher`: Die Umfrage mit drei Fragen am Ausgang stellt die Gruppe selbst, die Antworten kommen aus der Zufriedenheit der Simulation; Herr Dornbusch am Stahltor zählt zusammen | `js/park/besucher/reden.js`, `index.js` |
+| P75 | `besucher`: Die Umfrage mit drei Fragen am Ausgang stellt die Gruppe selbst, die Antworten sind Wartezeit und Zufriedenheit einer Kohorte, die die Simulation gerade heimschickt; Herr Dornbusch am Stahltor zählt zusammen | `js/park/besucher/reden.js`, `index.js` |
+| P76 | `besucher`: Beim Störfall „Überfüllte Gasse“ zeigt das Bild einen Pulk im genannten Weg, auch wenn die Dichte im Wegenetz der Gäste dort grün ist: Es gilt die Zählung der Zentrale. Der Ordner bleibt danach noch eine halbe Parkstunde | `js/park/besucher/bild.js` `gedraenge` |
+| P77 | `besucher`: Nach 20:45 Uhr ist der Reisebus weg, die zwei Nachzügler nehmen ein Taxi | `js/park/besucher/index.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

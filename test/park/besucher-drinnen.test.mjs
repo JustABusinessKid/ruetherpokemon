@@ -34,6 +34,7 @@ test('Kommen und gehen: durch die Tür, nicht aus dem Nichts, und wer sitzt, mac
 });
 
 test('Toiletten: Durchgang mit Händewaschen; ohne Simulation leer und ohne Fehler', () => {
-  const T = auf('park-wc', '13:30'); B.M.haus.strom = 1; const tat = new Set(); lauf(T, 120, () => { B.M.haus.strom = 1; for (const g of B.M.gruppen) tat.add(g.dann); }); assert.ok(tat.has('wc') && tat.has('becken') && tat.has('raus'), [...tat].join());
+  const wer = {}; for (const zeit of ['09:40', '13:30']) { const T = auf('park-wc', zeit), tat = new Set(), da = new Set(); for (let m = 0; m < 24; m++) { T.vor(1); lauf(T, 5, () => { for (const g of B.M.gruppen) { tat.add(g.dann); for (const k of g.koepfe) da.add(k); } }); } wer[zeit] = da.size; assert.ok(tat.has('wc') && tat.has('becken') && tat.has('raus'), `${zeit}: ${[...tat].join()}`); }
+  assert.ok(wer['13:30'] > 25 && wer['13:30'] > wer['09:40'] * 2, JSON.stringify(wer)); // so viele, wie die Simulation schickt, ohne Nachhelfen
   setSimulation(null); try { const U = auf('park-kesselhaus', '13:00'); lauf(U, 2); assert.equal(B.M.gruppen.length, 0); } finally { setSimulation(); }
 });
