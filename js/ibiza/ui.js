@@ -52,6 +52,7 @@ export function createUi(stage, welt) {
   const $ = s => el.querySelector(s), blattEl = $('.iw-blatt');
   let root = null, hudKey = '', leuteAlt = '', sichtKey = '', test = false;
   let suche = ''; // Suchwort im Plan: bleibt, bis ein Ort gewählt ist
+  let planNah = false; // Plan herangeholt: Der Ausschnitt lässt sich schieben
   const ebenenAn = new Set(); // eingeschaltete Plan-Ebenen: bleiben, solange die Welt offen ist
 
   const RENDER = {
@@ -84,7 +85,7 @@ export function createUi(stage, welt) {
       ${b.gehoert?.length ? `<h4>Man hört</h4><ul class="iw-prog iw-hoert">${b.gehoert.map(g => `<li class="${g.jetzt ? 'laeuft' : ''}"><b>${g.jetzt ? 'jetzt' : 'dann'}</b><span>${esc(g.text)}<small>${esc([g.wo, g.wann].filter(Boolean).join(' · '))}</small></span>${g.ort ? `<button data-a="hin" data-id="${esc(g.ort)}" data-ev="${esc(g.id)}">Hin</button>` : '' /* ohne Ort kein Weg */}</li>`).join('')}</ul><h4>Programm</h4>` : '' /* ibiza:missionen */}
       ${b.punkte.length ? `<ul class="iw-prog">${b.punkte.map(p => `<li class="${p.aus ? 'aus' : p.laeuft ? 'laeuft' : ''}"><b>${esc(p.von)}</b><span>${p.aus ? `<s>${esc(p.name)}</s>` : esc(p.name)}<small>${p.ausfall ? `<em>${esc(p.ausfall)}</em>${p.wo && !p.aus ? ` · ${esc(p.wo)}` : ''}` : `${p.laeuft ? `läuft bis ${esc(p.bis)}` : `bis ${esc(p.bis)}`}${p.wo ? ` · ${esc(p.wo)}` : ''}`}</small></span>${p.laeuft || p.aus ? '' : `<button data-a="merken" data-id="${esc(p.id)}" class="${p.merkt ? 'gold' : ''}" aria-label="Erinnern">${p.merkt ? 'Gemerkt' : 'Merken'}</button>`}${p.ort && !p.aus ? `<button data-a="hin" data-id="${esc(p.ort)}" data-ev="${esc(p.id)}">Hin</button>` : ''}</li>`).join('')}</ul>` : `<p class="iw-text">${esc(weltWort('programm-leer', 'Für heute ist alles gelaufen. Bett oder Bar.'))}</p>`}
       ${b.warten.length ? `<h4>Zeit vergehen lassen</h4><p class="iw-text">${esc(weltWort('warteorte', 'Auf Bank, Liege oder am Tresen.'))}</p><div class="iw-fuss">${b.warten.map(w => `<button data-a="warten" data-id="${w.min}">${esc(w.text)}</button>`).join('')}</div>` : ''}`,
-    plan: b => { const w = b.orte.find(o => o.ort === b.wahl); return `${kopf(b.titel || weltWort('plan', 'Hotelplan'))}<div class="iw-planbox"></div>${b.ebenen?.length ? `<div class="iw-fuss iw-ebenen" role="group" aria-label="Ebenen">${b.ebenen.map(e => `<button data-a="ebene" data-id="${esc(e.id)}" class="${ebenenAn.has(e.id) ? 'gold' : ''}" aria-pressed="${ebenenAn.has(e.id)}"><i style="background:${farbe(e.farbe)}"></i>${esc(e.name)}</button>`).join('')}</div>` : '' /* Schalterzeile: eine Ebene je Knopf (wege.js planEbenen) */}
+    plan: b => { const w = b.orte.find(o => o.ort === b.wahl); return `${kopf(b.titel || weltWort('plan', 'Hotelplan'))}<div class="iw-planbox${planNah ? ' nah' : ''}"></div>${weltWort('plan-suche') ? `<div class="iw-fuss"><button data-a="plannah" aria-pressed="${planNah}">${planNah ? 'Ganzer Plan' : 'Näher heran'}</button></div>` : ''}${b.ebenen?.length ? `<div class="iw-fuss iw-ebenen" role="group" aria-label="Ebenen">${b.ebenen.map(e => `<button data-a="ebene" data-id="${esc(e.id)}" class="${ebenenAn.has(e.id) ? 'gold' : ''}" aria-pressed="${ebenenAn.has(e.id)}"><i style="background:${farbe(e.farbe)}"></i>${esc(e.name)}</button>`).join('')}</div>` : '' /* Schalterzeile: eine Ebene je Knopf (wege.js planEbenen) */}
       ${w ? `<div class="iw-planwahl"><p><b>${esc(w.name)}</b>${w.zeit ? ` · ${esc(w.zeit)}` : ''} · ${w.m} m</p><div class="iw-fuss"><button data-a="hin" data-id="${esc(w.ort)}" class="primary">Hinlaufen</button><button data-a="zeigweg" data-id="${esc(w.ort)}">Weg zeigen</button></div></div>` : `<p class="iw-text">${b.orte.length ? 'Ort antippen: auf dem Plan oder in der Liste.' : 'Noch leer. Der Plan füllt sich mit jedem Ort, den ihr seht.'}</p>`}
       ${weltWort('plan-suche') ? `<input class="iw-suche" type="search" data-suche placeholder="${esc(weltWort('plan-suche'))}" aria-label="${esc(weltWort('plan-suche'))}" value="${esc(suche)}">` : '' /* nur, wo die Welt es nennt: Der Parkplan hat 122 Orte */}
       <ul class="iw-orte">${b.orte.map(o => `<li><button data-a="planort" data-id="${esc(o.ort)}" class="${o.ort === b.wahl ? 'gold' : ''}"><i style="background:${farbe(o.farbe)}"></i><span>${esc(o.name)}</span><small>${esc(o.zeit)}</small></button></li>`).join('')}</ul>${b.rest ? `<p class="iw-text">${b.rest} Orte fehlen noch. ${b.ohneZug ? 'Hingehen oder fragen.' : 'Hingehen, fragen oder Bummelzug fahren.'}</p>` : ''}`; },
@@ -131,9 +132,11 @@ export function createUi(stage, welt) {
       plan = { el, cv: el.firstChild, karte: kartenKlein(el) };
       new ResizeObserver(() => { const p = plan.b, h = p.h || p.b; if (el.clientWidth) plan.karte.zeige(p.bilder, p.b * 32, h * 32, el.clientWidth * p.b / Math.max(p.b, h)); }).observe(el); // meldet sich auch beim Einhängen
     }
-    const { el, cv } = plan, g = cv.getContext('2d'), W = cv.width, B = Math.max(b.b, b.h || b.b) /* nicht quadratische Karten (Stadtplan) liegen oben links im Quadrat */, k = W / B;
+    const { el, cv } = plan, g = cv.getContext('2d'), soll = planNah ? 1600 : 640; if (cv.width !== soll) cv.width = cv.height = soll; // herangeholt: Die Zeichen bleiben klein und rücken auseinander
+    const W = cv.width, B = Math.max(b.b, b.h || b.b) /* nicht quadratische Karten (Stadtplan) liegen oben links im Quadrat */, k = W / B;
     plan.b = b;
-    blattEl.querySelector('.iw-planbox').append(el);
+    const box = blattEl.querySelector('.iw-planbox'); box.append(el);
+    if (planNah) { const z = b.orte.find(o => o.ort === b.wahl) || b.leute.at(-1); if (z) { box.scrollLeft = z.x / B * box.scrollWidth - box.clientWidth / 2; box.scrollTop = z.y / B * box.scrollHeight - box.clientHeight / 2; } }
     const kasten = (x, y, r, c) => { g.fillStyle = '#1E2A22'; g.fillRect(x - r - 3, y - r - 3, 2 * r + 6, 2 * r + 6); g.fillStyle = c; g.fillRect(x - r, y - r, 2 * r, 2 * r); };
     const im = await Promise.all(b.leute.map(l => lade(`sprites/${l.id}.png`)));
     if (plan.b !== b) return; // inzwischen neu gewählt
@@ -162,7 +165,7 @@ export function createUi(stage, welt) {
     else if (a === 'ding') welt.benutze(id); else if (a === 'wen') welt.tasche(welt.blatt?.offen === id ? null : id); else if (a === 'fuer') welt.benutze(id, b.dataset.wer); else if (a === 'pflege') welt.pflege(); else if (a === 'befinden') welt.zustaende(b.dataset.wer); else if (a === 'akt') welt.aktKnopf(id); else if (a === 'platz') welt.platzKnopf(id || ''); else if (a === 'los') welt.missionLos();
     else if (a === 'einsteigen') welt.steigEin(); else if (a === 'antworten') welt.antworten(); else if (a === 'raus') welt.steigAus();
     else if (a === 'test') zeigeTest();
-    else if (a === 'heute') welt.heute(); else if (a === 'plan') welt.plan(); else if (a === 'planort') welt.plan(id); else if (a === 'umschau') welt.umschauen(); else if (a === 'zustaende') welt.zustaende();
+    else if (a === 'heute') welt.heute(); else if (a === 'plan') welt.plan(); else if (a === 'plannah') { planNah = !planNah; welt.plan(plan?.b?.wahl ?? null); } else if (a === 'planort') welt.plan(id); else if (a === 'umschau') welt.umschauen(); else if (a === 'zustaende') welt.zustaende();
     else if (a === 'mehr') welt.mehr(); else if (a === 'hin') { if (b.dataset.ev) welt.reiseZum(b.dataset.ev, id); else welt.reiseNach(id); } else if (a === 'zeigweg') welt.zeigWeg(id); else if (a === 'wegweg') welt.wegWeg(); else if (a === 'merken') welt.merken(id);
     else if (a === 'runter') blattEl.scrollTop = 1e6;
     else if (a === 'eigen') welt.eigenTu(id, b.dataset.w ?? null);

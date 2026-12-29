@@ -1713,6 +1713,13 @@ dieser Haken: Ohne sie gilt an jeder Stelle, was bisher galt. Je Haken stehen zw
 Schlüssel in `worte`, die der Rahmen liest: `tasche` (Knopf der Leiste und Überschrift), `band` (Tasche, Meldung, Hinweis auf der Karte), `tagebuch`, `plan` (beide nur Überschrift; die Knöpfe heißen fest „Tagebuch“ und „Plan“), `abreise` (Knopf unter „Mehr“),
 `neuerTag`, `programm-leer`, `warteorte` (beide im Tagesprogramm), `kein-warteort` (Meldung). Die Ansicht und `js/app.js` fragen mit eigenen Schlüsseln über `wort(schlüssel, heutiger Text)` an der Weltebene (`betritt`) und an der Welt.
 
+**Eigenes Blatt eines Pakets** (Park-App): `blaetter: { '<paket>-…': { baue, html, tu, male } }` am Paket, geöffnet mit der Wirkung `blatt: '<id>'` oder `blatt: { id, …x }`.
+`baue(k, x)` gibt das Modell aus reinen Daten zurück (`seite` darin hält beim Neuzeichnen die Rollstelle; belegt sind nur `art`, `form`, `x`, `eigenMin`), `html(modell, { esc, kopf, fmt })`
+den Text, `male(element, modell)` malt danach in Zeichenflächen. Ein Knopf `data-a="eigen" data-id="<was>" data-w="<wert>"` ruft `tu(k, was, wert, x)`: neues `x`, `null` = zu. Jede
+Weltminute baut sich das Blatt neu. **Tipp auf ein Gebäude:** `haus(k, { x, y, karte, enter })` am Paket gibt eine Wirkung zurück (oder nichts: dann geht es wie bisher hinein); die Tür selbst führt immer
+hinein. **Geführte Kamera:** `blick(karte)` einer Schicht darf neben `x`, `y` auch `zoom` nennen. **Plan:** Nennt die Welt das Wort `plan-suche`, hat ihr Plan ein Suchfeld und „Näher heran“
+(dreifacher Ausschnitt zum Schieben). Test: `test/park/parkapp-rahmen.test.mjs`.
+
 **Weitere Haken.**
 
 - **Ortsverzeichnis der Lichtkarte:** `lichtquellen(karte, w, h, feld, orte)` und `createLicht(…, el, orte)`; `welt.js` reicht `env.orte`.
