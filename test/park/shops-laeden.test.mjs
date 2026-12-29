@@ -75,6 +75,11 @@ test('Grabungskiste braucht das Set, gibt dreimal am Tag etwas her und füllt di
   for (let t = 0; t < 12; t++) { T.welt.zu(); T.vor(1440); for (let i = 0; i < 3; i++) { oeffne(T, 'shops-grabungskiste'); if (T.welt.blatt.wahl.some(w => w.text === 'Graben')) waehl(T, 'Graben'); } } assert.equal(Object.keys(T.welt.kontext().s.alben['shops-funde']).length, 6);
 });
 
+test('Hinter dem linken Regal im Tempelwächter liegt der Gang ins Herz der Pyramide', () => {
+  const T = welt(); assert.match(satz(oeffne(T, 'shops-regal')), /Kratzer/); waehl(T, 'roten Buch'); assert.match(satz(oeffne(T, 'shops-regal')), /steht offen/);
+  const t = T.welt.figuren.N.kanten['park-pyramide'].find(q => q.zu === 'park-u-herz-der-pyramide'); assert.ok(Math.hypot(t.x + 0.5 - 28.5, t.y + 0.5 - 13.5) < 1.5, 'die Tür ist da, wo das Regal steht');
+});
+
 test('Postkarten kommen beantwortet zurück, Karten zeichnen Kreuze in den Plan, das Fernrohr liest die Schlangen der Simulation', () => {
   const T = welt(); kaufe(T, 'shops-tempelwaechter', 'postkarten'); T.welt.tasche(); T.welt.benutze('shops-postkarten'); waehl(T, 'Kapitän'); let k = T.welt.kontext(); assert.equal(hat(k.s, 'shops-postkarten'), 9); T.welt.zu(); T.vor(1440); assert.ok(T.welt.kontext().s.buch.some(e => /Sand ist nur Meer/.test(e.text)));
   assert.deepEqual(planEbenen('park', T.welt.kontext()), []); T.welt.stelle({ zeit: '12:00' }); T.vor(1); kaufe(T, 'shops-schiffskammer', 'seekarte'); const E = planEbenen('park', T.welt.kontext()); assert.equal(E.length, 1); assert.equal(E[0].punkte.length, 3); assert.equal(E[0].linien.length, 6);

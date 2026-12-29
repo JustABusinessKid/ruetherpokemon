@@ -37,7 +37,7 @@ let puffer = null; // was einmal je Sekunde reicht: { karte, ab, … }
 function jetzt(c) {
   if (puffer?.karte === c.karte && c.t >= puffer.ab && c.t < puffer.ab + 1000) return puffer;
   const k = c.kx(), S = stand(k), wo = { 'park-mechanikerladen': 'mechanikerladen', 'park-schiffskammer': 'schiffskammer', 'park-arktisstation': 'arktisstation' }[c.karte];
-  return (puffer = { karte: c.karte, ab: c.t, S, ms: k.l.ms, nacht: k.l.min < 420 || k.l.min > 1200, laden: !!wo && lage(k, { wo: c.karte, sim: wo, zeiten: [['09:00', '20:00']] }).offen, schirme: STAENDE.filter(s => s.karte === c.karte).map(s => ({ ...s, an: auf(k), wer: aufDemBild(k, s.b) })) });
+  return (puffer = { karte: c.karte, ab: c.t, S, ms: k.l.ms, regal: k.s.einmal['shops-regal'] === k.l.tag, nacht: k.l.min < 420 || k.l.min > 1200, laden: !!wo && lage(k, { wo: c.karte, sim: wo, zeiten: [['09:00', '20:00']] }).offen, schirme: STAENDE.filter(s => s.karte === c.karte).map(s => ({ ...s, an: auf(k), wer: aufDemBild(k, s.b) })) });
 }
 const nah = (c, x, y, r = 2) => x > c.view.x0 - r && x < c.view.x1 + r && y > c.view.y0 - r && y < c.view.y1 + r;
 
@@ -53,6 +53,7 @@ const RAUM = {
     for (let i = 0; i < 6; i++) { const a = Math.sin(t / 2600) * 0.9 + i * Math.PI / 3; R(g, '#E2A45E', 8.5 * T + Math.cos(a) * 11 * U - U, 5.1 * T + Math.sin(a) * 11 * U - U, 3 * U, 3 * U); } // das Steuerrad schwingt wie in der Dünung
   },
   'park-pyramide'(g, c, J, T, U, t) {
+    if (J.regal && nah(c, 28.5, 13)) { R(g, '#120D0A', 28.08 * T, 12.12 * T, 0.7 * T, 1.72 * T); R(g, '#3A2716', 28.72 * T, 12.12 * T, 0.1 * T, 1.72 * T); for (let i = 0; i < 4; i++) { g.globalAlpha = 0.5 - i * 0.1; R(g, '#FFC86A', 28.14 * T, (13.72 - i * 0.14) * T, 0.56 * T, 0.12 * T); } g.globalAlpha = 1; } // das Regal steht offen
     if (!nah(c, 45.5, 10, 6)) return; const p = (t / 2600) % 1; if (p < 0.35) { const s = Math.sin(p / 0.35 * Math.PI) * 4 * U; R(g, '#FFF3C4', 45.6 * T - s, 9.7 * T, s * 2 + U, U); R(g, '#FFF3C4', 45.6 * T, 9.7 * T - s, U, s * 2 + U); } // aus dem Sand blinkt etwas
   },
   'park-arktisstation'(g, c, J, T, U, t) {

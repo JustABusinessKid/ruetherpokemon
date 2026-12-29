@@ -24,6 +24,11 @@ const kiste = { id: 'shops-grabungskiste', name: 'Grabungskiste', ort: PYR, plat
   { wenn: k => gegraben(k) >= GRABEN, sagt: 'Für heute ist die Kiste durchwühlt. Amina vergräbt über Nacht Neues. Sie sagt, sie wisse nie, was.' },
   { sagt: k => `Sand, Kelle, Pinsel. Heute noch ${GRABEN - gegraben(k) === 1 ? 'ein Versuch' : `${GRABEN - gegraben(k)} Versuche`}.`, wahl: [{ text: 'Graben', wirkung: grabe, sagt: () => `${FUNDE[zuletzt][1]}. ${FUNDE[zuletzt][2]}` }, { text: 'Knieschoner schonen' }] }] };
 
+// ---------- Das Regal vor dem Geheimgang (die Tür dahinter gehört der Karte, der Einlass dem Paket der Unterkünfte) ----------
+const regal = { id: 'shops-regal', name: 'Bücherregal', karte: 'park-pyramide', at: [28.5, 14.4], zeichen: 'lupe', geheim: true, ohneMerk: true, rede: [
+  { wenn: { einmal: 'shops-regal' }, sagt: 'Vier Regale, eins davon hat Kratzer auf dem Boden, im Halbkreis. Ein rotes Buch steht vor: „Umbauten an Pyramiden, Band 1“.', wahl: [{ text: 'Am roten Buch ziehen', wirkung: { einmal: 'shops-regal', laune: 5, zaehle: 'shops-regal', effekt: { art: 'bebt' }, ton: 'step', tagebuch: 'Hinter dem linken Regal im Tempelwächter liegt ein Gang.' }, sagt: 'Es klackt. Das Regal schwingt auf, dahinter ein Gang mit warmem Licht. Herr Nassar sieht sehr konzentriert auf einen Skarabäus.' }, { text: 'Nichts anfassen' }] },
+  { sagt: 'Das Regal steht offen. Der Gang führt nach oben, ins Herz der Pyramide. Antippen und hineingehen.' }] };
+
 // ---------- Mechanikerhose: Wer sie trägt, wird gefragt ----------
 const verirrt = { id: 'shops-verirrt', name: 'Herr mit Parkplan', look: { hemd: '#7FA05A', hose: '#8A5D36', haar: '#8A8178', brille: true }, tags: ['gast'], versatz: 0, tag: [{ von: '05:30', weg: true }], rede: [{ sagt: 'Ich halte den Plan richtig herum. Der Park steht falsch.' }] };
 const FRAGE = [{ sagt: '„Entschuldigung, Sie arbeiten doch hier. Wo geht es denn zur Toilette?“', wahl: [
@@ -45,7 +50,7 @@ const lesen = { rede: { id: 'shops-mappe', name: 'Fotomappe', bild: `${B}mappe`,
 export default {
   id: 'shops', schichten: [bild, gross], planEbenen,
   orte: einer('orte'), karten: einer('karten'),
-  punkte: [...bau.flatMap(b => b.punkte), ...Bote.punkte, ...Foto.punkte, ...Suite.punkte(stellbar), kiste],
+  punkte: [...bau.flatMap(b => b.punkte), ...Bote.punkte, ...Foto.punkte, ...Suite.punkte(stellbar), kiste, regal],
   figuren: [...bau.flatMap(b => b.figuren), ...Foto.figuren, Bote.bote, verirrt],
   dinge: { ...dinge, 'shops-mappe': { name: 'Fotomappe', bild: `${B}mappe`, stapel: 1, tags: ['shops', 'bleibt'], text: 'Alle Fahrtfotos. Zum Aufhängen in der Diele der Suite.', benutzen: { text: 'Aufschlagen', bleibt: true, wirkung: { tun: lesen } } } },
   sammlungen: [Foto.sammlung, { id: 'shops-funde', name: 'Funde aus der Kiste', text: 'Ausgegraben im Tempelwächter, mit Kelle und Knieschoner.', bild: `${B}grabungsset`, eintraege: FUNDE.map(([f, name, text]) => ({ id: `shops-fund-${f}`, name, text, bild: B + f, von: 'shops-grabungskiste' })), belohnung: [{ alle: true, text: 'Alle sechs Funde', wirkung: { laune: 12, ruf: { shops: 10 }, tagebuch: 'Die Kiste ist leer. Amina hat geklatscht, sehr leise.' } }] }],
