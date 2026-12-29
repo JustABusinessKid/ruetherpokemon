@@ -113,7 +113,7 @@ def grotte(base, top, fe, ort):
     p = lambda x, y: fe.px(x, y); d = ImageDraw.Draw(base)
     # Steg am Westufer der Lagune mit Leiter, Fässern und Lampen
     a, b = p(208.6, 236.6), p(213.4, 238.4); d.rectangle([a[0] + 6, a[1] + 8, b[0] + 8, b[1] + 12], fill=(20, 40, 52)); d.rectangle([a[0], a[1], b[0], b[1]], fill=BOHLE[1], outline=INK)
-    for x in range(a[0] + 9, b[0], 9): d.line([(x, a[1] + 1), (x, b[1] - 1)], fill=BOHLE[3 + (x // 9) % 2])
+    for x in range(a[0] + 9, b[0], 9): d.line([(x, a[1] + 1), (x, b[1] - 1)], fill=BOHLE[3 + ((x - a[0]) // 9) % 2])
     d.rectangle([a[0], b[1], b[0], b[1] + 6], fill=BOHLE[3], outline=INK)
     for x in (a[0] + 4, (a[0] + b[0]) // 2, b[0] - 6): d.rectangle([x, b[1] - 8, x + 6, b[1] + 16], fill=BOHLE[2], outline=INK)
     for n, x, y, s in (("faesser", 209.6, 237.3, 3), ("kisten", 211.0, 237.2, 2), ("tau", 212.8, 238.0, 1), ("faesser", 224.6, 236.0, 1), ("kisten", 226.3, 238.5, 4), ("saecke", 207.6, 240.6, 1), ("faesser", 219.0, 242.6, 7), ("kisten", 213.0, 243.0, 1), ("anker", 223.6, 241.9, 0), ("stockfisch", 204.6, 238.0, 0)): KU.KATALOG["hf_" + n](base, top, *p(x, y), seed=s)

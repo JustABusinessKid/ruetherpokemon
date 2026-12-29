@@ -10,8 +10,10 @@
   python tools/park/bake.py bausteine [modul]           Namen aller Bausteine (bau, wald, platz, gruen, hafen, mauern, boden, haeuser)
   python tools/park/bake.py naht [n]                    Selbstprüfung: überlappende Fenster sind Pixel für Pixel gleich
   python tools/park/bake.py all [prozesse]              ganze Karte: Bilder nach art/ibiza/in-park/, js/ibiza/park/licht.gen.js, Spielkarte mit bake (tools/park/spiel.py)
+  python tools/park/bake.py teil X0 Y0 X1 Y1 [prozesse]  wie all, aber nur die Blöcke (64 x 64 Felder), die das Rechteck schneidet; gröbere Stufen, Licht und Spielkarte ganz
+  python tools/park/bake.py grenzen [prozesse]          Selbstprüfung nach all: Streifen quer über jede Blockgrenze neu gerechnet, gegen die gebackenen Bilder verglichen
   python tools/park/bake.py licht [prozesse]            nur js/ibiza/park/licht.gen.js (ohne Bilder)"""
-import hashlib, json, math, pathlib, sys, time
+import hashlib, json, math, pathlib, sys, tempfile, time
 from multiprocessing import Pool
 import numpy as np
 from PIL import Image, ImageDraw
@@ -128,33 +130,43 @@ def naht(n=len(NAHT), procs=4):
 
 
 # ---------------------------------------------------------------- ganze Karte
-KW = dict(lossless=True, quality=80, method=4)            # wie tools/stadt/export.py; quality 100 mit method 6 (zusatz.backe) braucht auf dieser Karte mehrere Stunden
+KW = dict(lossless=True, quality=100, method=4)           # method 6 (zusatz.backe) braucht auf dieser Karte Stunden und spart nichts
+FARBEN = {"welt": 128, "rand": 48}                        # Palette der gröberen Stufen: Mitteln erfindet zehntausende Zwischenfarben, ungekürzt wäre Stufe 1 größer als Stufe 0 (Messwerte: docs/park/karte.md)
+
+
+def _palette(im, L, X, Y):
+    """Farben eines Stücks der Stufe L auf FARBEN kürzen (ohne Rasterung, Deckung bleibt). Stücke ganz außerhalb der vier Welten und des Betriebshofs kommen mit weniger aus"""
+    s = (CHUNK << L) // TP; b = F.bereich_feld()[Y * s:(Y + 1) * s, X * s:(X + 1) * s]; n = FARBEN["welt" if (b != F.BEREICHE.index("rand")).any() else "rand"]
+    q = im.convert("RGB").quantize(n, method=Image.Quantize.MEDIANCUT, kmeans=2, dither=Image.Dither.NONE).convert("RGB")
+    if im.mode == "RGBA": q.putalpha(im.getchannel("A"))
+    return q
 
 
 def _packe(base, top, X0, Y0, stufe, out):
-    """Bildstücke eines Blocks schreiben, Namen wie zusatz.backe: <ebene>-<stufe>-<x>-<y>.webp -> [y * 100 + x der top-Stücke]"""
-    tops = []
+    """Bildstücke eines Blocks schreiben, Namen wie zusatz.backe: <ebene>-<stufe>-<x>-<y>.webp; leere top-Stücke gibt es nicht"""
     for cy in range(0, base.height, CHUNK):
         for cx in range(0, base.width, CHUNK):
-            X, Y = X0 + cx // CHUNK, Y0 + cy // CHUNK; box = (cx, cy, min(cx + CHUNK, base.width), min(cy + CHUNK, base.height)); base.crop(box).save(out / f"base-{stufe}-{X}-{Y}.webp", **KW); q = top.crop(box)
-            if q.getextrema()[3][1] > 0: q.save(out / f"top-{stufe}-{X}-{Y}.webp", **KW); tops.append(Y * 100 + X)
-    return tops
+            X, Y = X0 + cx // CHUNK, Y0 + cy // CHUNK; box = (cx, cy, min(cx + CHUNK, base.width), min(cy + CHUNK, base.height)); base.crop(box).save(out / f"base-{stufe}-{X}-{Y}.webp", **KW); q = top.crop(box); f = out / f"top-{stufe}-{X}-{Y}.webp"
+            q.save(f, **KW) if q.getextrema()[3][1] > 0 else f.unlink(missing_ok=True)
+
+
+def _lichtdatei(x, y): return pathlib.Path(tempfile.gettempdir()) / f"park-licht-{x}-{y}.json"      # Lichter je Block, damit teil nur die eigenen Blöcke rechnet
 
 
 def _block(a):
     import render as R
-    x, y, w, h, out = a; li = []; base, top = R.window(x, y, w, h, licht=li); return _packe(base.convert("RGB"), top, x // CHUNK, y // CHUNK, 0, pathlib.Path(out)), li
+    x, y, w, h, out = a; li = []; base, top = R.window(x, y, w, h, licht=li); _packe(base.convert("RGB"), top, x // CHUNK, y // CHUNK, 0, pathlib.Path(out)); _lichtdatei(x, y).write_text(json.dumps(li), encoding="utf-8")
 
 
 def _grob(a):
-    """ein Stück der Stufe L aus den vier Stücken der Stufe davor (wie zusatz.backe) -> y * 100 + x, wenn es ein top-Stück ist"""
+    """ein Stück der Stufe L aus den vier Stücken der Stufe davor (wie zusatz.backe)"""
     layer, L, X, Y, wl, hl, out = a; out = pathlib.Path(out); im = Image.new("RGB" if layer == "base" else "RGBA", (CHUNK * 2, CHUNK * 2)); da = False
     for dy in (0, 1):
         for dx in (0, 1):
             f = out / f"{layer}-{L - 1}-{2 * X + dx}-{2 * Y + dy}.webp"
             if f.exists(): im.paste(Image.open(f), (dx * CHUNK, dy * CHUNK)); da = True
-    if not da: return None
-    im.crop((0, 0, min(CHUNK * 2, wl - 2 * X * CHUNK), min(CHUNK * 2, hl - 2 * Y * CHUNK))).reduce(2).save(out / f"{layer}-{L}-{X}-{Y}.webp", **KW); return Y * 100 + X if layer == "top" else None
+    if not da: return
+    _palette(im.crop((0, 0, min(CHUNK * 2, wl - 2 * X * CHUNK), min(CHUNK * 2, hl - 2 * Y * CHUNK))).reduce(2), L, X, Y).save(out / f"{layer}-{L}-{X}-{Y}.webp", **KW)
 
 
 def _lichtblock(a):
@@ -165,16 +177,19 @@ def _lichtblock(a):
 def _bloecke(): return [(bx, by, min(BLOCK, WP - bx), min(BLOCK, HP - by)) for by in range(0, HP, BLOCK) for bx in range(0, WP, BLOCK)]
 
 
-def backe(procs=3, out=None):
+def backe(procs=3, out=None, nur=None):
     """Bilder nach art/ibiza/in-park/ -> (bake-Objekt für zusatz.mission, Lichter). Dieselben Dateien, Stufen und Angaben wie zusatz.backe, aber `procs` Prozesse rechnen und packen
-    gleichzeitig. Wer eine kleine Probe über den Rahmen backen will: zusatz.backe(id, render.fenster, groesse=(W, H))"""
+    gleichzeitig. Wer eine kleine Probe über den Rahmen backen will: zusatz.backe(id, render.fenster, groesse=(W, H)). nur = Rechteck in Feldern: nur dessen Blöcke, der Rest bleibt liegen"""
     out = pathlib.Path(out or K.ROOT / f"art/ibiza/in-{K.KARTE}"); stufen = max(1, min(6, math.ceil(math.log2(max(WP, HP) / 2048)) + 1)); assert math.ceil(WP / CHUNK) <= 100, "höchstens 100 Bildstücke je Zeile"
-    out.mkdir(parents=True, exist_ok=True); [f.unlink() for f in out.glob("*.webp")]; licht = []; tops = {L: [] for L in range(stufen)}; t = time.time(); L_ = _bloecke()
+    out.mkdir(parents=True, exist_ok=True); [f.unlink() for f in out.glob("*.webp") if not nur or f.name.split("-")[1] != "0"]; t = time.time()
+    L_ = [b for b in _bloecke() if not nur or b[0] < nur[2] * TP and b[0] + b[2] > nur[0] * TP and b[1] < nur[3] * TP and b[1] + b[3] > nur[1] * TP]
     with Pool(procs, maxtasksperchild=12) as pool:                                # neue Prozesse nach 12 Blöcken: gemerkte Häuser geben ihren Speicher frei
-        for i, (tp, li) in enumerate(pool.imap_unordered(_block, [(*b, str(out)) for b in L_])): tops[0] += tp; licht += li; print(f"  Block {i + 1} von {len(L_)}, {time.time() - t:.0f}s", flush=True)
+        for i, _ in enumerate(pool.imap_unordered(_block, [(*b, str(out)) for b in L_])): print(f"  Block {i + 1} von {len(L_)}, {time.time() - t:.0f}s", flush=True)
         for L in range(1, stufen):
             wl, hl = math.ceil(WP / (1 << (L - 1))), math.ceil(HP / (1 << (L - 1))); nx, ny = math.ceil(math.ceil(WP / (1 << L)) / CHUNK), math.ceil(math.ceil(HP / (1 << L)) / CHUNK)
-            tops[L] = [v for v in pool.imap_unordered(_grob, [(la, L, X, Y, wl, hl, str(out)) for la in ("base", "top") for Y in range(ny) for X in range(nx)]) if v is not None]
+            list(pool.imap_unordered(_grob, [(la, L, X, Y, wl, hl, str(out)) for la in ("base", "top") for Y in range(ny) for X in range(nx)]))
+        licht = [e for li in pool.imap(_lichtblock, [b for b in _bloecke() if not _lichtdatei(*b[:2]).exists()]) for e in li] + [e for b in _bloecke() if _lichtdatei(*b[:2]).exists() for e in json.loads(_lichtdatei(*b[:2]).read_text(encoding="utf-8"))]
+    tops = {L: [int(y) * 100 + int(x) for f in out.glob(f"top-{L}-*.webp") for x, y in [f.stem.split("-")[2:]]] for L in range(stufen)}
     h = hashlib.sha256(); fs = sorted(out.glob("*.webp")); [(h.update(f.name.encode()), h.update(f.read_bytes())) for f in fs]
     print(f"Zusatzkarte {K.KARTE}: {WP} x {HP} Pixel, {stufen} Stufen, {len(fs)} Bildstücke, {sum(f.stat().st_size for f in fs) / 1e6:.1f} MB, {time.time() - t:.0f}s -> {out}")
     return {"dir": f"art/ibiza/in-{K.KARTE}", "chunk": CHUNK, "levels": stufen, "top": {L: sorted(v) for L, v in tops.items()}, "v": h.hexdigest()[:8]}, licht
@@ -207,9 +222,40 @@ def licht(procs=3):
     with Pool(procs) as pool: licht_schreiben([e for li in pool.imap_unordered(_lichtblock, _bloecke()) for e in li])
 
 
-def alles(procs=3):
+def _gebacken(name, x, y, w, h):
+    """Ausschnitt (Weltpixel) aus den Bildstücken der feinsten Stufe"""
+    im = Image.new("RGB" if name == "base" else "RGBA", (w, h)); out = K.ROOT / f"art/ibiza/in-{K.KARTE}"
+    for Y in range(y // CHUNK, (y + h - 1) // CHUNK + 1):
+        for X in range(x // CHUNK, (x + w - 1) // CHUNK + 1):
+            f = out / f"{name}-0-{X}-{Y}.webp"
+            if f.exists(): im.paste(Image.open(f), (X * CHUNK - x, Y * CHUNK - y))
+    return np.asarray(im)
+
+
+def _grenze(a):
+    import render as R
+    base, top = R.window(*a); out = []
+    for name, u in (("base", base.convert("RGB")), ("top", top)):
+        u, v = np.asarray(u).astype(int), _gebacken(name, *a).astype(int)
+        if name == "top": u, v = u * (u[..., 3:] > 0), v * (v[..., 3:] > 0)       # durchsichtige Pixel haben keine Farbe
+        d = np.abs(u - v).max(2); j = np.argwhere(d)
+        if len(j): out.append(f"{name} {len(j)} Pixel, Felder {(a[0] + j[:, 1].min()) / TP:.1f}/{(a[1] + j[:, 0].min()) / TP:.1f} bis {(a[0] + j[:, 1].max()) / TP:.1f}/{(a[1] + j[:, 0].max()) / TP:.1f}")
+    return out
+
+
+def grenzen(procs=4, breit=256):
+    """alle Blockgrenzen: Streifen von 256 Pixeln Breite, je Block einer. Was dort anders aussieht als im gebackenen Block, hängt am Ausschnitt und wäre eine Naht"""
+    L = [(x - breit // 2, by, breit, bh) for x in range(BLOCK, WP, BLOCK) for bx, by, _, bh in _bloecke() if bx == 0] + [(bx, y - breit // 2, bw, breit) for y in range(BLOCK, HP, BLOCK) for bx, by, bw, _ in _bloecke() if by == 0]; fehler = []; t = time.time()
+    with Pool(procs) as pool:
+        for i, o in enumerate(pool.imap_unordered(_grenze, L, chunksize=2)): fehler += o; print("  ", o, flush=True) if o else None
+    print(f"{len(L)} Streifen, {time.time() - t:.0f}s")
+    if fehler: raise SystemExit(f"{len(fehler)} Nähte")
+    print("ok: keine Naht an den Blockgrenzen")
+
+
+def alles(procs=3, nur=None):
     import render, spiel                                                          # noqa: F401  (render zuerst: spiel lädt tools/ibiza/zusatz.py, dort heißt ein Modul gleich)
-    bake, li = backe(procs); licht_schreiben(li); spiel.schreibe(bake)
+    bake, li = backe(procs, nur=nur); licht_schreiben(li); spiel.schreibe(bake)
 
 
 if __name__ == "__main__":
@@ -223,6 +269,8 @@ if __name__ == "__main__":
     elif b in ("haeuser", "gebaeude", "regeln"): liste(b, a[1])
     elif b == "naht": naht(*(int(v) for v in a[1:2]))
     elif b == "all": alles(int(a[1]) if len(a) > 1 else 3)
+    elif b == "teil": alles(int(a[5]) if len(a) > 5 else 3, [float(v) for v in a[1:5]])
+    elif b == "grenzen": grenzen(int(a[1]) if len(a) > 1 else 4)
     elif b == "licht": licht(int(a[1]) if len(a) > 1 else 3)
     elif b == "bausteine":
         import render as R

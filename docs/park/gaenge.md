@@ -33,7 +33,7 @@ Prüfbild: `python tools/park/gaenge.py bild <png> x y w h [zoom]` in Feldern.
 
 - **Unten:** 27 Türen an den Feldern der JSON. `legend[…].feld` ist die Kulissentür oben, `hub: 8` steht an den vier Liften (Sekunden).
 - **Oben:** Das Feld genau über einem Zugang liegt fast immer mitten in einem Bauwerk. Die Kulissentür ist das nächste feste Feld, das an ein Bauwerk und an vom Haupteingang
-  erreichbaren Boden derselben Welt grenzt, mindestens 5 Felder neben jeder Besuchertür und 7 neben der nächsten Kulissentür. `legend[…]`: `enter: 'park-gaenge'`, `getarnt: true`.
+  erreichbaren Boden derselben Welt grenzt, mindestens 5 Felder neben jeder Besuchertür und 7 neben der nächsten Kulissentür, nie unter einer Schiene, dem Stahltor oder dem Verbindungsgang des Polarhotels (sonst läge sie im Bild verdeckt). Gezeichnet sind sie in `tools/park/k_kulisse.py`. `legend[…]`: `enter: 'park-gaenge'`, `getarnt: true`.
   `karte.gangtueren` nennt Kennung → Feld, die Orte heißen `park.kulissentuer-<name>` (Art `kulissentuer`, Merkmal `backstage`, nicht im Plan).
 - **Rahmen heute** (`js/app.js` 1805 bis 1822): Türziele mit Feld gibt es nur für das Resort (`out:x,y`). Zwischen zwei Zusatzkarten kommt man an der **ersten** Tür an, die zurück nennt.
   Darum steht unten vorerst `enter: 'park'`.
@@ -131,9 +131,9 @@ Prüfbild: `python tools/park/gaenge.py bild <png> x y w h [zoom]` in Feldern.
 | ▤ | `park-gaenge.zugang-zentrallager` | Zentrallager | betrieb | 371/381 | 371/376 | 371/375 | 6.4 m | 365 m |
 | ▥ | `park-gaenge.zugang-giesshalle` | Gießhalle | maschinen | 157/306 | 176/288 | 176/287 | 33.5 m | 316 m |
 | ▦ | `park-gaenge.zugang-turbinenhalle` | Turbinenhalle | maschinen | 322/368 | 312/388 | 312/389 | 28.6 m | 294 m |
-| ▧ | `park-gaenge.zugang-kesselhaus` | Kesselhaus | maschinen | 274/325 | 270/326 | 269/326 | 5.3 m | 214 m |
-| ▨ | `park-gaenge.zugang-dampfkessel` | Dampfkessel | maschinen | 225/307 | 227/310 | 227/311 | 4.6 m | 249 m |
-| ▩ | `park-gaenge.zugang-haupteingang` | Haupteingang | maschinen | 280/385 | 286/383 | 285/383 | 8.1 m | 270 m |
+| ▧ | `park-gaenge.zugang-kesselhaus` | Kesselhaus | maschinen | 274/325 | 272/330 | 271/330 | 6.9 m | 214 m |
+| ▨ | `park-gaenge.zugang-dampfkessel` | Dampfkessel | maschinen | 225/307 | 231/308 | 231/309 | 7.8 m | 249 m |
+| ▩ | `park-gaenge.zugang-haupteingang` | Haupteingang | maschinen | 280/385 | 286/380 | 285/380 | 10.0 m | 270 m |
 | ▪ | `park-gaenge.zugang-sturmbucht` | Sturmbucht | hafen | 147/237 | 156/241 | 157/241 | 12.6 m | 273 m |
 | ▫ | `park-gaenge.zugang-schmugglergrotte` | Schmugglergrotte | hafen | 223/236 | 216/220 | 216/219 | 22.4 m | 135 m |
 | ▬ | `park-gaenge.zugang-markthalle` | Markthalle | hafen | 215/210 | 217/213 | 217/214 | 4.6 m | 100 m |
@@ -144,7 +144,7 @@ Prüfbild: `python tools/park/gaenge.py bild <png> x y w h [zoom]` in Feldern.
 | ▱ | `park-gaenge.zugang-dschungelcamp` | Dschungelcamp | dschungel | 295/194 | 289/193 | 289/192 | 7.8 m | 43 m |
 | ▲ | `park-gaenge.zugang-familienachterbahn` | Familienachterbahn | dschungel | 418/180 | 415/189 | 415/190 | 12.1 m | 204 m |
 | △ | `park-gaenge.zugang-polarlichterhalle` | Polarlichterhalle | polar | 393/281 | 400/258 | 400/257 | 30.8 m | 271 m |
-| ▴ | `park-gaenge.zugang-polarhotel` | Polarhotel | polar | 430/248 | 430/251 | 430/252 | 3.8 m | 334 m |
+| ▴ | `park-gaenge.zugang-polarhotel` | Polarhotel | polar | 430/248 | 425/251 | 425/252 | 7.5 m | 334 m |
 | ▵ | `park-gaenge.zugang-polarimbiss` | Polarimbiss | polar | 367/248 | 359/243 | 359/242 | 12.1 m | 238 m |
 | ▶ | `park-gaenge.zugang-sanitaet` | Sanität | betrieb | 437/358 | 437/354 | 437/353 | 5.1 m | 433 m |
 | ▷ | `park-gaenge.lift-maschinen` | Fahrzeuglift Reich der Maschinen | maschinen | 186/326 | 191/335 | 191/336 | 13.2 m | 273 m |

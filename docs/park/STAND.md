@@ -7,16 +7,16 @@ Abgehakt wird nur, was gebaut **und** geprüft ist. Nach einer Unterbrechung zue
 
 ## Lage
 
-- **Stand 28.12.2026, Stufe 1 Daten:** Die Spielkarte `park` (560 × 560 Felder, Start 280/420, 61 Türen als Kulisse) und ihr Ortsverzeichnis (239 Orte, 4.309 Stellen) stehen, **ohne Bilder**.
-  Werkzeuge `tools/park/karte.py` (lädt JSON und Tabellen, gibt alles in Feldern her) und `tools/park/spiel.py` (Notgassen, Karte, Orte). Übergabe mit allen Kennungen, Türzielen, Messwerten
-  und den Lücken des Rahmens: `docs/park/karte.md`. Prüfung: `node --test test/park/` (9 von 9).
-- **Nächster Schritt:** Stufe 1 Bilder: die Karte aus `karte.spielraster()` backen (`art/ibiza/in-park/`) und `bake` in `tools/park/spiel.py` einhängen; parallel der Rahmen für die zweite Welt.
+- **Stand 29.12.2026, Stufe 1 fertig, Stufe 2 als Karte fertig (Branch `pk-karte`):** Die Karte `park` ist gebacken (2.895 Bildstücke, 88,6 MB, `art/ibiza/in-park/`), alle vier Welten, Betriebshof und Umland sind gezeichnet, keine Naht an den Blockgrenzen.
+  Die Ebene `park-gaenge` ist eingemischt, die 27 Kulissentüren sind auf der Außenkarte zu sehen. Befehle, Messwerte, Schwächen je Bereich: `docs/park/karte.md`, „Bilder: Backstraße“; Gänge: `docs/park/gaenge.md`; Anleitung zum Zeichnen: `tools/park/NOTES.md`.
+  Prüfung: `node --test "test/park/*.test.mjs"` (22 von 22), `zusatzkarten`, `seite`, `rahmen` (23 von 23), Firefox in Handybreite an vier Stellen ohne Fehler in der Konsole.
+- **Nächster Schritt:** Mit dem Rahmen der zweiten Welt (`pk-r1` bis `pk-r5`) zusammenführen, dann `python tools/park/gaenge.py daten` und `python tools/park/spiel.py` (Türziele mit Feld), Bildschicht für `js/ibiza/park/licht.gen.js`, `sw.js` neu erzeugen.
 - **Notgassen:** acht von zehn liegen im Raster (3 Felder breit, zusammen 572 m, jedes geänderte Feld in `tools/park/data/notgassen.json`). Notausgang 3 und 4 liegen an der Außenwand des Hafenhotels:
   Im Park führt kein Weg dorthin, der kein benanntes Gebäude quert. Dort gibt es nur den Durchlass durch den Zaunstreifen.
 - **Bekannte Fehler:** (1) Innere Notgasse zu Notausgang 3 und 4 fehlt. (2) Unten steht „Wasserfallgrotte (kapsel, 1500 Euro, 329/181)“; laut JSON und Auftrag liegt sie bei 340/188 (329/181 ist „Hinter dem Wasserfall“).
   (3) `test/ibiza-welt/langlauf.test.mjs`, „Urlaub 13“, schlägt fehl, seit `park` eingetragen ist („Gespräche ohne Ende“: Ousmane, Paket `laeden`); ohne `park` läuft er durch. Einzelheiten in `docs/park/karte.md`, „Was fehlt“.
-  (4) Im Browser ist die Karte nicht angesehen.
-- **Wichtige Entscheidungen:** `docs/park/ANNAHMEN.md`; zur Karte `docs/park/karte.md` (Türen ohne Ziel als Kulisse, Regeln der Notgassen, Arten und Merkmale der Orte, Stellen der versteckten Unterkünfte).
+  (4) Bis zum neuen Rahmen führt jede Kulissentür an den Zugang Sicherheitszentrale. (5) Nachtlicht des Parks liegt nur als Daten vor. (6) Auf den Parkplätzen gehen Figuren über die gezeichneten Autos (Raster der JSON).
+- **Wichtige Entscheidungen:** `docs/park/ANNAHMEN.md`; zur Karte `docs/park/karte.md` (Türen ohne Ziel als Kulisse, Regeln der Notgassen, Arten und Merkmale der Orte, Stellen der versteckten Unterkünfte, Farbpalette der gröberen Bildstufen).
 - **Fehlt von außen:** nichts.
 
 ## Übertragung: 3D-Auftrag → Welt wie Ibiza
@@ -44,215 +44,215 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 
 - [x] Tabellen des Auftrags ausgelesen, Anzahlen und Flächen gegen den Auftrag geprüft (`tools/park/quelle.py`, `plan.py`; gegen die JSON: `test/park/karte.test.mjs`)
 - [x] Raster, 61 Türen und 89 Orte der JSON übernommen
-- [x] Karte `park` als Zusatzkarte, begehbar, alle Türen erreichbar (ohne Bilder; Türen ohne Innenraum sind Kulisse)
-- [ ] 731 Kulissenbauten als einzelne Häuser in den Baumassen des Rasters (Dächer nach der Draufsicht)
-- [ ] Plan der Welt mit allen Orten
+- [x] Karte `park` als Zusatzkarte, begehbar, alle Türen erreichbar (Türen ohne Innenraum sind Kulisse)
+- [ ] 731 Kulissenbauten als einzelne Häuser in den Baumassen des Rasters (Dächer nach der Draufsicht) (gebaut: 506 Häuser und 161 Felsmassive, die 731 des Auftrags sind nicht erreicht; `docs/park/karte.md`, „Häuser“)
+- [x] Plan der Welt mit allen Orten (122 Einträge; Betriebshof und Personalparkplatz stehen mit Absicht nicht darin)
 
 **Bereiche**
-- [ ] Reich der Maschinen (51622 m²)
-- [ ] Hafenstadt des 19. Jahrhunderts (37530 m²)
-- [ ] Dschungelabenteuer (55611 m²)
-- [ ] Polarlichterwelt (27819 m²)
-- [ ] Betriebshof (6234 m²)
-- [ ] Phase-2-Fläche vorgehalten (24310 m²)
+- [x] Reich der Maschinen (51622 m²)
+- [x] Hafenstadt des 19. Jahrhunderts (37530 m²)
+- [x] Dschungelabenteuer (55611 m²)
+- [x] Polarlichterwelt (27819 m²)
+- [x] Betriebshof (6234 m²)
+- [x] Phase-2-Fläche vorgehalten (24310 m²) (abgesteckt)
 
 **Plätze**
-- [ ] Kesselplatz (1488 m²)
-- [ ] Fabrikhof (1266 m²)
-- [ ] Tempelplatz (1012 m²)
-- [ ] Dorfplatz (1072 m²)
-- [ ] Hansaplatz (542 m²)
-- [ ] Verteilerplatz (3027 m²)
+- [x] Kesselplatz (1488 m²)
+- [x] Fabrikhof (1266 m²)
+- [x] Tempelplatz (1012 m²)
+- [x] Dorfplatz (1072 m²)
+- [x] Hansaplatz (542 m²)
+- [x] Verteilerplatz (3027 m²)
 
 **Wege**
-- [ ] Dampfgasse (9.5 m breit, 358/504 → 327/399)
-- [ ] Schlackengasse (8.2 m breit, 325/394 → 215/334)
-- [ ] Hinterhofgasse (6.4 m breit, 281/408 → 344/460)
-- [ ] Seitengasse Reich der Maschinen (6.4 m breit, 274/426 → 263/438)
-- [ ] Ventilgasse (8.2 m breit, 327/392 → 361/288)
-- [ ] Kohlengasse (8.2 m breit, 329/394 → 421/377)
-- [ ] Seitengasse Reich der Maschinen (6.4 m breit, 366/388 → 357/470)
-- [ ] Schmugglertor (8.2 m breit, 215/334 → 197/282)
-- [ ] Ankergasse (7.8 m breit, 237/222 → 227/137)
-- [ ] Netzmachergasse (8.2 m breit, 267/253 → 327/206)
-- [ ] Seitengasse Hafenstadt (6.4 m breit, 284/242 → 264/282)
-- [ ] Teergasse (6.4 m breit, 193/260 → 227/137)
-- [ ] Seitengasse Hafenstadt (5.6 m breit, 240/188 → 197/190)
-- [ ] Lotsengang (5.6 m breit, 255/170 → 292/222)
-- [ ] Pfad der Ahnen (8.2 m breit, 327/206 → 405/228)
-- [ ] Schlucht (8.2 m breit, 361/288 → 405/228)
-- [ ] Tempelring (7.8 m breit, 405/228 → 370/168)
-- [ ] Seitengasse Dschungelabenteuer (6.4 m breit, 405/132 → 413/120)
-- [ ] Eisspalte (8.2 m breit, 494/237 → 517/287)
-- [ ] Der vergessene Tempel (5.6 m breit, 348/179 → 385/146)
-- [ ] Seitengasse Dschungelabenteuer (5.6 m breit, 494/237 → 535/245)
-- [ ] Nordlichtgasse (8.2 m breit, 517/287 → 421/377)
-- [ ] Gletscherspalte (9.5 m breit, 508/305 → 517/333)
-- [ ] Zugang Gießhalle (6.4 m breit, 236/364 → 217/366)
-- [ ] Zugang Volldampf (6.4 m breit, 358/468 → 381/468)
-- [ ] Zugang Pyramide (7.8 m breit, 408/224 → 424/212)
-- [ ] Zugang Polarhotel (6.4 m breit, 517/300 → 528/300)
+- [x] Dampfgasse (9.5 m breit, 358/504 → 327/399)
+- [x] Schlackengasse (8.2 m breit, 325/394 → 215/334)
+- [x] Hinterhofgasse (6.4 m breit, 281/408 → 344/460)
+- [x] Seitengasse Reich der Maschinen (6.4 m breit, 274/426 → 263/438)
+- [x] Ventilgasse (8.2 m breit, 327/392 → 361/288)
+- [x] Kohlengasse (8.2 m breit, 329/394 → 421/377)
+- [x] Seitengasse Reich der Maschinen (6.4 m breit, 366/388 → 357/470)
+- [x] Schmugglertor (8.2 m breit, 215/334 → 197/282)
+- [x] Ankergasse (7.8 m breit, 237/222 → 227/137)
+- [x] Netzmachergasse (8.2 m breit, 267/253 → 327/206)
+- [x] Seitengasse Hafenstadt (6.4 m breit, 284/242 → 264/282)
+- [x] Teergasse (6.4 m breit, 193/260 → 227/137)
+- [x] Seitengasse Hafenstadt (5.6 m breit, 240/188 → 197/190)
+- [x] Lotsengang (5.6 m breit, 255/170 → 292/222)
+- [x] Pfad der Ahnen (8.2 m breit, 327/206 → 405/228)
+- [x] Schlucht (8.2 m breit, 361/288 → 405/228)
+- [x] Tempelring (7.8 m breit, 405/228 → 370/168)
+- [x] Seitengasse Dschungelabenteuer (6.4 m breit, 405/132 → 413/120)
+- [x] Eisspalte (8.2 m breit, 494/237 → 517/287)
+- [x] Der vergessene Tempel (5.6 m breit, 348/179 → 385/146)
+- [x] Seitengasse Dschungelabenteuer (5.6 m breit, 494/237 → 535/245)
+- [x] Nordlichtgasse (8.2 m breit, 517/287 → 421/377)
+- [x] Gletscherspalte (9.5 m breit, 508/305 → 517/333)
+- [x] Zugang Gießhalle (6.4 m breit, 236/364 → 217/366)
+- [x] Zugang Volldampf (6.4 m breit, 358/468 → 381/468)
+- [x] Zugang Pyramide (7.8 m breit, 408/224 → 424/212)
+- [x] Zugang Polarhotel (6.4 m breit, 517/300 → 528/300)
 
 **Wasser**
-- [ ] Hafenbecken
-- [ ] Kanal Ost
-- [ ] Kanal West
+- [x] Hafenbecken
+- [x] Kanal Ost
+- [x] Kanal West
 
 **Bauten als Körper mit Tür** (Eingang und Vorplatz)
-- [ ] Kassen · Gästeservice (325/512, 15 × 11 m, 6.0 m hoch)
-- [ ] Medizinische Station 1 (391/512, 15 × 11 m, 6.0 m hoch)
-- [ ] Besucherparkplatz (358/629, 650 × 157 m)
-- [ ] Parkplatz Hafenhotel (83/199, 63 × 45 m)
-- [ ] Parkplatz Polarhotel (641/300, 54 × 45 m)
-- [ ] Personalparkplatz (641/455, 76 × 45 m)
+- [x] Kassen · Gästeservice (325/512, 15 × 11 m, 6.0 m hoch)
+- [x] Medizinische Station 1 (391/512, 15 × 11 m, 6.0 m hoch)
+- [x] Besucherparkplatz (358/629, 650 × 157 m)
+- [x] Parkplatz Hafenhotel (83/199, 63 × 45 m)
+- [x] Parkplatz Polarhotel (641/300, 54 × 45 m)
+- [x] Personalparkplatz (641/455, 76 × 45 m)
 
 **Bauten als Körper mit Tür** (Reich der Maschinen)
-- [ ] Gießhalle · Der Sturz der Maschine (196/379, 67 × 45 m, 22.0 m hoch)
-- [ ] Turbinenhalle · Multi-Launch Coaster (412/473, 64 × 40 m, 18.0 m hoch)
-- [ ] Mechanikerladen (300/461, 15 × 15 m, 6.9 m hoch)
-- [ ] Schornstein-Lounge (335/433, 14 × 13 m, 12.0 m hoch)
-- [ ] Der Dampfkessel (300/412, 15 × 13 m, 9.0 m hoch)
-- [ ] Kesselhaus (356/409, 23 × 19 m, 8.5 m hoch)
-- [ ] Walzwerk (262/379, 22 × 17 m, 8.5 m hoch)
-- [ ] Toiletten Maschinen (290/453, 10 × 9 m, 6.9 m hoch)
-- [ ] Wartebereich Der Sturz der Maschine (227/382, 20 × 20 m, 12.0 m hoch)
-- [ ] Wartebereich Volldampf (379/434, 17 × 16 m, 9.0 m hoch)
-- [ ] Premium-Lounge (345/367, 15 × 12 m, 9.0 m hoch)
-- [ ] Information Maschinen · Kinderwarteraum (319/441, 13 × 10 m, 8.0 m hoch)
-- [ ] Toiletten Schlackengasse (250/396, 10 × 9 m, 7.0 m hoch)
-- [ ] Toiletten Kohlengasse (391/383, 10 × 9 m, 6.0 m hoch)
-- [ ] Toiletten Verteilerplatz (303/475, 11 × 10 m, 7.0 m hoch)
-- [ ] Toiletten Ventilgasse (321/348, 10 × 9 m, 6.0 m hoch)
-- [ ] Toiletten Hinterhof (278/443, 10 × 9 m, 6.0 m hoch)
-- [ ] Stahltor (358/494, 27 × 8 m, 14.0 m hoch)
-- [ ] Kühlhaustor (427/372, 19 × 9 m, 6.5 m hoch)
-- [ ] Mini-Fabrik (258/450, 48 × 34 m)
-- [ ] Die Schaltzentrale (327/395, 22 × 18 m)
-- [ ] Kesselplatz (325/394, 46 × 41 m)
+- [x] Gießhalle · Der Sturz der Maschine (196/379, 67 × 45 m, 22.0 m hoch)
+- [x] Turbinenhalle · Multi-Launch Coaster (412/473, 64 × 40 m, 18.0 m hoch)
+- [x] Mechanikerladen (300/461, 15 × 15 m, 6.9 m hoch)
+- [x] Schornstein-Lounge (335/433, 14 × 13 m, 12.0 m hoch)
+- [x] Der Dampfkessel (300/412, 15 × 13 m, 9.0 m hoch)
+- [x] Kesselhaus (356/409, 23 × 19 m, 8.5 m hoch)
+- [x] Walzwerk (262/379, 22 × 17 m, 8.5 m hoch)
+- [x] Toiletten Maschinen (290/453, 10 × 9 m, 6.9 m hoch)
+- [x] Wartebereich Der Sturz der Maschine (227/382, 20 × 20 m, 12.0 m hoch)
+- [x] Wartebereich Volldampf (379/434, 17 × 16 m, 9.0 m hoch)
+- [x] Premium-Lounge (345/367, 15 × 12 m, 9.0 m hoch)
+- [x] Information Maschinen · Kinderwarteraum (319/441, 13 × 10 m, 8.0 m hoch)
+- [x] Toiletten Schlackengasse (250/396, 10 × 9 m, 7.0 m hoch)
+- [x] Toiletten Kohlengasse (391/383, 10 × 9 m, 6.0 m hoch)
+- [x] Toiletten Verteilerplatz (303/475, 11 × 10 m, 7.0 m hoch)
+- [x] Toiletten Ventilgasse (321/348, 10 × 9 m, 6.0 m hoch)
+- [x] Toiletten Hinterhof (278/443, 10 × 9 m, 6.0 m hoch)
+- [x] Stahltor (358/494, 27 × 8 m, 14.0 m hoch)
+- [x] Kühlhaustor (427/372, 19 × 9 m, 6.5 m hoch)
+- [x] Mini-Fabrik (258/450, 48 × 34 m)
+- [x] Die Schaltzentrale (327/395, 22 × 18 m)
+- [x] Kesselplatz (325/394, 46 × 41 m)
 
 **Bauten als Körper mit Tür** (Hafenstadt)
-- [ ] Die Schmugglergrotte (289/299, 81 × 46 m, 15.0 m hoch)
-- [ ] Hafenhotel (161/187, 222 × 53 m, 19.0 m hoch)
-- [ ] Kapitänskajüte (213/215, 17 × 13 m, 13.0 m hoch)
-- [ ] Markthalle am Kai (275/267, 16 × 13 m, 10.0 m hoch)
-- [ ] Hafenkneipe (189/234, 15 × 13 m, 11.0 m hoch)
-- [ ] Die Schiffskammer (218/298, 14 × 12 m, 10.0 m hoch)
-- [ ] Kontorhaus · Anleger Hafenrundfahrt (261/221, 14 × 13 m, 13.0 m hoch)
-- [ ] Station Sturmbucht (197/300, 12 × 10 m, 9.0 m hoch)
-- [ ] Eiskiosk am Leuchtturm (237/295, 8 × 7 m, 6.0 m hoch)
-- [ ] Toiletten Hafen (253/196, 10 × 9 m, 7.0 m hoch)
-- [ ] Information Hafen · Kinderwarteraum (189/280, 10 × 8 m, 9.0 m hoch)
-- [ ] Toiletten Teergasse (177/231, 9 × 9 m, 7.0 m hoch)
-- [ ] Toiletten Hansaplatz (239/154, 9 × 7 m, 7.0 m hoch)
-- [ ] Toiletten Netzmachergasse (298/208, 10 × 9 m, 7.0 m hoch)
-- [ ] Toiletten Hafenbecken (254/290, 10 × 9 m, 7.0 m hoch)
-- [ ] Schmugglertor (217/336, 17 × 9 m, 11.0 m hoch)
-- [ ] Leuchtturm der Winde (233/262, 17 × 17 m, 65.0 m hoch)
-- [ ] Hafenbecken (230/256, 64 × 57 m)
-- [ ] Sturmbucht · Der Zorn der See (170/308, 59 × 54 m)
-- [ ] Hafenrundfahrt (159/212, 121 × 52 m)
-- [ ] Hansaplatz (225/143, 31 × 25 m)
+- [x] Die Schmugglergrotte (289/299, 81 × 46 m, 15.0 m hoch)
+- [x] Hafenhotel (161/187, 222 × 53 m, 19.0 m hoch)
+- [x] Kapitänskajüte (213/215, 17 × 13 m, 13.0 m hoch)
+- [x] Markthalle am Kai (275/267, 16 × 13 m, 10.0 m hoch)
+- [x] Hafenkneipe (189/234, 15 × 13 m, 11.0 m hoch)
+- [x] Die Schiffskammer (218/298, 14 × 12 m, 10.0 m hoch)
+- [x] Kontorhaus · Anleger Hafenrundfahrt (261/221, 14 × 13 m, 13.0 m hoch)
+- [x] Station Sturmbucht (197/300, 12 × 10 m, 9.0 m hoch)
+- [x] Eiskiosk am Leuchtturm (237/295, 8 × 7 m, 6.0 m hoch)
+- [x] Toiletten Hafen (253/196, 10 × 9 m, 7.0 m hoch)
+- [x] Information Hafen · Kinderwarteraum (189/280, 10 × 8 m, 9.0 m hoch)
+- [x] Toiletten Teergasse (177/231, 9 × 9 m, 7.0 m hoch)
+- [x] Toiletten Hansaplatz (239/154, 9 × 7 m, 7.0 m hoch)
+- [x] Toiletten Netzmachergasse (298/208, 10 × 9 m, 7.0 m hoch)
+- [x] Toiletten Hafenbecken (254/290, 10 × 9 m, 7.0 m hoch)
+- [x] Schmugglertor (217/336, 17 × 9 m, 11.0 m hoch)
+- [x] Leuchtturm der Winde (233/262, 17 × 17 m, 65.0 m hoch)
+- [x] Hafenbecken (230/256, 64 × 57 m)
+- [x] Sturmbucht · Der Zorn der See (170/308, 59 × 54 m)
+- [x] Hafenrundfahrt (159/212, 121 × 52 m)
+- [x] Hansaplatz (225/143, 31 × 25 m)
 
 **Bauten als Körper mit Tür** (Dschungelabenteuer)
-- [ ] Die Pyramide (454/188, 63 × 63 m, 40.0 m hoch)
-- [ ] Station Die Rache der Inka (414/110, 40 × 16 m, 10.0 m hoch)
-- [ ] Station Familienachterbahn (536/236, 29 × 11 m, 6.0 m hoch)
-- [ ] Dschungelcamp (387/251, 19 × 16 m, 8.0 m hoch)
-- [ ] Expeditionscafé (354/165, 15 × 11 m, 7.0 m hoch)
-- [ ] Station Dschungel-Schweber (398/191, 15 × 12 m, 8.0 m hoch)
-- [ ] Toiletten Dschungel (462/263, 11 × 9 m, 6.0 m hoch)
-- [ ] Information Dschungel · Kinderwarteraum (426/253, 13 × 10 m, 7.0 m hoch)
-- [ ] Medizinische Station 2 (490/252, 16 × 11 m, 7.0 m hoch)
-- [ ] Toiletten Schlucht (376/261, 10 × 9 m, 6.0 m hoch)
-- [ ] Toiletten Tempelring (499/166, 10 × 9 m, 6.0 m hoch)
-- [ ] Toiletten Ahnenpfad (336/190, 10 × 9 m, 6.0 m hoch)
-- [ ] Toiletten Pyramide (431/129, 10 × 9 m, 6.0 m hoch)
-- [ ] Tunnel zur Schlucht (360/293, 16 × 11 m, 10.0 m hoch)
-- [ ] Wurzeltunnel (321/207, 16 × 12 m, 10.0 m hoch)
-- [ ] Der vergessene Tempel (339/156, 57 × 37 m)
-- [ ] Tempelplatz (404/230, 40 × 32 m)
+- [x] Die Pyramide (454/188, 63 × 63 m, 40.0 m hoch)
+- [x] Station Die Rache der Inka (414/110, 40 × 16 m, 10.0 m hoch)
+- [x] Station Familienachterbahn (536/236, 29 × 11 m, 6.0 m hoch)
+- [x] Dschungelcamp (387/251, 19 × 16 m, 8.0 m hoch)
+- [x] Expeditionscafé (354/165, 15 × 11 m, 7.0 m hoch)
+- [x] Station Dschungel-Schweber (398/191, 15 × 12 m, 8.0 m hoch)
+- [x] Toiletten Dschungel (462/263, 11 × 9 m, 6.0 m hoch)
+- [x] Information Dschungel · Kinderwarteraum (426/253, 13 × 10 m, 7.0 m hoch)
+- [x] Medizinische Station 2 (490/252, 16 × 11 m, 7.0 m hoch)
+- [x] Toiletten Schlucht (376/261, 10 × 9 m, 6.0 m hoch)
+- [x] Toiletten Tempelring (499/166, 10 × 9 m, 6.0 m hoch)
+- [x] Toiletten Ahnenpfad (336/190, 10 × 9 m, 6.0 m hoch)
+- [x] Toiletten Pyramide (431/129, 10 × 9 m, 6.0 m hoch)
+- [x] Tunnel zur Schlucht (360/293, 16 × 11 m, 10.0 m hoch)
+- [x] Wurzeltunnel (321/207, 16 × 12 m, 10.0 m hoch)
+- [x] Der vergessene Tempel (339/156, 57 × 37 m)
+- [x] Tempelplatz (404/230, 40 × 32 m)
 
 **Bauten als Körper mit Tür** (Polarlichterwelt)
-- [ ] Polarlichterhalle (522/386, 113 × 111 m, 24.0 m hoch)
-- [ ] Hotel Polarforschungsstation (554/302, 56 × 43 m, 14.0 m hoch)
-- [ ] Polarimbiss · Forscherlunch (464/317, 11 × 10 m, 7.0 m hoch)
-- [ ] Arktisches Café (488/287, 14 × 9 m, 7.0 m hoch)
-- [ ] Die Arktisstation (486/313, 14 × 11 m, 7.0 m hoch)
-- [ ] Restaurant Forschungsstation (450/322, 15 × 10 m, 9.0 m hoch)
-- [ ] Information Polar · Kinderwarteraum (499/324, 13 × 10 m, 7.0 m hoch)
-- [ ] Toiletten Dorfplatz (473/296, 10 × 8 m, 6.0 m hoch)
-- [ ] Toiletten Polar (436/350, 10 × 8 m, 6.0 m hoch)
-- [ ] Klimaschleuse (516/269, 30 × 15 m, 11.0 m hoch)
-- [ ] Dorfplatz (507/304, 39 × 34 m)
+- [x] Polarlichterhalle (522/386, 113 × 111 m, 24.0 m hoch)
+- [x] Hotel Polarforschungsstation (554/302, 56 × 43 m, 14.0 m hoch)
+- [x] Polarimbiss · Forscherlunch (464/317, 11 × 10 m, 7.0 m hoch)
+- [x] Arktisches Café (488/287, 14 × 9 m, 7.0 m hoch)
+- [x] Die Arktisstation (486/313, 14 × 11 m, 7.0 m hoch)
+- [x] Restaurant Forschungsstation (450/322, 15 × 10 m, 9.0 m hoch)
+- [x] Information Polar · Kinderwarteraum (499/324, 13 × 10 m, 7.0 m hoch)
+- [x] Toiletten Dorfplatz (473/296, 10 × 8 m, 6.0 m hoch)
+- [x] Toiletten Polar (436/350, 10 × 8 m, 6.0 m hoch)
+- [x] Klimaschleuse (516/269, 30 × 15 m, 11.0 m hoch)
+- [x] Dorfplatz (507/304, 39 × 34 m)
 
 **Bauten als Körper mit Tür** (Betriebshof)
-- [ ] Verwaltung (470/463, 27 × 16 m, 16.0 m hoch)
-- [ ] Mitarbeiterkantine (499/463, 29 × 16 m, 6.0 m hoch)
-- [ ] Zentralwerkstatt (531/461, 27 × 18 m, 9.0 m hoch)
-- [ ] Sanität · Parkfeuerwehr (561/459, 25 × 13 m, 7.0 m hoch)
-- [ ] Anlieferung · Rampe zum Zentrallager (474/489, 34 × 15 m, 9.0 m hoch)
-- [ ] Energiezentrale · Wäscherei (507/489, 29 × 15 m, 9.0 m hoch)
-- [ ] Hubschrauberlandeplatz (551/482, 21 × 21 m)
+- [x] Verwaltung (470/463, 27 × 16 m, 16.0 m hoch)
+- [x] Mitarbeiterkantine (499/463, 29 × 16 m, 6.0 m hoch)
+- [x] Zentralwerkstatt (531/461, 27 × 18 m, 9.0 m hoch)
+- [x] Sanität · Parkfeuerwehr (561/459, 25 × 13 m, 7.0 m hoch)
+- [x] Anlieferung · Rampe zum Zentrallager (474/489, 34 × 15 m, 9.0 m hoch)
+- [x] Energiezentrale · Wäscherei (507/489, 29 × 15 m, 9.0 m hoch)
+- [x] Hubschrauberlandeplatz (551/482, 21 × 21 m)
 
 ## Stufe 2: Servicegänge, Räume, Aufzüge, Röntgenblick
 
-- [ ] Gangnetz als Ebene `park-gaenge`: 49 Teilstücke, 2.203 m, 4 m breit, Farbleitstreifen je Welt, Brandabschnitte mit Toren
+- [x] Gangnetz als Ebene `park-gaenge`: 49 Teilstücke, 2.203 m, 4 m breit, Farbleitstreifen je Welt, Brandabschnitte mit Toren
 - [ ] Röntgenblick: Gänge, Räume und Leitungen über der Karte
 - [ ] Verkehr unten: Elektrokart selbst fahren, Transporter, Reinigungsmaschinen, Ladestationen im Kart-Depot
 - [ ] Zutritt per Karte, offene Türen melden sich in der Zentrale
 
-**Zugänge (Treppe und Lastenaufzug, oben als Kulissentür getarnt)**
-- [ ] Sicherheitszentrale (336/240)
-- [ ] Verwaltung (470/463)
-- [ ] Mitarbeiterkantine (500/463)
-- [ ] Energiezentrale (507/488)
-- [ ] Zentrallager (475/488)
-- [ ] Gießhalle (202/392)
-- [ ] Turbinenhalle (412/472)
-- [ ] Kesselhaus (352/417)
-- [ ] Dampfkessel (289/394)
-- [ ] Haupteingang (358/493)
-- [ ] Sturmbucht (188/305)
-- [ ] Schmugglergrotte (287/302)
-- [ ] Markthalle (276/269)
-- [ ] Kapitänskajüte (231/213)
-- [ ] Hafenhotel (199/137)
-- [ ] Die Rache der Inka (412/110)
-- [ ] Pyramide (448/206)
-- [ ] Dschungelcamp (379/249)
-- [ ] Familienachterbahn (535/231)
-- [ ] Polarlichterhalle (504/361)
-- [ ] Polarhotel (551/318)
-- [ ] Polarimbiss (470/318)
-- [ ] Sanität (560/459)
+**Zugänge (Treppe und Lastenaufzug, oben als Kulissentür getarnt; Türziele mit Feld erst mit dem Rahmen der zweiten Welt)**
+- [x] Sicherheitszentrale (336/240)
+- [x] Verwaltung (470/463)
+- [x] Mitarbeiterkantine (500/463)
+- [x] Energiezentrale (507/488)
+- [x] Zentrallager (475/488)
+- [x] Gießhalle (202/392)
+- [x] Turbinenhalle (412/472)
+- [x] Kesselhaus (352/417)
+- [x] Dampfkessel (289/394)
+- [x] Haupteingang (358/493)
+- [x] Sturmbucht (188/305)
+- [x] Schmugglergrotte (287/302)
+- [x] Markthalle (276/269)
+- [x] Kapitänskajüte (231/213)
+- [x] Hafenhotel (199/137)
+- [x] Die Rache der Inka (412/110)
+- [x] Pyramide (448/206)
+- [x] Dschungelcamp (379/249)
+- [x] Familienachterbahn (535/231)
+- [x] Polarlichterhalle (504/361)
+- [x] Polarhotel (551/318)
+- [x] Polarimbiss (470/318)
+- [x] Sanität (560/459)
 
 **Fahrzeuglifte**
-- [ ] Reich der Maschinen (237/417)
-- [ ] Hafenstadt (260/179)
-- [ ] Dschungel (408/249)
-- [ ] Polarlichterwelt (504/430)
+- [x] Reich der Maschinen (237/417)
+- [x] Hafenstadt (260/179)
+- [x] Dschungel (408/249)
+- [x] Polarlichterwelt (504/430)
 
 **Räume unten, eingerichtet und begehbar**
-- [ ] Sicherheitszentrale · 24 Stunden besetzt (330/249, 18 × 12 m)
-- [ ] Bereitschaftsraum 1 · 4 Kräfte (330/230, 18 × 12 m)
-- [ ] Büro des Eigentümers (349/249, 15 × 12 m)
-- [ ] Serverraum (344/228, 4 × 8 m)
-- [ ] Bereitschaftsraum 2 · 3 Kräfte (369/482, 15 × 11 m)
-- [ ] Bereitschaftsraum 3 · 3 Kräfte (515/427, 16 × 11 m)
-- [ ] Zentrallager · Kühl, Tiefkühl, Trocken, Getränke (413/484, 53 × 17 m)
-- [ ] Teillager Maschinen (269/425, 18 × 10 m)
-- [ ] Teillager Hafen (272/189, 16 × 11 m)
-- [ ] Teillager Dschungel (430/257, 18 × 10 m)
-- [ ] Teillager Polar (516/375, 17 × 10 m)
-- [ ] Kältezentrale · zwei getrennte Anlagen (491/388, 19 × 13 m)
-- [ ] Wasseraufbereitung · Pumpen · Zisterne (229/312, 21 × 16 m)
-- [ ] Umkleiden · Pausenräume (458/487, 20 × 11 m)
-- [ ] Kart-Depot · Ladestation (484/470, 18 × 8 m)
-- [ ] Achterbahnwerkstatt (217/405, 22 × 12 m)
-- [ ] Beruhigungsraum Maschinen (310/424, 11 × 8 m)
-- [ ] Beruhigungsraum Hafen (268/228, 8 × 9 m)
-- [ ] Beruhigungsraum Dschungel (399/239, 10 × 8 m)
-- [ ] Beruhigungsraum Polar (512/340, 10 × 9 m)
+- [x] Sicherheitszentrale · 24 Stunden besetzt (330/249, 18 × 12 m)
+- [x] Bereitschaftsraum 1 · 4 Kräfte (330/230, 18 × 12 m)
+- [x] Büro des Eigentümers (349/249, 15 × 12 m)
+- [x] Serverraum (344/228, 4 × 8 m)
+- [x] Bereitschaftsraum 2 · 3 Kräfte (369/482, 15 × 11 m)
+- [x] Bereitschaftsraum 3 · 3 Kräfte (515/427, 16 × 11 m)
+- [x] Zentrallager · Kühl, Tiefkühl, Trocken, Getränke (413/484, 53 × 17 m)
+- [x] Teillager Maschinen (269/425, 18 × 10 m)
+- [x] Teillager Hafen (272/189, 16 × 11 m)
+- [x] Teillager Dschungel (430/257, 18 × 10 m)
+- [x] Teillager Polar (516/375, 17 × 10 m)
+- [x] Kältezentrale · zwei getrennte Anlagen (491/388, 19 × 13 m)
+- [x] Wasseraufbereitung · Pumpen · Zisterne (229/312, 21 × 16 m)
+- [x] Umkleiden · Pausenräume (458/487, 20 × 11 m)
+- [x] Kart-Depot · Ladestation (484/470, 18 × 8 m)
+- [x] Achterbahnwerkstatt (217/405, 22 × 12 m)
+- [x] Beruhigungsraum Maschinen (310/424, 11 × 8 m)
+- [x] Beruhigungsraum Hafen (268/228, 8 × 9 m)
+- [x] Beruhigungsraum Dschungel (399/239, 10 × 8 m)
+- [x] Beruhigungsraum Polar (512/340, 10 × 9 m)
 
 ## Stufe 3: Alle Bahnen und Boote mit Physik und Mitfahren
 
@@ -322,14 +322,14 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 
 ## Stufe 5: Hafenstadt mit Hotel
 
-- [ ] Nordeuropäischer Hafen: Holz, Backstein, Laternen, Netze, Taue, Masten über den Gassen; Kanäle direkt an den Hauswänden mit Brücken
+- [x] Nordeuropäischer Hafen: Holz, Backstein, Laternen, Netze, Taue, Masten über den Gassen; Kanäle direkt an den Hauswänden mit Brücken
 - [ ] Leuchtturm der Winde: Gondel dreht beim Aufstieg, Kapitän Sturmwind, nachts Lichtkegel, außerplanmäßig für Hotelgäste
 - [ ] Sturmbucht: fünf Stationen (Bootshaus, Piraten mit Wasserkanonen und Mitspritzen vom Rand, Strudel, Sturm, Trockner), 30 Boote
 - [ ] Die Schmugglergrotte: sieben Szenen bis zum Showdown Schiff gegen Zollboot
 - [ ] Hafenrundfahrt: sechs Szenen an den Ufern (Werft, Fischmarkt, Seemannsbraut, Kartograf, Walbeobachter, Heimkehr)
 - [ ] Abendshow 19:30 Uhr, 15 Minuten, danach alle 15 Minuten eine kurze Projektion
 - [ ] Schatzsuche: Start am Infopunkt Hafen, Hinweise, Rätsel, Belohnung am Hafenbecken
-- [ ] Hafenhotel als Häuserfront des Hafens
+- [x] Hafenhotel als Häuserfront des Hafens
 - [ ] Klang, Salzluft am Übergang, warme Laternen, Spiegelungen
 
 **Bauten gestaltet (Fassade, Licht, Detail auf Augenhöhe)**
@@ -387,7 +387,7 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 
 ## Stufe 7: Polarlichterwelt mit Halle und Hotel
 
-- [ ] Nordisches Holzdorf im Schnee, Feuerschalen, Lichterketten
+- [x] Nordisches Holzdorf im Schnee, Feuerschalen, Lichterketten
 - [ ] Klimaschleuse: 30 m, Temperatur, Licht und Klang wechseln Schritt für Schritt
 - [ ] Halle: 12.500 m², außen Gletschermassiv, Eingang als Gletscherspalte, immer dunkel, 13 Grad, LED-Polarlicht an der Decke
 - [ ] Wartebereiche beheizt und als Forschungsstation gestaltet, kein Anstehen draußen
@@ -396,7 +396,7 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 - [ ] Die Legende des Nordlichts: sechs Szenen
 - [ ] Die Eiswand: Klettern, Hängebrücken, Rutschen
 - [ ] Das Forschungslager: vier Mitmachstationen
-- [ ] Hotel Polarforschungsstation außen, direkt an der Halle
+- [x] Hotel Polarforschungsstation außen, direkt an der Halle
 
 **Bauten gestaltet (Fassade, Licht, Detail auf Augenhöhe)**
 - [ ] Polarlichterhalle (522/386, 113 × 111 m, 24.0 m hoch)
@@ -567,7 +567,7 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 - [ ] Onride-Kameras an je zwei Punkten jeder großen Achterbahn
 - [ ] Preise: 59, 42, 185, Jahreskarte 150, Parken 6 Euro
 - [ ] Beschwerden: Antwort vor Ort in 15 Minuten
-- [ ] Parkplatz: 3.500 Stellplätze, 200 Ladepunkte, Bushalt mit drei Buchten, Hotel- und Personalparkplätze mit Schranke
+- [x] Parkplatz: 3.500 Stellplätze, 200 Ladepunkte, Bushalt mit drei Buchten, Hotel- und Personalparkplätze mit Schranke
 
 ## Stufe 11: Sicherheit, Medizin, Rettung, Ereignisse, Leitstand
 
@@ -594,27 +594,27 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 - [ ] Polar – Maschinen (427/372)
 
 **Notausgänge mit eigener beleuchteter Notgasse (3 m)**
-- [ ] Notausgang 159/493
-- [ ] Notausgang 143/381
+- [x] Notausgang 159/493
+- [x] Notausgang 143/381
 - [ ] Notausgang 139/258
 - [ ] Notausgang 220/106
-- [ ] Notausgang 336/71
-- [ ] Notausgang 482/72
-- [ ] Notausgang 576/190
-- [ ] Notausgang 585/302
-- [ ] Notausgang 580/448
-- [ ] Notausgang 293/500
+- [x] Notausgang 336/71
+- [x] Notausgang 482/72
+- [x] Notausgang 576/190
+- [x] Notausgang 585/302
+- [x] Notausgang 580/448
+- [x] Notausgang 293/500
 
 **Sammelplätze und Serviceeingänge**
-- [ ] Sammelplatz West (110/336)
-- [ ] Sammelplatz Nord (336/54)
-- [ ] Sammelplatz Ost (610/370)
-- [ ] Sammelplatz Süd (280/522)
-- [ ] Serviceeingang Ost · Lieferanten (585/467)
-- [ ] Serviceeingang West · Hotel (130/199)
+- [x] Sammelplatz West (110/336)
+- [x] Sammelplatz Nord (336/54)
+- [x] Sammelplatz Ost (610/370)
+- [x] Sammelplatz Süd (280/522)
+- [x] Serviceeingang Ost · Lieferanten (585/467)
+- [x] Serviceeingang West · Hotel (130/199)
 
-- [ ] 18 Defibrillatoren an den Orten des Auftrags
-- [ ] 12 Tourniquet-Spender an den Orten des Auftrags
+- [x] 18 Defibrillatoren an den Orten des Auftrags
+- [x] 12 Tourniquet-Spender an den Orten des Auftrags
 
 **Ereignisse als Ablauf (Detailbuch I), jedes läuft bis zum Ende**
 - [ ] Verlorenes Kind (nie per Lautsprecher)
@@ -666,8 +666,8 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 
 Wortlaut des Auftrags, dahinter in Klammern, wie der Punkt in dieser Welt gemessen wird.
 
-- [ ] 1 Alle Bauten aus den Tabellen am richtigen Ort, keine Überschneidung (Test über Karte und Ortsverzeichnis gegen `daten.json`)
-- [ ] 2 Jeder Eingang zu Fuß erreichbar, alle Hauptwege stufenlos (Suche über die Felder der Karte von jedem Türfeld zum Stahltor)
+- [x] 1 Alle Bauten aus den Tabellen am richtigen Ort, keine Überschneidung (Test über Karte und Ortsverzeichnis gegen `daten.json`)
+- [x] 2 Jeder Eingang zu Fuß erreichbar, alle Hauptwege stufenlos (Suche über die Felder der Karte von jedem Türfeld zum Stahltor)
 - [ ] 3 Gassen und Plätze zusammen 24.600 m², keine Stelle schmaler als 3,5 m (Fläche und Engstellen aus den begehbaren Feldern gerechnet)
 - [ ] 4 10.000 Gäste laufen eine Stunde ohne Stau über 4 Personen pro m² (Gästestrom als Rechnung auf dem Wegenetz, Höchstwert je Abschnitt gemessen)
 - [ ] 5 Alle 7 Schienenbahnen geschlossen, fahren die volle Runde, Grenzwerte eingehalten (Fahrphysik im Testlauf, g-Werte je Bahn)
@@ -683,7 +683,7 @@ Wortlaut des Auftrags, dahinter in Klammern, wie der Punkt in dieser Welt gemess
 - [ ] 15 Warenfluss: Anlieferung, Zentrallager, Teillager, Küche (Ablauf über einen Tag im Test, Bestände je Lager)
 - [ ] 16 Personal arbeitet nach Schichtplan, 24-Stunden-Lauf ohne Fehler (Lauf der Uhr über einen ganzen Tag, Besetzung je Station)
 - [ ] 17 Bereitschaftsteam erreicht jeden Punkt in 60 Sekunden, sonst Punkte nennen (Wegzeit mit dem Kart durch die Gänge zu jedem begehbaren Feld)
-- [ ] 18 18 Defibrillatoren, 12 Tourniquet-Spender, 18 Toiletten, 4 Infopunkte, 2 Stationen (gezählt im Ortsverzeichnis)
+- [x] 18 18 Defibrillatoren, 12 Tourniquet-Spender, 18 Toiletten, 4 Infopunkte, 2 Stationen (gezählt im Ortsverzeichnis)
 - [ ] 19 Zehn Notausgänge mit Notgassen, Evakuierung mit 10.000 Gästen simuliert, Zeit gemessen (Gästestrom zu den Ausgängen, Zeit bis leer)
 - [ ] 20 Kein Sektortor schließt Gäste ein (bei geschlossenen Toren bleibt jedes begehbare Feld mit einem Ausgang verbunden)
 - [ ] 21 Alle acht Ereignisse laufen bis zum Ende (jedes Ereignis im Test vom Auslöser bis zum Abschluss)

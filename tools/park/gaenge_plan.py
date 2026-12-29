@@ -98,9 +98,21 @@ in_raum = lambda x, y: next((k for k, r in RAEUME.items() if r["rect"][0] <= x <
 TUERZEICHEN = [chr(0x25A0 + i) for i in range(27)]
 
 
+UEBERDACHT = (K.orte()["tor"]["rect"], (427, 250, 433, 261), (221, 311, 222, 318))        # Stahltor (Türme liegen in der Ebene top), Verbindungsgang des Polarhotels, Rohrbrücke am Dampfkessel: Dort wäre die Tür nicht zu sehen
+
+
+def _schiene_darueber(x, y):
+    """Läuft eine Bahn im Freien höher als 3 m über das Feld oder dicht daneben? Ihre Schienen liegen in der Ebene top und verdeckten die Tür"""
+    return any(h >= 3 and abs(a - x - 0.5) < 2.2 and -2.6 < b - y - 0.5 < 1.8 for l in _FREI for a, b, h in l)
+
+
+_FREI = [[p for p in b["linie"]] for b in K.bahnen() if not b["in_halle"]]
+
+
 def _tuer_oben():
     """Gegentür auf „park“ je Zugang: Das Feld über dem Zugang liegt meist mitten in einem Gebäude. Genommen wird das nächste feste Feld (Hauswand, Fels, Hecke), das an ein
-    begehbares Feld derselben Welt grenzt, mindestens 5 Felder neben jeder Besuchertür und 7 Felder neben der nächsten Kulissentür (figuren.js paart im Umkreis von 4)."""
+    begehbares Feld derselben Welt grenzt, mindestens 5 Felder neben jeder Besuchertür und 7 Felder neben der nächsten Kulissentür (figuren.js paart im Umkreis von 4),
+    nie unter einer Schiene, dem Stahltor oder dem Verbindungsgang des Polarhotels (dort läge sie im Bild unter der Ebene top)."""
     S = K.spielraster(); geh = set(".,_="); besucher = [t["feld"] for t in K.tueren()]; fertig = []
     netz = {tuple(K.START)}; q = deque(netz)
     while q:
@@ -119,6 +131,7 @@ def _tuer_oben():
                     n = [(x + a, y + b) for a, b in DICHT if (x + a, y + b) in netz and S[y + b][x + a] in geh]
                     if not n or (streng and (len(n) != 1 or welt(n[0][0] + 0.5, n[0][1] + 0.5) != z)): continue
                     if not any(S[y + b][x + a] == "#" for a, b in DICHT): continue                      # ein Haus muss daran grenzen (docs/ibiza-welt.md, theme ibiza)
+                    if any(r[0] - 1 <= x <= r[2] + 1 and r[1] - 1 <= y <= r[3] + 1 for r in UEBERDACHT) or _schiene_darueber(x, y): continue
                     if min(math.hypot(x - a, y - b) for a, b in besucher) < 5 or any(math.hypot(x - a, y - b) < 7 for a, b in fertig): continue
                     best = (d, x, y, n[0])
             if best: break

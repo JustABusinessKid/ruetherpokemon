@@ -19,7 +19,7 @@ import v_dschungel_fels as DF, v_dschungel_gruen as DG, v_dschungel_bauten as DB
 import render as R
 R.BAUSTEINE["dschungel"] = DD                                                          # eigene Bausteine: ("dschungel:fackel", x, y, dict(…))
 
-STIL = dict(boden=dict(gruen="felsboden"), bewuchs=dict(gruen=(DG.ART, 1.0), hof=(DG.ART, 1.0)), haus=DB.haeuser(), laterne="bambus")
+STIL = dict(boden=dict(gruen="felsboden"), bewuchs=dict(gruen=(DG.ART, 1.0), hof=(DG.ART, 1.0)), haus={**DB.haeuser(), 336: dict(weg=True)}, laterne="bambus")
 GEBAEUDE = DO.GEBAEUDE
 
 

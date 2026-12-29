@@ -359,7 +359,7 @@ def bruecke(base, top, fe):
     if not st.any(): return
     ys, xs = np.nonzero(st); X, Y = xs + fe.x0, ys + fe.y0; w = math.radians(66); u = X * math.cos(w) + Y * math.sin(w); q = -X * math.sin(w) + Y * math.cos(w); r = np.floor(u / 9).astype(np.int64); f = np.floor(u - r * 9).astype(np.int64); hb = N.hash2(r, r * 0, 91); a = np.array(base); L = np.array(B, np.uint8)
     t = np.select([f == 0, f < 3, f < 6], [5, 0, 1], 2) + (hb > .6) * 1 + (N.hash2(X // 2, Y // 2, 92) < .08); kn = (np.floor(q + hb * 60) % 47 < 2) & (f > 0); t = np.where(kn, 3, t); a[ys, xs, :3] = L[np.clip(t, 0, 5)]
-    rand = st & ~ndi.binary_erosion(st, iterations=4); a[rand & (np.indices(st.shape)[0] % 11 < 9), :3] = B[3]; a[st & ~ndi.binary_erosion(st, iterations=1), :3] = B[5]; base.paste(Image.fromarray(a))
+    rand = st & ~ndi.binary_erosion(st, iterations=4); a[rand & ((np.indices(st.shape)[0] + fe.y0) % 11 < 9), :3] = B[3]; a[st & ~ndi.binary_erosion(st, iterations=1), :3] = B[5]; base.paste(Image.fromarray(a))
     for A, Z in (((260.7, 124.2), (263.4, 131.6)),):                               # Geländer nur zur Wasserseite, im Osten geht man vom Weg direkt auf die Brücke
         n = 5; P = [(A[0] + (Z[0] - A[0]) * i / n, A[1] + (Z[1] - A[1]) * i / n) for i in range(n + 1)]; Q = [fe.px(*p) for p in P]; schatt(base, [(x + 8, y + 6) for x, y in Q], 4); d = ImageDraw.Draw(base)
         for (x, y), (u, v) in zip(Q, Q[1:]):

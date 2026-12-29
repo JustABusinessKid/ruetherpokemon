@@ -1,6 +1,6 @@
 # Park-Welt: Spielkarte `park` und Ortsverzeichnis (Stufe 1, Daten)
 
-Stand 28.12.2026, Agent `plan`. Die Karte gibt es als Feldraster mit Türen und Orten, **ohne Bilder** (`bake` fehlt, die Ansicht malt aus Feldern).
+Stand 29.12.2026: Feldraster, Türen und Orte (Agent `plan`), Bilder (Agenten `geruest`, fünf Maler, `backen`). Abschnitt „Bilder: Backstraße“ unten.
 Quelle für alles: `tools/park/data/imaginelane-karte.json` (Geometrie) und `tools/park/daten.json` (Tabellen des Auftrags). Kein Wert ist abgetippt.
 Alle Zahlen unter „Messwerte“ gibt `node --test test/park/` aus (Zeilen mit `#`).
 
@@ -155,13 +155,51 @@ Zum Vergleich: Stadtkarte 435 × 390 = 169.650 Felder, 212 kB; `park` hat 313.60
 8. **Service Worker.** `sw.js` ist nicht neu erzeugt (Vorgabe), `js/quest/karten/park.gen.js` und `js/ibiza/orte/park.gen.js` fehlen in seiner Liste, bis `python tools/make_sw.py` läuft.
 9. **Speicher.** Die Engine legt je Karte fünf `Float64Array` über alle Felder an (`js/quest/engine.js` 508 bis 515): 12,5 MB für `park`, auch wenn dort nie Gas, Rauch oder Gestank vorkommt.
 
+## Bilder: Backstraße (`tools/park/`, Stand 29.12.2026)
+
+`render.py` setzt die Karte aus Geometrie, Kulissenhäusern und Bausteinen zusammen, je Bereich zeichnet eine Datei `v_<bereich>.py` (mit ihren Teildateien) das Besondere. Anleitung, Schnittstelle und Regeln: `tools/park/NOTES.md`.
+
+| Befehl (vorher `export PYTHONIOENCODING=utf-8`) | Was | Dauer |
+|---|---|---|
+| `python tools/park/bake.py all 4` | ganze Karte, `js/ibiza/park/licht.gen.js`, danach Spielkarte mit `bake` | 268 s (vier Prozesse) |
+| `python tools/park/bake.py teil X0 Y0 X1 Y1 4` | nur die Blöcke (64 × 64 Felder), die das Rechteck in Feldern schneidet; gröbere Stufen, Licht und Spielkarte ganz | 68 s für einen Block |
+| `python tools/park/bake.py grenzen 4` | nach `all`: 144 Streifen quer über alle Blockgrenzen neu gerechnet und mit den gebackenen Bildern verglichen, jeder Pixel | rund 110 s |
+| `python tools/park/bake.py naht` | 20 Stellen, überlappende Fenster verglichen (ohne gebackene Bilder) | 45 s |
+| `python tools/park/bake.py view X Y W H [zoom] [datei] [plan]` | Ausschnitt ansehen, `vorlage` legt die Draufsicht daneben | 8 bis 20 s |
+
+`teil` holt die Lichter der übrigen Blöcke aus dem Temp-Ordner (`park-licht-*.json`, legt `all` an); fehlen sie, rechnet es sie nach. Wer Geometrie ändert, lässt zuerst `spiel.py`, dann `all` laufen.
+
+**Ergebnis:** 17.920 × 17.920 Pixel, 5 Stufen, **2.895 Bildstücke, 88,6 MB** in `art/ibiza/in-park/` (1.664 `base`, 1.231 `top`). Nachtlicht: 14.076 Fenster, 1.575 Lichter, 10 Kerzen, 177 kB. `test/park/bild.test.mjs` hält Vollständigkeit und 90 MB fest.
+
+**Größe:** Der erste Bake hatte 148,7 MB: Stufe 0 nur 48 MB (Pixelkunst mit 16 bis 1.000 Farben je Stück), Stufe 1 aber 62 MB, weil das Mitteln zehntausende Zwischenfarben erfindet. Alle Stufen bleiben verlustfrei gepackt,
+die gröberen (1 bis 4) bekommen vorher eine Palette je Stück: 128 Farben in den vier Welten und im Betriebshof (37 dB gegen das ungekürzte Bild), 48 bei Wald, Feldern und Parkplatz (39 dB). Stufe 0 ist unverändert. WebP mit Verlust wäre bei gleicher Größe schlechter (34 dB, die Farbauflösung halbiert sich).
+
+**Türen in die Servicegänge:** Alle 27 Kulissentüren sind gezeichnet (`k_kulisse.py`, Schritt `kulissen`): aus dem Stoff der Welt (Ziegel, Planken, Quader mit Moos, Bohlen unter Eis, Blech), zu erkennen an Fuge, Lichtspalt, Kartenleser mit grünem Punkt und Gummimatte; die vier Lifte haben zwei Flügel.
+Liegt der Boden im Norden (neun Türen), sieht man die Türseite des Hauses nicht: Dort liegt ein Abgang mit halb offener Klappe. Vier Türen sind verlegt, weil sie unter Schienen, Stahltor oder Verbindungsgang lagen (`gaenge_plan.UEBERDACHT`, `_schiene_darueber`): Kesselhaus 272/330, Dampfkessel 231/308, Haupteingang 286/380, Polarhotel 425/251.
+
+**Häuser:** 506 Kulissenhäuser (Maschinen 254, Hafen 177, Dschungel 57, Polar 18). Gemessen waren 721; 161 „Stein“-Häuser des Dschungels sind Felsmassive an derselben Stelle, 49 der Polarwelt Eisschollen mit Tannen (so zeigt es die Draufsicht), fünf stehen Schacht, Helix und der Polarwelt im Weg.
+Häuser unter einer Bahn enden 1,5 m tiefer als die Schiene (`render._bahn_ueber`).
+
+### Im Browser (29.12.2026, Firefox über Playwright, 412 × 780, doppelte Auflösung)
+
+- Gelaufen an Verteilerplatz, Kesselplatz, Hafenbecken, Dorfplatz: Konsole ohne Fehler, keine fehlende Datei. Kulissentür an der Kantine führt hinunter. Ganz herausgezoomt und „Plan“ zeigen die ganze Karte.
+- Bildrate beim Laufen 34 bis 36 Bilder/s, Median 30,9 ms, höchstens 34 ms. Das ist der Takt des Testbrowsers (leere Seite: Median 30,6 ms; Stadt und Resort im selben Lauf 33 bis 37). Ohne diese Bremse (`layout.frame_rate` 1000): Park 111 bis 172, Stadt 123 bis 152, Resort 118 bis 162 Bilder/s. Auf einem Handy ist nichts gemessen.
+
+### Bekannte Schwächen der Bilder
+
+- **Alle Bereiche:** Das Nachtlicht liegt nur als Daten vor; `js/ibiza/bild/stadt.js` liest fest `../stadt/licht.gen.js`, für `park` gibt es keine Bildschicht. Nachts leuchten bis dahin nur die Stellen des Ortsverzeichnisses. Dampf, Feuer, Wasser stehen still. Über Häusern fehlen Stützen der Bahnen.
+- **Reich der Maschinen:** Der Fabrikhof ist im Raster ganz begehbar; Türme, Rutschen und Karusselldach liegen deshalb in `top`, Figuren gehen darunter durch. Der Verteilerplatz ist offener als in der Draufsicht (dort stehen Häuser, das Raster hat Pflaster). Am Kühlhaustor verdeckt der Verkaufsstand einen Teil des Bogens. An der Grenze zu Hafen und Polar wechselt der Hofboden an einer geraden Linie.
+- **Hafenstadt:** Türen auf Nord- und Schmalseiten (Eiskiosk, Schiffskammer, Markthalle, drei Toiletten) zeigen nur Vordach und Dachschild. Die Markthalle wirkt nur nach Süden offen. Die Turmgondel fehlt (Laufzeit). Der Leuchtturm steht in Schrägsicht, die Vorlage zeigt ihn von oben.
+- **Dschungel:** Kein sichtbarer Zugang zu „Hinter dem Wasserfall“, Wasserfallgrotte und Grabkammer. Beide Tunnel sind oben offen (sonst sähe man die Figuren nicht). Die Tür der Schweber-Station sitzt in der schmalen Westwand.
+- **Polarlichterwelt:** Zwei Häuser der Draufsicht am Dorfplatz (409/226 und 409/248) fehlen, sie stehen nicht in der JSON. Verkaufsstände stehen auf dem Bohlenlauf (350,8/236,7) und dicht vor dem Halleneingang (403,9/257,8). Die zwei Notfallkästen dort sind drei Felder nach Westen gerückt, die JSON stellt sie in den Stand.
+- **Umland und Betriebshof:** Parkplätze und Bushalt sind im Raster begehbar, Figuren laufen über 2.886 gezeichnete Autos und drei Busse. Die Zufahrt des Hotelparkplatzes endet ein Feld vor der Ringstraße. Neben der Karte zeigt die Ansicht das Meerblau des Resorts (`theme: 'ibiza'`).
+
 ## Was fehlt
 
 - **Innere Notgasse zu Notausgang 3 und 4** (Grund und Messwerte oben). Gebaut ist je ein Durchlass durch den Zaunstreifen (19 und 22 Felder).
-- **Bilder.** `park.gen.js` hat kein `bake`; `art/ibiza/in-park/` gibt es nicht. Der Plan der Karte (`welt.plan`) zeigt ohne Bild nichts.
 - **Innenräume.** Keine der 61 Türen führt irgendwohin; `park-<kennung>` gibt es für keine.
 - **Ebene der Servicegänge:** gebaut, siehe `docs/park/gaenge.md`.
-- **Im Browser angesehen:** nein. Die Vorschau startet nur den Server der Hauptkopie (`.claude/launch.json`), nicht den dieses Arbeitsbaums. Geprüft ist die Karte durch die Tests, durch `createQuest` der Engine und an Probebildern (`spiel.py bild`).
+- **Am Handy angesehen:** nein. Im Browser (Firefox, 412 × 780, doppelte Auflösung) am 29.12.2026: siehe „Im Browser“.
 - **Größe der Figuren** (`unitScale`): nicht gesetzt (1, wie in den Innenräumen mit 1,2 m je Feld; Resort und Stadt haben 1,2 bei 2,5 und 2 m je Feld).
 - **`test/ibiza-welt/langlauf.test.mjs`, „Urlaub 13“, schlägt fehl, seit `park` eingetragen ist** („Gespräche ohne Ende: Ousmane: »Der Dieb! Dass du dich hertraust!«“). Gesamtlauf des Bestands (3.230 Tests, auf einem Zwischenstand der Stellen): 3.229 bestanden. Auf dem Endstand neu gelaufen: `zusatzkarten`, `seite`, `rahmen` (23 von 23), die Tests, die die Zusatzkarten lesen (`bot`, `entdecken-orte`, `entdecken-tiere`, `fahndung-suche`, `figuren`, `stadt-karte`, `tunnel-karte`, `test/ibiza.test.mjs`: 67 von 67) und `langlauf` (3 von 4).
   Der Bot zieht seine Abstecher aus allen Orten der Zusatzkarten (`test/ibiza-welt/bot.mjs` 15); mit 239 Orten mehr läuft er einen anderen Weg. Die Stelle selbst liegt auf der Karte `out` (Feld 85/18, Urlaubsminute 830),
@@ -251,9 +289,9 @@ Zum Vergleich: Stadtkarte 435 × 390 = 169.650 Felder, 212 kB; `park` hat 313.60
 | 371/376 | Kulissentür Zentrallager | 371/375 | `park-gaenge.zugang-zentrallager` (Feld 371/381) | 6.4 m |
 | 176/288 | Kulissentür Gießhalle | 176/287 | `park-gaenge.zugang-giesshalle` (Feld 157/306) | 33.5 m |
 | 312/388 | Kulissentür Turbinenhalle | 312/389 | `park-gaenge.zugang-turbinenhalle` (Feld 322/368) | 28.6 m |
-| 270/326 | Kulissentür Kesselhaus | 269/326 | `park-gaenge.zugang-kesselhaus` (Feld 274/325) | 5.3 m |
-| 227/310 | Kulissentür Dampfkessel | 227/311 | `park-gaenge.zugang-dampfkessel` (Feld 225/307) | 4.6 m |
-| 286/383 | Kulissentür Haupteingang | 285/383 | `park-gaenge.zugang-haupteingang` (Feld 280/385) | 8.1 m |
+| 272/330 | Kulissentür Kesselhaus | 271/330 | `park-gaenge.zugang-kesselhaus` (Feld 274/325) | 6.9 m |
+| 231/308 | Kulissentür Dampfkessel | 231/309 | `park-gaenge.zugang-dampfkessel` (Feld 225/307) | 7.8 m |
+| 286/380 | Kulissentür Haupteingang | 285/380 | `park-gaenge.zugang-haupteingang` (Feld 280/385) | 10.0 m |
 | 156/241 | Kulissentür Sturmbucht | 157/241 | `park-gaenge.zugang-sturmbucht` (Feld 147/237) | 12.6 m |
 | 216/220 | Kulissentür Schmugglergrotte | 216/219 | `park-gaenge.zugang-schmugglergrotte` (Feld 223/236) | 22.4 m |
 | 217/213 | Kulissentür Markthalle | 217/214 | `park-gaenge.zugang-markthalle` (Feld 215/210) | 4.6 m |
@@ -264,7 +302,7 @@ Zum Vergleich: Stadtkarte 435 × 390 = 169.650 Felder, 212 kB; `park` hat 313.60
 | 289/193 | Kulissentür Dschungelcamp | 289/192 | `park-gaenge.zugang-dschungelcamp` (Feld 295/194) | 7.8 m |
 | 415/189 | Kulissentür Familienachterbahn | 415/190 | `park-gaenge.zugang-familienachterbahn` (Feld 418/180) | 12.1 m |
 | 400/258 | Kulissentür Polarlichterhalle | 400/257 | `park-gaenge.zugang-polarlichterhalle` (Feld 393/281) | 30.8 m |
-| 430/251 | Kulissentür Polarhotel | 430/252 | `park-gaenge.zugang-polarhotel` (Feld 430/248) | 3.8 m |
+| 425/251 | Kulissentür Polarhotel | 425/252 | `park-gaenge.zugang-polarhotel` (Feld 430/248) | 7.5 m |
 | 359/243 | Kulissentür Polarimbiss | 359/242 | `park-gaenge.zugang-polarimbiss` (Feld 367/248) | 12.1 m |
 | 437/354 | Kulissentür Sanität | 437/353 | `park-gaenge.zugang-sanitaet` (Feld 437/358) | 5.1 m |
 | 191/335 | Kulissentür Fahrzeuglift Reich der Maschinen | 191/336 | `park-gaenge.lift-maschinen` (Feld 186/326) | 13.2 m |
@@ -422,9 +460,9 @@ Zum Vergleich: Stadtkarte 435 × 390 = 169.650 Felder, 212 kB; `park` hat 313.60
 | `park.kulissentuer-zentrallager` | Kulissentür Zentrallager | kulissentuer | backstage, betrieb, aufzug | 371/376 bis 371/376 | tuer 1, davor 1 |
 | `park.kulissentuer-giesshalle` | Kulissentür Gießhalle | kulissentuer | backstage, maschinen, aufzug | 176/288 bis 176/288 | tuer 1, davor 1 |
 | `park.kulissentuer-turbinenhalle` | Kulissentür Turbinenhalle | kulissentuer | backstage, maschinen, aufzug | 312/388 bis 312/388 | tuer 1, davor 1 |
-| `park.kulissentuer-kesselhaus` | Kulissentür Kesselhaus | kulissentuer | backstage, maschinen, aufzug | 270/326 bis 270/326 | tuer 1, davor 1 |
-| `park.kulissentuer-dampfkessel` | Kulissentür Dampfkessel | kulissentuer | backstage, maschinen, aufzug | 227/310 bis 227/310 | tuer 1, davor 1 |
-| `park.kulissentuer-haupteingang` | Kulissentür Haupteingang | kulissentuer | backstage, maschinen, aufzug | 286/383 bis 286/383 | tuer 1, davor 1 |
+| `park.kulissentuer-kesselhaus` | Kulissentür Kesselhaus | kulissentuer | backstage, maschinen, aufzug | 272/330 bis 272/330 | tuer 1, davor 1 |
+| `park.kulissentuer-dampfkessel` | Kulissentür Dampfkessel | kulissentuer | backstage, maschinen, aufzug | 231/308 bis 231/308 | tuer 1, davor 1 |
+| `park.kulissentuer-haupteingang` | Kulissentür Haupteingang | kulissentuer | backstage, maschinen, aufzug | 286/380 bis 286/380 | tuer 1, davor 1 |
 | `park.kulissentuer-sturmbucht` | Kulissentür Sturmbucht | kulissentuer | backstage, hafen, aufzug | 156/241 bis 156/241 | tuer 1, davor 1 |
 | `park.kulissentuer-schmugglergrotte` | Kulissentür Schmugglergrotte | kulissentuer | backstage, hafen, aufzug | 216/220 bis 216/220 | tuer 1, davor 1 |
 | `park.kulissentuer-markthalle` | Kulissentür Markthalle | kulissentuer | backstage, hafen, aufzug | 217/213 bis 217/213 | tuer 1, davor 1 |
@@ -435,7 +473,7 @@ Zum Vergleich: Stadtkarte 435 × 390 = 169.650 Felder, 212 kB; `park` hat 313.60
 | `park.kulissentuer-dschungelcamp` | Kulissentür Dschungelcamp | kulissentuer | backstage, dschungel, aufzug | 289/193 bis 289/193 | tuer 1, davor 1 |
 | `park.kulissentuer-familienachterbahn` | Kulissentür Familienachterbahn | kulissentuer | backstage, dschungel, aufzug | 415/189 bis 415/189 | tuer 1, davor 1 |
 | `park.kulissentuer-polarlichterhalle` | Kulissentür Polarlichterhalle | kulissentuer | backstage, polar, aufzug | 400/258 bis 400/258 | tuer 1, davor 1 |
-| `park.kulissentuer-polarhotel` | Kulissentür Polarhotel | kulissentuer | backstage, polar, aufzug | 430/251 bis 430/251 | tuer 1, davor 1 |
+| `park.kulissentuer-polarhotel` | Kulissentür Polarhotel | kulissentuer | backstage, polar, aufzug | 425/251 bis 425/251 | tuer 1, davor 1 |
 | `park.kulissentuer-polarimbiss` | Kulissentür Polarimbiss | kulissentuer | backstage, polar, aufzug | 359/243 bis 359/243 | tuer 1, davor 1 |
 | `park.kulissentuer-sanitaet` | Kulissentür Sanität | kulissentuer | backstage, betrieb, aufzug | 437/354 bis 437/354 | tuer 1, davor 1 |
 | `park.kulissentuer-lift-maschinen` | Kulissentür Fahrzeuglift Reich der Maschinen | kulissentuer | backstage, maschinen, aufzug | 191/335 bis 191/335 | tuer 1, davor 1 |

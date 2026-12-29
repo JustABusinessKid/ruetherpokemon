@@ -1,7 +1,7 @@
 """Parkkarte zusammensetzen („Imaginelane“): window(px0, py0, w, h) -> (base, top), wie tools/stadt/render.py. 32 Pixel je Feld, 560 x 560 Felder.
 Reihenfolge (SCHRITTE): boden (Belag je Klasse und Bereich, Wasser, Kanten) · bewuchs (Wald, Hecken, Dickicht) · verkehr (Markierung, Stellplätze, Autos) ·
 bauten (721 Kulissenhäuser aus data/haeuser.json und die benannten Gebäude der JSON) · bahnen (Schienen, Stützen, Schatten) · dinge (Regeln und DINGE) ·
-bereiche (ZEICHNE und LICHT der Dateien v_<bereich>.py). Anleitung für die Maler: tools/park/NOTES.md.
+bereiche (ZEICHNE und LICHT der Dateien v_<bereich>.py) · kulissen (die 27 getarnten Türen in die Servicegänge). Anleitung für die Maler: tools/park/NOTES.md.
 Alles hängt nur an Weltpixeln und festen Startwerten: gleicher Aufruf, gleiches Bild, Fenster schließen nahtlos an (gerechnet wird mit RAND Pixeln Rand)."""
 import functools, json, math, pathlib, sys, zlib
 import numpy as np
@@ -12,14 +12,14 @@ HIER = pathlib.Path(__file__).resolve().parent
 for _p in (str(HIER.parent / "stadt"),):
     if _p not in sys.path: sys.path.append(_p)
 sys.path.insert(0, str(HIER))
-import karte as K, haeuser as HS, flaechen as F, k_grund, k_wald as KW, k_bau as KU, k_platz as KP, k_bahn as KA      # noqa: E402,F401
+import karte as K, haeuser as HS, flaechen as F, k_grund, k_wald as KW, k_bau as KU, k_platz as KP, k_bahn as KA, k_kulisse, gaenge_plan      # noqa: E402,F401
 import k_boden as KB, k_haeuser as KH, k_gruen as KG, k_hafen as KF, k_mauern as KM                                  # noqa: E402
 sys.path[:] = [str(HIER)] + [p for p in sys.path if p != str(HIER)]                                                   # tools/stadt und tools/ibiza hängen sich vorn ein, dort heißen Module gleich
 
 TP, WP, HP = F.TP, F.W * F.TP, F.H * F.TP
-RAND, BODENRAND, SEED = 224, 64, 27
+RAND, BODENRAND, SEED = 224, 128, 27
 BEREICHE = F.BEREICHE
-BAUSTEINE = {"bau": KU, "wald": KW, "platz": KP, "gruen": KG, "hafen": KF, "mauern": KM, "boden": KB, "haeuser": KH}
+BAUSTEINE = {"bau": KU, "wald": KW, "platz": KP, "gruen": KG, "hafen": KF, "mauern": KM, "boden": KB, "haeuser": KH, "kulisse": k_kulisse}
 KOORD_OPT = ("nach", "ecken", "punkte", "linie", "polygon", "plaetze")
 LICHTFARBE = {"warm": (255, 210, 122), "kalt": (214, 232, 255), "gelb": (255, 226, 90), "rot": (255, 84, 72), "gruen": (96, 230, 130), "blau": (96, 160, 255), "pink": (255, 95, 162),
               "tuerkis": (80, 224, 214), "orange": (255, 150, 60), "lila": (176, 120, 255), "weiss": (255, 248, 230)}
@@ -197,6 +197,7 @@ def _tiefe():
 def _boden(fe, base, malen=True):
     fe.klasse = F.klassen_px(fe.x0, fe.y0, fe.w, fe.h); fe.bereich = F.bereich_px(fe.x0, fe.y0, fe.w, fe.h); fe.begehbar = _felder(fe, F.begehbar())
     if not malen: return
+    for n in BEREICHE: stil(n)                                                    # lädt alle v_-Dateien: Sie melden eigene Beläge an, bevor hier gezählt wird
     nr = {n: i for i, n in enumerate(sorted(KB.FUELLER))}; Kb = np.zeros(fe.klasse.shape, np.int16)       # Nummer je Belag, für jedes Fenster gleich
     for i, n in enumerate(BEREICHE):
         vm = fe.bereich == i
@@ -320,6 +321,17 @@ def _sperre_haus(x0, y0, w, h):
 
 
 @functools.lru_cache(None)
+def _bahn_ueber():
+    """Hausnummer -> tiefste Schienenhöhe im Freien über seinem Grundriss (Meter)"""
+    b = HS.besitz(); out = {}
+    for k in FREIE_BAHNEN:
+        for x, y, h, *_ in KA.punkte(k):
+            v = int(b[int(y // TP), int(x // TP)]) if 0 <= x < WP and 0 <= y < HP else 0
+            if v > 0: nr = HS.laden()[v - 1]["nr"]; out[nr] = min(out.get(nr, 1e9), float(h))
+    return out
+
+
+@functools.lru_cache(None)
 def hausliste():
     """Kulissenhäuser als Einträge für k_bau, in Weltpixeln: [(box, bereich, eintrag)]"""
     out = []
@@ -329,6 +341,9 @@ def hausliste():
         s = _h("haus", h["nr"]); lo, hi = st["geschosse"]; stile = st["stile"].get(h["dach"]) or next(iter(st["stile"].values()))
         e = dict(mitte=(h["mitte"][0] * TP, h["mitte"][1] * TP), lang=h["lang"] * TP + 12, breit=h["breit"] * TP + 12, winkel=h["winkel"], stil=stile[s % len(stile)], dach=DACH.get(n, {}).get(h["dach"], h["dach"]), geschosse=lo + (s >> 8) % (hi - lo + 1), seed=s % 9973)
         for k, v in o.items(): e[k] = (v[0] * TP, v[1] * TP) if k == "mitte" else v * TP if k in ("lang", "breit") else [x * TP for x in v] if k == "tueren" else v
+        frei = _bahn_ueber().get(h["nr"])
+        if frei and "geschosse" in e and not e.get("hoehe"):                      # unter einer Bahn endet das Haus 1,5 m tiefer als die Schiene
+            while e["geschosse"] > 1 and KU.EG + KU.OG * (e["geschosse"] - 1) > KU.hoehe_px(frei - 1.5): e["geschosse"] -= 1
         e["key"] = ("haus", h["nr"]); r = math.hypot(e["lang"], e["breit"]) / 2 + 40; x, y = e["mitte"]; out.append(((x - r, y - r, x + r, y + r), n, e))
     return out
 
@@ -570,7 +585,21 @@ def _bereiche(fe, base, top):
             if fe.drin(x, y, 0): fe.leuchte(x, y, **e)
 
 
-SCHRITTE = (("boden", _boden), ("bewuchs", _bewuchs), ("verkehr", _verkehr), ("bauten", _bauten), ("bahnen", _bahnen), ("dinge", _dinge), ("bereiche", _bereiche))
+# ---------------------------------------------------------------- 8. Kulissentüren und Notfallkästen
+def _kulissen(fe, base, top):
+    """Die 27 getarnten Türen in die Servicegänge (Felder: gaenge_plan.TUEREN, auf der Spielkarte legend[…].getarnt). Dazu Defibrillatoren und Tourniquet-Spender der JSON
+    im Hafen und in der Polarlichterwelt (Feldecke; Maschinen und Dschungel zeichnen ihre selbst)"""
+    for art, l, dx in (("defi", K.infra()["defibrillatoren"], 0), ("tourniquet", K.infra()["tourniquetspender"], 1)):
+        for x, y in l:
+            if F.bereich_von(x, y) in ("hafen", "polar") and any(abs(x - u) < 2.5 and abs(y - v) < 2 for u, v, *_ in K.staende()): dx -= 3                     # die JSON stellt sie in einen Verkaufsstand
+            if F.bereich_von(x, y) in ("hafen", "polar") and fe.drin(x, y, 3): fe.ding(base, top, "bau:ma_retter", round(x) + dx, round(y), art=art); fe.leuchte(round(x) + dx, round(y) - 1.2, "schrift", "gruen" if art == "defi" else "rot", b=18, h=22)
+    for t in gaenge_plan.TUEREN:
+        (x, y), (u, v) = t["park"], t["davor"]
+        if not fe.drin(x, y, 3): continue
+        fe.ding(base, top, "kulisse:tuer", x, y, welt=t["welt"], seite="s" if v > y else "n" if v < y else "o" if u > x else "w", breit=t["art"] == "L"); fe.leuchte(x + .5, y + .3, "schrift", "gruen", b=4, h=4, r=.7)
+
+
+SCHRITTE = (("boden", _boden), ("bewuchs", _bewuchs), ("verkehr", _verkehr), ("bauten", _bauten), ("bahnen", _bahnen), ("dinge", _dinge), ("bereiche", _bereiche), ("kulissen", _kulissen))
 
 
 def zeichne(px0, py0, w, h, nur=None, zeit=None, malen=True):

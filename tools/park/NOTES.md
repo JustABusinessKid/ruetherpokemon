@@ -31,6 +31,8 @@ python tools/park/bake.py bausteine [modul]      alle Bausteinnamen
 python tools/park/bake.py naht                   Selbstprüfung an 20 Stellen
 python tools/park/k_bau.py demo datei.png        Musterbogen der Häuser und Dächer; ebenso k_wald.py demo, tools/stadt/k_gruen.py demo, k_boden, k_hafen, k_mauern, k_haeuser
 python tools/park/bake.py all [prozesse]         ganze Karte (macht nur, wer backt)
+python tools/park/bake.py teil X0 Y0 X1 Y1 [prozesse]    nur die Blöcke dieses Rechtecks neu, Rest bleibt
+python tools/park/bake.py grenzen [prozesse]     nach all: alle Blockgrenzen gegen die gebackenen Bilder
 ```
 
 `view … plan` blendet ein: Gitter alle 10 Felder, Orte als Rahmen, Stellen als Punkte (rot Tür, blau Sitz, gelb Laterne, grau Schlange, braun Stand, orange Theke), Türfelder rot, feste Felder mit
@@ -62,6 +64,7 @@ hafen (`tor-hafen`), dschungel (`tor-schlucht`, `tor-dschungel`), polar (`tor-ei
 5. **bahnen**: Schienen, Stützen, Einfahrten der fünf Strecken im Freien. Unter 3 m in `base`, darüber in `top`, in Gebäuden unsichtbar. Beide Hallenbahnen fehlen, sie fahren innen.
 6. **dinge**: Regeln und `DINGE`, von hinten nach vorn.
 7. **bereiche**: `ZEICHNE` und `LICHT`.
+8. **kulissen**: die 27 getarnten Türen in die Servicegänge (`gaenge_plan.TUEREN`, Baustein `kulisse:tuer`), dazu Defibrillatoren und Tourniquet-Spender in Hafen und Polar. Liegt über allem in `base`.
 
 ## Die Bereichsdatei
 
@@ -103,7 +106,7 @@ def ZEICHNE(base, top, fenster):
 
 `data/haeuser.json` hält 721 gedrehte Rechtecke; Lage, Richtung und Dachart sind an der Draufsicht gemessen (`haeuser.py messen`). Die Nummern sind fest: **Die Datei wird nicht neu gerechnet**, sonst
 stimmen die Einträge in `STIL["haus"]` nicht mehr. Nummer finden: `view … plan` oder `wer X Y`. Angaben je Nummer: alles, was `k_bau` kennt, dazu `mitte`, `lang`, `breit` in Feldern, `weg=True`.
-Häuser enden an Wegen, Wasser und benannten Gebäuden von selbst. Was zwischen ihnen frei bleibt, ist Hinterhof (`hof`).
+`polygon` steht als einzige Angabe in Weltpixeln, nicht in Feldern. Unter einer Bahn kürzt `render._bahn_ueber` die Geschosse. Häuser enden an Wegen, Wasser und benannten Gebäuden von selbst. Was zwischen ihnen frei bleibt, ist Hinterhof (`hof`).
 
 ### Ein benanntes Gebäude überschreiben
 
@@ -130,7 +133,9 @@ Der Grundriss bleibt der Umriss der JSON. Ein Körper zeigt seine Fassade innerh
 Die vollständigen Angaben stehen im Kopf jedes Moduls. Ein eigener Baustein eines Malers steht in seiner `v_`-Datei oder in einer neuen Datei `v_<bereich>_<thema>.py`, nicht in `k_*.py`: Die teilen sich alle.
 Maßstab: Bausteine der Stadt sind für 16 Pixel je Meter gezeichnet und passen zu den Figuren (Türen, Bänke, Laternen, Stände). Autos und Schienen haben eigene Bausteine im Maßstab der Karte (25 Pixel je Meter).
 
-**Nähte:** `KB.flaeche` und jedes Muster in Bildpixeln wandern mit dem Fenster. Flächen füllt `KB.fuelle(base, maske, belag, seed, ox=fenster.x0, oy=fenster.y0)`. Koordinaten vor dem Zeichnen auf ganze
+**Belegte Namen:** `nach`, `ecken`, `punkte`, `linie`, `polygon`, `plaetze` sind Koordinaten (Felder, `render.KOORD_OPT`); ein Baustein kann keine andere Angabe so nennen.
+
+**Nähte:** Muster nach Randabstand (`k.rand`) reichen höchstens 128 Pixel (`render.BODENRAND`). Teilen, Runden und breite PIL-Linien nie nach Bildpixeln: `(x + fenster.x0) // 9`, lange Linienzüge einmal als eigenes Bild (`v_rand_umland._waldweg`). `KB.flaeche` und jedes Muster in Bildpixeln wandern mit dem Fenster. Flächen füllt `KB.fuelle(base, maske, belag, seed, ox=fenster.x0, oy=fenster.y0)`. Koordinaten vor dem Zeichnen auf ganze
 Pixel runden (`fenster.px` tut das); PIL rundet negative Zahlen anders als positive.
 
 ## Licht
@@ -140,8 +145,10 @@ Von selbst leuchten: Laternen der Regeln, Fenster aller Häuser, Türen, Leuchtt
 
 ## Bekannte Grenzen des Gerüsts
 
-- 721 statt 731 Häuser; 14 Prozent der Baumasse sind Hinterhof.
+- `haeuser.json` hat 721 statt 731 Häuser, 506 davon stehen (der Rest ist Fels und Eis); 14 Prozent der Baumasse sind Hinterhof.
+- Eine Anmeldestelle für eigene Fassaden, Dächer, Dachsachen und Bewuchsarten fehlt. Die Bereichsdateien hüllen `KU._bau`, `KU.fassade`, `KU.dach`, `KW.setze` beim Laden ein und reichen Fremdes unverändert weiter.
+- `render.stuetzen` hält Häuser mit `weg=True` weiter für belegt.
 - 404 von 313.600 Feldern (0,13 %) zeigen durch die geglätteten Kanten in ihrer Mitte den Nachbarboden (`python tools/park/flaechen.py`). Begehbar bleibt, was das Raster sagt.
-- Die Wildwasserrutsche an der Pyramide, die Einrichtung der Mini-Fabrik, Boote, Netze, Rohrbrücken über den Gassen, Dampf und die Gletscherspalte der Halle zeichnet das Gerüst nicht.
+- Dampf zeichnet niemand. `render.stellplaetze()` kennt eigene Ladeplätze und Inseln; gezeichnet wird der Parkplatz nach `v_rand_parken.plaetze()`.
 - Stützen stehen nur, wo beide Füße auf Grün oder Hinterhof passen; über dichter Bebauung fehlen sie.
 - Hohe Schienen liegen in `top` und verdecken Figuren, die darunter gehen, für einen Moment.

@@ -89,15 +89,22 @@ def _baeume():
 
 
 # ---------------------------------------------------------------- Waldwege, Teiche, Holz
+@functools.lru_cache(None)
+def _waldweg(i):
+    """ein Waldweg als eigenes Bild in Weltpixeln -> (Bild, x0, y0). PIL rundet breite Linien je nach Lage im Bild anders, gezeichnet je Ausschnitt gäbe es Nähte"""
+    P = [(round(x * TP), round(y * TP)) for x, y in WALDWEGE[i]]; x0, y0 = min(p[0] for p in P) - 60, min(p[1] for p in P) - 60; im = Image.new("RGBA", (max(p[0] for p in P) + 60 - x0, max(p[1] for p in P) + 60 - y0), (0, 0, 0, 0)); d = ImageDraw.Draw(im); P = [(x - x0, y - y0) for x, y in P]
+    for br, f, v in ((104, (52, 66, 36), 0), (88, (126, 104, 70), 0), (70, (146, 122, 84), 0), (12, (104, 82, 54), -20), (12, (104, 82, 54), 20), (4, (84, 66, 42), -22), (4, (84, 66, 42), 18), (12, (98, 126, 58), 0)):
+        for (ax, ay), (bx, by) in zip(P, P[1:]):
+            L = math.dist((ax, ay), (bx, by)); nx, ny = -(by - ay) / L * v, (bx - ax) / L * v; d.line([(ax + int(nx), ay + int(ny)), (bx + int(nx), by + int(ny))], fill=f, width=br)
+            if br > 12: d.ellipse([bx - br // 2, by - br // 2, bx + br // 2, by + br // 2], fill=f)
+    return im, x0, y0
+
+
 def wald_boden(base, top, fe):
     d = ImageDraw.Draw(base)
-    for w in WALDWEGE:
+    for i, w in enumerate(WALDWEGE):
         if not fe.sieht(min(p[0] for p in w), min(p[1] for p in w), max(p[0] for p in w), max(p[1] for p in w)): continue
-        P = fe.P(w)
-        for br, f, v in ((104, (52, 66, 36), 0), (88, (126, 104, 70), 0), (70, (146, 122, 84), 0), (12, (104, 82, 54), -20), (12, (104, 82, 54), 20), (4, (84, 66, 42), -22), (4, (84, 66, 42), 18), (12, (98, 126, 58), 0)):
-            for (ax, ay), (bx, by) in zip(P, P[1:]):
-                L = math.dist((ax, ay), (bx, by)); nx, ny = -(by - ay) / L * v, (bx - ax) / L * v; p = [(ax + int(nx), ay + int(ny)), (bx + int(nx), by + int(ny))]; d.line(p, fill=f, width=br)
-                if br > 12: d.ellipse([bx - br // 2, by - br // 2, bx + br // 2, by + br // 2], fill=f)
+        im, x0, y0 = _waldweg(i); D.KW._rand(base, im, x0 - fe.x0, y0 - fe.y0); d = ImageDraw.Draw(base); P = fe.P(w)
         x, y = P[0]                                                               # Schranke am Waldrand, Findlinge daneben
         if w[0][1] > 100: findling(base, x - 52, y - 14, 1); findling(base, x + 54, y - 10, 2); balken(base, x - 40, y - 22, x + 40)
     for i, (tx, ty, r, q) in enumerate(TEICHE):
