@@ -50,6 +50,7 @@ export const WELT = {
     'abreisen-text': 'Der Park läuft ohne euch weiter. Beim nächsten Mal geht es an derselben Stelle weiter.',
     ort: 'Imaginelane', gespeichert: 'Euer Stand ist gespeichert.',
   },
+  heisst: (id, s) => (id === 'park' && s?.flags['eigentuemer-umbenannt'] ? 'Rütherland' : null), // Ortsschild und Plan, sobald die Urkunde unterschrieben ist
 };
 export const PAKETE = [basis, sim /* vor den anderen: Ihr on.minute liest die Simulation dieser Minute */, einzug, eigentuemer, bahnen, sicherheit, besucher, belegschaft, gaenge, maschinen, hafenstadt, dschungel, polar, betriebshof, kueche, shops, hotels, leitstand, parkapp, jahreszeit, phase2, lounge, bekannte, nacht];
 export const FREI = {}; // Felder, die einer Karte erst in der freien Welt dazugegeben werden (auf Ibiza das Hochwasser in der Lobby): im Park keine

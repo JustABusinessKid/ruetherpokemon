@@ -215,6 +215,14 @@ test('Wörter, gesetzt: WELT.worte ersetzt sie in der Oberfläche, in der Laufze
   });
 });
 
+test('Umgetaufter Ort, Vorgabe: Schild und Plan nennen den Namen aus den Daten; gesetzt: WELT.heisst(id, s) nennt den neuen, wo er etwas sagt', () => {
+  const T = welt('11:00'), ort = T.welt.hud().ort, id = Object.keys(ORTE).find(o => ORTE[o].map === 'out' && ORTE[o].name === ort); assert.ok(id, ort);
+  assert.equal(Wege.nameVon(id, T.e.save), Wege.nameVon(id)); assert.equal(K.heisst('x', 'Alt', {}), 'Alt');
+  mitWelt({ heisst: (o, s) => (o === id && s.flags['haken-neu'] ? 'Neu' : null) }, () => {
+    assert.equal(Wege.nameVon(id, T.e.save), Wege.nameVon(id, { flags: {} })); T.e.save.flags['haken-neu'] = 1; T.v = T.view('out', 82, 60); T.vor(1);
+    assert.equal(Wege.nameVon(id, T.e.save), 'Neu'); assert.equal(T.welt.hud().ort, 'Neu'); });
+});
+
 // ---------- 7. Paket strand nur, wenn es eingehängt ist ----------
 const [SX, SY] = (() => { for (let y = 0; y < 224; y++) for (let x = 0; x < 224; x++) if (schattenVon({ min: 720 }, x + 0.5, y + 0.5) === 'dach') return [x, y]; })(); // ein Feld unter einem Dach der Außenkarte
 test('Paket strand, Vorgabe: Schatten schützt, im Schatten steht „Schatten“, die Haut bekommt ihr Fach im Stand', () => {

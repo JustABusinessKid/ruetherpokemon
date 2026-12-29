@@ -68,6 +68,7 @@ Der Stand liegt in `save.park`, in derselben Form wie `save.ibiza` (`neuerStand(
 | `gewitter` | Beginn, fünf Akte, Einschlagziele und Sprüche (`js/park/gewitter.js`); gerechnet und gemalt wird es von der Laufzeit |
 | `licht` | Tag von 07:45 bis 17:30, Wasser leuchtet nicht als Schwimmbecken, eigene Lichtkarten (`fest`), Wald am Horizont (`horizont`). Alles zum Bild: `docs/park/bild.md` |
 | `worte` | Tasche, Ausweis (statt Bändchen), Parkbuch, Parkplan, die Sätze zu Tageswechsel, Warten und Abreise, `ort` für die Ladetafel |
+| `heisst` | Ortsschild und Plan nennen den Park „Rütherland“, sobald der Merker `eigentuemer-umbenannt` steht |
 
 **Uhr.** Wie auf Ibiza: ein Tag von 05:30 bis 05:00, eine Urlaubsminute dauert fünf echte Sekunden. Der Park öffnet um 9 und schließt um 20 Uhr.
 
