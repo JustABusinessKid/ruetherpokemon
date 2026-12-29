@@ -41,11 +41,11 @@ export const FRAGEN = {
   medizin: { transport: { frage: 'Wenn der Befund da ist: Wohin mit der Person?', optionen: [['station', 'In unsere Station', 'Die Trage geht zu Fuß in die Medizinische Station.'], ['notarzt', 'Notarztwagen', 'Der Wagen kommt über die Ringstraße, mit Blaulicht und im Schritt.'], ['luftrettung', 'Hubschrauber', 'Der Hubschrauber ist angefordert. Die Feuerwehr macht den Landeplatz frei.']] } },
   gewitter: { schliessen: { frage: 'Blitze in der Nähe. Die Bahnen im Freien schließen?', optionen: [['schliessen', 'Jetzt schließen', 'Letzte Runde, dann stehen sie. Einer meckert, keiner wird vom Blitz getroffen.'], ['warten', 'Noch fünf Minuten', 'Die Bahnen fahren weiter. Der Himmel schaut zu.']] },
     freigabe: { frage: 'Dreißig Minuten ohne Blitz: Die Bahnen wieder freigeben?', optionen: [['freigeben', 'Freigeben', 'Sitze trocken wischen, Leerfahrt, dann geht es wieder.']] } },
-  strom: { reihenfolge: { frage: 'Die Generatoren reichen nicht für alles. Was zuerst?', optionen: [['vorrang', 'Medizin, Kälte, Hotels', 'Dort geht das Licht zuerst wieder an. Der Rest wartet im Notlicht.'], ['bahnen', 'Die Bahnen', 'Die Züge kommen nach Hause. Die Kühlhäuser werden wärmer.'], ['alles', 'Alles zugleich', 'Alles an. Und gleich wieder aus. Die Generatoren sind auch nur Motoren.']] },
+  strom: { reihenfolge: { frage: 'Die Generatoren reichen nicht für alles. Was zuerst?', optionen: [['vorrang', 'Medizin, Kälte, Hotels', 'Dort geht das Licht zuerst wieder an. Der Rest wartet im Notlicht.'], ['bahnen', 'Die Bahnen', 'Die Züge rucken an und stehen wieder. Die Generatoren tragen das nicht. Sechs Minuten weg, dann doch nach Plan.'], ['alles', 'Alles zugleich', 'Alles an. Und gleich wieder aus. Die Generatoren sind auch nur Motoren.']] },
     zuege: { frage: 'Züge stehen auf der Strecke. Herausholen oder warten?', optionen: [['evakuieren', 'Herausholen', 'Das Team geht mit der Treppe von Zug zu Zug.'], ['warten', 'Auf den Strom warten', 'Die Gäste bleiben sitzen und bekommen Decken.']] } },
   rohrbruch: { sperren: { frage: 'Wasser im Gang. Sperren?', optionen: [['sperren', 'Gang sperren', 'Absperrung hin, Umleitung an. Keiner rutscht.'], ['offen', 'Offen lassen', 'Die Karts fahren durchs Wasser. Eins bleibt stehen.']] },
     wann: { frage: 'Das neue Rohr dauert anderthalb Stunden. Wann?', optionen: [['jetzt', 'Jetzt', 'Die Technik legt sofort los.'], ['nachts', 'Heute Nacht', 'Bis Parkschluss hält eine Schelle. Der Gang bleibt zu.']] } },
-  kaelte: { auftrag: { frage: 'Eine Kälteanlage trägt gerade alles allein. Wann wird die andere repariert?', optionen: [['jetzt', 'Jetzt', 'Zwei Mann, ein Verdichter, anderthalb Stunden.'], ['nachts', 'Heute Nacht', 'Tagsüber hängt der ganze Winter an einer Maschine.']] } },
+  kaelte: { auftrag: { frage: 'Eine Kälteanlage trägt gerade alles allein. Wann wird die andere repariert?', optionen: [['jetzt', 'Jetzt', 'Zwei Mann, ein Verdichter, {min} Minuten.'], ['nachts', 'Heute Nacht', 'Tagsüber hängt der ganze Winter an einer Maschine.']] } },
   gasse: { umleiten: { frage: 'In der Gasse wird es zu eng. Umleiten?', optionen: [['umleitung', 'Umleiten', 'Schilder hin, zwei Leute winken. Die Gasse leert sich.'], ['abwarten', 'Abwarten', 'Es verläuft sich. Erst einmal stehen alle.']] } },
   raeumung: { erkunden: { frage: 'Rauchmelder. Erst nachsehen oder gleich alle hinaus?', optionen: [['erkunden', 'Erst nachsehen', 'Der Bereitschaftstrupp ist unterwegs.'], ['raeumen', 'Alle hinaus', 'Alarmstufe Rot. Alle Ausgänge gehen auf.']] },
     ausloesen: { frage: 'Wenn es wirklich brennt: den ganzen Park räumen?', optionen: [['raeumen', 'Den ganzen Park', 'Alarmstufe Rot. Alle gehen ruhig zu den Sammelplätzen.'], ['bereich', 'Nur diese Welt', 'Die Tore dieser Welt gehen zu. Nebenan wird weiter Karussell gefahren.']] },
@@ -62,9 +62,11 @@ export function frageZu(k, f) {
 // Fragen, die in diesem Ablauf nicht mehr kommen: ohne hängende Züge keine Frage nach ihnen, bei falschem Alarm keine Räumung
 const spaeter = (f, q) => (q === 'zuege' && !f.d.zuege) || (q === 'ausloesen' && f.schritt === 'entwarnung') || (q === 'wasser' && f.d.evakuiert);
 
+/** Was man von einer Antwort sieht, als Satz. {min}: so lange dauert die Reparatur in diesem Fall. */
+const folge = (f, schritt, wahl) => (FRAGEN[f.art][schritt]?.optionen.find(o => o[0] === wahl)?.[2] ?? '').replace('{min}', f.d.reparaturMin);
 /** Antwort der Familie: Ist die Frage offen, gilt sie sofort, sonst merkt sie sich die Zentrale. → { ok, text } */
 export function entscheide(k, f, schritt, wahl) {
-  const P = fach(k.s), satz = FRAGEN[f.art][schritt]?.optionen.find(o => o[0] === wahl)?.[2] || '';
+  const P = fach(k.s), satz = folge(f, schritt, wahl);
   const a = fall(k, f.id);
   if (!a) return { ok: false, text: 'Das ist schon vorbei.' };
   if (a.schritt === schritt && a.frage) { const r = park(k).befehl('sicherheit', { art: 'entscheid', ablauf: f.id, schritt, wahl }); vorrat.stand = null; if (r.ok) k.s.zaehler['sicherheit-entschieden'] = (k.s.zaehler['sicherheit-entschieden'] || 0) + 1; return { ok: r.ok, text: r.ok ? satz || r.text : r.text }; }
@@ -74,7 +76,7 @@ export function entscheide(k, f, schritt, wahl) {
 
 /** In diesen Schritten kann die Familie selbst mit anfassen (funk.js). */
 export const HILFSBEREIT = {
-  kind: ['kamera', 'schicken', 'hin', 'zusammen'], bahn: ['technik', 'wasser', 'weiter', 'neustart', 'evakuierung'], medizin: ['sanitaeter', 'versorgung', 'transport', 'nachfordern', 'notarzt', 'luftrettung'], gewitter: ['raeumen', 'leiten', 'abwarten'],
+  kind: ['kamera', 'schicken', 'hin'], bahn: ['technik', 'wasser', 'weiter', 'neustart', 'evakuierung'], medizin: ['sanitaeter', 'versorgung', 'transport', 'nachfordern', 'notarzt', 'luftrettung'], gewitter: ['raeumen', 'leiten', 'abwarten'],
   strom: ['generator', 'halt', 'reihenfolge', 'lastabwurf', 'zuschalten', 'zuege', 'evakuierung', 'netz'], rohrbruch: ['ventile', 'sperren', 'panne', 'umleitung', 'wann', 'warten', 'reparatur'], kaelte: ['auftrag', 'doppelt', 'warten', 'reparatur'], gasse: ['gedraenge', 'lenken', 'abfluss'], raeumung: ['raeumung', 'kontrolle', 'leer', 'danach'],
 };
 
@@ -87,7 +89,7 @@ const BEGINN = { // Fälle, die der Park nicht durchsagt (Schwere 2): Die Zentra
   kaelte: f => `Funk: Kälteanlage ${f.d.anlage ?? 'A'} steht. Die andere trägt gerade den ganzen Winter allein.`,
   gasse: f => `Funk: ${f.ort.name} ist zu voll. Es geht nicht vor und nicht zurück.`,
 };
-const kurz = f => ({ id: f.id, art: f.art, name: f.name, ort: f.ort, start: f.start, wahl: { ...f.wahl }, d: { fund: f.d.fund ? { x: f.d.fund.x, y: f.d.fund.y } : null, bahn: f.d.bahn ?? null, befund: f.d.befund ?? null, begleitung: f.d.begleitung ?? null, echt: f.d.echt ?? null, geraeumt: !!f.d.geraeumt, evakuiert: !!f.d.evakuiert, anlage: f.d.anlage ?? null } });
+const kurz = f => ({ id: f.id, art: f.art, name: f.name, ort: f.ort, start: f.start, wahl: { ...f.wahl }, d: { fund: f.d.fund ? { x: f.d.fund.x, y: f.d.fund.y } : null, bahn: f.d.bahn ?? null, befund: f.d.befund ?? null, begleitung: f.d.begleitung ?? null, echt: f.d.echt ?? null, geraeumt: !!f.d.geraeumt, evakuiert: !!f.d.evakuiert, anlage: f.d.anlage ?? null, warm: f.mess?.halleGrad > 13 } });
 // „Nur diese Welt“: Die Simulation wartet dann vier Minuten, bis die Feuerwehr doch alles räumen lässt, die Tore rührt sie nicht an. Zu machen wir sie, bei Rot öffnet sie alle selbst.
 const WELT = { maschinen: 'Maschinen', hafen: 'Hafen', dschungel: 'Dschungel', polar: 'Polar' };
 export function toreDerWelt(o) {
@@ -107,7 +109,7 @@ export function minute(k) {
     if (f.schritt === 'bereich') for (const i of toreDerWelt(f.ort)) if (!L.tore[i].zu) S.befehl('sicherheit', { art: 'tor', tor: i, zu: true });
     if (!l.ereignisse.includes(EREIGNIS[f.art])) s.eigen = { ...s.eigen, [EREIGNIS[f.art]]: { tag: l.tag, von: Math.floor(l.min), bis: Math.min(1740, Math.floor(l.min) + LANG) } };
     const w = f.frage && P.vorab[`${f.id}:${f.schritt}`];
-    if (w) { const r = S.befehl('sicherheit', { art: 'entscheid', ablauf: f.id, schritt: f.schritt, wahl: w }); vorrat.stand = null; delete P.vorab[`${f.id}:${f.schritt}`]; k.meld.push({ art: 'text', text: r.ok ? `Funk: Es ist so weit. ${FRAGEN[f.art][f.schritt].optionen.find(o => o[0] === w)?.[2] ?? ''}` : 'Funk: Das geht hier nicht. Die Zentrale nimmt den anderen Weg.' }); if (r.ok) s.zaehler['sicherheit-entschieden'] = (s.zaehler['sicherheit-entschieden'] || 0) + 1; }
+    if (w) { const r = S.befehl('sicherheit', { art: 'entscheid', ablauf: f.id, schritt: f.schritt, wahl: w }); vorrat.stand = null; delete P.vorab[`${f.id}:${f.schritt}`]; k.meld.push({ art: 'text', text: r.ok ? `Funk: Es ist so weit. ${folge(f, f.schritt, w)}` : 'Funk: Das geht hier nicht. Die Zentrale nimmt den anderen Weg.' }); if (r.ok) s.zaehler['sicherheit-entschieden'] = (s.zaehler['sicherheit-entschieden'] || 0) + 1; }
   }
   P.geschickt = P.geschickt.filter(g => um < g.bis);
   for (const [id, a] of Object.entries(P.laufend)) {
@@ -139,7 +141,7 @@ export const eben = (l, s) => { const um = jetzt(l, s); return um == null ? [] :
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v), fin = Number.isFinite, wort = (v, n = 60) => (typeof v === 'string' ? v.slice(0, n) : '');
 const stelle = o => (plain(o) && fin(o.x) && fin(o.y) ? { karte: o.karte === 'park-gaenge' ? 'park-gaenge' : 'park', x: o.x, y: o.y, name: wort(o.name, 80) } : null);
 const karteRein = o => Object.fromEntries(Object.entries(plain(o) ? o : {}).filter(([a, b]) => /^[a-z0-9:-]{1,40}$/i.test(a) && typeof b === 'string').slice(0, 20).map(([a, b]) => [a, wort(b, 24)]));
-const akteRein = a => { const ort = plain(a) && ARTEN.includes(a.art) && stelle(a.ort); return ort && fin(a.start) ? { id: wort(a.id, 12), art: a.art, name: wort(a.name), ort, start: a.start, wahl: karteRein(a.wahl), d: { ...Object.fromEntries(['bahn', 'befund', 'begleitung', 'anlage'].map(n => [n, wort(a.d?.[n]) || null])), fund: plain(a.d?.fund) && fin(a.d.fund.x) && fin(a.d.fund.y) ? { x: a.d.fund.x, y: a.d.fund.y } : null, echt: a.d?.echt ?? null, geraeumt: a.d?.geraeumt === true, evakuiert: a.d?.evakuiert === true } } : null; };
+const akteRein = a => { const ort = plain(a) && ARTEN.includes(a.art) && stelle(a.ort); return ort && fin(a.start) ? { id: wort(a.id, 12), art: a.art, name: wort(a.name), ort, start: a.start, wahl: karteRein(a.wahl), d: { ...Object.fromEntries(['bahn', 'befund', 'begleitung', 'anlage'].map(n => [n, wort(a.d?.[n]) || null])), fund: plain(a.d?.fund) && fin(a.d.fund.x) && fin(a.d.fund.y) ? { x: a.d.fund.x, y: a.d.fund.y } : null, echt: a.d?.echt ?? null, geraeumt: a.d?.geraeumt === true, evakuiert: a.d?.evakuiert === true, warm: a.d?.warm === true } } : null; };
 export function clean(raw) {
   if (!plain(raw) || raw.v !== 1) return leer();
   return { ...leer(), vorab: karteRein(raw.vorab), hilfe: Object.fromEntries(Object.entries(plain(raw.hilfe) ? raw.hilfe : {}).filter(([a]) => /^a\d+$/.test(a)).slice(0, 12).map(([a]) => [a, true])),

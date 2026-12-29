@@ -7,7 +7,8 @@ import { sanft } from '../bild/leben.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { licht as strom } from '../simwelt.js';
 import * as B from './buehne.js';
-import { frageZu, faelle } from './lage.js';
+import { frageZu, faelle, FELD } from './lage.js';
+import { PARK } from '../daten.gen.js';
 import { drohnen, takt as fliege } from './drohnen.js';
 import { wand, maleWand } from './zentrale.js';
 
@@ -34,7 +35,8 @@ const GEMALT = {
 const vorn = new Set(['rauch', 'strahl', 'frost', 'tropfen']); // Luft und Wasser liegen über den Leuten
 function maleDing(g, c, o) {
   const x = o.x * T, y = o.y * T; if (GEMALT[o.form]) return GEMALT[o.form](g, c, o, x, y);
-  const im = bild(c, o.form); if (!im) return; const wackelt = o.wackelt && !sanft() ? Math.round(Math.sin(c.t / 45)) : 0; schatten(g, x, y + 12, im.width * 0.8);
+  const im = bild(c, o.form); if (!im) return; const wackelt = o.wackelt && !sanft() ? Math.round(Math.sin(c.t / 45)) : 0; if (!o.richtung) schatten(g, x, y + 12, im.width * 0.8);
+  if (o.richtung) { const [rx, ry] = o.richtung, w = Math.atan2(ry, rx); g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(Math.abs(w) > Math.PI / 2 ? w + Math.PI : w); g.fillStyle = 'rgba(16,20,30,.28)'; g.fillRect(-im.width / 2 + 4, -im.height / 2 + 6, im.width, im.height); g.drawImage(im, -im.width / 2, -im.height / 2); g.restore(); return; } // liegt flach am Boden, längs im Gang
   if (o.links) { g.save(); g.translate(Math.round(x), 0); g.scale(-1, 1); g.drawImage(im, Math.round(-im.width / 2), Math.round(y + 12 - im.height)); g.restore(); } else g.drawImage(im, Math.round(x - im.width / 2) + wackelt, Math.round(y + 12 - im.height));
   if (o.rauch) GEMALT.rauch(g, c, { stark: o.rauch }, x + im.width * 0.3, y - im.height * 0.7);
 }
@@ -71,16 +73,24 @@ function maleHeli(g, c, o, um, unten) {
 // ---------- Strom an einzelnen Orten ----------
 // Ein eigener Weg zum dunklen Raum: js/park/bild/licht.js malt ihn, sobald ein Ereignis mit ohneStrom läuft. Es steht nie auf dem Programm (chance 0), hier wird es nur der Schicht gereicht
 export const DUNKEL = 'sicherheit-dunkel';
-let raum = null, haeuser = [], geschaut = -1e9, schirme = [], umJetzt = 0, frage = new Set(), liste = [], tafel = null;
+let raum = null, andere = [], flur = true, dach = true, haeuser = [], geschaut = -1e9, schirme = [], umJetzt = 0, frage = new Set(), liste = [], tafel = null;
 const WAND = (() => { const O = ORTE['park-gaenge.sicherheitszentrale'], [x, y] = O.spots.bildschirm[0]; return { karte: O.map, x, y: y - 0.45, b: 3.36, h: 1.68 }; })(); // das große Feld in der Mitte der gemalten Bildschirmwand
 const HAUS = Object.entries(ORTE).filter(([, O]) => O.map === 'park' && O.spots?.tuer && O.rect[2] - O.rect[0] > 3).map(([id, O]) => ({ id, O, tuer: O.spots.tuer }));
 const SCHIRME = Map.groupBy ? Map.groupBy(Object.values(ORTE).filter(O => O.spots?.bildschirm), O => O.map) : new Map();
 if (!Map.groupBy) for (const O of Object.values(ORTE)) if (O.spots?.bildschirm) SCHIRME.set(O.map, [...(SCHIRME.get(O.map) ?? []), O]);
+const RAEUME = Object.entries(ORTE).filter(([, O]) => O.map === 'park-gaenge' && O.teil && !/^(gang|kreuzung|brandabschnitt|leitung|zugang)/.test(O.kind)).map(([id, { rect: [a, b, c, d] }]) => ({ id, x0: a, y0: b, x1: c + 1, y1: d + 1 }));
+// Schräge Gänge schneiden durch die Rechtecke der Räume: Der Raum endet an der Glaswand, gut zwei Felder neben der Mitte des Gangs
+const GANG = PARK.gaenge.stuecke.map(([a, b]) => [a[0] / FELD, a[1] / FELD, b[0] / FELD, b[1] / FELD]), HALB = 2.1;
+const imGang = (x, y) => GANG.some(([a, b, c, d]) => { const l = (c - a) ** 2 + (d - b) ** 2 || 1, t = klemm(((x - a) * (c - a) + (y - b) * (d - b)) / l); return Math.hypot(x - a - t * (c - a), y - b - t * (d - b)) < HALB; });
+const raumBei = (x, y) => (imGang(x, y) ? null : RAEUME.find(r => r.x0 <= x && x < r.x1 && r.y0 <= y && y < r.y1)) ?? null;
 function schaue(c) {
   if (c.echt - geschaut < 500 && c.echt >= geschaut) return; geschaut = c.echt; const k = c.kx();
   liste = faelle(k); tafel = c.karte === WAND.karte && imBild(c, WAND.x, WAND.y, 6) ? wand(k) : null;
   frage = new Set(liste.filter(f => { const q = frageZu(k, f); return q && !q.gewaehlt; }).map(f => f.id));
-  raum = c.karte === 'park' ? null : strom(k, c.karte);
+  dach = strom(k, 'park.zentrale')?.strom ?? true;
+  const drin = c.karte === 'park-gaenge' && c.u ? raumBei(c.u.x, c.u.y) : null; // unten hat jeder Raum sein eigenes Netz: Die Zentrale hängt an der Batterie, die Flure nicht
+  raum = c.karte === 'park' ? null : strom(k, drin?.id ?? c.karte);
+  andere = c.karte === 'park-gaenge' && raum ? RAEUME.filter(r => r.x1 > c.view.x0 && r.x0 < c.view.x1 && r.y1 > c.view.y0 && r.y0 < c.view.y1 && strom(k, r.id)?.strom) : []; flur = c.karte !== 'park-gaenge' || strom(k, c.karte)?.strom !== false;
   haeuser = c.karte === 'park' ? HAUS.filter(h => { const [a, b, x, y] = h.O.rect; return x > c.view.x0 - 2 && a < c.view.x1 + 2 && y > c.view.y0 - 2 && b < c.view.y1 + 2; }).map(h => ({ ...h, st: strom(k, h.id) })).filter(h => h.st) : [];
   schirme = c.karte === 'park' ? [] : (SCHIRME.get(c.karte) ?? []).flatMap(O => { const st = c.karte === 'park-gaenge' ? strom(k, Object.keys(ORTE).find(i => ORTE[i] === O)) : raum; return st && !st.strom ? O.spots.bildschirm : []; });
 }
@@ -90,7 +100,14 @@ function hell(l, L, karte) {
   if (!l.ohneStrom) return l; // Ausfall im Park, aber hier ist er schon wieder da
   return FENSTERLOS.test(karte) ? { ...l, sonne: [1, 1, 1], schatten: [1, 1, 1], lampen: 0, dunkel: 0, ohneStrom: false } : { ...lichtFuer(L.min, { draussen: false }), ohneStrom: false };
 }
+function maleFlur(g, c) { // man steht in einem Raum mit Strom, draußen auf dem Gang ist keiner: Alles außer den hellen Räumen liegt im Notlicht
+  const { x0, y0, x1, y1 } = c.view, NACHT = 'rgba(8,12,26,.74)';
+  g.save(); g.beginPath(); for (const r of andere) g.rect(r.x0 * T, r.y0 * T, (r.x1 - r.x0) * T, (r.y1 - r.y0) * T); g.clip(); g.strokeStyle = NACHT; g.lineWidth = HALB * 2 * T; g.lineJoin = 'round'; g.beginPath(); for (const [a, b, c, d] of GANG) { g.moveTo(a * T, b * T); g.lineTo(c * T, d * T); } g.stroke(); g.restore();
+  g.save(); g.beginPath(); g.rect(x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T); for (const r of andere) g.rect(r.x0 * T, r.y0 * T, (r.x1 - r.x0) * T, (r.y1 - r.y0) * T); g.clip('evenodd');
+  R(g, NACHT, x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T); lichtSchicht.kronen(g, { ...c, hell: { ohneStrom: true } }); g.restore();
+}
 function maleStrom(g, c) {
+  if (!flur && raum?.strom) maleFlur(g, c);
   const aus = !!c.hell?.ohneStrom, nacht = klemm(c.hell?.dunkel || 0);
   for (const h of haeuser) {
     const [x0, y0, x1, y1] = h.O.rect;
@@ -102,8 +119,11 @@ function maleStrom(g, c) {
 
 export default {
   id: 'sicherheit', hell,
-  takt(c, dt) { B.takt(c); schaue(c); fliege(dt, c.L, liste, c.t); },
-  geht() { B.raeume(); geschaut = -1e9; raum = null; haeuser = []; schirme = []; },
+  takt(c, dt) {
+    B.takt(c); schaue(c); const neu = fliege(dt, c.L, liste, c.t, dach); if (!neu.length) return;
+    const k = c.kx(); for (const text of neu) k.meld.push({ art: 'text', text: `Funk: ${text}` }); c.fertig(k);
+  },
+  geht() { B.raeume(); geschaut = -1e9; raum = null; andere = []; flur = true; haeuser = []; schirme = []; },
   boden(g, c) {
     umJetzt = (B.stand.um ?? 0) + (c.L.ms - B.stand.seit) / 5000;
     const l = B.stand.dinge.filter(o => imBild(c, o.x, o.y, 6)).sort((a, b) => a.y - b.y); for (const o of l) if (o.form === 'wasser') maleDing(g, c, o);
@@ -129,6 +149,7 @@ export default {
     for (const o of B.stand.fahrten) if (o.blau && o.px != null) { const f = B.fahrt(o, c.L.ms); l.push([f.px, f.py, 6, an ? [0.35, 0.55, 1] : [0.3, 0.42, 0.9], an ? 1 : 0.6]); } else if (o.form === 'heli') { const q = flug(o, umJetzt); if (q) l.push([o.x + q.dx, o.y + q.dy, 7, [1, 0.96, 0.86], 0.9]); }
     for (const q of B.gestellt()) if (q.fig.lokal?.p.e?.als?.hand === 'lampe' || q.fig.lokal?.p.e?.als?.hand === 'handy') { const p = stelleVonFig(c, q.fig); if (p) l.push([p.x, p.y, q.fig.lokal.p.e.als.hand === 'lampe' ? 3.6 : 1.6, [1, 0.92, 0.72], 0.8]); }
     if (c.hell?.ohneStrom) for (const h of haeuser) if (h.st.strom) for (const t of h.tuer) l.push([t[0], t[1] + 0.6, 5.5, [1, 0.84, 0.56], 1]); // Häuser, die schon wieder Strom haben, leuchten in den dunklen Park
+    if (raum && !raum.strom) for (const r of andere) for (let y = r.y0 + 2; y < r.y1; y += 4) for (let x = r.x0 + 2; x < r.x1; x += 4) if (!imGang(x, y)) l.push([x, y, 5.6, [1, 0.94, 0.8], 1]); // vom dunklen Gang aus: die Räume, die noch Licht haben
     if (haeuser.length) for (const h of haeuser) if (!h.st.strom) for (const t of h.tuer) l.push([t[0], t[1], 2.6, [0.5, 1, 0.7], 0.6]);
     return l;
   },

@@ -94,6 +94,10 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P-sicherheit 4 | `sicherheit`: Kurz vor der Landung holt die Feuerwehr die Familie vom Landeplatz, bei Alarmstufe Rot bringt der Sicherheitsdienst sie zum nächsten Sammelplatz. Vom Landeplatz muss sie weg, bei Rot darf sie als Letzte gehen | `js/park/sicherheit/funk.js` `wachen` |
 | P-sicherheit 5 | `sicherheit`: Wagen halten vor der Familie, auch mit Blaulicht | `js/park/sicherheit/buehne.js` `fahre` |
 | P-sicherheit 6 | `sicherheit`: Fünf Plätze in der Zentrale mit Ablösung um 6 und um 18 Uhr. Drohnen fliegen von 9 bis 20 Uhr, nicht bei Gewitter, dichtem Schnee und Nebel | `js/park/sicherheit/zentrale.js`, `drohnen.js` |
+| P-sicherheit 7 | `sicherheit`: Mithelfen geht nur, wo die Sache ist, höchstens zehn Felder von dem, dem man hilft (Kind, Patient, Schlange, Sammelplatz). Wer woanders Dienst hat, bietet es nicht an | `js/park/sicherheit/funk.js` `SACHE`, `helfbar` |
+| P-sicherheit 8 | `sicherheit`: „Wir kommen hin“ führt dorthin, wo etwas zu sehen ist, nicht dorthin, von wo aus gelenkt wird. Spielt es an vier Plätzen zugleich, gilt der nächste. Zum Kind geht man nur, wenn man es dort noch antrifft, sonst zum Infopunkt, dorthin kommt es | `js/park/sicherheit/szene.js` `schauplatz` |
+| P-sicherheit 9 | `sicherheit`: Drohnen melden je Störfall einmal, was das Wärmebild zeigt. Auf Kranke schauen sie nicht, nur auf den Weg für den Wagen. Ohne Strom auf dem Dach und sobald ein Gewitter gemeldet ist, stehen sie in der Station | `js/park/sicherheit/drohnen.js` |
+| P-sicherheit 10 | `sicherheit`: In den Servicegängen hat bei Stromausfall jeder Raum sein eigenes Licht nach der Simulation, der Flur seines. Wo ein schräger Gang durch das Rechteck eines Raums läuft, gehören gut zwei Felder neben der Gangmitte zum Flur | `js/park/sicherheit/bild.js` `raumBei` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

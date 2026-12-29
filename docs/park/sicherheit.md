@@ -13,12 +13,12 @@ den Stand, stellt die Leute hin und gibt Befehle ab.
 | Zeichnung: Dinge, Fahrzeuge, Hubschrauber, Rauch, Wasser, dunkle Räume, Lagewand, Drohnen | `bild.js` (Bildschicht) |
 | Gespräch am Funk und vor Ort, neun Arten mitzuhelfen, Wachen am Landeplatz und bei Alarmstufe Rot | `funk.js` |
 | Zentrale mit fünf Plätzen rund um die Uhr, drei Bereitschaftsräume (4, 3, 3), zwei Sanitätsstationen, Drohnenpilotin, Plan-Ebenen | `zentrale.js` |
-| Zwei Drohnen: fliegen hin, sehen, melden | `drohnen.js` |
+| Zwei Drohnen: fliegen hin, melden einmal über Funk, was das Wärmebild zeigt; die Pilotin sagt, was sie gerade sehen | `drohnen.js` |
 | Kleidung, Namen, Vorrat (75 Figuren), was Gäste sagen | `figuren.js` |
 | 28 gemalte Bilder, erzeugt von | `art/park/sicherheit/male.py` |
 
-Ablauf für den Spieler: Meldung über Funk, Knopf „Funk: entscheiden“ oben links. Das Gespräch sagt, was geschieht, was als Nächstes zu entscheiden ist und was daraus folgt. „Wir kommen hin“ führt an den Ort.
-Dort steht, wer zuständig ist, führt dasselbe Gespräch und lässt mithelfen. Ohne Antwort entscheidet die Zentrale. Am nächsten Tag (9 bis 18 Uhr) steht am Ort, was davon übrig ist.
+Ablauf für den Spieler: Meldung über Funk, Knopf „Funk: entscheiden“ oben links. Das Gespräch sagt, was geschieht, was als Nächstes zu entscheiden ist und was daraus folgt. „Wir kommen hin“ führt dorthin, wo gerade
+etwas zu sehen ist (`schauplatz` in `szene.js`), nicht dorthin, von wo aus gelenkt wird. Dort steht, wer zuständig ist, führt dasselbe Gespräch. Mithelfen kann man höchstens zehn Felder von der Sache (`SACHE` in `funk.js`). Ohne Antwort entscheidet die Zentrale. Am nächsten Tag (9 bis 18 Uhr) steht am Ort, was davon übrig ist.
 
 Auf dem Parkplan gibt es die Ebenen „Störfälle“, „Defis“ und „Sammelplätze“, aber nur, solange ein Störfall läuft: `test/park/rahmen.test.mjs` verlangt den Plan sonst ohne weitere Ebenen.
 
@@ -34,11 +34,17 @@ Auf dem Parkplan gibt es die Ebenen „Störfälle“, „Defis“ und „Sammel
 
 `simwelt.js`: `park`, `stoerfaelle`, `parkzeit`, `licht`, `dichte`. Tabellen aus `PARK.sicherheit` (Tore, Sammelplätze, Defis). Kein anderes Inhalts-Paket.
 
+## Am Tag danach
+
+`TAGDANACH` in `szene.js` behauptet nur, was die Simulation wirklich verlangt: Auflage bis 12 Uhr, Überstunden, verdorbene Ware und neues Eis gibt es nach „verschleppt“. Nach „holprig“ wird nur geredet.
+
 ## Gemessen
 
-- 29 Tests: `test/park/sicherheit-ablaeufe`, `-eingriff`, `-stub`. Jeder Ablauf läuft von selbst zu Ende, jede Wahl jeder Frage kommt in der Simulation an.
-- Firefox, 412 × 780: alle neun Abläufe, alle sechs Tore von beiden Seiten, sechs Orte ohne Strom, Tag danach an fünf Orten, echtes Tippen auf Funk, Figur und Mithelfen. Bild in der vollen Gasse:
-  Mittel 16,7 ms, 95 von 100 Bildern unter 21 ms.
+- 39 Tests: `test/park/sicherheit-ablaeufe`, `-eingriff`, `-stub`. Jeder Ablauf läuft von selbst zu Ende, jede Wahl jeder Frage kommt in der Simulation an. „Wir kommen hin“ und Mithelfen sind für alle neun
+  über die Oberfläche geprüft, samt Ankunft und Gegenprobe (wer woanders Dienst hat, bietet nichts an).
+- Firefox, 412 × 780: alle neun Abläufe, alle sechs Tore von beiden Seiten, sechs Orte ohne Strom, Zentrale und Flur beim Ausfall, Tag danach an fünf Orten. Mit echtem Tippen: Funk, Reise bis zum Ziel (Kind, Rohrbruch,
+  Gewitter, Gasse), Figur, Mithelfen, Lagewand, fünf Pulte, Pilotin, Plan mit drei Ebenen.
+- Bild in der vollen Gasse: Mittel 16,7 ms, 95 von 100 Bildern unter 21 ms; in der Zentrale beim Ausfall (heller Raum, dunkler Flur) Mittel 16,7 ms, 95 von 100 unter 19 ms.
 
 ## Fehlt
 

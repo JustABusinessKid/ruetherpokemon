@@ -25,7 +25,7 @@ const GAST = {
 };
 const EIGEN = {
   mutter: { kind: ['Rote Jacke, zwei Zöpfe. Eben war es noch da. Eben ist schon so lange her.', 'Sie rufen es nicht aus, haben sie gesagt. Damit kein Falscher kommt. Das ist klug. Es hilft mir nur gerade nicht.'], sonst: ['Es geht wieder. Danke.'] },
-  vater: { kind: ['Ich habe nur kurz auf den Plan geschaut. Ganz kurz.', 'Rote Jacke. Habe ich schon gesagt. Rote Jacke.'], medizin: ['Er redet mit ihnen. Das ist gut, oder. Das ist gut.', 'Die haben gesagt, ich soll dableiben und seine Hand halten. Das kann ich.'], sonst: ['Es geht wieder. Danke.'] },
+  vater: { kind: ['Ich habe nur kurz auf den Plan geschaut. Ganz kurz.', 'Rote Jacke. Habe ich schon gesagt. Rote Jacke.'], medizin: ['Sie reden die ganze Zeit mit ihm. Das ist gut, oder. Das ist gut.', 'Die haben gesagt, ich soll dableiben und seine Hand halten. Das kann ich.'], sonst: ['Es geht wieder. Danke.'] },
   kind: { kind: ['Ich bin nicht verloren. Ich weiß, wo ich bin. Hier.', 'Mama ist weggegangen. Ich bin stehen geblieben, wie man soll.'], medizin: ['Die Frau redet mit mir über Pinguine.', 'Ich weiß viel über Pinguine.'], sonst: ['Hallo.'] },
   kindzwei: { sonst: ['Ist das ein echter Krankenwagen? Darf der über Rot?', 'Ich bin vier. Fast fünf. Vier.'] },
   patient: { sonst: ['Der Sanitäter schüttelt den Kopf. Jetzt nicht, heißt das. Aber freundlich.'] },

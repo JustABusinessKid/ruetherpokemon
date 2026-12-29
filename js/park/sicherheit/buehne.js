@@ -38,7 +38,15 @@ function herkunft(o, key) {
 }
 const eins = new Map(); // dasselbe Aussehen, dasselbe Objekt: figuren.js hält fertige Bilder je Eintrag vor
 function eintrag(L) { const key = `${L.tut}|${JSON.stringify(L.als ?? '')}`; if (!eins.has(key)) { if (eins.size > 600) eins.clear(); eins.set(key, { tut: L.tut, ...(L.als && { als: L.als }) }); } return eins.get(key); }
+const SCHWEBT = new Set(['wasser', 'strahl', 'rauch', 'frost', 'tropfen']);
 const freiBei = (o, r = 7) => { const G = W?.N.G[o.karte]; if (!G || G.frei(o.x, o.y)) return o; const [x, y] = F.naheFrei(G, o.x, o.y, r); return G.frei(x, y) ? { ...o, x: x + 0.5, y: y + 0.5 } : null; }; // null: im Umkreis kein Weg
+
+/** Ein langes Ding (Rohr, drei Felder) liegt in seiner Richtung ganz auf dem Boden: an der nächsten Stelle im Gang, an der beide Enden Platz haben. */
+export function laengs(o) {
+  const G = W?.N.G[o.karte], [a, b] = o.richtung; if (!G) return o;
+  for (const v of [0, -1, 1, -2, 2, -3, 3, -4, 4]) for (const q of [0, 0.7, -0.7, 1.4]) { const x = o.x + a * v - b * q, y = o.y + b * v + a * q; if ([-1.45, -0.7, 0, 0.7, 1.45].every(d => G.frei(x + a * d, y + b * d))) return { ...o, x, y }; }
+  return freiBei(o, 4) ?? o;
+}
 
 /** Alles, was jetzt zu zeigen ist, ohne es zu stellen: { leute, dinge, fahrten, ids }. */
 export function spiel(k, l, s) {
@@ -54,6 +62,7 @@ export function spiel(k, l, s) {
   for (const g of P.geschickt) { const T = L?.teams.find(t => t.id === g.team), o = { karte: 'park', x: g.x, y: g.y }; if (T) for (const i of [0, 1]) dazu.leute.push({ rolle: T.zivil ? 'zivil' : 'dienst', key: `team-${g.team}:${i}`, fall: `team-${g.team}`, ...o, x: o.x + i * 1.4, y: o.y + 1 + i * 0.4, tut: i ? 'hört zu, was die Leute sagen' : 'ist da, weil ihr es gesagt habt', satz: 'Die Zentrale sagt, ihr wolltet uns hier. Dann sind wir hier. Sechzig Minuten.' }); }
   nimm(dazu, 'sonst');
   if (l.min >= 540 && l.min < 1080) for (const a of gestern(l, s)) nimm(nachtag(a), a.art);
+  out.dinge = out.dinge.map(o => (o.karte !== 'park-gaenge' || SCHWEBT.has(o.form) ? o : o.richtung ? laengs(o) : freiBei(o, 4) ?? o)); // unten ist der Boden schmal: Was steht oder liegt, liegt nie in der Wand
   return out;
 }
 
@@ -73,7 +82,7 @@ export function takt(c) {
   for (const q of [...soll.values()].sort((a, b) => Math.hypot(a.x - u.x, a.y - u.y) - Math.hypot(b.x - u.x, b.y - u.y))) {
     let r = da.get(q.key); const o = freiBei(q); if (!o) continue; const m = mitte.get(q.fall), dx = (m.x / m.n - o.x) || 1, haltung = q.haltung ?? 'steht', e = eintrag(q), erst = !r;
     if (!r) { const fig = frei[q.rolle]?.shift(); if (!fig) continue; r = { fig, r: q.rolle, x: null, y: null, marke: null }; da.set(q.key, r); }
-    Object.assign(r, { L, e, haltung, dx, q }); rolle.set(r.fig.def.id, { fall: q.fall, art: q.art, tut: q.tut, satz: q.satz, leiter: q.leiter, n: hashStr(q.key) });
+    Object.assign(r, { L, e, haltung, dx, q }); rolle.set(r.fig.def.id, { fall: q.fall, key: q.key, x: r.p?.x ?? o.x, y: r.p?.y ?? o.y, art: q.art, tut: q.tut, satz: q.satz, leiter: q.leiter, n: hashStr(q.key) });
     if (r.fig.lokal?.zu) continue; // er spricht gerade mit euch
     if (!r.fig.lokal && !erst) { stelle(r, r.p?.x ?? o.x, r.p?.y ?? o.y); r.x = null; } // nach einem Gespräch hat der Rahmen ihn losgelassen
     if (q.strom) { strom(r, q, o); continue; }
