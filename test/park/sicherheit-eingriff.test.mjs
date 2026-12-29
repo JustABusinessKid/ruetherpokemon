@@ -219,7 +219,7 @@ test('Drohnen: Über dem Störfall melden sie einmal, was das Wärmebild zeigt; 
   for (let i = 0; i < 20; i++) fliege(250, l, [f], i * 250); assert.ok(drohnen.stand[0].oben); for (let i = 0; i < 400; i++) fliege(250, l, [f, { ...f, id: 'b2', art: 'gewitter' }], i * 250); assert.ok(drohnen.stand.every(d => !d.oben), 'zieht ein Gewitter heran, sind sie schon unten'); for (let i = 0; i < 20; i++) fliege(250, l, [f], i * 250); for (let i = 0; i < 400; i++) fliege(250, l, [f], i * 250, false); assert.ok(drohnen.stand.every(d => !d.oben));
   // im Spiel: Die Meldung steht im Funk, die Pilotin wiederholt sie
   const T = welt('14:00'), g = los(T, 'gasse'); T.v = T.view('park', g.ort.x, g.ort.y + 3); for (let i = 0; i < 200 && !T.e.gesagt.some(t => /^Funk: Drohne/.test(t)); i++) T.welt.takt(250);
-  const m = T.e.gesagt.filter(t => /^Funk: Drohne/.test(t)); assert.equal(m.length, 1); T.v = T.view('park-zentrale-og2', 14.5, 5.5); T.welt.takt(300); T.welt.sprich('sicherheit-drohnenpilotin'); tippe(T, 'Was sehen sie gerade?'); assert.ok(T.welt.blatt.text.includes(sieht(fall(K(T), g.id))), T.welt.blatt.text);
+  const m = T.e.gesagt.filter(t => /^Funk: Drohne/.test(t)); assert.equal(m.length, 1); T.v = T.view('park-zentrale-og2', 14.5, 5.5); T.welt.takt(300); T.welt.sprich('betriebshof-pilot'); tippe(T, 'Was sehen sie gerade?'); assert.ok(T.welt.blatt.text.includes(sieht(fall(K(T), g.id))), T.welt.blatt.text);
 });
 
 test('Strom weg an einem Ort: Der Raum liegt im Notlicht, die Nachbarn nicht; kommt er bei Ausfall im Park zurück, ist es dort wieder hell', () => {
