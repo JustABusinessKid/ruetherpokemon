@@ -180,7 +180,7 @@ def kartentisch():
         cx, cy = (x + w / 2) * T, (y + h / 2) * T + 2
         room.spot("tisch", cx, cy)
         pl = [(cx - 25, cy - 4), (cx + 25, cy - 6), (cx - 4, cy + 23)]
-        for i, (qx, qy) in enumerate(pl): room.spot("figur", qx, qy, ("kartenspieler", "kartenspieler", "verraeter")[i])
+        for qx, qy in pl[:2]: room.spot("figur", qx, qy, "kartenspieler")      # der dritte ist aufgesprungen, sein Hocker liegt am Boden: verraeter steht an der Schatzkarte
         def draw(d, im):
             for qx, qy in pl[:2]: d.ellipse([qx - 7, qy - 6, qx + 7, qy + 6], fill=HOLZ2, outline=INK); d.ellipse([qx - 4, qy - 4, qx + 2, qy + 1], fill=lite(HOLZ2, 24))
             room.shadow(cx - 17, cy - 10, cx + 17, cy + 14, 1)
@@ -294,27 +294,52 @@ def schmugglerschiff(room, x, y, w, h):
 
 
 def zollboot(room, x, y, w, h):
-    """Das Zollboot: schlanker Kutter, Bug nach Westen, weisser Streifen, grosse Blendlaterne am Bug mit Lichtkegel auf das Schiff. Stellen: schiff, figur x 2."""
-    a, b, c, e = x * T + 2, y * T + 6, (x + w) * T - 2, (y + h) * T - 6
-    my = (b + e) / 2; mitte = ((a + c) / 2, my)
-    pts = [(a - 6, my), (a + 18, b), (c - 8, b), (c, b + 8), (c, e - 8), (c - 8, e), (a + 18, e)]
-    room.spot("schiff", a + 20, my, "zollboot")
-    for i in range(2): room.spot("figur", a + 12 + i * 17, my, "zoellner")
+    """Der Zollkutter: geklinkerter Holzkutter des 19. Jahrhunderts, Bug nach Norden zum Schiff, ein Mast mit aufgetuchtem Gaffelsegel, Riemen, Drehbasse und
+    Blendlaterne am Bug mit Lichtkegel auf das Schiff. Stellen: schiff, figur x 2."""
+    a, b, c, e = x * T + 5, y * T + 4, (x + w) * T - 5, (y + h) * T - 4
+    m = (a + c) / 2; mitte = (m, (b + e) / 2 + 4)
+    pts = [(m, b - 4), (c - 5, b + 16), (c, b + 36), (c, e - 16), (c - 7, e), (a + 7, e), (a, e - 16), (a, b + 36), (a + 5, b + 16)]
+    room.spot("schiff", m - 14, (b + e) / 2, "zollboot")
+    room.spot("figur", m - 10, b + 24, "zoellner"); room.spot("figur", m - 8, e - 34, "zoellner")
     def draw(d, im):
-        _rumpf(d, pts, (44, 62, 86), (150, 150, 146), mitte)
-        d.line([(a + 14, b + 3), (c - 6, b + 3)], fill=WEISS, width=2); d.line([(a + 14, e - 3), (c - 6, e - 3)], fill=WEISS, width=2)
-        d.rectangle([c - 34, b + 10, c - 10, e - 10], fill=(70, 90, 116), outline=INK); d.rectangle([c - 30, b + 14, c - 14, e - 14], fill=(190, 220, 236), outline=INK)       # Steuerhaus
-        d.ellipse([a + 30, my - 5, a + 40, my + 5], fill=HOLZ1, outline=INK)                                                  # Mast
-        d.rectangle([a + 4, my - 6, a + 14, my + 6], fill=EISEN, outline=INK); d.ellipse([a + 5, my - 5, a + 13, my + 5], fill=(255, 250, 214), outline=MESSING2)       # Blendlaterne
-        d.line([(c, my), (c + 8, my)], fill=TAU, width=2)
+        for v in (b + 40, b + 58):                                                                                           # Riemen auf der Wasserseite, die andere liegt am Steg
+            d.line([(m + 14, v), (m + 40, v + 9)], fill=HOLZ1, width=2); d.polygon([(m + 38, v + 6), (m + 47, v + 10), (m + 45, v + 14), (m + 36, v + 10)], fill=HOLZ0, outline=INK)
+        _rumpf(d, pts, (38, 54, 78), (150, 108, 68), mitte)
+        d.line([pts[1], pts[2], pts[3]], fill=WEISS, width=2); d.line([pts[8], pts[7], pts[6]], fill=WEISS, width=2)             # weisser Gang
+        for q in range(int(a) + 10, int(c) - 6, 6): d.line([(q, b + 26), (q, e - 9)], fill=(118, 82, 50))
+        for v in (b + 34, b + 52, e - 20): d.rectangle([a + 6, v, c - 6, v + 5], fill=HOLZ1, outline=INK)                         # Duchten
+        d.rectangle([m - 2, b + 12, m + 2, b + 26], fill=EISEN, outline=INK); d.ellipse([m - 5, b + 21, m + 5, b + 29], fill=EISEN0, outline=INK)      # Drehbasse
+        d.ellipse([m - 4, b + 42, m + 4, b + 50], fill=HOLZ0, outline=INK)                                                      # Mastfuss
+        d.rectangle([c - 18, e - 14, c - 8, e - 6], fill=(104, 62, 40), outline=INK); d.line([(m, e - 8), (m, e + 6)], fill=HOLZ3, width=3)       # Kiste, Pinne
+        d.rectangle([m - 5, b - 2, m + 5, b + 8], fill=MESSING2, outline=INK); d.ellipse([m - 4, b - 1, m + 4, b + 7], fill=(255, 250, 214))         # Blendlaterne
     room.add(e, draw)
     def oben(d, im):
-        mx_ = a + 35
-        d.line([(mx_, my - 26), (mx_, my + 2)], fill=(60, 50, 44, 255), width=3)
-        d.polygon([(mx_ + 2, my - 26), (mx_ + 20, my - 22), (mx_ + 2, my - 17)], fill=(240, 240, 236, 255), outline=INK + (255,)); d.rectangle([mx_ + 5, my - 24, mx_ + 10, my - 20], fill=(44, 62, 86, 255))
-        d.polygon([(a + 6, my - 4), (a - 120, my - 150), (a + 30, my - 150)], fill=(255, 250, 200, 30)); d.polygon([(a + 6, my - 2), (a - 70, my - 150), (a - 10, my - 150)], fill=(255, 252, 220, 40))
+        mx_, my_ = m, b + 46
+        d.line([(mx_, my_ - 34), (mx_, my_)], fill=HOLZ3 + (255,), width=4)
+        d.polygon([(mx_ - 3, my_ - 2), (mx_ + 3, my_ - 2), (mx_ + 6, e - 18), (mx_ - 1, e - 16)], fill=(226, 214, 186, 255), outline=(120, 104, 80, 255))      # aufgetuchtes Segel am Baum
+        for v in range(int(my_) + 6, int(e) - 18, 8): d.line([(mx_ - 2, v), (mx_ + 5, v)], fill=(150, 116, 70, 255))
+        d.line([(mx_, my_ - 32), (m, b + 4)], fill=(60, 50, 44, 220)); d.line([(mx_, my_ - 32), (a + 3, my_ + 6)], fill=(60, 50, 44, 160)); d.line([(mx_, my_ - 32), (c - 3, my_ + 6)], fill=(60, 50, 44, 160))
+        d.polygon([(mx_ + 2, my_ - 34), (mx_ + 17, my_ - 31), (mx_ + 2, my_ - 25)], fill=(38, 54, 78, 255), outline=INK + (255,)); d.line([(mx_ + 3, my_ - 30), (mx_ + 13, my_ - 30)], fill=WEISS + (255,))       # Dienstwimpel
+        d.polygon([(m, b), (m - 78, b - 92), (m + 22, b - 92)], fill=(255, 250, 200, 34)); d.polygon([(m, b), (m - 52, b - 92), (m - 4, b - 92)], fill=(255, 252, 220, 44))
     room.top(oben)
-    room.lamp(a + 8, my, 90, 1.2)
+    room.lamp(m, b, 80, 1.1)
+
+
+def kartenkiste():
+    """Seekiste, darauf ausgebreitet die Schatzkarte, mit einem Messer festgesteckt (Feldstueck quer): Darauf zeigt der Verraeter des Kartenspiels"""
+    def item(room, x, y, w, h):
+        a, b, c, e = x * T + 2, y * T + 2, (x + w) * T - 3, (y + h) * T - 2; m, n = (a + c) / 2, b + 8
+        room.spot("geraet", m, (b + e) / 2, "schatzkarte")
+        def draw(d, im):
+            room.shadow(a, e - 10, c, e); H.box(d, a, b + 14, c, e, 14, (128, 82, 52), (96, 60, 40))
+            for q in (a + 8, c - 8): d.rectangle([q - 2, e - 14, q + 2, e], fill=MESSING2)
+            d.polygon([(a + 6, b - 6), (c - 8, b - 8), (c - 5, b + 15), (a + 9, b + 13), (a + 5, b + 6)], fill=(240, 226, 186), outline=(120, 96, 60))
+            d.polygon([(a + 12, b + 8), (a + 14, b - 2), (a + 26, b - 3), (a + 30, b + 4), (a + 22, b + 10)], fill=(196, 188, 136), outline=(120, 110, 80)); d.polygon([(c - 12, b - 3), (c - 24, b - 2), (c - 22, b + 9), (c - 12, b + 10)], fill=(196, 188, 136), outline=(120, 110, 80))
+            for k in range(8): d.rectangle([a + 17 + k * 3.2, n - 2 + 4 * math.sin(k * 0.9), a + 18 + k * 3.2, n - 1 + 4 * math.sin(k * 0.9)], fill=ROT)
+            q = c - 17; d.line([(q - 3, n - 3), (q + 3, n + 3)], fill=ROT, width=2); d.line([(q - 3, n + 3), (q + 3, n - 3)], fill=ROT, width=2)
+            d.line([(a + 9, b - 3), (a + 13, b - 13)], fill=EISEN0, width=2); d.rectangle([a + 12, b - 19, a + 15, b - 12], fill=HOLZ3, outline=INK)
+        room.add(e, draw); room.lamp(m, b, 48, 0.9)
+    return item
 
 
 def lagerregal():

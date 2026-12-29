@@ -57,7 +57,7 @@ def _plan():
     boden(*SEE, "~"); boden(15, 27, 17, 28, "~")
     for (x, y) in BRUECKE: p.g[y][x] = "="
     for y in range(11, 19): p.g[y][41] = "="        # Wartungssteg in den See, Kopf am Schiff
-    p.g[11][40] = p.g[11][42] = "="
+    p.g[11][40] = p.g[11][42] = p.g[14][42] = "="      # Seitenarm zum Zollkutter
     # ---- Felswaende
     p.mauer(27, 14, 32, 14).mauer(32, 15, 32, 20).mauer(34, 21, 34, 21)                 # Wartekeller | Schatzhoehle
     p.mauer(9, 31, 11, 33).mauer(15, 31, 17, 33)                                        # Felsspalt
@@ -90,13 +90,13 @@ def schmugglergrotte():
     p.m(10, 45, "zz").m(15, 45, "yy").m(19, 45, "B")
     p.m(16, 34, "z").m(16, 35, "ZZ").m(17, 36, "w").m(16, 37, "c").m(23, 35, "y").m(24, 36, "y").m(22, 36, "i")
     # ---- Szene 4: Kartenspiel
-    p.m(26, 43, "KK").m(26, 44, "KK").m(29, 43, "z").m(31, 43, "y").m(28, 44, "ggg").m(31, 44, "w").m(24, 43, "V").m(24, 44, "V").m(25, 34, "ggg").m(27, 35, "y").m(31, 34, "z")
-    p.wd(22, 33, "mm").wd(27, 33, "l")
+    p.m(26, 43, "KK").m(26, 44, "KK").m(28, 44, "mm").m(30, 44, "gg").m(24, 43, "V").m(24, 44, "V").m(25, 34, "ggg").m(27, 35, "y").m(31, 34, "z")
+    p.wd(22, 33, "nn").wd(27, 33, "l")
     # ---- Szene 5: Der Zoll dringt ein
     p.m(36, 29, "u").m(34, 31, "y").m(39, 35, "u").m(45, 30, "u").m(37, 38, "y").m(41, 34, "z").m(35, 40, "V").m(42, 32, "ZZ").m(44, 31, "y").m(47, 28, "X").m(49, 26, "V")
     # ---- Szene 6: Showdown
     for y in (8, 9, 10): boden(38, y, 44, y, "S", "~")
-    for y in (14, 15): boden(42, y, 44, y, "Y", "~")
+    for y in (13, 14, 15): boden(43, y, 44, y, "Y", "~")
     for x, y in ((39, 16), (43, 17), (38, 13)): boden(x, y, x, y, "J", "~")                       # Klippen im See
     p.m(40, 2, "V").m(44, 3, "X").m(48, 2, "V").m(51, 4, "X").m(49, 7, "V").m(51, 9, "X").m(50, 12, "V").m(49, 16, "X").m(50, 19, "V").m(51, 6, "u").m(38, 19, "y").m(44, 20, "t").m(48, 21, "z")
     # ---- Szene 7: Ausfahrt am Schatz
@@ -110,14 +110,14 @@ def schmugglergrotte():
         walls={"T": dict(enter="park-gaenge", name=p.geo["treppen"][0][2]), "U": dict(deco=tuerbild("treppe")), "L": dict(deco=G.lockers((96, 124, 132))), "M": dict(deco=H.wandstueck("medizin")),
                "A": dict(deco=tuerbild("aufzug")), "P": dict(deco=H.wandstueck("fahrplan")), "I": dict(deco=H.wandstueck("instrumente")), "h": dict(deco=K.schatten()), "D": dict(deco=K.zolltor()),
                "k": dict(deco=H.wandstueck("steckbrief")), "l": dict(deco=H.wandstueck("laterne")), "n": dict(deco=H.wandstueck("netz")), "s": dict(deco=H.wandstueck("seekarte")),
-               "f": dict(deco=H.wandstueck("fasswand")), "r": dict(deco=H.wandstueck("ruder")), "b": dict(deco=H.wandstueck("steuerrad")), "m": dict(deco=H.wandstueck("schatzkarte"))},
+               "f": dict(deco=H.wandstueck("fasswand")), "r": dict(deco=H.wandstueck("ruder")), "b": dict(deco=H.wandstueck("steuerrad"))},
         legend={"q": dict(item=H.durchgang("kulisse", K.FELS1), walk=True), "Q": dict(item=H.durchgang("kulisse", (146, 76, 60)), walk=True, floor="steg"),
                 "R": dict(item=H.gelaender("seil")), "o": dict(item=H.theke("teer", (120, 124, 132), ["monitor"]), floor="steg"),
                 "z": dict(item=H.fass("steh")), "Z": dict(item=H.fass("stapel")), "y": dict(item=H.kisten("kisten")), "w": dict(item=H.kisten("saecke")), "B": dict(item=H.kisten("ballen")),
                 "c": dict(item=H.kisten("koffer")), "t": dict(item=H.tauwerk("rolle")), "a": dict(item=H.tauwerk("anker")), "j": dict(item=H.tauwerk("bojen")), "i": dict(item=H.laterne(True)),
                 "F": dict(item=H.marktstand(["monitor", "papers", "tueten"], (TEER, (214, 196, 150)), rolle="fotostand"), floor="planken"),
                 "e": dict(item=H.boot(8, "w", (84, 52, 36), "schmugglerboot"), floor="kanal"),
-                "V": dict(item=K.felsen("brocken")), "J": dict(item=K.felsen("brocken"), floor="kanal"), "X": dict(item=K.felsen("tropfstein")), "K": dict(item=K.kartentisch()), "u": dict(item=K.aus()), "N": dict(item=K.schuppen()), "C": dict(item=K.kran()), "g": dict(item=K.lagerregal()),
+                "V": dict(item=K.felsen("brocken")), "J": dict(item=K.felsen("brocken"), floor="kanal"), "X": dict(item=K.felsen("tropfstein")), "K": dict(item=K.kartentisch()), "m": dict(item=K.kartenkiste()), "u": dict(item=K.aus()), "N": dict(item=K.schuppen()), "C": dict(item=K.kran()), "g": dict(item=K.lagerregal()),
                 "S": dict(item=K.schmugglerschiff, floor="kanal"), "Y": dict(item=K.zollboot, floor="kanal"), "G": dict(item=K.schatz(), floor="sandfels"),
                 "d": dict(item=H.theke("teer", (120, 124, 132), ["monitor", "papers"])), "v": dict(item=H.rollwagen("ware")), "E": dict(item=F.kiosk("water")), "O": dict(item=G.bench((120, 124, 132)))},
         labels={"1": "Wartekeller", "2": "Einstieg", "3": "Ausstieg", "4": "Ausgang · Fotostand", "5": "Nur für Personal"})
@@ -135,8 +135,8 @@ def schmugglergrotte():
     K.bruecke(r, BRUECKE)
     K.felsspalt(r, 12, 14, 32)
     K.nebel(r, 11, 23, 15, 30); K.nebel(r, 36, 6, 46, 18, 0.35, 9)
-    for fx, fy in ((40.2, 13.4), (42.4, 12.6), (40.1, 16.6), (42.5, 17.3)): K.fontaene(r, fx, fy)
-    K.fontaene(r, 38.6, 12.0, 1.3, stelle=False); K.fontaene(r, 44.6, 12.2, 0.8, stelle=False); K.fontaene(r, 39.0, 6.9, 0.9, stelle=False)
+    for fx, fy in ((40.2, 13.4), (42.4, 13.2), (40.1, 16.6), (42.3, 17.3)): K.fontaene(r, fx, fy)
+    K.fontaene(r, 38.6, 12.0, 1.3, stelle=False); K.fontaene(r, 45.4, 11.6, 0.8, stelle=False); K.fontaene(r, 39.0, 6.9, 0.9, stelle=False)
     # ---- Bereiche
     N = "Die Schmugglergrotte · "
     r.zone("wartebereich", N + "Wartekeller", "wartebereich", (9, 13, 25, 20), "park", "hafen", "bahn-schmugglergrotte")
@@ -150,12 +150,12 @@ def schmugglergrotte():
     r.zone("bruecke", N + "Brücke zum Wartungssteg", "wartungssteg", (33, 21, 33, 25), "park", "hafen", "nur-personal")
     # ---- Stellen
     for x, y, rolle in ((26.5, 20.5, "bedienung"), (18.5, 21.5, "einweisung"), (28.5, 20.5, "abfertigung"), (28.5, 29.5, "technik"), (24.5, 30.5, "wartung")): r.stelle("personal", x, y, rolle)
-    for x in range(23, 15, -1): r.stelle("schlange", x + 0.5, 16.5)
-    for x in range(16, 25): r.stelle("schlange", x + 0.5, 18.5)
-    for x in range(24, 13, -1): r.stelle("schlange", x + 0.5, 20.5)
+    # Warteschlange von vorn (am Einstieg) nach hinten (am Eingang)
+    warten = [(x, 20) for x in range(19, 25)] + [(24, 19)] + [(x, 18) for x in range(24, 14, -1)] + [(15, 17), (16, 17)] + [(x, 16) for x in range(16, 25)]
+    for i, (x, y) in enumerate(warten): r.stelle("schlange", x + 0.5, y + 0.5, i + 1)
     r.stelle("einstieg", EINSTIEG[0] + 0.5, 21.5, "schmugglergrotte").stelle("ausstieg", AUSSTIEG[0] + 0.5, 21.5, "schmugglergrotte")
     for x, y, rolle in ((10.5, 23.5, "bootsmann-laterne"), (9.5, 27.5, "schmuggler-wache"), (8.5, 32.5, "ausguck"),
-                        (7.5, 37.5, "schmuggler-saenger"), (8.5, 39.5, "schmuggler-saenger"), (11.5, 43.5, "schmuggler-akkordeon"), (18.5, 36.5, "schmuggler-saenger"),
+                        (7.5, 37.5, "schmuggler-saenger"), (8.5, 39.5, "schmuggler-saenger"), (11.5, 43.5, "schmuggler-akkordeon"), (18.5, 36.5, "schmuggler-saenger"), (28.5, 43.5, "verraeter"),
                         (34.5, 29.5, "zoellner"), (35.5, 29.5, "zoellner"), (33.5, 30.5, "zoellner-laterne"), (41.5, 31.5, "schmuggler-flieht")): r.stelle("figur", x, y, rolle)
     for x, y, was in ((11.5, 26.5, "nebel"), (11.5, 24.5, "laterne"), (49.5, 10.5, "blitz"), (49.5, 14.5, "donner"), (32.5, 12.5, "glitzern"), (36.5, 28.5, "schatten"), (35, 29.5, "zolltor")): r.stelle("effekt", x, y, was)
     for nr, kid, name, rect, halt in SZENEN: r.stelle("szene", *_ufer(r, halt), nr, kid)

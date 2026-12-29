@@ -389,11 +389,16 @@ def theke(front="hafen", top=(206, 172, 120), auf="kruege", hocker=None, hockerf
     return item
 
 
-def fasstisch(sitze=3, col=HOLZ1):
-    """Fass als Stehtisch mit Hockern (ein Feld, Hocker ragen in die Nachbarfelder)"""
+def bodenfrei(room, x, y):
+    """Freies Bodenfeld im Plan (weder Wand noch Wasser noch ein anderes Moebel): Dorthin darf ein Hocker ragen"""
+    return 0 <= x < room.w and 0 <= y < room.h and (room.plan[y][x] == "." or room.plan[y][x].isdigit())
+
+
+def fasstisch(sitze=3, col=HOLZ1, seiten="wesn"):
+    """Fass als Stehtisch mit hoechstens `sitze` Hockern an den `seiten` (ein Feld). Die Hocker ragen in die Nachbarfelder und stehen nur dort, wo freier Boden ist."""
     def item(room, x, y, w, h):
         m, e = x * T + 16, (y + 1) * T - 3
-        pl = [(-19, -8), (19, -8), (0, 12), (0, -24)][:sitze]
+        pl = [(u, v) for u, v, i, j in [{"w": (-19, -8, -1, 0), "e": (19, -8, 1, 0), "s": (0, 12, 0, 1), "n": (0, -35, 0, -1)}[q] for q in seiten] if bodenfrei(room, x + i, y + j)][:sitze]
         room.spot("tisch", m, e - 14)
         for u, v in pl: room.spot("sitz", m + u, e - 10 + v)
 
@@ -412,7 +417,8 @@ def fasstisch(sitze=3, col=HOLZ1):
 # ====================== Kueche und Betrieb ======================
 def kuechenwand(art="kuehlzelle"):
     """Wandstuecke der Kueche: kuehlzelle (schwere Tuer mit Hebel), muell (Muellschleuse zum Servicegang), abholung (Abholfenster fuer Vorbestellungen),
-    durchreiche (Kuechenpass), spuele (Spuelbecken unter Tellerbord)"""
+    durchreiche (Kuechenpass), spuele (Spuelbecken unter Tellerbord), speisenaufzug (Messingklappe mit Tellern, faehrt aufs Dach),
+    spuelnische (Spuelbecken in der Dicke einer Suedwand, von oben)"""
     def deco(room, d, im, px, py, pw, ph):
         a, c = px + 2, px + pw - 3; e = py + ph - 2; b = py + (12 if ph > T else 3)
         if art == "kuehlzelle":
@@ -423,6 +429,16 @@ def kuechenwand(art="kuehlzelle"):
             d.rectangle([a, b, c, e], fill=(120, 124, 132), outline=INK); d.rectangle([a + 3, b + 3, c - 3, e - 6], fill=(84, 88, 96), outline=INK)
             for q in range(int(a) + 2, int(c) - 4, 8): d.polygon([(q, e - 5), (q + 4, e - 5), (q + 8, e - 1), (q + 4, e - 1)], fill=(236, 200, 60))
             d.rectangle([(a + c) // 2 - 5, b + 6, (a + c) // 2 + 5, b + 9], fill=EISEN0, outline=INK)
+        elif art == "speisenaufzug":
+            b += 8; d.rectangle([a + 1, b - 4, c - 1, e - 8], fill=MESSING2, outline=INK); d.rectangle([a + 4, b - 1, c - 4, e - 12], fill=(38, 34, 34), outline=INK)
+            for v in (b + 11, e - 14): d.line([(a + 5, v), (c - 5, v)], fill=MESSING)
+            for q, v in ((m0, v) for v in (b + 10, e - 15) for m0 in (a + 10, c - 10)): d.ellipse([q - 5, v - 3, q + 5, v + 1], fill=WEISS, outline=(120, 120, 126)); d.pieslice([q - 4, v - 7, q + 4, v + 1], 180, 360, fill=(206, 210, 216), outline=INK)
+            d.rectangle([a - 1, e - 10, c + 1, e - 5], fill=HOLZ1, outline=INK); d.ellipse([c - 3, b + 8, c + 1, b + 12], fill=GLUT, outline=INK)
+        elif art == "spuelnische":
+            b, e = py + 3, py + ph - 5
+            d.rectangle([a, b, c, e], fill=(190, 196, 204), outline=INK); d.rectangle([a + 3, b + 3, c - 3, e - 5], fill=(96, 104, 114), outline=INK); d.rectangle([a + 5, b + 6, c - 5, e - 7], fill=(110, 170, 190))
+            for k in range(3): d.ellipse([a + 6 + k * 6, b + 7, a + 12 + k * 6, b + 13], fill=(250, 250, 250), outline=(150, 150, 150))
+            d.line([((a + c) // 2, e - 3), ((a + c) // 2, e - 12)], fill=(236, 240, 244), width=3); d.ellipse([c - 7, e - 4, c - 4, e - 1], fill=ROT)
         elif art == "abholung":
             d.rectangle([a - 1, b - 2, c + 1, e - 8], fill=HOLZ3, outline=INK); d.rectangle([a + 2, b + 1, c - 2, e - 11], fill=(250, 226, 160))
             d.rectangle([a - 2, e - 10, c + 2, e - 5], fill=HOLZ0, outline=INK)
@@ -545,8 +561,9 @@ def eistruhe():
 
 
 # ====================== Laden ======================
-def spantenregal(ware="schiffchen"):
-    """Rumpfspanten als Regal: gebogene Rippen eines Schiffsrumpfs tragen die Regalboeden (Feldstueck an der Wand, je Feld eine Spante)"""
+def spantenregal(ware="schiffchen", hoch=60):
+    """Rumpfspanten als Regal: gebogene Rippen eines Schiffsrumpfs tragen die Regalboeden (Feldstueck an der Wand, je Feld eine Spante).
+    hoch = Pixel ueber dem eigenen Feld: Das Regal fuellt die Wandflaeche dahinter ganz, dort haengt nichts anderes."""
     def item(room, x, y, w, h):
         a, b, c, e = x * T, y * T, (x + w) * T, (y + h) * T - 2
         room.spot("regal", (a + c) / 2, (b + e) / 2, ware)
@@ -554,16 +571,17 @@ def spantenregal(ware="schiffchen"):
             r = F.rng_of(x, y, 13)
             room.shadow(a + 2, e - 10, c - 2, e)
             d.rectangle([a + 1, e - 8, c - 1, e], fill=HOLZ3, outline=INK)                         # Kiel
-            d.rectangle([a + 2, b - 24, c - 2, e - 8], fill=(84, 58, 40), outline=INK)
-            for v in (b - 12, b + 2, b + 15):
+            d.rectangle([a + 2, b - hoch + 6, c - 2, e - 8], fill=(84, 58, 40), outline=INK)
+            for v in range(b + 15, b - hoch + 14, -15):
                 d.line([(a + 3, v), (c - 3, v)], fill=HOLZ0, width=2)
                 n = max(1, int((c - a - 8) / 22))
-                for i in range(n): _auflage(d, r, a + 4 + (i + 0.5) * (c - a - 8) / n, v - 6, ware if isinstance(ware, str) else ware[(i + (v // 13)) % len(ware)], i)
+                for i in range(n): _auflage(d, r, a + 4 + (i + 0.5) * (c - a - 8) / n, v - 6, ware if isinstance(ware, str) else ware[(i + (b - v) // 15) % len(ware)], i)
             for i in range(w + 1):                                                                 # Spanten: nach aussen gebogene Rippen
                 q = a + 2 + i * (c - a - 4) / w
-                d.arc([q - 9, b - 30, q + 9, e - 2], 90, 270, fill=HOLZ1, width=3) if i % 2 == 0 else d.arc([q - 9, b - 30, q + 9, e - 2], 270, 90, fill=HOLZ1, width=3)
-                d.line([(q, b - 28), (q, e - 6)], fill=HOLZ0, width=2)
-            d.line([(a + 2, b - 26), (c - 2, b - 26)], fill=HOLZ0, width=3)
+                t = b - hoch
+                if i in (0, w): d.arc([q - 9, t, q + 9, e - 2], 90 if i == 0 else 270, 270 if i == 0 else 90, fill=HOLZ1, width=3)
+                d.line([(q, t + 2), (q, e - 6)], fill=HOLZ0, width=3); d.line([(q + 2, t + 2), (q + 2, e - 6)], fill=HOLZ3)
+            d.line([(a + 2, b - hoch + 4), (c - 2, b - hoch + 4)], fill=HOLZ0, width=3)
         room.add(e, draw)
     return item
 
@@ -577,7 +595,7 @@ def modellschiff(glas=True, gross=False):
         def draw(d, im):
             room.shadow(a + 3, e - 9, c - 3, e)
             d.rectangle([a + 4, e - 12, c - 4, e], fill=HOLZ2, outline=INK); d.line([(a + 5, e - 10), (c - 5, e - 10)], fill=HOLZ0)
-            k = 1.7 if gross else 1.0; t = e - 13
+            k = 1.7 if gross else 0.8; t = e - 13
             d.polygon([(m - 12 * k, t - 6), (m + 13 * k, t - 6), (m + 9 * k, t), (m - 9 * k, t)], fill=(96, 54, 40), outline=INK); d.line([(m - 11 * k, t - 4), (m + 11 * k, t - 4)], fill=MESSING)
             for u, hh in ((-6 * k, 20), (1 * k, 26), (8 * k, 17)):
                 d.line([(m + u, t - 6), (m + u, t - 6 - hh * k)], fill=INK)
@@ -590,7 +608,7 @@ def modellschiff(glas=True, gross=False):
 
 
 def staender(art="muetzen"):
-    """muetzen: Muetzenstaender · karten: Fass mit gerollten Seekarten · globus · fernrohr auf Dreibein"""
+    """muetzen: Muetzenstaender · karten: Fass mit gerollten Seekarten · globus · fernrohr auf Dreibein · steuerrad auf dem Bock"""
     def item(room, x, y, w, h):
         m, e = x * T + 16, (y + 1) * T - 3
         room.spot("regal" if art in ("muetzen", "karten") else "geraet", m, e - 12, {"muetzen": "muetzen", "karten": "seekarten"}.get(art, art))
@@ -604,6 +622,10 @@ def staender(art="muetzen"):
             elif art == "karten":
                 _fass(d, m, e, 1)
                 for u, hh in ((-5, 14), (0, 19), (5, 12), (-2, 10)): d.rectangle([m + u - 2, e - 30 - hh, m + u + 2, e - 27], fill=(236, 222, 186), outline=(150, 130, 90))
+            elif art == "steuerrad":
+                d.polygon([(m - 8, e), (m - 3, e - 22), (m + 3, e - 22), (m + 8, e)], fill=HOLZ2, outline=INK); n = e - 26
+                for k in range(8): t = k * math.tau / 8 + 0.2; d.line([(m, n), (m + math.cos(t) * 16, n + math.sin(t) * 16)], fill=HOLZ0, width=3)
+                d.ellipse([m - 12, n - 12, m + 12, n + 12], outline=INK, width=5); d.ellipse([m - 11, n - 11, m + 11, n + 11], outline=HOLZ1, width=3); d.ellipse([m - 4, n - 4, m + 4, n + 4], fill=MESSING, outline=INK)
             elif art == "globus":
                 d.rectangle([m - 2, e - 12, m + 2, e - 2], fill=HOLZ2, outline=INK); d.ellipse([m - 7, e - 4, m + 7, e], fill=HOLZ2, outline=INK)
                 d.ellipse([m - 10, e - 32, m + 10, e - 12], fill=(96, 150, 176), outline=INK); d.polygon([(m - 6, e - 28), (m - 1, e - 30), (m + 2, e - 24), (m - 3, e - 19), (m - 7, e - 22)], fill=(150, 170, 110))
@@ -640,11 +662,11 @@ def pult(art="steh"):
     return item
 
 
-def boot(plaetze=16, bug="w", farbe=(150, 44, 40), name="boot"):
+def boot(plaetze=16, bug="w", farbe=(150, 44, 40), name="boot", rand=2):
     """Offenes Fahrgastboot auf dem Wasser (Feldstueck laengs): Sitzbaenke quer, je Bank zwei Plaetze links und rechts des Mittelgangs.
-    Stelle: boot [x, y, name, plaetze]."""
+    rand = Pixel Luft an den Laengsseiten. Stelle: boot [x, y, name, plaetze]."""
     def item(room, x, y, w, h):
-        a, b, c, e = x * T + 2, y * T + 4, (x + w) * T - 2, (y + h) * T - 4
+        a, b, c, e = x * T + (rand if h > w else 2), y * T + 4, (x + w) * T - (rand if h > w else 2), (y + h) * T - 4
         quer = h > w
         reihen = plaetze // 4 if (min(w, h) >= 2 and plaetze >= 12) else plaetze // 2
         je = plaetze // reihen
@@ -733,7 +755,7 @@ def wandstueck(art="netz"):
     """Wanddeko der Hafenstadt:
     netz · steuerrad · bullauge · seekarte · schiffsbild · ring (Rettungsring) · ruder · fasswand (Faesser mit Zapfhahn) · fenster (Sprossenfenster zum Hafen) ·
     instrumente (Barometer, Uhr, Thermometer) · flaggen · medizin (Verbandsschrank) · schatzkarte · fahrplan · haken (Oelzeug) · laterne ·
-    regal (Kontorbuecher) · rohr (Sprachrohr) · steckbrief · kamin"""
+    regal (Kontorbuecher) · rohr (Sprachrohr) · steckbrief · eistafel (gemalte Eistueten statt Schrift) · kamin"""
     def deco(room, d, im, px, py, pw, ph):
         a, b, c, e = px + 3, py + (10 if ph > T else 4), px + pw - 4, py + ph - (14 if ph > T else 6)
         m, n = (a + c) / 2, (b + e) / 2
@@ -835,6 +857,12 @@ def wandstueck(art="netz"):
             for u, hh, cc in ((-5, 9, (255, 120, 40)), (4, 11, (255, 120, 40)), (0, 14, (255, 176, 60)), (0, 7, (255, 236, 150))): d.polygon([(m + u - 4, f - 2), (m + u, f - 2 - hh), (m + u + 4, f - 2)], fill=cc)
             d.line([(m - 8, f - 1), (m + 8, f - 1)], fill=HOLZ3, width=3); d.rectangle([m - 8, b - 13, m - 5, b - 8], fill=MESSING, outline=INK); d.polygon([(m + 2, b - 8), (m + 10, b - 8), (m + 8, b - 5)], fill=HOLZ2)
             room.lamp(m, py + ph + 6, 96, 1.2)
+        elif art == "eistafel":
+            d.rectangle([a, b - 2, c, e + 2], fill=(36, 52, 62), outline=HOLZ1, width=2)
+            for k, cc in enumerate(((250, 236, 200), (240, 170, 190), (140, 96, 70), (170, 220, 170))):
+                q, v = a + 7 + (k % 2) * 11, b + 8 + (k // 2) * 17
+                d.polygon([(q - 3, v), (q + 3, v), (q, v + 9)], fill=(226, 180, 110), outline=INK); d.ellipse([q - 4, v - 6, q + 4, v + 2], fill=cc, outline=INK)
+            d.line([(a + 4, e - 1), (c - 4, e - 1)], fill=(236, 200, 90))
         elif art == "steckbrief":
             for k, q in enumerate(range(int(a) + 2, int(c) - 12, 18)):
                 d.rectangle([q, b + (k % 2) * 3, q + 14, b + 20 + (k % 2) * 3], fill=(236, 222, 186), outline=(120, 100, 70))
@@ -856,15 +884,17 @@ def kompassrose(room, cx, cy, r):
     room.add(-900, draw)
 
 
+def ringplaetze(cx, cy, r, n, luecken=()):
+    """n Plaetze auf einem Kreis (Pixel), gleichmaessig ausserhalb der luecken (Winkelbereiche in Grad) -> [(x, y, Winkel)]"""
+    offen = [g for g in range(360) if not any((a <= g <= b) if a <= b else (g >= a or g <= b) for a, b in luecken)]
+    winkel = [offen[int((i + 0.5) * len(offen) / n)] for i in range(n)]
+    return [(cx + math.cos(math.radians(g)) * r, cy + math.sin(math.radians(g)) * r, g) for g in winkel]
+
+
 def sitzring(room, cx, cy, r, n, luecken=(), farbe=(150, 44, 40)):
-    """n Sitze auf einem Kreis, Blick nach aussen (Mitte und Radius in Pixeln). luecken: Winkelbereiche in Grad, die frei bleiben. Stelle sitz je Platz."""
-    winkel = []
-    frei = [(a % 360, b % 360) for a, b in luecken]
-    drin = lambda g: any((a <= g <= b) if a <= b else (g >= a or g <= b) for a, b in frei)
-    offen = [g for g in range(360) if not drin(g)]
-    for i in range(n): winkel.append(offen[int((i + 0.5) * len(offen) / n)])
-    for g in winkel:
-        t = math.radians(g); room.spot("sitz", cx + math.cos(t) * r, cy + math.sin(t) * r)
+    """n Sitze auf einem Kreis, Blick nach aussen (Mitte und Radius in Pixeln), siehe ringplaetze. Stelle sitz je Platz."""
+    plaetze = ringplaetze(cx, cy, r, n, luecken); winkel = [g for _, _, g in plaetze]
+    for px, py, _ in plaetze: room.spot("sitz", px, py)
     def draw(d, im):
         for g in sorted(winkel, key=lambda g: math.sin(math.radians(g))):
             t = math.radians(g); px, py = cx + math.cos(t) * r, cy + math.sin(t) * r
@@ -896,18 +926,18 @@ def leuchte():
     return item
 
 
-def glaswand(room, zellen, farbe=(150, 204, 226)):
-    """Fenster rundum: Kronenfelder der Aussenwand als Glasband mit Sprossen uebermalen (zellen = Wandfelder)"""
+def glaswand(room, zellen):
+    """Fenster rundum: Glasband mit Sprossen und Spiegelungen ueber den Kronenfeldern der Aussenwand (zellen = Wandfelder); hindurch sieht man, was
+    moebel_hafen_ausblick.vogelblick darunter gemalt hat"""
     Z = set(zellen)
     def draw(d, im):
         for (x, y) in Z:
             a, b = x * T, y * T
             if room.facerow(x, y) or room.g[y][x] != "#": continue
-            d.rectangle([a, b, a + T - 1, b + T - 1], fill=farbe)
             d.line([(a + 3, b + T - 6), (a + T - 8, b + 4)], fill=(226, 244, 250)); d.line([(a + 12, b + T - 5), (a + T - 4, b + 9)], fill=(206, 232, 244))
             for dx, dy, seg in ((1, 0, [(a + T - 1, b), (a + T - 1, b + T - 1)]), (-1, 0, [(a, b), (a, b + T - 1)]), (0, 1, [(a, b + T - 1), (a + T - 1, b + T - 1)]), (0, -1, [(a, b), (a + T - 1, b)])):
                 if (x + dx, y + dy) not in Z: d.line(seg, fill=MESSING2, width=3)
-            d.rectangle([a, b, a + T - 1, b + T - 1], outline=(110, 150, 170))
+            d.rectangle([a, b, a + T - 1, b + T - 1], outline=(206, 232, 244)); d.point([(a, b), (a + T - 1, b), (a, b + T - 1), (a + T - 1, b + T - 1)], fill=MESSING)
     room.add(-800, draw)
 
 
@@ -936,7 +966,7 @@ def kaikante(room):
 
 
 def dachrand(room):
-    """Dachterrasse: Kronenfelder der Aussenwand als Schieferdach mit Messingreling, ausserhalb unten das Hafenwasser, in dem sich Sterne spiegeln"""
+    """Dachterrasse: Kronenfelder der Aussenwand als Schieferdach mit Messingreling. Was ausserhalb liegt, malt moebel_hafen_ausblick.umgebung nach der JSON."""
     kante = []
     for y in range(room.h):
         for x in range(room.w):
@@ -945,11 +975,9 @@ def dachrand(room):
                 if 0 <= x + dx < room.w and 0 <= y + dy < room.h and room.kind[y + dy][x + dx] not in ("wall", "void"): kante.append((x, y, dx, dy))
     def grund(d, im):
         Y, X = np.mgrid[0:room.h * T, 0:room.w * T]
-        k = np.array([[0 if room.kind[y][x] == "void" else 1 if room.kind[y][x] == "wall" and not room.facerow(x, y) else 2 for x in range(room.w)] for y in range(room.h)])[Y // T, X // T]
+        m = np.array([[room.kind[y][x] == "wall" and not room.facerow(x, y) for x in range(room.w)] for y in range(room.h)])[Y // T, X // T]
         arr = np.asarray(im).copy(); rgb = arr[..., :3]
-        _wasser(rgb, k == 0, X, Y, (64, 104, 136), (30, 58, 88), (22, 44, 70), 661)
-        rgb[(k == 0) & (N.hash2(X // 2, Y // 2, 663) < 0.0035)] = (255, 242, 200)
-        m = k == 1; r = Y // 8; xo = X + (r % 2) * 6
+        r = Y // 8; xo = X + (r % 2) * 6
         rgb[m] = (74, 82, 96); rgb[m & (N.hash2(xo // 12, r, 665) > 0.6)] = (86, 94, 108); rgb[m & ((Y % 8 == 0) | (xo % 12 == 0))] = (50, 56, 68)
         im.paste(Image.fromarray(arr, "RGBA"))
     room.add(-900, grund)
@@ -1064,3 +1092,223 @@ def lichterkette(room, x0, y0, x1, y1, n=14):
     room.top(draw)
     for i in range(1, n, 3):
         t = i / n; room.lamp((x0 + (x1 - x0) * t) * T, (y0 + (y1 - y0) * t) * T + 20, 46, 0.5)
+
+
+# ====================== Klavier, Ausgabefenster ======================
+def klavier():
+    """Kneipenklavier aus dunklem Holz, ein Feld breit: Rueckwand zum Gastraum (Norden), Tasten nach Sueden, dort sitzt der Spieler auf dem Hocker im Feld
+    darunter. Stelle: buehne [x, y, „klavier“] auf dem Hockerfeld."""
+    def item(room, x, y, w, h):
+        a, b, c, e = x * T + 1, y * T, (x + w) * T - 2, (y + h) * T - 2; m = (a + c) / 2
+        room.spot("geraet", m, (b + e) / 2, "klavier"); room.spot("buehne", m, e + 14, "klavier")
+        def draw(d, im):
+            room.shadow(a, e - 12, c, e)
+            d.rectangle([a, b - 16, c, e], fill=(92, 58, 40), outline=INK); d.rectangle([a - 1, b - 19, c + 1, b - 14], fill=HOLZ1, outline=INK)      # Kasten und Deckel
+            d.rectangle([a + 3, b - 11, c - 3, b + 6], outline=(66, 40, 28)); d.rectangle([a + 9, b - 8, c - 9, b + 2], fill=(236, 226, 200), outline=(120, 100, 70))
+            for v in (b - 5, b - 2): d.line([(a + 11, v), (c - 11, v)], fill=(90, 80, 70))                                                        # Notenblatt
+            for q in (a + 5, c - 5): d.line([(q - 2, b - 2), (q + 2, b - 2)], fill=MESSING); d.rectangle([q - 1, b - 8, q + 1, b - 3], fill=WEISS); d.point((q, b - 10), fill=GLUT)
+            d.rectangle([a - 1, b + 9, c + 1, b + 18], fill=HOLZ1, outline=INK); d.rectangle([a + 1, b + 10, c - 1, b + 16], fill=(246, 242, 228), outline=INK)
+            for k, q in enumerate(range(int(a) + 4, int(c) - 1, 3)):
+                d.line([(q, b + 11), (q, b + 15)], fill=(170, 166, 154))
+                if k % 7 not in (2, 6): d.rectangle([q, b + 11, q + 1, b + 13], fill=(26, 24, 26))
+            for q in (m - 3, m + 2): d.rectangle([q, e - 3, q + 1, e], fill=MESSING)
+        room.add(e, draw)
+        def hocker(d, im):
+            room.shadow(m - 7, e + 14, m + 7, e + 20, 1); d.line([(m, e + 14), (m, e + 21)], fill=INK, width=2); d.ellipse([m - 8, e + 7, m + 8, e + 18], fill=HOLZ2, outline=INK); d.ellipse([m - 6, e + 8, m + 6, e + 15], fill=ROT, outline=dark(ROT, 0.6))
+        room.add(e + 1, hocker); room.lamp(m, b, 44, 0.6)
+    return item
+
+
+def ausgabefenster(farbe=(236, 232, 220)):
+    """Abholfenster fuer Vorbestellungen in einer Thekenreihe (ein Feld): Brett mit gepackten Tueten, Pfosten und Sturz mit Leuchtziffern auf der Deck-Ebene.
+    Von der Kueche (Westen) hinein, vom Gastraum (Osten) heraus."""
+    def item(room, x, y, w, h):
+        a, b, c, e = x * T + 1, y * T, (x + w) * T - 2, (y + h) * T - 2
+        room.spot("tresen", (a + c) / 2, (b + e) / 2, "vorbestellung", False, True)
+        def draw(d, im):
+            room.shadow(a, b + 4, c, e); box(d, a, b + 12, c, e, 12, (214, 186, 140), farbe)
+            for q in range(int(a) + 7, int(c), 8): d.line([(q, e - 11), (q, e - 1)], fill=dark(farbe, 0.84))
+            for k, q in enumerate((a + 7, a + 15, a + 23)): d.rectangle([q - 3, b + 3 + k % 2, q + 3, b + 12 + k % 2], fill=(214, 190, 150), outline=INK); d.rectangle([q - 1, b + 6, q + 1, b + 8], fill=(236, 200, 90))
+            for q in (a, c - 2): d.rectangle([q, b - 22, q + 2, b + 14], fill=HOLZ1, outline=INK)
+        room.add(e, draw)
+        def sturz(d, im):
+            d.rectangle([a - 2, b - 32, c + 2, b - 21], fill=(36, 44, 40, 255), outline=MESSING2 + (255,))
+            for k in range(4): d.rectangle([a + 3 + k * 7, b - 29, a + 7 + k * 7, b - 25], fill=(236, 200, 90, 255) if k != 2 else (120, 200, 150, 255))
+            d.polygon([(a - 2, b - 20), (c + 2, b - 20), (c + 2, b - 14), (a - 2, b - 14)], fill=(150, 196, 214, 255), outline=INK + (255,))
+            for q in range(int(a) + 2, int(c), 8): d.rectangle([q, b - 19, q + 3, b - 15], fill=WEISS + (255,))
+        room.top(sturz); room.lamp((a + c) / 2 + 10, e, 44, 0.6)
+    return item
+
+
+# ====================== Offene Bauten: Kaidurchfahrt, Bogenhalle ======================
+def kaidurchfahrt(room, x0, x1, y):
+    """Bootsausfahrt in der Suedwand: Die Wandfelder x0..x1 in Zeile y sind offen (Wasser zwischen Steinpfeilern). Eine Zeile weiter verschwindet das Wasser unter
+    dem Pflaster des Kais; ein Lichtgitter zeigt, dass es darunter weitergeht. Die Felder des Kais malt vorher moebel_hafen_ausblick.umgebung."""
+    a, c, b = x0 * T, (x1 + 1) * T - 1, y * T; c0, c1, c2 = inroom.FLOORS["hafenwasser"]
+    def draw(d, im):
+        ausschnitt = np.asarray(im).copy(); Y, X = np.mgrid[0:im.height, 0:im.width]
+        m = (X >= a) & (X <= c) & (Y >= b) & (Y < b + T + 8); BODEN["hafenwasser"](ausschnitt[..., :3], m, X, Y, c0, c1, c2)
+        k = np.clip(1.0 - (Y - b) / (T + 12) * 0.8, 0.2, 1)[..., None]; ausschnitt[..., :3][m] = (ausschnitt[..., :3] * k).astype(np.uint8)[m]
+        im.paste(Image.fromarray(ausschnitt, "RGBA"))
+        for q0, q1 in ((a - 7, a + 2), (c - 2, c + 7)):                                       # Pfeiler
+            d.rectangle([q0, b - 2, q1, b + T + 6], fill=(150, 144, 134), outline=INK)
+            for v in range(b + 6, b + T + 4, 9): d.line([(q0, v), (q1, v)], fill=(96, 92, 86))
+        s = b + T + 6                                                                         # Schlussstein des Gewoelbes: Kante des Kais ueber dem Wasser
+        for i, q in enumerate(range(a - 7, c + 7, 11)): d.rectangle([q, s, min(q + 11, c + 7), s + 9], fill=((176, 168, 154), (160, 152, 140))[i % 2], outline=INK)
+        d.rectangle([a - 7, s + 10, c + 7, s + 12], fill=(70, 66, 62))
+        g = s + 18; d.rectangle([a + 14, g, c - 14, g + 12], fill=c2, outline=INK)                 # Lichtgitter ueber dem verdeckten Kanal
+        for q in range(a + 18, c - 14, 5): d.line([(q, g), (q, g + 12)], fill=EISEN0)
+        for q in (a - 3, c + 3): d.ellipse([q - 3, b - 8, q + 3, b - 2], fill=GLUT, outline=INK)
+    room.add(-850, draw); room.lamp((a + c) / 2, b, 60, 0.7)
+
+
+def bogentor(bild="hafen"):
+    """Wanddeko: offener Rundbogen aus Backstein mit Blick ins Freie. hafen = Kai, Wasser, Masten · dach = Fenster ueber den Staenden mit Himmel und Giebeln"""
+    def deco(room, d, im, px, py, pw, ph):
+        a, c, b, e = px + 4, px + pw - 5, py + 6, py + (ph - 1 if bild == "hafen" else 38); m = (a + c) / 2; r = min((c - a) / 2, 18 if ph > T else 12)
+        bogen = Image.new("L", im.size, 0); q = ImageDraw.Draw(bogen); q.rectangle([a, b + r, c, e], fill=255); q.ellipse([a, b, c, b + 2 * r], fill=255)
+        for k in range(max(5, int(pw / 6))):                                                  # Ziegelkranz
+            t = math.pi + (k + 0.5) * math.pi / max(5, int(pw / 6)); qx, qy = m + math.cos(t) * ((c - a) / 2 + 3), b + r + math.sin(t) * (r + 3); d.rectangle([qx - 3, qy - 3, qx + 3, qy + 3], fill=(178, 96, 74), outline=(84, 42, 34))
+        im2 = Image.new("RGBA", im.size); g = ImageDraw.Draw(im2); hor = b + (e - b) * (0.45 if bild == "hafen" else 1)
+        g.rectangle([a, b, c, hor], fill=(176, 212, 230)); g.ellipse([a + 4, b + 7, a + 16, b + 12], fill=(236, 244, 246)); g.ellipse([c - 20, b + 10, c - 6, b + 14], fill=(236, 244, 246))
+        for k, u in enumerate(range(int(a) - 2, int(c), 11)):                                 # Giebel am anderen Ufer
+            hh = 7 + (k * 5) % 6; cc = ((158, 76, 56), (196, 170, 130), (96, 106, 120))[k % 3]; g.polygon([(u, hor), (u, hor - hh), (u + 5, hor - hh - 5), (u + 10, hor - hh), (u + 10, hor)], fill=cc, outline=dark(cc, 0.6)); g.rectangle([u + 4, hor - hh + 1, u + 6, hor - hh + 3], fill=(250, 226, 160))
+        if bild == "hafen":
+            g.rectangle([a, hor, c, e], fill=(70, 140, 156)); g.rectangle([a, e - (e - b) * 0.3, c, e], fill=(158, 152, 142)); g.line([(a, e - (e - b) * 0.3), (c, e - (e - b) * 0.3)], fill=(96, 92, 86), width=2)
+            g.line([(m + 5, b + 5), (m + 5, hor + 5)], fill=(70, 50, 40), width=2); g.line([(m, b + 14), (m + 10, b + 14)], fill=(70, 50, 40)); g.polygon([(m - 3, hor + 4), (m + 13, hor + 4), (m + 10, hor + 9), (m, hor + 9)], fill=(110, 52, 40), outline=INK)
+        im.paste(im2, (0, 0), bogen); d.line([(a, b + r), (a, e)], fill=INK); d.line([(c, b + r), (c, e)], fill=INK); d.arc([a, b, c, b + 2 * r], 180, 360, fill=INK)
+        if bild != "hafen":
+            for u in np.linspace(a, c, max(3, int(pw / 16)))[1:-1]: d.line([(u, b + 3), (u, e)], fill=EISEN)
+            d.line([(a, e), (c, e)], fill=EISEN, width=3)
+        room.lamp(m, py + ph + 16, max(50, pw * 0.7), 0.9)
+    return deco
+
+
+def bogenfront(room, zellen, tor=None):
+    """Offene Laengsseiten der Markthalle: Die Wandfelder uebereinander sind Bogenstellungen. Das Pflaster des Kais laeuft durch (gemalt von umgebung), dazwischen Backsteinpfeiler
+    mit Eisenkappe und eine Kette in Kniehoehe. tor = Feld des Ausgangs: dort keine Kette, zwei offene Torfluegel."""
+    Z = set(zellen) | ({tor} if tor else set())
+    def pfeiler(d, qx, qy):
+        d.rectangle([qx - 6, qy - 13, qx + 6, qy + 6], fill=(146, 76, 60), outline=INK)
+        for v in range(int(qy) - 9, int(qy) + 6, 5): d.line([(qx - 5, v), (qx + 5, v)], fill=(96, 48, 38))
+        d.rectangle([qx - 7, qy - 17, qx + 7, qy - 12], fill=EISEN, outline=INK); d.rectangle([qx - 7, qy + 4, qx + 7, qy + 8], fill=(150, 144, 134), outline=INK)
+    fest = {(x, y) for x, y in Z if (x, y - 1) not in Z} | ({tor, (tor[0], tor[1] + 1)} if tor else set())      # hier steht immer ein Pfeiler (Nordkante des Felds)
+    ecken = set()
+    for x, y in sorted(Z):
+        if (x, y) in fest or (x * T + 16, (y - 1) * T + 2) not in ecken: ecken.add((x * T + 16, y * T + 2))
+        if (x, y + 1) not in Z: ecken.add((x * T + 16, y * T + T + 2))
+        a, b = x * T, y * T
+        def schwelle(d, im, a=a, b=b, frei=(x, y) == tor):
+            d.rectangle([a + 11, b, a + 20, b + T - 1], fill=(158, 150, 138)); d.line([(a + 11, b), (a + 11, b + T - 1)], fill=(110, 104, 96)); d.line([(a + 20, b), (a + 20, b + T - 1)], fill=(110, 104, 96))
+            if frei:
+                for v, s in ((b - 1, -1), (b + T, 1)): d.polygon([(a + 16, v), (a - 8, v + s * 7), (a - 8, v + s * 12), (a + 16, v + s * 5)], fill=HOLZ1, outline=INK)
+                return
+            d.line([(a + 16, b), (a + 13, b + 9), (a + 13, b + 22), (a + 16, b + T)], fill=EISEN, width=2)
+        room.add(-840, schwelle)
+    for qx, qy in sorted(ecken, key=lambda p: p[1]): room.add(qy + 8, lambda d, im, qx=qx, qy=qy: (room.shadow(qx - 6, qy, qx + 6, qy + 6), pfeiler(d, qx, qy)))
+
+
+def glasdach(room, x0, y0, x1, y1, binder=()):
+    """Glasdach einer Halle: Tageslicht in Scheibenfeldern auf dem Boden, Fachwerkbinder aus Eisen (binder = (y, x von, x bis)) durchscheinend auf der Deck-Ebene"""
+    def licht(d, im):
+        ov = Image.new("RGBA", im.size); q = ImageDraw.Draw(ov); innen = Image.new("L", im.size); g = ImageDraw.Draw(innen)
+        for y in range(room.h):
+            for x in range(room.w):
+                if room.kind[y][x] not in ("wall", "void"): g.rectangle([x * T, y * T, x * T + T - 1, y * T + T - 1], fill=255)
+        for y in range(y0, y1 + 1, 2):
+            for x in range(x0, x1 + 1, 2):
+                a, b = x * T + 6, y * T + 4
+                for i in range(2):
+                    for j in range(2): u, v = a + i * 24, b + j * 22; q.polygon([(u + 5, v), (u + 26, v), (u + 21, v + 19), (u, v + 19)], fill=(255, 250, 220, 66))
+        im.alpha_composite(Image.composite(ov, Image.new("RGBA", im.size), innen))
+    room.add(-860, licht)
+    def eisen(d, im):
+        for y, u0, u1 in binder:
+            a, c, v = u0 * T, u1 * T, y * T; col = EISEN + (120,)
+            for w in (v - 5, v + 5): d.rectangle([a, w - 1, c, w], fill=col)
+            for i, q in enumerate(range(int(a), int(c) - 7, 16)): d.line([(q, v + 4 if i % 2 else v - 4), (q + 16, v - 4 if i % 2 else v + 4)], fill=col)
+    room.top(eisen)
+
+
+# ====================== Kinderwarteraum: Spielhafen ======================
+inroom.FLOORS["kinderdeck"] = ((236, 226, 202), (222, 210, 184), (168, 152, 126)); BODEN["kinderdeck"] = lambda *a: _planken(*a, lang=72, breit=11, seed=609)
+inroom.WALLS["spielhafen"] = ((190, 220, 232), (54, 112, 146), (34, 72, 100), None)
+
+
+def spielhafen_wand(bild="wellen"):
+    """Wandbild ueber die ganze Flaeche: gemalte Wellen auf dem Sockel, dazu wellen (Wolken, Moewen), leuchtturm (rot-weisser Turm, Segelboot) oder boote (zwei halbe Ruderboote als Regal mit Spielzeug)"""
+    def deco(room, d, im, px, py, pw, ph):
+        a, c, e = px, px + pw - 1, py + ph - 1; w = e - 20
+        for k, (v, cc) in enumerate(((w, (120, 180, 204)), (w + 6, (84, 148, 180)))):
+            for q in range(int(a) - (int(a) % 16) - 16 + k * 8, int(c) + 1, 16): d.chord([max(a, q), v - 4, min(c, q + 16), v + 5], 180, 360, fill=cc) if min(c, q + 16) > max(a, q) else None
+            d.rectangle([a, v, c, v + 5], fill=cc)
+        if bild == "wellen":
+            for q, v in ((a + 5, py + 8), (a + 14, py + 14)): d.ellipse([q, v, q + 12, v + 6], fill=(246, 250, 252))
+            for q, v in ((c - 12, py + 12), (c - 20, py + 22)): d.arc([q - 5, v, q, v + 5], 200, 340, fill=(84, 96, 108)); d.arc([q, v, q + 5, v + 5], 200, 340, fill=(84, 96, 108))
+        elif bild == "leuchtturm":
+            m = a + 11
+            for k in range(5): d.polygon([(m - 5 - k, w - 26 + k * 6), (m + 5 + k, w - 26 + k * 6), (m + 6 + k, w - 20 + k * 6), (m - 6 - k, w - 20 + k * 6)], fill=ROT if k % 2 == 0 else WEISS)
+            d.rectangle([m - 4, w - 33, m + 4, w - 26], fill=GLUT, outline=INK); d.polygon([(m - 6, w - 33), (m, w - 39), (m + 6, w - 33)], fill=ROT, outline=INK)
+        else:
+            n = max(1, int(pw / T))
+            for i in range(n):                                                                # Ruderboot hochkant, Bug nach oben, drei Boeden
+                m = a + (i + 0.5) * pw / n; t = py + 5; cc = (ROT, (226, 176, 60), BLAU)[i % 3]
+                d.polygon([(m, t), (m + 9, t + 9), (m + 13, t + 24), (m + 12, e - 3), (m - 12, e - 3), (m - 13, t + 24), (m - 9, t + 9)], fill=cc, outline=INK); d.polygon([(m, t + 5), (m + 6, t + 12), (m + 10, t + 25), (m + 9, e - 5), (m - 9, e - 5), (m - 10, t + 25), (m - 6, t + 12)], fill=HOLZ3)
+                for k, v in enumerate((t + 21, t + 36, e - 5)):
+                    d.line([(m - 10, v), (m + 10, v)], fill=HOLZ0, width=2)
+                    for j, u in enumerate((-5, 3)):
+                        ff = ((226, 90, 80), (240, 196, 70), (90, 170, 200), (120, 190, 110))[(i + k * 2 + j) % 4]
+                        d.ellipse([m + u - 3, v - 8, m + u + 3, v - 2], fill=ff, outline=INK) if (k + j) % 2 else d.rectangle([m + u - 3, v - 8, m + u + 3, v - 2], fill=ff, outline=INK)
+    return deco
+
+
+def bootsbank(farbe=BLAU):
+    """Sitzbank aus einem halben Beiboot mit Polstern (Feldstueck quer)"""
+    def item(room, x, y, w, h):
+        a, b, c, e = x * T + 1, y * T + 2, (x + w) * T - 2, (y + h) * T - 3
+        for i in range(w): room.spot("sitz", (x + i + 0.5) * T, (y + 0.55) * T)
+        def draw(d, im):
+            room.shadow(a, e - 10, c, e)
+            d.polygon([(a, b + 2), (c, b + 2), (c - 3, e), (a + 3, e)], fill=farbe, outline=INK); d.rectangle([a - 1, b - 2, c + 1, b + 4], fill=HOLZ0, outline=INK); d.line([(a + 4, e - 5), (c - 4, e - 5)], fill=WEISS, width=2)
+            for i in range(w): q = a + (i + 0.5) * (c - a) / w; d.rounded_rectangle([q - 12, b + 5, q + 12, b + 16], 3, fill=((236, 190, 90), (226, 110, 90))[i % 2], outline=INK)
+        room.add(e, draw)
+    return item
+
+
+def spielschiff():
+    """Kletterschiff (Feldstueck 1 x 2): Rumpf mit Reling, Steuerrad, Mast und Segel auf der Deck-Ebene. Ein Platz am Steuer."""
+    def item(room, x, y, w, h):
+        a, b, c, e = x * T + 2, y * T, (x + w) * T - 3, (y + h) * T - 3; m = (a + c) / 2
+        room.spot("sitz", m, e - 14); room.spot("geraet", m, (b + e) / 2, "spielschiff")
+        def draw(d, im):
+            room.shadow(a, b + 14, c, e)
+            d.polygon([(m, b - 2), (c, b + 16), (c, e - 4), (c - 3, e), (a + 3, e), (a, e - 4), (a, b + 16)], fill=ROT, outline=INK); d.polygon([(m, b + 5), (c - 4, b + 19), (c - 4, e - 12), (a + 4, e - 12), (a + 4, b + 19)], fill=(222, 196, 150), outline=dark(HOLZ2, 0.8))
+            for v in range(int(b) + 22, int(e) - 12, 6): d.line([(a + 5, v), (c - 5, v)], fill=(186, 156, 110))
+            d.rectangle([a + 2, e - 9, c - 2, e - 6], fill=WEISS); d.ellipse([m - 6, e - 25, m + 6, e - 13], outline=HOLZ3, width=2); d.line([(m - 6, e - 19), (m + 6, e - 19)], fill=HOLZ3); d.line([(m, e - 25), (m, e - 13)], fill=HOLZ3)
+            for q in (a + 6, c - 6): d.ellipse([q - 2, b + 24, q + 2, b + 28], fill=(240, 196, 70), outline=INK)
+        room.add(e, draw)
+        def segel(d, im):
+            d.line([(m, b - 22), (m, b + 26)], fill=HOLZ3 + (255,), width=3); d.polygon([(m + 2, b - 18), (m + 13, b + 12), (m + 2, b + 14)], fill=WEISS + (255,), outline=INK + (255,)); d.polygon([(m - 2, b - 12), (m - 12, b + 12), (m - 2, b + 14)], fill=(150, 196, 214, 255), outline=INK + (255,))
+            d.polygon([(m, b - 26), (m + 9, b - 23), (m, b - 19)], fill=(240, 196, 70, 255), outline=INK + (255,))
+        room.top(segel)
+    return item
+
+
+def walteppich(room, cx, cy, rx=50, ry=30):
+    """Runder Spielteppich: blaues Meer mit Wal (Mitte und Halbachsen in Pixeln)"""
+    def draw(d, im):
+        d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=(54, 112, 146), outline=(34, 72, 100), width=2); d.ellipse([cx - rx + 4, cy - ry + 4, cx + rx - 4, cy + ry - 4], outline=(150, 200, 214))
+        for u, v in ((-34, -6), (26, -14), (22, 16), (-20, 18), (0, -21)): d.arc([cx + u - 6, cy + v - 3, cx + u, cy + v + 3], 180, 360, fill=(120, 180, 204)); d.arc([cx + u, cy + v - 3, cx + u + 6, cy + v + 3], 180, 360, fill=(120, 180, 204))
+        d.chord([cx - 22, cy - 12, cx + 14, cy + 14], 0, 360, fill=(226, 236, 240), outline=(34, 72, 100)); d.polygon([(cx + 10, cy), (cx + 24, cy - 10), (cx + 20, cy), (cx + 26, cy + 6), (cx + 12, cy + 6)], fill=(226, 236, 240), outline=(34, 72, 100))
+        d.rectangle([cx + 8, cy - 1, cx + 13, cy + 5], fill=(226, 236, 240)); d.ellipse([cx - 15, cy - 2, cx - 12, cy + 1], fill=(30, 40, 50)); d.arc([cx - 19, cy - 2, cx - 7, cy + 8], 20, 140, fill=(34, 72, 100))
+        for s in (-1, 1): d.arc([cx - 6 + s * 4 - 4, cy - 24, cx - 6 + s * 4 + 4, cy - 12], 180 if s < 0 else 180, 360, fill=(150, 200, 214), width=2)
+    room.add(-900, draw)
+
+
+def wimpelkette(room, x0, y0, x1, y1, n=9):
+    """Signalwimpel von Feld zu Feld (Kommazahl) auf der Deck-Ebene"""
+    def draw(d, im):
+        p = lambda t: ((x0 + (x1 - x0) * t) * T, (y0 + (y1 - y0) * t) * T + math.sin(t * math.pi) * 9)
+        d.line([p(i / 24) for i in range(25)], fill=TAU2 + (255,))
+        for i in range(n): qx, qy = p((i + 0.5) / n); cc = (ROT, WEISS, BLAU, (240, 196, 70), (70, 150, 130))[i % 5]; d.polygon([(qx - 5, qy), (qx + 5, qy), (qx, qy + 10)], fill=cc + (255,), outline=INK + (255,))
+    room.top(draw)

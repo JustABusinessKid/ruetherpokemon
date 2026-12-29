@@ -72,6 +72,54 @@ test('Begehbare Fläche hängt zusammen, an jede Tür und jede Stelle kommt man 
   }
 });
 
+test('Plätze und Geräte: kein Sitz in der Wand oder im Wasser, an jedem Tisch wird gesessen, vor jedem Küchengerät ist Boden frei', t => {
+  const feld = p => [Math.floor(p[0]), Math.floor(p[1])], K_TECHNIK = ['aufzug', 'kuehlzelle', 'muellschleuse', 'spuele'];
+  for (const [id] of ALLE) {
+    const da = flut(id), frei = p => da.has(feld(p).join());
+    for (const art of ['sitz', 'theke']) for (const p of stellen(id, art)) {
+      const [x, y] = feld(p); assert.ok('H.P'.includes(zelle(id, x, y)), `${id}: ${art} ${p} liegt auf ${zelle(id, x, y)}`);
+      assert.ok([-1, 0, 1].some(a => [-1, 0, 1].some(b => da.has([x + a, y + b].join()))), `${id}: an ${art} ${p} kommt niemand heran`); // höchstens ein Feld daneben, wie im Rahmen (auf einer Bank rutscht man durch)
+    }
+    for (const art of [...K_TECHNIK, 'abholung', 'buehne', 'einstieg', 'ausstieg']) for (const p of stellen(id, art)) assert.ok(frei(p), `${id}: ${art} ${p} liegt nicht auf freiem Boden`);
+  }
+  for (const id of ['park-kapitaenskajuete', 'park-kapitaenskajuete-og1', 'park-hafenkneipe', 'park-markthalle']) {
+    const T = stellen(id, 'tisch'); assert.ok(T.length);
+    for (const s of stellen(id, 'sitz')) assert.ok(T.some(q => Math.hypot(q[0] - s[0], q[1] - s[1]) < 1.75), `${id}: Sitz ${s} ohne Tisch`);
+    for (const q of T) assert.ok(stellen(id, 'sitz').some(s => Math.hypot(q[0] - s[0], q[1] - s[1]) < 1.75), `${id}: Tisch ${q} ohne Sitz`);
+    t.diagnostic(`${id}: ${stellen(id, 'sitz').length} Sitzplätze an ${T.length} Tischen`);
+  }
+  // Der Speisenaufzug steht in beiden Geschossen auf demselben Feld (gleicher Schacht)
+  const [unten, oben] = ['park-kapitaenskajuete', 'park-kapitaenskajuete-og1'].map(id => stellen(id, 'aufzug', 'speisenaufzug').map(feld));
+  assert.equal(unten.length, 1); assert.deepEqual(unten, oben);
+  // Eiskiosk: Kühlzelle, Aufzug und Spüle haben je ein eigenes Feld, die Küche grenzt ans Abholfenster
+  const k = 'park-eiskiosk', kueche = ORTE[`${k}.kueche`].rect, B = K_TECHNIK.map(a => feld(stellen(k, a)[0]));
+  assert.equal(new Set([B[0], B[1], B[3]].map(String)).size, 3); assert.ok(B.every(([x, y]) => x >= kueche[0] && x <= kueche[2] && y >= kueche[1] && y <= kueche[3]), 'Küchengeräte in der Küche');
+  const [ax, ay] = feld(stellen(k, 'abholung')[0]); assert.ok(zelle(k, ax - 1, ay) === 'H' && boden(k, ax - 2, ay) && ax - 2 === kueche[2], 'das Abholfenster steht zwischen Küche und Gastraum');
+});
+
+test('Warteschlangen: Platz 1 steht am Einstieg, die Plätze hängen zusammen, niemand vom Personal steht darin', t => {
+  for (const [id] of ALLE) {
+    const S = stellen(id, 'schlange').sort((a, b) => a[2] - b[2]); if (!S.length) continue;
+    const felder = new Set(S.map(p => p.slice(0, 2).join())); assert.equal(felder.size, S.length, `${id}: Platz doppelt`);
+    for (const p of stellen(id, 'personal')) assert.ok(!felder.has([Math.floor(p[0]) + 0.5, Math.floor(p[1]) + 0.5].join()), `${id}: ${p[2]} steht in der Warteschlange`);
+    if (S[0][3]) { assert.ok(S.every(p => p[2] === 1 && stellen(id, 'verkauf', p[3]).some(v => Math.hypot(v[0] - p[0], v[1] - p[1]) < 1.5)), `${id}: je Stand eine Schlange`); continue; }
+    assert.deepEqual(S.map(p => p[2]), S.map((_, i) => i + 1), `${id}: Nummern`);
+    S.slice(1).forEach((p, i) => assert.equal(Math.abs(p[0] - S[i][0]) + Math.abs(p[1] - S[i][1]), 1, `${id}: Sprung vor Platz ${p[2]}`));
+    const [e] = stellen(id, 'einstieg'); assert.ok(Math.hypot(S[0][0] - e[0], S[0][1] - e[1]) < 1.5, `${id}: Platz 1 steht nicht am Einstieg`);
+    t.diagnostic(`${id}: ${S.length} Plätze`);
+  }
+});
+
+test('Kontorhaus: Die Bootsgasse ist bis zur Ausfahrt in der Südwand so breit wie das Boot', () => {
+  const id = 'park-kontorhaus', [b] = stellen(id, 'boot'), x0 = Math.floor(b[0]) - 1, breit = [x0, x0 + 1];
+  for (const x of breit) {
+    let y = Math.floor(b[1]); while (zelle(id, x, y) === 'H') y++;
+    assert.equal(zelle(id, x, y), 'W', `Spalte ${x}: vor dem Bug liegt kein Wasser`); while (zelle(id, x, y) === 'W') y++;
+    assert.ok(zelle(id, x, y) === '#' && y >= 13, `Spalte ${x}: Das Wasser endet in Zeile ${y} vor der Südwand`);
+  }
+  assert.equal(stellen(id, 'bootstor')[0]?.[2], 'hafenbecken');
+});
+
 test('Treppe zu den Servicegängen: genau auf dem Feld der JSON, mit deren Namen, nur durch die Kulissentür', t => {
   const mit = [];
   for (const k of Object.keys(HAEUSER)) {
@@ -99,7 +147,7 @@ test('Bereiche des Detailbuchs sind Orte mit Namen', () => {
 });
 
 test('Gastronomie: jede Küche mit Warenaufzug, Spüle, Kühlzelle, Müllschleuse und Abholfenster, dazu Theke und Sitzplätze', t => {
-  const sitze = { 'park-kapitaenskajuete': 19, 'park-hafenkneipe': 28, 'park-markthalle': 12, 'park-eiskiosk': 2 };
+  const sitze = { 'park-kapitaenskajuete': 15, 'park-hafenkneipe': 27, 'park-markthalle': 10, 'park-eiskiosk': 1 };
   for (const [id, n] of Object.entries(sitze)) {
     for (const art of ['aufzug', 'spuele', 'kuehlzelle', 'muellschleuse', 'abholung', 'theke']) assert.ok(stellen(id, art).length, `${id}: ${art} fehlt`);
     assert.ok(stellen(id, 'aufzug', 'warenaufzug').length, `${id}: Warenaufzug`);
@@ -145,6 +193,8 @@ test('Schmugglergrotte: Die Fahrlinie der Übergabe ist ein Rundkurs auf dem Was
     const [x0, y0, x1, y1] = ORTE[`${id}.szene-${nr}`].rect; assert.ok(x >= x0 && x <= x1 && y >= y0 && y <= y1, `Szene ${nr}: Halt liegt nicht im Bereich`);
   });
   const aus = L.findIndex(p => nah(p, stellen(id, 'ausstieg')[0]) < 2.1); assert.ok(aus > halte[6][1], 'der Ausstieg kommt nach Szene 7');
-  assert.equal(stellen(id, 'schiff').length, 2, 'Schiff gegen Zollboot'); assert.ok(stellen(id, 'effekt', 'fontaene').length >= 4 && stellen(id, 'schatz').length === 1 && stellen(id, 'effekt', 'felsspalt').length === 1);
+  const [S, Z] = ['schmugglerschiff', 'zollboot'].map(n => stellen(id, 'schiff', n)[0]); assert.ok(S && Z, 'Schiff gegen Zollboot');
+  for (let y = Math.floor(Z[1]); y > S[1]; y--) assert.ok('WH'.includes(zelle(id, Math.floor(Z[0]), y)), `zwischen Zollkutter und Schiff liegt bei ${Math.floor(Z[0])},${y} kein Wasser`); // sein Bug zeigt nach Norden aufs Schiff
+  const [kx, ky] = stellen(id, 'geraet', 'schatzkarte')[0], [tx, ty] = stellen(id, 'tisch')[0], R4 = ORTE[`${id}.szene-4`].rect; assert.ok(Math.hypot(kx - tx, ky - ty) < 3 && kx > R4[0] && kx < R4[2] && ky > R4[1] && ky < R4[3], 'Schatzkarte beim Kartenspiel'); assert.ok(stellen(id, 'effekt', 'fontaene').length >= 4 && stellen(id, 'schatz').length === 1 && stellen(id, 'effekt', 'felsspalt').length === 1);
   t.diagnostic(`Fahrlinie ${L.length} Felder = ${Math.round(L.length * FELD)} m, ${felder(id, c => c === 'W').length} Wasserfelder, ${stellen(id, 'figur').length} Figuren`);
 });
