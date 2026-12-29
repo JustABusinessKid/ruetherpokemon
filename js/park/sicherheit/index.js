@@ -3,7 +3,7 @@
 //   figuren.js: Besetzung der Bühne · funk.js: Gespräch, Mithelfen, Knopf „Funk“ · zentrale.js: Lagewand, fünf Plätze, Bereitschaft, Sanitäter, Plan-Ebenen · drohnen.js
 import { EREIGNIS, MELDER, RAEUMT, minute, clean } from './lage.js';
 import { ABLAEUFE } from '../sim/sicherheit/ablaeufe.js';
-import { aktivitaeten, knoepfe, wachen } from './funk.js';
+import { aktivitaeten, knoepfe, wachen, orte, ausDemHaus } from './funk.js';
 import { buehnenleute } from './figuren.js';
 import { besatzung, punkte, planEbenen } from './zentrale.js';
 import bild, { DUNKEL } from './bild.js';
@@ -11,11 +11,16 @@ import bild, { DUNKEL } from './bild.js';
 // Wird geräumt, findet auf der Karte nichts statt: alles mit Ort draußen, dazu die Termine ohne festen Ort
 const DRAUSSEN = ['dschungel-', 'maschinen-wagen-weg', 'belegschaft-rundgang'];
 
+// Wer im Paket bekannte keinen eigenen Eintrag für die Räumung hat
+const DRAUSSEN_BEI = { vater: 'hat bei der Räumung den besten Stehplatz', mutter: 'hat die Stullen gerettet', joerg: 'hat die Rechnung noch in der Hand', jana: 'filmt, wie nichts passiert', finn: 'hat seinen Teller mitgenommen', ramona: 'hat alle Tüten dabei', viktor: 'hat es von Anfang an gesagt', micha: 'sucht Empfang' };
+
 export default {
   id: 'sicherheit',
   figuren: [...besatzung, ...buehnenleute], punkte, aktivitaeten, knoepfe, wachen, planEbenen, clean,
   // Sie stehen nie auf dem Programm: lage.js löst sie aus, solange der Ablauf der Zentrale läuft. Andere Pakete fragen sie ab (docs/park/welt.md „Feste Kennungen“)
   ereignisse: [...Object.entries(EREIGNIS).map(([art, id]) => ({ id, name: ABLAEUFE[art].name, chance: 0, still: true, ...(id === RAEUMT && { sperrt: { grund: 'Räumung', orte: ['park'], ereignisse: DRAUSSEN } }) })), { id: MELDER, name: 'Rauchmelder', chance: 0, still: true }, { id: DUNKEL, name: 'Kein Strom', chance: 0, still: true, ohneStrom: true }],
-  on: { minute },
+  // Alle gehen: auch wer in einem anderen Paket ansteht oder Tee trinkt. Das Personal bleibt auf seinem Posten, die Bekannten sammeln sich bei Hildegard am Verteilerplatz
+  anhang: [{ tags: ['gast', 'besucher', 'hotels-gast', 'kaeufer', 'kind', 'bahnen-gast'], tag: [{ weg: true, wenn: { ereignis: RAEUMT } }] }, ...Object.entries(DRAUSSEN_BEI).map(([wer, tut]) => ({ figur: `bekannte-${wer}`, tag: [{ ort: 'park.verteilerplatz', tut, wenn: { ereignis: RAEUMT } }] }))],
+  orte, on: { minute: k => { minute(k); ausDemHaus(k); } },
   schichten: [bild],
 };

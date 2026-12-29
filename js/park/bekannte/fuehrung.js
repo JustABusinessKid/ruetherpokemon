@@ -87,6 +87,7 @@ export function platzVon(z, id, l) {
   const heim = () => (m < HEIM ? hin('parkplatz', n, 'park.parkplatz', 'geht zum Auto') : null), beiMoshe = tut => (m < LOS_ZUM_FELS ? hin('moshe', i, KASSE, tut) : hin('geld', i, ENDE, tut));
   if ((i < 0 || !z.phase) && !z.kommen.length || (i < 0 && j < 0) || z.phase === 'laeuft' && i >= 0) return null;
   if (m < VORS_TOR) return hin('parkplatz', n, 'park.parkplatz', 'wartet auf dem Parkplatz, bis der Park aufmacht');
+  if (l.ereignisse?.includes('sicherheit-raeumung')) return hin('parkplatz', n, 'park.parkplatz', 'wartet auf dem Parkplatz, bis der Park wieder aufmacht');
   if (m < EINLASS + n * 2) return hin('tor', n, 'park.tor', 'steht vor dem Tor an');
   if (j >= 0 || !z.phase) return z.klage !== l.tag || m >= KLAGE[1] ? heim() : j >= 0 ? hin('info', j, INFO, 'beschwert sich am Informationspunkt') : hin('hinten', i, INFO, 'steht hinter den anderen und nickt');
   if (z.phase === 'kauft' || z.phase === 'wartet') return m < LOS_ZUM_FELS + i ? hin('moshe', i, KASSE, 'kauft bei Moshe das Paket Diamant') : hin('fels', i, TREFF, 'wartet vor einer Felswand auf die Führung');

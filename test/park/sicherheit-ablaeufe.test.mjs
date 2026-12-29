@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testWelt, pruefePaket, datei, fakeG } from './hilfe.mjs';
-import { REG, cleanStand, rede, waehle } from '../../js/ibiza/kern.js';
+import * as F from '../../js/ibiza/figuren.js';
+import { REG, cleanStand, rede, waehle, zugang } from '../../js/ibiza/kern.js';
 import { park } from '../../js/park/simwelt.js';
 import { ABLAEUFE } from '../../js/park/sim/sicherheit/ablaeufe.js';
 import { ARTEN, EREIGNIS, FRAGEN, faelle, fall, frageZu, entscheide, fach, gestern, jetzt, clean } from '../../js/park/sicherheit/lage.js';
@@ -63,4 +64,13 @@ for (const art of ARTEN) test(`Ablauf ${art}: läuft in der Welt von selbst zu E
   assert.ok(T.e.gesagt.some(t => t.includes('Vorbei')), 'das Ende wird gesagt'); assert.ok(T.e.save.buch.some(b => b.text.startsWith(akte.name))) /* aus dem Rauchmelder ist inzwischen eine Räumung geworden */;
   T.vor(1); T.vor(1); assert.ok(!T.welt.lage.ereignisse.includes(EREIGNIS[art]) || fall(K(T), art), 'das Ereignis ist vorbei');
   assert.deepEqual(kopie(T.e.save.pakete.sicherheit), clean(kopie(T.e.save.pakete.sicherheit)), 'der Stand übersteht das Laden');
+});
+
+test('Räumung in allen Paketen: Keiner steht mehr an, sitzt beim Tee oder wartet auf eine Führung; die Bekannten sammeln sich, das Haus mit dem Rauch ist zu und leer, danach ist alles wie vorher', () => {
+  const T = welt('14:00'), G = ['gast', 'besucher', 'hotels-gast', 'kaeufer', 'kind', 'bahnen-gast'], wer = () => T.welt.figuren.figs.filter(f => !f.def.id.startsWith('sicherheit-') && f.def.tags?.some(t => G.includes(t))).map(f => [f, F.stand(T.welt.figuren, f, T.welt.lage, { n: 99 })]).filter(([, p]) => p?.karte && !/Parkplatz/.test(p.e?.tut ?? '')), vorher = wer().length; assert.ok(vorher > 80, `${vorher} Gäste vorher`);
+  const f = los(T, 'raeumung', { echt: true }), haus = /Kesselhaus/.test(f.ort.name) ? 'park-kesselhaus' : /Pyramide/.test(f.ort.name) ? 'park-pyramide' : 'park-polarhalle'; T.v = T.view(haus); T.vor(1);
+  assert.match(T.welt.blatt?.text ?? '', /Der Rauchmelder\./, `${haus}: einer holt die Familie heraus`); T.welt.waehle(0); assert.equal(T.e.versetzt.at(-1).karte, 'park'); assert.equal(zugang(haus, K(T)).ok, false);
+  T.v = T.view('park', 280, 420); while (fall(K(T), f.id).schritt !== 'kontrolle') T.vor(1); assert.deepEqual(wer().map(([q, p]) => `${q.def.id}: ${p.e?.tut}`), []);
+  for (const n of ['vater', 'mutter', 'joerg', 'jana', 'finn', 'ramona', 'viktor', 'micha', 'hildegard', 'moshe', 'stefan', 'maita']) { const p = F.stand(T.welt.figuren, F.figur(T.welt.figuren, `bekannte-${n}`), T.welt.lage, { n: 99 }); assert.equal(p.karte, 'park', n); }
+  while (fall(K(T), f.id)) T.vor(2); T.vor(2); assert.ok(zugang(haus, K(T)).ok); assert.ok(wer().length > 60, `${wer().length} Gäste danach`);
 });
