@@ -137,7 +137,6 @@ function maleTurm(g, c, q) {
   R('rgba(11,16,22,.25)', -b / 2 - 2, 20, b + 4, 5); R('#1E2A22', -b / 2 - 2, -19, b + 4, 40); R('#B03B2B', -b / 2, -17, b, 9); R('#D65A44', -b / 2, -17, b, 3); R('#7A4A22', -b / 2, -8, b, 20); R('#E8E2D0', -b / 2, 12, b, 7); R('#C99A3A', -b / 2, 11, b, 2);
   for (let i = 0; i < 9; i++) { const w = a + i * 0.698, s = Math.sin(w); if (s < -0.15) continue; const X = Math.cos(w) * (b / 2 - 5), h = Math.max(3, 11 * Math.abs(s)); R(c.hell.dunkel > 0.3 ? '#FFE08A' : '#A9D8EC', X - h / 2, -6, h, 14); R('#1E2A22', X - h / 2 - 1, -6, 1, 14); }
   if (q.eigen && q.eigen.stand !== 'steg') q.eigen.wer.forEach((id, j) => gesicht(g, c, q.eigen, id, x + (j - (q.eigen.wer.length - 1) / 2) * 24 / Math.max(0.6, c.v.zoom || 1), y + 2));
-  if (c.hell.dunkel > 0.35 && !sanft()) { const w = jetzt / 2600; g.save(); g.globalCompositeOperation = 'lighter'; for (const s of [0, Math.PI]) { const A = w + s, l = 26 * T; const G = g.createLinearGradient(x, y - 40, x + Math.cos(A) * l, y - 40 + Math.sin(A) * l); G?.addColorStop(0, 'rgba(255,236,170,.34)'); G?.addColorStop(1, 'rgba(255,236,170,0)'); g.fillStyle = G; g.beginPath(); g.moveTo(x, y - 40); g.lineTo(x + Math.cos(A - 0.09) * l, y - 40 + Math.sin(A - 0.09) * l); g.lineTo(x + Math.cos(A + 0.09) * l, y - 40 + Math.sin(A + 0.09) * l); g.fill(); } g.restore(); }
 }
 
 // ---------- Der Steg ----------

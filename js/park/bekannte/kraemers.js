@@ -1,6 +1,7 @@
 // Park-Welt, Paket „bekannte“: Die Krämers sind VIP-Gäste. Jörg (Apotheke) erklärt, was hier alles normalerweise kostet, Maita (echtes Gesicht) belegt für die Abendshow die erste Reihe
 // am Nordkai mit sechs Stühlen für vier Leute. Jana und Finn sind Statisten. Die Stühle malt leute.js, hingesetzt wird sich im Tagesplan (at: genau dieses Feld).
 import { plan, figur, bild, bilder, SCHOEN, merkTag, war, dabei, TSCHUESS, preis, zahl, teurer, billiger, stoert } from './hilfe.js';
+import { showDa } from '../hafenstadt/hilfe.js';
 
 export const JO = 'bekannte-joerg', MA = 'bekannte-maita', JA = 'bekannte-jana', FI = 'bekannte-finn', KAI = 'park.hafenbecken';
 export const REIHE = { karte: 'park', x: 181, y: 176, ab: 1025, bis: 1226 }; // sechs Stühle nebeneinander auf den Feldern ab (x, y): Maita stellt sie ab 17:05 einzeln hin, ab 20:26, wenn alle aufgestanden sind, kommen sie einzeln weg; bei Regen keiner
@@ -53,9 +54,9 @@ const joerg = figur({
 });
 
 // ---------- Maita: erste Reihe, sechs Stühle, vier Leute, zwei Taschen ----------
-const platzFrei = war(MA, 'platz'), findetStatt = k => !stoert('gewitter', 'raeumung')(k); // dann fällt die Abendshow aus (js/park/sim/betrieb/dienste.js)
+const platzFrei = war(MA, 'platz'), findetStatt = k => showDa(k, 15); // dieselbe Show wie am Kai und aus der Suite (../hafenstadt)
 const maitaWahl = [
-  { text: 'Hinsetzen und zusehen.', wenn: [platzFrei, findetStatt, { zeit: ['19:22', '19:44'], bei: KAI }], sagt: 'Aber leise. Stuhl fünf. Die eine Tasche hält jetzt Jörg. Da ist noch eine Tasche drin.', wirkung: { versetze: { karte: 'park', at: [REIHE.x + 4, REIHE.y] } }, tun: { aktivitaet: 'bekannte-reihe' } },
+  { text: 'Hinsetzen und zusehen.', wenn: [platzFrei, findetStatt, { bei: KAI }], sagt: 'Aber leise. Stuhl fünf. Die eine Tasche hält jetzt Jörg. Da ist noch eine Tasche drin.', wirkung: { versetze: { karte: 'park', at: [REIHE.x + 4, REIHE.y] } }, tun: { aktivitaet: 'bekannte-reihe' } },
   { text: 'Ist hier noch frei?', wenn: [k => !platzFrei(k), { bei: KAI, zeit: REIHENZEIT, einmal: 'bekannte-frei' }], chance: { kunst: 'bluff', basis: 0.3, ruf: { kraemer: 0.04 }, zustand: { betrunken: -0.2 } }, wirkung: { einmal: 'bekannte-frei' },
     gut: { sagt: k => `Für die Eigentümer … ${dabei(k, JO) ? 'Jörg, nimm die eine Tasche auf den Schoß.' : 'Die eine Tasche nimmt Jörg auf den Schoß. Er weiß es noch nicht. Er kommt erst.'} Um halb acht geht es los, seid pünktlich.`, wirkung: merkTag(MA, 'platz') }, schlecht: { sagt: 'Ich hatte reserviert. Für sechs. Wir sind vier und zwei Taschen. Die Taschen sehen auch gern Shows.', wirkung: { laune: -2 } } },
   { text: 'Das ist unser Hafen.', wenn: [k => !platzFrei(k), { bei: KAI, zeit: REIHENZEIT, team: 'christian' }], sagt: k => `Und das ist meine Reihe. … Christian? Du hier? Persönlich? ${dabei(k, JO) ? 'Jörg, mach Platz.' : 'Ich mach Platz.'} Der Eigentümer setzt sich zu UNS. Alle gucken.`, wirkung: [merkTag(MA, 'platz'), { wirkung: { ruf: { kraemer: 2 } } }] },
@@ -122,6 +123,6 @@ export const KRAEMERS = [joerg, maita, jana, finn];
 export const SITZEN = [MA, JA, FI, JO]; // so sitzen sie, von links
 export const trocken = k => !!k.l.wetter?.schoen; // dieselbe Bedingung wie im Tageslauf
 export const kraemerAkt = {
-  'bekannte-reihe': { form: 'dauer', name: 'Abendshow in der ersten Reihe', text: 'Der Leuchtturm geht aus. Alle werden still. Jörg fast.', ort: KAI, haltung: 'sitzt', min: 16, sek: 14, blick: 'park.leuchtturm', wenn: [platzFrei, findetStatt, { zeit: ['19:15', '19:45'] }], sperre: 'Die erste Reihe hat Maita reserviert.', wirkt: { laune: 40, erholung: 20 },
+  'bekannte-reihe': { form: 'dauer', name: 'Abendshow in der ersten Reihe', text: 'Der Leuchtturm geht aus. Alle werden still. Jörg fast.', ort: KAI, haltung: 'sitzt', min: 16, sek: 14, blick: 'park.leuchtturm', wenn: [platzFrei, findetStatt], sperre: 'Die erste Reihe hat Maita reserviert.', wirkt: { laune: 40, erholung: 20 },
     ende: [merkTag(MA, 'gesessen'), { wirkung: { ruf: { kraemer: 2 }, sammle: { 'bekannte-album': 'bekannte-a-reihe' }, tagebuch: 'Die Abendshow aus der ersten Reihe gesehen. Zwischen Jörg und einer Tasche.' } }] },
 };

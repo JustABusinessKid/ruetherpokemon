@@ -1,8 +1,8 @@
 // Park-Paket „bahnen“: alle 14 Fahrgeschäfte zum Zusehen und Mitfahren. Anstehen (oder als Eigentümer vorgehen, mit Folgen in der Schlange), einsteigen, mitfahren mit Tempo,
 // Höhe und g-Kraft, Stillstand mit dem Team auf dem Steg, Mitfahr-Pass mit Onride-Foto. Teile: plan.js (wo), lauf.js (wann), malen.js (Fahrzeuge), szenen.js (was an der
 // Strecke passiert), foto.js (Bild), worte.js (Personal), ../bild/bahnen.js (Bildschicht). Übergabe: docs/park/bahnen.md
-import { REG, hashStr, rnd, wirke } from '../../ibiza/kern.js';
-import { offen, park, schlange } from '../simwelt.js';
+import { REG, hashStr, hhmm, rnd, wirke } from '../../ibiza/kern.js';
+import { offen, park, schlange, schluss } from '../simwelt.js';
 import bild, { spritze, strahl, tablett, versorge } from '../bild/bahnen.js';
 import { ALLE, dauer, fahrzeit, sekBeiMeter } from './plan.js';
 import * as Lauf from './lauf.js';
@@ -22,8 +22,8 @@ export function clean(raw) { // bild[x]: was die Kameras von der letzten Fahrt g
 const fach = k => (plain(k.s.pakete.bahnen) && k.s.pakete.bahnen.bild ? k.s.pakete.bahnen : (k.s.pakete.bahnen = clean(k.s.pakete.bahnen)));
 const kurzName = b => b.name.replace(/^(Der|Die|Das) /, ''), hatViktor = k => k.team.includes('viktor'), mitFahrt = (k, b) => k.team.filter(id => !(b.wasser && id === 'viktor' && !k.s.einmal[N(`viktor-${b.x}`)]));
 const imPass = (k, x) => k.s.alben[PASS]?.[x] != null, imGang = k => k.gerade?.().map(t => t.akt?.fahrt).find(Boolean) || null;
-const nachtfahrt = (k, b) => b.x === 'turm' && k.l.min >= 1230 && k.l.min < 1380 && k.l.wetter !== 'gewitter'; // für Hotelgäste fährt der Turm nachts außer der Reihe, und die Rüthers wohnen im Hafenhotel
-const zu = (k, b) => { if (nachtfahrt(k, b)) return null; const o = offen(k, b.id); if (o && !o.offen) return o.grund || 'Gerade geschlossen.'; return Lauf.faehrt(k, b) ? null : k.l.ereignisse.includes(Lauf.stopp(b.x)) ? 'Die Bahn steht. Die Technik ist dran.' : 'Gefahren wird von neun bis acht.'; };
+const nachtfahrt = (k, b) => b.x === 'turm' && k.l.min >= schluss(k.s) + 30 && k.l.min < 1380 && !k.l.wetter?.gewitter; // für Hotelgäste fährt der Turm nachts außer der Reihe, und die Rüthers wohnen im Hafenhotel
+const zu = (k, b) => { if (nachtfahrt(k, b)) return null; const o = offen(k, b.id); if (o && !o.offen) return o.grund || 'Gerade geschlossen.'; return Lauf.faehrt(k, b) ? null : k.l.ereignisse.includes(Lauf.stopp(b.x)) ? 'Die Bahn steht. Die Technik ist dran.' : `Gefahren wird, solange der Park offen hat, heute bis ${hhmm(schluss(k.s))} Uhr.`; };
 const wartet = (k, b) => { const q = schlange(k, b.id); return q && q.wartende > 0 ? `Wartezeit rund ${Math.max(1, Math.round(q.minuten))} Minuten, ${q.wartende} Leute stehen an.` : 'Gerade ist fast nichts los.'; };
 const wuerfel = (k, salz, l) => l[Math.floor(rnd(k.l.tag, Math.floor(k.l.min), salz) * l.length) % l.length];
 

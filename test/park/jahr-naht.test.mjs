@@ -2,9 +2,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { REG } from '../../js/park/index.js';
-import { ORTE } from './hilfe.mjs';
+import { ORTE, fakeG } from './hilfe.mjs';
 import { welt, um, bild } from './nacht-hilfe.mjs';
-import { schluss, park } from '../../js/park/simwelt.js';
+import { schluss, park, setSimulation } from '../../js/park/simwelt.js';
 import { FLAGGE, JAHR, jahr } from '../../js/park/jahreszeit/jahr.js';
 import { TAFEL } from '../../js/park/leitstand/tafel.js';
 import { winter } from '../../js/park/hafenstadt/winter.js';
@@ -57,4 +57,18 @@ test('Klang: Kein Ort draußen hat zwei Besitzer, und wer von einer Welt in die 
       const r = T.e.kulisse?.rauschen; if (war && r) assert.ok(Math.abs(r.laut - war.laut) <= 0.12, `${zeit} ${name} ${T.v.u.x.toFixed(0)}/${T.v.u.y.toFixed(0)}: ${war.laut} → ${r.laut}`); war = r || war;
     }
   }
+});
+
+test('Abendshow: eine Show für Kai, Dach, Suite und Leuchtturm; wer stehen bleibt, sieht sie ohne einen Tipp, abgesagt ist sie überall', async () => {
+  const show = (await import('../../js/park/bild/hafenstadt-show.js')).default, turm = (await import('../../js/park/bild/leuchtturm.js')).default, hafen = (await import('../../js/park/hotels/bild.js')).default.schichten.find(q => q.id === 'hotels-hafen');
+  const L = (min, ...ereignisse) => ({ min, tag: 2, ereignisse, wetter: {} }), c = (karte, l, u, x) => ({ L: l, t: 1e6, echt: 1e6, view: { x0: u.x - 6, x1: u.x + 6, y0: u.y - 12, y1: u.y + 12 }, TILE: 32, karte, s: { flags: {}, pakete: {} }, u, v: { st: { units: [] }, zoom: 1.2, loadImg() { }, img: () => ({}) }, hell: {}, kx: () => ({ gerade: () => [{ ids: null, akt: null, blatt: x }], env: {} }) });
+  for (const [schicht, karte, u] of [[show, 'park', { x: 170, y: 224 }], [show, 'park-kapitaenskajuete-og1', { x: 6, y: 8 }], [hafen, 'park-hafenhotel-og5', { x: 11, y: 143 }]]) {
+    const lauf = (l, n, x, wo = u) => { for (let i = 0; i < n; i++) schicht.takt(c(karte, l, wo, x), 500); return schicht.blick(karte); }, weg = { x: u.x + 1, y: u.y };
+    lauf(L(1160), 12, null, weg); assert.equal(lauf(L(1160), 12), null, `${karte}: vorher führt keiner die Kamera`); assert.ok(lauf(L(1176, 'hafenstadt-show'), 12), `${karte}: Stehenbleiben genügt`);
+    assert.equal(lauf(L(1176, 'hafenstadt-show'), 12, { art: 'rede' }, weg), null, `${karte}: im Gespräch bleibt das Bild bei der Familie`); lauf(L(1176, 'hafenstadt-show'), 12); assert.equal(lauf(L(1176, 'hafenstadt-show-aus'), 12), null, `${karte}: abgesagt`);
+  }
+  const malt = l => { const g = fakeG(); let n = 0; const p = new Proxy(g, { get: (o, q) => (q === 'fillRect' ? () => { n++; } : o[q]), set: (o, q, w) => ((o[q] = w), true) }); turm.kronen(p, c('park-leuchtturm-og1', l, { x: 5, y: 4 })); return n; };
+  assert.equal(malt(L(780)), 0, 'am Tag ist nichts zu malen'); assert.ok(malt(L(1172, 'hafenstadt-show')) > 0 && malt(L(1300)) > 0);
+  setSimulation(null); for (const [jahr, laeuft] of [[null, true], ['fruehling', false]]) { const T = welt({ zeit: '19:03' }); if (jahr) T.S().flags['eigentuemer-jahreszeit'] = jahr; T.vor(3); T.vor(1); T.welt.zu(); assert.equal(an(T, 'hafenstadt-einlass'), laeuft, `${jahr}: Einlass`); T.vor(26); T.vor(1); T.welt.zu(); assert.equal(an(T, 'hafenstadt-show'), laeuft, `${jahr}: Show`); assert.equal(an(T, 'hafenstadt-show-zu'), !laeuft); }
+  setSimulation();
 });

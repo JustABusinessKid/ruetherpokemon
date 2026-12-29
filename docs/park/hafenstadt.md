@@ -34,6 +34,7 @@ Gebaut am 29.12.2026. Alles draußen im Hafen, dazu die Information Hafen, der L
 ## Ergänzungen am Rahmen (Commit 7d8e4436, Test `hafenstadt-rahmen.test.mjs`)
 
 - `js/quest/view.js`: Eine Schicht darf in `blick()` auch `zoom` nennen (eine Zeile).
+- Zuschauen von selbst: `ruht(c, dt)` in `js/park/bild/hafenstadt-show.js` zählt, wie lange die Familie still steht; `LAGE` sagt, welche Karten denselben Hafen zeigen (Park, Dachrestaurant). `js/park/bild/leuchtturm.js` malt Nacht und Show hinter dem Glas von Lampenraum und Gondel.
 - `js/park/bild/leben.js`: `hell().turmAus` schaltet das Leuchtfeuer aus.
 - `js/park/bild/lagen.js`: `hell().schnee = { k, feld }` legt Schnee nur in einen Umriss.
 - Nacharbeit (`0bcc2ffe`, `2c12097a`): `ziel-ort` darf die Kennung eines Punkts sein (Spur bis davor), `vor` an der Figur (fest oder `p => Feld`), `look.teile`, `grund` am Ereignis, `at` am Planeintrag ohne `vorrang`. Zeilengleich mit `dschungel`, `belegschaft` und `einzug`, wo es sie dort gibt.
