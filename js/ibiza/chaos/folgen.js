@@ -4,15 +4,13 @@ import { wirke, hhmm, hat } from '../kern.js';
 import { ereignisseAm } from '../uhr.js';
 import { windTag } from '../wind.js';
 import { teil, clean, an, lauf, sag, uhr } from './stand.js';
-import { hueteZurueck } from './sturm.js';
 import { FUNDE } from './strandgut.js';
 import { durst, FORDERUNG } from './kette.js';
 
 const DANK = { held: { ruf: { personal: 3 }, gib: { 'chaos-dankeskarte': 1 } }, vorrecht: { zustand: { 'chaos-vorrecht': 600 } } };
-export function tag(k) { // heute wird gestern; was fehlt, kommt wieder (Bier, Hüte, Küche), was ihr getan habt, bleibt an euch hängen
-  const p = teil(k), direkt = k.l.tag - p.tag === 1, { serie, rolle, ergebnis, forderung, sprecher, verkauft, held } = p, neu = clean({ rekord: p.rekord, hut: p.hut, gut: p.gut, wx: p.wx });
+export function tag(k) { // heute wird gestern; was fehlt, kommt wieder (Bier, Küche), was ihr getan habt, bleibt an euch hängen
+  const p = teil(k), direkt = k.l.tag - p.tag === 1, { serie, rolle, ergebnis, forderung, sprecher, verkauft, held } = p, neu = clean({ rekord: p.rekord, gut: p.gut, wx: p.wx });
   Object.assign(p, neu, { tag: k.l.tag, gestern: direkt ? { serie, rolle, ergebnis, forderung, sprecher, verkauft, held } : neu.gestern });
-  hueteZurueck(k);
   const g = p.gestern;
   if (g.ergebnis === 'freibier') p.bier = 160;
   if (g.ergebnis === 'vorrecht') { wirke(DANK.vorrecht, k); sag(k, 'Auf dem Nachttisch liegt ein Bierdeckel mit Stempel: „Inhaber steht nicht an.“ Er gilt bis zum Nachmittag.'); }
@@ -29,7 +27,7 @@ export function schlagzeilen(k) {
   if (g.held) out.push('STROM WIEDER DA. Das Haus dankt einem Gast mit ruhiger Hand.');
   if (g.verkauft > 5) out.push(`SCHWARZMARKT AM POOL. ${g.verkauft} Dosen, Preise wie in Norwegen.`);
   if (k.s.einmal['chaos-uhr'] === k.l.tag - 1) out.push('DIE HOTELUHR GING NACH. Das Frühstück begann eine Stunde später. Keiner hat sich beschwert, alle waren ausgeschlafen.');
-  if (G.includes('chaos-sturm')) out.push('BLITZ TRIFFT PALME. Das Gewitter dauerte neunzig Minuten. Die Palme deutlich kürzer.');
+  if (G.includes('chaos-sturm')) out.push('BLITZ TRIFFT PALME. Das Gewitter dauerte neunzig Minuten. Die Palme deutlich kürzer. Vermisst wurde ein Kellner. Er war im Weinkeller und hat nichts gehört.');
   if (!g.serie.length && G.includes('weltlauf-stromausfall')) out.push('STROMAUSFALL. Die Technik sagt: „Die alte Sicherung.“ Die Sicherung sagt nichts.');
   return out;
 }
@@ -41,7 +39,7 @@ export function gehoert(k) {
   else if (an(k, 'chaos-bier-leer')) ja('Das Bier ist alle. Im Lieferhof steht ein Ersatzfass. Und Dosen sind gerade viel wert.', 'lieferhof', 'chaos-bier-leer');
   else if (d) ja('Alles drängt an die Theke. Dani an der Poolbar könnte rationieren.', 'bossa', d);
   if (an(k, 'weltlauf-feueralarm')) ja('Alle stehen auf dem Vorplatz. In den Zimmerflügeln stehen Türen offen, hinein geht es durch die Fluchttür neben dem Eingang.', 'platz-lobby-west', 'weltlauf-feueralarm');
-  if (an(k, 'chaos-sturm')) ja(`Der Wind trägt. Schirmständer: am großen Pool, an der Bühne, am Strand. Es weht nach ${windTag(k.l.tag).nach}.`, 'pool-palace', 'chaos-sturm');
+  if (an(k, 'chaos-sturm') && k.l.wind?.st > 1) ja(`Der Wind trägt. Schirmständer: am großen Pool, an der Bühne, am Strand. Es weht nach ${windTag(k.l.tag).nach}.`, 'pool-palace', 'chaos-sturm');
   if (['chaos-wischtag', 'chaos-sprinkler', 'chaos-rohrbruch'].some(id => an(k, id)) || k.l.wetter.flut || k.l.wetter.nachflut) ja('Die Lobby ist glatt. Mit einem Tablett von der Lobbybar rutscht man auf drei Bahnen, die Rentner geben Noten.', 'lobby-palace');
   if (an(k, 'chaos-strandgut')) ja('Strandgut. Herr Sonntag kommt von Westen, die Zwillinge von Osten.', 'strand-mitte', 'chaos-strandgut');
   for (const { E, z } of ereignisseAm(k.l.tag)) if (z.von > k.l.min && E.id === 'chaos-wischtag') out.push({ jetzt: false, text: 'Wischtag: Die Lobby wird zur Rutschbahn.', wann: hhmm(z.von), ort: 'lobby-palace' }); // das Gewitter kündigt gewitter-welt.js an

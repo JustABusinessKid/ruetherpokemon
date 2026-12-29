@@ -13,6 +13,7 @@ import { rainDay, showers, weatherAt, setHimmel } from '../../js/quest/ibiza-wea
 import * as Leute from '../../js/ibiza/leute.js';
 import { PALMEN } from '../../js/ibiza/bild/kronen.gen.js';
 import { ROT } from '../../js/ibiza/strand/strandleben.js';
+import { sturm as dachSturm } from '../../js/ibiza/dach/hilfe.js';
 import { testWelt, ohneZufall, fakeG } from './hilfe.mjs';
 
 ohneZufall();
@@ -125,6 +126,11 @@ test('Strom, Kerzen, Hagel im Drink, Pfützen, Zusehen, Lobbyboden: alles zu hab
 test('Vorhersage überall: Morgenansage, Rezeption, „Man hört“, Wetterbericht', async () => {
   const T = welt('out', 81, 58, -360); T.welt.stelle({ zeit: '06:55', tag: 'do' }); T.vor(10); assert.ok(T.e.gesagt.some(x => /Sturmwarnung.*Gewitter/.test(x))); T.welt.stelle({ zeit: '09:00', tag: 'do' }); const k = T.welt.kontext();
   assert.match(W.vorhersage(k), /^Heute gegen 13:05/); assert.ok(K.REG.pakete.get('chaos').gehoert(k).some(x => /Gewitter angesagt/.test(x.text) && x.wann === '12:45')); const A = await import('../../js/ibiza/zimmer/auskunft.js'); assert.match(A.wetterbericht(k), /Gewitter/); T.welt.stelle({ zeit: '09:00', tag: 'mo' }); assert.match(W.vorhersage(T.welt.kontext()), /^Donnerstag/);
+});
+test('Naht zum Wind: Beim Aufzug steht die Luft auch für das Dach und die Sprüche, ab der Front ist Sturm; kein Regenbeginn wirft Handtücher', () => {
+  const T = welt('out', 81, 58, 10), k = () => T.welt.kontext(), windig = () => K.REG.pakete.get('chaos').sprueche.filter(s => JSON.stringify(s.wenn || '').includes('"wind":3') && K.gilt(s.wenn, k())).length;
+  assert.deepEqual([k().l.wind.st, dachSturm(k()), windig()], [0, false, 0]); for (const m of [25, 45]) { auf(T, m); assert.ok(dachSturm(k()) && windig() >= 4, `Minute ${m}`); }
+  const w = K.REG.pakete.get('weltlauf').wetterlage; assert.ok(w.some(x => x.neu === 'regen')); assert.doesNotMatch(JSON.stringify(w), /"fliegt"/);
 });
 test('Mindestens vierzig neue Sätze, kurz, von jedem Rüther welche; das Bild wirft nie und bleibt klein', () => {
   const D = K.REG.pakete.get('chaos'), quelle = readFileSync(new URL('../../js/ibiza/chaos/gewitter-welt.js', import.meta.url), 'utf8'), rufe = quelle.slice(quelle.indexOf('const RUFE'), quelle.indexOf('// ---------- Vorhersage')), saetze = [...rufe.matchAll(/'([^'\n]{12,})'/g)].map(m => m[1]).filter(x => /[.!?…]/.test(x) && !/^chaos-|^familie-/.test(x));

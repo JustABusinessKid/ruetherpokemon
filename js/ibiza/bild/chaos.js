@@ -4,16 +4,15 @@ import { rnd, hashStr, gilt } from '../kern.js';
 import { maleDing } from '../figuren.js';
 import { flug, lande, INSEL } from '../chaos/sturm.js';
 import { fahrt, boot, treibt, TREIB, NASS, WASSER } from '../chaos/flut.js';
-import { STELLEN, fund, lage } from '../chaos/strandgut.js';
+import { STELLEN, fund } from '../chaos/strandgut.js';
 import { teil } from '../chaos/stand.js';
 
 const H = hashStr('chaos'), INK = '#14332A', LOBBY = 'lobby-palace', FONTAENE = [52, 102], ZAPF = [47, 118], WALL = [48.5, 113], mod = (a, b) => ((a % b) + b) % b;
-const LOSE = [['handtuch', '#3FC1B0'], ['stuhl', '#FFFFFF'], ['teller', '#F0D48A'], ['schirm', '#E0634C'], ['zeitung', '#FFFFFF'], ['tuete', '#F2C94C'], ['ball', '#E0634C'], ['handtuch', '#F2A6C0']];
 let F = null, R = null, bootAb = 0, jede = { ab: 0 }, bahnen = null;
 
 function frisch(c) {
-  const k = c.kx(), an = id => c.L.ereignisse.includes(id), sturm = an('weltlauf-sandsturm') /* beim Gewitter fliegt kein Hausrat */;
-  jede = { ab: c.echt + 1000, s: c.s, karte: c.karte, an, sturm, gut: STELLEN.map((_, i) => fund(k, i)), kommt: sturm ? lage(c.L.tag, 'sturm') : [], hut: teil(k).hut, bau: teil(k).bau, nass: gilt(NASS, k), wasser: gilt(WASSER, k) && !c.L.wetter.flut, treibt: gilt(WASSER, k) };
+  const k = c.kx(), an = id => c.L.ereignisse.includes(id);
+  jede = { ab: c.echt + 1000, s: c.s, karte: c.karte, an, gut: STELLEN.map((_, i) => fund(k, i)), bau: teil(k).bau, nass: gilt(NASS, k), wasser: gilt(WASSER, k) && !c.L.wetter.flut, treibt: gilt(WASSER, k) };
 }
 const da = c => { if (c.echt >= jede.ab || jede.s !== c.s || jede.karte !== c.karte) frisch(c); return jede; };
 const sieht = (v, x, y, r = 1) => x > v.x0 - r && x < v.x1 + r && y > v.y0 - r && y < v.y1 + r;
@@ -60,16 +59,11 @@ export default {
   },
   kronen(g, c) {
     if (c.karte !== 'out') return;
-    const J = da(c), { TILE, US, view: v, echt: t, L: { wind } } = c, sek = t / 1000;
+    const J = da(c), { TILE, view: v, echt: t } = c, sek = t / 1000;
     if (J.an('chaos-fontaene') && sieht(v, ...FONTAENE, 6)) {
       const [x, y] = FONTAENE; g.fillStyle = '#9fd0ea'; g.globalAlpha = 0.85; g.fillRect(x * TILE - 7, (y - 3.6) * TILE, 14, 3.6 * TILE); g.fillStyle = '#FFFFFF'; g.fillRect(x * TILE - 3, (y - 3.8) * TILE, 5, 3.6 * TILE);
       for (let i = 0; i < 26; i++) { const q = mod(sek * 0.9 + rnd(i, H, 7), 1), a = (rnd(i, H, 8) - 0.5) * 7; g.fillRect(Math.round((x + a * q) * TILE), Math.round((y - 3.8 + 5 * q * q - 1.2 * q) * TILE), 5, 5); }
       g.globalAlpha = 1;
     }
-    if (!J.sturm || !wind) return;
-    // Was nachher irgendwo liegt, fliegt vorher dort vorbei: dieselben Dinge (lage). Dazu loses Zeug im Ausschnitt
-    J.kommt.forEach((f, i) => { if (!f) return; const q = mod(sek / 7 + i * 0.37, 1) - 1, x = STELLEN[i][0] + wind.x * q * 40, y = STELLEN[i][1] + wind.y * q * 40; if (sieht(v, x, y)) maleDing(g, f.form, f.farbe, x * TILE, (y - 1.2 + 0.4 * Math.sin(sek * 5 + i)) * TILE, 3 * US); });
-    const bx = v.x1 - v.x0 + 6, by = v.y1 - v.y0 + 6;
-    LOSE.forEach(([form, farbe], i) => { const w = 5 + 5 * rnd(i, H, 9), x = v.x0 - 3 + mod(rnd(i, H, 10) * 97 + wind.x * w * sek - v.x0, bx), y = v.y0 - 3 + mod(rnd(i, H, 11) * 89 + wind.y * w * sek - v.y0, by); maleDing(g, form, farbe, x * TILE, (y + 0.3 * Math.sin(sek * 6 + i)) * TILE, 3 * US); });
   },
 };

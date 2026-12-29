@@ -33,14 +33,12 @@ test('Nass: wer badet, hat nasse Kleidung; am Leib trocknet sie langsam, auf der
   const m = lage(), r = lage({ wetter: { regen: true } });
   for (const q of [m, r]) { q.s.pakete.zimmer.stoff = { [H]: { n: 90 } }; }
   K.als(m.s, 'christian', () => K.lege(m.s, 'oben')); m.weiter(200); assert.ok(m.x(H).n === 90 && m.x(H).m, 'in der Tasche trocknet nichts');
-  r.tut(/Nasses auf die Leine/); r.weiter(30); assert.ok(r.x(H).n === 100 || r.x(H).o === 'beet', 'im Regen wird nichts trocken');
+  r.tut(/Nasses auf die Leine/); r.weiter(30); assert.ok(r.x(H).n === 100 && r.x(H).o === 'leine', 'im Regen wird nichts trocken');
 });
 
-test('Sand am Strand, Ausklopfen draußen; der Wind holt Wäsche ins Beet, die Putzkolonne bringt sie am nächsten Tag gewaschen', () => {
+test('Sand am Strand, Ausklopfen draußen; auf der Leine bleibt die Wäsche auch bei Sturm und trocknet schneller', () => {
   const k = lage({ wo: 'strand-mitte', karte: 'out' }); k.weiter(50); assert.match(wort(k.s, H), /sandig/); k.tut(/^Sand ausklopfen/); assert.equal(wort(k.s, H), '');
-  const w = lage({ wind: 3 }); w.s.pakete.zimmer.stoff = { [H]: { n: 90 } }; w.tut(/Nasses auf die Leine/); w.weiter(600); assert.equal(w.x(H).o, 'beet'); assert.ok(w.meld.some(m => /Beet vor Flügel 3000/.test(m.text)));
-  K.wirke(K.REG.punkte.get('zimmer-beet').tun.wirkung, w); assert.ok(w.s.tasche[H] === 1 && w.x(H).s >= 40, 'gefunden, mit Erde');
-  const p = lage(); p.s.pakete.zimmer.stoff = { 'zimmer-hose': { o: 'beet', n: 50, s: 60 } }; p.l.tag++; tag(p); p.weiter(5); assert.equal(p.x('zimmer-hose').o, 'paket'); assert.equal(p.s.ruf.personal, -1);
+  const w = lage({ wind: 3 }), still = lage(); for (const q of [w, still]) { q.s.pakete.zimmer.stoff = { [H]: { n: 100 } }; q.tut(/Nasses auf die Leine/); q.weiter(30); } assert.ok(w.x(H).n < still.x(H).n); w.weiter(600); assert.equal(w.x(H).o, 'leine');
 });
 
 test('Fleck: der Würfel hängt an Pegel und Gedränge, höchstens einer am Tag; frisch geht er raus, eingebügelt nur in der Wäscherei', () => {

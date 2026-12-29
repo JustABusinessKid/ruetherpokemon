@@ -2,7 +2,7 @@
 // Bett (schlafen beendet den Tag), Schrank, Minibar, Safe mit Zahlencode, Balkon, Bad, Fernseher, Türschild, Zimmerservice. Das Zimmer
 // verändert sich: Ordnung, Minibar, frische Handtücher und das Handtuch-Tier hängen daran, ob die Putzkolonne durch war und was auf dem
 // Kopfkissen lag. Auf den Fluren: fremde Türen bleiben zu, hinter manchen hört man etwas (Sammlung Flurfunk).
-import { WT, minuten, wirke, nimm, hat, lege, rnd, hashStr, stellen, aktivVon, traeger, rufname, ziele, leibVon } from '../kern.js';
+import { WT, minuten, wirke, gib, nimm, hat, lege, rnd, hashStr, stellen, aktivVon, traeger, rufname, ziele, leibVon } from '../kern.js';
 import { P, m, zahl, setze, sag, imZimmer, sats, ordnung, ordnungVon, garnitur, merkeAn, umgezogenSind, nurEiner, lagere, hole, ding, kleider, mit, stempel } from './gemein.js';
 import { TIER, tierFuer } from './tiere.js';
 import { LAGERBAR, SAFE_DINGE, umkleiden } from './shops.js';
@@ -110,14 +110,11 @@ function umgezogen(k) {
 }
 // Geduscht hat nur, wer dabei war: Kommt Viktor erst nach der Dusche ins Team, zählt sie für ihn nicht
 const duschFrage = k => { if (mit(k, 'viktor') && m(k, 'ohne-viktor')) { delete k.s.zust['zimmer-geduscht']; setze(k, 'ohne-viktor', null); } };
-function balkonSturm(k) {
-  if (!zahl(k, 'tuch-balkon') || !(k.l.wetter.regen || k.l.wetter.flut || k.l.wind.st > 1) || k.s.einmal['zimmer-sturm'] === k.l.tag) return;
-  k.s.einmal['zimmer-sturm'] = k.l.tag;
-  if (rnd(k.l.tag, 77) < 0.7) { setze(k, 'tuch-balkon', null); setze(k, 'tuch-unten', 1); wirke({ tagebuch: 'Der Wind hat das Handtuch vom Balkon geholt.' }, k); if (imZimmer(k)) sag(k, 'Das Handtuch fliegt vom Balkon. Es landet im Beet vor dem Flügel.'); }
-}
+// Stände bis zum 28.12.2026: Das Handtuch, das der Wind vom Balkon geholt hatte, ist wieder da; wer schon drei trägt, findet es am Geländer
+const tuchVonUnten = k => { if (zahl(k, 'tuch-unten')) { setze(k, 'tuch-unten', null); if (!gib(k.s, 'handtuch', 1)) setze(k, 'tuch-balkon', 1); } };
 export const on = {
   tag: neuerTag,
-  minute(k) { duschFrage(k); putzTakt(k); terminTakt(k); balkonSturm(k); umgezogen(k); },
+  minute(k) { duschFrage(k); putzTakt(k); terminTakt(k); tuchVonUnten(k); umgezogen(k); },
   phase: kartenPech,
   ort(k, ort) {
     duschFrage(k);
@@ -257,7 +254,7 @@ const aussicht = k => {
   return `Der Balkon. ${himmel}${unten ? ` Am Pool zählst du ${unten} Leute.` : ' Am Pool ist niemand.'}${zahl(k, 'tuch-balkon') ? ' Über dem Geländer hängt dein Handtuch.' : ''}`;
 };
 const BALKON_WAHL = [
-  { text: 'Handtuch über das Geländer hängen', wenn: { hat: 'handtuch', nicht: { flag: 'zimmer-tuch-balkon' } }, kostet: { handtuch: 1 }, wirkung: { flag: 'zimmer-tuch-balkon' }, sagt: 'Hängt. Die Putzkolonne legt es morgen gefaltet ins Bad. Bei Wind besser abnehmen.' },
+  { text: 'Handtuch über das Geländer hängen', wenn: { hat: 'handtuch', nicht: { flag: 'zimmer-tuch-balkon' } }, kostet: { handtuch: 1 }, wirkung: { flag: 'zimmer-tuch-balkon' }, sagt: 'Hängt. Die Putzkolonne legt es morgen gefaltet ins Bad.' },
   { text: 'Handtuch abnehmen', wenn: { flag: 'zimmer-tuch-balkon' }, wirkung: { gib: { handtuch: 1 }, flagWeg: 'zimmer-tuch-balkon', laune: 2 }, sagt: 'Trocken und warm. Riecht nach Sonne.' },
   { text: 'Zur Wäscheleine', tun: { rede: PFLEGE } },
   { text: 'Zurück ins Zimmer' }];
@@ -350,8 +347,6 @@ export const punkte = [
   raum('schokotaler', { at: [0.85, 20.2], passiv: true, bild: `${B}z-taler`, wenn: { flag: 'zimmer-hupferl' } }),
   raum('tuch-haengt', { at: [2, 25], passiv: true, zeichne: { form: 'handtuch', farbe: '#3F8EF5' }, wenn: { flag: 'zimmer-tuch-balkon' } }),
   { id: 'zimmer-dnd-schild', karte: 'wing-3000', at: [4, 15], passiv: true, bild: `${B}z-dnd`, wenn: { flag: 'zimmer-dnd' } },
-  { id: 'zimmer-tuch-unten', karte: 'out', at: [73, 119], name: 'Ein Handtuch im Beet', zeichen: 'lupe', zeichne: { form: 'handtuch', farbe: '#3F8EF5' }, wenn: { flag: 'zimmer-tuch-unten' },
-    tun: { wirkung: { gib: { handtuch: 1 }, flagWeg: 'zimmer-tuch-unten', laune: 2, nass: 5 }, sagt: 'Dein Handtuch. Nass, sandig, wieder deins.' } },
   ...WINGS.flatMap(fluegel),
   { id: 'zimmer-aufzug-lobby', ort: 'lobby-palace.rezeption', platz: 'aufzug', name: 'Aufzug', zeichen: 'tuer', ohneMerk: true, rede: AUFZUG },
   { id: 'zimmer-aufzug-wi', ort: 'savina.rezeption', platz: 'aufzug', name: 'Aufzug', zeichen: 'tuer', ohneMerk: true, rede: AUFZUG },

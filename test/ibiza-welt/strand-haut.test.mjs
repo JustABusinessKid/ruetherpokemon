@@ -73,7 +73,7 @@ test('Hildegard cremt einmal am Tag ungefragt nach, wenn einem neben ihr die Cre
   minuten(T, 80); baden(); assert.ok(!hat(T, 'strand-eingecremt') && T.e.gesagt.some(t => /^Christian: Das Wasser/.test(t)), `nur einmal: ${T.e.gesagt.join('|')}`);
 });
 
-test('Auf der Liege: In die Sonne geht es nur mit zugebundenem Schirm, unter der Palme gar nicht; im Regen hält der Schirm trocken; bei Sturm verliert keiner der beiden Trupps seinen', () => {
+test('Auf der Liege: In die Sonne geht es nur mit zugebundenem Schirm, unter der Palme gar nicht; im Regen hält der Schirm trocken; bei Sturm klappt der Poolboy den beider Trupps zu', () => {
   setzeWind({ art: 1, r: 0 });
   const lieg = (T, i, re, ort = 'garten-palace') => { const key = `${ort}:liege:${i}`; T.welt.stand.plaetze[key] = T.welt.lage.ms + 9e6; T.welt.takt(1100); T.welt.punkt(`liegen-m-liege-${ort}#${i}`); const n = T.welt.blatt.wahl.findIndex(o => re.test(o.text)), o = T.welt.blatt.wahl[n]; if (!o.aus) T.welt.waehle(n); return o; };
   const T = welt({}, [87.5, 67.5]), l = K.stellen('garten-palace', 'liege'), palme = l.findIndex(p => schattenVon({ min: 1300 }, p[0], p[1]) === 'dach');
@@ -82,6 +82,6 @@ test('Auf der Liege: In die Sonne geht es nur mit zugebundenem Schirm, unter der
   T.welt.stelle({ wetter: 'regen' }); T.welt.stand.werte.nass = 0; lieg(T, 3, /Schirm aufspannen/); assert.equal(T.welt.akt?.id, 'liegen-schatten'); minuten(T, 30); assert.ok(wert(T, 'nass') < 5, `trocken: ${wert(T, 'nass')}`);
   const Z = welt({ team: ['christian', 'viktor'] }, [87.5, 67.5], 2), sr = {}; Z.welt.stelle({ wetter: 'schoen' });
   for (const [wer, i] of [[0, 3], [1, 7]]) { Z.welt.waehleWer(wer); Object.assign(Z.v.st.units[wer], { x: l[i][0], y: l[i][1] + 1 }); lieg(Z, i, /In den Schatten/); sr[schirmBei(l[i][0], l[i][1]).id] = ['auf', Z.welt.lage.ms + 9e6, `garten-palace:liege:${i}`]; }
-  const k = Z.welt.kontext(); Z.S().pakete.liegen.sr = sr; schirmMinute({ ...k, l: { ...k.l, wind: { ...k.l.wind, st: 3 } } }); assert.ok(!Object.values(Z.S().pakete.liegen.sr).some(e => e[0] === 'fort'), 'beide liegen drunter');
+  const k = Z.welt.kontext(); Z.S().pakete.liegen.sr = sr; schirmMinute({ ...k, l: { ...k.l, wind: { ...k.l.wind, st: 3 } } }); assert.ok(!Object.keys(Z.S().pakete.liegen.sr).length && k.meld.filter(m => /klappt deinen Schirm zu/.test(m.text)).length === 2, 'beide liegen drunter');
   setzeWind(null);
 });

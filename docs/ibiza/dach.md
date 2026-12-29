@@ -38,7 +38,7 @@ Nach einem neuen Backen der Hotelkarte oder geänderten Gebäuden die Karte `dac
 | Dachhaus Lobby | `dach-haus-lobby` ↔ `dach-bruestung` (auf `dach-lobby`) | frei in beide Richtungen: So hängt die alte Karte an |
 | Dachhäuser 3000, 4000, 7000, 8000 | innen `dach-treppe-<n>` (Halle des Flügels), oben `dach-haus-<n>` | von innen 10:00–11:30 (Manolo lüftet) oder mit Schlüssel; wer hinaufgeht, klemmt einen Keil (heute geht die Tür dann auch von außen) |
 | Balkone (`fahrt`) | am letzten Balkon jedes Flügels „Hinauf aufs Dach“, oben `dach-balkon-<flügel>` | Würfel wie beim Klettern |
-| Stege | begehbar; `dach-steg-<id>` sagt, was es ist | bei Sturm weht es einen hinunter |
+| Stege | begehbar; `dach-steg-<id>` sagt, was es ist | bei Sturm rutscht man ab |
 | Sprünge, Seil, Regenrinne | `dach-ueber-<stelle>` | Würfel je Rüther (Micha gut, Hildegard vorsichtig), nachts und bei Wind schwerer; Viktor springt nicht; schief = Busch am Fuß des nächsten Aufgangs (`faellt`, gilt auch für Sturm und nasse Ziegel) |
 | Sprung in den Pool | `dach-poolsprung` (Flügel 2000) | nass, Wertung, Tat 12 mit Zeugen, Ruf Engländer +3, danach `dach-schild` am Becken |
 | Seilrutsche der Animation | `dach-seilrutsche` (Haupthaus → The Stage) | Tat 8, außer als Animateur verkleidet; während der Show: Applaus |
@@ -52,7 +52,7 @@ Alle Auf- und Abgänge haben `jagd: true`. Wer auf der Flucht hinaufsteigt, ist 
 
 - **Gesehen:** Nur am Rand (`PLAN.rand`), nur bei Tag, je mehr Leute unten am Ort sind, desto eher. Tat „Auf dem Dach herumgelaufen“ (6, mit Zeuge), Zustand `dach-gesehen`. Kittel und Warnweste schützen.
 - **Manolo** (`dach-manolo`, Haustechniker, erfunden) sitzt 8:30 bis 19:30 oben, dreht Runden über Haupthaus und Flügel 2000 und stellt Fremde (Wache `dach-revier`): Ausrede, Dosenbier oder Abgang. Sein Dreizehner liegt auf dem Flügel 2000 (`dach-dreizehner`); wer ihn bringt, bekommt `dach-schluessel` und `dach-weste` (Merkmal `kittel`).
-- **Hitze:** 12:00 bis 16:30 Sonne +8 auf der ganzen Karte, auf Blech ohne Schuhe `dach-sohlen`. **Sturm** (`chaos-sturm` oder Wind 3): Stege und Rand werfen einen ab, Sprünge, Poolsprung und Seilrutsche gehen nicht. **Regen:** auf Ziegeln rutscht man ab. **Nacht:** Springen schwerer, Funde unsichtbar, dafür Sterne (`dach-sterne`) und der Funk am Mast (`dach-funk`).
+- **Hitze:** 12:00 bis 16:30 Sonne +8 auf der ganzen Karte, auf Blech ohne Schuhe `dach-sohlen`. **Sturm** (Gewitter oder Wind 3): auf Stegen und am Rand rutscht man ab, Sprünge, Poolsprung und Seilrutsche gehen nicht. **Regen:** auf Ziegeln rutscht man ab. **Nacht:** Springen schwerer, Funde unsichtbar, dafür Sterne (`dach-sterne`) und der Funk am Mast (`dach-funk`).
 - **Ausblicke** `dach-blick-<ort>` (neun Stück): Zahl der Leute unten (`k.zaehle`), Standort der Security aus ihrem Tagesplan, mit `dach-fernglas` die Namen der Familie. Jeder gibt den Zustand `dach-ueberblick` (`blick: 0.8`).
 - **Sammlung** `dach-ueber` „Über den Dächern“: je Dach ein Eintrag (beim Betreten oder an der Messingmarke `dach-marke-<dach>`), dazu 13 besondere und drei Fotos (Punkte `dach-foto-schrift`, `-pool`, `-nacht`, nur mit der Kamera von `entdecken` in der Hand). Ins Album `entdecken-fotos` hängen sie nicht: Dessen Test zählt die Motive genau.
 
@@ -60,7 +60,7 @@ Alle Auf- und Abgänge haben `jagd: true`. Wer auf der Flucht hinaufsteigt, ist 
 
 - Wissen von oben: Zustand `dach-ueberblick` (aktiv = Die Gruppe weiß, wo wer steht). Für Einbruch und Wetten: `{ zustand: 'dach-ueberblick' }`.
 - Hinbringen: `versetze: { ort: 'dach.schacht' }` (aus dem Tunnel), `{ ort: 'dach.<dach>' }`, `{ karte: 'dach', at: PLAN.start }`.
-- Dinge: `dach-schluessel`, `dach-weste` (Kittel), `dach-dreizehner`, `dach-fernglas`, `dach-ball`, `dach-feder`. Zähler: `dach-hinauf`, `dach-hinunter`, `dach-gesprungen`, `dach-gefallen`, `dach-geweht`, `dach-gerutscht`, `dach-poolsprung`, `dach-seilrutsche`, `dach-eingestiegen`, `dach-schacht`, `dach-ausblick`, `dach-gefunden`, `dach-gefunkt`.
+- Dinge: `dach-schluessel`, `dach-weste` (Kittel), `dach-dreizehner`, `dach-fernglas`, `dach-ball`, `dach-feder`. Zähler: `dach-hinauf`, `dach-hinunter`, `dach-gesprungen`, `dach-gefallen`, `dach-gerutscht` (nasse Ziegel, Sturm), `dach-poolsprung`, `dach-seilrutsche`, `dach-eingestiegen`, `dach-schacht`, `dach-ausblick`, `dach-gefunden`, `dach-gefunkt`.
 - Figuren: `dach-manolo`, `dach-loli`, `dach-vicente`, `dach-maribel` (Pause; Merkmal `pause`, kein `personal`: Sie verpetzen niemanden), `dach-moewen`, `dach-moewen-wi`, `dach-tauben`, `dach-katze`.
 
 ## Geändert außerhalb des Pakets

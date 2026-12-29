@@ -7,12 +7,12 @@ Punkte 18 (Katastrophen selbst auslösen) und 22 (Unwetter als Spielplatz).
 | `index.js` | setzt die Teile zusammen, `clean`, `on.tag`, `on.minute`, `gehoert` |
 | `hebel.js` | zehn Auslöser (`HEBEL`), ihre Ereignisse, das Richten |
 | `kette.js` | Küche zu → Andrang → Bier leer → Aufstand, Verhandlung, Ersatzfass, offene Zimmer, `engpaesse` |
-| `sturm.js` | `chaos-sturm`, Schirmflug (`flug`, `lande`, `landeplatz`), Hüte, Flugtafel, Badeinsel |
+| `sturm.js` | `chaos-sturm`, Schirmflug (`flug`, `lande`, `landeplatz`), Flugtafel, Badeinsel |
+| `flut.js` | Tablettbahnen und Noten, Boote aus Möbeln, Treibgut, hohe Stellen, Wischtag |
+| `strandgut.js` | 24 Funde, zwölf Stellen, Mitsammler, Besitzer |
 | `gewitter.js` | das Gewitter als reine Rechnung: Akte, Wolkenkante, Regenwand, Blitze, Donner, Spuren (für beide Spieler gleich) |
 | `gewitter-welt.js` | was es mit der Welt macht: Ereignis `chaos-sturm`, Ansagen, Räumung, Warnung, Einschlag neben der Gruppe, Sprüche, Dinge zu tun |
 | `../bild/gewitter.js`, `gewitter-malen.js` | Bild, Licht und Ton dazu; `kronen.gen.js`, `fenster-innen.gen.js` aus `tools/ibiza/kronen.py`, `fenster_innen.py` |
-| `flut.js` | Tablettbahnen und Noten, Boote aus Möbeln, Treibgut, hohe Stellen, Wischtag |
-| `strandgut.js` | 24 Funde, zwölf Stellen, Mitsammler, Besitzer |
 | `folgen.js` | der Tag danach, Aushang, „Man hört“, Sammlungen |
 | `stand.js` | Spielstand `k.s.pakete.chaos`, Bremse, Helfer |
 | `../bild/chaos.js` | Bildschicht; führt auch Schirmflug, Tablett und Treibgut je Bild |
@@ -68,10 +68,15 @@ Feueralarm: Die Haustüren sind zu (`weltlauf`), hinein geht es durch `chaos-flu
 
 ## Wann man es erlebt
 
-Gewitter (`chaos-sturm`) Donnerstag und Sonntag 12:45 bis 14:15, Ansage zum Frühstück und um 10:30. Der Schirm hebt an jedem Tag ab Windstufe 2 ab. Wischtag (Tablett) Montag und Freitag 14:00 bis 15:15,
+Sturm Donnerstag und Sonntag 12:45 bis 14:15, Ansage zum Frühstück. Der Schirm hebt an jedem Tag ab Windstufe 2 ab. Wischtag (Tablett) Montag und Freitag 14:00 bis 15:15,
 sonst Sprinkler oder Rohrbruch. Boote bei Flut oder Rohrbruch. Strandgut 150 Minuten nach jedem Sturm, Sandsturm oder jeder Flut; nach gut einer Stunde haben die anderen alles.
 
+Hüte, Stühle, Handtücher und anderes Zeug fliegen im Sturm nicht mehr herum. Was danach als Strandgut daliegt, hat das Meer gebracht, oder es blieb beim Rennen
+liegen. Hüte aus alten Ständen (`hut`) gibt `index.js` in der ersten Urlaubsminute zurück.
+
 ## Das Gewitter
+
+Der angesagte Sturm (`chaos-sturm`, Donnerstag und Sonntag) ist seit dem 28.12.2026 ein Gewitter; angesagt wird es zum Frühstück und um 10:30.
 
 | Akt (Ereignis) | Minute ab 12:45 | Was geschieht |
 |---|---|---|
@@ -99,7 +104,7 @@ __welt.stelle({ ereignis: 'chaos-g-front' })                                    
 __welt.tun({ wirkung: { loese: { 'chaos-sturm': 90 } } })                           // jetzt sofort, auch nachts
 __welt.stelle({ zeit: '11:30', tag: 'di' })                                        // dann chaos-sicherung im Personalgang antippen
 __welt.stelle({ ereignis: 'chaos-aufstand' })
-__welt.stelle({ zeit: '12:50', tag: 'do' })                                        // Gewitter; Schirmständer am großen Pool, an der Bühne, am Strand
+__welt.stelle({ zeit: '12:50', tag: 'do' })                                        // Sturm; Schirmständer am großen Pool, an der Bühne, am Strand
 __welt.stelle({ zeit: '14:05', tag: 'mo', gib: { 'chaos-serviertablett': 1 } })    // Wischtag, Bahn 1 am Lobby-Eingang
 __welt.stelle({ zeit: '14:20', tag: 'do' })                                        // Strandgut
 ```

@@ -110,7 +110,7 @@ function eigene(s, L) {
   const l = [...(s.flags[TUCH] && !nassVon(L) ? [['tuch', '#3FC1B0']] : []), ...aufLeine(s).map(id => [teil(id).platz === 'oben' ? 'hemd' : 'hose', farbeVon(id)])].slice(0, 5);
   return l.map(([art, farbe], i) => [(i + 0.5) / l.length, art, farbe]);
 }
-export function waesche(f, L, s) { // → [[Anteil der Breite, 'tuch' | 'hose' | 'hemd' | 'eng', Farbe], …]; bei Regen ist alles drinnen, bei Sturm im Garten
+export function waesche(f, L, s) { // → [[Anteil der Breite, 'tuch' | 'hose' | 'hemd' | 'eng', Farbe], …]; bei Regen ist alles drinnen, bei Sturm fast alles
   if (f.eigen) return eigene(s, L);
   if (f.st < 1 || f.steil > 1.36 || f.b < 14 || !f.zimmer || nassVon(L)) return [];
   if (f.eng) return tuchAmGelaender(f, L, s) ? [[0.35 + 0.3 * rnd(f.seed, 21), 'eng', '#C8402E']] : [];

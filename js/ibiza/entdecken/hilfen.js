@@ -67,7 +67,7 @@ const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 export function clean(raw) {
   const r = obj(raw), out = { weg: {}, ziel: {} };
   for (const [wer, f] of Object.entries(obj(r.fort)).slice(0, 8)) if (KENN.test(wer) && gz(f?.tag, -1e7, 1e7) != null && Number.isFinite(f.bis) && ORTE[f.wo]) (out.fort ||= {})[wer] = { tag: gz(f.tag, -1e7, 1e7), bis: f.bis, wo: f.wo };
-  for (const [d, v] of Object.entries(obj(r.weg)).slice(0, 12)) { const tag = gz(v?.tag, -1e7, 1e7); if (KENN.test(d) && tag != null && typeof v.wo === 'string' && KENN.test(v.wo)) out.weg[d] = { tag, wo: v.wo }; }
+  for (const [d, v] of Object.entries(obj(r.weg)).slice(0, 12)) { const tag = gz(v?.tag, -1e7, 1e7); if (KENN.test(d) && tag != null && typeof v.wo === 'string' && KENN.test(v.wo)) out.weg[d] = { tag, wo: v.wo === 'strand' ? 'bar' : v.wo }; } // strand: Hüte, die bis zum 28.12.2026 der Wind vom Boot nahm; jemand hat sie an die Poolbar gelegt
   for (const [d, v] of Object.entries(obj(r.ziel)).slice(0, 24)) { const n = gz(v, 2101, 9999); if (KENN.test(d) && n != null) out.ziel[d] = n; }
   return out;
 }
