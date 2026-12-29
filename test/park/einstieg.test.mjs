@@ -37,7 +37,7 @@ test('Monat: eigene Zeile hinter den Monaten des Plans, Fenster 1. bis 28.2.2027
   for (const tag of ['2027-02-01T00:00', '2027-02-05T12:00', '2027-02-15T12:00', '2027-02-28T23:59']) { at(tag); assert.deepEqual(sicht(save), DA, tag); }
   for (const tag of ['2027-03-01T00:00', '2027-08-05T12:00', '2028-02-05T12:00']) { at(tag); assert.deepEqual(sicht(save), { ...NICHTS, welt: sicht(save).welt }, tag); }
   // Stops, Varianten, Ticker, Erfolge und Belohnungen des Monats fehlen noch: Der Monat ist bisher nur der Einstieg
-  assert.deepEqual(Object.keys(m.b).sort(), ['banner', 'charter', 'kopf']);
+  assert.deepEqual(Object.keys(m.b).sort(), ['banner', 'charter', 'kopf', 'name']);
   // der Monat lädt weder die Welt noch Ibiza (tools/online-sync.mjs lädt das Jahr und Ibiza im selben Prozess)
   assert.equal(/\bimport\b/.test(lies('js/jahr/park.js').replace(/\/\/[^\n]*/g, '')), false, 'js/jahr/park.js importiert nichts');
   assert.match(lies('js/jahr/index.js'), /for \(const m of MONATE\) installMonth\(m\);[\s\S]*installMonth\(\{ id: 'm02-park', name: 'Imaginelane', from: '2027-02-01', to: '2027-02-28', b: park \}\);[\s\S]*installMonth\(\{ id: 'm00-kurs'/, 'zwischen der Schleife und dem Kurs');
@@ -74,15 +74,16 @@ test('15.2.2027: Im Februar läuft nur der Park (ein Banner, ein Event-Screen, e
   setClock(null);
 });
 
-test('Name: gewonnen wird „Imaginelane“; hat Christian umgetauft (Merker eigentuemer-umbenannt in save.park), heißen Banner, Kopf und Charter-Ziel „Rütherland“', () => {
+test('Name: gewonnen wird „Imaginelane“; hat Christian umgetauft (Merker eigentuemer-umbenannt in save.park), heißen Banner, Kopf, Charter-Ziel und der Monat selbst (Titel des Event-Screens) „Rütherland“', () => {
   const save = fresh(); env(save);
   at('2027-02-15T12:00');
-  const namen = () => { const c = J.schau(save)[0]; return [c.m.b.banner(J.zeit(c.m), J.apiFor(c.m)).title, c.kopf.title, J.weltZiel().name]; };
-  for (const park of [undefined, null, 'kaputt', { flags: null }, { flags: {} }, { flags: { 'eigentuemer-umbenannt': false } }]) { save.park = park; assert.deepEqual(namen(), Array(3).fill('Imaginelane'), JSON.stringify(park)); }
+  const namen = () => { const c = J.schau(save)[0]; return [c.m.b.banner(J.zeit(c.m), J.apiFor(c.m)).title, c.kopf.title, J.weltZiel().name, c.m.name]; };
+  for (const park of [undefined, null, 'kaputt', { flags: null }, { flags: {} }, { flags: { 'eigentuemer-umbenannt': false } }]) { save.park = park; assert.deepEqual(namen(), Array(4).fill('Imaginelane'), JSON.stringify(park)); }
   save.park = { flags: { 'eigentuemer-umbenannt': true } };
-  assert.deepEqual([...namen(), J.weltZiel().id], [...Array(3).fill('Rütherland'), ZIEL]);
+  assert.deepEqual([...namen(), J.weltZiel().id], [...Array(4).fill('Rütherland'), ZIEL]);
   // ohne Spielstand (vor dem Anmelden) gibt es das Ziel auch
-  env(null); assert.equal(J.weltZiel().name, 'Imaginelane');
+  env(null); assert.deepEqual([J.weltZiel().name, J.monat(PARK).name], ['Imaginelane', 'Imaginelane']);
+  assert.deepEqual(J.MONATE.filter(m => Object.getOwnPropertyDescriptor(m, 'name').get), [], 'die Monate des Plans behalten ihren festen Namen');
   // die Ortszeile der Ladetafel liest den Namen jedes Mal neu: Umgetauft wird, während man da ist
   assert.match(funktion('weltFlug'), /get ort\(\) \{ return JAHR\.weltZiel\(\)\?\.name \?\? z\.name; \}/);
   const M = wahl(); let heisst = 'Imaginelane';
@@ -125,7 +126,8 @@ test('weltArt: Das Charter-Ziel wählt die Füllung (Februar „park“, August 
   assert.match(funktion('dbgWelt'), /if \(weltWahl\(art, \{ ort: '' \}\) && \(await weltLaden\(\)\)\) return weltBetreten\(\);/);
   assert.match(APP, /\$\('#dbg-ibiza'\)\.addEventListener\('click', \(\) => dbgWelt\('ibiza'\)\);/);
   assert.match(APP, /\$\('#dbg-stealth'\)\?\.addEventListener\('click', \(\) => dbgWelt\('park'\)\);/);
-  assert.match(APP, /const ibizaBereit = \(\) => \(ibizaLaedt \|\|= Promise\.all\(\[\(weltArt \|\|= weltArtVon\(JAHR\.weltZiel\(\)\)\) === 'park' \? null : import\('\.\/quest\/ibiza\.js'\), questScreenReady\(\)\]\)/);
+  assert.match(GAST, /ibizaLaedt \|\| weltWahl\(weltArtVon\(JAHR\.weltZiel\(\)\)\), ibizaBereit\(\)/);
+  assert.match(APP, /const ibizaBereit = \(\) => \(ibizaLaedt \|\|= Promise\.all\(\[weltArt === 'park' \? null : import\('\.\/quest\/ibiza\.js'\), questScreenReady\(\)\]\)/);
 });
 
 // ---------- js/app.js: Laden der Füllung, mit der Probefüllung an der Stelle von js/park/index.js ----------
@@ -136,16 +138,19 @@ const umgebung = mehr => ({ weltIbiza: null, weltArt: null, W: { stand: 'ibiza',
   persist() {}, eventNow: () => new Date(Date.UTC(2027, 1, 3, 9)), konto: { get: () => 0, add() {}, take() {} }, JAHR: { weltZiel: () => J.weltZiel(), weltSperre: () => null, kurs: () => null }, questScreenReady: async () => {},
   teamInstances: () => [{ id: 'christian' }], toast() {}, sfx: { klang() {}, kulisse() {}, ton() {} }, ibizaMission() {}, online: { ext: () => ({}), sendExt() {}, players: () => [] }, location: { search: '' },
   ladeTafel: () => ({ remove() {} }), tafelOrt: () => '', karteDa: async () => true, weltVerlassen() {}, setTimeout: (f, ms) => { if (ms === 900) f(); return 0; }, clearTimeout() {}, ...mehr });
-const baue = (U, teile, namen) => new Function('U', 'imp', `with (U) { ${teile.join('\n').replaceAll("import('", "imp('")}\nreturn { ${namen.join(', ')} }; }`)(U, imp);
+const baue = (U, teile, namen, lade = imp) => new Function('U', 'imp', `with (U) { ${teile.join('\n').replaceAll("import('", "imp('")}\nreturn { ${namen.join(', ')} }; }`)(U, lade);
+const BEREIT = stueck(/const ibizaBereit = [^\n]*\r?\n[^\n]*\r?\n/, 'ibizaBereit');
+const GAST = `${stueck(/ladeMission: \(\) => [^\n]*(?=, \/\/ jahr:m08-ibiza)/, 'ladeMission').replace('ladeMission:', 'const ladeMission =')};`; // der Gast der Lobby
 
 test('Laden: Der Gast der Lobby bekommt im Februar die zweite Welt, ohne die Resort-Karten; ihr Stand liegt unter save.park, save.ibiza bleibt, wie es war', async () => {
   const P = await import('./probe/fuellung.mjs');
   const ibizaAlt = { werte: { pegel: 44 }, tasche: { dosenbier: 2 } }, save = { ...fresh(), ibiza: structuredClone(ibizaAlt) };
   env(save); at('2027-02-05T12:00');
-  const U = umgebung({ save }), { ibizaBereit } = baue(U, [zeile('const weltArtVon = '), stueck(/const ibizaBereit = [^\n]*\r?\n[^\n]*\r?\n/, 'ibizaBereit'), funktion('ibizaWeltLaden')], ['ibizaBereit']);
-  const welt = await ibizaBereit();
+  const U = umgebung({ save }), { ibizaBereit, ladeMission } = baue(U, [zeile('const weltArtVon = '), funktion('weltWahl'), BEREIT, GAST, funktion('ibizaWeltLaden')], ['ibizaBereit', 'ladeMission']);
+  assert.equal(await ladeMission(), true);
+  const welt = U.weltIbiza;
   assert.deepEqual([U.weltArt, [...geladen].sort()], ['park', ['./ibiza/ui.js', './ibiza/welt.js', './park/index.js']], 'weder js/ibiza/index.js noch js/quest/ibiza.js');
-  assert.deepEqual([U.W.stand, U.W.haupt, U.W.worte, U.ibiza.outside === P.ZUSATZKARTEN.park, Object.keys(U.ibiza.inside), U.weltIbiza === welt], ['park', 'park', { ort: 'Probewelt' }, true, ['park', 'park-gaenge'], true]);
+  assert.deepEqual([U.W.stand, U.W.haupt, U.W.worte, U.ibiza.outside === P.ZUSATZKARTEN.park, Object.keys(U.ibiza.inside), !!welt], ['park', 'park', { ort: 'Probewelt' }, true, ['park', 'park-gaenge'], true]);
   assert.equal(await ibizaBereit(), welt, 'ein zweiter Aufruf lädt nichts noch einmal'); assert.equal(geladen.length, 3);
   // der Stand entsteht unter save.park, mit dem ersten Tag des Grundpakets der Füllung; save.ibiza fasst die Welt nie an
   assert.equal('park' in save, false);
@@ -159,6 +164,37 @@ test('Laden: Der Gast der Lobby bekommt im Februar die zweite Welt, ohne die Res
   assert.equal(/save\.(ibiza|park)\b/.test(APP), false, 'kein fester Schlüssel mehr');
   assert.match(funktion('ibizaWeltLaden'), /park \? import\('\.\/park\/index\.js'\) : import\('\.\/ibiza\/index\.js'\)/);
   assert.equal([...APP.matchAll(/import\('\.\/park\//g)].length, 1); assert.equal(/^import[^\n]*['"]\.\/park\//m.test(APP), false, 'js/app.js lädt js/park nur dynamisch');
+  setClock(null);
+});
+
+test('Wahl nach einem Fehlschlag: Scheitert „Project Stealth“, lädt der Gast der Lobby danach trotzdem die Welt des laufenden Monats; „Noch mal“ versucht wieder die eigene', async () => {
+  env(fresh()); at('2027-08-05T12:00');
+  // geht: Füllungen, die laden; ibizaWeltLaden steht hier für den Rest des Wegs und merkt sich, was es laden soll
+  const bau = (geht, frage) => {
+    const versucht = [], gesagt = [], U = umgebung({ save: {}, toast: t => gesagt.push(t), popup: o => frage(o), console: { warn() {} }, navigator: { onLine: true }, binnen: p => p, esc: t => t, karteVonOrt: () => null,
+      ibizaWeltLaden: async () => { versucht.push(U.weltArt); if (!geht.includes(U.weltArt)) throw new Error('lädt nicht'); } });
+    return { U, versucht, gesagt, ...baue(U, [zeile('const weltArtVon = '), zeile('const wort = '), funktion('weltWahl'), BEREIT, GAST, funktion('weltLaden')], ['weltWahl', 'weltLaden', 'ladeMission'], async () => ({ default: {}, INTERIORS: {} })) };
+  };
+  // der gemeldete Fall: Stealth scheitert, „Später“; danach kommt der Gast
+  let titel = [], A = bau(['ibiza'], async o => { titel.push(o.title); return 0; });
+  assert.deepEqual([A.weltWahl('park', { ort: '' }), await A.weltLaden(), titel], [true, false, ['Das lädt gerade nicht']], 'die Meldung bleibt neutral');
+  assert.deepEqual([await A.ladeMission(), A.versucht, A.U.weltArt, A.gesagt], [true, ['park', 'ibiza'], 'ibiza', []]);
+  // im Februar umgekehrt: Ibiza scheitert, der Gast lädt die zweite Welt, ohne die Wörter des gescheiterten Einstiegs
+  at('2027-02-15T12:00');
+  A = bau(['park'], async () => 0); A.weltWahl('ibiza', { ort: '' });
+  assert.deepEqual([await A.weltLaden(), await A.ladeMission(), A.versucht, A.U.vorab], [false, true, ['ibiza', 'park'], {}]);
+  // was schon geladen ist, wählt der Gast nicht um, und seine Wörter bleiben (die Ortszeile des Charterflugs)
+  A = bau(['park'], async () => 0); const worte = { ort: 'Probe' }; A.weltWahl('park', worte);
+  assert.deepEqual([await A.weltLaden(), await A.ladeMission(), A.versucht, A.U.vorab === worte], [true, true, ['park'], true]);
+  // „Noch mal“, während der Gast dazwischen selbst (vergeblich) geladen hat: wieder die eigene Welt mit ihren Wörtern
+  at('2027-08-05T12:00');
+  let dran = 0; const geht = [];
+  A = bau(geht, async () => { if (dran++) return 0; assert.equal(await A.ladeMission(), false); geht.push('park'); return 1; }); A.weltWahl('park', worte);
+  assert.deepEqual([await A.weltLaden(), A.versucht, A.U.weltArt, A.U.vorab === worte], [true, ['park', 'ibiza', 'park'], 'park', true]);
+  // … und wenn der Gast seine inzwischen geladen hat: Meldung statt der falschen Welt
+  A = bau(['ibiza'], async () => { assert.equal(await A.ladeMission(), true); return 1; }); A.weltWahl('park', worte);
+  assert.deepEqual([await A.weltLaden(), A.versucht, A.U.weltArt, A.gesagt.length], [false, ['park', 'ibiza'], 'ibiza', 1]);
+  assert.match(A.gesagt[0], /Seite neu laden/);
   setClock(null);
 });
 
@@ -328,6 +364,10 @@ test('Banner und Event-Screen: am 31.1. nichts vom Park, am 15.2. sein Banner, s
     banner.click();
     assert.deepEqual([screen, el.kinder['.jahr-title'].textContent], ['screen-jahr', 'Imaginelane']);
     assert.match(el.kinder['.jahr-scroll'].innerHTML, /<b>Imaginelane<\/b><span class="sub">Hauptgewinn: ein Freizeitpark\.[\s\S]*data-charter="m02-imaginelane">Hinfliegen<\/button>/);
+    // umgetauft: der ganze Screen samt Titelzeile, kein alter Name daneben
+    save.park = { flags: { 'eigentuemer-umbenannt': true } }; jahr.applyLook(); banner.click();
+    assert.equal(el.kinder['.jahr-title'].textContent, 'Rütherland');
+    assert.match(alles(), /Rütherland/); assert.doesNotMatch(alles(), /imaginelane(?!">Hinfliegen)/i);
     at('2027-03-01T00:00'); jahr.applyLook();
     assert.doesNotMatch(alles().replace(el.kinder['.jahr-scroll'].innerHTML, ''), /imaginelane|m02-park/i, 'am 1.3. ist der Banner weg');
   } finally { delete globalThis.document; setClock(null); }

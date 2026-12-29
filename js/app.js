@@ -1610,7 +1610,7 @@ const lobby = createLobby({
   persist,
   onExit() { together = null; if (lobbyAusWelt) { lobbyAusWelt = false; return ibizaAn(save[W.stand]?.ort); } show('screen-profile'); }, // ibiza:missionen: aus der Welt geöffnet, zurück in die Welt
   onStart: startTogether,
-  ladeMission: () => (JAHR.weltZiel() ? ibizaBereit().then(() => true, () => false) : Promise.resolve(!!weltIbiza)), // jahr:m08-ibiza: Der Gast kennt das Rennen der Welt erst, wenn sie geladen ist
+  ladeMission: () => (JAHR.weltZiel() ? (ibizaLaedt || weltWahl(weltArtVon(JAHR.weltZiel())), ibizaBereit().then(() => true, () => false)) : Promise.resolve(!!weltIbiza)), // jahr:m08-ibiza: Der Gast kennt das Rennen der Welt erst, wenn sie geladen ist
   onRace(r) { // Rennen: Gegner-Chip im Quest-Screen, Live-Stand auf dem Ergebnis-Screen
     if (together?.mode !== 'race') return;
     if (current === 'screen-quest' && !together.booked) questScreen?.setRival(r.rival);
@@ -1777,7 +1777,8 @@ $('#dbg-moshe')?.addEventListener('click', () => dbgQuest('rabino', true));
 let ibiza = null; // { outside, inside (Innenkarten und Zusatzkarten), room: Kennung der Karte | null = draußen, back: { karte, x, y } (dorthin führt enter: 'back') }
 // Zwei Füllungen derselben Laufzeit (js/ibiza/*.js): Ibiza (js/ibiza/index.js) und die zweite Welt (js/park/index.js), nie beide in einer Sitzung:
 // Beide hängen das Grundpaket ein, das zweite Laden wirft (js/ibiza/kern.js installPaket). weltArt = die gewählte Füllung ('ibiza' | 'park'),
-// gewählt beim Hinfliegen aus dem Charter-Ziel, in den Debug-Knöpfen und für den Gast der Lobby aus dem laufenden Monat (docs/park/rahmen-entwurf.md, Punkt 3).
+// gewählt vor jedem Laden: beim Hinfliegen aus dem Charter-Ziel, in den Debug-Knöpfen, für den Gast der Lobby (ladeMission) aus dem laufenden Monat
+// (docs/park/rahmen-entwurf.md, Punkt 3). Nach einem Fehlschlag gilt die alte Wahl nicht weiter: Der Nächste wählt neu.
 // W = was die geladene Füllung über sich sagt (ihr Export WELT; Ibiza sagt nichts, dann gilt das Heutige): stand = Schlüssel im Spielstand,
 // haupt = Kennung der Hauptkarte, worte = feste Wörter. vorab = Wörter des Einstiegs: Sie gelten schon vor dem Laden und gehen vor.
 let weltArt = null, W = { stand: 'ibiza', haupt: 'out' }, vorab = {};
@@ -1878,11 +1879,12 @@ async function karteDa(m) {
   try { await binnen(Promise.all(urls.map(async u => { const r = await fetch(u); if (!r.ok) throw new Error(`HTTP ${r.status}`); await r.blob(); })), 25_000); return true; } catch (e) { console.warn('Ibiza-Karte', e); return false; }
 }
 let ibizaLaedt = null; // läuft oder fertig; nach einem Fehlschlag darf es noch einmal versucht werden
-const ibizaBereit = () => (ibizaLaedt ||= Promise.all([(weltArt ||= weltArtVon(JAHR.weltZiel())) === 'park' ? null : import('./quest/ibiza.js'), questScreenReady()])
+const ibizaBereit = () => (ibizaLaedt ||= Promise.all([weltArt === 'park' ? null : import('./quest/ibiza.js'), questScreenReady()])
   .then(([mod]) => { ibiza ||= mod && { outside: mod.default, inside: mod.INTERIORS, back: null, room: null }; return ibizaWeltLaden(); }).catch(e => { ibizaLaedt = null; throw e; }));
 const karteVonOrt = o => (o && ibiza.inside[o.karte]) || ibiza.outside;
 // Laden mit Anzeige. true = Welt und Karte sind da; sonst steht da, woran es liegt, und man kann es gleich noch einmal versuchen
 async function weltLaden() {
+  const art = weltArt, worte = vorab; // die Wahl dieses Einstiegs: Steht die Meldung unten offen, kann der Gast der Lobby anders wählen
   for (;;) {
     const tafel = ladeTafel(wort('flug', 'Charter-Haunebu', 'Einen Moment'), wort('flug-text', 'Anschnallen. Es geht nach Ibiza.'));
     flying = true;
@@ -1892,7 +1894,7 @@ async function weltLaden() {
     if (da) return true;
     const offline = navigator.onLine === false;
     const i = await popup({ title: wort('kein-flug', 'Die Haunebu bleibt am Boden', 'Das lädt gerade nicht'), html: `<p>${esc(offline ? wort('offline', 'Kein Internet. Ibiza ist zu groß fürs Handgepäck, ohne Netz fliegt sie nicht.', 'Kein Internet. Ohne Netz geht es nicht los.') : wort('langsam', 'Ibiza lädt gerade nicht. Das Netz ist zu langsam oder weg.', 'Das Netz ist zu langsam oder weg.'))}</p><p class="sub">${esc(wort('gespeichert', 'Dein Urlaub ist gespeichert.', 'Dein Stand ist gespeichert.'))}${offline || geladen ? '' : ' Hilft „Noch mal“ nicht, die Seite neu laden.'}</p>`, buttons: [{ label: 'Später' }, { label: 'Noch mal', primary: true }] });
-    if (i !== 1 || flying || (questRun && !questRun.ended)) return false;
+    if (i !== 1 || flying || (questRun && !questRun.ended) || !weltWahl(art, worte)) return false;
   }
 }
 async function weltFlug(z) {

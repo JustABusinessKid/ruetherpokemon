@@ -78,10 +78,13 @@ function nachfrist(m, t = now()) {
 
 // m = { id, name, from, to, a (missionen.js), b (welt.js) }. Wirft bei doppelten Kennungen oder fehlenden Pflichtfeldern:
 // lieber beim Start (und im Test) scheitern als im Spiel still etwas überschreiben.
+// welt.js name(api) → Text: Der Name wechselt mit dem Spielstand (Februar: Der Ort wird umgetauft). Jede Stelle, die m.name liest (Titel des
+// Event-Screens, Banner, Belohnungen), nennt dann den aktuellen; ohne Text gilt der feste.
 export function installMonth(m) {
   if (!/^m\d\d-[a-z0-9]+$/.test(m?.id || '') || MONTHS.has(m.id)) throw new Error(`Jahr: Monat ${m?.id} geht nicht`);
   if (!(bis(m.to) > von(m.from))) fail(m, 'Fenster fehlt');
-  const a = m.a || {}, b = m.b || {};
+  const a = m.a || {}, b = m.b || {}, fest = m.name;
+  if (b.name) Object.defineProperty(m, 'name', { get: () => safe(m, 'name', () => b.name(apiFor(m))) || fest });
   // ----- A: Missionen -----
   addEnemyTypes(a.enemies);
   for (const [id, t] of Object.entries(a.themes || {})) { if (THEMES[id] && THEMES[id] !== t) fail(m, `Schauplatz ${id} gibt es schon`); THEMES[id] = t; }
