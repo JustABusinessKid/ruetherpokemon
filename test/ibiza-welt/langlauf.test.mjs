@@ -19,7 +19,9 @@ for (const [seed, tage, team] of [[11, 14, ['christian', 'hildegard', 'viktor']]
   // Starts, mehr Verschiedenes. Verlangt bleiben 30 Starts (jetzt einmal gezählt, also strenger als zuvor) und neu 20 verschiedene: so viel Verschiedenes wie vor der Runde
   // Nach dem Zusammenführen der Korrekturrunde lag Urlaub 11 bei 27 Starts mit 23 verschiedenen (derselbe Bot, andere Welt: Jede Änderung an Orten und Figuren verschiebt seinen
   // Weg um ein paar Starts). Die Grenze 30 lag damit mitten in den Messwerten 27 bis 33. Sie steht jetzt bei 24: ein Fünftel unter dem Mittel, weit über einem Bot, der festhängt
-  assert.ok(Z.reden > 800 && Z.wahl > 500 && Z.posten >= 15 && Z.akt >= 24 && Z.arten.size >= 20 && Z.punkte > 400 && Z.dinge > 60, JSON.stringify({ ...Z, arten: Z.arten.size, geld: 0, ereignisse: 0 }));
+  // Verschiedene Aktivitäten: zwölf Urlaube (Startwerte 21 bis 32) vor und nach dem Gewitter vom 29.12.2026 ergeben beide Male 24,4 im Mittel, vorher 19 bis 33, nachher 17 bis 30. Die
+  // Grenze 20 lag im Zufall des Weges; 16 liegt ein Drittel unter dem Mittel und unter jedem gemessenen Wert
+  assert.ok(Z.reden > 800 && Z.wahl > 500 && Z.posten >= 15 && Z.akt >= 24 && Z.arten.size >= 16 && Z.punkte > 400 && Z.dinge > 60, JSON.stringify({ ...Z, arten: Z.arten.size, geld: 0, ereignisse: 0 }));
   // Gemessen über 40 Tage: 53 500 am 14., 69 000 am 26., 78 000 am 40. Tag, zuletzt 400 je Tag (alles Gemerkte ist begrenzt: Merker 14 Tage, Akte 30 Einträge, Figuren so viele, wie es gibt)
   // Seit der Runde vom 26.12.2026 ist die Welt doppelt so groß (417 statt 207 Orte, dreizehn Pakete mehr), und der Bot macht je Tag ein Viertel mehr Besuche (Abstecher auf die
   // Zusatzkarten, bot.mjs). Gemessen in Urlaub 11 am 14. Tag: 68 200 und 72 100 Zeichen (zwei Läufe), vor der Runde 59 100. Der Zuwachs verteilt sich auf begrenzte Teile (Merker 16 200

@@ -18,7 +18,7 @@ const wannWind = k => { const V = windTag(k.l.tag); return V.ab != null && k.l.m
 // ---------- Start ----------
 // Der Satz kommt als Meldung: Mit dem Abheben geht das Gesprächsblatt zu
 const LOS = '„Aussteigen“ heißt hier Loslassen: Ihr landet, wo ihr gerade seid. Antippen lenkt ein wenig.';
-const start = (bonus, text) => k => { sag(k, `${text} ${LOS}`); teil(k).flug = Math.min(9, (2 + (k.l.wind.st > 2 ? 1.4 : 0) + bonus) * trag(k)); wirke({ einmal: 'chaos-geflogen', zaehle: 'chaos-flug', steig: 'chaos-schirm', ton: TON.schnuppe, effekt: { art: 'fliegt', gruppe: true, was: 'handtuch', n: 3, r: 3, pfuetze: false } }, k); };
+const start = (bonus, text) => k => { sag(k, `${text} ${LOS}`); teil(k).flug = Math.min(9, (2 + (k.l.wind.st > 2 ? 1.4 : 0) + bonus) * trag(k)); wirke({ einmal: 'chaos-geflogen', zaehle: 'chaos-flug', steig: 'chaos-schirm', ton: TON.schnuppe, effekt: { art: 'fliegt', gruppe: true, was: 'sand', farbe: '#E8D7A8', n: 8, r: 2, pfuetze: false } }, k); };
 export function trag(k) { const l = k.team.filter(p => p !== '*'); return l.length ? (l.reduce((a, p) => a + (TRAGE[p] ?? 1), 0) / l.length) * (1 - 0.06 * (l.length - 1)) : 1; }
 const staender = (id, at, name, ort) => ({ id, karte: 'out', at, name, zeichen: 'hand', zeichne: { form: 'schirm', farbe: '#E0634C', gross: 3.5 }, rede: [
   { wenn: { nicht: LUFTIG }, sagt: k => `Ein großer Sonnenschirm, ${ort}. Bei richtigem Wind würde er abheben, und wer dranhängt, auch. ${wannWind(k)}` },
