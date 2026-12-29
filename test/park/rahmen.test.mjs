@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { pruefePaket, pruefeNaehte, testWelt, datei, ORTE } from './hilfe.mjs';
+import { pruefePaket, pruefeNaehte, testWelt, datei, ORTE, KARTEN, MARKEN } from './hilfe.mjs';
 import * as PARK from '../../js/park/index.js';
 import * as K from '../../js/ibiza/kern.js';
 import * as U from '../../js/ibiza/uhr.js';
@@ -72,12 +72,30 @@ test('Tageslauf: save.park.pakete enthält nur Park-Pakete, der Stand übersteht
 
 test('Tageslauf: Nichts spricht vom Hotelurlaub, bei Sonne wie bei Regen', () => {
   const FREMD = /ibiza|playa|urlaub(?!sreif)|bändchen|\bpool|lobby|la sal|strand|all-inclusive|rezeption|buffet|hochwasser|animat|resort/i;
-  for (const wetter of ['schoen', 'regen']) { const { texte } = tageslauf({ wetter }); assert.ok(texte.length > 60); assert.deepEqual(texte.filter(t => FREMD.test(t)), [], wetter); }
+  for (const wetter of ['schoen', 'regen']) { const { texte } = tageslauf({ wetter }); assert.ok(texte.length > 60); assert.deepEqual(texte.filter(t => FREMD.test(t) || MARKEN.test(t)), [], wetter); }
+});
+
+test('Marken: pruefePaket weist Freizeitparks, Filmreihen, Bahnhersteller, Getränke und Funkgeräte ab, Wörter des Parks nicht', () => {
+  const P = K.REG.pakete.get('kueche'), mit = text => { P.probetext = text; try { pruefePaket('kueche', { ohneDateien: true }); } finally { delete P.probetext; } };
+  for (const m of ['Phantasialand', 'Europa-Park', 'Disneyland', 'Heide Park', 'Star Wars', 'Jurassic Park', 'Indiana Jones', 'Intamin', 'Vekoma', 'Mack Rides', 'B&M', 'Coca-Cola', 'Warsteiner', 'Gaffel Kölsch', 'Beck’s', 'Motorola', 'Kenwood']) assert.throws(() => mit(`Das hier ist ${m}.`), /Markennamen/, m);
+  for (const w of ['Hansaplatz', 'Freizeitpark', 'Parkplan', 'Gaffelsegel', 'Beckenrand', 'Ein Kölsch vom Fass', 'Funkgerät', 'M&Ms', 'Imaginelane', 'Rütherland']) assert.doesNotThrow(() => mit(w), w);
+});
+
+test('Plan: Die Hauptkarte zeigt auch ohne welt.hin ihren eigenen Plan; planEbenen(karte, k) bekommt park, oben, in den Gängen und in Räumen', () => {
+  const P = K.REG.pakete.get('gaenge'), gefragt = [], { hin, zurueck, ...ohne } = KARTEN.park.welt;
+  P.planEbenen = karte => { gefragt.push(karte); return karte === 'park' ? [{ id: 'gaenge-probe', name: 'Probe', farbe: '#3FC1B0', linien: [[[1, 1], [5, 1]]], punkte: [] }] : []; };
+  try {
+    for (const welt of [ohne, { ...ohne, hin: 'Mit der Charter-Haunebu.', zurueck: 'Mit der Charter-Haunebu.' }]) for (const karte of ['park', 'park-gaenge', 'park-hafenhotel-og5']) {
+      const T = testWelt({ karten: { park: { ...KARTEN.park, welt } } }), [x, y] = KARTEN[karte].layouts[0].gate; T.view(karte, x, y); T.vor(1); T.welt.plan(); const b = T.welt.blatt;
+      assert.deepEqual([b.art, b.ebenen?.map(e => e.id), b.titel, b.b], ['plan', ['gaenge-probe'], KARTEN.park.welt.name || KARTEN.park.name, KARTEN.park.layouts[0].map[0].length], karte); assert.equal(b.orte.length + b.rest, KARTEN.park.welt.plan.length, `${karte}: die Planorte der Hauptkarte`);
+    }
+  } finally { delete P.planEbenen; }
+  assert.deepEqual([...new Set(gefragt)], ['park']);
 });
 
 test('Weltregeln: Phasen wie in uhr.js, keine Mahlzeiten, Wetter ohne Hochwasser an jedem Tag des Februars', () => {
   assert.deepEqual(Object.keys(PARK.WELT.phasen).sort(), U.PHASEN.map(p => p.id).sort()); assert.deepEqual(PARK.WELT.mahlzeiten, []);
-  let regen = 0;
+  U.setWetter(null); let regen = 0; // nach Plan, nicht das Wetter, das ein Test davor festgehalten hat
   for (let t = Date.UTC(2027, 1, 1); t < Date.UTC(2027, 2, 1); t += 120_000) { const w = PARK.WELT.wetter(t); assert.equal(w.level, 0); assert.ok(w.rain >= 0 && w.rain <= 1); regen += w.rain > 0.3; const u = U.lage(t, t).wetter; assert.ok(!u.flut && !u.nachflut); }
   assert.ok(regen > 0, 'im Februar regnet es auch');
 });

@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testWelt, pruefePaket } from './hilfe.mjs';
 import { cleanStand, setWelt } from '../../js/ibiza/kern.js';
+import { uhr } from '../../js/ibiza/uhr.js';
 import { WELT } from '../../js/park/index.js';
 import { setzeZusammen, simulation, MODULE, NAMEN } from '../../js/park/sim/index.js';
 import { park, modus, vorfaelle, parkzeit, setSimulation, MODUS } from '../../js/park/simwelt.js';
@@ -44,6 +45,33 @@ test('Brücke: jede Parkminute genau einmal, auch 05:00 bis 05:30 beim Tageswech
   assert.equal(P(T).luecke, undefined); assert.equal(P(T).minuten, z(T).bis - (erster - 1) * 1440);
 }));
 
+// Zeichnet jeden Takt auf und prüft ihn gegen docs/park/sim.md „Zeit“: tag ab 1, minute 0 bis 1439, dt 1 bis 60, nie hinter das schon Gerechnete zurück
+const mitTakten = fn => {
+  const takte = []; let ende = 0;
+  setSimulation(ctx => setzeZusammen(ctx, { probe: { ...probe, tick(z, t, c) { takte.push({ ...t }); return probe.tick(z, t, c); } } }));
+  const pruefe = was => { for (const t of takte) { const ab = (t.tag - 1) * 1440 + t.minute; assert.ok(t.tag >= 1 && t.minute >= 0 && t.minute < 1440 && t.dt >= 1 && t.dt <= 60 && ab >= ende, `${was}: ${JSON.stringify(t)}, gerechnet war bis ${ende}`); ende = ab + t.dt; } return takte.splice(0); };
+  try { fn(pruefe, () => { ende = 0; }); } finally { setSimulation(Object.keys(MODULE).length ? simulation : null); }
+};
+
+test('Brücke: Der erste Besuch beginnt an jedem Wochentag der Welt um 0 Uhr dieses Tages, nie vor Tag 1', () => mitTakten((pruefe, neu) => {
+  const tage = new Set();
+  for (let t = Date.UTC(2027, 1, 1, 8); tage.size < 14; t += 20 * 60_000) { // je Wochentag einmal vor und einmal nach Mitternacht
+    const u = uhr(t + 5000), nachts = u.min >= 1440, key = `${u.wt}|${nachts}`; if (tage.has(key) || u.min < 331) continue; tage.add(key); neu();
+    const T = welt({ t }); T.vor(1); const takte = pruefe(key), p = parkzeit(T.welt.lage, z(T).tag0);
+    assert.deepEqual([takte[0].tag, takte[0].minute, p.tag], [p.tag, 0, u.wt + 1 + nachts], key); assert.equal(P(T).minuten, p.minute + 1, key);
+  }
+}));
+
+test('Brücke: Wird die Uhr zurückgestellt, geht der Park weiter vorwärts, mit dem richtigen Wochentag; ein kleiner Rücksprung wartet nur', () => mitTakten(pruefe => {
+  const T = welt({ t: Date.UTC(2027, 1, 10, 12) }), wochentag = was => { const p = parkzeit(T.welt.lage, z(T).tag0); assert.equal((p.tag - 1) % 7, (T.welt.lage.wt + (T.welt.lage.min >= 1440)) % 7, was); assert.equal(z(T).bis, (p.tag - 1) * 1440 + p.minute + 1, was); };
+  T.vor(5); pruefe('10.2.'); wochentag('10.2.');
+  for (const [was, t] of [['29.12.2026', Date.UTC(2026, 11, 29, 12)], ['11.2.', Date.UTC(2027, 1, 11, 12)], ['9.2.', Date.UTC(2027, 1, 9, 12)], ['9.2., drei Stunden früher', Date.UTC(2027, 1, 9, 11, 45)]]) {
+    T.e.t = t; T.vor(1); T.vor(90); assert.ok(pruefe(was).length > 0, `${was}: der Park läuft`); wochentag(was); assert.deepEqual(kopie(z(T)), z(T));
+  }
+  const { tag0, bis } = z(T); T.e.t -= 10 * 5000; T.vor(2); assert.deepEqual([z(T).tag0, z(T).bis, pruefe('kurz zurück').length], [tag0, bis, 0], 'zehn Minuten zurück: warten, bis die Uhr wieder dort ist');
+  T.vor(10); assert.equal(pruefe('eingeholt').reduce((a, t) => a + t.dt, 0), 2); wochentag('eingeholt'); assert.equal(z(T).tag0, tag0);
+}));
+
 test('Brücke: Ereignisse ab Stufe 3 stehen als Durchsage da, alle im Protokoll; im Schlaf wird nichts durchgesagt', () => befristet(() => {
   const T = welt(); T.welt.stelle({ zeit: '10:00' }); T.vor(1);
   const k = T.welt.kontext(), S = park(k), { tag, minute } = parkzeit(k.l, z(T).tag0), melden = (um, schwere, text) => assert.ok(S.befehl('probe', { art: 'melden', tag, minute: um, schwere, text }).ok);
@@ -74,7 +102,7 @@ test('Brücke: Der Stand übersteht Speichern und Laden; ein kaputter beginnt ne
   assert.equal(console.warn.mock.callCount(), 1); assert.equal(P(T).minuten, 1, 'neu begonnen, nicht noch einmal von vorn gerechnet');
   const rest = 1440 - z(T).bis % 1440; T.vor(1410 * 3 + 1); const { minute } = parkzeit(T.welt.lage, z(T).tag0);
   assert.equal(P(T).minuten, 1 + rest + minute + 1, 'der angefangene Tag läuft zu Ende, die Tage dazwischen fallen weg');
-  for (const mist of [null, 7, 'x', [], {}, { tag0: 'a' }, { tag0: 1, bis: 2, log: [null, 3, { text: 4 }], stand: [] }]) { const s = cleanStand({ pakete: { sim: mist } }).pakete.sim; assert.ok(s === null || (s.stand === null && s.log.length === 0)); assert.deepEqual(cleanStand({ pakete: { sim: kopie(s) } }).pakete.sim, s); }
+  for (const mist of [null, 7, 'x', [], {}, { tag0: 'a' }, { tag0: 1, bis: 2, log: [null, 3, { text: 4 }], stand: [] }, { tag0: 1, bis: -750240, log: [], stand: { v: 1 } }]) { const s = cleanStand({ pakete: { sim: mist } }).pakete.sim; assert.ok(s === null || (s.stand === null && s.log.length === 0)); assert.deepEqual(cleanStand({ pakete: { sim: kopie(s) } }).pakete.sim, s); }
 }));
 
 test('Paket sim: Pflichtprüfungen des Rahmens, mit Probemodul und mit dem, was in js/park/sim/ liegt', () => {
