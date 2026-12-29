@@ -1578,6 +1578,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   function camera() {
     if (follow && sel.length) {
       const q = welt?.blick?.() || blickpunkt((welt ? sel.slice(0, 1) : sel).map(i => ({ ...pos(st.units[i]), traegt: traegtLast(st, st.units[i]) })), vw / 2 / zoom / TILE, vh / 2 / zoom / TILE), k = 1 - Math.exp(-frameDt / 160); // ibiza:missionen: folgt der schweren Last bzw. der größten Gruppe; in einer Vorstellung schaut die Welt mit zur Bühne (blick)
+      if (q.zoom) zoom = clamp(q.zoom, 0.1, ZOOM_MAX); // eine Schicht, die die Kamera führt (blick), darf auch den Ausschnitt wählen
       if (welt && Math.hypot(q.x * TILE - cam.x, q.y * TILE - cam.y) > 25 * TILE) cam = { x: q.x * TILE, y: q.y * TILE }; // ibiza:welt  Taxi, Bus: gleich dort, statt quer über die Insel zu rasen
       cam.x += (q.x * TILE - cam.x) * k; cam.y += (q.y * TILE - cam.y) * k;
     }
