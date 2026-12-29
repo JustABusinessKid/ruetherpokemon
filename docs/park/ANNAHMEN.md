@@ -88,6 +88,10 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P58 | `pk-bau-bild`: Nach Parkschluss liegt das Wasser schwarz und still, ab 7 Uhr wird es wieder blau. Die beiden Wasserfälle bleiben hell | `js/park/bild/licht.js` `ZEITEN.ruhe` |
 | P59 | `pk-bau-bild`: Das Pflaster wird in einer Viertelstunde nass und trocknet in gut einer Stunde. Wo Schnee fällt, ist der Himmel zu: kein Mond, keine Sterne, kein Polarlicht | `js/park/wetter.js` `naesseAm`, `js/park/bild/licht.js` `hell` |
 | P60 | `pk-bau-bild`: Auf den beiden Dachkarten liegt ringsum die Stadt aus der Außenkarte, unscharf und dunkler, weil sie tiefer liegt | `tools/park/wetterkarte.py` `daecher()` |
+| P-maschinen 1 | `maschinen`: Die Kohlen-Lore verkauft von 10 bis 18 Uhr, nicht nur zu den Zeiten der mobilen Stände: Sie fährt, und wer sie verpasst, soll sie noch erwischen. Der Zettel wird am Wagen bezahlt; bleibt er offen, geht er beim Tageswechsel vom Konto | `js/park/maschinen/lore.js` |
+| P-maschinen 2 | `maschinen`: Halloween in der Horrorzone läuft von 18 bis 23 Uhr, die Maschine bleibt so lange unter Dampf. Der Auftrag nennt nur das Ende | `js/park/maschinen/takt.js` `spukt` |
+| P-maschinen 3 | `maschinen`: Das Stahltor steht offen, solange die Maschine läuft, nachts ist es zu. Kommt die Gruppe, geht es auf: Der Park gehört ihr | `js/park/bild/maschinen.js` `torFluegel` |
+| P-maschinen 4 | `maschinen`: Abstich in der Gießhalle um Viertel nach und Viertel vor, ein fehlender Kinderwagen an gut jedem zweiten Tag. Der Auftrag nennt keine Zahlen | `takt.js` `abstich`, `wagen.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
