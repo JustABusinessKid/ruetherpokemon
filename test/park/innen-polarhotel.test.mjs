@@ -1,14 +1,14 @@
 // Park „Imaginelane“, Stufe 8: Innenräume des Hotels Polarforschungsstation (Erdgeschoss und drei Kabinendecks).
 // Geprüft wird gegen tools/park/data/imaginelane-karte.json (rechteck, umriss_meter, Türfeld, Treppe zum Servicegang) und gegen den Vertrag der
-// Park-Innenräume (docs/park/innen-polarhotel.md). Bauen: python tools/ibiza/zusatz.py raum tools/park/innen_polarhotel.py <kennung>.
+// Park-Innenräume (docs/park/innen-polarhotel.md). Bauen: python tools/ibiza/zusatz.py park raum tools/park/innen_polarhotel.py <kennung>.
 // Die Karten park, park-gaenge und park-polarhalle bauen andere Pakete: Hier wird nur geprüft, dass die Verweise dorthin stehen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import * as F from '../../js/ibiza/figuren.js';
-import { KARTEN } from '../../js/quest/karten/index.js';
-import { ZUSATZ_ORTE } from '../../js/ibiza/orte/index.js';
+import { KARTEN } from '../../js/park/karten/index.js';
+import { ZUSATZ_ORTE } from '../../js/park/orte/index.js';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const PLAN = JSON.parse(readFileSync(root + 'tools/park/data/imaginelane-karte.json', 'utf8'));
@@ -19,7 +19,7 @@ const orte = id => Object.entries(ZUSATZ_ORTE).filter(([, O]) => O.map === id);
 const stellen = (id, art) => orte(id).flatMap(([o, O]) => (O.spots[art] || []).map(p => ({ o, p })));
 const tueren = id => { const m = KARTEN[id], out = []; rows(id).forEach((r, y) => [...r].forEach((c, x) => { if (m.legend[c]?.enter) out.push({ x, y, c, enter: m.legend[c].enter, name: m.legend[c].name }); })); return out; };
 const tuer = (id, enter) => tueren(id).filter(t => t.enter === enter);
-const freie = id => tuer(id, id === EG ? 'back' : 'park'); // Türen ins Freie: im Erdgeschoss der Ausgang des Hauses, auf den Decks Fluchttreppen (kein „back“, siehe Test „Türnetz“)
+const freie = id => tueren(id).filter(t => t.enter === 'back' || /^park:\d+,\d+$/.test(t.enter)); // Türen ins Freie: im Erdgeschoss der Ausgang des Hauses, sonst Notausgänge auf ihr Feld draußen (kein „back“, siehe Test „Türnetz“)
 const O = (id, bereich) => ZUSATZ_ORTE[`${id}.${bereich}`];
 const zimmer = id => orte(id).filter(([, o]) => o.kind === 'zimmer');
 // umriss_meter in Felder gerastert (Mitte des Feldes im Vieleck), in Feldern des Geschosses
@@ -38,18 +38,18 @@ test('Karten: alle vier Geschosse laden, sind so groß wie das rechteck der JSON
   let bytes = 0, stuecke = 0;
   for (const id of ALLE) {
     const m = KARTEN[id];
-    assert.ok(m, `${id}: Karte fehlt im Verzeichnis js/quest/karten/index.js`);
+    assert.ok(m, `${id}: Karte fehlt im Verzeichnis js/park/karten/index.js`);
     assert.equal(m.id, `ibiza-${id}`);
     assert.deepEqual([rows(id)[0].length, rows(id).length], [W, H], `${id}: Größe`);
     assert.ok(rows(id).every(r => r.length === W));
     assert.equal(m.theme, 'ibizain');
-    assert.equal(m.legend.x?.enter, id === EG ? 'back' : 'park', `${id}: Ausgang`);
+    assert.equal(m.legend.x?.enter, id === EG ? 'back' : 'park:409,244', `${id}: Ausgang`); for (const [c, D] of Object.entries(m.legend)) assert.equal(!!D.ohneWeg, /^park:/.test(D.enter), `${id} ${c}: Notausgang ist kein Weg`);
     assert.equal(freie(id).filter(q => q.c === 'x').length, 1, `${id}: genau ein Feld x`);
     assert.deepEqual(m.welt.tuer, { karte: 'park', at: PLAN.aussen.gebaeude_eingang.polarhotel }, `${id}: welt.tuer ist das Türfeld des Hauses`);
     assert.equal(m.welt.massstab, FELD, `${id}: 1,28 m je Feld wie draußen`);
     assert.ok(ZUSATZ_ORTE[id]?.map === id && ZUSATZ_ORTE[id].rect.join() === `0,0,${W - 1},${H - 1}`, `${id}: Ort über die ganze Karte`);
     const dir = root + m.bake.dir;
-    assert.equal(m.bake.dir, `art/ibiza/in-${id}`);
+    assert.equal(m.bake.dir, `art/park/karte-${id}`);
     for (let y = 0; y * 16 < H; y++) for (let x = 0; x * 16 < W; x++) assert.ok(existsSync(`${dir}/base-0-${x}-${y}.webp`), `${id}: Bildstück base-0-${x}-${y}`);
     for (const f of readdirSync(dir)) { bytes += statSync(`${dir}/${f}`).size; stuecke++; }
   }
@@ -272,6 +272,7 @@ test('Rettungswege: aus jedem Flur führt eine Tür ins Freie; jede nennt ihr be
       assert.ok(!drin(i, j) || (id === EG && ax === X0), `${o}: ${ax}/${ay} liegt noch im Haus`);
       const t0 = aus.find(q => Math.abs(q.x + 0.5 - p[0]) + Math.abs(q.y + 0.5 - p[1]) <= 1.01);
       assert.ok(t0, `${o}: an der Stelle ${p} ist keine Außentür`);
+      assert.ok(t0.enter === 'back' || t0.enter === p[2], `${o}: Die Tür führt nach ${t0.enter}`);
       // Tür zu ebener Erde: das Feld liegt direkt davor; Fluchttreppe eines Decks: sie läuft an der Außenwand höchstens acht Felder weit
       assert.ok(Math.abs(i - t0.x) + Math.abs(j - t0.y) <= (id === EG ? 1 : 9), `${o}: das Feld draußen liegt nicht an der Tür`);
     }
@@ -283,7 +284,7 @@ test('Rettungswege: aus jedem Flur führt eine Tür ins Freie; jede nennt ihr be
   const flure = ALLE.flatMap(id => orte(id).filter(([, o]) => o.kind === 'gang' || o.tags.includes('gang')));
   t.diagnostic(`Messwert Flure: ${flure.map(([o]) => o).join(', ')}`);
   assert.equal(flure.length, 8);
-  for (const [o, F0] of flure) assert.ok(F0.spots.notausgang?.length >= 1 && F0.spots.tuer?.some(p => p[2] === (F0.map === EG ? 'back' : 'park')), `${o}: Tür ins Freie`);
+  for (const [o, F0] of flure) assert.ok(F0.spots.notausgang?.length >= 1 && F0.spots.tuer?.some(p => F0.spots.notausgang.some(q => q[2] === p[2])), `${o}: Tür ins Freie`);
   for (const id of DECKS) for (const f of ['flur-nord', 'flur-sued']) assert.ok(O(id, f).spots.klang?.some(p => p[2] === 'funk'), `${id}.${f}: Funklautsprecher`);
   for (const b of ['schleuse', 'aufenthaltsraum', 'ausruestung']) assert.equal(O(EG, b).spots.notausgang?.length, 1, `Erdgeschoss: ${b}`);
 });

@@ -3,8 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
-import { KARTEN } from '../../js/quest/karten/index.js';
-import { ZUSATZ_ORTE as ORTE } from '../../js/ibiza/orte/index.js';
+import { KARTEN } from '../../js/park/karten/index.js';
+import { ZUSATZ_ORTE as ORTE } from '../../js/park/orte/index.js';
 import { gitter, naheFrei } from '../../js/ibiza/figuren.js';
 
 const wurzel = new URL('../../', import.meta.url);
@@ -27,10 +27,10 @@ const messwert = (t, ...x) => t.diagnostic(x.join(' '));
 test('Zehn Karten sind eingetragen, gebacken und haben einen Ausgang', () => {
   assert.equal(ALLE.length, 10);
   for (const id of ALLE) {
-    const m = KARTEN[id]; assert.ok(m, `${id} fehlt in js/quest/karten/index.js`);
+    const m = KARTEN[id]; assert.ok(m, `${id} fehlt in js/park/karten/index.js`);
     assert.equal(tueren(id)[m.legend.x.enter].felder.length, 1, `${id}: genau ein Ausgang`);
     assert.ok(m.welt.tuer?.karte && m.welt.tuer.at.length === 2, `${id}: welt.tuer fehlt`);
-    assert.equal(m.welt.massstab, FELD, id); assert.equal(m.bake.dir, `art/ibiza/in-${id}`);
+    assert.equal(m.welt.massstab, FELD, id); assert.equal(m.bake.dir, `art/park/karte-${id}`);
     const R = reihen(id);
     for (let y = 0; y * 16 < R.length; y++) for (let x = 0; x * 16 < R[0].length; x++) assert.ok(existsSync(new URL(`${m.bake.dir}/base-0-${x}-${y}.webp`, wurzel)), `${id}: Bildstück ${x}-${y} fehlt`);
     assert.ok(ORTE[id] && Object.values(ORTE).filter(o => o.teil === id).length >= 3, `${id}: Bereiche fehlen`);
@@ -141,7 +141,7 @@ test('Toiletten: eine Karte für alle 18 Anlagen der JSON', t => {
   assert.ok(wc.some(k => AUSSEN.gebaeude_eingang[k].join() === KARTEN['park-wc'].welt.tuer.at.join()));
   // ein Leuchtkasten mit leerer Scheibe, dazu je Welt ein Schild als Bild: Welches hängt, entscheidet die Tür, durch die man kam
   const S = stellen('park-wc', 'schild'); assert.equal(S.length, 1); assert.equal(S[0].length, 5, 'Standplatz, Art, Mitte der Scheibe');
-  for (const w of ['maschinen', 'hafen', 'dschungel', 'polar']) assert.ok(existsSync(new URL(`art/ibiza/in-park-wc/schild-${w}.webp`, wurzel)), `Schild ${w} fehlt`);
+  for (const w of ['maschinen', 'hafen', 'dschungel', 'polar']) assert.ok(existsSync(new URL(`art/park/karte-park-wc/schild-${w}.webp`, wurzel)), `Schild ${w} fehlt`);
   const uebergabe = readFileSync(new URL('docs/park/innen-betrieb.md', wurzel), 'utf8');
   for (const k of wc) assert.ok(uebergabe.includes(`| \`${k}\` |`) && uebergabe.includes(AUSSEN.gebaeude_eingang[k].join(', ')), `docs/park/innen-betrieb.md nennt ${k} nicht`);
   messwert(t, 'Toilettenanlagen der JSON', wc.length, '· Toiletten in der Karte', stellen('park-wc', 'wc').length);

@@ -19,13 +19,13 @@ EINSTIEG, AUSSTIEG = (19, 23), (28, 23)          # Mittelfeld des Kanals, an dem
 BRUECKE = [(33, 22), (33, 23), (33, 24)]          # Fussgaengerbruecke: begehbar, das Boot faehrt darunter durch
 SEE = (38, 7, 44, 18)                             # Hoehlensee zwischen den beiden Armen des Kanals
 SZENEN = [  # (nr, kennung, Name, Rechteck, Halt der Fahrlinie = Mittelfeld, an dem die Szene spielt)
-    (1, "nachtabfahrt", "Nachtabfahrt vom Steg", (7, 21, 20, 30), (13, 26)),
+    (1, "nachtabfahrt", "Nachtabfahrt vom Steg", (7, 25, 20, 30), (13, 26)),
     (2, "felsspalt", "Der versteckte Felsspalt", (3, 31, 20, 35), (13, 32)),
     (3, "lager", "Lager der Schmuggler", (2, 36, 23, 45), (16, 40)),
     (4, "kartenspiel", "Das Kartenspiel", (24, 34, 33, 45), (26, 40)),
     (5, "zoll", "Der Zoll dringt ein", (30, 23, 49, 41), (38, 30)),
     (6, "showdown", "Showdown in der großen Höhle", (35, 1, 52, 22), (46, 12)),
-    (7, "schatz", "Ausfahrt am versteckten Schatz", (28, 8, 37, 21), (36, 14)),
+    (7, "schatz", "Ausfahrt am versteckten Schatz", (32, 8, 37, 20), (36, 14)),
 ]
 
 
@@ -150,6 +150,8 @@ def schmugglergrotte():
     r.zone("bruecke", N + "Brücke zum Wartungssteg", "wartungssteg", (33, 21, 33, 25), "park", "hafen", "nur-personal")
     # ---- Stellen
     for x, y, rolle in ((26.5, 20.5, "bedienung"), (18.5, 21.5, "einweisung"), (28.5, 20.5, "abfertigung"), (28.5, 29.5, "technik"), (24.5, 30.5, "wartung")): r.stelle("personal", x, y, rolle)
+    # posten: Von hier aus sieht jemand jedes Feld der Kulisse, auf dem man stehen kann (js/park/personal.js)
+    for x, y in ((17.5, 38.5), (41.5, 23.5), (15.5, 26.5), (48.5, 10.5), (34.5, 38.5), (9.5, 38.5), (33.5, 18.5), (34.5, 9.5), (43.5, 3.5)): r.stelle("personal", x, y, "posten")
     # Warteschlange von vorn (am Einstieg) nach hinten (am Eingang)
     warten = [(x, 20) for x in range(19, 25)] + [(24, 19)] + [(x, 18) for x in range(24, 14, -1)] + [(15, 17), (16, 17)] + [(x, 16) for x in range(16, 25)]
     for i, (x, y) in enumerate(warten): r.stelle("schlange", x + 0.5, y + 0.5, i + 1)

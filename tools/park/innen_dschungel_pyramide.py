@@ -133,7 +133,7 @@ def pyramide():
                    ".....................",
                    "..ll...P.........P..a"],
         walls={"b": dict(deco=G.shelf("books", M.HOLZ)), "r": dict(deco=G.shelf("books", M.HOLZ), split=1), "f": dict(deco=M.fackel(0.8)), "R": dict(deco=M3.warenwand()), "W": dict(deco=M3.warenwand(("huete", "seile", "laternen", "skarabaeen"))),
-               "k": dict(deco=M.karte_wand()), "n": dict(deco=M.nische("figur"), split=1), "T": dict(deco=M3.regaltuer("books"), enter="park-u-herz-der-pyramide", name="Regal", rows=1)},
+               "k": dict(deco=M.karte_wand()), "n": dict(deco=M.nische("figur"), split=1), "T": dict(deco=M3.regaltuer("books"), enter="park-u-herz-der-pyramide", name="Regal", getarnt=True, rows=1)},
         legend={"a": dict(item=M.gefaess("amphoren")), "Q": dict(item=M3.verkaufsregal("huete", "seile")), "O": dict(item=M3.verkaufsregal("mumien", "skarabaeen")), "U": dict(item=M3.verkaufsregal("laternen", "kompasse")),
                 "N": dict(item=M3.verkaufsregal("masken", "rollen")), "I": dict(item=M3.verkaufsregal("rollen", "mumien")), "J": dict(item=M3.verkaufsregal("kompasse", "seile")),
                 "v": dict(item=M3.vitrine("maske")), "w": dict(item=M3.vitrine("skarabaeus")), "V": dict(item=M3.vitrine("amphore")), "X": dict(item=M3.vitrine("kelch")), "Y": dict(item=M3.vitrine("papyrus")),
@@ -221,7 +221,7 @@ def pyramide():
     p.teil(1, 46, ["E"], walls={"E": dict(deco=M.portal(), enter="back", name="Eingang Grabkanal")})
     p.teil(2, 44, ["hhhhfppp#ppp..fhhhhnn#"], walls={**WAND, "h": dict(deco=M.hieroglyphen(), split=4), "p": dict(deco=M.relief("figuren"), split=3)})
     g.r(14, 45, 15, 45, ".")
-    p.teil(10, 45, ["S"], walls={"S": dict(deco=M3.steinwand(), enter="park-u-grabkammer", name="Steinwand", rows=1)})
+    p.teil(10, 45, ["S"], walls={"S": dict(deco=M3.steinwand(), enter="park-u-grabkammer", name="Steinwand", getarnt=True, rows=1)})
     p.teil(2, 47, ["......F......a......F."], STEH)
 
     # ---- Grabkanal (SO): das Wasser kommt vom See durch die Suedmauer; Ausstieg am Suedufer, Einstieg von der Insel, dunkler Kanal nach Westen, Schacht

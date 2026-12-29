@@ -14,8 +14,8 @@ Auftrag Kapitel 9 und 11, Detailbuch G. Messwerte gibt `node --test test/park/ga
 | `tools/park/gaenge_raeume.py` | Einrichtung: Treppen, Lifte, Haltebuchten, Wandschilder, die 20 Räume |
 | `tools/park/gaenge.py` | Aufruf: backt, schreibt Karte, Orte, `data/leitungen.json` und die Tabellen unten |
 | `tools/park/data/leitungen.json` | vier Leitungsnetze, Gangnetz je Welt, Tore, alles in Feldern (für Plan-Ebenen und Röntgenblick) |
-| `js/quest/karten/park-gaenge.gen.js`, `js/ibiza/orte/park-gaenge.gen.js` | Spielkarte und Ortsverzeichnis |
-| `art/ibiza/in-park-gaenge/` | Bilder, 32 Pixel je Feld, fünf Stufen |
+| `js/park/karten/park-gaenge.gen.js`, `js/park/orte/park-gaenge.gen.js` | Spielkarte und Ortsverzeichnis |
+| `art/park/karte-park-gaenge/` | Bilder, 32 Pixel je Feld, fünf Stufen |
 | `test/park/gaenge.test.mjs` | zehn Prüfungen |
 
 Neu erzeugen: `export PYTHONIOENCODING=utf-8; python tools/park/gaenge.py` (alles) oder `… gaenge.py daten` (ohne Bilder), danach immer `python tools/park/spiel.py`.
@@ -33,13 +33,12 @@ Prüfbild: `python tools/park/gaenge.py bild <png> x y w h [zoom]` in Feldern.
 
 - **Unten:** 27 Türen an den Feldern der JSON. `legend[…].feld` ist die Kulissentür oben, `hub: 8` steht an den vier Liften (Sekunden).
 - **Oben:** Das Feld genau über einem Zugang liegt fast immer mitten in einem Bauwerk. Die Kulissentür ist das nächste feste Feld, das an ein Bauwerk und an vom Haupteingang
-  erreichbaren Boden derselben Welt grenzt, mindestens 5 Felder neben jeder Besuchertür und 7 neben der nächsten Kulissentür, nie unter einer Schiene, dem Stahltor oder dem Verbindungsgang des Polarhotels (sonst läge sie im Bild verdeckt). Gezeichnet sind sie in `tools/park/k_kulisse.py`. `legend[…]`: `enter: 'park-gaenge'`, `getarnt: true`.
+  erreichbaren Boden derselben Welt grenzt, mindestens 5 Felder neben jeder Besuchertür und 7 neben der nächsten Kulissentür, nie unter einer Schiene, dem Stahltor oder dem Verbindungsgang des Polarhotels (sonst läge sie im Bild verdeckt). Gezeichnet sind sie in `tools/park/k_kulisse.py`. `legend[…]`: `enter: 'park-gaenge:<x>,<y>'`, `getarnt: true`.
   `karte.gangtueren` nennt Kennung → Feld, die Orte heißen `park.kulissentuer-<name>` (Art `kulissentuer`, Merkmal `backstage`, nicht im Plan).
-- **Rahmen heute** (`js/app.js` 1805 bis 1822): Türziele mit Feld gibt es nur für das Resort (`out:x,y`). Zwischen zwei Zusatzkarten kommt man an der **ersten** Tür an, die zurück nennt.
-  Darum steht unten vorerst `enter: 'park'`.
-- **Rahmen der zweiten Welt** (Branches `pk-r1`, `pk-r5`; `docs/park/rahmen-entwurf.md`, Punkt 3): `enter: '<karte>:<x>,<y>'` führt auf genau dieses Feld, `enter: '<karte>'` an die Tür, deren
-  Feldziel dem eigenen Feld am nächsten liegt (höchstens 4 Felder). Dafür ist alles vorbereitet: `gaenge.py` sieht nach, ob `js/ibiza/figuren.js` `tuerZiel` kennt, und schreibt dann
-  `enter: 'park:<x>,<y>'`. Nach dem Zusammenführen einmal `python tools/park/gaenge.py daten` laufen lassen; `gaenge.test.mjs` schlägt mit genau diesem Hinweis fehl, solange das fehlt.
+- **Ziele:** 19 Treppen stehen in Gebäuden mit Innenraum: Sie führen auf ihr Feld in diesem Raum (`enter: 'park-zentrale:10,6'`), der Raum nennt unten bloß `park-gaenge` und kommt an derselben Treppe an.
+  Die anderen acht (Sicherheitszentrale, Dampfkessel, Haupteingang, Sturmbucht, Kapitänskajüte, drei Lifte) führen vor ihre Kulissentür (`enter: 'park:<x>,<y>'`). Jede Kulissentür führt an den Fuß ihrer Treppe
+  (`enter: 'park-gaenge:<x>,<y>'`). Die Zuordnung liest `tools/park/anschluss.py` aus den fertigen Innenkarten; nach einer Änderung an einem Raum: erst der Raum, dann `gaenge.py daten`, dann `spiel.py`.
+- **Unterkünfte:** 17 getarnte Türen stehen in den Wänden der Gänge, die der Kanalgrotte liegt als Luke im Boden: 13 Fluchttüren und die Zugänge der Maschinenkammer, der Kanalgrotte und der beiden Reserveräume (`LAGE` in `innen_unterkunft.py`).
 - `gaenge.py` und `spiel.py` rufen `zusatz.park()`, sobald es das gibt; die Dateien liegen dann in `js/park/…` und `art/park/karte-park-gaenge/`. Den Umzug des Bestands macht `tools/park/umzug.py park-gaenge`.
 
 ## Ortsverzeichnis
@@ -68,19 +67,15 @@ Prüfbild: `python tools/park/gaenge.py bild <png> x y w h [zoom]` in Feldern.
 
 ## Was der Rahmen nicht kann
 
-1. **Türziel mit Feld zwischen zwei Zusatzkarten** (siehe oben). Heute kommt man von jeder Kulissentür am Zugang Sicherheitszentrale an, und von jedem Zugang an dessen Kulissentür. Kommt mit `pk-r1` und `pk-r5`.
-2. **Getarnte Türen.** Ein Tipp auf ein Bauwerk geht durch dessen nächste Tür (`js/quest/view.js` 480, `js/quest/ibiza-doors.js` `buildingDoors`), also auch durch eine Kulissentür. `legend[…].getarnt: true` liest noch niemand;
-   nötig wäre, dass `buildingDoors` solche Türen nur beim Tipp genau auf ihr Feld nimmt.
-3. **Türnetz der Figuren.** `baueNetz` und die Wegsuche zwischen zwei Karten nehmen die erste Tür, nicht die nächste (steht so auch in `pk-r1`).
-4. **Zutritt, Hubzeit, Tore zur Laufzeit.** Schlüsselkarte, 8 Sekunden Hub (`hub`, Stelle `lift`), Schließen eines Brandabschnitts: Die Daten stehen da, ausgeführt wird nichts.
-5. **Eigener Plan.** `plan` zeigt auf einer Karte ohne `hin`/`zurueck` die Karte vor ihrer Tür, hier also `park`. `welt.plan` von `park-gaenge` ist gefüllt, gezeigt wird er erst mit den Plan-Ebenen.
-6. **Fahren.** Karts und Transporter sind Möbel. Selbst fahren braucht ein Fahrzeug des Pakets (`docs/park/rahmen-entwurf.md`, Punkt 4: Fahrzeuge gehen durch keine Tür).
+1. **Zutritt, Hubzeit, Tore zur Laufzeit.** Schlüsselkarte, 8 Sekunden Hub (`hub`, Stelle `lift`), Schließen eines Brandabschnitts: Die Daten stehen da, ausgeführt wird nichts.
+2. **Eigener Plan.** `plan` zeigt auf einer Karte ohne `hin`/`zurueck` die Karte vor ihrer Tür, hier also `park`. `welt.plan` von `park-gaenge` ist gefüllt, gezeigt wird er erst mit den Plan-Ebenen.
+3. **Fahren.** Karts und Transporter sind Möbel. Selbst fahren braucht ein Fahrzeug des Pakets (`docs/park/rahmen-entwurf.md`, Punkt 4: Fahrzeuge gehen durch keine Tür).
 
 ## Was fehlt
 
 - Röntgenblick und Plan-Ebenen (Daten liegen in `karte.netz` und `data/leitungen.json`), Verkehr, Zutritt, Personal: Laufzeit.
 - Brandabschnitt 8 (Kreuzung M1) hat keine eigene Treppe, nur drei Tore. Der Auftrag sieht dort keinen Zugang vor.
-- Die zweiten Fluchtwege der versteckten Unterkünfte in die Servicegänge: Türen dafür nennt die JSON nicht, unten ist keine gebaut.
+- Die 17 Türen der Unterkünfte stehen nicht im gebackenen Bild; `js/park/basis.js` malt sie zur Laufzeit dazu (`docs/park/innen-unterkunft.md`).
 - Verbindung vom Zentrallager zur Rampe der Anlieferung: Das Lager hat seine Rampe zum Gang, der Aufzug ist der Zugang Zentrallager.
 
 ## Entscheidungen

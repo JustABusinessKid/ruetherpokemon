@@ -35,7 +35,7 @@ import { doorEditor, buildingDoors, tippWeite } from './ibiza-doors.js';
 // >>> ibiza:missionen  Warum: Bild der Flut-Bausteine (flut.js): Wasser auf Innenkarten, Regen in Missionen, Tore, Last, Böen, Charter-Haunebu
 import { kartenEbene, kartenKlein, STAND } from './boden.js';
 import { spurAn, spurSchalten } from './spur.js';
-import { missionsWetter, flutFeld, hoehen, weltPegel, flutMale, flutOben, flutEvent, unsichtbar, haunebuDa, traegtLast, wegweiser } from './flut.js';
+import { missionsWetter, flutFeld, hoehen, weltPegel, flutMale, flutOben, flutEvent, unsichtbar as verschwunden, haunebuDa, traegtLast, wegweiser } from './flut.js';
 import { treffer, blickpunkt, amRand, antippbar, amZiel } from './tippen.js';
 // <<<
 import { pickVideo, videoSrc, mountVideo, warmVideo, SKIP_MS, SAFETY_MS } from './video.js';
@@ -342,7 +342,11 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   let wxFrei = false;
   // v28: draußen in der Ibiza-Welt sind Türen (legend.enter) unsichtbar und nicht einzeln antippbar; bDoor findet zum Gebäude die Tür
   let bDoor = null;
-  const hiddenDoor = o => wxOut && o.kind === 'obj' && !!st.legend[o.ch]?.enter;
+  // getarnt: true (Legende): Kulissentür, Felsentür, Bodenluke. Sie gehört zu keinem Gebäude und trägt kein Schild; es zählt nur der Tipp genau auf ihr Feld oder,
+  // wo ihr Bild daneben steht (tipp: [[x0, y0, x1, y1], …] in Feldern), auf dieses Bild (tap)
+  const aufTarn = (o, D, x, y) => (o.x === Math.floor(x) && o.y === Math.floor(y)) || !!D.tipp?.some(([a, b, c, d]) => x >= a && x < c && y >= b && y < d);
+  const tarnTuer = o => o.kind === 'obj' && !!st.legend[o.ch]?.getarnt, unsichtbar = (S, o) => verschwunden(S, o) || tarnTuer(o);
+  const hiddenDoor = o => wxOut && o.kind === 'obj' && !!st.legend[o.ch]?.enter && !tarnTuer(o);
   const wxSync = () => { const f = forceState(); wxBtn.textContent = WX_LABEL[f]; wxBtn.classList.toggle('on', f !== 'auto'); };
   wxBtn.addEventListener('click', () => { forceToggle(+eventNow()); wxSync(); });
   function wxFrame(start = false) { // start: vor dem ersten Bild einer Karte
@@ -482,6 +486,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       if (c == null) return msg(key ? 'Abgeschlossen. Irgendwo liegt der Schlüssel.' : 'Verschlossen. Das kann nur Christian: Plus 70 Prozent.');
       return send({ type: 'ability', unit: c, ability: 'plus70', target: { door: hit.ref.id } });
     }
+    const tarn = st.objs.find(o => tarnTuer(o) && antippbar(o, st.legend[o.ch]) && aufTarn(o, st.legend[o.ch], wx, wy));
+    if (tarn) { for (const i of ids) send(i === nearest(ids, tarn.x + 0.5, tarn.y + 0.5) ? { type: 'interact', unit: i, obj: tarn.id } : { type: 'move', unit: i, to: { x: tarn.x + 0.5, y: tarn.y + 0.5 } }); return; }
     if (wxOut) { // v28: Tipp auf ein Gebäude der Ibiza-Welt: durch die nächste Tür hinein (die Türen selbst sind draußen unsichtbar)
       if (!imResort(st.mission)) bDoor ||= buildingDoors(st.tiles, st.w, st.h, st.objs.filter(hiddenDoor), tippWeite(st.mission.welt?.massstab));
       bDoor ||= buildingDoors(st.tiles, st.w, st.h, st.objs.filter(hiddenDoor));

@@ -70,13 +70,13 @@ Quelle: `innen_hafen_grotte.fahrlinie()`.
 
 | Szene | Name | Bereich (Rechteck) | Halt: Nummer (Feld) | Kulisse und Stellen |
 |---|---|---|---|---|
-| 1 | Nachtabfahrt vom Steg | `szene-1` (7, 21, 20, 30) | 9 (13,26) | Schuppen mit Licht, Laternen am Ufer, Anker, Taurollen, Nebel über dem Kanal; `figur` bootsmann-laterne, schmuggler-wache |
+| 1 | Nachtabfahrt vom Steg | `szene-1` (7, 25, 20, 30) | 9 (13,26) | Schuppen mit Licht, Laternen am Ufer, Anker, Taurollen, Nebel über dem Kanal; `figur` bootsmann-laterne, schmuggler-wache |
 | 2 | Der versteckte Felsspalt | `szene-2` (3, 31, 20, 35) | 15 (13,32) | zwei Felsplatten an einer Laufschiene über dem Kanal, Lichtschein im Wasser; `effekt` felsspalt; `figur` ausguck |
 | 3 | Lager der Schmuggler | `szene-3` (2, 36, 23, 45) | 26 (16,40) | Fässer, Kisten, Säcke, Teeballen, Ladebaum mit Kiste im Netz, Balkenregal; `figur` drei Sänger, ein Akkordeonspieler |
 | 4 | Das Kartenspiel | `szene-4` (24, 34, 33, 45) | 36 (26,40) | runder Tisch mit Karten, Münzen und Krügen, ein Hocker umgestoßen, daneben eine Seekiste mit der ausgebreiteten Schatzkarte (`geraet` schatzkarte); `figur` kartenspieler (2), verraeter an der Karte |
 | 5 | Der Zoll dringt ein | `szene-5` (30, 23, 49, 41) | 58 (38,30) | aufgebrochenes Tor in der Felswand der Insel, Lichtkeil bis aufs Wasser, Schatten auf der Wand, drei erloschene Laternen; `figur` drei Zöllner, ein Flüchtender |
 | 6 | Showdown in der großen Höhle | `szene-6` (35, 1, 52, 22) | 84 (46,12) | Höhlensee: Zweimaster gegen Zollkutter (Holz, Mast, Riemen, Drehbasse; Bug nach Norden zum Schiff), Steg mit Seitenarm, Klippen, sieben Wasserfontänen, Nebel; `schiff` (2), `figur` 5, `effekt` fontaene (4), blitz, donner, lampe-aus |
-| 7 | Ausfahrt am versteckten Schatz | `szene-7` (28, 8, 37, 21) | 110 (36,14) | Goldhaufen mit offener Truhe, Seekisten, Goldsand; `schatz`, `effekt` glitzern |
+| 7 | Ausfahrt am versteckten Schatz | `szene-7` (32, 8, 37, 20) | 110 (36,14) | Goldhaufen mit offener Truhe, Seekisten, Goldsand; `schatz`, `effekt` glitzern |
 
 ## Stellen
 

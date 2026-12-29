@@ -2,7 +2,7 @@
 AUSGEDACHT sind alle Grundrisse: Die Karten-JSON kennt je Gebaeude nur Umriss, Tuerfeld und die Treppen der Servicegaenge; die Aufteilung folgt
 dem Auftrag (prompt-3d-gesamtpark.md) und dem Detailbuch (imaginelane-detailbuch.md). Vertrag und Uebergabe: docs/park/innen-maschinen.md.
 
-Backen:   python tools/ibiza/zusatz.py raum tools/park/innen_maschinen.py park-kesselhaus        (eine Karte)
+Backen:   python tools/ibiza/zusatz.py park raum tools/park/innen_maschinen.py park-kesselhaus        (eine Karte)
           python tools/park/innen_maschinen.py backe [kennung …]                                (alle oder die genannten)
 Ansehen:  python tools/park/innen_maschinen.py bild <ordner> [kennung …]                        (Grund- und Deck-Ebene zusammengesetzt als PNG)
 Danach:   node --test test/park/innen-maschinen.test.mjs test/ibiza-welt/zusatzkarten.test.mjs"""
@@ -853,7 +853,7 @@ def bild(ordner, kennungen):
 
 
 def backe(kennungen):
-    import zusatz
+    import zusatz; zusatz.park()
     for kid in kennungen or RAEUME: zusatz.raum(sys.modules[__name__], kid)
 
 

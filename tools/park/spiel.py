@@ -1,22 +1,23 @@
 """Park-Welt „Imaginelane“: Spielkarte „park“ und ihr Ortsverzeichnis aus der JSON, ohne Bilder.
 
-    python tools/park/spiel.py                 rechnet die Notgassen (data/notgassen.json), schreibt js/quest/karten/park.gen.js und
-                                               js/ibiza/orte/park.gen.js über tools/ibiza/zusatz.py, trägt beide ein und füllt die Tabellen in docs/park/karte.md
+    python tools/park/spiel.py                 rechnet die Notgassen (data/notgassen.json), schreibt js/park/karten/park.gen.js und
+                                               js/park/orte/park.gen.js über tools/ibiza/zusatz.py, trägt beide ein und füllt die Tabellen in docs/park/karte.md
     python tools/park/spiel.py bild <png> [x0 y0 x1 y1 zoom]     Probebild: Raster, Notgassen gelb, Türen rot, Stellen
 
 Feldzeichen: Die JSON und der Rahmen meinen dasselbe mit # (fest, versperrt die Sicht), W (Wasser), T (fest: Hecke, Zaun, Gehölz), „,“ (Rasen, Schnee),
 _ (Asphalt), = (Steg, Brücke) und . (Pflaster). Übersetzt werden nur D (jede Tür bekommt ihr eigenes Zeichen der Legende) und P (Start 2 x 2 Felder).
 Abweichungen vom Raster der JSON: die Notgassen (notgassen(), jedes Feld steht in data/notgassen.json) und die 27 Kulissentüren zu den Servicegängen
-(gaenge_plan.TUEREN, je ein festes Feld am Rand eines Bauwerks; enter: „park-gaenge“, sobald es diese Karte gibt) und Festes auf begehbaren Feldern (T: Autos, Busse, Drehkreuze,
+(gaenge_plan.TUEREN, je ein festes Feld am Rand eines Bauwerks; enter: „park-gaenge:<x>,<y>“, das Feld des Zugangs) und Festes auf begehbaren Feldern (T: Autos, Busse, Drehkreuze,
 Stände, Karussell …; data/festes.json, tools/park/festes.py).
-Türen: Solange es js/quest/karten/park-<kennung>.gen.js nicht gibt, steht die Tür als Kulisse da (Türschild mit Namen, n: 0, kein enter);
-sobald die Datei da ist, schreibt derselbe Aufruf enter: „park-<kennung>“."""
+Türen: Solange es js/park/karten/park-<kennung>.gen.js nicht gibt, steht die Tür als Kulisse da (Türschild mit Namen, n: 0, kein enter);
+sobald die Datei da ist, schreibt derselbe Aufruf enter: „park-<kennung>“ (die 18 Toiletten alle „park-wc“). Dazu die Tür des Leuchtturms und sechs getarnte
+Zugänge zu Unterkünften auf begehbaren Feldern (anschluss.py)."""
 import functools, heapq, importlib.util, json, math, pathlib, re, sys
 from collections import Counter, deque
 import numpy as np
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-import karte as K, gaenge_plan
+import karte as K, gaenge_plan, anschluss
 
 W, H = K.W, K.H
 GEH = set(".,:_=+P")                                   # begehbar im Rahmen (tools/ibiza/zusatz.py BEGEHBAR, js/ibiza/figuren.js FREI); dazu jedes Zeichen der Legende
@@ -239,22 +240,26 @@ def spielkarte():
     for ch, t in zip(TUERZEICHEN, K.tueren()):
         x, y = t["feld"]; ziel = K.raumkarte(t["kennung"])
         assert rows[y][x] == "D"
-        rows[y][x] = ch; doors[ziel] = [x, y]
+        rows[y][x] = ch; doors[f"{K.KARTE}-{t['kennung']}"] = [x, y]
         # Innenraum gebaut: Tür mit enter. Sonst Kulisse (n: 0, js/quest/tippen.js): Schild mit Namen, nicht antippbar, nichts dahinter
-        legend[ch] = {"name": t["name"], "enter": ziel} if (K.ROOT / f"js/quest/karten/{ziel}.gen.js").exists() else {"art": "q-tuerschild", "name": t["name"], "n": 0, "quiet": True}
-    unten = any((K.ROOT / f"{d}/{gaenge_plan.KID}.gen.js").exists() for d in ("js/quest/karten", "js/park/karten")); gang = {}
+        legend[ch] = {"name": t["name"], "enter": ziel} if (K.ROOT / f"js/park/karten/{ziel}.gen.js").exists() else {"art": "q-tuerschild", "name": t["name"], "n": 0, "quiet": True}
+    unten = (K.ROOT / f"js/park/karten/{gaenge_plan.KID}.gen.js").exists(); gang = {}
     for ch, t in zip(TUERZEICHEN[len(legend):], gaenge_plan.TUEREN):       # Kulissentüren hinunter in die Servicegänge: im Bild nichts als Fassade, nur ein Tipp genau aufs Feld soll sie meinen (getarnt)
         x, y = t["park"]; name = f"Kulissentür {t['name']}"
         assert rows[y][x] in "#T", f"{name}: Feld {x}/{y} ist {rows[y][x]!r}"
         rows[y][x] = ch; gang[t["kennung"]] = [x, y]
-        legend[ch] = {"art": "q-tuerschild", "name": name, "ms": 300, "n": 1e9, "cd": 600, "enter": gaenge_plan.KID, "quiet": True, "getarnt": True} if unten else {"art": "q-tuerschild", "name": name, "n": 0, "quiet": True, "getarnt": True}
+        legend[ch] = {"art": "q-tuerschild", "name": name, "ms": 300, "n": 1e9, "cd": 600, "enter": f"{gaenge_plan.KID}:{t['feld'][0]},{t['feld'][1]}", "quiet": True, "getarnt": True} if unten else {"art": "q-tuerschild", "name": name, "n": 0, "quiet": True, "getarnt": True}
+    kid, name, at = anschluss.LEUCHTTURM
+    for ch, (x, y, D) in zip(TUERZEICHEN[len(legend):], [(*at, {"name": name, "enter": kid}), *anschluss.verstecke(K.KARTE)]):      # auf begehbarem Boden: das Feld bleibt begehbar
+        assert rows[y][x] in GEH, f"{D['name']}: Feld {x}/{y} ist {rows[y][x]!r}"
+        rows[y][x] = ch; legend[ch] = D
     sx, sy = K.START
     for y in (sy, sy + 1):
         for x in (sx, sx + 1):
             assert rows[y][x] in ".P", f"Startfeld {x}/{y} ist {rows[y][x]!r}"
             rows[y][x] = "P"
     rows = ["".join(r) for r in rows]
-    assert not any("D" in r for r in rows) and len(legend) == len(K.tueren()) + len(gang) == 88
+    assert not any("D" in r for r in rows) and len(legend) == len(K.tueren()) + len(gang) + 7 == 95
     return dict(rows=rows, legend=legend, doors=doors, gangtueren=gang, labels=[[b["feld"][0], b["feld"][1], b["text"]] for b in K.A["beschriftungen"]])
 
 
@@ -451,9 +456,9 @@ def rle(zeile):
 
 
 def bild_da():
-    """bake-Angaben der Karte, wie sie jetzt eingetragen ist, wenn die Bilder unter art/ibiza/in-park/ liegen, sonst None (test/ibiza-welt/zusatzkarten.test.mjs verlangt zu jedem bake das Bild)"""
-    f = K.ROOT / f"js/quest/karten/{K.KARTE}.gen.js"
-    if not f.exists() or not (K.ROOT / f"art/ibiza/in-{K.KARTE}/base-0-0-0.webp").exists(): return None
+    """bake-Angaben der Karte, wie sie jetzt eingetragen ist, wenn die Bilder unter art/park/karte-park/ liegen, sonst None (test/ibiza-welt/zusatzkarten.test.mjs verlangt zu jedem bake das Bild)"""
+    f = K.ROOT / f"js/park/karten/{K.KARTE}.gen.js"
+    if not f.exists() or not (K.ROOT / f"art/park/karte-{K.KARTE}/base-0-0-0.webp").exists(): return None
     t = f.read_text(encoding="utf-8"); return json.loads(t[t.index("export default ") + 15:t.rindex(";")]).get("bake")
 
 
@@ -462,7 +467,7 @@ def schreibe(bake=None):
     was eingetragen ist, solange die Bilder da sind"""
     bake = bake or bild_da()
     spec = importlib.util.spec_from_file_location("zusatz", K.ROOT / "tools/ibiza/zusatz.py"); zusatz = importlib.util.module_from_spec(spec); spec.loader.exec_module(zusatz)
-    if hasattr(zusatz, "park"): zusatz.park()             # eigene Verzeichnisse der Park-Welt, sobald der Rahmen sie hat (docs/park/karten-umzug.md)
+    zusatz.park()             # eigene Verzeichnisse der Park-Welt (docs/park/karten-umzug.md)
     N = schreibe_notgassen(); S = spielkarte(); O = orte(S); Z = K.zonenfeld(); zz = {k: k[0] for k in K.ZONEN}
     m = zusatz.mission(K.KARTE, K.A["name"], S["rows"], legend=S["legend"], labels=S["labels"], gate=K.START, bake=bake,
                        welt=dict(frei=True, massstab=K.FELD_M, name=K.A["name"], hin="Mit der Charter-Haunebu.", zurueck="Zurück geht es mit der Charter-Haunebu.", plan=O["plan"]),
@@ -483,7 +488,7 @@ def doku(N, S, O):
     orte_ = O["orte"]; J = K.orte(); z = []
     stellen = lambda o: ", ".join(f"{a} {len(l)}" for a, l in o["spots"].items()) or "–"
     kiste = lambda o: f"{o['rect'][0]}/{o['rect'][1]} bis {o['rect'][2]}/{o['rect'][3]}"
-    z += ["### Türen (61) und ihr späteres Ziel", "", "| Feld | Tür | Ort | Ziel, sobald es den Innenraum gibt | jetzt |", "|---|---|---|---|---|"]
+    z += ["### Türen (61) und ihr Ziel", "", "| Feld | Tür | Ort | Ziel, sobald es den Innenraum gibt | jetzt |", "|---|---|---|---|---|"]
     for ch, t in zip(TUERZEICHEN, K.tueren()):
         z.append(f"| {t['feld'][0]}/{t['feld'][1]} | {t['name']} | `park.{t['kennung']}` | `{K.raumkarte(t['kennung'])}` | {'offen' if 'enter' in S['legend'][ch] else 'Kulisse'} |")
     z += ["", "### Kulissentüren zu den Servicegängen (27)", "", "| Feld | Tür | Feld davor | führt nach `park-gaenge` | Abstand zum Zugang darunter |", "|---|---|---|---|---|"]

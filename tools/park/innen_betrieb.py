@@ -1,6 +1,6 @@
 """Innenräume des Parks „Imaginelane“, Gruppe Betriebshof, Toiletten, Flughafen-Lounge (STAND.md Stufe 8, 9 und 12).
 Karten: park-zentrale (mit -og1 und -og2 = Dach), park-kantine, park-werkstatt, park-sanitaet, park-lager, park-energie, park-wc, park-lounge.
-Bauen:  python tools/park/innen_betrieb_bau.py            (alle; einzeln: python tools/ibiza/zusatz.py raum tools/park/innen_betrieb.py park-kantine)
+Bauen:  python tools/park/innen_betrieb_bau.py            (alle; einzeln: python tools/ibiza/zusatz.py park raum tools/park/innen_betrieb.py park-kantine)
 Danach: node --test test/park/innen-betrieb.test.mjs test/ibiza-welt/zusatzkarten.test.mjs
 
 BELEGT (tools/park/data/imaginelane-karte.json): Lage und Umriss jedes Gebäudes (rechteck, Raster), das Türfeld außen, die Treppen der
@@ -538,7 +538,7 @@ def lounge():
         legend[boden] = dict(item=M.modell(welt_), floor=fl)
     r = Room("Flughafen-Lounge Frankfurt", str(p), floor="terrazzo", wall="nussbaum", floors=floors, walls=walls, legend=legend,
         labels={"1": "Buchung", "2": "Check-in", "4": "Modell des Parks", "5": "Erfrischungen",
-                "6": "Reich der Maschinen", "7": "Hafenstadt", "8": "Dschungelabenteuer", "9": "Polarlichterwelt"})
+                "6": "Maschinen", "7": "Hafen", "8": "Dschungel", "9": "Polarlichter"}) # kurz: Die Nischen liegen vier Felder auseinander
     TL = ["park", "lounge", "flughafen"]
     r.zone("vorschau", "Lounge · Vorschau der Welten", "vorschau", (1, 2, 19, 4), *TL)
     for (x0, *_), welt_, name in zip(NISCHE, M.WELTEN, ("Reich der Maschinen", "Hafenstadt", "Dschungelabenteuer", "Polarlichterwelt")):

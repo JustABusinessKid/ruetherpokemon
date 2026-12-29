@@ -2,7 +2,7 @@
 Treppen der Servicegaenge und Mittellinien der Bahnen; die Aufteilung innen folgt dem Detailbuch (C8 bis C11, D, E, G) und ist ausgedacht.
 Jede Karte ist deckungsgleich mit der Aussenkarte: Feld (i, j) = Aussenfeld (x0 + i, y0 + j) des rechteck der JSON, 1 Feld = 1,28 m.
 
-Bauen:             python tools/park/innen_dschungel.py [karte ...]   (ruft zusatz.raum fuer jede oder die genannten Karten; nicht zusatz.py raum:
+Bauen:             python tools/park/innen_dschungel.py [karte ...]   (ruft zusatz.raum fuer jede oder die genannten Karten; nicht zusatz.py park raum:
                    nur dieser Weg nimmt den verborgenen Tueren das Schild)
 Danach:            node --test test/park/innen-dschungel.test.mjs test/ibiza-welt/zusatzkarten.test.mjs
 
@@ -378,7 +378,7 @@ def build():
 
 
 if __name__ == "__main__":
-    import zusatz
+    import zusatz; zusatz.park()
     mod, schild = sys.modules[__name__], zusatz._tuer
     zusatz._tuer = lambda name, *a: {**schild(name, *a), **({"gross": 0.01} if name in VERBORGEN else {})}
     for kid in (sys.argv[1:] or list(build())): zusatz.raum(mod, kid)

@@ -6,11 +6,11 @@ Sechs Zusatzkarten: `park-hafenhotel` (Erdgeschoss) und `park-hafenhotel-og1` bi
 | Datei | Inhalt |
 |---|---|
 | `tools/park/innen_hafenhotel_plan.py` | Umriss als Raster, Raumaufteilung, Türen, Zimmernummern; einzeln ausführbar: prüft Zimmerzahl, Zusammenhang und Wände zwischen den Räumen (`naehte`), nennt Mauerwerk ohne Raum (`bloecke`), druckt mit `0` bis `5` ein Geschoss |
-| `tools/park/innen_hafenhotel.py` | Einrichtung; Modul für `zusatz.py raum`; Prüfbild: `python tools/park/innen_hafenhotel.py <stock> <ziel.png>` |
+| `tools/park/innen_hafenhotel.py` | Einrichtung; Modul für `zusatz.py park raum`; Prüfbild: `python tools/park/innen_hafenhotel.py <stock> <ziel.png>` |
 | `tools/park/moebel_hafenhotel.py`, `moebel_hafenhotel2.py` | Böden, Wandstile, Möbel, Kanal und Umgebung; Musterblatt: `python tools/park/moebel_hafenhotel2.py <ziel.png>` |
 | `test/park/innen-hafenhotel.test.mjs` | vierzehn Tests mit Messwerten |
 
-Neu backen (je Karte ein Lauf): `python tools/ibiza/zusatz.py raum tools/park/innen_hafenhotel.py park-hafenhotel-og3`. Gleichzeitige Läufe schreiben dieselben
+Neu backen (je Karte ein Lauf): `python tools/ibiza/zusatz.py park raum tools/park/innen_hafenhotel.py park-hafenhotel-og3`. Gleichzeitige Läufe schreiben dieselben
 beiden Verzeichnisse; danach nachsehen, ob dort alle zwölf Einträge stehen.
 
 Jeder Bau endet mit `pruefe()` und bricht ab, wenn sich zwei Möbel auf dem Bild um mehr als 8 % des kleineren überdecken (gemessen an den gemalten Pixeln), eine Laterne
@@ -55,16 +55,16 @@ Die rohe Liste `ORTE['…zimmer-528'].spots` enthält nur `zimmertuer`; die Bett
 | `A` `B` `C` `E` `I` | 45 bis 49/26 | alle | Aufzug, je eine Tür für jedes andere Geschoss |
 | `G` | 50/35 | Erdgeschoss | `park-gaenge`, Name „Hafenhotel“, im Etagenservice hinter der Kulissentür (47/32) |
 | `O` | 2/145 | Erdgeschoss, 5. Stock | Eigentümeraufzug; im 1. bis 4. Stock ist dort der Schacht |
-| `V` | 1/144 | Erdgeschoss | `park`: Privateingang der Eigentümer |
-| `N` | 94/13 | alle | `park`: Notausgang, Fluchttreppe Nord |
-| `M` | 7/102 | alle | `park`: Notausgang, Fluchttreppe Süd |
-| `K` | 12/77 | Stockwerke | `park`: Notausgang, Außentreppe zum Hof |
-| `F` | 9/148, im 5. Stock 4/126 | alle | `park`: Notausgang am Hafen, im Erdgeschoss von der Terrasse |
+| `V` | 1/144 | Erdgeschoss | `park` 99/215: Privateingang der Eigentümer |
+| `N` | 94/13 | alle | `park` 187/68: Notausgang, Fluchttreppe Nord |
+| `M` | 7/102 | alle | `park` 105/171: Notausgang, Fluchttreppe Süd |
+| `K` | 12/77 | Stockwerke | `park` 111/145: Notausgang, Außentreppe zum Hof |
+| `F` | 9/148, im 5. Stock 4/126 | alle | `park` 99/221, vom 5. Stock 101/197: Notausgang am Hafen, im Erdgeschoss von der Terrasse |
 
 **Warum nur der Haupteingang `back` trägt.** `baueNetz` (`js/ibiza/figuren.js`) macht aus jeder Tür `back` eine Kante in beide Richtungen zu `welt.tuer`: Mit `back` an den Notausgängen
 liefe jeder Weg von draußen über die Fluchttreppe in den 5. Stock. `js/app.js` setzt zudem, wer von draußen kommt, an die erste weitere Tür `back` des Raums, das wäre der
-Privateingang. Notausgänge nennen darum die Karte `park`. Aus den Stockwerken entsteht daraus keine Kante, weil `park` keine Tür zu ihnen hat. Im Erdgeschoss paart der Rahmen die
-Haustür von `park` mit der **ersten** Tür, die `park` nennt: Das ist `Q`, deshalb steht sie in der Legende vor allen anderen. Belegt im Test „Türnetz“ für alle 150 Zimmer in beide Richtungen.
+Privateingang. Notausgänge und Privateingang führen darum auf ihr Feld draußen und tragen `ohneWeg`, `Q` (zweiter Flügel) nennt dasselbe Türfeld wie `x`.
+Belegt im Test „Türnetz“ für alle 150 Zimmer in beide Richtungen.
 
 Jede Stelle `notausgang` ist `[x, y, 'park:<Feld draußen>']`, das nächste begehbare Feld des Rasters nach Luftlinie, für ein Türziel mit Feld.
 
@@ -90,10 +90,8 @@ zeigen, was dort im Raster liegt (`blick()`): Wasser, Hecke und Bäume, Dächer 
 - **Panoramafenster:** Die JSON setzt zwischen die Hotelbar und das Hafenbecken Kulissenhäuser. Das Glas der Ostwand spiegelt die
   Abendshow, dahinter liegen Dächer; aufs Wasser sieht man durch die Glasfront im Süden über die Terrasse.
 - **Zwei Türen zwischen denselben Karten:** Der Rahmen setzt die Ankunft an die erste Tür der Legende, die zurücknennt. Treppen stehen vor Aufzügen, der Eigentümeraufzug
-  zuletzt. Wer mit `O` fährt, kommt darum am öffentlichen Aufzug an (45 bis 49/26), nicht in Suite oder Privatdiele. Mit dem Türziel `<karte>:<x>,<y>` aus dem Entwurf des
-  Rahmens für die zweite Welt hieße es `park-hafenhotel-og5:3,145` und `park-hafenhotel:3,145`.
-- **Notausgänge:** Ein Türziel mit Feld gibt es hier nur für das Resort (`out:x,y`). Aus dem Erdgeschoss führen `N`, `M`, `F` und `V` vor den Haupteingang, aus den Stockwerken an das
-  Startfeld der Parkkarte. Das richtige Feld steht an jeder Stelle `notausgang`.
+  zuletzt. In der zweiten Welt gilt stattdessen die nächstgelegene Tür: Wer mit `O` fährt, kommt an `O` an. `O` trägt `ohneWeg`, die goldene Spur führt über Treppe und Aufzug.
+- **Notausgänge:** `N`, `M`, `F`, `K` und der Privateingang `V` führen auf das Feld ihrer Stelle `notausgang` (`enter: 'park:<x>,<y>'`) und tragen `ohneWeg`: Sie gehen auf, sind aber für niemanden ein Weg.
 - **Mauerwerk ohne Raum** gibt es an zwei Stellen: hinter den Aufzugtüren (49 bis 53/22 bis 24, die Schächte) und im Lauf der Haupttreppe (43 bis 51/36 bis 40).
 - **Lastenaufzug, Warenaufzug, Wäscheschacht, Müllschleuse** sind Stellen der Art `geraet`, keine Kartentüren. In die Servicegänge führt nur `G`.
 - **Terrasse** liegt in der Karte des Erdgeschosses, `welt.frei` gilt nur für ganze Karten: Dort ist kein Tageslicht, Regen oder Nacht.
@@ -104,7 +102,7 @@ zeigen, was dort im Raster liegt (`blick()`): Wasser, Hecke und Bäume, Dächer 
 `park-hafenhotel…: welt.tuer zeigt auf kein begehbares Feld`, weil es die Karte `park` in diesem Stand nicht gibt; danach käme `Tür G führt nach park-gaenge, die Karte gibt es
 nicht`. Mit Ersatzkarten für `park` und `park-gaenge` besteht derselbe Test 9 von 9.
 
-Vier Tests der Ibiza-Welt gehen über alle Orte und zählen die Hotelorte mit, solange die Karten in `js/quest/karten/` stehen:
+Vier Tests der Ibiza-Welt gehen über alle Orte und zählen die Hotelorte mit, solange die Karten in `js/park/karten/` stehen:
 
 | Datei | Meldung |
 |---|---|

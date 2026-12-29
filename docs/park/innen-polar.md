@@ -15,7 +15,7 @@ Neun Zusatzkarten: die Polarlichterhalle, vier Betriebe des Dorfes (das Restaura
 
 ```
 python tools/park/innen_polar.py alle                              # alle neun Karten backen und schreiben (Halle: mehrere Minuten)
-python tools/ibiza/zusatz.py raum tools/park/innen_polar.py park-polarimbiss
+python tools/ibiza/zusatz.py park raum tools/park/innen_polar.py park-polarimbiss
 python tools/park/innen_polar.py bild park-polarhalle <ziel.png>    # nur ansehen, über den Baukasten
 python tools/park/innen_polar.py stuecke park-polarhalle <ziel.png> # ansehen, aus den gebackenen Stücken
 node --test test/park/innen-polar.test.mjs
@@ -43,7 +43,7 @@ Die Luke der Unterkunft Eishöhle (`park-u-eishoehle`, `welt.tuer` 81/80) ist ei
 
 ## Bereiche und Stellen
 
-Orte heißen `<karte>.<bereich>`; die Liste steht in den Dateien `js/ibiza/orte/park-*.gen.js` und als Pflichtliste im Test.
+Orte heißen `<karte>.<bereich>`; die Liste steht in den Dateien `js/park/orte/park-*.gen.js` und als Pflichtliste im Test.
 
 - **Halle, Bahnen:** `flug-station`, `flug-warte`, `flug-ausgang`, `eis-station`, `eis-warte`, `eis-ausgang`, `eis-gletscher`, `legende-einstieg`, `legende-warte`, `legende-ausgang`. Stellen
   `einstieg` und `ausstieg` tragen als drittes Feld die Bahn (`bahn-flug`, `bahn-eis`, `legende`), `personal` die Rolle (`bedienung`, `einweisung`, `abfertigung`, `aufsicht`),

@@ -69,13 +69,13 @@ Außer den Arten des Resorts (`tuer`, `theke`, `sitz`, `tisch`, `schlange`, `buf
 
 ## Türen der Außenkarte, die auf `park-wc` führen
 
-Eine Karte für alle 18 Anlagen: Jedes dieser Türfelder braucht in `park` `enter: "park-wc"`. Der Ausgang führt an die Tür zurück, durch die man kam;
+Eine Karte für alle 18 Anlagen: Jedes dieser Türfelder trägt in `park` `enter: "park-wc"`. Der Ausgang führt an die Tür zurück, durch die man kam;
 wer nicht durch eine Tür kam, landet vor `wc-ma`.
 
 **Schild der Welt.** Dem Eingang gegenüber hängt ein Leuchtkasten mit leerer Scheibe. Dazu liegen vier Bilder ohne Schrift, 39 × 39 Pixel, 32 Pixel je Feld wie die Karte:
-`art/ibiza/in-park-wc/schild-maschinen.webp` (Zahnrad), `schild-hafen.webp` (Anker), `schild-dschungel.webp` (Pyramide), `schild-polar.webp` (Schneestern). Ihre Mitte
+`art/park/karte-park-wc/schild-maschinen.webp` (Zahnrad), `schild-hafen.webp` (Anker), `schild-dschungel.webp` (Pyramide), `schild-polar.webp` (Schneestern). Ihre Mitte
 gehört auf Feld 10; 5,84 (viertes und fünftes Feld der Stelle `schild`), dann decken sie die Scheibe genau. Welches Bild hängt, folgt aus der Tür, durch die man kam
-(Spalte Welt der Tabelle). Gemalt wird es noch nicht, siehe „Fehlt“.
+(Spalte Welt der Tabelle). Gemalt wird es von der Bildschicht `wc-schild` in `js/park/basis.js`.
 
 | Kennung | Name | Welt | Türfeld außen |
 |---|---|---|---|
@@ -117,11 +117,6 @@ gehört auf Feld 10; 5,84 (viertes und fünftes Feld der Stelle `schild`), dann 
 
 ## Fehlt
 
-- `park` und `park-gaenge` gibt es in diesem Branch nicht. Bis dahin scheitert in `test/ibiza-welt/zusatzkarten.test.mjs` die Prüfung „Verzeichnisse: jede Zusatzkarte ist
-  eine gültige Karte der Welt …“ mit `park-zentrale: welt.tuer zeigt auf kein begehbares Feld`; danach käme „Tür g führt nach park-gaenge, die Karte gibt es nicht“.
-  Mit zwei Platzhalterkarten (`park` aus dem Raster der JSON) besteht sie.
-- Das Weltschild der Toiletten wird noch nicht gemalt: Es braucht eine Bildschicht des Parkpakets (`karten: ['park-wc']`), die weiß, durch welche Tür der Außenkarte die Gruppe
-  kam. `js/app.js` merkt sich das in `ibiza.back` (Karte und Feld), reicht es aber nicht an die Welt weiter. Bis dahin bleibt die Scheibe leer.
 - Aufzüge, Rolltore, Fahrzeuge und Drohnen sind Stellen ohne Funktion. Die Aufzüge führen nirgends hin, der Weg nach unten ist die Treppe.
 - Nichts bewegt sich: Dashboard, Wäschetrommeln, Schweißlicht und Anzeigetafel sind gebackene Bilder.
 - Öffnungszeiten (Kantine 7 bis 23 Uhr) und Zutritt je Personal stehen nicht in den Karten.

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, statSync } from 'node:fs';
-import karte from '../../js/quest/karten/park.gen.js';
+import karte from '../../js/park/karten/park.gen.js';
 import LICHT from '../../js/ibiza/park/licht.gen.js';
 
 const { bake } = karte, ORDNER = new URL(`../../${bake?.dir}/`, import.meta.url), W = 560 * 32, H = 560 * 32;

@@ -7,7 +7,7 @@ und die Innenaufteilung des Auftrags (`PARK.innen`). **Alle Grundrisse sind erfu
 
 | Datei | Inhalt |
 |---|---|
-| `tools/park/innen_dschungel.py` | sieben kleine Räume, Verzeichnis (`build`, `WELT`, `ART`); `python tools/park/innen_dschungel.py [karte …]` backt alle oder die genannten Karten (nur so, nicht über `zusatz.py raum`: siehe Verborgene Türen) |
+| `tools/park/innen_dschungel.py` | sieben kleine Räume, Verzeichnis (`build`, `WELT`, `ART`); `python tools/park/innen_dschungel.py [karte …]` backt alle oder die genannten Karten (nur so, nicht über `zusatz.py park raum`: siehe Verborgene Türen) |
 | `tools/park/innen_dschungel_pyramide.py` | Pyramide (Erdgeschoss) und Katakomben; `Bild.teil()` setzt den Plan aus Zeichenbildern mit je eigener Legende zusammen |
 | `tools/park/innen_dschungel_bau.py` | `Bau` (Umriss, Türfeld, Treppen, Mittellinien in lokalen Feldern), `Grund` (Raster), `ParkRoom` (Ausgang an jeder Wand) |
 | `tools/park/moebel_dschungel.py`, `…2.py`, `…3.py` | Böden, Wände, Möbel: Tempel, Pflanzen, Küche, Medizin; Bahnen und Szenen; Pyramide (Shop, Grabkanal, verborgene Türen) |
@@ -38,8 +38,8 @@ Die Türen zu `park-u-herz-der-pyramide` und `park-u-grabkammer` (Paket Unterkü
 ## Verborgene Türen
 
 Regal (28,13), Scheintür (17,35) und Steinwand (10,45) der Pyramide tragen im Spiel kein goldenes Türschild: Ihr Legendeneintrag hat `gross: 0.01` (Bildgröße des Schilds in Pixeln, `drawLegendObj` in
-`js/quest/view.js`). Antippen und Hindurchgehen bleiben. `zusatz.py` kennt das Feld für Räume nicht, `innen_dschungel.py` setzt es beim Bauen (`VERBORGEN`); wer mit `zusatz.py raum` backt, bekommt die Schilder zurück, und
-der Test „Verborgene Türen“ schlägt an. Der Rahmen malt an jeder Tür einen Schatten von 24 × 6 Pixeln, der hier am Fuß der Wand liegen bleibt.
+`js/quest/view.js`). Antippen und Hindurchgehen bleiben. `zusatz.py` kennt das Feld für Räume nicht, `innen_dschungel.py` setzt es beim Bauen (`VERBORGEN`); wer mit `zusatz.py park raum` backt, bekommt die Schilder zurück, und
+der Test „Verborgene Türen“ schlägt an. Der Rahmen malt an jeder Tür einen Schatten von 24 × 6 Pixeln, der hier am Fuß der Wand liegen bleibt (Türen mit `getarnt: true` malt er gar nicht).
 
 ## Bauregeln, die beim Rendern geprüft werden (`innen_dschungel_bau.ParkRoom`)
 
@@ -72,8 +72,3 @@ Wagen der Grabkammern 14, Boot 10, Gondel 4. Medizinische Station 2: zwei Betten
 - Tempelbar: ein Zugang. Eine zweite Tür in die Servicegänge fehlt (die JSON nennt für die Pyramide nur die Treppe 21,39 im Erdgeschoss).
 - Expeditionscafé, Tempelbar: Küche bzw. Schankraum haben Warenaufzug, Kühlzelle, Spüle und Müllschleuse in der Rückwand statt in eigenen Räumen; der Umriss gibt nicht mehr her.
 - Speisekarten, Preise, Öffnungszeiten, Reservierung und Dresscode stehen nicht in den Karten, nur als Merkmale der Orte (`reservierung`, `dresscode`, `abends`).
-
-## Offen beim Zusammenführen
-
-`test/ibiza-welt/zusatzkarten.test.mjs`, erste Prüfung, schlägt an, solange `park`, `park-gaenge`, `park-u-herz-der-pyramide` und `park-u-grabkammer` fehlen: „park-pyramide: welt.tuer zeigt auf kein
-begehbares Feld“, danach „Tür ^ führt nach park-gaenge, die Karte gibt es nicht“ und ebenso für die beiden Unterkünfte.

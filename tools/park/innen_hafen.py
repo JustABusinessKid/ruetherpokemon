@@ -2,7 +2,7 @@
 ALLE GRUNDRISSE SIND ERFUNDEN: Die JSON (tools/park/data/imaginelane-karte.json) nennt je Gebaeude nur Umriss, Hoehe, Tuerfeld und Zweck. Was drin steht,
 folgt dem Auftrag (park-quelle/prompt-3d-gesamtpark.md, Kapitel 5) und dem Detailbuch (C4 bis C7, C16, C17, D, E).
 Bauen (alle):   python tools/park/innen_hafen_bau.py bau
-Bauen (eine):   python tools/ibiza/zusatz.py raum tools/park/innen_hafen.py park-hafenkneipe
+Bauen (eine):   python tools/ibiza/zusatz.py park raum tools/park/innen_hafen.py park-hafenkneipe
 1 Feld = 1,28 m. Feld (i, j) = Aussenfeld (x0 + i, y0 + j) des rechteck der JSON; Obergeschosse und die Gondel haben denselben Ursprung.
 Stellen fuer spaetere Pakete: tuer, theke, sitz, tisch, schlange [x, y, Platz(, wofuer)] (Platz 1 = vorn am Einstieg), personal [x, y, rolle], verkauf, kasse, regal, geraet, boot [x, y, art, plaetze], einstieg,
 ausstieg, bootstor [x, y, wohin], abholung, aufzug [x, y, art], kuehlzelle, muellschleuse, spuele, kulissentuer, kuechentuer, klappe, einlass, buehne, aussicht, gecko (Laterne),
@@ -355,7 +355,7 @@ def leuchtturm():
     r.zone("wartebereich", "Leuchtturm der Winde · Wartebereich", "wartebereich", (2, 1, 11, 11), "park", "hafen", "bahn-leuchtturm")
     r.zone("einstieg", "Leuchtturm der Winde · Einstieg in die Gondel", "station", (5, 5, 9, 9), "park", "hafen", "bahn-leuchtturm", "einstieg")
     r.zone("treppe", "Leuchtturm der Winde · Wendeltreppe zum Lampenraum", "treppe", (9, 0, 10, 2), "park", "hafen", "nur-personal")
-    _leute(r, (5.5, 10.4, "bedienung"), (8.5, 10.5, "einlass"))
+    _leute(r, (5.5, 10.4, "bedienung"), (8.5, 10.5, "einlass"), (9.5, 2.5, "posten"))
     schlange(r, (8, 8), (9, 8), *((10, y) for y in range(8, 2, -1)), *((x, 3) for x in range(9, 2, -1)), *((3, y) for y in range(4, 11)), (4, 10))
     r.stelle("einstieg", 7.5, 8.5, "leuchtturm").stelle("sprachrohr", 5.5, 8.5)
     _lampen(r, (4, 4), (9, 3), (7, 10), (3, 7), (10, 7), art="lantern")
@@ -409,7 +409,7 @@ def leuchtturm_og1():
     A.vogelblick(r, _kronen(r, p), LT_MITTE); H.glaswand(r, p.ring)
     r.zone("leuchtfeuer", "Leuchtturm der Winde · Leuchtfeuer", "lampenraum", (5, 5, 8, 8), "park", "hafen", "leuchtfeuer", "nur-personal")
     r.zone("ausguck", "Leuchtturm der Winde · Ausguck", "lampenraum", (1, 0, 12, 12), "park", "hafen", "aussicht", "kapitaen-sturmwind", "nur-personal")
-    _leute(r, (3.5, 3.5, "kapitaen-sturmwind"))
+    _leute(r, (3.5, 3.5, "kapitaen-sturmwind"), (8.5, 3.5, "posten"))
     for x, y, wohin in ((10.5, 4.5, "dschungel"), (11.5, 7.5, "polarlichterwelt"), (7.0, 10.6, "reich-der-maschinen"), (2.6, 7.5, "hafenstadt")): r.stelle("aussicht", x, y, wohin)
     r.stelle("logbuch", 3.5, 3.5)
     return r

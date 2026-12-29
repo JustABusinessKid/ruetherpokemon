@@ -18,7 +18,7 @@ Erdgeschoss: An der Hofseite läuft hinter Kulissentüren der Personalgang von d
 Kontor gehören dazu), an der Kanalseite der Wandelgang der Gäste von der Lobby zur Bar. Die Terrasse liegt am Hafenende unter den Suiten.
 
 Selbstprüfung: python tools/park/innen_hafenhotel_plan.py   (druckt jedes Geschoss als Zeichenraster und zählt die Zimmer)"""
-import collections, json, pathlib
+import collections, json, math, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 KARTE = ROOT / "tools/park/data/imaginelane-karte.json"
@@ -144,9 +144,9 @@ class Bau:
             for x in range(x0, x1 + 1):
                 if s.M[y][x]: s.g[y][x] = "#"
 
-    def tuer(s, ch, x, y, enter, name):
+    def tuer(s, ch, x, y, enter, name, **mehr):
         assert ch not in s.tueren and s.M[y][x], f"Tür {ch} bei {x},{y}"
-        s.g[y][x] = "#"; s.tueren[ch] = dict(x=x, y=y, enter=enter, name=name)
+        s.g[y][x] = "#"; s.tueren[ch] = dict(x=x, y=y, enter=enter, name=name, **mehr)
 
     def text(s):
         rows = [r[:] for r in s.g]
@@ -428,28 +428,35 @@ def obergeschoss(stock):
     return bau
 
 
+def draussen_nah(x, y):
+    """Außenfeld (Karte park), an dem ein Notausgang ins Freie kommt: das nächste begehbare Feld des Rasters"""
+    G_ = geo()
+    return min(((a, b) for b in range(max(0, G_.y0 + y - 24), G_.y0 + y + 25) for a in range(max(0, G_.x0 + x - 24), G_.x0 + x + 25)
+                if G_.raster[b][a] in ".,=_PD" and not (0 <= a - G_.x0 < G_.W and 0 <= b - G_.y0 < G_.H and G_.M[b - G_.y0][a - G_.x0])), key=lambda c: (math.hypot(c[0] - G_.x0 - x, c[1] - G_.y0 - y), c))
+
+
 def tueren(bau):
     """Türen zwischen den Karten. Der Rahmen setzt eine Ankunft an die erste Tür der Zielkarte, die zurücknennt: Darum stehen Treppen vor Aufzügen
     und der Eigentümeraufzug zuletzt (Reihenfolge hier = Reihenfolge der Legende, x steht immer vorn).
     enter 'back' (= welt.tuer, das Türfeld der Parkkarte) trägt nur der Haupteingang: Jede weitere Tür 'back' wäre im Türnetz (figuren.js, baueNetz)
-    ein Eingang vom Türfeld her, und wer den Park verlässt und das Haus betritt, käme an ihr an (app.js). Notausgänge nennen darum die Karte park:
-    Aus den Stockwerken entsteht daraus keine Kante. Im Erdgeschoss paart der Rahmen die Haustür der Parkkarte mit der ersten Tür nach park, das ist
-    Q, der zweite Flügel des Haupteingangs."""
+    ein Eingang vom Türfeld her, und wer den Park verlässt und das Haus betritt, käme an ihr an (app.js). Q, der zweite Flügel des Haupteingangs, nennt
+    dasselbe Türfeld. Notausgänge und der Privateingang führen auf das nächste Feld draußen und tragen ohneWeg: Sie gehen auf, sind aber für niemanden ein Weg."""
     st = bau.stock; hoch = lambda n: f"Aufzug · {stockname(n)}"
-    if st == 0: bau.tuer("Q", *AUSGANG2, "park", "Haupteingang")
+    raus = lambda ch, feld, name: bau.tuer(ch, *feld, "park:%d,%d" % draussen_nah(*feld), name, ohneWeg=True)
+    if st == 0: bau.tuer("Q", *AUSGANG2, "park:%d,%d" % tuple(geo().tuer_aussen), "Haupteingang")
     if st < 5: bau.tuer("U", *TREPPE_AUF, kennung(st + 1), f"Treppe hinauf · {stockname(st + 1)}")
     for ch, n, (x, y) in zip("ABCEI", [n for n in range(6) if n != st], AUFZUG): bau.tuer(ch, x, y, kennung(n), hoch(n))
     if st == 0:
         gx, gy, name = geo().gang[0]
         bau.tuer("G", gx, gy, "park-gaenge", name)
-        bau.tuer("F", *FLUCHT_HAFEN, "park", "Notausgang · Terrasse")
-        bau.tuer("V", *PRIVATEINGANG, "park", "Privateingang der Eigentümer")
+        raus("F", FLUCHT_HAFEN, "Notausgang · Terrasse")
+        raus("V", PRIVATEINGANG, "Privateingang der Eigentümer")
     else:
-        bau.tuer("F", *(FLUCHT_HAFEN if st < 5 else FLUCHT_SUITE), "park", "Notausgang · Fluchttreppe am Hafen")
-        bau.tuer("K", *FLUCHT_HOF, "park", "Notausgang · Außentreppe zum Hof")
-    bau.tuer("M", *FLUCHT_SUED, "park", "Notausgang · Fluchttreppe Süd")
-    bau.tuer("N", *FLUCHT_NORD, "park", "Notausgang · Fluchttreppe Nord")
-    if st in (0, 5): bau.tuer("O", *PRIVATAUFZUG, kennung(5 - st), "Eigentümeraufzug · " + ("Eigentümersuite" if st == 0 else "Privatdiele"))
+        raus("F", FLUCHT_HAFEN if st < 5 else FLUCHT_SUITE, "Notausgang · Fluchttreppe am Hafen")
+        raus("K", FLUCHT_HOF, "Notausgang · Außentreppe zum Hof")
+    raus("M", FLUCHT_SUED, "Notausgang · Fluchttreppe Süd")
+    raus("N", FLUCHT_NORD, "Notausgang · Fluchttreppe Nord")
+    if st in (0, 5): bau.tuer("O", *PRIVATAUFZUG, kennung(5 - st), "Eigentümeraufzug · " + ("Eigentümersuite" if st == 0 else "Privatdiele"), ohneWeg=True)
     x, y = TREPPE_AB if st else AUSGANG
     bau.g[y][x] = "x"
     for r in bau.raeume.values(): r["zellen"] = {c for c in r["zellen"] if c not in {(t["x"], t["y"]) for t in bau.tueren.values()}}

@@ -4,7 +4,7 @@ einen Punkt (unterkuenfte[].meter), die beiden Dokumente nennen Eindruck, Einric
 
 Bauen:   python tools/park/innen_unterkunft.py            (alle 13; prüft vorher LAGE gegen das Raster der JSON)
          python tools/park/innen_unterkunft.py park-u-eishoehle
-         python tools/ibiza/zusatz.py raum tools/park/innen_unterkunft.py park-u-eishoehle       (dasselbe für eine Karte)
+         python tools/ibiza/zusatz.py park raum tools/park/innen_unterkunft.py park-u-eishoehle       (dasselbe für eine Karte)
 Danach:  node --test test/park/innen-unterkunft.test.mjs
 
 Jede Karte hat zwei Türen: x = der versteckte Zugang (enter „back“, welt.tuer zeigt auf das Feld des Zugangs) und die Tür „Fluchtweg ·
@@ -26,17 +26,17 @@ from moebel_unterkunft import Raum, MESSING, GUSS, SAND, SAND2, GOLD, GLUT
 # Zugänge auf park-pyramide und park-polarhalle stehen in Feldern des Gebäudes (Außenfeld minus linke obere Ecke des rechteck der JSON).
 LAGE = {
     "park-u-maschinenkammer": ("Maschinenkammer", "signature", "maschinen", 1000, (145, 315), ("park-gaenge", 161, 314), (156, 306), "Wartungstür"),
-    "park-u-dschungelversteck": ("Dschungelversteck", "signature", "dschungel", 2000, (383, 117), ("park", 386, 114), (349, 160), "Leiter"),
+    "park-u-dschungelversteck": ("Dschungelversteck", "signature", "dschungel", 2000, (383, 117), ("park", 388, 117), (349, 160), "Leiter"),
     "park-u-unterwasserkapsel": ("Unterwasserkapsel", "signature", "hafen", 3000, (167, 210), ("park", 165, 226), (155, 217), "Lagertür"),
-    "park-u-wasserfall": ("Hinter dem Wasserfall", "signature", "dschungel", 4000, (257, 141), ("park", 261, 129), (273, 164), "Felsentür"),
+    "park-u-wasserfall": ("Hinter dem Wasserfall", "signature", "dschungel", 4000, (257, 141), ("park", 260, 127), (273, 164), "Felsentür"),
     "park-u-herz-der-pyramide": ("Das Herz der Pyramide", "signature", "dschungel", 5000, (354, 145), ("park-pyramide", 28, 14), (350, 160), "Regal"),
     "park-u-untergrundgrotte": ("Untergrundgrotte", "hoehle", "maschinen", 800, (206, 325), ("park", 213, 328), (206, 324), "Werkzeugschrank"),
     "park-u-kanalgrotte": ("Kanalgrotte", "hoehle", "hafen", 1200, (210, 112), ("park-gaenge", 210, 144), (202, 138), "Luke"),
-    "park-u-wurzelhoehle": ("Wurzelhöhle", "hoehle", "dschungel", 1000, (292, 145), ("park", 295, 142), (300, 146), "Wurzelgang"),
-    "park-u-wasserfallgrotte": ("Wasserfallgrotte", "hoehle", "dschungel", 1500, (266, 147), ("park", 272, 146), (275, 163), "Felsspalt"),
+    "park-u-wurzelhoehle": ("Wurzelhöhle", "hoehle", "dschungel", 1000, (292, 145), ("park", 299, 148), (300, 146), "Wurzelgang"),
+    "park-u-wasserfallgrotte": ("Wasserfallgrotte", "hoehle", "dschungel", 1500, (266, 147), ("park", 271, 150), (275, 163), "Felsspalt"),
     "park-u-grabkammer": ("Grabkammer", "hoehle", "dschungel", 2500, (339, 164), ("park-pyramide", 10, 46), (342, 167), "Steinwand"),
     "park-u-eishoehle": ("Eishöhle", "hoehle", "polar", 2000, (441, 337), ("park-polarhalle", 81, 80), (437, 357), "Luke"),
-    "park-u-reserve-1": ("Reserveraum 1", "reserve", "hafen", 0, (203, 160), ("park-gaenge", 206, 154), (207, 159), "Bautür"),
+    "park-u-reserve-1": ("Reserveraum 1", "reserve", "hafen", 0, (203, 160), ("park-gaenge", 208, 154), (207, 159), "Bautür"),
     "park-u-reserve-2": ("Reserveraum 2", "reserve", "polar", 0, (373, 233), ("park-gaenge", 379, 230), (375, 235), "Bautür"),
 }
 GEBAEUDE = {"park-pyramide": "pyramide", "park-polarhalle": "polarhalle"}        # Karte -> Kennung in aussen.orte der JSON
@@ -471,6 +471,6 @@ def pruefe_lage():
 
 
 if __name__ == "__main__":
-    import zusatz
+    import zusatz; zusatz.park()
     pruefe_lage()
     for kid in sys.argv[1:] or list(BAU): zusatz.raum(sys.modules[__name__], kid)

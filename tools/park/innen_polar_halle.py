@@ -7,7 +7,7 @@ Fahrlinie und Szenen der Themenfahrt, Einrichtung, Wege, Gletscher, die fuenf Pr
 445/258: dieselbe Spalte wie die Hallentuer des Hotels, aussen 445/251).
 Station „Durch das Eis“: Das Gleis liegt dort rundum am Boden und umschliesst eine Schleife. Wartebereich und Einstieg liegen deshalb aussen, suedlich
 davon; ausgestiegen wird nach innen, der Ausgang fuehrt unter der steigenden Strecke (21-23/76, 3,1 bis 3,7 m) hinaus.
-Bauen: python tools/ibiza/zusatz.py raum tools/park/innen_polar.py park-polarhalle"""
+Bauen: python tools/ibiza/zusatz.py park raum tools/park/innen_polar.py park-polarhalle"""
 import json, math, pathlib, sys
 HIER = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HIER)); sys.path.insert(0, str(HIER.parent / "ibiza"))

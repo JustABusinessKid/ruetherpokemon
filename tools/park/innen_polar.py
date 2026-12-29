@@ -2,7 +2,7 @@
 Die Arktisstation (Shop), Polarimbiss · Forscherlunch, Restaurant Forschungsstation auf vier Ebenen (Kueche im Untergeschoss), Information Polar mit Kinderwarteraum und
 Erste-Hilfe-Raum. ALLE GRUNDRISSE SIND ERFUNDEN: Die Karten-JSON kennt von jedem Gebaeude nur Umriss, Tuerfeld und (Halle, Imbiss) die Treppen der
 Servicegaenge; Raumplaene enthaelt sie nicht. Thema, Angebot und Pflichtstuecke stammen aus Auftrag und Detailbuch (D, E, C12 bis C16, F2).
-Bauen (einzeln):  python tools/ibiza/zusatz.py raum tools/park/innen_polar.py park-polarimbiss
+Bauen (einzeln):  python tools/ibiza/zusatz.py park raum tools/park/innen_polar.py park-polarimbiss
        (alle):    python tools/park/innen_polar.py alle
 Ansehen:          python tools/park/innen_polar.py bild park-polarimbiss <ziel.png>      (rendert ueber den Baukasten)
                   python tools/park/innen_polar.py stuecke park-polarimbiss <ziel.png>   (setzt die gebackenen Stuecke zusammen)
@@ -254,6 +254,9 @@ def info_po():
     return r
 
 
+BODENTUEREN = {"park-polarhalle": [(81, 80, "ĸ", {"name": "Luke", "enter": "park-u-eishoehle", "getarnt": True, "bild": ["eisluke", 81, 80]})]}      # im Eis über der Eishöhle; Feld = Zugang aus LAGE (innen_unterkunft.py)
+
+
 def build():
     import innen_polar_halle as H
     return {"park-polarhalle": H.polarhalle, "park-arktisches-cafe": arktisches_cafe, "park-arktisstation": arktisstation, "park-polarimbiss": polarimbiss,
@@ -294,9 +297,9 @@ def _bild(kid, ziel):
 
 
 def _stuecke(kid, ziel, stufe=0):
-    """Vorschau aus den gebackenen Stuecken (art/ibiza/in-<kid>/)"""
+    """Vorschau aus den gebackenen Stuecken (art/park/karte-<kid>/)"""
     from PIL import Image
-    d = HIER.parent.parent / "art" / "ibiza" / f"in-{kid}"
+    d = HIER.parent.parent / "art" / "park" / f"karte-{kid}"
     teile = {}
     for f in d.glob(f"*-{stufe}-*-*.webp"):
         lage, _, x, y = f.stem.split("-"); teile[(lage, int(x), int(y))] = Image.open(f)
@@ -314,6 +317,6 @@ if __name__ == "__main__":
     if a[:1] == ["bild"]: _bild(a[1], a[2])
     elif a[:1] == ["stuecke"]: _stuecke(a[1], a[2], int(a[3]) if len(a) > 3 else 0)
     elif a[:1] == ["alle"]:
-        import zusatz
+        import zusatz; zusatz.park()
         for kid in (a[1:] or build()): zusatz.raum(sys.modules["__main__"], kid)
     else: print(__doc__)

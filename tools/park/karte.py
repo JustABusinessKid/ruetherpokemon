@@ -7,7 +7,7 @@ kein Wert wird abgetippt.
     K.raster()                             560 Zeilen der JSON, unverändert (Zeichen: K.J["zeichen_aussen"])
     K.spielraster()                        dasselbe mit den Notgassen aus data/notgassen.json (Grundlage des Bilds)
     K.festes()                             [(x, y, Grund)]: was auf begehbaren Feldern fest gezeichnet ist; auf der Spielkarte T
-    K.tueren()                             61 × {feld [x, y], name, kennung}; spätere Innenkarte: K.raumkarte(kennung) = "park-<kennung>"
+    K.tueren()                             61 × {feld [x, y], name, kennung}; Innenkarte: K.raumkarte(kennung) = "park-<kennung>", die 18 Toiletten alle "park-wc"
     K.hinaus()                             Kennung -> (dx, dy): wohin man aus der Tür tritt
     K.orte()                               89 × kennung -> {name, art, bereich, zone, rect, umriss (Felder), flaeche, hoehe, info, stellen}
     K.zonen()                              fünf Bereiche: kennung -> Umriss in Feldern; K.zone_von(x, y) -> kennung | None; K.zonenfeld()[y][x]
@@ -38,7 +38,7 @@ KARTE = "park"
 ZONEN = ("maschinen", "hafen", "dschungel", "polar", "betrieb")     # Kennungen der fünf Bereiche in der JSON (art "zone")
 
 feld = lambda p: [round(p[0] / FELD_M, 2), round(p[1] / FELD_M, 2), *p[2:]]
-raumkarte = lambda kennung: f"{KARTE}-{kennung}"
+raumkarte = lambda kennung: f"{KARTE}-wc" if kennung.startswith("wc-") else f"{KARTE}-{kennung}"      # die 18 Toiletten teilen sich einen Innenraum
 
 
 def kennung(name):

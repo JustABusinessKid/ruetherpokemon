@@ -5,21 +5,20 @@
     python tools/park/gaenge.py bild <png> [x y w h [zoom]]    Prüfbild eines Ausschnitts in Feldern der Karte (ohne Angabe: Übersicht)
 
 Danach immer auch: python tools/park/spiel.py (die 27 Kulissentüren auf „park“ kommen von dort, aus gaenge_plan.TUEREN).
-Türen: Jede Tür dieser Karte führt auf genau ein Feld von „park“ (legend[…].feld). Kennt der Rahmen Türziele der Form „<karte>:<x>,<y>“ (js/ibiza/figuren.js,
-tuerZiel), schreibt dieses Werkzeug enter: „park:<x>,<y>“, sonst enter: „park“ (dann landet man oben an der ersten Kulissentür)."""
+Türen: Jede der 27 Treppen und Lifte führt auf genau ein Feld (Türziel „<karte>:<x>,<y>“, js/ibiza/figuren.js tuerZiel): Steht sie in einem Gebäude mit Innenraum, auf ihr Feld
+in diesem Raum (anschluss.treppen), sonst an ihre Kulissentür auf „park“ (legend[…].feld, für alle 27). Dazu 17 getarnte Türen zu den Unterkünften (anschluss.verstecke)."""
 import json, math, pathlib, sys, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw
 HIER = pathlib.Path(__file__).resolve().parent
 for p in (HIER, HIER.parent / "ibiza"): sys.path.insert(0, str(p))
-import zusatz, karte as K, gaenge_plan as P, gaenge_bild as BI, gaenge_raeume as GR
+import zusatz, karte as K, gaenge_plan as P, gaenge_bild as BI, gaenge_raeume as GR, anschluss as A
 from gaenge_bild import T, OX, OY, B, H
 
-if hasattr(zusatz, "park"): zusatz.park()             # eigene Verzeichnisse der Park-Welt, sobald der Rahmen sie hat (docs/park/karten-umzug.md)
-ABLAGE = getattr(zusatz, "ABLAGE", {"karten": "js/quest/karten", "orte": "js/ibiza/orte", "bilder": "art/ibiza/in-{id}"})
+zusatz.park()             # eigene Verzeichnisse der Park-Welt (docs/park/karten-umzug.md)
+ABLAGE = zusatz.ABLAGE
 KID = P.KID
-FELDZIEL = "tuerZiel" in (K.ROOT / "js/ibiza/figuren.js").read_text(encoding="utf-8")
 NAME = "Servicegänge"
 
 
@@ -131,10 +130,14 @@ def schreibe(bilder=True):
     if bilder: bake = backen(u)
     else:
         alt = (K.ROOT / f"{ABLAGE['karten']}/{KID}.gen.js").read_text(encoding="utf-8"); bake = json.loads(alt[alt.index("export default ") + 15:alt.rindex(";")])["bake"]
-    legend = {t["zeichen"]: {**zusatz._tuer(t["name"] if t["art"] == "L" else f"Hinauf: {t['name']}", "park:%d,%d" % tuple(t["park"]) if FELDZIEL else "park", False), "feld": t["park"], **({"hub": GR.HUBZEIT} if t["art"] == "L" else {})} for t in P.TUEREN}
+    legend = {t["zeichen"]: {**zusatz._tuer(t["name"] if t["art"] == "L" else f"Hinauf: {t['name']}", "%s:%d,%d" % A.treppen().get(t["kennung"], ("park", *t["park"])), False), "feld": t["park"], **({"hub": GR.HUBZEIT} if t["art"] == "L" else {})} for t in P.TUEREN}
+    rows = [list(z) for z in u.g]
+    for i, (x, y, D) in enumerate(A.verstecke(KID)):
+        assert rows[y][x] == ".", f"{D['name']}: Feld {x}/{y} ist {rows[y][x]!r}"
+        rows[y][x] = c = chr(ord(P.TUERZEICHEN[-1]) + 1 + i); legend[c] = D
     O = orte(u, lage); N = netze(u); nr, BA = P.brandabschnitte(); zeichen = [chr(65 + i) for i in range(len(BA))]
     plan = [[f"{KID}.{k}", r["kurz"], "haus"] for k, r in P.RAEUME.items()] + [[f"{KID}.{t['kennung']}", O[f"{KID}.{t['kennung']}"]["name"], "weg"] for t in P.TUEREN]
-    m = zusatz.mission(KID, NAME, u.g, legend=legend, bake=bake, gate=u.tor, theme="ibizain", labels=[[(r["rect"][0] + r["rect"][2] + 1) / 2, r["rect"][3] + 1.7, r["kurz"]] for r in P.RAEUME.values()],      # Schriftzug im Erdreich unter dem Raum, nicht über den Möbeln
+    m = zusatz.mission(KID, NAME, rows, legend=legend, bake=bake, gate=u.tor, theme="ibizain", labels=[[(r["rect"][0] + r["rect"][2] + 1) / 2, r["rect"][3] + 1.7, r["kurz"]] for r in P.RAEUME.values()],      # Schriftzug im Erdreich unter dem Raum, nicht über den Möbeln
                        welt=dict(massstab=K.FELD_M, name=NAME, plan=plan),
                        netz=dict(leitungen=[{k: l[k] for k in ("kennung", "name", "farbe", "linien")} for l in N["leitungen"]], gaenge=N["gaenge"], tore=N["tore"]),
                        # Brandabschnitt je Feld, zeilenweise lauflängenkodiert wie zonen der Karte „park“: Buchstabe + Anzahl, - = Erdreich
@@ -174,4 +177,4 @@ if __name__ == "__main__":
     else:
         u, lage, O = schreibe(bilder=a[:1] != ["daten"])
         doku(u, lage, O)
-        print(f"{time.time() - t0:.0f} s; Türziele mit Feld: {'ja' if FELDZIEL else 'nein, der Rahmen kennt sie noch nicht'}")
+        print(f"{time.time() - t0:.0f} s; Treppen in Räumen: {len(A.treppen())} von {len(P.TUEREN)}, getarnte Türen: {len(A.verstecke(KID))}")

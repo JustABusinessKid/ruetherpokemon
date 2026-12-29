@@ -1702,6 +1702,7 @@ dieser Haken: Ohne sie gilt an jeder Stelle, was bisher galt. Je Haken stehen zw
 | `wetter(real)` → `{ phase, rain, level, storm }` | `uhr.js` `wetter` | Ibizas Unwetterplan (`weatherAt`). `setWetter` geht weiter vor; „nach der Flut“ gibt es mit eigenem Plan nicht: Ohne Regen (`rain` bis 0,15), Hochwasser (`level` bis 0,25) und Aufzug (`build`) ist es schön, auch bei `ease` und `drain`. `flut` gilt nur, wenn der Plan selbst `level` über 0,25 nennt. Das Bild geht mit: Die Weltebene hat dann `himmel()` → `{ rain, dark, sun, storm }`, `view.js` `wxFrame` legt es über das `wetter` der Karte (ohne Phase und Pegel, sie lösten Ibizas Ansagen und die Flut aus) |
 | `licht.becken: false` | `licht.js` `lichtquellen` | kleines Wasser ohne Kartenrand leuchtet als Schwimmbecken |
 | `licht.tag: { auf, unter }` (Minuten) | `licht.js` `tageslicht` | 380 und 1212. Die Tabelle bleibt, Morgen und Abend verschieben sich; der Tag muss mindestens vier Stunden haben |
+| `netz: { nieDurch: ['<karte>', …] }` | `figuren.js` `baueNetz`, `naechste` | die Türfolge mit den wenigsten Türen, je Kartenpaar die erste. Gesetzt: der kürzeste Weg über alle Türen (eine Tür mehr zählt wie 30 Felder), durch die genannten Karten führt kein Weg anderswohin |
 | `worte: { <schlüssel>: Text }` | `weltWort(schlüssel, heutiger Text)` | der heutige Text |
 
 Schlüssel in `worte`, die der Rahmen liest: `tasche` (Knopf der Leiste und Überschrift), `band` (Tasche, Meldung, Hinweis auf der Karte), `tagebuch`, `plan` (beide nur Überschrift; die Knöpfe heißen fest „Tagebuch“ und „Plan“), `abreise` (Knopf unter „Mehr“),
@@ -1717,7 +1718,14 @@ Schlüssel in `worte`, die der Rahmen liest: `tasche` (Knopf der Leiste und Übe
   einen Angabe beide Richtungen an. `tuerAnkunft(karten, von, at, enter)` sagt, wo man ankommt: bei einem Feldziel dort, bei `enter: '<karte>'` an der Tür
   der Zielkarte, deren Feldziel dem eigenen Feld am nächsten liegt (höchstens vier Felder). `heimTuer` findet auch eine Tür mit Feldziel. An der Welt:
   `welt.tuerAnkunft(von, at, enter)`. `welt.darfDurch('<karte>:<x>,<y>')` fragt nach den Türregeln der Zielkarte (Öffnungszeiten, Bändchen, Schlange); nach
-  draußen (`out:x,y`) fragt wie bisher keiner. Zwischen zwei Karten nimmt die Wegsuche weiter die erste Tür, nicht die nächste.
+  draußen (`out:x,y`) fragt wie bisher keiner. Nennen beide Karten nur die Kennung der anderen (Treppe und fünf Aufzüge eines Hotels), gilt die Tür, die der eigenen am nächsten liegt.
+  Zwischen zwei Karten nimmt die Wegsuche die erste Tür, mit `netz` (oben) die nächste. Trägt das Zielfeld selbst eine Tür mit anderem Ziel (Kulissentür über einem Haus), gilt nur die Hinrichtung.
+- **Merkmale einer Tür** (Legende, `tools/ibiza/zusatz.py` reicht sie durch): `ohneWeg: true` = sie geht auf, steht aber nicht im Türnetz (Notausgang, Privateingang). `getarnt: true` = kein Schild,
+  kein Tipp aufs Gebäude, kein Anheften; es zählt nur der Tipp genau auf ihr Feld (`view.js` `tarnTuer`).
+- **Eine Karte für viele Räume** (18 Toiletten): Führen mehrere Türen mit bloßer Kennung auf eine Karte, deren Ausgang `back` heißt, merkt sich die Welt die Tür der Gruppe (`welt.kam(zu, tür)`, im Stand
+  `her: { zu, karte, x, y }`). `welt.heimTuer` nennt sie dann, auch nach dem Neuladen; Figuren gehen durch die Tür hinaus, die ihrem Ziel am nächsten liegt.
+- **Ankunft an einer Tür** (`js/app.js` `outsideAt`, auch Ibiza): Der freie Platz von 2 × 2 Feldern muss von der Tür aus zu Fuß zu erreichen sein, sonst läge er im Nachbarraum. Gibt es keinen (enger Gang), stehen
+  alle hintereinander, ohne Matte.
 - **Auswege an der Tür** (`wege.js` `auswege`): Die festen Wege zu Orten des Resorts (Rezeption, Laden, ovaler Pool) stehen nur da, wenn das Ortsverzeichnis
   der Welt den Ort kennt.
 - **Nicht für eine zweite Welt:** `abfuehren: true` an einer Wache. Es führt an die Rezeption der Lobby (`entdecken/rezeption.js`).

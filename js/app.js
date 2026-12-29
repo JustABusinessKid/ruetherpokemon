@@ -1809,14 +1809,20 @@ async function startIbiza(mission, { intro = true } = {}) {
 function outsideAt(m, x, y, tuer = true) {
   const rows = m.layouts[0].map.map(r => r.replace(/P/g, ','));
   const ok = (a, b) => rows[b] && ',._:=+'.includes(rows[b][a]);
+  // Schritte von der Tür aus: Ein freier Platz hinter der nächsten Wand oder weiter als zwei Schritte gehört nicht mehr zu ihr. Liegt die Tür an gar keinem Boden, zählt nur die Entfernung
+  const nah = new Map([[`${x},${y}`, 0]]), q = [[x, y]];
+  for (const [a, b] of q) { const n = nah.get(`${a},${b}`); if (n < 12) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const f = `${a + i},${b + j}`; if (!nah.has(f) && '.DX~Zki,:=_+'.includes(rows[b + j]?.[a + i] || '#')) { nah.set(f, n + 1); q.push([a + i, b + j]); } } }
   for (let r = 1; r < 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     const a = x + dx, b = y + dy;
-    if ([[0, 0], [1, 0], [0, 1], [1, 1]].every(([p, q]) => ok(a + p, b + q))) {
+    if ([[0, 0], [1, 0], [0, 1], [1, 1]].every(([p, q]) => ok(a + p, b + q)) && (q.length < 2 || [[0, 0], [1, 0], [0, 1], [1, 1]].some(([p, q]) => nah.get(`${a + p},${b + q}`) <= 2))) {
       for (const [p, q] of [[0, 0], [1, 0], [0, 1], [1, 1]]) rows[b + q] = rows[b + q].slice(0, a + p) + 'P' + rows[b + q].slice(a + p + 1);
       return { ...m, ...(!tuer && { ohneMatte: true }), layouts: [{ ...m.layouts[0], map: rows, gate: [a, b] }] };
     }
   }
-  return m;
+  const eng = q.filter(([a, b]) => ok(a, b)).slice(0, 4); // enger Gang: hintereinander, gleich an der Tür, ohne Matte
+  if (!eng.length) return m;
+  for (const [a, b] of eng) rows[b] = rows[b].slice(0, a) + 'P' + rows[b].slice(a + 1);
+  return { ...m, ohneMatte: true, layouts: [{ ...m.layouts[0], map: rows, gate: eng[0] }] };
 }
 async function ibizaPortal(target, at, name, wer = null) { // wer: diese Figur steht an der Tür
   if (!ibiza || flying) return;
@@ -1835,6 +1841,7 @@ async function ibizaPortal(target, at, name, wer = null) { // wer: diese Figur s
     m = ibiza.inside[target]; raum = target === W.haupt ? null : target;
     const d = weltIbiza?.heimTuer(target) || null; // die eigene Tür nach draußen: im Resort die Außentür, bei Zusatzkarten welt.tuer oder die Tür der Karte davor
     if (!from) ibiza.back = { karte: W.haupt, x: at.x, y: at.y }; else if (d?.karte === from) ibiza.back = { karte: from, x: at.x, y: at.y }; else if (d) ibiza.back = d; // von innen betreten: der Ausgang führt an die eigene Außentür
+    weltIbiza?.kam?.(target, ibiza.back); // eine Karte für 18 Toiletten: Die Welt merkt sich, durch welche Tür (auch im Spielstand)
     // Ankunft an der passenden Tür: von innen an der Gegentür; von draußen an der Tür, die an genau diese Stelle hinausführt,
     // sonst an einer zweiten Außentür des Raums (dessen Hauptausgang in einen anderen Raum führt), sonst am Hauptausgang.
     // Zweite Welt: Welche Tür zu dieser gehört, sagt die Laufzeit (tuerAnkunft → { karte, x, y } | null, js/ibiza/figuren.js); weiß sie es nicht, gilt dasselbe wie im Resort
