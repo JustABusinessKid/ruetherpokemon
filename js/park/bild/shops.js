@@ -1,11 +1,14 @@
 // Park-Welt, Bildschicht „shops“: Im Mechanikerladen laufen Welle, Riemen und Zahnräder, solange er offen hat; in der Schiffskammer drehen sich Globus und Steuerrad; die
 // Polarlichtbilder schimmern; über jedem Fotostand hängt ein Bildschirm mit den Gesichtern der letzten Fahrt; in der Suite steht und hängt, was ihr hingestellt habt.
-// Fahrtfotos entstehen erst hier, aus den Gesichtern in sprites/ und der Kulisse foto-<bahn>.png; gespeichert wird nur, wer drauf ist. prefers-reduced-motion: alles steht.
+// Fahrtfotos malt bahnen/foto.js (maleFoto), hier hängen sie nur. prefers-reduced-motion: alles steht.
 import { rnd, hashStr } from '../../ibiza/kern.js';
 import { lage } from '../kueche/bau.js';
 import { stand } from '../shops/stand.js';
 import { STAENDE, auf, aufDemBild, frisch } from '../shops/foto.js';
 import { KARTE as SUITE, PLATZ, WAND } from '../shops/suite.js';
+import { BAHNEN, sekBeiMeter } from '../bahnen/plan.js';
+import { maleFoto } from '../bahnen/foto.js';
+import { fahrt } from '../sim/bahnen/index.js';
 import { sanft } from './leben.js';
 
 const H = hashStr('park-shops'), ART = 'art/park/shops/', ZEIGT = 6500;
@@ -13,19 +16,14 @@ const GROSS = { 'shops-mumie': 1.9, 'shops-dreimaster': 1.45, 'shops-dampfmaschi
 const lade = (c, src) => { const v = c.v; if (!v?.img) return null; const im = v.img(src); if (!im) v.loadImg?.(src); return im; };
 const R = (g, f, x, y, w, h) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h))); };
 
-// ---------- Ein Fahrtfoto, s Punkte breit, linke obere Ecke x, y ----------
-const HAUT = ['#F0C8A0', '#C68C5E', '#8A5A3A', '#F6D8BC'], HAAR = ['#1E1A18', '#7A4A2E', '#C98A3C', '#C9C4BC', '#B03B2B'];
-const fremde = n => Array.from({ length: 3 + Math.floor(rnd(n, H, 1) * 3) }, (_, i) => n * 10 + i); // Zahlen statt Kennungen: gezeichnete Gäste
-function kopf(g, c, w, x, y, s) { // x, y = oben links, s = Kante
-  if (typeof w === 'string') { const im = lade(c, c.v?.face?.(w) || `sprites/${w}.png`); if (im) { g.drawImage(im, x, y, s, s); return; } }
-  const n = typeof w === 'string' ? hashStr(w) : w, p = s / 8; R(g, HAUT[Math.floor(rnd(n, 2) * 4)], x + p, y + p, 6 * p, 7 * p); R(g, HAAR[Math.floor(rnd(n, 3) * 5)], x + p * 0.5, y, 7 * p, 2.4 * p); if (rnd(n, 4) > 0.5) { R(g, HAAR[Math.floor(rnd(n, 3) * 5)], x + p * 0.5, y, 1.2 * p, 6 * p); R(g, HAAR[Math.floor(rnd(n, 3) * 5)], x + 6.3 * p, y, 1.2 * p, 6 * p); }
-  R(g, '#223A2C', x + 2.2 * p, y + 3.4 * p, p, p); R(g, '#223A2C', x + 4.8 * p, y + 3.4 * p, p, p); R(g, '#7A2438', x + 3 * p, y + 5.2 * p, 2 * p, (rnd(n, 5) > 0.4 ? 2 : 1) * p);
+// ---------- Fahrtfotos: jedes wird einmal gemalt und liegt dann als Fläche bereit ----------
+const abzuege = new Map();
+export function abzug(x, bild, hoch = false) {
+  const q = `${x}|${bild.wer}|${bild.tag}|${bild.min}|${bild.wahl}|${bild.pappe}|${hoch}`; let cv = abzuege.get(q); if (cv || typeof document === 'undefined') return cv || null;
+  if (abzuege.size > 48) abzuege.clear(); cv = Object.assign(document.createElement('canvas'), { width: hoch ? 384 : 192, height: hoch ? 460 : 192 }); maleFoto(cv, x, bild); abzuege.set(q, cv); return cv;
 }
-export function foto(g, c, b, wer, x, y, s) {
-  const p = s / 32, im = lade(c, `${ART}foto-${b}.png`); if (im) g.drawImage(im, x, y, s, s); else R(g, '#3A3440', x, y, s, s);
-  const l = wer.slice(0, 6), vorn = l.slice(0, Math.min(3, Math.ceil(l.length / 2) + (l.length < 4 ? 3 : 0))), hinten = l.slice(vorn.length), reihe = (m, unten, k) => m.forEach((w, i) => kopf(g, c, w, x + (16 + (i - (m.length - 1) / 2) * k - k / 2) * p, y + (unten - k) * p, k * p));
-  reihe(hinten, 14, 7.5); reihe(vorn, 21, 8.5); if (im) g.drawImage(im, im.naturalWidth * 0.18, im.naturalHeight * 0.61, im.naturalWidth * 0.63, im.naturalHeight * 0.18, x + 5.8 * p, y + 19.5 * p, 20.2 * p, 5.8 * p); // der Bügel vorn
-}
+const haenge = (g, cv, x, y, w, h) => { if (!cv) return; const a = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true; g.drawImage(cv, x, y, w, h); g.imageSmoothingEnabled = !!a; };
+const fremde = (x, n) => { const b = BAHNEN[x], f = fahrt(b.sim, sekBeiMeter(b, b.foto[0])), h = hashStr(x) % 97 + n * 7; return { wer: Array.from({ length: 2 + n % 2 }, (_, i) => h * 10 + i), sitz: 0, wahl: 0, tag: 0, min: 600 + n, fotos: [{ nr: 0, tempo: Math.round(f.tempo), h: Math.round(f.ort[2]) + 0, g: Math.round(f.g.vertikal * 10) / 10 }] }; }; // andere Wagen: gezeichnete Gäste, die Werte dieser Stelle
 
 // ---------- Zahnräder und Riemen ----------
 const GRAU = '#6A6E78', KUPFER = '#C8683E', GOLD = '#D8A64A'; // [x, y, Halbmesser in Punkten, Drehsinn, Farbe]: genau über den gemalten
@@ -37,7 +35,7 @@ let puffer = null; // was einmal je Sekunde reicht: { karte, ab, … }
 function jetzt(c) {
   if (puffer?.karte === c.karte && c.t >= puffer.ab && c.t < puffer.ab + 1000) return puffer;
   const k = c.kx(), S = stand(k), wo = { 'park-mechanikerladen': 'mechanikerladen', 'park-schiffskammer': 'schiffskammer', 'park-arktisstation': 'arktisstation' }[c.karte];
-  return (puffer = { karte: c.karte, ab: c.t, S, ms: k.l.ms, regal: k.s.einmal['shops-regal'] === k.l.tag, nacht: k.l.min < 420 || k.l.min > 1200, laden: !!wo && lage(k, { wo: c.karte, sim: wo, zeiten: [['09:00', '20:00']] }).offen, schirme: STAENDE.filter(s => s.karte === c.karte).map(s => ({ ...s, an: auf(k), wer: aufDemBild(k, s.b) })) });
+  return (puffer = { karte: c.karte, ab: c.t, S, ms: k.l.ms, regal: k.s.einmal['shops-regal'] === k.l.tag, nacht: k.l.min < 420 || k.l.min > 1200, laden: !!wo && lage(k, { wo: c.karte, sim: wo, zeiten: [['09:00', '20:00']] }).offen, schirme: STAENDE.filter(s => s.karte === c.karte).map(s => ({ ...s, an: auf(k), wir: aufDemBild(k, s) })) });
 }
 const nah = (c, x, y, r = 2) => x > c.view.x0 - r && x < c.view.x1 + r && y > c.view.y0 - r && y < c.view.y1 + r;
 
@@ -64,7 +62,7 @@ const RAUM = {
 function schirm(g, c, s, T, U, t) { // der Bildschirm über dem Fotostand: wechselt zwischen euch und anderen Wagen
   const [x, y] = s.schirm; if (!nah(c, x, y, 3)) return; const b = 1.9 * T, x0 = Math.round(x * T - b / 2), y0 = Math.round(y * T - b / 2);
   R(g, '#14181C', x0 - 4 * U, y0 - 4 * U, b + 8 * U, b + 10 * U); R(g, '#3C444C', x0 - 2 * U, y0 - 2 * U, b + 4 * U, b + 4 * U); if (!s.an) { R(g, '#0A0D10', x0, y0, b, b); return; }
-  const q = Math.floor(t / 2600), wir = s.wer && q % 3 < 2; foto(g, c, s.b, wir ? s.wer : fremde(hashStr(s.b) % 97 + q % 40), x0, y0, b);
+  const q = Math.floor(t / 2600), wir = s.wir && q % 3 < 2, x1 = s.auch && q % 2 ? s.auch : s.b; haenge(g, wir ? abzug(s.wir.b, s.wir.bild) : abzug(x1, fremde(x1, q % 6)), x0, y0, b, b);
   R(g, wir && t % 1000 < 600 ? '#FFD95A' : '#8BE28B', x0, y0 + b + 2 * U, (t % 2600) / 2600 * b, 2 * U); if (t % 2600 < 90) { g.globalAlpha = 0.6; R(g, '#FFFFFF', x0, y0, b, b); g.globalAlpha = 1; } // Blitz beim Bildwechsel
 }
 function suite(g, c, J, T, U, t) {
@@ -74,7 +72,7 @@ function suite(g, c, J, T, U, t) {
     if (d === 'shops-dampfmaschine' && heiss) { rad(g, x0 + 0.73 * s, y0 + 0.6 * s, 6 * U, t / 160, '#D8412F'); for (let j = 0; j < 3; j++) { const p = (t / 1500 + j / 3) % 1; g.globalAlpha = 0.6 * (1 - p); R(g, '#FFFFFF', x0 + 0.18 * s + Math.sin(p * 6) * 3 * U, y0 - p * 20 * U, (3 + 4 * p) * U, (3 + 4 * p) * U); } g.globalAlpha = 1; }
     if (d === 'shops-schneekugel' && heiss) for (let j = 0; j < 9; j++) { const p = (t / 1300 + rnd(j, H)) % 1; R(g, '#FFFFFF', x0 + (0.2 + 0.6 * rnd(j, 8)) * s, y0 + (0.1 + 0.55 * p) * s, U, U); }
     if (d === 'shops-polarlicht') { g.globalAlpha = 0.35 + 0.25 * Math.sin(t / 900); R(g, ['#50E2A0', '#78AAF0', '#AA78E6'][Math.floor(t / 3000) % 3], x0 + 0.14 * s, y0 + 0.2 * s, 0.72 * s, 0.3 * s); g.globalAlpha = 1; } });
-  S.wand.forEach((f, i) => { const [x, y] = WAND[i], s = 0.8 * T; if (nah(c, x, y)) foto(g, c, f.b, f.w, Math.round(x * T - s / 2), Math.round(y * T - s / 2), s); });
+  S.wand.forEach((f, i) => { const [x, y] = WAND[i], s = 0.8 * T; if (nah(c, x, y)) haenge(g, abzug(f.b, f.bild), Math.round(x * T - s / 2), Math.round(y * T - s / 2), s, s); });
   const n = Math.min(4, S.pakete.filter(p => p.wo === 'hotel' && p.da).length), im = n && lade(c, `${ART}paket.png`); if (im) for (let i = 0; i < n; i++) g.drawImage(im, Math.round((8.1 + (i % 2) * 0.75) * T), Math.round((131.9 - Math.floor(i / 2) * 0.6) * T), 0.9 * T, 0.9 * T);
 }
 const U1 = c => Math.max(1, c.TILE / 32), zeit = c => (sanft() ? 1700 : c.t);
@@ -82,7 +80,7 @@ const U1 = c => Math.max(1, c.TILE / 32), zeit = c => (sanft() ? 1700 : c.t);
 export const gross = { id: 'shops-foto', kronen(g, c) {
     const f = frisch.foto; if (!f || !g.save) return; frisch.ab ??= c.t; const a = c.t - frisch.ab; if (a > ZEIGT || a < 0) { frisch.foto = null; return; }
     const T = c.TILE, V = c.view, b = Math.min(5.2, (V.x1 - V.x0) * 0.52) * T, ein = Math.min(1, a / 420), aus = Math.min(1, (ZEIGT - a) / 400), x = (V.x0 + V.x1 + 1) / 2 * T, y = (V.y0 + (V.y1 - V.y0) * 0.44) * T + (1 - ein * (2 - ein)) * 4 * T; // zwischen Meldung und Blatt
-    g.save(); g.globalAlpha = Math.max(0, aus); g.translate(Math.round(x), Math.round(y)); g.rotate(sanft() ? 0 : -0.05 + Math.sin(a / 900) * 0.012); g.imageSmoothingEnabled = false; R(g, 'rgba(20,24,28,0.35)', -b / 2 + 5, -b / 2 + 7, b + 6, b * 1.12 + 6); R(g, '#FFFDF4', -b / 2 - 6, -b / 2 - 6, b + 12, b * 1.12 + 12); foto(g, c, f.b, f.w, -b / 2, -b / 2, b); g.restore();
+    g.save(); g.globalAlpha = Math.max(0, aus); g.translate(Math.round(x), Math.round(y)); g.rotate(sanft() ? 0 : -0.05 + Math.sin(a / 900) * 0.012); g.imageSmoothingEnabled = false; R(g, 'rgba(20,24,28,0.35)', -b / 2 + 5, -b / 2 + 7, b + 6, b * 1.2 + 6); R(g, '#FFFDF4', -b / 2 - 6, -b / 2 - 6, b + 12, b * 1.2 + 12); haenge(g, abzug(f.b, f.bild, true), -b / 2, -b / 2, b, b * 1.2); g.restore();
   } };
 export default { id: 'shops', karten: [...Object.keys(RAUM), ...new Set(STAENDE.map(s => s.karte).filter(k => !RAUM[k])), SUITE],
   boden(g, c) { const J = jetzt(c), T = c.TILE, U = U1(c), t = zeit(c); RAUM[c.karte]?.(g, c, J, T, U, t); for (const s of J.schirme) schirm(g, c, s, T, U, t); if (c.karte === SUITE) suite(g, c, J, T, U, t); },

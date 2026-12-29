@@ -32,8 +32,14 @@ test('Zeitfenster: buchen, Nachricht zehn Minuten vorher, goldene Spur, am App-E
   T.vor(um - 11 - T.welt.lage.min); assert.ok(!T.e.gesagt.some(t => /euer Zeitfenster beginnt/.test(t))); T.vor(2);
   assert.ok(T.e.gesagt.some(t => /Inka, euer Zeitfenster beginnt um/.test(t)), T.e.gesagt.join(' | ')); assert.equal(T.welt.stand.flags['ziel-ort'], 'park-inka-station.eingang');
   T.hin('park-inka-station.eingang'); let b = T.rede('parkapp-einlass-inka'); assert.match(b.text, /um .* Uhr dran/, 'zu früh');
-  T.vor(um + 2 - T.welt.lage.min); b = T.rede('parkapp-einlass-inka'); assert.match(b.text, /alles grün/); T.sag('Einsteigen'); T.welt.weiter?.();
-  assert.equal(T.st().fenster.length, 0); assert.equal(T.welt.stand.zaehler['parkapp-eingeloest'], 1); assert.ok(T.welt.akt || T.welt.stand.zaehler['akt:parkapp-inka-fahrt'], 'die Fahrt läuft');
+  T.vor(um + 2 - T.welt.lage.min); b = T.rede('parkapp-einlass-inka'); assert.match(b.text, /alles grün/); T.sag('Durchgehen'); assert.match(T.welt.blatt.text, /Welche Reihe/, 'derselbe Platz wie vorn in der Schlange'); assert.equal(T.st().fenster.length, 1, 'eingelöst wird erst im Sitz');
+  T.sag('Erste Reihe'); T.welt.weiter?.();
+  assert.equal(T.st().fenster.length, 0); assert.equal(T.welt.stand.zaehler['parkapp-eingeloest'], 1); assert.equal(T.welt.akt?.id, 'bahnen-inka-fahrt', 'die Fahrt läuft');
+});
+test('Zeitfenster gilt auch beim Personal der Station, und Viktor steigt damit nicht heimlich ins Boot', () => {
+  const T = los(), w = () => T.welt.blatt.wahl.map(o => o.text); T.st().fenster = [{ nr: 1, bahn: 'grotte', um: Math.floor(T.welt.lage.min), ruf: true, zu: 0 }]; T.rede('bahnen-grotte-personal'); assert.match(T.welt.blatt.text, /Zeitfenster aus der App ist offen/); assert.ok(!w().includes('Als Eigentümer nach vorn gehen'));
+  T.sag('An der Schlange vorbei, mit der App'); assert.ok(w().some(t => /Einsteigen|einsteigen/.test(t)), w().join(' | ')); T.sag(w().find(t => /insteigen/.test(t))); assert.equal(T.st().fenster.length, 0); assert.equal(T.welt.akt?.id, 'bahnen-grotte-fahrt');
+  const V = los({ team: ['viktor', 'christian'] }); V.st().fenster = [{ nr: 1, bahn: 'rafting', um: Math.floor(V.welt.lage.min), ruf: true, zu: 0 }]; V.rede('parkapp-einlass-rafting'); if (V.welt.blatt.wahl.some(o => o.text === 'Durchgehen')) { V.sag('Durchgehen'); assert.ok(V.welt.blatt.wahl.some(o => /Viktor/.test(o.text)), V.welt.blatt.wahl.map(o => o.text).join(' | ')); }
 });
 test('Zeitfenster: höchstens drei, abgeben, verfallen; steht die Bahn, rückt es mit und wird nach 20 Minuten neu vergeben', () => {
   const T = los(); for (const [i, id] of ['dive', 'mlc', 'turm', 'inka'].entries()) { T.app('bahn', { bahn: id }); const p = T.welt.blatt.slots; if (i < 3) T.tu('fenster', p[5].um); else { assert.equal(T.welt.blatt.voll, true); T.tu('fenster', p[5]?.um ?? 800); } }

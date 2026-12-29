@@ -1,11 +1,30 @@
 // Park-Paket „bahnen“: das Onride-Foto. Wird bei jedem Öffnen neu gezeichnet, aus den Gesichtern in sprites/ und dem, was die Kamera gemerkt hat
-// ({ wer, sitz, fotos: [{ nr, tempo, h, g }], wahl, tag, min }). Es gibt nie eine Bilddatei davon.
+// ({ wer, sitz, fotos: [{ nr, tempo, h, g }], wahl, tag, min }). Es gibt nie eine Bilddatei davon. Der eine Maler für alle Fahrtfotos des Parks: Mitfahr-Pass, Bildschirm und
+// Abzug am Fotodruck (shops), Rahmen in der Suite, App und Familienchat (parkapp). Der eine Stand dazu: s.pakete.bahnen.bild[x]. pappe: gestellt im Pappwagen; Zahlen in wer: gezeichnete Gäste
 import { rnd, hashStr, hhmm } from '../../ibiza/kern.js';
 import { BAHNEN } from './plan.js';
 
-const BILDER = new Map(); // Gesichter, einmal geladen
-function gesicht(id, fertig) {
-  let im = BILDER.get(id); if (!im) { im = new Image(); im.src = `sprites/${id}.png`; BILDER.set(id, im); }
+const NAMEN = ['christian', 'hildegard', 'viktor', 'micha', 'ramona'], plain = v => !!v && typeof v === 'object' && !Array.isArray(v), zahl = (v, a, z) => (Number.isFinite(v) ? Math.max(a, Math.min(z, Math.round(v * 10) / 10)) : a);
+/** Ein gemerktes Bild aus einem Spielstand; null, wenn keiner darauf ist */
+export function cleanBild(f) {
+  if (!plain(f) || !Array.isArray(f.wer) || !Array.isArray(f.fotos)) return null;
+  const wer = f.wer.filter(id => NAMEN.includes(id)).slice(0, 3), fotos = f.fotos.filter(plain).slice(0, 2).map(q => ({ nr: zahl(q.nr, 0, 1) | 0, tempo: zahl(q.tempo, 0, 200), h: zahl(q.h, -20, 100), g: zahl(q.g, -5, 9) }));
+  return wer.length && fotos.length ? { wer, sitz: f.sitz ? 1 : 0, wahl: Math.min(fotos.length - 1, zahl(f.wahl, 0, 1) | 0), tag: zahl(f.tag, 0, 1e6) | 0, min: zahl(f.min, 0, 1739) | 0, fotos, ...(f.pappe && { pappe: true }) } : null;
+}
+/** Das Onride-Foto der letzten Fahrt mit Bahn x, oder null */
+export const bildVon = (k, x) => k.s.pakete.bahnen?.bild?.[x] || null;
+export const dasselbe = (a, b) => !!a && !!b && a.tag === b.tag && a.min === b.min && a.wahl === b.wahl && !a.pappe === !b.pappe;
+
+const HAUT = ['#F0C8A0', '#C68C5E', '#8A5A3A', '#F6D8BC'], HAAR = ['#1E1A18', '#7A4A2E', '#C98A3C', '#C9C4BC', '#B03B2B'], fremde = new Map();
+function fremd(n) { // ein gezeichneter Gast, 8 × 8 Kästchen
+  let c = fremde.get(n); if (c || typeof document === 'undefined') return c || null; c = Object.assign(document.createElement('canvas'), { width: 40, height: 40 }); const g = c.getContext('2d'), R = (f, x, y, w, h) => { g.fillStyle = f; g.fillRect(x * 5, y * 5, w * 5, h * 5); }, haar = HAAR[Math.floor(rnd(n, 3) * 5)];
+  R(['#6E8FA8', '#8A6A5A', '#5E7A5A'][n % 3], 0, 0, 8, 8); R(HAUT[Math.floor(rnd(n, 2) * 4)], 1, 1, 6, 7); R(haar, 0.6, 0, 6.8, 2.4); if (rnd(n, 4) > 0.5) { R(haar, 0.6, 0, 1.2, 6); R(haar, 6.2, 0, 1.2, 6); } R('#223A2C', 2.2, 3.4, 1, 1); R('#223A2C', 4.8, 3.4, 1, 1); R('#7A2438', 3, 5.2, 2, rnd(n, 5) > 0.4 ? 2 : 1);
+  fremde.set(n, c); return c;
+}
+const BILDER = new Map(); // Gesichter und Pappkulissen, einmal geladen
+const gesicht = (id, fertig) => (typeof id === 'number' ? fremd(id) : lade(`sprites/${id}.png`, fertig));
+function lade(src, fertig) {
+  let im = BILDER.get(src); if (!im) { im = new Image(); im.src = src; BILDER.set(src, im); }
   if (im.complete && im.naturalWidth) return im;
   im.addEventListener('load', fertig, { once: true }); return null;
 }
@@ -21,6 +40,16 @@ export function maleFoto(cv, x, foto) {
   g.save(); g.scale(f, f); // gezeichnet wird auf 192 Punkte Breite; feiner aufgelöst bleibt die Schrift scharf
   g.imageSmoothingEnabled = false; g.fillStyle = '#F4E8C8'; g.fillRect(0, 0, W, H);
   const B = 5, w = W - 2 * B, h = hoch ? Math.round(w * 0.98) : H - 2 * B - 22, y0 = B; g.save(); g.beginPath(); g.rect(B, y0, w, h); g.clip(); g.translate(B, y0);
+  if (foto.pappe) { // der Wagen aus Pappe vor der gemalten Kulisse: 56 × 44 Punkte, darin der Wagen ab Punkt 30
+    const im = lade(`art/park/shops/foto-${x}.png`, noch), m = Math.max(w / 56, h / 44), X = (w - 56 * m) / 2, Y = h - 44 * m, kante = Y + 30 * m, n = foto.wer.length, gr = Math.min(kante * 0.8, 46 * m / n); g.fillStyle = '#3A3440'; g.fillRect(0, 0, w, h); if (im) g.drawImage(im, 4, 8, 56, 44, X, Y, 56 * m, 44 * m);
+    foto.wer.forEach((id, i) => { const q = gesicht(id, noch), x1 = w / 2 + (i - (n - 1) / 2) * gr * 0.96 - gr / 2, y1 = kante - gr * 0.9 - (i % 2) * 4; g.fillStyle = '#1E2A22'; g.fillRect(x1 - 2, y1 - 2, gr + 4, gr + 4); if (q) g.drawImage(q, x1, y1, gr, gr); });
+    if (im) g.drawImage(im, 12, 38, 40, 14, X + 8 * m, kante, 40 * m, 14 * m);
+  } else fahrt();
+  g.restore();
+  g.fillStyle = '#1E2A22'; g.textBaseline = 'top'; const zeile = (t, y, s, fett) => { g.font = `${fett ? '700 ' : ''}${s}px ${SCHRIFT}`; while (g.measureText(t).width > w && s > 6) g.font = `${fett ? '700 ' : ''}${--s}px ${SCHRIFT}`; g.fillText(t, B, y); };
+  const y1 = y0 + h + 4; zeile(b.name, y1, 10, true); zeile(foto.pappe ? 'Pappwagen · 0 km/h' : `${aufnahme.tempo} km/h · ${String(aufnahme.h).replace('-', '−')} m · ${String(aufnahme.g).replace('.', ',')} g`, y1 + 12, 9); if (hoch) zeile(`${hhmm(foto.min)} Uhr${foto.pappe ? '' : `, Sitz ${von}`}`, y1 + 24, 9);
+  g.restore();
+  function fahrt() {
   const [oben, unten, art] = GRUND[x], G = g.createLinearGradient(0, 0, 0, h); G.addColorStop(0, oben); G.addColorStop(1, unten); g.fillStyle = G; g.fillRect(0, 0, w, h);
   const schnell = Math.min(1, aufnahme.tempo / 80), R = (c, X, Y, bb, hh) => { g.fillStyle = c; g.fillRect(Math.round(X), Math.round(Y), Math.round(bb), Math.round(hh)); };
   if (art === 'nordlicht') for (let i = 0; i < 26; i++) { const X = i / 26 * w, Y = h * 0.12 + Math.sin(i * 0.5 + saat) * h * 0.08; g.globalAlpha = 0.5; const N = g.createLinearGradient(0, Y, 0, Y + h * 0.4); N.addColorStop(0, i % 3 ? '#5BE0A0' : '#9C7BE0'); N.addColorStop(1, 'rgba(91,224,160,0)'); g.fillStyle = N; g.fillRect(X, Y, w / 26 + 1, h * 0.4); g.globalAlpha = 1; }
@@ -42,8 +71,5 @@ export function maleFoto(cv, x, foto) {
   g.restore();
   const DAVOR = { gischt: ['#EAF8FC', 90], schnee: ['#FFFFFF', 60], blatt: ['#9CCB5A', 16], dampf: ['#E8E4DA', 34], gold: ['#F6D368', 46], funke: ['#FFC45A', 26], nordlicht: ['#FFFFFF', 26], wolke: ['#FFFFFF', 14] }[art];
   for (let i = 0; i < DAVOR[1]; i++) { const q = rnd(saat, i, 21), s = art === 'dampf' || art === 'wolke' ? 6 + q * 16 : 2 + q * 4; g.globalAlpha = art === 'dampf' || art === 'wolke' ? 0.2 : 0.85; R(DAVOR[0], rnd(saat, i, 22) * w, (art === 'gischt' ? 0.35 + 0.65 * rnd(saat, i, 23) : rnd(saat, i, 23)) * h, s, s); } g.globalAlpha = 1;
-  g.restore();
-  g.fillStyle = '#1E2A22'; g.textBaseline = 'top'; const zeile = (t, y, s, fett) => { g.font = `${fett ? '700 ' : ''}${s}px ${SCHRIFT}`; while (g.measureText(t).width > w && s > 6) g.font = `${fett ? '700 ' : ''}${--s}px ${SCHRIFT}`; g.fillText(t, B, y); };
-  const y1 = y0 + h + 4; zeile(b.name, y1, 10, true); zeile(`${aufnahme.tempo} km/h · ${String(aufnahme.h).replace('-', '−')} m · ${String(aufnahme.g).replace('.', ',')} g`, y1 + 12, 9); if (hoch) { zeile(`${hhmm(foto.min)} Uhr, Sitz ${von}`, y1 + 24, 9); }
-  g.restore();
+  }
 }

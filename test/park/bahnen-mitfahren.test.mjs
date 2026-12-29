@@ -79,8 +79,8 @@ test('Aussteigen vor dem Ziel gibt keinen Stempel; die erste Fahrt bleibt nie vo
 } finally { ende(); } });
 
 test('Fotodruck, Trockner, Wasserkanone: jede Stelle tut etwas', () => { try {
-  let T = an(BAHNEN.dive, { team: ['christian'] }); const f = ORTE['park-giesshalle.ausgang'].spots.kasse[0]; T.view('park-giesshalle', f[0], f[1], 1); T.vor(1); assert.match(spricht(T, 'bahnen-foto-dive').text, /Von euch hängt hier noch keins/);
-  T.e.save.pakete.bahnen = { v: 1, fahrten: 1, bild: { dive: { wer: ['christian'], sitz: 0, wahl: 0, tag: 1, min: 700, fotos: [{ nr: 0, tempo: 109, h: 2, g: 4.1 }, { nr: 1, tempo: 60, h: 20, g: 0.2 }] } } }; assert.match(spricht(T, 'bahnen-foto-dive').text, /109 km\/h, 4,1 g/); waehle(T, 'andere'); assert.equal(T.e.save.pakete.bahnen.bild.dive.wahl, 1);
+  let T = an(BAHNEN.dive, { team: ['christian'] }); const f = ORTE['park-giesshalle.ausgang'].spots.kasse[0]; T.view('park-giesshalle', f[0], f[1], 1); T.vor(1); assert.match(spricht(T, 'shops-foto-dive').text, /Auf den Bildern seid ihr nicht/);
+  T.e.save.pakete.bahnen = { v: 1, fahrten: 1, bild: { dive: { wer: ['christian'], sitz: 0, wahl: 0, tag: T.welt.lage.tag, min: 700, fotos: [{ nr: 0, tempo: 109, h: 2, g: 4.1 }, { nr: 1, tempo: 60, h: 20, g: 0.2 }] } } }; assert.match(spricht(T, 'shops-foto-dive').text, /Da seid ihr/); waehle(T, 'Groß ansehen'); assert.match(T.welt.blatt.text, /109 km\/h, 4,1 g/); waehle(T, 'andere'); assert.equal(T.e.save.pakete.bahnen.bild.dive.wahl, 1);
   T = an(BAHNEN.wildwasser, { team: ['christian'] }); const g = ORTE['park-pyramide.grabkanal-ausstieg'].spots.geraet[0]; T.view('park-pyramide', g[0], g[1], 1); T.vor(1); T.e.save.werte.nass = 80; T.welt.zu(); T.welt.punkt('bahnen-trockner-wildwasser'); if (T.welt.akt?.id !== 'bahnen-trocknen') T.welt.starteAkt('bahnen-trocknen'); T.vor(7); assert.ok(T.e.save.werte.nass < 5);
   T = an(BAHNEN.rafting, { team: ['christian'] }); T.v = T.view('park', 155, 249, 1); T.male(155, 249); T.fahre(8, () => false); const n = () => T.e.save.zaehler['bahnen-getroffen'] || 0; for (let i = 0; i < 12 && n() < 3; i++) { T.welt.zu(); T.welt.punkt('bahnen-spritze-a'); T.fahre(6, () => false); } assert.ok(n() >= 3, 'Boote kommen in Reichweite'); assert.ok(T.e.save.werte.nass >= 25, 'beim dritten Treffer schießt einer zurück');
 } finally { ende(); } });
@@ -103,11 +103,10 @@ test('Leuchtturm: nach Parkschluss für Hotelgäste eine Nachtfahrt, für alle a
   T = an(BAHNEN.grotte, { team: ['christian'], zeit: '21:30' }); assert.match(spricht(T, 'bahnen-grotte').text, /Im Moment fährt nichts/);
 } finally { ende(); } });
 
-test('Personal, Fotodruck, Stellen und Aktivitäten aller 14 Bahnen antworten; das Ereignis hält die Bahn an, dann kommt Wasser durch die Reihe', () => { try {
+test('Personal, Stellen und Aktivitäten aller 14 Bahnen antworten; das Ereignis hält die Bahn an, dann kommt Wasser durch die Reihe', () => { try {
   for (const b of ALLE) {
     const T = ['11:00', '12:00', '13:00'].reduce((t, zeit) => (t && offen(t.welt.kontext(), b.id).offen ? t : an(b, { team: ['christian'], zeit })), null); // die Simulation hält auch von selbst mal eine an
     assert.ok(spricht(T, b.id).wahl.some(o => o.text === 'Hinten anstellen'), b.x); waehle(T, 'Was erwartet'); assert.ok(T.welt.blatt.text.length > 20); T.welt.zu(); T.welt.sprich(`bahnen-${b.x}-personal`); assert.equal(T.welt.blatt?.art, 'rede', `${b.x}: Personal`); assert.ok(T.welt.blatt.wahl.some(o => o.text === 'Als Eigentümer nach vorn gehen')); T.welt.zu();
-    if (b.druck) { const f = ORTE[b.druck[0]], at = f.spots.kasse?.[0] || f.spots[b.druck[1]][0]; T.view(f.karte, at[0], at[1], 1); T.vor(1); T.welt.sprich(`bahnen-${b.x}-fotodruck`); assert.match(T.welt.blatt?.text || '', /Von euch hängt hier noch keins/, `${b.x}: Fotodruck`); T.welt.zu(); }
     REG.ereignisse.get(`bahnen-stopp-${b.x}`).wirkung(T.welt.kontext()); assert.equal(park(T.welt.kontext()).lies('bahnen').fahrgeschaefte[b.sim].status, 'notstopp', `${b.x}: hält`);
     const v = REG.vorfaelle.find(q => q.id === `bahnen-versorgung-${b.x}`); T.fahre(6, () => false); assert.ok(v.wenn(T.welt.kontext()), `${b.x}: es gibt Wasser`); assert.equal(v.schlange, b.id);
     T.view(b.halle, ...ORTE[b.ein[0]].spots.einstieg[0], 1); assert.ok(/Im Moment fährt nichts/.test(spricht(T, b.id).text), `${b.x}: niemand steigt in eine stehende Bahn`); T.welt.zu();

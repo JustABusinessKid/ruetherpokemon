@@ -57,12 +57,12 @@ export default {
   punkte: [...bau.flatMap(b => b.punkte), ...Bote.punkte, ...Foto.punkte, ...Suite.punkte(stellbar), kiste, regal],
   figuren: [...bau.flatMap(b => b.figuren), ...Foto.figuren, Bote.bote, verirrt],
   dinge: { ...dinge, 'shops-mappe': { name: 'Fotomappe', bild: `${B}mappe`, stapel: 1, tags: ['shops', 'bleibt'], text: 'Alle Fahrtfotos. Zum Aufhängen in der Diele der Suite.', benutzen: { text: 'Aufschlagen', bleibt: true, wirkung: { tun: lesen } } } },
-  sammlungen: [Foto.sammlung, { id: 'shops-funde', name: 'Funde aus der Kiste', text: 'Ausgegraben im Tempelwächter, mit Kelle und Knieschoner.', bild: `${B}grabungsset`, eintraege: FUNDE.map(([f, name, text]) => ({ id: `shops-fund-${f}`, name, text, bild: B + f, von: 'shops-grabungskiste' })), belohnung: [{ alle: true, text: 'Alle sechs Funde', wirkung: { laune: 12, ruf: { shops: 10 }, tagebuch: 'Die Kiste ist leer. Amina hat geklatscht, sehr leise.' } }] }],
+  sammlungen: [{ id: 'shops-funde', name: 'Funde aus der Kiste', text: 'Ausgegraben im Tempelwächter, mit Kelle und Knieschoner.', bild: `${B}grabungsset`, eintraege: FUNDE.map(([f, name, text]) => ({ id: `shops-fund-${f}`, name, text, bild: B + f, von: 'shops-grabungskiste' })), belohnung: [{ alle: true, text: 'Alle sechs Funde', wirkung: { laune: 12, ruf: { shops: 10 }, tagebuch: 'Die Kiste ist leer. Amina hat geklatscht, sehr leise.' } }] }],
   umwelt: [
     { wenn: { draussen: true, schatten: false, wetter: 'regen', traegt: { tag: 'regenfest' } }, wirkt: { nass: -300 } }, // Ölzeug und Parka: Der Regen perlt ab
     { wenn: { draussen: true, traegt: { tag: 'warm' } }, wirkt: { laune: 3, erholung: 2 } }, // Februar, aber eingepackt
   ],
   rufworte: { shops: { name: 'In den Läden', stufen: [[30, 'Hoflieferant andersherum'], [15, 'Stammkunde'], [5, 'bekannt'], [-4, 'neu hier'], [-50, 'nur gucken']] } },
   clean: cleanShops,
-  on: { minute: k => { Bote.minute(k); Foto.minute(k); fragt(k); }, tag: k => { Suite.morgens(k); antwort(k); } },
+  on: { minute: k => { Bote.minute(k); fragt(k); }, tag: k => { Suite.morgens(k); antwort(k); } },
 };

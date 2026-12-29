@@ -36,8 +36,8 @@ const ANLASS = {
 };
 const VOLL = 40;
 /** Eine Nachricht in den Chat: ungelesen, solange er nicht offen ist */
-export function post(k, wer, text, x = {}) { const s = st(k); s.chat.push({ nr: neu(k), wer, text: text.slice(0, 240), tag: k.l.tag, min: jetzt(k), foto: 0, wahl: '', ...x }); if (s.chat.length > VOLL) s.chat.splice(0, s.chat.length - VOLL); if (wer !== 'ich') s.neu++; }
-export function schreibt(k, anlass, x = {}) { const l = ANLASS[anlass]?.(x); if (l) post(k, ...l[Math.floor(rnd(k.l.tag, jetzt(k), anlass.length) * l.length)], anlass === 'foto' ? { foto: x.foto } : {}); }
+export function post(k, wer, text, x = {}) { const s = st(k); s.chat.push({ nr: neu(k), wer, text: text.slice(0, 240), tag: k.l.tag, min: jetzt(k), foto: null, wahl: '', ...x }); if (s.chat.length > VOLL) s.chat.splice(0, s.chat.length - VOLL); if (wer !== 'ich') s.neu++; }
+export function schreibt(k, anlass, x = {}) { const l = ANLASS[anlass]?.(x); if (l) post(k, ...l[Math.floor(rnd(k.l.tag, jetzt(k), anlass.length) * l.length)]); }
 const text = (t, k) => (typeof t === 'function' ? t(k) : t);
 /** Welche Fragen heute kommen: sechs aus dem Vorrat, jede zu ihrer Zeit, dazu die zum Wetter */
 export function heute(tag) {

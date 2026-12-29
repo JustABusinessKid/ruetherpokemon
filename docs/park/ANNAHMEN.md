@@ -165,11 +165,14 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | bahnen-7 | Jeder dritte Treffer mit der Wasserkanone am Ufer kommt zurück und macht nass | `js/park/bahnen/index.js` `punkte` |
 | bahnen-8 | Lage der Szenen, die der Auftrag nicht nennt: Fischmarkt, Werft, Fenster von Seemannsbraut und Kartograf, Kapelle und Wal am Ufer der Rundfahrt, Piraten auf den Dächern der Sturmbucht | `js/park/bahnen/kulisse.js` `leute`, `KANONEN` |
 | bahnen-9 | Der Leuchtturm fährt für Hotelgäste von 20:30 bis 23 Uhr außer der Reihe, bei Gewitter nicht. Die Rüthers zählen als Hotelgäste | `js/park/bahnen/index.js` `nachtfahrt` |
-| bahnen-10 | Wer sich anstellt, hat so viele vor sich, wie die Simulation zählt, und wartet ihre Minuten, mindestens zwei, höchstens zwölf: Länger hält die Schlange des Rahmens keinen auf. Vordrängeln bringt ein Zehntel bis ein Viertel der Menge | `js/park/bahnen/index.js` `aufruecken`, `mogel` |
+| bahnen-10 | Wer sich anstellt, hat so viele vor sich, wie die Simulation zählt, und wartet genau die Minuten, die Tafel, App, Leitstand und Personal nennen, mindestens eine. Vordrängeln bringt ein Zehntel bis ein Viertel der Menge | `js/park/bahnen/index.js` `aufruecken` |
 | bahnen-11 | „Zum Ausstieg“ während der Fahrt überspringt den Rest ohne Stempel. Steht die Bahn, bleiben die Bügel zu, bis das Team da ist; dann führt nur der Steg nach unten | `js/park/bahnen/lauf.js` `bleibt` |
 | bahnen-12 | Im Immelmann des Sturzes (228 bis 312 m) und in den Schrauben von Volldampf (596 bis 792 m) fährt der Zug auf der gemalten Schiene. Höhe, Tempo und Zeit bleiben die der Simulation | `js/park/bahnen/plan.js` `schiene` |
 | bahnen-13 | Der Leuchtturm steht unten nur rund drei Sekunden je Richtung statt der 150 der Simulation, dazwischen läuft er sechsmal so schnell | `js/park/bahnen/plan.js` `raffer` |
 | bahnen-14 | Kakao bringt ein Wagen in 13 Sekunden durch die Schlange, die Becher bleiben 22 Sekunden. Solange eine Bahn steht, pendelt er mit Wasser | `js/park/bahnen/kulisse.js` `wagenStelle` |
+| bahnen-15 | Zusammenführung: Es gibt ein Onride-Foto je Bahn (die letzte Fahrt), einen Maler und ein Album, den Mitfahr-Pass. Bildschirm am Fotodruck, App und Familienchat zeigen dasselbe Bild mit derselben Kamera; im Chat und auf Papier bleibt der Abzug von damals | `js/park/bahnen/foto.js` |
+| bahnen-16 | Zusammenführung: Den Fotodruck führt `shops` (Fotograf, Bildschirm, 12 € auf den Zettel). Umsonst ist das Bild im Pass, Papier kostet. Die Sammlung `shops-fotos` entfällt; der Stand in der Pyramide gehört zur Wildwasserbahn und druckt auch die Grabkammern | `js/park/shops/foto.js` |
+| bahnen-17 | Zusammenführung: Ein offenes Zeitfenster und VIP gelten beim App-Einlass und beim Personal der Station. Beide führen an denselben Platz wie das Ende der Schlange (Reihe wählen, Viktor fragen); eingelöst ist das Fenster erst, wenn man sitzt | `js/park/parkapp/fenster.js` `darfVor`, `loese` |
 | P-maschinen 1 | `maschinen`: Die Kohlen-Lore verkauft von 10 bis 18 Uhr, nicht nur zu den Zeiten der mobilen Stände: Sie fährt, und wer sie verpasst, soll sie noch erwischen. Der Zettel wird am Wagen bezahlt; bleibt er offen, geht er beim Tageswechsel vom Konto | `js/park/maschinen/lore.js` |
 | P-maschinen 2 | `maschinen`: Halloween in der Horrorzone läuft von 18 bis 23 Uhr, die Maschine bleibt so lange unter Dampf. Der Auftrag nennt nur das Ende | `js/park/maschinen/takt.js` `spukt` |
 | P-maschinen 3 | `maschinen`: Das Stahltor steht offen, solange die Maschine läuft, nachts ist es zu. Kommt die Gruppe, geht es auf: Der Park gehört ihr | `js/park/bild/maschinen.js` `torFluegel` |
@@ -204,7 +207,7 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P74 | `kueche`: Vorbestellt wird für 30 Minuten später, nach 45 Minuten ist das Essen kalt | `js/park/kueche/bau.js` |
 | P75 | `shops`: Läden 9 bis 20 Uhr, Waren kosten je Stück und nicht je Kopf; die Lieferung dauert eine Stunde | `js/park/shops/laeden.js, bote.js` |
 | P76 | `shops`: Andenken und Fotos kommen immer in die Eigentümersuite 528 im Hafenhotel, sechs Plätze und vier Rahmen | `js/park/shops/suite.js` |
-| P77 | `shops`: Fotodruck nur an den acht Bahnen, deren Karte einen Fotostand hat; ein Abzug kostet 12 € | `js/park/shops/foto.js` |
+| P77 | `shops`: Fotodruck nur an den acht Bahnen, deren Karte einen Fotostand hat; ein Abzug kostet 12 € (die neunte, die Grabkammern, druckt der Stand der Wildwasserbahn mit) | `js/park/shops/foto.js` |
 | P78 | `shops`: Die vier Karten aus den Läden zeigen die Eingänge der versteckten Unterkünfte als Kreuze im Plan, ohne Namen; im Kästchen, wenn der Eingang unter der Erde oder in einem Haus liegt | `js/park/shops/index.js` |
 | P79 | `kueche`: Die fünfzehn mobilen Stände haben von 12 bis 14 Uhr offen, wie im Rechenkern, je mit einem Menschen dahinter | `js/park/kueche/bau.js, lokale/` |
 | P80 | `kueche`: Wer abends nicht da ist, findet den Eigentümerzettel morgens unter der Tür | `js/park/kueche/zettel.js` |

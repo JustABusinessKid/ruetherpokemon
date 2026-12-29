@@ -2,6 +2,8 @@
 // Wartezeit, Durchsatz, Zeitfenster aus „gaeste“, Preise und Kontingente aus „leitung“, Speisen aus „betrieb“. Fehlt der Kern, läuft die App mit Vorgaben weiter.
 import { hhmm, satsJeEuro, REG } from '../../ibiza/kern.js';
 import { park, schlange, offen, dichte } from '../simwelt.js';
+import { cleanBild } from '../bahnen/foto.js';
+import { BAHNEN as FAHRT } from '../bahnen/plan.js';
 import { AUFTRAG } from '../sim/gaeste/kern.js';
 import { BETRIEBE, ARTIKEL } from '../sim/betrieb/stationen.js';
 
@@ -17,23 +19,23 @@ export const satsVon = (k, euro) => Math.round(euro * satsJeEuro(k) * PREISNIVEA
 export const euro = n => `${(+n).toLocaleString('de-DE', { minimumFractionDigits: n % 1 ? 2 : 0 })} €`;
 
 // ---------- Bahnen ----------
-// id wie in „bahnen-<id>“; haus = Gebäude der Außenkarte (Infokarte), einlass = wo der App-Einlass steht, kam = Onride-Kameras (Auftrag: 2 Punkte je großer Achterbahn), nass = Wasser
-const B = (id, name, welt, haus, einlass, kam = 0, x = {}) => ({ id, name, welt, haus, einlass, kam, ...x });
+// id wie in „bahnen-<id>“; haus = Gebäude der Außenkarte (Infokarte), einlass = wo der App-Einlass steht, kam = Onride-Kameras an der Strecke (bahnen/plan.js), nass = Wasser
+const B = (id, name, welt, haus, einlass, x = {}) => ({ id, name, welt, haus, einlass, kam: FAHRT[id].foto.length, ...x });
 export const BAHNEN = [
-  B('dive', 'Der Sturz der Maschine', 'maschinen', ['giesshalle', 'warte-dive'], 'park-giesshalle.premium', 2, { text: 'Hoch durchs Dach, drei Sekunden Stille, dann senkrecht in den Schacht.' }),
-  B('mlc', 'Volldampf', 'maschinen', ['turbinenhalle', 'warte-mlc'], 'park-turbinenhalle.zugang', 2, { text: 'Abschuss im Dunkeln, zwischen laufenden Turbinen.' }),
-  B('turm', 'Leuchtturm der Winde', 'hafen', ['leuchtturm'], 'park-leuchtturm.wartebereich', 0, { text: 'Die Gondel dreht sich den Turm hinauf. Oben sieht man alle vier Welten.' }),
-  B('rafting', 'Sturmbucht', 'hafen', ['rafting-station', 'sturmbucht'], 'park-rafting-station.wartebereich', 0, { nass: true, text: 'Rundboot, Wellen, enge Gassen. Trocken bleibt nur, wer zusieht.' }),
-  B('grotte', 'Die Schmugglergrotte', 'hafen', ['schmugglergrotte'], 'park-schmugglergrotte.wartebereich', 1, { text: 'Mit dem Boot durch sieben Szenen, in denen niemand etwas verzollt.' }),
-  B('rundfahrt', 'Hafenrundfahrt', 'hafen', ['kontorhaus', 'hafenrundfahrt'], 'park-kontorhaus.wartebereich', 0, { text: 'Langsam durch die Kanäle, so nah an den Häusern, dass man die Tapeten sieht.' }),
-  B('inka', 'Die Rache der Inka', 'dschungel', ['inka-station'], 'park-inka-station.eingang', 2, { text: 'Die Beine hängen frei, der Tempel kommt sehr nah.' }),
-  B('familie', 'Familienachterbahn', 'dschungel', ['familien-station'], 'park-familien-station.wartebereich', 2, { text: 'Für alle ab 110 Zentimetern. Hildegard nennt sie „die vernünftige“.' }),
-  B('schweber', 'Der Dschungel-Schweber', 'dschungel', ['schweber-station'], 'park-schweber-station.wartebereich', 0, { text: 'Gondeln über den Kronen, einmal um die Pyramide.' }),
-  B('grabkammern', 'Pyramide: Grabkammern', 'dschungel', ['pyramide'], 'park-pyramide.grabkammern', 0, { text: 'Fackeln, eine Waage und ein Wächter, der schlecht geschlafen hat.' }),
-  B('wildwasser', 'Pyramide: Wildwasserbahn', 'dschungel', ['pyramide'], 'park-pyramide.grabkanal-gang', 1, { nass: true, text: 'Mit dem Bootslift durch die Pyramide, dann außen hinunter.' }),
-  B('flug', 'Flug über die Arktis', 'polar', ['polarhalle'], 'park-polarhalle.flug-warte', 2, { text: 'Liegend über Packeis, Eisbären und Nordlicht.' }),
-  B('eis', 'Durch das Eis', 'polar', ['polarhalle'], 'park-polarhalle.eis-warte', 2, { text: 'Die Bahn, bei der man die Mütze selbst festhält.' }),
-  B('nordlicht', 'Die Legende des Nordlichts', 'polar', ['polarhalle'], 'park-polarhalle.legende-warte', 0, { text: 'Eine Großmutter erzählt, ein Fuchs schlägt Funken.' }),
+  B('dive', 'Der Sturz der Maschine', 'maschinen', ['giesshalle', 'warte-dive'], 'park-giesshalle.premium', { text: 'Hoch durchs Dach, drei Sekunden Stille, dann senkrecht in den Schacht.' }),
+  B('mlc', 'Volldampf', 'maschinen', ['turbinenhalle', 'warte-mlc'], 'park-turbinenhalle.zugang', { text: 'Abschuss im Dunkeln, zwischen laufenden Turbinen.' }),
+  B('turm', 'Leuchtturm der Winde', 'hafen', ['leuchtturm'], 'park-leuchtturm.wartebereich', { text: 'Die Gondel dreht sich den Turm hinauf. Oben sieht man alle vier Welten.' }),
+  B('rafting', 'Sturmbucht', 'hafen', ['rafting-station', 'sturmbucht'], 'park-rafting-station.wartebereich', { nass: true, text: 'Rundboot, Wellen, enge Gassen. Trocken bleibt nur, wer zusieht.' }),
+  B('grotte', 'Die Schmugglergrotte', 'hafen', ['schmugglergrotte'], 'park-schmugglergrotte.wartebereich', { text: 'Mit dem Boot durch sieben Szenen, in denen niemand etwas verzollt.' }),
+  B('rundfahrt', 'Hafenrundfahrt', 'hafen', ['kontorhaus', 'hafenrundfahrt'], 'park-kontorhaus.wartebereich', { text: 'Langsam durch die Kanäle, so nah an den Häusern, dass man die Tapeten sieht.' }),
+  B('inka', 'Die Rache der Inka', 'dschungel', ['inka-station'], 'park-inka-station.eingang', { text: 'Die Beine hängen frei, der Tempel kommt sehr nah.' }),
+  B('familie', 'Familienachterbahn', 'dschungel', ['familien-station'], 'park-familien-station.wartebereich', { text: 'Für alle ab 110 Zentimetern. Hildegard nennt sie „die vernünftige“.' }),
+  B('schweber', 'Der Dschungel-Schweber', 'dschungel', ['schweber-station'], 'park-schweber-station.wartebereich', { text: 'Gondeln über den Kronen, einmal um die Pyramide.' }),
+  B('grabkammern', 'Pyramide: Grabkammern', 'dschungel', ['pyramide'], 'park-pyramide.grabkammern', { text: 'Fackeln, eine Waage und ein Wächter, der schlecht geschlafen hat.' }),
+  B('wildwasser', 'Pyramide: Wildwasserbahn', 'dschungel', ['pyramide'], 'park-pyramide.grabkanal-gang', { nass: true, text: 'Mit dem Bootslift durch die Pyramide, dann außen hinunter.' }),
+  B('flug', 'Flug über die Arktis', 'polar', ['polarhalle'], 'park-polarhalle.flug-warte', { text: 'Liegend über Packeis, Eisbären und Nordlicht.' }),
+  B('eis', 'Durch das Eis', 'polar', ['polarhalle'], 'park-polarhalle.eis-warte', { text: 'Die Bahn, bei der man die Mütze selbst festhält.' }),
+  B('nordlicht', 'Die Legende des Nordlichts', 'polar', ['polarhalle'], 'park-polarhalle.legende-warte', { text: 'Eine Großmutter erzählt, ein Fuchs schlägt Funken.' }),
 ];
 export const bahn = id => BAHNEN.find(b => b.id === id);
 const fahrt = (k, b) => Object.values(sim(k, 'bahnen')?.fahrgeschaefte ?? {}).find(f => f.name === b.name) ?? null, gast = (k, b) => sim(k, 'gaeste')?.orte.find(o => o.name === b.name) ?? null;
@@ -110,8 +112,8 @@ export function zeitText(ort, k) {
 
 // ---------- Stand ----------
 // fenster { nr, bahn, um, ruf, zu (seit wann die Bahn steht) } · best { nr, lokal, was: [[Speise, Zahl]], um, da } · tisch { lokal, um, n, da } · karte { art, tag }, vor = schon für morgen gebucht · rechnung [{ was, euro, tag }]
-// fotos { nr, bahn, kam, tag, min, wer, chat } · chat { nr, wer, text, tag, min, foto, wahl (Kennung der offenen Frage) } · zahl: gesehene Fahrten · neu: ungelesen · flug { karte, x, y }
-export const leer = () => ({ fenster: [], best: [], tisch: null, karte: null, vor: '', rechnung: [], fotos: [], chat: [], zahl: {}, flug: null, neu: 0, nr: 0, tag: -1 });
+// chat { nr, wer, text, tag, min, foto ({ x, bild }: Abzug eines Onride-Fotos, bahnen/foto.js), wahl (Kennung der offenen Frage) } · neu: ungelesen · flug { karte, x, y }
+export const leer = () => ({ fenster: [], best: [], tisch: null, karte: null, vor: '', rechnung: [], chat: [], flug: null, neu: 0, nr: 0, tag: -1 });
 export const st = k => (k.s.pakete.parkapp ||= leer());
 export const neu = k => ++st(k).nr;
 const plain = v => !!v && typeof v === 'object' && !Array.isArray(v), z = (v, d = 0) => (Number.isFinite(v) ? v : d), w = (v, n = 60) => (typeof v === 'string' ? v.slice(0, n) : ''), liste = (v, n, f) => (Array.isArray(v) ? v : []).filter(plain).map(f).filter(Boolean).slice(-n);
@@ -123,9 +125,7 @@ export function clean(raw) {
   s.tisch = plain(r.tisch) && lokal(r.tisch.lokal)?.tisch ? { lokal: r.tisch.lokal, um: z(r.tisch.um), n: Math.max(1, Math.min(6, z(r.tisch.n, 2))), ruf: r.tisch.ruf === true, da: r.tisch.da === true } : null;
   s.karte = plain(r.karte) && ['premium', 'vip'].includes(r.karte.art) ? { art: r.karte.art, tag: z(r.karte.tag, -1), tour: z(r.karte.tour) } : null; s.vor = ['premium', 'vip'].includes(r.vor) ? r.vor : '';
   s.rechnung = liste(r.rechnung, 60, q => q.euro > 0 && { was: w(q.was, 90), euro: z(q.euro), tag: z(q.tag) });
-  s.fotos = liste(r.fotos, 24, f => bahn(f.bahn) && { nr: z(f.nr), bahn: f.bahn, kam: f.kam === 2 ? 2 : 1, tag: z(f.tag), min: z(f.min), wer: (Array.isArray(f.wer) ? f.wer : []).filter(q => WER.includes(q)).slice(0, 4), chat: f.chat === true });
-  s.chat = liste(r.chat, 40, c => WER.includes(c.wer) && w(c.text, 240) && { nr: z(c.nr), wer: c.wer, text: w(c.text, 240), tag: z(c.tag), min: z(c.min), foto: z(c.foto), wahl: w(c.wahl, 40) });
-  if (plain(r.zahl)) for (const b of BAHNEN) if (r.zahl[b.id] > 0) s.zahl[b.id] = Math.floor(z(r.zahl[b.id]));
+  s.chat = liste(r.chat, 40, c => WER.includes(c.wer) && w(c.text, 240) && { nr: z(c.nr), wer: c.wer, text: w(c.text, 240), tag: z(c.tag), min: z(c.min), foto: bahn(c.foto?.x) && cleanBild(c.foto.bild) ? { x: c.foto.x, bild: cleanBild(c.foto.bild) } : null, wahl: w(c.wahl, 40) });
   s.flug = plain(r.flug) && typeof r.flug.karte === 'string' && Number.isFinite(r.flug.x) && Number.isFinite(r.flug.y) ? { karte: r.flug.karte.slice(0, 40), x: r.flug.x, y: r.flug.y } : null;
   s.neu = Math.max(0, Math.min(40, Math.floor(z(r.neu)))); s.nr = Math.max(0, Math.floor(z(r.nr))); s.tag = z(r.tag, -1);
   return s;

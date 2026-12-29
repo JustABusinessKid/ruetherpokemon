@@ -105,7 +105,7 @@
 .pw-parkapp-warm.s4 i:nth-child(5) { background: #D8392B; }
 
 /* Fotos, Chat */
-.pw-parkapp canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; background: #15161A; }
+.pw-parkapp canvas { display: block; width: 100%; height: auto; background: #F4E8C8; }
 .pw-parkapp-fotos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .iw .pw-parkapp-fotos button { display: block; padding: 5px 5px 6px; background: #fff; }
 .pw-parkapp-fotos canvas { margin-bottom: 4px; }
