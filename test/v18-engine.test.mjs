@@ -402,7 +402,7 @@ test('v18 Viktor-Varianten: Besetzt (blocker räumt erst nach Auslöser), Einges
   const lock = FLAT.map((r, y) => (y === 3 ? r.replace('D', 'L') : y === 7 ? r.slice(0, 3) + 'c' + r.slice(4) : r));
   const q = Q(lock, [], fleeOpts({ key: 'schluessel', things: { schluessel: { art: 'q-key', label: 'Schlüssel' } }, legend: { c: { kind: 'search', art: 'q-kiste', hits: 1, ms: 300, gives: 'schluessel' } }, objective: { type: 'reach', label: 'x' }, finish: undefined }));
   place(q.units[0], 12, 4);
-  assert.equal(find(tick(q, 0, [{ type: 'door', unit: 0, door: 0 }]), 'fail').reason, 'locked');
+  const zu = find(tick(q, 0, [{ type: 'door', unit: 0, door: 0 }]), 'fail'); assert.equal(zu.reason, 'locked'); assert.match(zu.text, /Abgeschlossen.*Schlüssel/, 'sagt, was fehlt');
   place(q.units[0], 3, 6);
   run(q, 800, [use(0, objAt(q, 3, 7))]);
   assert.equal(q.units[0].thing, 'schluessel');

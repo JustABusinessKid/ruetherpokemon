@@ -390,7 +390,7 @@ const FAIL = {
   occupied: 'Besetzt. Erst muss der da weg.', noThrow: 'Damit lässt sich nichts werfen.', held: 'Kommt gerade nicht weg.', needs: 'Dafür fehlt noch was.', hands: 'Hände voll.', wait: 'Noch nicht wieder.', noSoap: 'Keine Seife mehr.',
   blocked: 'Da steht jemand in der Tür.', noDoor: 'Die Tür bleibt, wie sie ist.', locked: 'Abgeschlossen. Dafür braucht es den Schlüssel.',
   noViewer: 'Keine Wache in der Nähe, die das Video sieht.', noLoot: 'Nichts zu verzinsen.', // v13 Moshe
-  locked: 'Das geht gerade nicht.', noPlate: 'Kein Teller mehr auf dem Tisch.', // Jahr 2027: gesperrte Fähigkeit (createQuest locked), Teller-Mechanik
+  noPlate: 'Kein Teller mehr auf dem Tisch.', // Jahr 2027: Teller-Mechanik (eine gesperrte Fähigkeit bringt ihren Grund selbst mit: createQuest locked)
 };
 const NO_TARGET = { family: 'noEnemy', mittag: 'noDoze', crash: 'noRumor', neuesvideo: 'noViewer' }; // self-Fähigkeiten ohne Gegner im Umkreis
 const END_TEXT = { allDown: 'Alle liegen flach. Die Haunebu fliegt ohne euch.', soloDown: 'liegt flach. Die Haunebu fliegt ohne dich.', time: 'Die Zeit ist um.', wake: 'Aufgewacht!', burnt: 'Verbrannt!', race: 'Zu langsam.', late: 'Die Zeit ist um. Ziel erfüllt, aber die Haunebu ist ohne euch abgehoben.', abort: 'Abgebrochen. Die Haunebu sammelt euch ein.', caught: 'Erwischt! „Das wird teuer!“', meter: 'Das war zu viel.', flut: 'Alles unter Wasser.', verlust: 'Zu viel weggetrieben.', teller: 'Der Tisch biegt sich. Mehr geht nicht.' };
