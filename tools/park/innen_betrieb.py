@@ -538,7 +538,7 @@ def lounge():
         legend[boden] = dict(item=M.modell(welt_), floor=fl)
     r = Room("Flughafen-Lounge Frankfurt", str(p), floor="terrazzo", wall="nussbaum", floors=floors, walls=walls, legend=legend,
         labels={"1": "Buchung", "2": "Check-in", "4": "Modell des Parks", "5": "Erfrischungen",
-                "6": "Reich der Maschinen", "7": "Hafenstadt", "8": "Dschungelabenteuer", "9": "Polarlichterwelt"})
+                "6": "Maschinen", "7": "Hafen", "8": "Dschungel", "9": "Polarlichter"}) # kurz: Die Nischen liegen vier Felder auseinander
     TL = ["park", "lounge", "flughafen"]
     r.zone("vorschau", "Lounge · Vorschau der Welten", "vorschau", (1, 2, 19, 4), *TL)
     for (x0, *_), welt_, name in zip(NISCHE, M.WELTEN, ("Reich der Maschinen", "Hafenstadt", "Dschungelabenteuer", "Polarlichterwelt")):
