@@ -25,7 +25,7 @@ const mutter = { id: M('mutter'), name: 'Mutter ohne Wagen', bild: B('f-mutter')
       { text: 'Wir suchen ihn', sagt: k => `Danke. Der Herr mit der Mütze sagt: ${versteck(k.l).tipp}`, wirkung: k => wirke({ flag: { [M('sucht')]: k.l.tag }, tagebuch: `Kinderwagen gesucht, blau. ${versteck(k.l).tipp}` }, k) }, { text: 'Tut uns leid' }] }] };
 const bremser = { id: M('bremser'), name: 'Herr Bremser', zeigName: true, bild: B('f-bremse'), tags: ['personal', M('personal')],
   tag: [{ von: '05:30', weg: true }, { von: '09:00', ort: IM, at: [250, 351], tut: 'richtet Kinderwagen aus' }, { von: '20:10', weg: true }],
-  nah: [{ r: 4, sagt: ['Bremse fest?', 'Bucht eins bleibt frei.'], einmal: 'besuch' }],
+  nah: [{ wenn: schiebt, r: 7, sagt: 'Langsam. Langsam! Bucht eins.', einmal: 'besuch' }, { wenn: k => !schiebt(k), r: 4, sagt: 'Bremse fest?', einmal: 'besuch' }],
   rede: [
     { wenn: [{ ereignis: SUCHE }, gesucht], sagt: k => `Die blaue von vorhin. ${versteck(k.l).tipp} Ich darf hier nicht weg, sonst rollen die anderen auch los.` },
     { sagt: k => { const n = BUCHTEN.filter((_, i) => wagen(k.l, i) > 0).length; return `${n === 1 ? 'Ein Wagen steht' : `${n} Wagen stehen`} hier, alle mit Bremse. Achterbahn ohne Wagen, Wagen ohne Achterbahn, so ist die Regel.`; }, wahl: [

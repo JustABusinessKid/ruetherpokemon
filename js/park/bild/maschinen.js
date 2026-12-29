@@ -135,7 +135,7 @@ function leute(c) {
 
 // ---------- Stahltor ----------
 const TX = 8943, TY = 12306, ZAHN = [[-160, 8, 'rad-30', 12, -1], [160, 8, 'rad-30', 12, -1], [-126, -30, 'rad-24', 10, 1], [126, -30, 'rad-24', 10, 1], [-90, 8, 'rad-36', 14, -1], [90, 8, 'rad-36', 14, -1], [0, 0, 'rad-75', 26, 1]];
-function torRaeder(g, c) { if (da(c.view, 273, 381, 286, 388)) for (const [x, y, n, z, r] of ZAHN) dreh(g, bild(c, n), TX + x, TY + y, Z.tor * r * 26 / z + 0.1); }
+function torRaeder(g, c) { if (Math.abs((c.u?.x ?? 0) - 279.5) < 4 && Math.abs(c.u.y - 384.5) < 3.5) g.globalAlpha *= 0.4; /* wer durchs Tor geht, bleibt zu sehen */ if (da(c.view, 273, 381, 286, 388)) for (const [x, y, n, z, r] of ZAHN) dreh(g, bild(c, n), TX + x, TY + y, Z.tor * r * 26 / z + 0.1); }
 function torFluegel(g, c) {
   const a = Z.torOffen ?? 1; if (a >= 1 || !da(c.view, 274, 384, 285, 391)) return;
   const im = bild(c, 'torfluegel'), b = Math.max(0.05, Math.cos(a * Math.PI / 2)); if (!im) return;
@@ -219,9 +219,9 @@ export default {
   },
   figuren(g, c) { if (DOM) geschoben(g, c); },
   kronen(g, c) {
-    if (!DOM) return; const v = c.view, a0 = g.globalAlpha; kuehltor(g, c);
-    if (da(v, 238, 290, 272, 326)) abdampf(g, c);
-    fabrikOben(g, c); loreRauch(g, c); torRaeder(g, c); giessdach(g, c); if (spuk(c.s)) spukOben(g, c); g.globalAlpha = a0;
+    if (!DOM) return; const v = c.view, a0 = g.globalAlpha;
+    for (const f of [kuehltor, da(v, 238, 290, 272, 326) && abdampf, fabrikOben, loreRauch, torRaeder, giessdach, spuk(c.s) && spukOben]) if (f) { g.globalAlpha = a0; f(g, c); }
+    g.globalAlpha = a0;
   },
   licht(c) {
     if (!(c.hell?.dunkel > 0.05)) return [];
