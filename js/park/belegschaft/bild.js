@@ -40,7 +40,7 @@ function zaehle(M, c, k) {
   M.liste = aufstellung(karte, personal(k), { N: W.N, uhr: u.tag * 1440 + u.minute, alt: M.alt, wc: TOILETTE(c.s), fehlt: id => fehlt(k, id), bahn: id => bahn(k, id),
     besetzt: (x, y) => andere.some(p => Math.hypot(p.x - x, p.y - y) < 0.5), benannt: id => M.namhaft.filter(f => f.def.station === id && F.stand(W, f, L, { n: 0 })).length });
 }
-const kleidFuer = q => (['zieht sich um', 'ausgabe'].includes(q.rolle) ? 'zivil' : q.p.kleid), HAND = { ausgabe: 'handtuch', rueckgabe: 'handtuch', wartet: null };
+const kleidFuer = q => (['zieht sich um', 'kleider-ausgabe'].includes(q.rolle) ? 'zivil' : q.p.kleid), HAND = { 'kleider-ausgabe': 'handtuch', 'kleider-rueckgabe': 'handtuch', wartet: null };
 const eintrag = q => ({ tut: q.tut, ort: q.ort || null, als: { ...anzug(kleidFuer(q), q.p.id, q.p.station.startsWith('stand-') ? 'verkauf' : q.rolle), ...(q.rolle in HAND && { hand: HAND[q.rolle] }) } });
 const gleich = (a, b) => a.rolle === b.rolle && a.tut === b.tut && a.haltung === b.haltung;
 

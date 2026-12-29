@@ -29,7 +29,7 @@ const HAND = { kellner: 'tablett', service: 'tablett', butler: 'tablett', sommel
   kasse: 'klemmbrett', verkauf: 'tuete', beratung: 'buch', info: 'klemmbrett', empfang: 'klemmbrett', sanitaeter: 'koffer', behandlung: 'klemmbrett', mechaniker: 'klemmbrett', pruefer: 'klemmbrett', techniker: 'klemmbrett', it: 'klemmbrett', labor: 'glas', lager: 'klemmbrett', warenannahme: 'klemmbrett',
   aufsicht: null, buchhaltung: 'buch', personal: 'buch', marketing: 'handy', funk: 'handy', schneiderei: 'handtuch', fundus: 'handtuch', isst: 'teller' };
 const HANDFARBE = { sanitaeter: '#E4572E', barkeeper: '#F2C94C', sommelier: '#8A2B3B', wirt: '#E0A030', isst: '#E0A860' };
-export const istKoch = rolle => /koch|kueche|ausgabe|abholung|bestellung|pass|baecker|spueler|grill|chef$|stand-|eis$|austern/.test(rolle || '');
+export const istKoch = rolle => /koch|kueche|^ausgabe|abholung|bestellung|pass|baecker|spueler|grill|chef$|stand-|eis$|austern/.test(rolle || '');
 export function anzug(kleid, id, rolle = '') {
   const s = hashStr(id) | 0, w = l => n => l[Math.floor(rnd(s, n) * l.length)], K = KLEID[kleid], koch = istKoch(rolle) && kleid !== 'dienst';
   const zivil = !K && { hemd: w(ZIVIL)(4), hose: w(['#3A4250', '#5A4A3A', '#2E3A46'])(5), teile: [...aermel(w(ZIVIL)(4)), ...(rnd(s, 8) < 0.4 ? [['#D8D2C2', -3, -11, 6, 1.4]] : [])] };

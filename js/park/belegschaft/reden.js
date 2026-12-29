@@ -134,7 +134,8 @@ const WAHL = WER => { const P = k => WER.get(k.f?.id); return [
 export const rede = WER => [{ sagt: k => { const p = WER.get(k.f?.id); return p ? anfang(p, k) : 'Moment, ich muss los.'; }, wahl: WAHL(WER) }, { id: 'mehr', nur: true, sagt: '', wahl: WAHL(WER) }];
 
 // Im Vorbeigehen: höchstens jeder Dritte grüßt, je Stunde neu gewürfelt; wer einen kennt, immer
-export const nah = WER => [{ r: 2.6, einmal: 'tag', wenn: k => { const p = WER.get(k.f?.id); return !!p && !zivil(p) && (kennt(p, k) || mal(p, k, 31 + Math.floor(k.l.min / 60)) < (fehlt(k, p.station) ? 0.6 : 0.3)); },
+let grussAb = 0; // in vollen Räumen redet einer nach dem anderen, nicht zwölf zugleich
+export const nah = WER => [{ r: 2.6, einmal: 'tag', wirkung: k => { grussAb = k.l.ms + 5000; }, wenn: k => { const p = WER.get(k.f?.id); return !!p && !zivil(p) && (k.l.ms > grussAb || grussAb > k.l.ms + 5000) && (kennt(p, k) || mal(p, k, 31 + Math.floor(k.l.min / 60)) < (fehlt(k, p.station) ? 0.6 : 0.3)); },
   sagt: k => { const p = WER.get(k.f.id), n = p.status === 'dienst' && fehlt(k, p.station);
     if (n) return eines(['Moment! Ich bin allein hier!', 'Komme gleich! Gleich!', 'Wir sind heute zu wenige.'], p, k, 32);
     if (kennt(p, k)) return eines(['Ach, Sie! Hallo!', 'Da sind Sie ja wieder.'], p, k, 33);

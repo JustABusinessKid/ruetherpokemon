@@ -83,6 +83,7 @@ function umkleide(N) { // Spinde, dann die freien Felder dazwischen
   return raum = [...U.spots.spind, ...frei.sort((a, b) => rnd(a[0] * 2, a[1] * 2, 3) - rnd(b[0] * 2, b[1] * 2, 3))];
 }
 
+const schief = (q, p) => { const h = hashStr(p.id); return [q[0] + (rnd(h, 1) - 0.5) * 0.6, q[1] + (rnd(h, 2) - 0.5) * 0.5]; }; // keiner steht in Reih und Glied
 const nummer = p => ['frueh', 'haupt', 'spaet', 'nacht'].indexOf(p.schicht) * 100 + +p.id.split(':')[2];
 /**
  * Wer steht auf dieser Karte wo? → [{ p (Person), x, y, rolle, haltung, fest (bleibt genau da), tut }]
@@ -118,8 +119,8 @@ export function aufstellung(karte, leute, um) {
   if (karte === 'park-gaenge') {
     const raum = umkleide(N), je = new Map(); let u = 0, a = 0, s = 0;
     for (const p of leute) {
-      if (p.status === 'umkleide' && u < raum.length) { const q = raum[u++]; dazu(p, q[0], q[1], { rolle: 'zieht sich um', fest: u <= 16, tut: 'zieht sich um' }); }
-      else if ((p.status === 'ausgabe' || p.status === 'rueckgabe') && a < ANSTEHEN.length + raum.length) { const q = a < ANSTEHEN.length ? ANSTEHEN[a] : raum[a - ANSTEHEN.length]; a++; dazu(p, q[0], q[1], { rolle: p.status, tut: p.status === 'ausgabe' ? 'holt die Arbeitskleidung' : 'gibt die Arbeitskleidung zurück' }); }
+      if (p.status === 'umkleide' && u < raum.length) { const spind = u < U.spots.spind.length, q = spind ? raum[u] : schief(raum[u], p); u++; dazu(p, q[0], q[1], { rolle: 'zieht sich um', fest: spind, tut: 'zieht sich um' }); }
+      else if ((p.status === 'ausgabe' || p.status === 'rueckgabe') && a < ANSTEHEN.length + raum.length) { const q = a < ANSTEHEN.length ? ANSTEHEN[a] : schief(raum[a - ANSTEHEN.length], p); a++; dazu(p, q[0], q[1], { rolle: `kleider-${p.status}`, tut: p.status === 'ausgabe' ? 'holt die Arbeitskleidung' : 'gibt die Arbeitskleidung zurück' }); }
       else if (p.status === 'pause' && p.ort.karte === karte && s < U.spots.sitz.length && Math.hypot(p.ort.x - 357, p.ort.y - 380) < 12) { const q = U.spots.sitz[s++]; if (!besetzt(q[0], q[1])) dazu(p, q[0], q[1], { rolle: 'isst', haltung: 'sitzt', fest: true, tut: 'macht Pause' }); }
       else if (p.status === 'zugang' && p.ort.karte === karte) { const z = `${Math.round(p.ort.x)}:${Math.round(p.ort.y)}`, n = je.get(z) || 0; if (n < 8) { je.set(z, n + 1); dazu(p, p.ort.x + [0, 1, -1, 0, 1, -1, 0, 1][n], p.ort.y + Math.floor(n / 3) * 0.9, { rolle: 'wartet', tut: 'wartet auf den Aufzug' }); } }
     }
