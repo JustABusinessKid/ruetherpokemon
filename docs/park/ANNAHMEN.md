@@ -225,6 +225,13 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P75 | `besucher`: Die Umfrage mit drei Fragen am Ausgang stellt die Gruppe selbst, die Antworten sind Wartezeit und Zufriedenheit einer Kohorte, die die Simulation gerade heimschickt; Herr Dornbusch am Stahltor zählt zusammen | `js/park/besucher/reden.js`, `index.js` |
 | P76 | `besucher`: Beim Störfall „Überfüllte Gasse“ zeigt das Bild einen Pulk im genannten Weg, auch wenn die Dichte im Wegenetz der Gäste dort grün ist: Es gilt die Zählung der Zentrale. Der Ordner bleibt danach noch eine halbe Parkstunde | `js/park/besucher/bild.js` `gedraenge` |
 | P77 | `besucher`: Nach 20:45 Uhr ist der Reisebus weg, die zwei Nachzügler nehmen ein Taxi | `js/park/besucher/index.js` |
+| belegschaft-1 | `belegschaft`: Mannschaftswagen fahren zum Schichtwechsel mit echten 45 km/h eine halbe Parkstunde lang; in der Simulation sind dieselben Leute nach drei Minuten am Platz. Gezeigt wird die Fahrt, gerechnet wird die Simulation | `js/park/belegschaft/wagen.js` |
+| belegschaft-2 | `belegschaft`: Wer am Schild einer leeren Stelle selbst einspringt, arbeitet eine halbe Parkstunde, bekommt dafür Ruf beim Personal, und ein freier Springer kommt nach. Unterbesetzt kostet Ruf erst nach 45 Minuten je Station und Tag, höchstens 2 auf einmal | `js/park/belegschaft/tag.js` |
+| belegschaft-3 | `belegschaft`: In einem Haus mit zu wenig Personal dauert jedes Warten 1,7-mal so lang; wo man auf nichts warten kann, steht auch nichts davon da | `js/park/belegschaft/tag.js` `zustaende` |
+| belegschaft-4 | `belegschaft`: Essen in der Mitarbeiterkantine kostet auch die Eigentümer nichts: 7 bis 23 Uhr, je Wochentag ein Gericht; Currywurst freitags und Suppe nachts erst nach der Entscheidung | `js/park/belegschaft/tag.js` `KARTE` |
+| belegschaft-5 | `belegschaft`: 24 benannte Mitarbeiter sind frei erfunden (Namen, Leben, Anliegen); sie zählen an ihrer Station mit und ersetzen dort eine namenlose Figur. Jedes Anliegen hat mindestens zwei Antworten mit Folgen, keine ist falsch | `js/park/belegschaft/{vorn,hinten}.js` |
+| belegschaft-6 | `belegschaft`: Betriebsfest: am nächsten Montag um 20:30 in der Kantine, nach Parkschluss; die Nachtschicht arbeitet weiter | `js/park/belegschaft/hinten.js` |
+| belegschaft-7 | `belegschaft`: Kallmeyers Zettel zeigt vor der Öffnung, was er unterwegs sieht (unterbesetzte Stationen, ungeprüfte Bahnen), ab neun das Ergebnis der Simulation; um halb neun steht er am Tor, darum geht er um 08:08 im Büro los | `js/park/belegschaft/{stand,vorn}.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
