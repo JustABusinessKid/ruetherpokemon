@@ -16,7 +16,7 @@ export default {
   punkte: [...A.punkte, ...H.punkte],
   schichten: [tor],
   // Der nächste Schritt steht immer oben im Bild; beim Laufen verschwindet er nicht, das Ziel bleibt lesbar
-  knoepfe: [{ id: 'einzug-weiter', name: k => `Weiter: ${aktuell(k)?.name ?? ''}`, wenn: k => !!aktuell(k) && !H.unterwegs(k), wirkung: k => { if (!H.nachFahrt(k)) geh(k); } }],
+  knoepfe: [{ id: 'einzug-weiter', name: k => `Weiter: ${aktuell(k)?.name ?? ''}`, wenn: k => !!aktuell(k) && !H.unterwegs(k), ort: k => aktuell(k)?.ort, wirkung: k => { if (!H.nachFahrt(k)) geh(k); } }],
   gehoert: k => { const q = aktuell(k); return q ? [{ id: 'einzug-schritt', jetzt: true, text: schritt(k) ? `Ankunft, ${schritt(k)} von 8: ${q.name}` : k.s.flags[FIN] ? q.name : `Erste Stunde, ${stunde(k)} von 4: ${q.name}`, ort: q.ort }] : E.reif(k) ? [{ id: 'einzug-finale', text: 'Heute übergibt die alte Direktion den Park, am Stahltor', ort: 'park.tor' }] : E.bald(k) ? [{ id: 'einzug-bald', text: 'Am 28. Februar kommt die alte Direktion zurück und will die Bilanz hören. Wer nicht so lange warten will, sagt Herrn Klemm Bescheid oder drückt im Leitstand auf „Park und Tag“', ort: 'park.tor' }] : []; },
   vorlauf: k => { taufe(k); A.nachholen(k); return false; }, // vor dem Betreten: Der Name hängt am Spielstand; ein Stand von vor diesem Paket bekommt den Auftakt nach
   on: {

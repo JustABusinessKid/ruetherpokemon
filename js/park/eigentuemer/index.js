@@ -11,7 +11,7 @@ import { euro } from '../leitstand/seiten.js';
 
 const RUNDGANG = ['park.tor', 'park.kesselplatz', 'park.hansaplatz', 'park.tempelplatz', 'park.dorfplatz'], im = id => ({ ereignis: `eigentuemer-${id}` });
 // Vor dem Festakt ist er nicht im Park; danach wartet er in der Suite am Leitstand, bis man ihn kennt (Paket einzug, erste Stunde), auch nachts
-const SUITE = { ort: 'park-hafenhotel-og5.suite-buero', at: [9, 146], tut: 'wartet am Leitstand', wenn: { ereignis: ['einzug-suite', 'einzug-leitstand'] } };
+const SUITE = { ort: 'park-hafenhotel-og5.suite-buero', at: [13, 143] /* hinter der Gruppe: Vor ihr läge er unter dem Gesprächsblatt */, tut: 'wartet am Leitstand', wenn: { ereignis: ['einzug-suite', 'einzug-leitstand'] } };
 const seite = (id, ort, was, name, tafel) => ({ id: `eigentuemer-${id}`, ort, platz: 'geraet', was, name, zeichen: 'lupe', tun: { tafel: aufSeite(tafel) } });
 // Leute an den Kassen: Zum Listenpreis stehen sie an, bei gesalzenen Preisen drehen die meisten um, zum Sparpreis kommen mehr
 const mantel = c => [[c, -5, -10, 1, 3], [c, 4, -10, 1, 3]]; // Ärmel (look.teile kommt mit dem Paket belegschaft; ohne den Rahmen dazu bleiben die Arme bloß)

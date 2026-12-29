@@ -157,7 +157,7 @@ export function installPaket(p) {
   for (const x of p.vorfaelle || []) { eigen(p, x.id, 'Vorfall'); REG.vorfaelle.push({ ...x, paket: p.id }); }
   for (const x of p.anhang || []) REG.anhang.push({ ...x, paket: p.id }); // siehe mitAnhang
   for (const x of p.engpaesse || []) REG.engpaesse.push({ ...x, paket: p.id }); // siehe karte
-  // >>> ibiza:tauchen  Warum: Abtauchen muss überall gehen, wo man schwimmt, nicht an einer festen Stelle. knoepfe: [{ id, name, wenn, wirkung }] = Knopf im Kopf der Welt neben „Aussteigen“, solange wenn gilt (welt.js knoepfe, knopf)
+  // >>> ibiza:tauchen  Warum: Abtauchen muss überall gehen, wo man schwimmt, nicht an einer festen Stelle. knoepfe: [{ id, name, wenn, wirkung, ort? }] = Knopf im Kopf der Welt (ort(k): Dahin führt er; solange er dasteht, entfällt „Weg: …“ für dasselbe Ziel) neben „Aussteigen“, solange wenn gilt (welt.js knoepfe, knopf)
   for (const x of p.knoepfe || []) { eigen(p, x.id, 'Knopf'); (REG.knoepfe ||= []).push({ ...x, paket: p.id }); }
   // <<<
   // blaetter: { '<paket>-…': { baue(k, x) → Modell (reine Daten), html(Modell, { esc, kopf, fmt }) → Text, tu(k, was, wert, x) → neues x | null (zu), male(el, Modell) } }: ein Blatt mit eigenem

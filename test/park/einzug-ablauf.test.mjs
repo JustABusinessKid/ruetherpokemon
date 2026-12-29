@@ -76,6 +76,8 @@ test('Etage 5: Der Flur führt an den Zimmern vorbei. Wer im Flur steht, ist in 
 test('Lounge und Übergabe: Vom Betrieb des Parks hört man in Frankfurt nichts, und vor dem Festakt sucht niemand einen Kinderwagen', () => {
   let n = 0; const s = spiel(); assert.ok(s.bis(q => { assert.ok(!schritt(q.k()) || !q.T.welt.knoepfe().some(x => /App|Leitstand/.test(x.name)), 'vor der Übergabe keine Park-App und kein Leitstand'); if (schritt(q.k())) n = q.T.e.gesagt.length; return !schritt(q.k()); })); assert.deepEqual(s.T.e.gesagt.slice(0, n).filter(t => /Durchsage|Kinderwagen|Schichtwechsel|Herr Klemm|Park-App|Familienchat/.test(t)), []);
   s.T.vor(1); assert.ok(s.T.e.gesagt.some(t => /Park-App ist da/.test(t)));
+  s.bis(q => { const b = q.T.welt.blatt; if (b?.name === 'Herr Klemm') assert.equal(b.bild, null, 'nicht das Gesicht von Rosi Polster'); assert.ok(!/Kinderwagen/.test(q.T.e.gesagt.join())); return stunde(q.k()) === 3; }); assert.equal(stunde(s.k()), 3);
+  s.T.welt.zu(); for (let i = 0; i < 9 && s.T.welt.reise; i++) { s.T.welt.reiseAus(); s.takt(); } assert.ok(s.flags()['ziel-ort']); assert.match(s.T.welt.knoepfe()[0].name, /^Weiter/); assert.equal(s.T.welt.hud().ziel, '', 'der Knopf führt hin, „Weg: …“ steht nicht noch einmal da');
 });
 test('Der Leitstand gehört Herrn Klemm: Das Pult der Suite führt zu ihm, danach zur Tafel; umgeschaltet wird bei ihm oder dort; der Rundgang lässt sich beenden', () => {
   const T = testWelt(); T.view('park-hafenhotel-og5', 10, 144); Object.assign(T.welt.stand.flags, { 'einzug-schritt': 2, 'eigentuemer-umbenannt': true }); T.vor(1); T.vor(1); T.welt.zu();
