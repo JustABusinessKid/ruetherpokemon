@@ -3,26 +3,29 @@
 import { hhmm, wirke } from '../../ibiza/kern.js';
 import { park } from '../simwelt.js';
 import { AKTE } from '../bild/hafenstadt-show.js';
-import { H, SHOW, KURZ, SHOWAUS, ZUSCHAUEN, an, w } from './hilfe.js';
+import { H, SHOW, KURZ, LICHT, SCHAU, SHOWAUS, RAEUM, ZU, AUS, ZUSCHAUEN, an, w } from './hilfe.js';
 
 export const EINLASS = H('einlass'), KAPITAEN = H('sturmwind'), STEG = [181, 210], SHOWZEIT = 1170, SHOWENDE = 1185;
 const NAMEN = { stille: 'Der Leuchtturm geht aus', sturm: 'Der Kapitän ruft den Sturm', fontaenen: 'Zwölf Fontänen', fassaden: 'Das Meer steigt an den Häusern', schiff: 'Ein Schiff über den Dächern', finale: 'Warmes Licht' };
 const am = { karte: 'park', at: [182, 206] }, GEWITTER = { wetter: 'gewitter' };
 export const LAEUFT = { ereignis: SHOW };
+const GRUND = { [SHOWAUS]: 'Gewitterschutz', [RAEUM]: 'Räumung', [ZU]: 'Park geschlossen' };
 
 export const ereignisse = [
-  { id: EINLASS, name: 'Die Leute stellen sich ans Hafenbecken', um: '19:05', dauer: 25, ort: 'park.hafenbecken', wenn: { nicht: GEWITTER }, text: 'In 25 Minuten beginnt die Abendshow am Hafenbecken. Vorn wird man nass.' },
-  { id: SHOW, name: 'Abendshow: Der Kapitän ruft den Sturm', um: '19:30', dauer: 15, ort: 'park.hafenbecken', wenn: { nicht: GEWITTER },
+  { id: EINLASS, name: 'Die Leute stellen sich ans Hafenbecken', um: '19:05', dauer: 25, ort: 'park.hafenbecken', wenn: { nicht: GEWITTER }, grund: 'Gewitter', text: 'In 25 Minuten beginnt die Abendshow am Hafenbecken. Vorn wird man nass.' },
+  { id: SHOW, name: 'Abendshow: Der Kapitän ruft den Sturm', um: '19:30', dauer: 15, ort: 'park.hafenbecken', wenn: { nicht: GEWITTER }, grund: 'Gewitter',
     darin: AKTE.map(([id, ab, dauer]) => ({ id: H(`akt-${id}`), name: NAMEN[id], ab, dauer, ...(id === 'finale' && { wirkung: { effekt: { art: 'jubelt', ...am, r: 34, ms: 9000 } } }), ...(id === 'sturm' && { wirkung: { effekt: { art: 'ruft', karte: 'park', at: [181.5, 209], text: 'WIND! WO BLEIBT ER?', ms: 4200 } } }) })) },
-  { id: SHOWAUS, name: 'Die Abendshow fällt aus', dauer: 15, tage: [], ort: 'park.hafenbecken', sperrt: { grund: 'Gewitterschutz', ereignisse: [SHOW, EINLASS] } },
-  { id: KURZ, name: 'Lichtbilder am Nordufer', um: Array.from({ length: 12 }, (_, i) => hhmm(1200 + 15 * i)), dauer: 4, ort: 'park.hafenbecken', wenn: { nicht: GEWITTER } },
+  ...AUS.map(id => ({ id, name: 'Die Abendshow fällt aus', dauer: 15, tage: [], ort: 'park.hafenbecken', sperrt: { grund: GRUND[id], ereignisse: [SHOW, EINLASS] } })),
+  // Eine Zeile im Programm, darin zwölf Bilder von 20:00 bis 22:45 Uhr
+  { id: LICHT, name: 'Lichtbilder am Nordufer, alle 15 Minuten', um: '19:45', dauer: 184, ort: 'park.hafenbecken', wenn: { nicht: GEWITTER }, grund: 'Gewitter', darin: [{ id: KURZ, name: 'Lichtbild', alle: 15, dauer: 4 }] },
 ];
 
 // Sagt die Zentrale ab (Gewitter in der Nähe, Räumung), fällt die Show auch hier aus. Ohne Simulation entscheidet das Wetter allein
 export function minute(k) {
-  const { l } = k; if (l.min < SHOWZEIT || l.min >= SHOWENDE || an(l, SHOWAUS)) return;
-  const b = park(k)?.lies('betrieb'); if (an(l, SHOW) && !(b && b.minute >= SHOWZEIT && b.minute < SHOWENDE /* die Zentrale rechnet bis zu einer Minute voraus */ && !b.abendshow)) return;
-  wirke({ loese: { [SHOWAUS]: Math.ceil(SHOWENDE - l.min) }, ton: 'warn' }, k);
+  const { l } = k; if (l.min < SHOWZEIT || l.min >= SHOWENDE || AUS.some(id => an(l, id))) return;
+  const S = park(k), b = S?.lies('betrieb'); if (an(l, SHOW) && !(b && b.minute >= SHOWZEIT && b.minute < SHOWENDE /* die Zentrale rechnet bis zu einer Minute voraus */ && !b.abendshow)) return;
+  const id = S?.lies('gaeste')?.raeumung ? RAEUM : b?.offen === false ? ZU : SHOWAUS;
+  wirke({ loese: { [id]: Math.ceil(SHOWENDE - l.min) }, ton: 'warn' }, k);
 }
 
 // Der Kai: 36 Leute stehen ab fünf nach sieben am Wasser, einer neben dem anderen
@@ -38,8 +41,8 @@ export const zuschauer = { id: H('zuschauer'), n: 36, versatz: 8, tags: ['besuch
 const stumm = id => ({ nummer: H(`akt-${id}`), wenn: () => false, rede: [{ sagt: NAMEN[id] }] }); // ein Akt ohne Gespräch: Es öffnet sich nichts, aber sein Name steht unter dem Balken
 const nass = n => ({ nass: n });
 export const aktivitaeten = {
-  [ZUSCHAUEN]: { name: 'Abendshow', form: 'dauer', bis: SHOW, tempo: 1, ort: 'park.hafenbecken', platz: 'aussicht', haltung: 'steht', wenn: LAEUFT, sperre: 'Die Abendshow läuft um 19:30 Uhr. Gerade nicht.',
-    text: 'Hafenbecken, der Turm ist dunkel. Das Wasser wartet.', umzug: 'Blitz über dem Park. Die Show bricht ab, alle ziehen unter die Dächer.', wirkt: { laune: 40, erholung: 12 },
+  [ZUSCHAUEN]: { name: 'Abendshow', form: 'dauer', bis: SHOW, tempo: 1, ort: 'park.hafenbecken', haltung: 'steht' /* ohne platz: Sonst steht jeder der Familie an einem anderen Ufer */, wenn: LAEUFT, sperre: 'Die Abendshow läuft um 19:30 Uhr. Gerade nicht.',
+    text: 'Hafenbecken, der Turm ist dunkel. Das Wasser wartet.', umzug: 'Eine ruhige Durchsage, dann geht das Licht an. Die Show bricht ab, der Kai leert sich.', wirkt: { laune: 40, erholung: 12 },
     szenen: [
       stumm('stille'),
       { nummer: H('akt-sturm'), figur: KAPITAEN, rede: [{ sagt: 'Der Kapitän steht auf dem Steg, das Sprachrohr in der Faust. „Allein schaff ich das nicht! Ihr da am Kai! Ruft den WIND!“', wahl: [
@@ -55,12 +58,24 @@ export const aktivitaeten = {
     ende: [{ wirkung: { sammle: { [H('entdeckungen')]: H('e-show') }, zaehle: H('show-gesehen'), merkeBei: { [KAPITAEN]: { show: true } }, erholung: 4 } }, { wenn: { nicht: { flag: 'eigentuemer-umbenannt' } }, wirkung: { nie: H('show'), tagebuch: 'Die Abendshow gesehen: Ein Schiff fährt über die Dächer, und keiner ruft an.' } },
       { wenn: { flag: 'eigentuemer-umbenannt' }, wirkung: { nie: H('show'), tagebuch: 'Die Abendshow gesehen. Am Ende steht „Rütherland“ auf dem Wasser. Der Name hält, bis die Pumpe ausgeht.' } }],
     abbruch: { laune: -1 }, fertig: 'Der Leuchtturm geht wieder an. Eine Sekunde lang sagt keiner etwas. Ab acht gibt es alle 15 Minuten Lichtbilder auf den Häusern.' },
+  [SCHAU]: { name: 'Lichtbilder', form: 'dauer', bis: KURZ, tempo: 1, ort: 'park.hafenbecken', haltung: 'steht', wenn: { ereignis: KURZ }, sperre: 'Gerade sind die Häuser nur Häuser.',
+    text: 'Nordufer. Die Fassaden leuchten, und auf ihnen schwimmt etwas, das da nicht wohnt.', umzug: 'Der Projektor geht aus. Es blitzt.', wirkt: { laune: 30 }, abbruch: {}, fertig: 'Die Häuser sind wieder Häuser. Ein Kind fragt, wo die Fische jetzt schlafen.' },
 };
+export const naechstes = L => 1200 + 15 * Math.max(0, Math.ceil((L.min + 0.5 - 1200) / 15)); // die Minute, zu der das nächste Lichtbild anfängt; das letzte um 22:45
 
-const ABEND = { zeit: ['17:30', '19:30'], nicht: { eins: [GEWITTER, { ereignis: SHOWAUS }] } };
+const ABEND = { zeit: ['17:30', '19:30'], nicht: { eins: [GEWITTER, { ereignis: AUS }] } };
+export const LICHTPLATZ = [182, 175]; // von hier stehen die bestrahlten Häuser genau vor einem
+const GEHT = { text: 'Weitergehen' };
 export const punkte = [
   { id: H('show-kai'), ort: 'park.hafenbecken', platz: 'aussicht', jede: true, name: 'Platz am Wasser', zeichen: 'stern', wenn: ABEND, rede: [{ sagt: k => `Heute, 19:30 Uhr: Der Leuchtturm geht aus, der Kapitän ruft den Sturm. 15 Minuten, Eintritt frei, vorn nass.${k.l.min < SHOWZEIT - 25 ? ' Noch ist Platz.' : ' Es wird voll.'}`, wahl: [
     { text: 'Hier warten bis halb acht', wirkung: { warte: { bis: '19:30' } }, sagt: 'Ihr nehmt den Platz am Geländer. Wer jetzt noch Pommes holt, steht später hinten.' }, { text: 'Später wiederkommen', sagt: 'Der Platz verspricht nichts.' }] }] },
   { id: H('show-jetzt'), ort: 'park.hafenbecken', platz: 'aussicht', jede: true, name: 'Abendshow ansehen', zeichen: 'stern', wenn: LAEUFT, tun: { aktivitaet: ZUSCHAUEN } },
-  { id: H('show-aus-schild'), ort: 'park.hafenbecken', platz: 'aussicht', jede: true, name: 'Heute keine Show', zeichen: 'ausruf', wenn: { ereignis: SHOWAUS }, rede: [{ sagt: 'Ein Schild am Geländer, frisch gewischt: „Heute keine Abendshow. Der echte Sturm hat Vorrang.“ Morgen um 19:30 Uhr wieder.' }] },
+  { id: H('licht'), karte: 'park', at: LICHTPLATZ, name: 'Lichtbilder ansehen', zeichen: 'stern', wenn: { ereignis: LICHT }, rede: [
+    { wenn: { ereignis: KURZ }, sagt: 'Der Projektor summt. Auf den Häusern gegenüber bewegt sich etwas, und es ist kein Bewohner.', wahl: [{ text: 'Ansehen', tun: { aktivitaet: SCHAU } }, GEHT] },
+    { wenn: k => naechstes(k.l) <= 1365, sagt: k => `Der Projektor ruht. Das nächste Lichtbild kommt um ${hhmm(naechstes(k.l))} Uhr, auf den Häusern gleich hier. Alle 15 Minuten eins, das letzte um 22:45 Uhr.`, wahl: [{ text: 'Auf das nächste Bild warten', wirkung: k => wirke({ warte: { bis: hhmm(naechstes(k.l)) } }, k), sagt: 'Ihr stellt euch hin. Neben euch steht schon einer mit Klappstuhl. Er kennt den Fahrplan.' }, GEHT] },
+    { sagt: 'Der Projektor ist aus. Morgen um acht malt er weiter.' }] },
+  { id: H('show-aus-schild'), ort: 'park.hafenbecken', platz: 'aussicht', jede: true, name: 'Heute keine Show', zeichen: 'ausruf', wenn: { ereignis: AUS }, rede: [
+    { wenn: { ereignis: RAEUM }, sagt: 'Ein Schild am Geländer: „Heute keine Abendshow. Der Park wird geräumt. Bitte ruhig zum nächsten Ausgang.“ Darunter ein Pfeil. Morgen um 19:30 Uhr wieder.' },
+    { wenn: { ereignis: ZU }, sagt: 'Ein Schild am Geländer: „Heute keine Abendshow. Der Park hat schon geschlossen.“ Morgen um 19:30 Uhr wieder.' },
+    { sagt: 'Ein Schild am Geländer, frisch gewischt: „Heute keine Abendshow. Der echte Sturm hat Vorrang.“ Morgen um 19:30 Uhr wieder.' }] },
 ];

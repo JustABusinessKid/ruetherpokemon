@@ -1,11 +1,15 @@
 // Park-Welt, Paket „hafenstadt“: das Album „Hafen im Bild“. Zwölf Fotostellen; jede hat ihren Augenblick (Licht, Wetter, ein Ereignis). Steht man zur falschen Zeit da, sagt die Stelle, wann er kommt.
+import { tageslicht } from '../../ibiza/licht.js';
+import { showMinute } from '../bild/hafenstadt-show.js';
 import { H, w, WINTER, WMARKT, MARKT, KURZ } from './hilfe.js';
 
 export const ALBUM = H('motive');
+// Der Strahl dreht sich, wenn es dunkel genug ist (dieselbe Schwelle wie ../bild/leben.js), und in der Abendshow erst wieder zum Schluss, wenn der Turm angeht (hell in ../bild/hafenstadt-show.js)
+export const dreht = L => { const m = showMinute(L); return tageslicht(L.min).lampen > 0.35 && !(m != null && m < 13.1); };
 // [Kennung, Feld, Name, wann der Augenblick da ist, wann er kommt (Hinweis), Anblick, das Bild]
 export const MOTIVE = [
-  ['sonne', [155, 199], 'Sonnenaufgang am Westkai', { zeit: ['06:15', '08:45'], nicht: { wetter: 'nass' } }, 'Morgens, Viertel nach sechs bis Viertel vor neun, wenn es trocken ist.', 'Hinter dem Leuchtturm wird der Himmel orange. Eine Möwe steht genau richtig.', 'Der Turm schwarz, das Wasser aus Gold. Die Möwe hat geblinzelt.'],
-  ['turm', [155, 221], 'Der Lichtkegel', { zeit: ['20:50', '05:00'] }, 'Bei Dunkelheit, wenn das Leuchtfeuer dreht.', 'Der Strahl kommt alle paar Sekunden vorbei. Man muss nur schneller sein als er.', 'Ein weißer Strich über dem ganzen Park. Unten rechts euer Daumen.'],
+  ['sonne', [155, 199], 'Sonnenaufgang am Westkai', { zeit: ['07:15', '08:30'], nicht: { wetter: 'nass' } }, 'Morgens zwischen Viertel nach sieben und halb neun, wenn es trocken ist.', 'Hinter dem Leuchtturm wird der Himmel orange. Eine Möwe steht genau richtig.', 'Der Turm schwarz, das Wasser aus Gold. Die Möwe hat geblinzelt.'],
+  ['turm', [155, 221], 'Der Lichtkegel', k => dreht(k.l), 'Im Dunkeln, von halb sechs am Abend bis zum Morgen, solange das Leuchtfeuer dreht. In der Abendshow ist es aus.', 'Der Strahl kommt alle paar Sekunden vorbei. Man muss nur schneller sein als er.', 'Ein weißer Strich über dem ganzen Park. Unten rechts euer Daumen.'],
   ['licht', [186, 177], 'Lichtbild über den Dächern', { ereignis: KURZ }, 'Am Nordufer, ab acht Uhr abends, alle Viertelstunde ein paar Minuten lang.', 'Auf den Fassaden schwimmt etwas, das keine Fassade ist.', 'Ein leuchtender Fisch, zwei Schornsteine, kein Kommentar.'],
   ['schiff', [179, 177], 'Das Schiff über den Dächern', { ereignis: H('akt-schiff') }, 'Während der Abendshow, wenn am Himmel Segel auftauchen. Es dauert keine drei Minuten.', 'Ein Dreimaster fährt über die Häuser. Er wirft einen Schatten. Das dürfte er nicht.', 'Scharf. Wirklich. Man sieht sogar, dass am Ruder ein Kater steht.'],
   ['regen', [188, 176], 'Der Hafen steht kopf', { wetter: 'nass' }, 'Wenn es regnet oder gerade geregnet hat.', 'Das Pflaster ist ein Spiegel. Die Häuser stehen zweimal da, einmal davon richtig herum.', 'Ihr dreht das Bild um. Es ist genauso gut. Vielleicht besser.'],

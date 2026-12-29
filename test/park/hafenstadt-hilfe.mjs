@@ -1,6 +1,6 @@
 // Paket „hafenstadt“: gemeinsamer Spielhelfer der Tests hafenstadt-*.test.mjs
 import assert from 'node:assert/strict';
-import { testWelt } from './hilfe.mjs';
+import { testWelt, fakeG } from './hilfe.mjs';
 import * as K from '../../js/ibiza/kern.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { stelle } from '../../js/ibiza/uhr.js';
@@ -22,6 +22,7 @@ export function spiel({ zeit = '11:00', karte = 'park', x = 181.5, y = 217.5, r 
   T.zeit = (z, x = {}) => { T.welt.zu(); T.welt.stelle({ zeit: z, ...x }); T.lauf(); };
   T.fig = (id, i = 0) => { const f = F.figur(T.welt.figuren, i ? `${H(id)}#${i}` : H(id)), p = f && F.stand(T.welt.figuren, f, T.welt.lage, { n: 99 }); return p?.karte ? p : null; };
   T.da = e => T.welt.lage.ereignisse.includes(H(e));
+  T.malt = (ebene = 'boden') => { const u = T.v.st.units[0]; T.v.st.objs ||= []; T.v.ebene.male(ebene, fakeG(), { x0: u.x - 9, y0: u.y - 14, x1: u.x + 9, y1: u.y + 14 }, T.e.t); }; // ein Bild: Die goldene Spur läuft und endet beim Zeichnen
   T.gesagt = re => T.e.gesagt.some(t => re.test(t)); T.buch = re => T.s().buch.some(e => re.test(e.text));
   return T;
 }

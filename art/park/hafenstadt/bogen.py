@@ -89,6 +89,15 @@ def maronen(d):
 def kerzen(d):
     for i, x in enumerate((20, 30, 40, 50, 60, 70)): f = ((176, 59, 43), (242, 201, 76), (59, 122, 87))[i % 3]; d.rectangle((x, 52 - i % 2 * 3, x + 4, 63), fill=f, outline=INK); d.point((x + 2, 50 - i % 2 * 3), fill=(255, 250, 200)); d.point((x + 2, 49 - i % 2 * 3), fill=(255, 180, 60))
 bude('budeglueh', (122, 31, 43), gluehwein); bude('budemarone', (59, 92, 76), maronen); bude('budekerze', (47, 78, 126), kerzen)
+im, d = neu('glasdach', 132, 146)  # vier Felder breit, Pfosten zwei Felder hoch; das Glas ist halb durchsichtig, darunter stehen Leute
+for y in range(4, 82):
+    for x in range(4, 128):
+        q = (x + y * 0.6) % 58; im.putpixel((x, y), (236, 248, 255, 96) if q < 7 or 11 < q < 14 else (176, 214, 232, 58))
+for x in (4, 34, 64, 95, 125): d.rectangle((x - 2, 4, x + 2, 82), fill=HOLZ[1]); d.line((x - 1, 4, x - 1, 82), fill=HOLZ[2])
+d.rectangle((2, 40, 129, 43), fill=HOLZ[1]); d.rectangle((1, 2, 130, 7), fill=HOLZ[1]); d.rectangle((1, 78, 130, 85), fill=HOLZ[1]); d.line((2, 79, 129, 79), fill=HOLZ[3])
+for x in (5, 121): d.rectangle((x, 86, x + 6, 143), fill=HOLZ[1]); d.line((x + 1, 86, x + 1, 143), fill=HOLZ[3]); d.rectangle((x - 2, 139, x + 8, 144), fill=HOLZ[0]); d.polygon(((x, 86), (x + 6, 86), (x + (18 if x < 60 else -12), 86), (x + (6 if x < 60 else 0), 98)), fill=HOLZ[0])
+d.polygon([(0, 10), (2, 2), (129, 2), (131, 10)] + [(x, 9 + (x // 11 % 3) * 4) for x in range(126, 4, -11)], fill=SCHNEE); [d.polygon(((x - 5, 78), (x, 75), (x + 9, 75), (x + 13, 78), (x + 4, 81)), fill=SCHNEE) for x in (12, 46, 74, 108)]
+for i, x in enumerate(range(9, 126, 9)): d.ellipse((x, 87 + (i % 2) * 2, x + 3, 90 + (i % 2) * 2), fill=((255, 226, 120), (255, 120, 90), (120, 220, 160))[i % 3], outline=INK)
 im, d = neu('heizpilz', 34, 70); d.rectangle((15, 16, 18, 58), fill=(150, 154, 162)); d.rectangle((9, 56, 24, 66), fill=(110, 114, 122)); d.rectangle((9, 14, 24, 21), fill=(255, 122, 50)); [d.line((x, 15, x, 20), fill=(255, 208, 120)) for x in range(10, 24, 3)]; d.polygon(((2, 14), (10, 5), (23, 5), (31, 14)), fill=(176, 182, 190)); d.polygon(((4, 11), (10, 4), (23, 4), (29, 11), (22, 9), (16, 11), (10, 9)), fill=SCHNEE); rand(im)
 im, d = neu('baum', 128, 190); random.seed(3)
 d.rectangle((58, 164, 69, 186), fill=HOLZ[0]); d.rectangle((44, 176, 83, 188), fill=(122, 31, 43))

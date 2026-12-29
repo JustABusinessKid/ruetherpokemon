@@ -2,12 +2,12 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { fakeG } from './hilfe.mjs';
-import { spiel } from './hafenstadt-hilfe.mjs';
-import { setWetter } from '../../js/ibiza/uhr.js';
-import { setSimulation } from '../../js/park/simwelt.js';
+import { spiel, K } from './hafenstadt-hilfe.mjs';
+import { setWetter, ausfaelle } from '../../js/ibiza/uhr.js';
+import { setSimulation, park } from '../../js/park/simwelt.js';
 import schicht, { AKTE, akt, duesen, showMinute, motivVon, FASSADEN, KAMERA } from '../../js/park/bild/hafenstadt-show.js';
-import { SHOW, KURZ, H } from '../../js/park/hafenstadt/hilfe.js';
-import { STEG, KAI } from '../../js/park/hafenstadt/show.js';
+import { SHOW, KURZ, LICHT, SCHAU, RAEUM, ZU, SHOWAUS, H } from '../../js/park/hafenstadt/hilfe.js';
+import { STEG, KAI, LICHTPLATZ } from '../../js/park/hafenstadt/show.js';
 after(() => { setWetter(null); setSimulation(); });
 
 const betrieb = aus => setSimulation(() => ({ tick() { }, lies: m => (m === 'betrieb' ? { minute: 1175, abendshow: !aus } : null), befehl: () => ({ ok: true }), speichern: () => ({}) }));
@@ -39,7 +39,7 @@ test('Der Abend: Ab fünf nach sieben füllt sich der Kai, der Kapitän geht auf
   T.zeit('19:06'); for (let i = 0; i < 280; i++) T.lauf(250); assert.ok(T.da('einlass')); const p = T.fig('sturmwind'); assert.ok(p.karte === 'park' && karte(p), JSON.stringify([p.x, p.y]));
   assert.ok(amKai(T) >= 20, `${amKai(T)} Zuschauer am Wasser`);
   T.punkt('show-kai#3'); T.wahl(/warten/i); T.welt.weiter(); for (let i = 0; i < 600 && !T.da('show'); i++) T.lauf(250); assert.ok(T.da('show'), T.welt.lage.zeit); assert.ok(amKai(T) >= 34, `${amKai(T)} Zuschauer am Wasser`);
-  T.punkt('show-jetzt#3'); assert.equal(T.welt.akt?.id, H('zuschauen'));
+  T.punkt('show-jetzt#3'); assert.equal(T.welt.akt?.id, H('zuschauen')); T.lauf(3000); assert.ok(T.v.ging.every(([x, y]) => Math.hypot(x - T.v.u.x, y - T.v.u.y) < 6), 'die Familie bleibt zusammen, keiner geht ans andere Ufer');
   const sah = []; for (let i = 0; i < 700 && T.welt.akt; i++) { T.lauf(150); if (T.welt.blatt?.wahl) { sah.push(T.text()); T.wahl(sah.length === 1 ? /WIII/ : /Kante/); T.welt.weiter(); } }
   assert.equal(sah.length, 2, sah.join('\n')); assert.match(sah[0], /WIND/); assert.ok(T.album('e-show')); assert.ok(T.buch(/Schiff fährt über die Dächer/)); assert.ok(T.s().leib.viktor.werte.nass > 0 || T.s().werte.nass > 0, 'an der Kante wird man nass');
   assert.ok(T.gesagt(/geht wieder an/)); T.zeit('20:00'); T.sprich('sturmwind'); assert.match(T.text(), /Ihr wart das/);
@@ -60,4 +60,29 @@ test('Der Kapitän erzählt seinen Sturm in vier Teilen, danach steht er im Hafe
   setSimulation(null); const T = spiel({ zeit: '13:00' }); const teile = [];
   for (let i = 0; i < 4; i++) { teile.push(T.sprich('sturmwind')); T.welt.waehle(0); }
   assert.equal(new Set(teile).size, 4); assert.ok(T.album('e-sturm')); assert.match(T.sprich('sturmwind'), /Wind/);
+});
+
+test('Absage: Der Grund stimmt, bei Gewitter der Sturm, bei Räumung die Räumung, nach Parkschluss der Parkschluss', () => {
+  const sim = (gaeste, offen) => setSimulation(() => ({ tick() { }, lies: m => (m === 'betrieb' ? { minute: 1175, abendshow: false, offen } : m === 'gaeste' ? gaeste : null), befehl: () => ({ ok: true }), speichern: () => ({}) }));
+  for (const [gaeste, offen, id, grund, schild, sagt, wo] of [[{ raeumung: { von: 1160 } }, true, RAEUM, 'Räumung', /geräumt/, /von Bord/, 'park'], [{}, false, ZU, 'Park geschlossen', /geschlossen/, /schon zu/, 'park'], [{ schutz: { an: true } }, true, SHOWAUS, 'Gewitterschutz', /echte Sturm/, /Schutzbereich/, 'park-hafenkneipe']]) {
+    sim(gaeste, offen); const T = spiel({ zeit: '19:29' }); for (let i = 0; i < 70; i++) T.lauf(200); T.zeit('19:40'); T.lauf(5000);
+    assert.deepEqual([RAEUM, ZU, SHOWAUS].filter(q => T.welt.lage.ereignisse.includes(q)), [id]); assert.ok(!T.da('show')); assert.match(T.punkt('show-aus-schild#3'), schild); assert.match(T.sprich('sturmwind'), sagt); assert.equal(T.fig('sturmwind').karte, wo);
+    assert.equal(ausfaelle(T.welt.lage).find(a => a.id === SHOW)?.grund, grund); if (id !== SHOWAUS) assert.ok(!/Sturm hat Vorrang|Schutzbereich/.test(T.punkt('show-aus-schild#3') + T.sprich('sturmwind')));
+  }
+});
+
+test('Absage: Eine Räumung in der echten Simulation kommt bis an das Schild und zum Kapitän', () => {
+  setSimulation(); const T = spiel({ zeit: '19:10' }); T.lauf(5000); assert.ok(park(K.kontext(T.s(), T.welt.lage, {})).befehl('gaeste', { art: 'raeumung' }).ok); for (let i = 0; i < 28; i++) T.lauf(5000);
+  assert.ok(T.welt.lage.ereignisse.includes(RAEUM) && !T.da('show'), T.welt.lage.zeit); assert.match(T.punkt('show-aus-schild#3'), /geräumt/); assert.match(T.sprich('sturmwind'), /von Bord/); setSimulation(null);
+});
+
+test('Lichtbilder: „Hin“ führt vor die bestrahlten Häuser; dort wartet man auf das nächste, und beim Ansehen fährt die Kamera alle ab', () => {
+  setSimulation(null); const T = spiel({ zeit: '20:06', x: 182.5, y: 218.5 }), P = LICHTPLATZ.map(q => q + 0.5);
+  assert.ok(T.da('lichtbilder') && !T.da('projektion')); T.welt.reiseZum(LICHT, 'park.hafenbecken'); for (let i = 0; i < 400 && T.welt.blatt?.art === 'reise'; i++) T.lauf(250); assert.ok(Math.hypot(T.v.u.x - P[0], T.v.u.y - P[1]) < 1.5, `${T.v.u.x},${T.v.u.y}`);
+  const [bx, by, breit] = KAMERA.licht; for (const f of FASSADEN) { const y = f.reduce((s, p) => s + p[1], 0) / f.length; assert.ok(Math.abs(y - by) < breit * 780 / 412 / 2, 'die Häuser liegen im Bild'); } assert.ok(Math.abs(P[1] - by) < 6 && bx > 170);
+  T.zeit('20:06'); const t = T.punkt('licht'); assert.match(t, /20:15 Uhr/); T.wahl(/warten/); T.welt.weiter?.(); T.welt.zu(); for (let i = 0; i < 400 && !T.da('projektion'); i++) T.lauf(250); assert.ok(T.da('projektion'), T.welt.lage.zeit); assert.ok(T.welt.lage.min < 1217, T.welt.lage.zeit);
+  T.punkt('licht'); T.wahl(/Ansehen/); assert.equal(T.welt.akt?.id, SCHAU); const x = [], g = { kx: () => ({ gerade: () => [{ akt: { id: SCHAU }, blatt: true }] }), karte: 'park', TILE: 32, s: { flags: {} }, u: { x: P[0], y: P[1] } };
+  for (let m = 1215; m < 1219; m += 0.05) { const l = { min: m, tag: T.welt.lage.tag, ereignisse: [LICHT, KURZ], wetter: {} }; schicht.takt({ ...g, L: l, view: { x0: 176, y0: 163, x1: 189, y1: 188 }, v: { zoom: 1 }, echt: m * 5000 }, 250); const b = schicht.blick('park'); if (b && m > 1215.6) x.push(b.x); }
+  assert.ok(Math.min(...x) < 164 && Math.max(...x) > 197, `Schwenk von ${Math.min(...x).toFixed(0)} bis ${Math.max(...x).toFixed(0)}`); for (let i = 0; i < 40; i++) schicht.takt({ ...g, L: { min: 1222, tag: 3, ereignisse: [], wetter: {} }, view: { x0: 176, y0: 163, x1: 189, y1: 188 }, v: { zoom: 1 } }, 250); assert.equal(schicht.blick('park'), null, 'danach ist die Kamera wieder frei');
+  for (let i = 0; i < 700 && T.welt.akt; i++) T.lauf(150); assert.ok(!T.welt.akt); T.zeit('22:50'); T.lauf(1000); assert.ok(!T.da('lichtbilder'));
 });

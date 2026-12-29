@@ -88,12 +88,12 @@ export const lampen = () => (W ||= (() => { // Laternen und Fenster, die im Beck
 const spiegel = () => (vorrat ||= [[255, 214, 138], [255, 190, 112], [255, 236, 190]].map((f, n) => { const c = Object.assign(document.createElement('canvas'), { width: 16, height: 80 }), g = c.getContext('2d'); for (let y = 0; y < 80; y += 2) { const k = (1 - y / 80) ** 1.1, b = 1.5 + 5 * rnd(y, n, S); g.fillStyle = `rgba(${f},${(0.8 * k * (0.35 + 0.65 * rnd(y, n + 3, S))).toFixed(2)})`; g.fillRect(Math.round(8 - b + 3 * (rnd(y, n + 6, S) - 0.5)), y, Math.max(2, Math.round(b * 1.8)), rnd(y, n + 9, S) < 0.5 ? 1 : 2); } return c; }));
 
 const wagen = L => { const m = L.min; return m < 540 || m > 1290 ? [2] : [0, 1, 2, 3, 4, 5].filter(i => rnd(i, Math.floor(m / 45), S + 5) < (m < 1200 ? 0.75 : 0.35)); }; // einer bleibt über Nacht stehen
-export const FAHREN = { n: 5 }; // so viele Boote fahren gerade (der Hafenmeister fragt danach)
+export const FAHREN = { n: 0 }; // so viele Boote fahren gerade (der Hafenmeister fragt danach): in jedem Bild frisch gezählt, auch wenn sie nicht im Ausschnitt sind; bei Gewitter liegen alle fest
 let da = 1; // Boote ziehen sich bei Gewitter zurück (0..1)
 
 export default {
   id: 'hafenstadt', karten: ['park'],
-  takt(c, dt = 16) { da = klemm(da + (c.L.wetter?.gewitter ? -1 : 1) * dt / 3500); moewen(c); if (DOM) ruft(c); },
+  takt(c, dt = 16) { da = klemm(da + (c.L.wetter?.gewitter ? -1 : 1) * dt / 3500); FAHREN.n = da > 0 ? boote(c.L, c.echt).length : 0; moewen(c); if (DOM) ruft(c); },
   boden(g, c) {
     const v = c.view; if (!v || !hier(v)) return;
     const im = bogen(c), { echt: t, L } = c, a0 = g.globalAlpha, weit = fern(g, 0.45), tw = sanft() ? 0 : t;
@@ -104,7 +104,7 @@ export default {
       for (const [x, y, z] of KAEMME) { if (!inSicht(v, x, y, 2)) continue; const p = (tw / (5200 - 1800 * z) * s + z * 7) % 1, X = Math.round((x + (p - 0.5) * 1.6) * T), Y = Math.round((y + Math.sin(p * 3 + z * 9) * 0.12) * T), b = Math.round(14 + 16 * Math.sin(Math.PI * p)); g.globalAlpha = 0.34 * Math.sin(Math.PI * p); g.fillRect(X - b, Y, b * 2, 2); g.fillRect(X - b - 5, Y + 2, 7, 2); g.fillRect(X + b - 2, Y + 2, 7, 2); }
     }
     if (da > 0) { // Boote mit Kielwasser, unter den Brücken verschwinden sie
-      const alle = boote(L, t), l = alle.filter(b => inSicht(v, b.x, b.y, 4)); FAHREN.n = alle.length;
+      const l = boote(L, t).filter(b => inSicht(v, b.x, b.y, 4));
       if (l.length) {
         g.save(); unter(g, v); g.fillStyle = '#E4F6FB';
         for (const b of l) {

@@ -26,5 +26,6 @@ export default {
     ...leute.eintraege.map(q => E(...q)), ...funde.eintraege ],
   belohnung: [{ ab: 10, text: 'Zehn Einträge: Die Hafenleute grüßen jetzt zuerst.', wirkung: { ruf: { personal: 6 }, sats: 300 } }, { ab: 20, text: 'Zwanzig Einträge: Euer Name steht im Buch des Hafenmeisters, auf Seite drei.', wirkung: { ruf: { personal: 8 }, sats: 600 } },
     { alle: true, text: `Alle ${VOLL} Einträge: Der Hafen gehört euch. Diesmal wirklich.`, wirkung: { ruf: { personal: 15 }, sats: 2100, tagebuch: 'Das Hafenbuch ist voll. Lene hat uns als Legende in die Karte gezeichnet.' } }] } },
+  umwelt: winter.umwelt,
   on: { minute: k => { winter.minute(k); show.minute(k); klang.minute(k); }, tag: winter.minute },
 };

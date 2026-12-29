@@ -1,12 +1,12 @@
 // Park-Welt, Bildschicht „hafenstadt-show“: die Abendshow um 19:30 Uhr am Hafenbecken und die kurzen Projektionen danach (js/park/hafenstadt/show.js).
 // Sechs Akte: Der Leuchtturm erlischt, der Kapitän ruft den Sturm, zwölf Fontänen, Projektionen auf den Fassaden, ein Schiff über den Dächern, warmes Licht. Alles aus der Minute der Show
-// gerechnet; gezeichnet über der Nacht, aufgehellt wie echtes Licht. Wer zusieht (Aktivität hafenstadt-zuschauen, Blatt offen), dem führt die Schicht die Kamera.
+// gerechnet; gezeichnet über der Nacht, aufgehellt wie echtes Licht. Wer zusieht (Aktivität hafenstadt-zuschauen oder hafenstadt-lichtschau, Blatt offen), dem führt die Schicht die Kamera.
 // prefers-reduced-motion: kein Wetterleuchten, die Kamera steht.
 import { rnd, hashStr, REG } from '../../ibiza/kern.js';
 import { ereignisZeiten } from '../../ibiza/uhr.js';
 import { sanft } from './leben.js';
 import { bogen, stueck, inSicht } from './hafenstadt.js';
-import { H, SHOW, KURZ, WINTER, ZUSCHAUEN, DUESEN, INSEL, an, parkname } from '../hafenstadt/hilfe.js';
+import { H, SHOW, KURZ, SCHAU, WINTER, ZUSCHAUEN, DUESEN, INSEL, an, parkname } from '../hafenstadt/hilfe.js';
 
 const T = 32, S = hashStr('hafenstadt-show'), DOM = typeof document !== 'undefined', klemm = v => Math.max(0, Math.min(1, v)), weich = v => { const q = klemm(v); return q * q * (3 - 2 * q); };
 // Die Akte: [Kennung, Beginn, Dauer] in Minuten der Show; show.js macht daraus die Augenblicke des Ereignisses
@@ -49,29 +49,30 @@ export function duesen(a, s) { // → je Düse [Höhe, Farbe] oder null, wenn ke
 const Z = { a: null, m: null, nah: 0, akt: '', schaut: 0, frage: 0, z0: 0, z: 0, x: 0, y: 0, u: null, name: '' };
 const MUSIK = { stille: [{ f: 82, t: 1.6, type: 'sawtooth', g: 0.09 }], sturm: [{ f: 55, f2: 70, t: 1.2, type: 'sawtooth', g: 0.12 }], fontaenen: 'wave', fassaden: [523, 659, 784, 1047].map(f => ({ f, t: 0.12, type: 'triangle', g: 0.08 })), schiff: [{ f: 98, t: 0.9, type: 'sawtooth', g: 0.1 }, { f: 0, t: 0.2 }, { f: 98, t: 1.4, type: 'sawtooth', g: 0.1 }], finale: 'bells' };
 // Wohin die Kamera schaut und wie viele Felder sie breit ist
-export const KAMERA = { stille: [182, 196, 26], sturm: [181, 200, 40], fontaenen: [182, 203, 40], fassaden: [180, 176, 34], schiff: [181, 177, 40], finale: [182, 203, 44] };
-const SCHIFF = p => 144 + p * 78, FAHRT = { fassaden: p => 157 + 46 * weich(p * 1.1), schiff: p => Math.max(158, Math.min(206, SCHIFF(p) + 3)) }; // wohin sie dabei schwenkt
+export const KAMERA = { stille: [182, 196, 26], sturm: [181, 200, 40], fontaenen: [182, 203, 40], fassaden: [180, 176, 34], schiff: [181, 177, 40], finale: [182, 203, 44], licht: [180, 172, 34] };
+const SCHIFF = p => 144 + p * 78, FAHRT = { fassaden: p => 157 + 46 * weich(p * 1.1), licht: p => 157 + 46 * weich(p * 1.1), schiff: p => Math.max(158, Math.min(206, SCHIFF(p) + 3)) }; // wohin sie dabei schwenkt
 
 function takt(c, dt = 16) {
   const { L } = c, v = c.view, m = showMinute(L), a = m == null ? null : akt(m), hier = !!v && v.x1 > 118 && v.x0 < 250 && v.y1 > 100 && v.y0 < 262;
   Z.m = m; Z.a = a; Z.nah = klemm(Z.nah + (hier ? 1 : -1) * dt / 700); Z.name = c.s?.flags?.[H('logbuch')] === 7 && Math.floor(m * 6) % 2 ? 'Ahoi, Rüthers!' : parkname({ s: c.s }); // wer dem Kapitän das Logbuch wiedergebracht hat, wird gegrüßt
   if (a?.id !== Z.akt) { Z.akt = a?.id || ''; if (a && hier && a.m < 0.5) c.kx?.().env?.ton?.(MUSIK[a.id]); }
   // Zuschauer: Die Kamera zieht auf und geht am Ende zurück auf den Ausschnitt von vorher
-  Z.frage -= dt; if (Z.frage <= 0) { Z.frage = 200; Z.u = m != null && c.v ? c.kx?.().gerade?.().some(q => !q.ids && q.akt?.id === ZUSCHAUEN && q.blatt) : false; }
-  const los = !!Z.u && !!a; if (los && !Z.schaut) { Z.z0 = c.v.zoom; Z.x = (v.x0 + v.x1) / 2; Z.y = (v.y0 + v.y1) / 2; Z.z = Z.z0; }
+  const K = a ? null : lauf(L, KURZ), was = a || (K && { id: 'licht', p: K.m / (K.m + K.rest) });
+  Z.frage -= dt; if (Z.frage <= 0) { Z.frage = 200; Z.u = was && c.v ? c.kx?.().gerade?.().some(q => !q.ids && [ZUSCHAUEN, SCHAU].includes(q.akt?.id) && q.blatt) : false; }
+  const los = !!Z.u && !!was; if (los && !Z.schaut) { Z.z0 = c.v.zoom; Z.x = (v.x0 + v.x1) / 2; Z.y = (v.y0 + v.y1) / 2; Z.z = Z.z0; }
   Z.schaut = klemm(Z.schaut + (los ? 1 : -1) * dt / 1400);
   if (!Z.schaut || !c.v) return;
-  const breit = (v.x1 - v.x0) * c.v.zoom, [zx, zy, b] = KAMERA[a?.id || 'finale'], f = sanft() ? 1 : 1 - Math.exp(-dt / 900), u = c.u;
-  const ziel = los ? [FAHRT[a.id] && !sanft() ? FAHRT[a.id](a.p) : zx, zy + b * 0.14, Math.min(Z.z0, breit / b)] : [u?.x ?? Z.x, u?.y ?? Z.y, Z.z0];
+  const breit = (v.x1 - v.x0) * c.v.zoom, [zx, zy, b] = KAMERA[was?.id || 'finale'], f = sanft() ? 1 : 1 - Math.exp(-dt / 900), u = c.u;
+  const ziel = los ? [FAHRT[was.id] && !sanft() ? FAHRT[was.id](was.p) : zx, zy + b * 0.14, Math.min(Z.z0, breit / b)] : [u?.x ?? Z.x, u?.y ?? Z.y, Z.z0];
   const g = los ? f : Math.min(1, dt / 260); Z.x += (ziel[0] - Z.x) * g; Z.y += (ziel[1] - Z.y) * g; Z.z += (ziel[2] - Z.z) * g;
 }
 
 const pfad = g => { g.beginPath(); for (const p of FASSADEN) { p.forEach(([x, y], i) => (i ? g.lineTo(x * T, y * T) : g.moveTo(x * T, y * T))); g.closePath(); } };
-function motiv(g, im, was, t, k) { bilder(g, im, was, t, k * 0.3, false); bilder(g, im, was, t, k, true); } // hell auf den Fassaden, ein Rest davon liegt auf Dächern und Pflaster daneben
+function motiv(g, im, was, t, k) { bilder(g, im, was, t, k * 0.3, false); bilder(g, im, was, t, k, true); } // hell auf den Fassaden; daneben liegt ein Rest der Figuren auf Dächern und Pflaster, aber keine Fläche: Die hätte eine Kante quer durchs Wasser
 function bilder(g, im, was, t, k, fassade) { // k 0..1 = Helligkeit
   const [x0, y0, x1, y1] = ZIEL, W = x1 - x0, H = y1 - y0, z = (i, n) => rnd(i, n, S);
   g.save(); if (fassade) { pfad(g); g.clip(); } g.globalCompositeOperation = 'lighter';
-  g.globalAlpha = 0.4 * k; g.fillStyle = { wale: '#1E5FB4', fische: '#1E7FA8', quallen: '#4A2E9A', sterne: '#1C2C78', kompass: '#6A4A18', anker: '#1E5F8A', flocken: '#3A6FA8' }[was]; g.fillRect(x0 * T, y0 * T, W * T, H * T);
+  if (fassade) { g.globalAlpha = 0.4 * k; g.fillStyle = { wale: '#1E5FB4', fische: '#1E7FA8', quallen: '#4A2E9A', sterne: '#1C2C78', kompass: '#6A4A18', anker: '#1E5F8A', flocken: '#3A6FA8' }[was]; g.fillRect(x0 * T, y0 * T, W * T, H * T); }
   g.globalAlpha = 0.95 * k;
   if (was === 'wale') { for (let i = 0; i < 2; i++) { const p = (t / 15000 + i * 0.5) % 1; stueck(g, im, 'pwal', x0 - 9 + p * (W + 18), y0 + 7 + i * 4 + Math.sin(t / 1600 + i * 3) * 1.2, { gross: 3.4 - i, flip: true }); } }
   if (was === 'fische' || was === 'wale') for (let i = 0; i < (was === 'wale' ? 9 : 26); i++) { const r = z(i, 1) < 0.5 ? 1 : -1, p = (t / (7000 + 6000 * z(i, 2)) + z(i, 3)) % 1; stueck(g, im, `pfisch${1 + i % 3}`, r > 0 ? x1 + 2 - p * (W + 4) : x0 - 2 + p * (W + 4), y0 + 2 + z(i, 4) * (H - 4) + Math.sin(t / 500 + i) * 0.3, { flip: r < 0, gross: 1 + 0.6 * z(i, 5) }); }
