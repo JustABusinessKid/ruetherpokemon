@@ -88,6 +88,15 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P58 | `pk-bau-bild`: Nach Parkschluss liegt das Wasser schwarz und still, ab 7 Uhr wird es wieder blau. Die beiden Wasserfälle bleiben hell | `js/park/bild/licht.js` `ZEITEN.ruhe` |
 | P59 | `pk-bau-bild`: Das Pflaster wird in einer Viertelstunde nass und trocknet in gut einer Stunde. Wo Schnee fällt, ist der Himmel zu: kein Mond, keine Sterne, kein Polarlicht | `js/park/wetter.js` `naesseAm`, `js/park/bild/licht.js` `hell` |
 | P60 | `pk-bau-bild`: Auf den beiden Dachkarten liegt ringsum die Stadt aus der Außenkarte, unscharf und dunkler, weil sie tiefer liegt | `tools/park/wetterkarte.py` `daecher()` |
+| P70 | `kueche`: Bezahlt wird im ganzen Park auf den Eigentümerzettel, je Kopf; abends ab 21:40 Uhr bringt ihn Frau Quittek aus der Buchhaltung | `js/park/kueche/zettel.js` |
+| P71 | `kueche`: Preise, Zutaten und Namen des Personals stehen nicht im Auftrag und sind frei gesetzt; jedes Restaurant hat ein sättigendes Gericht ohne Fleisch und Fisch | `js/park/kueche/lokale/` |
+| P72 | `kueche`: Feine Kleidung im Tempelsaal heißt Merkmal schick bei jedem; wer keines hat, leiht sich ein Sakko. Sitzungen um 17:00, 18:30 und 20:00 Uhr | `js/park/kueche/lokale/dschungel.js` |
+| P73 | `kueche`: Einladung aufs Dach: wer am selben Tag unten in der Kapitänskajüte gegessen hat; Séparées der Hotelbar: wer in den Küchen bekannt ist oder heute fein gegessen hat | `js/park/kueche/lokale/hafen.js` |
+| P74 | `kueche`: Vorbestellt wird für 30 Minuten später, nach 45 Minuten ist das Essen kalt | `js/park/kueche/bau.js` |
+| P75 | `shops`: Läden 9 bis 20 Uhr, Waren kosten je Stück und nicht je Kopf; die Lieferung dauert eine Stunde | `js/park/shops/laeden.js, bote.js` |
+| P76 | `shops`: Andenken und Fotos kommen immer in die Eigentümersuite 528 im Hafenhotel, sechs Plätze und vier Rahmen | `js/park/shops/suite.js` |
+| P77 | `shops`: Fotodruck nur an den acht Bahnen, deren Karte einen Fotostand hat; ein Abzug kostet 12 € | `js/park/shops/foto.js` |
+| P78 | `shops`: Die vier Karten aus den Läden zeigen die Eingänge der versteckten Unterkünfte als Kreuze im Plan, ohne Namen | `js/park/shops/index.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
