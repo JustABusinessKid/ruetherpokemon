@@ -1434,6 +1434,7 @@ diesem Abschnitt widersprechen, gilt dieser.
 
 - Bedingung `gestern` (auch in Tagesabläufen): Ereignis oder Themenabend lief am Vortag. `weltlauf/danach.js` nutzt sie für den Morgen
   nach Stromausfall, Streik, Magenverstimmung und Fluglotsenstreik.
+- Figur hinter einem Tresen: `vor: [x, y]` an der Figur = dorthin läuft, wer sie antippt (höchstens zwei Felder von ihr weg), statt zu ihr hinter die Theke.
 - Knöpfe im Kopf (`knoepfe`): `name` darf `k => Text` sein („Weiter: Check-in“).
 - Posten: `rechnung: <Sats>` = geht auf die Zimmerrechnung und zeigt seinen Preis (Minibar), statt „inklusive“. Hat die Karte einen `zettel`, gilt das auch für
   Posten mit `euro`: Nichts wird beim Servieren abgebucht, das Paket schreibt selbst an (Strandclubs).

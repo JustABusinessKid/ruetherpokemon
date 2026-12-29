@@ -108,7 +108,7 @@ const UWE = { name: 'Uwe, Shuttle', bild: B('detlef'), ohneMerk: true, rede: [
 for (const [id, r] of [['an-3', k => NISCHEN[naechste(k) || 'maschinen']], ['an-4', BUCHUNG], ['an-5', CHECKIN], ['an-6', DETLEF]]) redeZu(id, r);
 
 // ---------- Leute ----------
-const fest = (id, name, bildName, ort, at, tut, rede, nah = []) => ({ id: `lounge-${id}`, name, zeigName: true, nachts: true, tags: ['personal'], bild: B(bildName), tag: [{ von: '05:30', ort, at, tut }], nah, rede });
+const fest = (id, name, bildName, ort, at, tut, rede, nah = [], vor) => ({ ...(vor && { vor }), id: `lounge-${id}`, name, zeigName: true, nachts: true, tags: ['personal'], bild: B(bildName), tag: [{ von: '05:30', ort, at, tut }], nah, rede });
 const steht = (von, bis, ort, at, tut, mehr) => [{ von: '05:30', weg: true }, { von, ort, at, tut, ...mehr }, { von: bis, weg: true }];
 const REISENDE = [
   ['tasche', 'Mann mit Laptoptasche', { hemd: '#3F5E8C', hose: '#28282F', kurz: false, brille: true, haar: '#5A3A1E' }, '06:00', '20:30', `${L}.checkin`, [16, 8], '„Ich stehe hier seit gestern. Es gibt vorn keinen Schalter für Leute, die stehen.“'],
@@ -116,8 +116,8 @@ const REISENDE = [
   ['kind', 'Kind mit Flugzeug', { hemd: '#F2994A', hose: '#26509E', haar: '#8A5D36', kurz: true }, '08:00', '18:30', `${L}.vorschau`, [9, 4], '„Das große da draußen hat zwei Motoren. Meins hat keinen und fliegt trotzdem.“'],
 ];
 export const figuren = [
-  fest('sommer', 'Frau Sommer, Buchung', 'sommer', `${L}.buchung`, [3, 5], 'tippt', BUCHUNG.rede, ruft('an-4', 'Hier wäre die Buchung!', 3)),
-  fest('waage', 'Herr Waage, Check-in', 'waage', `${L}.checkin`, [15, 5], 'wiegt', CHECKIN.rede, ruft('an-5', 'Der Koffer, bitte. Aufs Band.', 3)),
+  fest('sommer', 'Frau Sommer, Buchung', 'sommer', `${L}.buchung`, [3, 5], 'tippt', BUCHUNG.rede, ruft('an-4', 'Hier wäre die Buchung!', 3), [3, 7]),
+  fest('waage', 'Herr Waage, Check-in', 'waage', `${L}.checkin`, [15, 5], 'wiegt', CHECKIN.rede, ruft('an-5', 'Der Koffer, bitte. Aufs Band.', 3), [15, 7]),
   fest('detlef', 'Detlef, Transfer', 'detlef', `${L}.transfer`, [11, 10], 'wartet am Bus', DETLEF.rede, ruft('an-6', 'Einmal zum Park? Bordkarten!', 2.5)),
   fest('uwe', 'Uwe, Shuttle', 'detlef', 'park', [284, 420], 'wartet am Bus', UWE.rede),
   fest('bar', 'Mira, Erfrischungen', 'bar', `${L}.erfrischung`, [12, 4], 'füllt nach', [{ sagt: '„Kaffee und Saft sind frei. Beim Rest schreibe ich mit. Ich schreibe schön.“', wahl: [{ text: 'Was gibt es?', tun: { karte: 'lounge-bar' } }, { text: 'Danke' }] }]),
