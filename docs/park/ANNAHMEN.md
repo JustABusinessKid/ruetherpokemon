@@ -91,10 +91,14 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | `leitstand` 1 | Der Leitstand ist ein Gegenstand (`leitstand-tafel`), den Herr Klemm oder das Pult im Büro ausgibt; danach öffnet ihn auch ein Knopf im Kopf | `js/park/leitstand/index.js` |
 | `leitstand` 2 | Alle Knöpfe gehen auch in Casual; nur Entscheidungen legt dort der Betriebsleiter selbst ab | `js/park/leitstand/seiten.js` |
 | `leitstand` 3 | Werte von `eigentuemer-jahreszeit`: fehlt = Wintertraum, `fruehling`, `sommer` (Nachtpark), `halloween`; `eigentuemer-phase2`: `an`. Ein Schalter erscheint nur, wenn ein Paket ihn zeigt | `js/park/leitstand/seiten.js` |
+| `leitstand` 4 | Vorrang 1 lässt sich im Leitstand nicht abschalten, obwohl der Rechenkern den Befehl annähme; Vorrang 2 (Medizin) nur nach Rückfrage | `js/park/leitstand/seiten.js` `verbraucher` |
+| `leitstand` 5 | Das Lager ist gelb, wenn etwas unter dem Meldebestand liegt und noch nicht bestellt ist; bestellt ist grün, steht aber dabei. „Zufriedenheit“ ist die des Tages aus der Leitung, nicht die der Gästezählung | `js/park/leitstand/seiten.js` `stand` |
 | `eigentuemer` 1 | Der Stellvertreter heißt Herr Klemm, ist Betriebsleiter und erfunden | `js/park/eigentuemer/klemm.js` |
-| `eigentuemer` 2 | Er läuft nur in der Simulation von sich aus mit; in Casual auf Wunsch. In Toiletten geht er nie mit | `js/park/eigentuemer/klemm.js` |
+| `eigentuemer` 2 | Er läuft nur in der Simulation von sich aus mit; in Casual auf Wunsch. Nie mit in Toiletten, Umkleiden, Verstecke, Hotelzimmer, Bad und Schlafraum der Suite | `js/park/eigentuemer/klemm.js` |
 | `eigentuemer` 3 | „Teuer“ heißt ab dem 1,25-fachen, „billig“ bis zum 0,75-fachen des Listenpreises | `js/park/eigentuemer/folgen.js` |
 | `eigentuemer` 4 | Die Umbenennung ist eine Unterschrift unter die Urkunde im Büro, freiwillig und jederzeit; zurück geht es nicht | `js/park/eigentuemer/index.js` |
+| `eigentuemer` 5 | Der Tagesbericht verfällt mit der Öffnung am nächsten Morgen; in Casual läuft Herr Klemm ihm nicht hinterher | `js/park/eigentuemer/klemm.js` |
+| `eigentuemer` 6 | Eine Durchsage hört man überall, auch unter der Erde und in der Suite | `js/park/eigentuemer/klemm.js` `nachricht` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

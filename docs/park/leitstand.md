@@ -15,12 +15,21 @@ Schreibtisch und Pult im Büro (`park-gaenge.buero`), Eigentümersuite (`park-ha
 
 - Eine Seite ist eine Funktion `(c, …Lagen, …Angaben) → { titel, chips, text, zeilen, knoepfe }`, vorneweg die Module, die sie braucht. Fehlt ein Modul, sagt die Seite es, der Rest läuft weiter.
 - Höchstens sieben Zeilen und sechs Knöpfe je Seite, Längeres blättert. Die Tafel zeichnet jede Urlaubsminute neu, außer ein Finger liegt auf einem Knopf.
-- Jeder Befehl der sechs Rechenkerne hat einen Knopf. Knöpfe, die der Kern im jetzigen Zustand ablehnt, erscheinen nicht.
+- Jeder Befehl der sechs Rechenkerne hat einen Knopf. Ein Knopf, den der Kern im jetzigen Zustand ablehnt, erscheint nicht; die Bedingungen stehen in `seiten.js` neben dem Knopf (`freigabe`, `springerFrei`, `tankbar`, `platz`,
+  `raeumt`, `hatStrom`). Nur was die Lage der Kerne nicht verrät, kann noch abgelehnt werden: ein zweites Mal Wasser an dieselbe Schlange, eine zweite Luftrettung, bevor der Transport entschieden ist, und ein zweiter Tipp in
+  derselben Minute. Dann steht der Satz des Kerns gelb da.
+- Die Antwort auf einen Knopf ist der Satz des Kerns; wo der von Modulen oder Leitungsnummern spricht, gibt `tu(modul, befehl, antwort)` einen eigenen mit. `klar()` übersetzt Netznamen, `satz()` setzt fehlende Satzzeichen, `ansage()` den
+  Wortlaut einer Durchsage.
+- Was brennt, steht oben: Laufende Störfälle oder ein Alarm rücken als Zeile „Sicherheit“ in die sieben Zeilen der Startseite, „Geld und Preise“ wird dafür ein Knopf. Auf „Sicherheit“ kommen offene Fragen zuerst, dann die kürzeste Frist.
+- Eine Größe, eine Zahl: Zufriedenheit ist überall `leitung.zufriedenheit.heute`, der Lagerstand überall `stand()` (gelb = unter dem Meldebestand und noch nichts bestellt).
+- Vorrang 1 hat keinen Ausschalter, Vorrang 2 fragt nach.
+- Mit einer Antwort über der Liste fallen die Kopfangaben weg, und die Zeilen rücken zusammen. Meldungen der Welt stehen bei offener Tafel oben über dem Titel, dort liegt kein Knopf.
+- Die Stellen tragen das Zeichen `machen` (Stern), die Urkunde im Büro das Auge.
 
 ## Verlässliche Kennungen
 
 - Ding `leitstand-tafel`, Punkte `leitstand-buero`, `-pult`, `-suite`, `-zentrale`, `-verwaltung`.
-- `aufSeite('<seite>', …)` aus `tafel.js`: dieselbe Tafel, gleich auf einer Seite (`wirkung: { tun: { tafel: aufSeite('preise') } }`). `spruch(v)`, `optionName(e, i)`, `ortVon(c, e)`, `berichtZeilen(B)`.
+- `aufSeite('<seite>', …)` aus `tafel.js`: dieselbe Tafel, gleich auf einer Seite (`wirkung: { tun: { tafel: aufSeite('preise') } }`). `spruch(v)`, `optionName(e, i)`, `ortVon(c, e)`, `berichtZeilen(B)`, `klar(t)`, `satz(t)`, `ansage(t)`, `euro(n)`, `CHEF`.
 - Merker, die die Tafel setzt: `sim-modus`; auf der Seite „Umbauten“ `eigentuemer-jahreszeit` (`fruehling`, `sommer`, `halloween`; fehlt er, ist Winter) und `eigentuemer-phase2` (`an`).
 
 ## Liest
@@ -30,8 +39,12 @@ keinen Schalter.
 
 ## Prüfung
 
-`test/park/leitstand-befehle.test.mjs`: 51 Seiten in fünf Lagen (ruhig, Störfall, Bahn steht, gestoppt, Räumung) durchgeklickt; jeder Befehl der Listen `BEFEHLE` wird mindestens einmal angenommen; kein Modul, keine
-Simulation; Umbauten. `test/park/leitstand-tafel.test.mjs`: die Rahmen-Ergänzung. Firefox 412 × 780 mit echten Tipps: kein Überlauf, keine Seitenfehler.
+`test/park/leitstand-befehle.test.mjs`: alle Seiten in zwölf Lagen (12:40 ruhig, Störfälle, Bahn steht, Stromausfall, zwei Arten Räumung, Gewitter, 21:40 nach langem Netzausfall, 7:30, 9:30, 23:30, Fernstopp) durchgeklickt: jeder Befehl der
+Listen `BEFEHLE` wird angenommen, kein Knopf abgelehnt, keine Antwort nennt Module, Befehlsnamen oder Leitungsnummern; Störfälle oben, gleiche Zahlen auf allen Seiten, Räumungsziel, Vorrang 1 und 2, Durchsage, Springer; kein Modul, keine
+Simulation; Umbauten. `test/park/leitstand-tafel.test.mjs`: die Rahmen-Ergänzung.
+
+Die Höhe misst nur der Browser. Firefox, 412 × 780, jede Seite und jeder Knopf bis zur Antwort, vier Lagen (12:40, 12:42 mit drei Störfällen, Fernstopp und plus 70 Prozent, 21:30): kein Überlauf. Bei 360 × 640 rollen 31 von 396 Ansichten
+(Start, Fahrgeschäfte, Gäste, Preise, Anlagen, Sicherheit), bis zu 86 Punkte; abgeschnitten ist nichts.
 
 ## Fehlt
 

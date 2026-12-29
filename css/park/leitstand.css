@@ -53,4 +53,4 @@
   .pw-leitstand-zeile small { -webkit-line-clamp: 1; }
   .iw-blatt .pw-leitstand-knoepfe button, .iw-blatt .pw-leitstand-fuss button { min-height: 44px; }
 }
-.q-screen.q-welt:has([class*='pw-leitstand-']) .q-msg { top: 6px; bottom: auto; left: 8px; right: 76px; max-width: none; margin: 0; max-height: 58px; overflow: hidden; font-size: 13px; line-height: 1.25; transform: none; } /* Meldungen oben über dem Titel: Dort liegt kein Knopf, „Zu“ bleibt frei */
+.q-screen.q-welt:has([class*='pw-leitstand-']) .q-msg { top: 6px; bottom: auto; left: 8px; right: 76px; max-width: none; margin: 0; box-sizing: border-box; min-height: 46px; max-height: 58px; overflow: hidden; font-size: 13px; line-height: 1.25; transform: none; } /* Meldungen oben über dem Titel: Dort liegt kein Knopf, „Zu“ bleibt frei */

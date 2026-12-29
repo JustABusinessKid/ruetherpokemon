@@ -3,7 +3,7 @@
 import { park } from '../simwelt.js';
 import { TAFEL, aufSeite } from './tafel.js';
 
-const auf = { tafel: TAFEL }, wand = (id, ort, platz, name, mehr = {}) => ({ id: `leitstand-${id}`, ort, platz, name, zeichen: 'karte', tun: auf, ...mehr });
+const auf = { tafel: TAFEL }, wand = (id, ort, platz, name, mehr = {}) => ({ id: `leitstand-${id}`, ort, platz, name, zeichen: 'karte', art: 'machen', tun: auf, ...mehr }); // art: Ein Schaltpult probiert man aus, es trägt nicht dasselbe Auge wie die Urkunde daneben
 const offen = k => park(k)?.lies('leitung')?.entscheidungen.length ?? 0;
 // Knopf im Kopf der Welt, solange die Tafel in der Tasche steckt; steht etwas an, sagt er es
 const knopf = (id, name, wenn) => ({ id: `leitstand-${id}`, name, wenn: { alle: [{ hat: 'leitstand-tafel' }, wenn] }, wirkung: { tun: auf } });

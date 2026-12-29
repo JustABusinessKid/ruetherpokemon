@@ -11,7 +11,7 @@ import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 
 export const euro = n => `${n.toLocaleString('de-DE', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`; // auch auf der Preistafel an den Kassen: eine Zahl, eine Schreibweise
 const zahl = n => Math.round(n).toLocaleString('de-DE'), mio = n => (n >= 1e6 ? `${(n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mio.` : zahl(n));
-const pct = x => `${Math.round(x * 100)} %`, komma = x => x.toLocaleString('de-DE', { maximumFractionDigits: 1 }), mz = (n, a, b) => `${zahl(n)} ${n === 1 ? a : b}`, grenze = (x, a, b) => Math.min(b, Math.max(a, x)), gross = t => t[0].toUpperCase() + t.slice(1);
+const pct = x => `${Math.round(x * 100)} %`, komma = x => x.toLocaleString('de-DE', { maximumFractionDigits: 1 }), mz = (n, a, b) => `${zahl(n)} ${n === 1 ? a : b}`, gross = t => t[0].toUpperCase() + t.slice(1);
 export const WELTEN = { eingang: 'Eingang', maschinen: 'Reich der Maschinen', hafen: 'Hafenstadt', dschungel: 'Dschungelabenteuer', polar: 'Polarlichterwelt' };
 const SCHICHT = ['frueh', 'haupt', 'spaet', 'nacht'], schichtJetzt = m => (m < 360 || m >= 1320 ? 3 : m < 600 ? 0 : m < 840 ? 1 : 2), AMPEL = { gruen: 'Platz', gelb: 'voll', rot: 'zu voll' };
 const SORTE = { stoerfall: 'Störfall', bahn: 'Fahrgeschäft', wartung: 'Wartung', besetzung: 'Personal', bestellung: 'Lager', sonst: 'Betrieb' }, MACHEN = { bahn: 'Neustart', wartung: 'Beauftragen', besetzung: 'Springer schicken', bestellung: 'Bestellen', stoerfall: 'So machen', sonst: 'Ja, machen' };
@@ -21,6 +21,7 @@ const bahnFarbe = (F, offen) => (ROT.includes(F.status) || F.festsitzend ? 'rot'
 const ALARM = { gruen: ['Grün', 'gruen'], gelb: ['Gelb', 'gelb'], rot: ['Rot', 'rot'] };
 // Was die Rechenkerne von sich geben, in Worten, die jeder versteht: Netze heißen wie auf der Tafel, ein Anlass endet mit einem Satzzeichen, auch wenn noch eine Frist folgt
 export const klar = t => String(t ?? '').replace(/im Netz (\w+)/g, (_, n) => `im Netz „${NETZ[n] ?? n}“`), satz = t => (/[.?!“]$/.test(klar(t)) ? klar(t) : `${klar(t)}.`);
+export const ansage = t => `Durchsage: „${t.replace(/^(Ruhige )?Durchsage: /, '')}“`; // der Wortlaut über die Lautsprecher
 // tu(Modul, Befehl, Antwort): Nimmt der Kern den Befehl an, steht die Antwort da; ohne Angabe sein eigener Satz. Lehnt er ab, immer seiner
 const seite = (...s) => c => c.geh(...s), tu = (modul, b, sagt) => c => { c.tu(modul, b, sagt); }, dann = (modul, b, sagt) => c => { c.tu(modul, b, sagt); const s = c.zu.sagt; c.zurueck(); c.zu.sagt = s; }, sicher = (n, text, f) => c => c.geh('sicher', n, text, f);
 const reise = ort => c => { if (!ORTE[ort]) return; c.k.meld.push({ art: 'auftrag', was: 'reise', v: ort }); return false; };
@@ -279,7 +280,7 @@ export function berichtZeilen(B) { // sieben Zeilen, auch der Betriebsleiter lie
     { n: 'Entscheidungen', w: B.modus === 'casual' ? `${E.automatik} vom Betriebsleiter` : `${E.selbst} selbst`, t: B.modus === 'casual' ? '' : `${mz(E.stellvertreter, 'Mal', 'Mal')} sprang der Stellvertreter ein${B.abzugStellvertreter ? `, minus ${B.abzugStellvertreter} Punkte` : ''}`, f: E.stellvertreter > E.selbst ? 'gelb' : '' }, { n: 'Störfälle', w: `${B.stoerfaelle}`, t: B.stoerfaelle ? 'Alle nach Hause gegangen.' : 'Ein ruhiger Tag.' }, { n: 'Beschwerden', w: `${B.beschwerden.anzahl}`, t: `${B.beschwerden.inFrist} rechtzeitig beantwortet` }, { n: 'Hotels', w: `${B.hotels.hafenhotel + B.hotels.polarhotel} Zimmer`, t: `${B.hotels.unterkuenfte.length} Verstecke belegt` }];
 }
 const bericht = (c, L) => { const B = L.bericht; return B ? { titel: `Tagesbericht: Tag ${B.tag}`, text: B.satz ? `${B.satz.name}: „${B.satz.text}“` : '', zeilen: berichtZeilen(B) } : { titel: 'Tagesbericht', text: 'Der erste Bericht kommt heute Abend um 23 Uhr. Der Betriebsleiter schreibt ihn von Hand.', zeilen: [] }; };
-const meldungen = c => ({ titel: 'Meldungen', zeilen: [...vorfaelle(c.k)].reverse().filter(v => v.schwere >= 2 || /-(spruch|durchsage)$/.test(v.art)).map(v => ({ n: hhmm(v.minute), t: /-durchsage$/.test(v.art) ? `Durchsage: „${v.text}“` : klar(v.text), f: v.schwere >= 4 ? 'rot' : v.schwere === 3 ? 'gelb' : '' })), text: vorfaelle(c.k).length ? '' : 'Noch nichts passiert.' });
+const meldungen = c => ({ titel: 'Meldungen', zeilen: [...vorfaelle(c.k)].reverse().filter(v => v.schwere >= 2 || /-(spruch|durchsage)$/.test(v.art)).map(v => ({ n: hhmm(v.minute), t: /-durchsage$/.test(v.art) ? ansage(v.text) : klar(v.text), f: v.schwere >= 4 ? 'rot' : v.schwere === 3 ? 'gelb' : '' })), text: vorfaelle(c.k).length ? '' : 'Noch nichts passiert.' });
 
 const L = 'leitung', B = 'bahnen', G = 'gaeste', P = 'betrieb', N = 'netze', S = 'sicherheit';
 export const SEITEN = {

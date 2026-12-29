@@ -7,7 +7,7 @@
 import { park, vorfaelle } from '../simwelt.js';
 import { SPRUECHE, WER } from '../sim/leitung/sprueche.js';
 import { satsJeEuro } from '../../ibiza/kern.js';
-import { SEITEN, klar } from './seiten.js';
+import { SEITEN, klar, ansage } from './seiten.js';
 
 export const ZEILEN = 7, KNOEPFE = 6;
 export const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -21,7 +21,7 @@ export function hand(k, zu) {
     tu(modul, b, sagt) { // sagt = die Antwort der Tafel, wenn der Kern ihn annimmt; abgelehnt wird immer mit seinen Worten
       const vor = vorfaelle(k).at(-1), r = S?.befehl(modul, b) ?? { ok: false, text: 'Die Leitung ist tot.' }, neu = vorfaelle(k); // was der Befehl gemeldet hat, steht hinter dem bisher Letzten
       const frisch = neu.slice(neu.lastIndexOf(vor) + 1), s = frisch.map(spruch).find(Boolean), ruf = r.ok && b.art === 'durchsage' && frisch.find(v => /-durchsage$/.test(v.art));
-      zu.sagt = { ok: !!r.ok, t: ruf ? `Durchsage: „${ruf.text}“` : r.ok && sagt ? sagt : klar(r.text), spruch: s ? `${WER[s.wer]}: „${s.text}“` : '' };
+      zu.sagt = { ok: !!r.ok, t: ruf ? ansage(ruf.text) : r.ok && sagt ? sagt : klar(r.text), spruch: s ? `${WER[s.wer]}: „${s.text}“` : '' };
       k.meld.push({ art: 'auftrag', was: 'ton', v: r.ok ? 'ui' : 'warn' });
       return r;
     },

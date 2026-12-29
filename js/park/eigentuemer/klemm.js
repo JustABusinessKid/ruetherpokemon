@@ -5,21 +5,25 @@ import * as F from '../../ibiza/figuren.js';
 import { REG, rnd, hashStr } from '../../ibiza/kern.js';
 import { park, modus, vorfaelle, MODUS } from '../simwelt.js';
 import { aufSeite, spruch } from '../leitstand/tafel.js';
-import { berichtZeilen, optionName, ortVon } from '../leitstand/seiten.js';
+import { berichtZeilen, optionName, ortVon, satz, ansage, CHEF } from '../leitstand/seiten.js';
+import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
+import { hoert } from './folgen.js';
 
 export const KLEMM = 'eigentuemer-klemm';
 export const parkname = k => (k.s.flags['eigentuemer-umbenannt'] ? 'Rütherland' : 'Imaginelane');
 const lage = (k, m) => park(k)?.lies(m) ?? null, L = k => lage(k, 'leitung'), zahl = n => Math.round(n).toLocaleString('de-DE');
 export const offene = k => [...(L(k)?.entscheidungen ?? [])].sort((a, b) => a.frist - b.frist);
 const angekommen = k => !(Object.keys(REG.pakete.get('einzug') || {}).length > 1) || k.s.einmal['ankunft-da'] != null; // die Ankunft gehört dem Paket einzug, er wartet sie ab
-const neuerBericht = k => { const b = L(k)?.bericht; return b && b.tag > (+k.s.flags['eigentuemer-bericht'] || 0) ? b : null; };
+// Der Tagesbericht gilt von 23 Uhr bis zur Öffnung am nächsten Morgen; danach liegt er im Leitstand unter „Tagesbericht“, und niemand läuft ihm hinterher
+const neuerBericht = k => { const l = L(k), b = l?.bericht; return b && b.tag > (+k.s.flags['eigentuemer-bericht'] || 0) && (b.tag === l.tag || (b.tag === l.tag - 1 && l.minute < l.oeffnung.von)) ? b : null; };
+const rest = e => (e.frist <= 1 ? 'Noch eine Minute' : `Noch ${e.frist} Minuten`);
 
 // Was er gerade von der Gruppe will: gruss (stellt sich vor) · offen (eine Entscheidung) · bericht · folgt (läuft mit) · null (er hat seinen eigenen Tag)
 export function anlass(k) {
   if (!L(k) || !angekommen(k)) return null;
   if (!k.s.flags['eigentuemer-da']) return 'gruss';
   if (modus(k) === 'simulation' && offene(k).length) return 'offen';
-  if (neuerBericht(k)) return 'bericht';
+  if (modus(k) === 'simulation' && neuerBericht(k)) return 'bericht'; // in Casual hebt er ihn auf, bis ihn jemand anspricht
   const f = k.s.flags['eigentuemer-folgt']; // 'ja' und 'nein' hat jemand gesagt; sonst läuft er in der Simulation mit, solange der Park offen ist
   return f === 'ja' || (f !== 'nein' && modus(k) === 'simulation' && L(k).offen) ? 'folgt' : null;
 }
@@ -30,7 +34,7 @@ const dran = k => offene(k).find(e => e.id === thema);
 const HER = { stoerfall: 'Kurz und ruhig:', bahn: 'Eine Bahn steht.', wartung: 'Die Technik fragt.', besetzung: 'Es fehlt jemand.', bestellung: 'Das Lager fragt.', sonst: 'Eine Unterschrift.' };
 const NACH = { stoerfall: 'Ich gebe es durch. Ohne Blaulicht im Gesicht.', bahn: 'Ich rufe die Technik. Die sitzt schon im Kart.', wartung: 'Notiert, mit Uhrzeit.', besetzung: 'Es geht jemand hin. Er weiß es noch nicht.', bestellung: 'Kommt morgen vor sechs. Durch den Keller.', sonst: 'Abgeheftet.' };
 const frage = k => { const e = offene(k)[0]; thema = e?.id ?? null; if (!e) return 'Hat sich erledigt.'; const n = offene(k).length - 1;
-  return `${HER[e.sorte] ?? HER.sonst} ${e.text} Noch ${e.frist <= 1 ? 'eine Minute' : `${e.frist} Minuten`}, danach nehme ich „${optionName(e, 0)}“.${n ? ` Und ${n === 1 ? 'eine Sache' : `${n} Sachen`} danach.` : ''}`; };
+  return `${HER[e.sorte] ?? HER.sonst} ${satz(e.text)} ${rest(e)}, danach nehme ich „${optionName(e, 0)}“.${n ? ` Und ${n === 1 ? 'eine Sache' : `${n} Sachen`} danach.` : ''}`; };
 const optionen = [0, 1, 2, 3].map(i => ({ wenn: k => { const e = dran(k); return !!e && i < e.optionen.length; }, text: k => { const e = dran(k); return e ? optionName(e, i) : ''; }, weiter: 'nochwas', sagt: () => antwort,
   wirkung: k => { const e = dran(k), r = park(k)?.befehl('leitung', { art: 'entscheide', id: thema, wahl: i }); antwort = r?.ok ? NACH[e?.sorte] ?? NACH.sonst : r?.text ?? 'Das Funkgerät schweigt.'; k.meld.push({ art: 'auftrag', was: 'ton', v: 'ui' }); } }));
 const zumOrt = { text: 'Hinlaufen und nachsehen', wenn: k => { const e = dran(k); return !!e && !!ortVon({ lies: m => lage(k, m) }, e); }, wirkung: k => { const o = ortVon({ lies: m => lage(k, m) }, dran(k)); if (o) k.meld.push({ art: 'auftrag', was: 'reise', v: o }); } };
@@ -74,8 +78,10 @@ export const rede = [
 ];
 
 // ---------- Er läuft hinterher ----------
-const DRAUSSEN = /^park-(wc|u-|hafenhotel-og|polarhotel-og)/; // hier wartet er vor der Tür: Toiletten, Verstecke, Schlafetagen
-const RUFT = { gruss: ['Herr Rüther? Einen Moment, bitte.', 'Entschuldigung, die neuen Eigentümer?'], bericht: ['Der Tagesbericht wäre da.', 'Eine Unterschrift noch, dann ist Feierabend.'] };
+const DRAUSSEN = /^park-(wc|u-)/, PRIVAT = /\.(zimmer-(?!528)|wc|umkleide|suite-(bad|schlafraum))/; // hier wartet er vor der Tür: Toiletten, Verstecke, Zimmer, Bad und Schlafraum der Suite (Zimmer 528 ist die Suite selbst)
+const privat = (karte, u) => Object.entries(ORTE).some(([id, o]) => o.map === karte && PRIVAT.test(id) && u.x >= o.rect[0] && u.x < o.rect[2] + 1 && u.y >= o.rect[1] && u.y < o.rect[3] + 1);
+const punkteAuf = karte => [...REG.punkte.values()].map(p => F.stelleVon(p, ORTE)).filter(s => s?.karte === karte); // wo etwas zum Antippen ist, stellt er sich nicht hin
+const RUFT = { gruss: ['Herr Rüther? Einen Moment, bitte.', 'Entschuldigung, die neuen Eigentümer?'], bericht: ['Der Tagesbericht wäre da.', 'Eine Unterschrift noch, dann ist Feierabend.'], morgens: ['Der Bericht von gestern wäre noch da.', 'Von gestern fehlt eine Unterschrift.'] };
 const UNTERWEGS = [
   [k => L(k)?.preisindex > 1.3, ['Die Preise stehen jetzt oben. Die Gäste noch unten.', 'Bei dem Eintritt gehen sie langsamer. Sie rechnen im Gehen.']],
   [k => L(k)?.auslastung > 0.9, ['Voller wird es heute nicht. Darf es auch nicht.']],
@@ -92,13 +98,14 @@ export const folge = {
   takt(c) {
     if (!c.W || !c.u || c.echt < ab) return; ab = c.echt + 350;
     const fig = F.figur(c.W, KLEMM), u = c.u, G = c.W.N.G[c.karte]; if (!fig || !G) return;
-    if (sitz?.karte !== c.karte) sitz = { karte: c.karte, x: u.x, y: u.y, seit: c.echt }; // hier kam die Gruppe herein
+    if (sitz?.karte !== c.karte) sitz = { karte: c.karte, x: u.x, y: u.y, seit: c.echt, punkte: punkteAuf(c.karte) }; // hier kam die Gruppe herein
     const k = c.kx(), will = DRAUSSEN.test(c.karte) || c.s.in ? null : anlass(k);
     if (!will) { if (meiner && fig.lokal) F.lasse(c.W, fig, c.L); meiner = false; return; }
-    if (c.echt - sitz.seit < 2200) return;
+    if (c.echt - sitz.seit < 2200 || privat(c.karte, u)) return; // im Bad und im Schlafraum bleibt er stehen, wo er ist, und schweigt
     const alle = [u, ...(c.v?.st?.units ?? [])], x0 = Math.min(...alle.map(q => q.x)), x1 = Math.max(...alle.map(q => q.x)); // die Gruppe steht nebeneinander: Er bleibt links oder rechts davon, nie mittendrin
     const nah = p => Math.min(...alle.map(q => Math.hypot(p.x - q.x, p.y - q.y))), v = c.view; let p = F.stand(c.W, fig, c.L), d = p?.karte === c.karte ? nah(p) : Infinity;
-    const neben = p => { const l = [[x0 - 1.7, u.y + 0.1], [x1 + 1.7, u.y + 0.1], [u.x, u.y + 1.8], [u.x, u.y - 1.8]].map(([x, y]) => frei(G, x, y, 2)).filter(z => z && nah({ x: z[0], y: z[1] }) > 1.2); return (p ? l.sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y))[0] : l[0]) || frei(G, u.x, u.y, 4); }, daneben = () => neben(null);
+    const versperrt = z => sitz.punkte.some(q => Math.hypot(q.x - z[0], q.y - z[1]) < 1.1); // lieber daneben als auf dem Zeichen
+    const neben = p => { const l = [[x0 - 1.7, u.y + 0.1], [x1 + 1.7, u.y + 0.1], [u.x, u.y + 1.8], [u.x, u.y - 1.8]].map(([x, y]) => frei(G, x, y, 2)).filter(z => z && nah({ x: z[0], y: z[1] }) > 1.2 && !privat(c.karte, { x: z[0], y: z[1] })).sort((a, b) => versperrt(a) - versperrt(b)); return (p ? l.sort((a, b) => versperrt(a) - versperrt(b) || Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y))[0] : l[0]) || frei(G, u.x, u.y, 4); }, daneben = () => neben(null);
     if (d > 26 || !p) { // er war woanders: kommt vom Bildrand (draußen) oder durch die Tür (drinnen)
       const rand = [[v.x0 - 1.5, u.y], [v.x1 + 1.5, u.y], [u.x, v.y1 + 1.5], [u.x, v.y0 - 1.5]].map(([x, y]) => frei(G, x, y, 4)).filter(z => z && Math.hypot(z[0] - u.x, z[1] - u.y) < 26);
       const z = c.karte === 'park' || c.karte === 'park-gaenge' ? rand[0] || daneben() : frei(G, sitz.x, sitz.y, 4) || daneben();
@@ -112,7 +119,7 @@ export const folge = {
     } else seit = c.echt;
     if (d > 5) return;
     const e = will === 'offen' ? offene(k)[0] : null, was = e ? e.id : will;
-    if (will !== 'folgt' && (was !== gerufen || c.echt > rufAb)) { gerufen = was; rufAb = c.echt + 24_000; redeAb = c.echt + 40_000; c.blase(p, e ? `${e.text} Noch ${e.frist} Minuten.` : RUFT[will][Math.floor(rnd(c.L.tag, Math.floor(c.L.min / 9)) * 2)]); }
+    if (will !== 'folgt' && (was !== gerufen || c.echt > rufAb)) { gerufen = was; rufAb = c.echt + (will === 'bericht' ? 600_000 : 24_000); redeAb = c.echt + 40_000; c.blase(p, e ? `${rest(e)}: ${satz(e.text)}` : /* die Frist zuerst: Eine Blase fasst 60 Zeichen */ RUFT[will === 'bericht' && c.L.min < 720 ? 'morgens' : will][Math.floor(rnd(c.L.tag, Math.floor(c.L.min / 9)) * 2)]); }
     else if (will === 'folgt' && c.echt > redeAb) { redeAb = c.echt + 55_000 + 40_000 * rnd(c.L.tag, Math.floor(c.L.min)); const l = UNTERWEGS.find(([w]) => w({ ...k, karte: c.karte }))[1]; c.blase(p, l[Math.floor(rnd(c.L.tag, Math.floor(c.L.min), hashStr(KLEMM)) * l.length)]); }
   },
   kronen(g, c) { // hält er einem etwas hin, sieht man es von Weitem: ein Klemmbrett mit Ausrufezeichen über dem Kopf
@@ -125,11 +132,14 @@ export const folge = {
 };
 
 // ---------- Was er selbst entschieden hat ----------
-let gesehen = null; // letzte Meldung, die schon verarbeitet ist
+let gesehen = null, lagen = new Map(); // letzte Meldung, die schon verarbeitet ist; was vor einer Minute offen war und was er davon nimmt (Anlass → Antwort)
 export function nachricht(k) {
-  const l = vorfaelle(k), letzte = l.at(-1); if (gesehen === null || !l.includes(gesehen)) { gesehen = letzte ?? null; return; }
-  for (const v of l.slice(l.indexOf(gesehen) + 1)) {
-    if (v.art === 'leitung-stellvertreter') { k.meld.push({ art: 'text', text: `Herr Klemm: „${v.text.replace(/^Frist abgelaufen, der Stellvertreter hat entschieden: /, 'Die Frist war um, ich habe entschieden: ')}“` }); }
+  const l = vorfaelle(k), letzte = l.at(-1), vorhin = lagen, uhr = L(k); lagen = new Map(offene(k).map(e => [e.text, optionName(e, 0)])); if (!letzte) return;
+  for (const v of gesehen && l.includes(gesehen) ? l.slice(l.indexOf(gesehen) + 1) : l.filter(v => v.tag === uhr?.tag && v.minute >= uhr.minute - 1)) { // nach einem Zeitsprung oder dem Laden: nur, was gerade eben war
+    if (v.art === 'leitung-stellvertreter') { const was = v.text.replace(/^Frist abgelaufen, der Stellvertreter hat entschieden: /, ''), nahm = vorhin.get(was); k.meld.push({ art: 'text', text: `Herr Klemm: „${satz(was)} Die Frist war um, ich habe ${nahm ? `entschieden: ${nahm}` : 'entschieden'}.“` }); }
+    if (/-durchsage$/.test(v.art)) { // die Lautsprecher: ein Gong, der Satz, und wer ihn hört, sagt etwas dazu
+      k.meld.push({ art: 'auftrag', was: 'ton', v: [{ f: 659, t: 0.28 }, { f: 523, t: 0.45 }] }); hoert(v.text);
+      k.meld.push({ art: 'text', text: ansage(v.text) }); if (v.text === CHEF) k.meld.push({ art: 'auftrag', was: 'sprich', v: { wer: 'christian', sagt: 'Das war ich. Ohne Zettel.' } }); }
     const s = spruch(v); if (s && k.team.includes(s.wer)) k.meld.push({ art: 'auftrag', was: 'sprich', v: { wer: s.wer, sagt: s.text } });
   }
   gesehen = letzte;

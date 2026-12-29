@@ -31,10 +31,17 @@ test('Klemm hält die dringendste Entscheidung hin; die Antwort geht an den Rech
   assert.ok(park(T.k()).lies('netze').anlagen.kessel.auftrag, 'die Technik hat den Auftrag');
 });
 
+test('Aus mehreren Antworten nimmt er die erste und sagt ihren Namen; ein Anlass ohne Satzzeichen bekommt eins; er weiß, wo es brennt', () => {
+  const T = welt(); T.f['eigentuemer-da'] = 'ja'; T.f[MODUS] = 'simulation'; T.vor(1); park(T.k()).befehl('leitung', { ...VORLAGE, kennung: 'wahl', sorte: 'bahn', modul: 'bahnen', ort: 'bahn-dive', text: 'Der Probelauf: 1 von 2 fehlen', optionen: [{ name: 'Erst prüfen', befehl: null }, { name: 'Sofort fahren', befehl: null }] }); T.vor(1);
+  const { k, n } = sprich(T); assert.match(n.sagt, /Der Probelauf: 1 von 2 fehlen\. Noch \d+ Minuten, danach nehme ich „Erst prüfen“/); const c = bild(T); lauf(T, c, 14); assert.ok(c.gesagt.some(t => /^Noch (\d+ Minuten|eine Minute): Der Probelauf: 1 von 2 fehlen\.$/.test(t)), c.gesagt.join(' | '));
+  k.meld.length = 0; K.waehle(n, wahl({ ...n, k }, /Hinlaufen/), k); assert.ok(k.meld.some(m => m.was === 'reise' && /^park\./.test(m.v)), JSON.stringify(k.meld));
+  T.e.gesagt.length = 0; for (let i = 0; i < 25; i++) T.vor(1); assert.ok(T.e.gesagt.some(t => /„Der Probelauf: 1 von 2 fehlen\. Die Frist war um, ich habe entschieden: Erst prüfen\.“/.test(t)), T.e.gesagt.slice(0, 5).join(' | '));
+});
+
 test('Wer die Frist verstreichen lässt, hört, was der Stellvertreter entschieden hat; in Casual liegt nie etwas an', () => {
   const T = welt(); T.f['eigentuemer-da'] = 'ja'; T.f[MODUS] = 'simulation'; T.vor(1); park(T.k()).befehl('leitung', VORLAGE); const vor = park(T.k()).lies('leitung').stellvertreter.heute;
   T.e.gesagt.length = 0; for (let i = 0; i < 32; i++) T.vor(1);
-  assert.ok(T.e.gesagt.some(t => /Herr Klemm: „Die Frist war um, ich habe entschieden: Den Kessel warten/.test(t)), T.e.gesagt.slice(0, 5).join(' | ')); assert.ok(park(T.k()).lies('leitung').stellvertreter.heute > vor);
+  assert.ok(T.e.gesagt.some(t => /Herr Klemm: „Den Kessel warten\? Die Frist war um, ich habe entschieden: Beauftragen\.“/.test(t)), T.e.gesagt.slice(0, 5).join(' | ')); assert.ok(park(T.k()).lies('leitung').stellvertreter.heute > vor);
   T.f[MODUS] = 'casual'; T.vor(1); park(T.k()).befehl('leitung', { ...VORLAGE, kennung: 'probe2' }); T.vor(1); assert.equal(offene(T.k()).length, 0); assert.notEqual(anlass(T.k()), 'offen');
 });
 
@@ -44,14 +51,25 @@ test('Er läuft hinterher: kommt vom Bildrand, bleibt zwei Schritte dahinter, ko
   p = lauf(T, c, 12, { x: 280.5, y: 376.5 }); assert.ok(p.d < 3.4, `16 Felder weiter: ${p.d}`);
   folge.geht(c); c.karte = 'park-kesselhaus'; p = lauf(T, c, 9, { x: 8.5, y: 7.5 }); assert.equal(p.karte, 'park-kesselhaus'); assert.ok(p.d < 3.4, `drinnen: ${p.d}`);
   folge.geht(c); c.karte = 'park-wc'; p = lauf(T, c, 6, { x: 5.5, y: 5.5 }); assert.notEqual(p?.karte, 'park-wc'); assert.equal(folge.stand().meiner, false);
+  // Suite: Am eigenen Leitstand ist er dabei, ins Bad und in den Schlafraum kommt er nicht mit; auf den Fluren ja, in die Zimmer nicht
+  folge.geht(c); c.karte = 'park-hafenhotel-og5'; p = lauf(T, c, 9, { x: 10.5, y: 146.5 }); assert.equal(p.karte, c.karte); assert.ok(p.d < 3.6, `im Büro der Suite: ${p.d}`); c.gesagt.length = 0;
+  for (const u of [{ x: 13.5, y: 132.5 }, { x: 5.5, y: 132.5 }]) { p = lauf(T, c, 60, u); assert.ok(p.x < 15.9 && p.y > 134.9, `bleibt draußen: ${p.x}, ${p.y}`); } assert.deepEqual(c.gesagt, [], 'und schweigt');
+  folge.geht(c); c.karte = 'park-hafenhotel-og2'; p = lauf(T, c, 9, { x: 46.5, y: 30.5 }); assert.equal(p.karte, c.karte, 'Flure und Hallen der Etagen');
   c.karte = 'park'; lauf(T, c, 12, { x: 280.5, y: 392.5 }); assert.equal(folge.stand().meiner, true); T.f['eigentuemer-folgt'] = 'nein'; lauf(T, c, 1); assert.equal(folge.stand().meiner, false); assert.equal(fig(T).lokal, null, 'er geht seinen eigenen Tag');
 });
 
 test('Abends der Bericht: Er bringt ihn einmal, Lob und Tadel haben Folgen, dann ist er abgeheftet', () => {
-  const T = welt('22:50'); T.f['eigentuemer-da'] = 'ja'; for (let i = 0; i < 14; i++) T.vor(1);
-  assert.equal(anlass(T.k()), 'bericht'); const c = bild(T); lauf(T, c, 14); assert.ok(c.gesagt.some(t => /Tagesbericht|Unterschrift/.test(t)));
+  const T = welt('22:50'); T.f['eigentuemer-da'] = 'ja'; T.f[MODUS] = 'simulation'; for (let i = 0; i < 14; i++) T.vor(1);
+  for (const e of offene(T.k())) park(T.k()).befehl('leitung', { art: 'entscheide', id: e.id, wahl: 0 }); assert.equal(anlass(T.k()), 'bericht'); const c = bild(T); lauf(T, c, 90); assert.equal(c.gesagt.filter(t => /Tagesbericht|Unterschrift/.test(t)).length, 1, 'einmal rufen reicht');
   const ruf = T.e.save.ruf.personal || 0, { k, n } = sprich(T); assert.match(n.sagt, /Der Tagesbericht, Tag \d+\. Gäste [\d.]+, Umsatz [\d.,]+ €, Zufriedenheit \d+/); K.waehle(n, 0, k);
   assert.equal(T.e.save.ruf.personal, ruf + 2); assert.notEqual(anlass(T.k()), 'bericht');
+});
+
+test('Der Bericht läuft niemandem nach: in Casual nie, in der Simulation nur bis zur Öffnung am nächsten Morgen', () => {
+  const T = welt('23:05'); T.f['eigentuemer-da'] = 'ja'; T.f[MODUS] = 'casual'; T.vor(1); assert.equal(anlass(T.k()), null); assert.match(sprich(T).n.sagt, /Der Tagesbericht, Tag \d+/, 'wer ihn anspricht, bekommt ihn');
+  const still = () => { for (const e of offene(T.k())) park(T.k()).befehl('leitung', { art: 'entscheide', id: e.id, wahl: 0 }); return anlass(T.k()); };
+  T.f[MODUS] = 'simulation'; assert.equal(still(), 'bericht'); T.vor(120); assert.ok(T.welt.lage.min < 180 || T.welt.lage.min > 1440, `${T.welt.lage.zeit}`); assert.equal(still(), 'bericht', 'nachts noch');
+  T.vor(600); assert.ok(park(T.k()).lies('leitung').offen, T.welt.lage.zeit); assert.notEqual(still(), 'bericht'); assert.doesNotMatch(sprich(T).n.sagt, /Tagesbericht/); T.f[MODUS] = 'casual'; assert.equal(anlass(T.k()), null); assert.match(sprich(T).n.sagt, /Läuft alles/);
 });
 
 test('In Casual hat er einen Arbeitstag: Direktion, 8:30 Uhr der Gang durch alle Bereiche, Kantine, Tor, Bericht, Feierabend', () => {

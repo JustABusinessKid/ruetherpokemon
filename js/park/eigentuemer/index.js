@@ -4,14 +4,16 @@ import { wirke } from '../../ibiza/kern.js';
 import { park } from '../simwelt.js';
 import { aufSeite } from '../leitstand/tafel.js';
 import { KLEMM, rede, folge, nachricht, parkname } from './klemm.js';
-import { folgen, eintritt, TEUER, BILLIG } from './folgen.js';
+import { folgen, eintritt, kreide, aufkleber, STAFFELEI, TEUER, BILLIG } from './folgen.js';
+import { euro } from '../leitstand/seiten.js';
 
 const RUNDGANG = ['park.tor', 'park.kesselplatz', 'park.hansaplatz', 'park.tempelplatz', 'park.dorfplatz'], im = id => ({ ereignis: `eigentuemer-${id}` });
 const seite = (id, ort, was, name, tafel) => ({ id: `eigentuemer-${id}`, ort, platz: 'geraet', was, name, zeichen: 'lupe', tun: { tafel: aufSeite(tafel) } });
 // Leute an den Kassen: Zum Listenpreis stehen sie an, bei gesalzenen Preisen drehen die meisten um, zum Sparpreis kommen mehr
 const mantel = c => [[c, -5, -10, 1, 3], [c, 4, -10, 1, 3]]; // Ärmel (look.teile kommt mit dem Paket belegschaft; ohne den Rahmen dazu bleiben die Arme bloß)
 const kunde = (id, n, tag, nah, muetze) => ({ id: `eigentuemer-${id}`, n, name: 'Tagesgast', tags: ['gast'], look: { kurz: false, hut: false, teile: [...mantel('#3A4250'), [muetze, -3, -17, 6, 2]] }, tag: [{ von: '05:30', weg: true }, ...tag, { von: '19:00', weg: true }], nah });
-const kasse = (von, wenn) => ({ von, ort: 'park.kassen', platz: 'schlange', tut: 'steht an der Kasse an', ...(wenn && { wenn }) }), umkehren = von => ({ von, ort: 'park.parkplatz', platz: 'parkplatz', wenn: im('teuer'), tut: 'geht wieder zum Auto' });
+// Ihr Auto steht in der Reihe gleich vor den Kassen (feste Felder): Wer umkehrt, ist nach einer knappen Minute dort, und wer zurückkommt, ebenso schnell wieder an der Kasse
+const kasse = (von, wenn) => ({ von, ort: 'park.kassen', platz: 'schlange', tut: 'wartet auf die Eintrittskarten', ...(wenn && { wenn }) }), AUTOS = [253, 255, 257, 259, 263].map(x => [x, 435]), umkehren = von => ({ von, ort: 'park.parkplatz', at: AUTOS, vorrang: true, wenn: im('teuer'), tut: 'geht wieder zum Auto' });
 const ZU_TEUER = k => { const p = park(k)?.lies('leitung')?.preise.erwachsene ?? 0, n = p.toLocaleString('de-DE', { maximumFractionDigits: 0 }); return [`${n} Euro? Pro Kopf?`, `Für ${n} Euro will ich eine Bahn mitnehmen.`, 'Wir gehen in den Zoo. Der ist auch kalt.', 'Kinder, wir fahren heim. Papa rechnet.'][k.l.tag % 4]; };
 
 export default {
@@ -30,16 +32,16 @@ export default {
     { id: 'eigentuemer-teuer', name: 'Gesalzene Preise', chance: 0, von: ['09:00', '19:00'], dauer: 60 }, { id: 'eigentuemer-billig', name: 'Sparpreise', chance: 0, von: ['09:00', '19:00'], dauer: 60 },
   ],
   punkte: [
-    { id: 'eigentuemer-urkunde', ort: 'park-gaenge.buero', platz: 'geraet', was: 'schreibtisch', name: 'Urkunde', zeichen: 'ausruf', wenn: { nicht: { flag: { 'eigentuemer-umbenannt': true } } }, rede: [{ id: 'urkunde',
+    { id: 'eigentuemer-urkunde', karte: 'park-gaenge', at: STAFFELEI, name: 'Urkunde', zeichen: 'ausruf', wenn: { nicht: { flag: { 'eigentuemer-umbenannt': true } } }, rede: [{ id: 'urkunde',
       sagt: 'Die Gründungsurkunde. Oben steht „Imaginelane“, darunter ist eine Zeile frei. Daneben liegt ein Stift. Das ist kein Zufall, das war Herr Klemm.',
       wahl: [{ text: 'Eintragen: „Rütherland“', wirkung: [{ flag: { 'eigentuemer-umbenannt': true }, laune: 8, tagebuch: 'Der Park heißt jetzt Rütherland. Christian hat mit vollem Namen unterschrieben.', ton: 'win', effekt: [{ art: 'steigt', was: 'stern', gruppe: true, n: 9 }, { art: 'jubelt', gruppe: true, r: 6 }] }, { sprich: { wer: 'christian', sagt: 'Rütherland. Klingt, als wäre es schon immer teuer gewesen.' } }],
         sagt: 'Eingetragen, gestempelt, gepustet. Das neue Schild hängt schon am Stahltor. Herr Klemm hatte es gestern bestellt.' }, { text: 'Erst einmal darüber schlafen' }] }] },
-    { id: 'eigentuemer-gerahmt', ort: 'park-gaenge.buero', platz: 'geraet', was: 'schreibtisch', name: 'Urkunde, gerahmt', zeichen: 'lupe', klein: true, wenn: { flag: { 'eigentuemer-umbenannt': true } }, rede: [{ id: 'gerahmt', sagt: '„Rütherland“, in Christians Schrift. Das R ist größer als der Rest.', wahl: [{ text: 'Das Schild am Tor ansehen', wirkung: { reise: 'park.tor' } }, { text: 'Schon gut' }] }] },
+    { id: 'eigentuemer-gerahmt', karte: 'park-gaenge', at: STAFFELEI, name: 'Urkunde, gerahmt', zeichen: 'lupe', klein: true, wenn: { flag: { 'eigentuemer-umbenannt': true } }, rede: [{ id: 'gerahmt', sagt: '„Rütherland“, in Christians Schrift. Das R ist größer als der Rest.', wahl: [{ text: 'Das Schild am Tor ansehen', wirkung: { reise: 'park.tor' } }, { text: 'Schon gut' }] }] },
     seite('modell', 'park-gaenge.buero', 'parkmodell', 'Parkmodell: Wo sind die Gäste?', 'gaeste'), seite('tresor', 'park-gaenge.buero', 'tresor', 'Tresor: Umsatz von heute', 'umsatz'),
     seite('suitenmodell', 'park-hafenhotel-og5.suite-buero', 'parkmodell', 'Parkmodell: Wo sind die Gäste?', 'gaeste'), seite('akten', 'park-hafenhotel-og5.suite-buero', 'aktenschrank', 'Tagesberichte', 'bericht'),
-    { id: 'eigentuemer-preistafel', karte: 'park', at: [259.5, 390.9], name: 'Preistafel', zeichen: 'lupe', rede: [{ id: 'preistafel', sagt: k => { const l = park(k)?.lies('leitung'); if (!l) return 'Die Tafel ist leer. Jemand sucht die Kreide.'; const p = eintritt(l);
-      return p >= TEUER ? `Erwachsene ${l.preise.erwachsene.toLocaleString('de-DE')} Euro. Zwei Familien stehen davor und rechnen. Eine geht.` : p <= BILLIG ? `Erwachsene ${l.preise.erwachsene.toLocaleString('de-DE')} Euro. Jemand fotografiert das Schild, bevor es wer merkt.` : `Erwachsene ${l.preise.erwachsene.toLocaleString('de-DE')} Euro, wie im Prospekt.`; },
-      wahl: [{ text: 'Plus 70 Prozent. Auf alles.', wirkung: k => { park(k)?.befehl('leitung', { art: 'plus70' }); preisSchau(k); }, sagt: 'Die Zahlen klappen um. An der Kasse wird es still, dann laut.' }, { text: 'Zurück zum Listenpreis', wirkung: k => { park(k)?.befehl('leitung', { art: 'listenpreis' }); preisSchau(k); }, sagt: 'Die Zahlen klappen zurück. Einer klatscht.' },
+    { id: 'eigentuemer-preistafel', karte: 'park', at: [259.5, 390.9], name: 'Preistafel', zeichen: 'lupe', rede: [{ id: 'preistafel', sagt: k => { const l = park(k)?.lies('leitung'); if (!l) return 'Die Tafel ist leer. Jemand sucht die Kreide.'; const p = euro(l.preise.erwachsene), schild = aufkleber(l);
+      return { rot: `Erwachsene ${p}, in Rot. ${schild ? `An der Ecke klebt noch ein Schild: ${schild}.` : 'Man muss schon hinsehen.'}`, gruen: `Erwachsene ${p}, in Grün. Kein Tippfehler. Zweimal geprüft.`, gelb: `Erwachsene ${p}, wie im Prospekt.` }[kreide(l)]; },
+      wahl: [{ text: 'Plus 70 Prozent. Auf alles.', wirkung: k => { park(k)?.befehl('leitung', { art: 'plus70' }); preisSchau(k); }, sagt: 'Die Zahlen klappen um. Rot steht ihnen.' }, { text: 'Zurück zum Listenpreis', wirkung: k => { park(k)?.befehl('leitung', { art: 'listenpreis' }); preisSchau(k); }, sagt: 'Die Zahlen klappen zurück. Wieder Gelb.' },
         { text: 'Einzeln einstellen', wirkung: { tun: { tafel: aufSeite('preise') } } }, { text: 'Weiter' }] }] },
   ],
   sprueche: [
