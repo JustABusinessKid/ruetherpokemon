@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spiel, K, F } from './bekannte-hilfe.mjs';
-import { ORTE } from './hilfe.mjs';
+import { ORTE, testWelt } from './hilfe.mjs';
+import bekannte from '../../js/park/bekannte/index.js';
 import { setSimulation } from '../../js/park/simwelt.js';
 import { TISCH, HI, CH, MI, RA, VI, PLATZ } from '../../js/park/bekannte/ruethers.js';
 
@@ -29,6 +30,12 @@ test('Hildegards Auftrag: Wer Christian Bescheid sagt, sieht ihn um sechs am Tis
   assert.ok(!T.welt.akt && T.s().werte.satt > satt + 40); assert.ok(T.buch(/Alle fünf/)); T.sprich('hildegard'); assert.ok(!T.kann(/dazu/), 'einmal am Tag');
   T.zeit('19:40'); T.geh('park', 300, 200); assert.notEqual(T.fig('christian').karte, 'park-pyramide', 'danach ist er wieder in seinem Tag');
   const V = spiel({ zeit: '14:30' }); V.sprich('hildegard'); V.wahl(/zu tun/); V.wahl(/nachher/); V.zeit('18:20'); V.sprich('christian'); assert.match(V.wahl(/Um sechs ist Essen/), /nach sechs/); V.nacht(); assert.match(V.sprich('hildegard'), /leer/);
+});
+test('Erster Abend: „Man hört“ sagt nach der ersten Stunde, wo um sechs gegessen wird; geht Hildegard in der Gruppe mit, setzt man sich selbst an den Tisch', () => {
+  const T = testWelt({ team: ['christian', 'hildegard', 'micha'] }), S = T.welt.stand, hoert = () => (bekannte.gehoert(T.welt.kontext())[0]?.ort ?? null); T.view('park-pyramide', 10, 10);
+  T.welt.stelle({ zeit: '12:30' }); T.vor(1); assert.equal(hoert(), 'park-pyramide.tempelsaal'); { const O = { ...T.welt.kontext(), team: ['christian'] }; assert.deepEqual(bekannte.gehoert(O), []); O.l = { ...O.l, min: 1000 }; assert.match(bekannte.gehoert(O)[0].text, /sagt es vorher Hildegard/); } S.flags['einzug-schritt'] = 4; assert.equal(hoert(), null, 'erst der Rundgang'); delete S.flags['einzug-schritt'];
+  T.welt.stelle({ zeit: '18:05', werte: { satt: 30 } }); T.vor(1); T.welt.zu(); T.welt.punkt('bekannte-tafel'); assert.equal(T.welt.akt?.id, 'bekannte-abendessen'); for (let i = 0; i < 80 && T.welt.akt; i++) T.welt.takt(250);
+  assert.equal(S.zaehler['bekannte-tisch'], 1); assert.equal(hoert(), null); assert.ok(S.werte.satt > 60);
 });
 test('Sie reagieren auf Preise und Störfälle, und ohne Simulation reden sie auch', () => {
   try {
