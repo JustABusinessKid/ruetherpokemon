@@ -49,7 +49,7 @@ test('„Heute“ auf einer Seite: zuerst drei Hinweise und die Termine mit Ort,
 });
 
 test('Bis zum Hebel am Stahltor führt den Park noch die alte Direktion: keine Durchsage, kein Funk, keine App, auch wenn drüben etwas passiert; danach gilt alles sofort', () => {
-  const ui = new Proxy({}, { get: (t, k) => t[k] || (() => {}) }), T = testWelt({ wetter: 'schoen', ui: () => ui }), l = []; T.welt.stelle({ zeit: '10:01' }); Object.assign(T.welt.stand.flags, { 'ankunft-schritt': 3, [MODUS]: 'simulation' }); const v = T.view('park-lounge'); v.msg = t => l.push(t);
+  const ui = new Proxy({}, { get: (t, k) => t[k] || (() => {}) }), T = testWelt({ wetter: 'schoen', ui: () => ui }), l = []; Object.assign(T.welt.stand.flags, { 'ankunft-schritt': 3, [MODUS]: 'simulation' }); T.welt.stelle({ zeit: '10:01' }); const v = T.view('park-lounge'); v.msg = t => l.push(t);
   const lauf = n => { for (let i = 0; i < n; i++) T.welt.takt(5000); }, K = () => T.welt.kontext(); lauf(3); l.length = 0;
   for (const ablauf of ['kind', 'bahn']) assert.ok(park(K()).befehl('sicherheit', { art: 'ausloesen', ablauf }).ok); lauf(6); assert.ok(stoerfaelle(K()).length >= 2);
   assert.deepEqual(l.filter(t => !/^(Detlef|Hungrig|VIP)/.test(t)), []); assert.ok(!T.welt.knoepfe().some(x => /Funk|App/.test(x.name)), T.welt.knoepfe().map(x => x.name).join()); assert.ok(!T.e.save.tasche['parkapp-handy']);
