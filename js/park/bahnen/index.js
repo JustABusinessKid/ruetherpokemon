@@ -5,7 +5,7 @@ import { REG, hashStr, rnd, wirke } from '../../ibiza/kern.js';
 import { offen, park, schlange } from '../simwelt.js';
 import { darfVor, loese } from '../parkapp/fenster.js';
 import bild, { spritze, strahl, tablett, versorge } from '../bild/bahnen.js';
-import { ALLE, dauer, fahrzeit, sekBeiMeter } from './plan.js';
+import { ALLE, ausstieg, dauer, fahrzeit, sekBeiMeter } from './plan.js';
 import * as Lauf from './lauf.js';
 import { bildVon, cleanBild, maleFoto } from './foto.js';
 import { ANSAGE } from './szenen.js';
@@ -75,7 +75,7 @@ const mogel = (k, b) => Math.max(3, Math.round((imStehen(k, b)?.n || 0) * (0.1 +
 
 // ---------- Mitfahren ----------
 let zuletzt = null; // die eben beendete Fahrt: weit() setzt sie, ende liest sie im selben Augenblick
-const heimat = b => ({ versetze: { ort: b.aus[0], platz: b.aus[1] || (b.x === 'turm' ? 'einstieg' : 'ausstieg') } });
+const heimat = b => ({ versetze: ausstieg(b) });
 function merkeFoto(k, F) { if (F.fotos.length) fach(k).bild[F.b.x] = { wer: [...F.wer], sitz: F.sitz, wahl: 0, tag: k.l.tag, min: Math.floor(k.l.min), fotos: F.fotos.map(q => ({ ...q })).sort((a, b) => a.nr - b.nr) }; }
 function weit(b, nachts) { return (k, ms, lauf) => {
   const F = lauf.fahrt ||= Object.assign(Lauf.neueFahrt(b, mitFahrt(k, b), fach(k).sitz || 0), { nr: nachts ? Lauf.geparkt(b) : Lauf.naechsteAbfahrt(b), texte: ANSAGE[b.x], ...(nachts && { plan: 0, ...nachts(k) }) });

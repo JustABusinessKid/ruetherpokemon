@@ -3,7 +3,7 @@
 import { rnd, wirke } from '../../ibiza/kern.js';
 import { male as maleFigur } from '../../ibiza/figuren.js';
 import { fahrt } from '../sim/bahnen/index.js';
-import { ALLE, BAHNEN, dauer, karteBei, lage, sekBeiMeter, wagenBei, wagenLage } from '../bahnen/plan.js';
+import { ALLE, BAHNEN, ausstieg, dauer, karteBei, lage, sekBeiMeter, wagenBei, wagenLage } from '../bahnen/plan.js';
 import * as Lauf from '../bahnen/lauf.js';
 import * as M from '../bahnen/malen.js';
 import * as K from '../bahnen/kulisse.js';
@@ -57,7 +57,7 @@ const teamSagt = (c, t, ms) => (c.kx().gerade().some(q => q.blatt?.art === 'rede
 function meldungen(c, F) {
   for (const p of F.post.splice(0)) {
     const { b } = F, ich = W0(F);
-    if (p.art === 'karte') { M.stoss('dampf', c.karte, ich.x, ich.y, 34, { weit: 1.6 }); wirk(c, { versetze: p.karte === 'park' ? { karte: 'park', at: b.tuer } : { ort: b.aus[0], platz: b.aus[1] || (b.x === 'turm' ? 'einstieg' : 'ausstieg') } }); if (c.karte !== p.karte) return; } // drüben geht es weiter, sobald die Karte steht
+    if (p.art === 'karte') { M.stoss('dampf', c.karte, ich.x, ich.y, 34, { weit: 1.6 }); wirk(c, { versetze: p.karte === 'park' ? { karte: 'park', at: b.tuer } : ausstieg(b) }); if (c.karte !== p.karte) return; } // drüben geht es weiter, sobald die Karte steht
     else if (p.art === 'szene') { const t = F.texte?.[p.nr - 1]; if (t) sage0(c, t, 4200); if (!F.not) sage(c, F, SPRUCH[b.x]?.[p.nr]); }
     else if (p.art === 'foto') { c.effekt({ art: 'blitzt', gruppe: true, farbe: 'rgba(255,255,255,.85)' }); ton(c, 'click'); }
     else if (p.art === 'halt') { ton(c, b.boot ? TON.knack : TON.bremse); if (!b.boot) M.stoss('funke', c.karte, ich.x, ich.y, 16); sage0(c, b.art === 'schiene' ? '„Betriebsstörung. Dieser Zug hält am nächsten Haltepunkt.“' : 'Es ruckt. Dann nichts mehr.', 3600); }

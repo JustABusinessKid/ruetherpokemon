@@ -6,7 +6,7 @@ import { inReihe } from '../../js/ibiza/figuren.js';
 import { stelle as stelleUhr } from '../../js/ibiza/uhr.js';
 import { REG, als } from '../../js/ibiza/kern.js';
 import { offen, park } from '../../js/park/simwelt.js';
-import { ALLE, BAHNEN, wagenLage } from '../../js/park/bahnen/plan.js';
+import { ALLE, BAHNEN, ausstieg, lage, wagenLage } from '../../js/park/bahnen/plan.js';
 import { clean } from '../../js/park/bahnen/index.js';
 import * as Lauf from '../../js/park/bahnen/lauf.js';
 import { faelle } from '../../js/park/sicherheit/lage.js';
@@ -35,6 +35,12 @@ test('Mitfahren: Alle 14 Bahnen vom Einsteigen bis zum Ausstieg, danach klebt da
     assert.deepEqual(clean(JSON.parse(JSON.stringify(A))), A, 'der Stand übersteht das Speichern');
   }
 } finally { ende(); } });
+
+test('Aussteigen: neben der Schiene, nicht auf dem Zug', () => { for (const b of ALLE) {
+  const h = ausstieg(b), O = ORTE[h.ort], p = O.spots[h.platz]?.[h.i]; assert.ok(p, `${b.x}: ${h.ort} hat das Feld ${h.platz} ${h.i}`);
+  if (b.boot || b.art === 'turm') continue; // Boote liegen am Steg, der Turm hat keine Schiene
+  const F = Lauf.neueFahrt(b, ['christian']); Lauf.vergiss(); for (let i = 0; i < 3000 && !F.fertig; i++) { Lauf.fahre(F, 200); if (F.z && F.karte === O.map) { const q = lage(b, F.z), d = Math.hypot(q.x - p[0], q.y - p[1]); assert.ok(d >= 1.4, `${b.x}: ${d.toFixed(1)} Felder neben der Mitte der Schiene`); } }
+} });
 
 test('Anstehen: hinter den Leuten einreihen, vorn einsteigen, die Fahrt beginnt; die Schlange ist den ganzen Tag besetzt', () => { try {
   const b = BAHNEN.grotte, T = an(b, { team: ['christian', 'hildegard'] });

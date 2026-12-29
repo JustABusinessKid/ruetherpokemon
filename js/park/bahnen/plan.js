@@ -22,11 +22,11 @@ const LISTE = [
     form: 'schwinge', wagen: [7, 1.9], zoom: 0.62 }),
   B('familie', 'bahn-familie', ['park-familien-station', [407, 180]], { ein: ['park-familien-station.einstieg'], aus: ['park-familien-station.ausstieg'], reihe: ['park-familien-station.einstieg', [6.5, 7.5], [-1, 0]], drin: [16, 279], tuer: [418, 190], foto: [118, 206],
     form: 'lore', wagen: [10, 1.5], zoom: 0.75 }),
-  B('schweber', 'bahn-schweber', ['park-schweber-station', [304, 141]], { ein: ['park-schweber-station.einstieg'], aus: ['park-schweber-station.ausstieg'], reihe: ['park-schweber-station.wartebereich', [7.5, 5.5], [-1, 0]], drin: [12.7, 314.4], tuer: [306, 152], foto: [120],
+  B('schweber', 'bahn-schweber', ['park-schweber-station', [304, 141]], { ein: ['park-schweber-station.einstieg'], aus: ['park-schweber-station.ausstieg', 'ausstieg', 3], reihe: ['park-schweber-station.wartebereich', [7.5, 5.5], [-1, 0]], drin: [12.7, 314.4], tuer: [306, 152], foto: [120],
     form: 'gondel', wagen: [1, 1.2], zoom: 0.7, raffer: 4 }),
-  B('flug', 'bahn-flug', ['park-polarhalle', [363, 258]], { ein: ['park-polarhalle.flug-station'], aus: ['park-polarhalle.flug-station', 'ausstieg'], reihe: ['park-polarhalle.flug-warte', [6.5, 21.5], [0, 1]], drin: [Infinity, Infinity], tuer: [406, 257], foto: [330, 800], druck: true,
+  B('flug', 'bahn-flug', ['park-polarhalle', [363, 258]], { ein: ['park-polarhalle.flug-station'], aus: ['park-polarhalle.flug-station', 'ausstieg', 4], reihe: ['park-polarhalle.flug-warte', [6.5, 21.5], [0, 1]], drin: [Infinity, Infinity], tuer: [406, 257], foto: [330, 800], druck: true,
     form: 'flieger', wagen: [5, 2.6], zoom: 0.65 }),
-  B('eis', 'bahn-eis', ['park-polarhalle', [363, 258]], { ein: ['park-polarhalle.eis-station'], aus: ['park-polarhalle.eis-station', 'ausstieg'], reihe: ['park-polarhalle.eis-station', [6.5, 79.5], [-1, 0]], drin: [Infinity, Infinity], tuer: [406, 257], foto: [156, 92], druck: true,
+  B('eis', 'bahn-eis', ['park-polarhalle', [363, 258]], { ein: ['park-polarhalle.eis-station'], aus: ['park-polarhalle.eis-station', 'ausstieg', 3], reihe: ['park-polarhalle.eis-station', [6.5, 79.5], [-1, 0]], drin: [Infinity, Infinity], tuer: [406, 257], foto: [156, 92], druck: true,
     form: 'eis', wagen: [7, 1.4], zoom: 0.75 }),
   B('turm', 'leuchtturm', ['park-leuchtturm', [175, 198]], { ein: ['park-leuchtturm.einstieg'], aus: ['park-leuchtturm.einstieg'], reihe: ['park-leuchtturm.einstieg', [8.5, 8.5], [1, 0]], drin: [0, Infinity], tuer: [182, 211], foto: [300], form: 'turm', wagen: [1, 3], zoom: 0.8, raffer: 6, /* Nebel gibt es erst über den Dächern */ szene: (nr, z) => (nr === 2 && z.ort[2] < 12 ? 1 : nr) }),
   B('rafting', 'sturmbucht', ['park-rafting-station', [150, 228]], { ein: ['park-rafting-station.einstieg'], aus: ['park-rafting-station.einstieg', 'ausstieg'], reihe: ['park-rafting-station.einstieg', [4.5, 5.5], [0, 1]], drin: [0, Infinity], tuer: [158, 237], foto: [74, 128], form: 'rundboot', wagen: [1, 2.6], zoom: 0.9, raffer: 8, wasser: true }),
@@ -39,11 +39,13 @@ const LISTE = [
     form: 'einbaum', wagen: [1, 5.5], zoom: 0.8, raffer: 1.4, wasser: true,
     draussen: { weg: [[354.3, 145.2], [354.3, 185.6], [353.5, 188.2], [351.6, 188.8], [349.8, 187.2], [348.7, 184.4], [348.4, 181], [349, 176], [349.2, 170.4]], anker: [[74, 0], [81, 2], [117, 28], [134, 38.5], [172, 64.5]] }, // auf der gemalten Rutsche und durch den gemalten See
     linie: { bis: 74, weg: [[38.5, 42], [45, 42], [45, 37], [26, 37]], anker: [[0, 0], [51.5, 30.5], [74, 30.5]], heim: { ab: 172, weg: [[31, 48.5], [31, 42], [38.5, 42]], anker: [[172, 0], [186.44, 14]] } } }),
-  B('nordlicht', 'nordlicht', ['park-polarhalle', [363, 258]], { ein: ['park-polarhalle.legende-einstieg'], aus: ['park-polarhalle.legende-einstieg', 'ausstieg'], reihe: ['park-polarhalle.legende-warte', [50.5, 23.5], [-1, 0]], drin: [Infinity, Infinity], tuer: [406, 257], foto: [110], druck: true, form: 'schlitten', wagen: [1, 3], zoom: 0.95, raffer: 2.6,
+  B('nordlicht', 'nordlicht', ['park-polarhalle', [363, 258]], { ein: ['park-polarhalle.legende-einstieg'], aus: ['park-polarhalle.legende-einstieg', 'ausstieg', 2], reihe: ['park-polarhalle.legende-warte', [50.5, 23.5], [-1, 0]], drin: [Infinity, Infinity], tuer: [406, 257], foto: [110], druck: true, form: 'schlitten', wagen: [1, 3], zoom: 0.95, raffer: 2.6,
     linie: { bis: Infinity, weg: [[43.5, 25.5], [62.5, 25.5], [62.5, 30.5], [21.5, 30.5], [21.5, 25.5], [39.5, 25.5]], anker: [[0, 0], [14, 15], [33, 30.5], [52, 43], [71, 57], [90, 71], [109, 84], [118.9, 88]] } }),
 ];
 export const BAHNEN = Object.fromEntries(LISTE.map(b => [b.x, b]));
 export const ALLE = LISTE;
+/** Wo man aussteigt: neben der Schiene, nicht darauf (aus[2]: das wievielte Feld des Bahnsteigs) */
+export const ausstieg = b => ({ ort: b.aus[0], platz: b.aus[1] || (b.x === 'turm' ? 'einstieg' : 'ausstieg'), i: b.aus[2] || 0 });
 export const bahnZu = id => BAHNEN[String(id || '').replace(/^bahnen-/, '').replace(/-(fahrt|anstehen)$/, '')] || null;
 
 // ---------- Wo auf welcher Karte ----------

@@ -15,7 +15,8 @@ export const BAHNEN = {
   volldampf: { b: PLAN.mlc, name: 'Volldampf', ort: 'park.turbinenhalle', los: '21:22', um: ['21:45', '22:35'], text: 'Zwei Starts. Der zweite geht über die Dächer.' },
   inka: { b: PLAN.inka, name: 'Die Rache der Inka', ort: 'park.inka-station', los: '22:37', um: ['23:15', '00:20'], text: 'Die Füße hängen frei. Darunter hängt der Dschungel.' },
   familie: { b: PLAN.familie, name: 'Familienachterbahn', ort: 'park.familien-station', los: '00:22', um: ['00:45', '01:45'], text: 'Klein, sagen alle. Im Dunkeln sagt das keiner.' },
-  kanal: { b: PLAN.rundfahrt, name: 'Nachtbarkasse', ort: 'park.kontorhaus', los: '01:47', um: ['02:15', '04:30'], boot: true, text: 'Das Wasser ist so still, dass das Boot zweimal da ist.' },
+  kanal: { b: PLAN.rundfahrt, name: 'Nachtbarkasse', ort: 'park.kontorhaus', los: '01:47', um: ['02:15', '04:30'], boot: true, text: 'Das Wasser ist so still, dass das Boot zweimal da ist.',
+    texte: ['Leinen los am Kontorhaus. Die Wäsche hängt noch. Die Gäste sind weg.', 'Die Werft. Die Figuren klopfen auch ohne Publikum. Genau das wird nachts geprüft.', 'Der Fischmarkt. Der Automat brüllt seine Preise in die Nacht.', 'Am Fenster winkt die Seemannsbraut. Nachts hört man den Motor dahinter.', 'Der Kartograf im Turmzimmer zeichnet weiter. Er hat keinen Schalter.', 'Der Walbeobachter reißt das Fernrohr hoch. Um diese Zeit hört ihn nur der Wal.', 'Heimkehr. Die Kapelle spielt nur für euch.'] }, // die Uferfiguren laufen bei der Prüffahrt mit, Leute sind keine mehr da
 };
 const SCHREI = {
   hildegard: ['Christian! Wer hat das genehmigt?', 'Ich habe noch die Handtasche auf!'], viktor: ['Schneller!', 'Das merkt mein Rücken morgen.'], ramona: ['Meine Schuhe!', 'Ich filme! Ich filme nicht mehr!'], micha: ['Oh nein. Oh nein. Oh ja.', 'Das ist nur Physik. Das ist nur Physik.'],
@@ -32,7 +33,7 @@ function danach(b, k, F) { // am Ziel: Swantjes Protokoll statt des Textes vom A
     sagt: B.boot ? 'Angelegt. Keiner sagt etwas. Das ist hier ein Kompliment.' : `Geprüft. ${zahl(F.max)} km/h, ${zahl(F.g, 1)} g. Swantje schreibt: „Fährt. Gäste laut.“` }, k);
 }
 const aktivitaeten = Object.fromEntries(Object.entries(BAHNEN).map(([b, B]) => [N(`fahrt-${b}`), mitfahrt(B.b, {
-  name: B.name, text: B.text, wenn: KEIN_GEWITTER, sperre: 'Bei Gewitter fährt nichts. Auch nicht für den Chef.', nachts: k => ({ dunkel: !!k.s.flags[N('alles-aus')], kanister: true, rufe: SCHREI }), danach: (k, F) => danach(b, k, F),
+  name: B.name, text: B.text, wenn: KEIN_GEWITTER, sperre: 'Bei Gewitter fährt nichts. Auch nicht für den Chef.', nachts: k => ({ dunkel: !!k.s.flags[N('alles-aus')], kanister: true, rufe: SCHREI, ...(B.texte && { texte: B.texte }) }), danach: (k, F) => danach(b, k, F),
   heim: { versetze: { ort: B.ort, platz: 'treff' } }, ab: B.boot ? 'Swantje dreht um. Ohne ein Wort.' : 'Swantje drückt den Halt. Ihr geht den Steg hinunter, zu Fuß, im Dunkeln.',
 })]));
 
