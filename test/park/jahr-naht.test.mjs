@@ -3,13 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { REG } from '../../js/park/index.js';
 import { ORTE, fakeG } from './hilfe.mjs';
-import { welt, um, bild } from './nacht-hilfe.mjs';
+import { welt, um, bild, steht } from './nacht-hilfe.mjs';
 import { schluss, park, setSimulation } from '../../js/park/simwelt.js';
 import { FLAGGE, JAHR, jahr } from '../../js/park/jahreszeit/jahr.js';
 import { TAFEL } from '../../js/park/leitstand/tafel.js';
 import { winter } from '../../js/park/hafenstadt/winter.js';
 import { fruehling } from '../../js/park/bild/dschungel.js';
-import { spuk, fahrt, schluss as maschinenSchluss } from '../../js/park/maschinen/takt.js';
+import { nameVon } from '../../js/ibiza/wege.js';
+import { spuk, spukt, fahrt, schluss as maschinenSchluss } from '../../js/park/maschinen/takt.js';
 import { schluss as nachtSchluss, OFFEN } from '../../js/park/nacht/nacht.js';
 import { pfiff } from '../../js/park/bild/leben.js';
 import { zeiten } from '../../js/park/bild/licht.js';
@@ -71,4 +72,18 @@ test('Abendshow: eine Show für Kai, Dach, Suite und Leuchtturm; wer stehen blei
   assert.equal(malt(L(780)), 0, 'am Tag ist nichts zu malen'); assert.ok(malt(L(1172, 'hafenstadt-show')) > 0 && malt(L(1300)) > 0);
   setSimulation(null); for (const [jahr, laeuft] of [[null, true], ['fruehling', false]]) { const T = welt({ zeit: '19:03' }); if (jahr) T.S().flags['eigentuemer-jahreszeit'] = jahr; T.vor(3); T.vor(1); T.welt.zu(); assert.equal(an(T, 'hafenstadt-einlass'), laeuft, `${jahr}: Einlass`); T.vor(26); T.vor(1); T.welt.zu(); assert.equal(an(T, 'hafenstadt-show'), laeuft, `${jahr}: Show`); assert.equal(an(T, 'hafenstadt-show-zu'), !laeuft); }
   setSimulation();
+});
+
+test('Der Abend: Was für Gäste ist, endet mit dem Schluss und bei Räumung; „Man hört“ nennt nur, was läuft oder kommt', () => {
+  const hoert = (T, id) => (REG.pakete.get('jahreszeit').gehoert(T.welt.kontext()) || []).some(g => g.id === `jahreszeit-h-${id}`), tut = (T, id) => steht(T, id)?.tut || '';
+  for (const [j, zeit, wer, was, h] of [['sommer', '21:00', 'jahreszeit-zug', 'zieht zum Hafen', 'zug'], ['halloween', '19:00', 'jahreszeit-zusatz-0', 'spukt', 'spuk']]) {
+    const T = welt({ zeit }); T.S().flags[FLAGGE] = j; T.vor(1); T.vor(1); T.welt.zu(); const fig = () => { tut(T, wer); for (let i = 0; i < 9; i++) { T.vor(3); T.welt.zu(); tut(T, wer); } return tut(T, wer); };
+    assert.equal(fig(), was, j); assert.ok(hoert(T, h)); assert.equal(spukt(T.welt.lage, T.S()), j === 'halloween');
+    park(T.welt.kontext()).befehl('leitung', { art: 'oeffnung', von: 600, bis: 1080 }); T.vor(1); T.welt.zu(); assert.notEqual(fig(), was, `${j}: Die Leitung hat früher zugemacht`); assert.ok(!hoert(T, h)); assert.ok(!spukt(T.welt.lage, T.S()));
+    park(T.welt.kontext()).befehl('leitung', { art: 'oeffnung', von: 600, bis: 1380 }); T.vor(1); T.welt.zu(); assert.equal(fig(), was); park(T.welt.kontext()).befehl('gaeste', { art: 'raeumung' }); T.vor(1); T.welt.zu(); assert.notEqual(fig(), was, `${j}: Räumung`); assert.ok(!hoert(T, h));
+  }
+  for (const { id } of JAHR) for (const zeit of ['10:20', '17:00', '20:20', '22:30', '00:40']) {
+    const T = welt({ zeit }); if (id !== 'februar') T.S().flags[FLAGGE] = id; T.vor(1); T.vor(1); T.welt.zu(); const k = T.welt.kontext(), l = [...REG.pakete.values()].flatMap(p => (p.gehoert?.(k) || []).filter(g => g.ort));
+    for (const g of l) { assert.ok(nameVon(g.ort, T.S()), `${id} ${zeit}: ${g.ort}`); assert.ok(!/undefined|NaN/.test(g.text), g.text); } assert.equal(new Set(l.map(g => g.ort + g.text)).size, l.length, `${id} ${zeit}: nichts zweimal`);
+  }
 });

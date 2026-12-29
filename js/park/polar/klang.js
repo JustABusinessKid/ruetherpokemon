@@ -27,8 +27,8 @@ export const orte = {
   ...Object.fromEntries(['park.tor-eis', 'park.weg-eisspalte-2', 'park.weg-eisspalte-3'].map(o => [o, { klang: schleuse }])),
   ...Object.fromEntries(['park.tor-kohle', 'park.weg-nordlichtgasse-8'].map(o => [o, { klang: kuehlhaus }])),
   'park.dorfplatz': { klang: [{ wenn: k => brennt(k), rauschen: { laut: 0.3, tief: 2600, hoch: 500, welle: 3.1 } }, { wenn: { wind: 2 }, rauschen: { laut: 0.3, tief: 900, hoch: 200, welle: 0.14 } }, { rauschen: { laut: 0.1, tief: 700, welle: 0.1 } }] },
-  [H]: { licht: 0, klang: [{ wenn: { zeit: ['05:30', '20:00'] }, rauschen: { laut: 0.12, tief: 420, welle: 0.07 }, musik: { bpm: 52, noten: GLAS, form: 'sine', laut: 0.3 } }, { rauschen: { laut: 0.07, tief: 320, welle: 0.05 }, musik: { bpm: 40, noten: GLAS, form: 'sine', laut: 0.18 } }] },
-  [`${H}.eiswand`]: { klang: [{ wenn: { zeit: ['09:00', '20:00'] }, rauschen: { laut: 0.28, tief: 1700, hoch: 300, welle: 0.4 } }] },
+  [H]: { licht: 0, klang: [{ wenn: k => k.l.min < schluss(k.s), rauschen: { laut: 0.12, tief: 420, welle: 0.07 }, musik: { bpm: 52, noten: GLAS, form: 'sine', laut: 0.3 } }, { rauschen: { laut: 0.07, tief: 320, welle: 0.05 }, musik: { bpm: 40, noten: GLAS, form: 'sine', laut: 0.18 } }] },
+  [`${H}.eiswand`]: { klang: [{ wenn: k => k.l.min >= 540 && k.l.min < schluss(k.s), rauschen: { laut: 0.28, tief: 1700, hoch: 300, welle: 0.4 } }] },
   [`${H}.station-funk`]: { klang: [{ rauschen: { laut: 0.4, tief: 5200, hoch: 1800, welle: 1.7 } }] },
   ...Object.fromEntries(['flug-warte', 'legende-warte', 'eis-warte'].map(o => [`${H}.${o}`, { klang: [{ rauschen: { laut: 0.24, tief: 2300, hoch: 700, welle: 4.3 } }] }])), // Ofenknistern
 };

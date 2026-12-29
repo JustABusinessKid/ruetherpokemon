@@ -1,6 +1,7 @@
 // Park-Welt, Paket „jahreszeit“: was man davon sieht. Das Rad im Büro; am Verteilerplatz das Beet, die Leine, die Kürbisse oder der Baum und ein Tuch mit dem Namen;
 // Blütenblätter, Glühwürmchen, Laub oder Funkeln über dem ganzen Park; in der Sommernacht Laternen auf den Kanälen.
 import { rnd } from '../../ibiza/kern.js';
+import { schluss } from '../simwelt.js';
 import { fahrt } from '../sim/bahnen/index.js';
 import { JAHR, jahr, werk, NAECHSTE } from './jahr.js';
 
@@ -61,7 +62,7 @@ export const schicht = {
   licht(c) {
     const z = jahr(c.s), V = c.view, l = []; if (z.id === 'februar' || c.karte === 'park-gaenge' || !dunkel(c)) return l;
     if (drin(V, WERK[0] + 4, WERK[1], 10)) { if (z.id === 'winter') l.push([WERK[0] + 4, WERK[1] + 0.2, 5, [1, 0.88, 0.6], 0.95]); if (z.id === 'sommer' || z.id === 'halloween') werk(c.s, z.id).forEach((_, i) => l.push([...stelle(z.id, i), 2.3, z.id === 'sommer' ? [1, 0.85, 0.5] : [1, 0.62, 0.25], 0.85])); l.push([...TUCH, 5, [1, 0.92, 0.75], 0.7]); }
-    if (z.id === 'halloween' && c.L.min >= 1060 && c.L.min < 1380) for (const [x, y] of SPUKPLATZ) if (drin(V, x, y, 12)) for (const [a, b, r] of [[0, 0, 7], [-7, 4, 4.5], [7, -4, 4.5], [5, 7, 4.5], [-6, -6, 4.5]]) l.push([x + a, y + b + Math.sin(c.t / 700 + a) * 0.3, r, [0.62, 1, 0.55], 0.5 + 0.12 * Math.sin(c.t / 430 + a * 3)]);
+    if (z.id === 'halloween' && c.L.min >= 1060 && c.L.min < schluss(c.s)) for (const [x, y] of SPUKPLATZ) if (drin(V, x, y, 12)) for (const [a, b, r] of [[0, 0, 7], [-7, 4, 4.5], [7, -4, 4.5], [5, 7, 4.5], [-6, -6, 4.5]]) l.push([x + a, y + b + Math.sin(c.t / 700 + a) * 0.3, r, [0.62, 1, 0.55], 0.5 + 0.12 * Math.sin(c.t / 430 + a * 3)]);
     if (z.id === 'sommer' && nachtLicht(c)) for (let i = laternen(c) - 1; i >= 0; i--) { const p = schwimmt(c)[i]; if (drin(V, ...p, 2)) l.push([...p, 3, i >= N0 ? [1, 0.6, 0.75] : [1, 0.8, 0.45], 0.85]); }
     return l;
   },

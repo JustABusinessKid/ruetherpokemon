@@ -5,7 +5,7 @@
 import { rnd, hashStr } from '../../ibiza/kern.js';
 import { fern } from '../../quest/ibiza-life.js';
 import { PARK } from '../daten.gen.js';
-import { offen } from '../simwelt.js';
+import { offen, schluss } from '../simwelt.js';
 import { jahr } from '../jahreszeit/jahr.js';
 import { KRONEN } from '../dschungel/kronen.gen.js';
 import { sanft, ballen, heller } from './leben.js';
@@ -84,7 +84,7 @@ export const probe = () => Object.assign(Z, { u: null, tick: -1, ruf: 0, sturz: 
 function takt(c, dt = 16) {
   const u = c.u, L = c.L, t = c.echt; Z.ruht = u && Z.u && Math.hypot(u.x - Z.u[0], u.y - Z.u[1]) < 0.01 ? Z.ruht + dt : 0; Z.u = u ? [u.x, u.y] : null; if (!u) return;
   if (t - Z.frag > 1000 || t < Z.frag) { Z.frag = t; const k = c.kx?.(); Z.faehrt = !!k && faehrt(k); }
-  const n = tiefe(u.x, u.y), G = tor(u.x, u.y), spiel = x => c.kx?.().env?.ton?.(x), auf = L.min >= 540 && L.min < 1200;
+  const n = tiefe(u.x, u.y), G = tor(u.x, u.y), spiel = x => c.kx?.().env?.ton?.(x), auf = L.min >= 540 && L.min < schluss(c.s);
   // Wer warm und feucht aus dem Dschungel in die Kälte tritt, dampft eine Weile
   if (n > 0.6) Z.warm = Math.min(90_000, Z.warm + dt); else if (n === 0) { if (G?.id === 'polar' && G.k > 0.5 && Z.warm > 20_000) Z.dampf = 9000; Z.warm = 0; }
   Z.dampf = Math.max(0, Z.dampf - dt);

@@ -91,6 +91,8 @@ const nachholen = (k, frei) => { try { schritt(k, frei); } catch (e) { console.w
 const merkeSchluss = () => { lebt.zu = lebt.S?.lies('leitung')?.oeffnung?.bis; };
 /** Wann der Park heute zumacht, in Minuten des Urlaubstags: was in der Leitung steht (Jahresrad, Leitstand), ohne Simulation die Zeit der Jahreszeit. Danach richten sich Laternen, Feuer, Maschine und Nachtschicht; der Spielstand genügt */
 export const schluss = s => (lebt && s?.pakete?.sim === lebt.z && lebt.zu) || jahr(s).zeit[1];
+/** Ist noch Betrieb? Vor dem Schluss und ohne Räumung. Für alles, was nur für Gäste stattfindet (Laternenzug, Spuk) */
+export const betrieb = k => k.l.min < schluss(k.s) && !park(k)?.lies('gaeste')?.raeumung;
 export const vorfaelle = k => k.s.pakete.sim?.log ?? [];
 
 // ---------- Was die Welt zeigt ----------

@@ -19,7 +19,7 @@ export const spuk = s => jahr(s).id === 'halloween';
 export { schluss };
 export const AUF = 540;
 export const offen = (L, s) => L.min >= AUF && L.min < schluss(s);
-export const spukt = (L, s) => spuk(s) && L.min >= 1080 && L.min < 1380; // ab 18 Uhr tritt die Nachtschicht an
+export const spukt = (L, s) => spuk(s) && L.min >= 1080 && L.min < schluss(s) && !L.ereignisse?.includes('sicherheit-raeumung'); // ab 18 Uhr tritt die Nachtschicht an
 
 // ---------- Schwungrad, Kolben, Druck ----------
 export const UMLAUF = 1.7; // Parkminuten je Umdrehung, gut acht Sekunden
