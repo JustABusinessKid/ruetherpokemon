@@ -31,7 +31,7 @@ test('Leute: Jeder redet, nichts ist undefined; wer Zahlen sagt, sagt ohne Simul
 
 test('Dienst: Jede Figur steht zu ihrer Zeit in der Welt, wer ein festes Feld hat, auf diesem', () => {
   const T = gang('11:00'), L = T.k().l, da = {}; for (let m = 335; m < 1740; m += 30) { const l = { ...L, min: m, ms: L.ms + (m - L.min) * 5000, sig: `t${m}` }; for (const f of T.welt.figuren.figs) if (/^betriebshof-/.test(f.def.id)) { const p = FIG.stand(T.welt.figuren, f, l); if (p) (da[f.id] ||= []).push([m, p.x, p.y]); } }
-  for (const f of P.figuren) { const st = da[(f.n | 0) > 1 ? `${f.id}#0` : f.id]; assert.ok(st?.length, `${f.id} kommt nie`); const fest = f.tag.find(e => e.at); if (fest) assert.ok(st.every(([, x, y]) => Math.hypot(x - fest.at[0][0] - 0.5, y - fest.at[0][1] - 0.5) < 1), `${f.id} steht nicht auf seinem Feld: ${st[0]}`); }
+  for (const f of P.figuren) { const st = da[(f.n | 0) > 1 ? `${f.id}#0` : f.id]; assert.ok(st?.length, `${f.id} kommt nie`); const fest = f.tag.find(e => e.at); if (fest) assert.ok(T.welt.figuren.N.G[ORTE[fest.ort].map].frei(...fest.at[0]), `${f.id}: Feld ${fest.at[0]} ist nicht frei`); if (fest) assert.ok(st.every(([, x, y]) => Math.hypot(x - fest.at[0][0] - 0.5, y - fest.at[0][1] - 0.5) < 1), `${f.id} steht nicht auf seinem Feld: ${st[0]}`); }
 });
 
 test('Kantine: Ausgabe, Tisch, Rückgabe; satt wird man erst am Tisch, es kostet keinen Sat; vor sieben ist zu', () => {

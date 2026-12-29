@@ -12,6 +12,14 @@ const bild = (c, n) => { const im = c.v?.img?.(src(n)); if (!im) c.v?.loadImg?.(
 const ruhig = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, blinkt = (t, v = 0) => ruhig() || Math.floor(t / 340 + v) % 2 === 0;
 const sicht = (c, x, y, r) => x > c.view.x0 - r && x < c.view.x1 + r && y > c.view.y0 - r && y < c.view.y1 + r;
 
+// Über den Kronen liegt das Nachtlicht nicht mehr (welt.js): Was dort gemalt wird, dunkelt hier selbst ab, auf einer Zwischenfläche in Weltpixeln
+let buehne = null;
+function imDunkeln(g, c, x0, y0, w, h, tief, male) { // tief 0..1: wie viel vom Dunkel ankommt (unter Lampen weniger)
+  const s = c.hell?.sonne, a = s ? klemm(1 - (s[0] + s[1] + s[2]) / 3) * tief : 0, nebel = klemm(c.L.wetter?.nebel || 0) * (1.4 - tief) * 0.6; if (a + nebel < 0.03 || typeof document === 'undefined') return male(g);
+  buehne ||= document.createElement('canvas'); buehne.width = w; buehne.height = h; const o = buehne.getContext('2d'); x0 = Math.round(x0); y0 = Math.round(y0); o.translate(-x0, -y0); male(o); o.setTransform(1, 0, 0, 1, 0, 0); o.globalCompositeOperation = 'source-atop'; o.fillStyle = `rgba(30,36,96,${a.toFixed(3)})`; o.fillRect(0, 0, w, h); o.fillStyle = `rgba(168,174,206,${nebel.toFixed(3)})`; o.fillRect(0, 0, w, h);
+  g.save(); g.imageSmoothingEnabled = false; g.drawImage(buehne, x0, y0); g.restore();
+}
+
 // ---------- Drohnen ----------
 export const HEBT = 1600; // echte Millisekunden für Start und Landung
 const PLATTE = [[14, 3], [17, 3]].map(([x, y]) => [x * T, y * T]), stand = [0, 0].map(() => ({ h: 0, w: 0 }));
@@ -43,13 +51,13 @@ export const PLATZ = [430.5, 376.4];
 const zeigeHeli = (c, L) => L && (!L.echt || !(REG.pakete.get('sicherheit')?.schichten || []).length); // den Rettungsflug malt das Paket sicherheit; fehlt es, malt ihn diese Schicht
 
 // ---------- Lieferwagen ----------
-export const WEG = [[462.9, 365.4], [446, 365.4], [424, 365.6], [417, 370.4], [362, 370.6], [354.6, 372.5], [354.6, 386], [357, 388.7], [361, 388.7]], ZURUECK = [[462.9, 365.4], [466, 362], [465, 356], [461, 346]], FAHRT = 8, PARKT = [368.5, 388.7], POLLER = [459, [365, 366, 367, 368]];
+export const WEG = [[462.9, 366.1], [446, 366], [424, 365.6], [417, 370.4], [362, 370.6], [354.6, 372.5], [354.6, 386], [357, 388.7], [361, 388.7]], ZURUECK = [[462.9, 366.1], [466, 362], [465, 356], [461, 346]], FAHRT = 8, PARKT = [368.5, 388.7], POLLER = [459, [365, 366, 367, 368]];
 const lang = w => w.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - w[i][0], p[1] - w[i][1]), 0);
 /** Stelle auf einem Weg nach dem Anteil u → { x, y, w } */
 export function aufWeg(w, u) { let r = klemm(u) * lang(w); for (let i = 1; i < w.length; i++) { const d = Math.hypot(w[i][0] - w[i - 1][0], w[i][1] - w[i - 1][1]); if (r <= d || i === w.length - 1) { const f = d ? Math.min(1, r / d) : 1; return { x: w[i - 1][0] + (w[i][0] - w[i - 1][0]) * f, y: w[i - 1][1] + (w[i][1] - w[i - 1][1]) * f, w: Math.atan2(w[i][1] - w[i - 1][1], w[i][0] - w[i - 1][0]) }; } r -= d; } return { x: w[0][0], y: w[0][1], w: 0 }; }
 /** Wo der zweite Wagen gerade ist: { x, y, w, tor 0..1 (Poller unten, Schranke auf), faehrt } oder null */
 export function zweiter(W, j) {
-  if (!W) return null; if (!W.wahl) return { x: 462.9, y: 365.4, w: Math.PI, tor: 0, faehrt: false };
+  if (!W) return null; if (!W.wahl) return { x: 462.9, y: 366.1, w: Math.PI, tor: 0, faehrt: false };
   const m = j - W.um; if (W.wahl === 'weg') { if (m > 2) return null; const p = aufWeg(ZURUECK, m / 2); return { ...p, tor: 0, faehrt: true }; }
   const u = klemm((m - 0.4) / FAHRT), p = aufWeg(WEG, u); return { ...p, w: u > 0 ? p.w : Math.PI, tor: klemm(m / 0.35) * klemm((1.6 - m) / 0.35), faehrt: u > 0 && u < 1 };
 }
@@ -60,11 +68,17 @@ function lkw(g, x, y, w, f, t, faehrt) {
   teile.sort((a, c) => an(0, 0, w, a[0], 0)[1] - an(0, 0, w, c[0], 0)[1]).forEach(q => q[1]());
   if (faehrt) for (const q of [-1, 1]) { const e = an(px, py, w, l * 0.5 - 6, q * b * 0.42); kreis(g, blinkt(t) ? '#FFB02E' : '#8A5A14', e[0], e[1] - 46, 4, 1); }
 }
-function torOst(g, c, tor) { // Pflaster ohne Poller und Schranken, darauf beides in seiner Höhe
+function torOst(g, c, tor) { // Pflaster ohne Poller, darauf die Poller in ihrer Höhe
   const im = bild(c, 'ost-leer'); if (!im) return; g.drawImage(im, 440 * T + 528, 356 * T + 224);
   for (const y of POLLER[1]) { const x = POLLER[0] * T, b = y * T, h = 30 * (1 - tor); kreis(g, '#3A3F47', x, b, 10, 1); if (h > 2) { R(g, INK, x - 8, b - h - 1, 16, h + 1); R(g, '#A9AEB8', x - 7, b - h, 14, h); R(g, '#D8352B', x - 7, b - h * 0.75, 14, h * 0.28); R(g, '#FFFFFF', x - 7, b - h * 0.65, 14, h * 0.08); } g.fillStyle = '#D8DADF'; g.beginPath(); g.ellipse(x, b - h, 7, 4, 0, 0, 7); g.fill(); g.strokeStyle = '#E8752E'; g.lineWidth = 2; g.stroke(); }
 }
-function schranken(g, tor) { for (const [y, r] of [[356 * T + 262, 1], [356 * T + 380, -1]]) { const x = 457.02 * T, a = tor * 1.35, L = 52, ex = 0, ey = r * L * Math.cos(a) - L * 1.05 * Math.sin(a); g.lineCap = 'butt'; for (let i = 0; i < 5; i++) { g.strokeStyle = i % 2 ? '#FFFFFF' : '#D8352B'; g.lineWidth = 8; g.beginPath(); g.moveTo(x + ex, y - 10 + ey * i / 5); g.lineTo(x + ex, y - 10 + ey * (i + 1) / 5); g.stroke(); } } }
+function schrankeWeg(g, c) { const im = bild(c, 'ost-leer'); if (im) for (const [y, h] of [[37, 46], [104, 54]]) g.drawImage(im, 11, y, 12, h, 440 * T + 539, 356 * T + 224 + y, 12, h); } // die Bäume sind in die obere Kartenebene gebacken: Pflaster darüber
+function schranke(g, i, tor) { // Baum 0 hinten, 1 vorn: schwingen in Fahrtrichtung zur Seite, so sieht man von oben, dass offen ist
+  const [y, r] = [[356 * T + 262, 1], [356 * T + 380, -1]][i], x = 457.02 * T, a = tor * Math.PI / 2, dx = -54 * Math.sin(a), dy = r * 54 * Math.cos(a); g.lineCap = 'butt';
+  for (const [f, b, o] of [['rgba(16,20,30,0.3)', 7, 0], [INK, 10, -10]]) { g.strokeStyle = f; g.lineWidth = b; g.beginPath(); g.moveTo(x, y + o); g.lineTo(x + dx, y + o + dy); g.stroke(); }
+  for (let q = 0; q < 5; q++) { g.strokeStyle = q % 2 ? '#FFFFFF' : '#D8352B'; g.lineWidth = 7; g.beginPath(); g.moveTo(x + dx * q / 5, y - 10 + dy * q / 5); g.lineTo(x + dx * (q + 1) / 5, y - 10 + dy * (q + 1) / 5); g.stroke(); }
+}
+const vorn = (c, W) => !!W && W.x > 447 && sicht(c, 458, 366, 8); // am Tor steht hinter dem Wagen nur Grün: Er liegt über den Baumkronen, danach darunter
 
 // ---------- Löschübung ----------
 export const TONNE = [443.6, 370.6], LOESCHER = [438.6, 370.6], UEBT = 12;
@@ -102,10 +116,10 @@ export default [
   schicht('hof', ['park'], {
     boden(g, c) {
       const S = lese(c), L = zeigeHeli(c, S.heli), m = uebung(c), W = zweiter(S.wagen, jetzt(c.L)); if (W && W.x > 440 && sicht(c, 458, 366, 8)) torOst(g, c, W.tor); if (m != null && sicht(c, ...TONNE, 8)) brand(g, c, m);
-      if (S.wagen && sicht(c, ...PARKT, 8)) lkw(g, ...PARKT, Math.PI, '#2F6FB4', c.t, false); if (W && sicht(c, W.x, W.y, 8)) lkw(g, W.x, W.y, W.w, '#3E8E4E', c.t, W.faehrt); if (W && W.x > 440 && sicht(c, 458, 366, 8)) schranken(g, W.tor);
+      if (S.wagen && sicht(c, ...PARKT, 8)) lkw(g, ...PARKT, Math.PI, '#2F6FB4', c.t, false); if (W && !vorn(c, W) && sicht(c, W.x, W.y, 8)) lkw(g, W.x, W.y, W.w, '#3E8E4E', c.t, W.faehrt);
       if (L) { const t = jetzt(c.L) - S.heli.um; if (t > -4 && t < STEHT + 3 && sicht(c, ...PLATZ, 12)) for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; kreis(g, blinkt(c.t, i) ? '#7CFF9A' : '#1E6B36', PLATZ[0] * T + Math.cos(a) * 274, PLATZ[1] * T + Math.sin(a) * 274, 5, 1); } }
     },
-    kronen(g, c) { const S = lese(c); if (!zeigeHeli(c, S.heli)) return; const q = flug(jetzt(c.L) - S.heli.um); if (q) { const x = PLATZ[0] + q.x, y = PLATZ[1] + q.y; if (sicht(c, x, y, 10)) heli(g, x * T, y * T, q, c.t); } },
+    kronen(g, c) { const S = lese(c), W = zweiter(S.wagen, jetzt(c.L)); if (vorn(c, W) || W?.tor > 0) { if (W.tor > 0) imDunkeln(g, c, 456 * T, 363 * T, 64, 192, 0.5, o => schrankeWeg(o, c)); imDunkeln(g, c, 443 * T, 358 * T, 24 * T, 12 * T, 0.8, o => { if (W.tor > 0) schranke(o, 0, W.tor); if (vorn(c, W)) lkw(o, W.x, W.y, W.w, '#3E8E4E', c.t, W.faehrt); if (W.tor > 0) schranke(o, 1, W.tor); }); } if (!zeigeHeli(c, S.heli)) return; const q = flug(jetzt(c.L) - S.heli.um); if (q) { const x = PLATZ[0] + q.x, y = PLATZ[1] + q.y; if (sicht(c, x, y, 10)) imDunkeln(g, c, x * T - 330, y * T - 330, 660, 660, 0.6, o => heli(o, x * T, y * T, q, c.t)); } },
     licht(c) { const S = lese(c), l = []; const m = uebung(c); if (m != null && m < UEBT - 1) l.push([TONNE[0] * T, TONNE[1] * T - 40, 190, [255, 150, 60], 0.9]); const W = zweiter(S.wagen, jetzt(c.L)); if (W) { const e = an(W.x * T, W.y * T, W.w, 150, 0); l.push([e[0], e[1], 150, [255, 240, 190], 0.8]); } if (zeigeHeli(c, S.heli)) { const q = flug(jetzt(c.L) - S.heli.um); l.push([PLATZ[0] * T, PLATZ[1] * T, 320, [150, 255, 180], 0.6]); if (q) l.push([(PLATZ[0] + q.x) * T, (PLATZ[1] + q.y) * T + 40, 230, [255, 250, 230], 1]); } return l; },
   }),
   schicht('rampe', ['park-lager'], {
