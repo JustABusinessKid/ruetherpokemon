@@ -707,7 +707,7 @@ export function imBlick(fig, p, x, y) {
   const z = fig.lokal?.zu, vx = z ? z.x - p.x : p.geht ? p.dx : 0, vy = z ? z.y - p.y : p.geht ? p.dy : 0, dx = x - p.x, dy = y - p.y, v = Math.hypot(vx, vy), d = Math.hypot(dx, dy);
   return z ? d <= v + 1 && dx * vx + dy * vy >= d * v * 0.5 : !v || dx * vx + dy * vy >= 0;
 }
-const nachId = new WeakMap(); // figs → id → Figur: Gefragt wird in jedem Bild ein paar dutzend Mal, und im Park sind es über zweitausend
+const nachId = new WeakMap(); // figs → id → Figur: Gefragt wird in jedem Bild ein paar dutzend Mal, und im Park sind es über tausend
 export const figur = (W, id) => {
   let m = nachId.get(W.figs); if (!m || m.n !== W.figs.length) { m = { n: W.figs.length, je: new Map() }; for (const f of W.figs) for (const k of [f.id, f.def.id]) if (!m.je.has(k)) m.je.set(k, f); nachId.set(W.figs, m); }
   return m.je.get(id) || null;

@@ -8,6 +8,7 @@ import { rauschen } from '../../js/park/maschinen/klang.js';
 import { LORE } from '../../js/park/maschinen/gleise.gen.js';
 import bild from '../../js/park/bild/maschinen.js';
 import * as leben from '../../js/park/bild/leben.js';
+import { summe, zeilen } from '../../js/park/kueche/zettel.js';
 
 const S = T => T.welt.stand, L = T => T.welt.lage, vor = (T, min) => { for (let i = 0; i < min; i++) T.vor(1); };
 const kauf = (T, id) => { T.welt.bestelle(M(id)); for (let i = 0; i < 200 && T.welt.blatt?.art === 'warte'; i++) { T.e.t += 250; T.welt.takt(250); } for (let i = 0; i < 12; i++) { T.e.t += 250; T.welt.takt(250); } };
@@ -35,13 +36,12 @@ test('Drei verschiedene Marken, dann die Mütze; Emil und Frieda drehen gegen S�
   sprich(T, 'frieda'); assert.ok(T.welt.blatt.wahl.find(o => /Glutdrops/.test(o.text)).aus, 'ohne Glutdrops kein Dreh'); K.gib(S(T), M('glut'), 1); sprich(T, 'frieda'); waehle(T, 'Glutdrops geben'); tippe(T, 'rad-1'); assert.ok(U.stanzt(L(T), S(T)) != null, 'jetzt genügt das eine Rad');
 });
 
-test('Kohlen-Lore: fährt nach Fahrplan, schreibt an, wird einmal bezahlt oder am nächsten Tag abgerechnet', () => {
+test('Kohlen-Lore: fährt nach Fahrplan, alles steht je Stück auf dem Eigentümerzettel', () => {
   const T = frisch({ sats: 100_000 }); uhr(T, '10:12'); assert.match(tippe(T, 'halt-1').text, /10:18/); waehle(T, /^Auf die Lore warten \(10:18\)/); fertig(T); for (let i = 0; i < 60 && L(T).min < 618; i++) T.vor(0.5);
   assert.match(tippe(T, 'halt-1').text, /steht hier bis 10:24/); waehle(T, 'An den Tresen'); assert.equal(T.welt.blatt.art, 'karte'); const geld = T.e.sats;
-  kauf(T, 'p-kohle'); assert.equal(S(T).tasche[M('kohle')], 2); assert.equal(T.e.sats, geld, 'nichts einzeln abgebucht'); assert.equal(flag(T, 'rechnung'), 450);
-  uhr(T, '10:31'); tippe(T, 'halt-2'); waehle(T, 'An den Tresen'); kauf(T, 'p-lakritz'); assert.equal(flag(T, 'rechnung'), 740); assert.ok(hat(T, 'lakritz'));
-  uhr(T, '11:31'); tippe(T, 'halt-2'); waehle(T, /^Rechnung bitte \(7,40 Euro\)/); assert.equal(flag(T, 'rechnung'), undefined); assert.equal(T.e.sats, geld - Math.round(7.4 * K.satsJeEuro({ env: T.env })));
-  uhr(T, '11:35'); tippe(T, 'halt-2'); waehle(T, 'An den Tresen'); kauf(T, 'p-glut'); const v = T.e.sats; T.welt.zu(); uhr(T, '23:59'); uhr(T, '05:30'); vor(T, 2); assert.equal(flag(T, 'rechnung'), undefined); assert.ok(T.e.sats < v, 'über Nacht abgerechnet');
+  kauf(T, 'p-kohle'); assert.equal(S(T).tasche[M('kohle')], 2); assert.equal(T.e.sats, geld, 'nichts einzeln abgebucht'); assert.equal(summe(T.welt.kontext()), 4.5, 'eine Tüte, nicht eine je Kopf');
+  uhr(T, '10:31'); tippe(T, 'halt-2'); waehle(T, 'An den Tresen'); kauf(T, 'p-lakritz'); assert.equal(summe(T.welt.kontext()), 7.4); assert.ok(hat(T, 'lakritz'));
+  uhr(T, '11:31'); assert.ok(!tippe(T, 'halt-2').wahl.some(o => /echnung|zahlen/.test(o.text)), 'am Wagen wird nicht kassiert'); assert.match(zeilen(T.welt.kontext()).join(), /Zuckerkohle \(Kohlen-Lore\), 4,50 €/); assert.equal(T.e.sats, geld);
   uhr(T, '19:00'); assert.match(tippe(T, 'halt-0').text, /Für heute ist sie durch/);
 });
 
@@ -137,9 +137,9 @@ test('Kohlen-Lore: am gemalten Stand vorbei, wendet erst nach der Hälfte der Ha
   for (let m = 600; m < 660; m += 0.1) { const l = U.lore({ min: m }); assert.ok(Math.hypot(l.x - sx, l.y - sy) > 2.6, `${m}: fährt durch den Stand`); // beide sind keine drei Felder breit
     if (war && war.halt !== l.halt) assert.ok(war.dx * l.dx + war.dy * l.dy >= -1e-9, `${m}: springt herum`); if (war && war.dx * l.dx + war.dy * l.dy < 0) assert.ok(l.halt === 1 || l.wende > 0.4 && l.wende < 0.6, `${m}: wendet ohne Dampf`); war = l; }
   assert.ok(LORE.some(([x, y], i) => i && Math.abs(y - U.KERBE[1]) < 0.6 && Math.abs(x - U.KERBE[0]) < 0.45), 'die Kerbe ist auf der Schiene');
-  const T = frisch(); uhr(T, '11:01'); tippe(T, 'halt-0'); waehle(T, 'An den Tresen'); kauf(T, 'p-spuk'); assert.equal(flag(T, 'rechnung'), undefined, 'am Tag keine Kohlenaugen'); T.welt.zu();
-  S(T).flags['eigentuemer-jahreszeit'] = 'halloween'; uhr(T, '12:01'); tippe(T, 'halt-0'); waehle(T, 'An den Tresen'); kauf(T, 'p-spuk'); assert.equal(flag(T, 'rechnung'), undefined, 'auch zu Halloween nicht vor sechs'); T.welt.zu();
-  uhr(T, '20:01'); stell(T, 'park', 253, 322); vor(T, 2); assert.match(sprich(T, 'lore-frau').text, /Zuckerkohle/); tippe(T, 'halt-0'); waehle(T, 'An den Tresen'); kauf(T, 'p-spuk'); assert.equal(flag(T, 'rechnung'), 550, 'in der Nachtschicht schon');
+  const T = frisch(); uhr(T, '11:01'); tippe(T, 'halt-0'); waehle(T, 'An den Tresen'); kauf(T, 'p-spuk'); assert.equal(summe(T.welt.kontext()), 0, 'am Tag keine Kohlenaugen'); T.welt.zu();
+  S(T).flags['eigentuemer-jahreszeit'] = 'halloween'; uhr(T, '12:01'); tippe(T, 'halt-0'); waehle(T, 'An den Tresen'); kauf(T, 'p-spuk'); assert.equal(summe(T.welt.kontext()), 0, 'auch zu Halloween nicht vor sechs'); T.welt.zu();
+  uhr(T, '20:01'); stell(T, 'park', 253, 322); vor(T, 2); assert.match(sprich(T, 'lore-frau').text, /Zuckerkohle/); tippe(T, 'halt-0'); waehle(T, 'An den Tresen'); kauf(T, 'p-spuk'); assert.equal(summe(T.welt.kontext()), 5.5, 'in der Nachtschicht schon');
   uhr(T, '23:05'); assert.equal(U.lore(L(T), S(T)).offen, false); T.welt.zu(); assert.match(tippe(T, 'halt-0').text, /10:00 bis 23:00.*durch/);
 });
 

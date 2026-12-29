@@ -2,7 +2,8 @@
 import { hhmm, gilt, wirke, TAG1 as ENDE } from '../../ibiza/kern.js';
 import { NICHT_IM_PROGRAMM } from '../../ibiza/wege.js';
 import { OLE } from '../bild/licht.js';
-import { P, BILD, fund, summe, strich, brennt, feuerAus, SCHALEN } from './grund.js';
+import { P, BILD, fund, deckel, strich, brennt, feuerAus, SCHALEN } from './grund.js';
+import { warm } from '../kueche/lokale/polar.js';
 import { UMHANG, zurueck, runaWahl, brunaRede, aussenGrad } from './kaelte.js';
 import { sturlaRede } from './wand.js';
 import { eddaRede, eddaNah, nilsRede, zeig } from './lager.js';
@@ -27,7 +28,7 @@ export const figuren = [
     nah: [
       { wenn: { zustand: P('durchgefroren') }, r: 7, einmal: 'besuch', sagt: 'Sie sind ja blau! Herkommen, Hände an die Tasse!' },
       { wenn: { zustand: P('froestelt') }, r: 5, einmal: 'tag', sagt: 'Heiße Schokolade! Zahlen Sie später!' },
-      { wenn: k => summe(k) > 0, r: 4, einmal: 'tag', sagt: 'Der Deckel hängt noch. Läuft nicht weg. Sie bitte auch nicht.' },
+      { wenn: k => deckel(k).length > 0, r: 4, einmal: 'tag', sagt: 'Der Deckel hängt noch. Läuft nicht weg. Sie bitte auch nicht.' },
       { r: 4, einmal: 'tag', sagt: 'Mit Sahne ist es keine Sünde. Ohne wäre es eine.' }],
     plausch: [['Ole, wann brennt es?', 'Um sechs. Wie jeden Tag.', 'Ich frag nur.'], ['Kaufst du mal eine?', 'Ich habe Feuer.', 'Feuer hat keine Sahne.']] },
   { id: P('ole'), name: 'Ole', bild: BILD('ole'), zeigName: true, tags: ['personal'],
@@ -47,7 +48,7 @@ export const figuren = [
     tag: [nachts, { von: '08:40', ort: 'park.tor-eis', platz: 'treff', tut: 'liest die Thermometer ab' }, { von: '20:20', ort: 'park-forschungsstation.gastraum', platz: 'sitz', tut: 'isst zu Abend' }, { von: '22:00', weg: true }],
     nah: [
       { wenn: { hat: UMHANG, ort: 'park.tor-eis' }, r: 6, einmal: 'besuch', kommt: true, sagt: 'Die Umhänge bitte. Im Dschungel braucht den keiner.', wirkung: k => { zurueck(k); } },
-      { wenn: k => summe(k) > 0, r: 5, einmal: 'tag', sagt: 'Bruna lässt grüßen. Und den Deckel auch.' },
+      { wenn: k => deckel(k).length > 0, r: 5, einmal: 'tag', sagt: 'Bruna lässt grüßen. Und den Deckel auch.' },
       { wenn: { zustand: P('durchgefroren') }, r: 5, einmal: 'tag', sagt: 'Nach Norden wird es wärmer. Dreißig Meter, dann ist Dschungel.' },
       { r: 5, einmal: 'tag', sagt: 'Langsam gehen. Die Ohren kommen sonst nicht mit.' }],
     rede: [{ sagt: k => `Klimaschleuse. Dort drüben sind es 24 Grad, hier unten ${aussenGrad(k.l)}. Dazwischen liegen dreißig Meter, und auf jedem davon fehlt ein Grad.`, wahl: [
@@ -57,8 +58,8 @@ export const figuren = [
   // ---------- Halle ----------
   { id: P('runa'), name: 'Runa', bild: BILD('runa'), zeigName: true, tags: ['personal'],
     tag: [nachts, { von: '11:40', ort: `${H}.eisbar-einlass`, platz: 'personal', tut: 'gibt Umhänge aus' }, { von: '23:00', weg: true }],
-    nah: [{ wenn: { nicht: { traegt: UMHANG } }, r: 4.5, einmal: 'besuch', sagt: 'Umhang? Da drin sind es minus fünf.' }, { wenn: { traegt: UMHANG }, r: 4, einmal: 'tag', sagt: 'Sitzt. Viel Vergnügen da drin.' }],
-    rede: [{ sagt: 'Eisbar. Umhänge gibt es bei mir, umsonst und geliehen. Der Fellrand ist künstlich, die Kälte nicht.', wahl: [...runaWahl, { text: 'Danke' }] }] },
+    nah: [{ wenn: { nicht: { traegt: { tag: 'warm' } } }, r: 4.5, einmal: 'besuch', sagt: 'Umhang? Da drin sind es minus fünf.' }, { wenn: { traegt: UMHANG }, r: 4, einmal: 'tag', sagt: 'Sitzt. Viel Vergnügen da drin.' }],
+    rede: [{ sagt: k => (warm(k) ? 'Warm genug, hereinspaziert. Zungen bitte nicht an den Tresen.' : 'Eisbar. Umhänge gibt es bei mir, umsonst und geliehen. Der Fellrand ist künstlich, die Kälte nicht.'), wahl: [...runaWahl, { text: 'Danke' }] }] },
   { id: P('sturla'), name: 'Sturla', bild: BILD('sturla'), zeigName: true, tags: ['personal', 'eiswand'],
     tag: [nachts, { von: '08:50', ort: `${H}.eiswand`, platz: 'personal', was: 'aufsicht', reihe: 0, tut: 'sichert am Seil' }, { von: '20:10', ort: 'park-forschungsstation.gastraum', platz: 'sitz', tut: 'isst zu Abend' }, { von: '21:45', weg: true }], rede: sturlaRede,
     nah: [{ r: 5, einmal: 'tag', sagt: 'Seil ist frei. Wer traut sich?' }] },
@@ -78,7 +79,7 @@ export const figuren = [
       { wenn: { merk: { schoko: true } }, sagt: 'Ihre Schokolade hat uns gerettet. Meine Frau hat meine gleich mitgetrunken. Ich habe nichts gesagt. Aber ich hätte wieder gekonnt.' },
       { wenn: { merk: { umhang: true } }, sagt: 'Ihre Umhänge haben uns gerettet. Meine Frau will ihren behalten. Ich sage ihr nicht, dass er geliehen ist.' },
       { wenn: { tut: 'zittert' }, sagt: 'Wir k-kommen aus der Pyramide. Da war es warm. Da sind wir einfach g-geradeaus gegangen. Und das F-Feuer hier geht erst um sechs an.', wahl: [
-        { text: 'Zwei heiße Schokoladen für die beiden (auf unseren Deckel)', wirkung: [{ wirkung: { merke: { schoko: true }, laune: 6, zaehle: P('geholfen'), ...fund('frierer'), effekt: { art: 'steigt', was: 'herz' } } }, { wirkung: strich('Schokolade für die Frierenden', 9) },
+        { text: 'Zwei heiße Schokoladen für die beiden (auf unseren Deckel)', wirkung: [{ wirkung: { merke: { schoko: true }, laune: 6, zaehle: P('geholfen'), ...fund('frierer'), effekt: { art: 'steigt', was: 'herz' } } }, { wirkung: strich('Schokolade für die Frierenden', 4.5, 2) },
           { wirkung: { besuch: { figur: P('bruna'), ruft: 'Zweimal heiß, kommt!', rede: [{ sagt: 'Bruna drückt den beiden je eine Tasse in die Hand. „Beide Hände dran. Der Strich steht auf Ihrem Deckel.“ Sie halten die Tassen wie Pokale.', wahl: [{ text: 'Danke, Bruna' }] }] } } }] },
         { text: 'Zwei Umhänge der Eisbar hergeben', wenn: { hat: { [UMHANG]: 2 } }, zeige: 'immer', sperre: 'Dafür braucht ihr zwei Umhänge. Runa verleiht sie am Einlass der Eisbar.', kostet: { [UMHANG]: 2 }, wirkung: { merke: { umhang: true }, laune: 8, zaehle: P('geholfen'), ...fund('frierer') }, sagt: 'Badehose, Umhang, Fellrand. So hat noch nie ein König ausgesehen.' },
         { text: 'Die Arktisstation verkauft Pullover', sagt: 'P-Pullover. Dass ich da nicht selbst drauf g-gekommen bin.' }] },

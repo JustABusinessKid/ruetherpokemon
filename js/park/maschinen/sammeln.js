@@ -1,8 +1,9 @@
 // Paket „maschinen“, Entdeckungen und Fotomotive: zwei Alben. Was man entdeckt, hat immer eine Folge (es zischt, dreht sich, geht auf); viele Funde hängen an Wetter, Uhr
 // oder Betrieb. Die übrigen Funde vergeben platz.js, fabrik.js, lore.js, wagen.js, giesserei.js und nacht.js. Motive zeigen sich nur in ihrem Augenblick, Herr Blende am
 // Kesselplatz verrät das nächste. Mit der Grubenlampe liest man nachts drei Zeilen an den Mauern, zusammen öffnen sie einen Spind am Walzwerk.
-import { M, B, FUNDE, FOTOS, finde, hatFund, und, wirke, absMin, uhr, istNacht, zahl } from './hilfe.js';
-import { gilt, satsJeEuro } from '../../ibiza/kern.js';
+import { M, B, FUNDE, FOTOS, finde, hatFund, und, wirke, absMin, uhr, istNacht } from './hilfe.js';
+import { gilt } from '../../ibiza/kern.js';
+import { schreibeAn } from '../kueche/zettel.js';
 import { offen, schluss, naechsterStoss, handstoss, abstich, lore, LORE_VON, loreBis, vorbei, wagen, BUCHTEN, rad, kinderFahren, spuk, spukt, fahrt, VENTILE, davor, KERBE, GITTER, SPIND, KALTROHR, KREIDE } from './takt.js';
 import { stoss } from '../bild/leben.js';
 import { ZEITEN, feuerschluss } from '../bild/licht.js';
@@ -107,7 +108,7 @@ const PREIS = 9, blende = { id: M('fotograf'), name: 'Herr Blende', zeigName: tr
   tag: [{ von: '05:30', weg: true }, { von: '09:10', ort: KP, at: [262, 318], tut: 'wartet auf den Dampf' }, { von: '20:05', weg: true }],
   nah: [{ wenn: { zustand: M('russ') }, r: 4, sagt: 'So bleiben! Das ist echt!', einmal: 'tag' }, { r: 4, sagt: 'Ein Bild? Kostet weniger als eine Reise ins Jahr 1880.', einmal: 'tag' }],
   rede: [{ sagt: k => (offen(k.l, k.s) ? `Um ${uhr(naechsterStoss(k.l))} pfeift sie. Wer dann vor dem Rad steht, sieht aus wie Geschichte.` : 'Ohne Dampf kein Bild. Um neun geht es los.'), wahl: [
-    { text: k => `Gruppenbild im Dampf (${zahl(PREIS * satsJeEuro(k))} Sats)`, wenn: [k => offen(k.l, k.s), k => (k.env?.sats?.get?.() ?? 0) >= PREIS * satsJeEuro(k)], zeige: 'immer', sperre: 'Dafür reicht es gerade nicht, oder die Maschine steht.', wirkung: [{ wirkung: { gib: M('foto') } }, { wirkung: k => { const um = naechsterStoss(k.l); wirke({ sats: -PREIS * satsJeEuro(k), dauert: Math.max(1, Math.ceil(um - k.l.min)), effekt: { art: 'blitzt' }, ton: KLICK, laune: 5, zustand: { [M('bedampft')]: 25 }, tagebuch: 'Gruppenbild im Dampf. Man erkennt alle, wenn man weiß, wer wo stand.', sagt: 'Zusammenrücken. Noch enger. Und … jetzt! Weißer Dampf, lauter Umrisse, ein Bild.' }, k); } }] },
+    { text: `Gruppenbild im Dampf (${PREIS} Euro, auf den Zettel)`, wenn: k => offen(k.l, k.s), zeige: 'immer', sperre: 'Die Maschine steht.', wirkung: [{ wirkung: { gib: M('foto') } }, { wirkung: k => { const um = naechsterStoss(k.l); schreibeAn(k, { name: 'Gruppenbild im Dampf', wo: 'Herr Blende am Kesselplatz', euro: PREIS, zahl: 1 }); wirke({ dauert: Math.max(1, Math.ceil(um - k.l.min)), effekt: { art: 'blitzt' }, ton: KLICK, laune: 5, zustand: { [M('bedampft')]: 25 }, tagebuch: 'Gruppenbild im Dampf. Man erkennt alle, wenn man weiß, wer wo stand.', sagt: 'Zusammenrücken. Noch enger. Und … jetzt! Weißer Dampf, lauter Umrisse, ein Bild.' }, k); } }] },
     { text: 'Was lohnt sich zu fotografieren?', sagt: tipp, wirkung: k => wirke({ tagebuch: `Tipp von Herrn Blende: ${tipp(k)}` }, k) }, { text: 'Später' }] }] };
 
 const eintrag = ([id, name, text, hinweis, geheim]) => ({ id: M(`e-${id}`), name, text, hinweis, ...(geheim && { geheim: true }), von: 'Reich der Maschinen' });

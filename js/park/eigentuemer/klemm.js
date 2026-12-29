@@ -3,7 +3,7 @@
 // Hier steht, was er will (anlass), was er sagt (rede) und wie er hinterherläuft (Bildschicht); der Tagesplan steht in index.js.
 import * as F from '../../ibiza/figuren.js';
 import { REG, rnd, hashStr } from '../../ibiza/kern.js';
-import { park, modus, vorfaelle, imAmt, MODUS } from '../simwelt.js';
+import { park, modus, vorfaelle, MODUS } from '../simwelt.js';
 import { aufSeite, spruch } from '../leitstand/tafel.js';
 import { berichtZeilen, optionName, ortVon, satz, ansage, CHEF } from '../leitstand/seiten.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';

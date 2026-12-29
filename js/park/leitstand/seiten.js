@@ -11,6 +11,7 @@ import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { FLAGGE, JAHR, jahr } from '../jahreszeit/jahr.js';
 import { baut } from '../phase2/bild.js';
 import { bestellbar, bestellen } from '../einzug/finale.js';
+import { tageszettel } from '../kueche/zettel.js';
 
 export const euro = n => `${n.toLocaleString('de-DE', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`; // auch auf der Preistafel an den Kassen: eine Zahl, eine Schreibweise
 const zahl = n => Math.round(n).toLocaleString('de-DE'), mio = n => (n >= 1e6 ? `${(n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mio.` : zahl(n));
@@ -284,7 +285,7 @@ export function berichtZeilen(B) { // sieben Zeilen, auch der Betriebsleiter lie
   return [{ n: 'Gäste', w: zahl(B.gaeste), t: `höchstens ${zahl(B.gleichzeitig)} gleichzeitig${B.abgewiesen ? `, ${zahl(B.abgewiesen)} abgewiesen` : ''}` }, { n: 'Umsatz', w: euro(Math.round(B.umsatz)), t: `${mio(B.sats)} Sats${B.rekord ? ' · Rekord' : ''}`, f: B.rekord ? 'gruen' : '' }, { n: 'Zufriedenheit', w: `${Math.round(B.zufriedenheit)} von 100`, f: B.zufriedenheit >= 75 ? 'gruen' : B.zufriedenheit >= 60 ? 'gelb' : 'rot', t: Object.values(B.umfrage ?? []).length ? `Umfrage ${B.umfrage.map(x => komma(x)).join(' / ')}` : '' },
     { n: 'Entscheidungen', w: B.modus === 'casual' ? `${E.automatik} vom Betriebsleiter` : `${E.selbst} selbst`, t: B.modus === 'casual' ? '' : `${mz(E.stellvertreter, 'Mal', 'Mal')} sprang der Stellvertreter ein${B.abzugStellvertreter ? `, minus ${B.abzugStellvertreter} Punkte` : ''}`, f: E.stellvertreter > E.selbst ? 'gelb' : '' }, { n: 'Störfälle', w: `${B.stoerfaelle}`, t: B.stoerfaelle ? 'Alle nach Hause gegangen.' : 'Ein ruhiger Tag.' }, { n: 'Beschwerden', w: `${B.beschwerden.anzahl}`, t: `${B.beschwerden.inFrist} rechtzeitig beantwortet` }, { n: 'Hotels', w: `${B.hotels.hafenhotel + B.hotels.polarhotel} Zimmer`, t: `${B.hotels.unterkuenfte.length} Verstecke belegt` }];
 }
-const bericht = (c, L) => { const B = L.bericht; return B ? { titel: `Tagesbericht: Tag ${B.tag}`, text: B.satz ? `${B.satz.name}: „${B.satz.text}“` : '', zeilen: berichtZeilen(B) } : { titel: 'Tagesbericht', text: 'Der erste Bericht kommt heute Abend um 23 Uhr. Der Betriebsleiter schreibt ihn von Hand.', zeilen: [] }; };
+const bericht = (c, L) => { const B = L.bericht; return B ? { titel: `Tagesbericht: Tag ${B.tag}`, text: B.satz ? `${B.satz.name}: „${B.satz.text}“` : '', zeilen: berichtZeilen(B), chips: [tageszettel(c.k)].filter(Boolean).map(n => ({ n })) } : { titel: 'Tagesbericht', text: 'Der erste Bericht kommt heute Abend um 23 Uhr. Der Betriebsleiter schreibt ihn von Hand.', zeilen: [] }; };
 const meldungen = c => ({ titel: 'Meldungen', zeilen: [...vorfaelle(c.k)].reverse().filter(v => v.schwere >= 2 || /-(spruch|durchsage)$/.test(v.art)).map(v => ({ n: hhmm(v.minute), t: /-durchsage$/.test(v.art) ? ansage(v.text) : klar(v.text), f: v.schwere >= 4 ? 'rot' : v.schwere === 3 ? 'gelb' : '' })), text: vorfaelle(c.k).length ? '' : 'Noch nichts passiert.' });
 
 const L = 'leitung', B = 'bahnen', G = 'gaeste', P = 'betrieb', N = 'netze', S = 'sicherheit';

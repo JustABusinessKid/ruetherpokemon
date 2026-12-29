@@ -6,7 +6,8 @@ import * as K from '../../js/ibiza/kern.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { setSimulation } from '../../js/park/simwelt.js';
 import polar from '../../js/park/polar/index.js';
-import { ALBUM, MOTIVE, SCHALEN, summe, brennt, clean, st, beiMaschinen } from '../../js/park/polar/grund.js';
+import { summe, zeilen } from '../../js/park/kueche/zettel.js';
+import { ALBUM, MOTIVE, SCHALEN, brennt, clean, st, beiMaschinen } from '../../js/park/polar/grund.js';
 import { FEUER } from '../../js/park/bild/karten.gen.js';
 import { kletterer } from '../../js/park/polar/wand.js';
 import { KALT, UMHANG, schritt, gradSchleuse } from '../../js/park/polar/kaelte.js';
@@ -28,7 +29,7 @@ test('Polar: Kälte steigt im Dorf und in der Halle, am schnellsten in der Eisba
   assert.ok(warm < 35, `im Café taut man auf: ${warm}`); assert.ok(feuer < 40, `an der Feuerschale: ${feuer}`); assert.ok(umhang < dorf / 4, `mit Umhang ${umhang} statt ${dorf}`);
 });
 
-test('Polar: Zustände folgen der Kälte, Schokolade kommt auf den Deckel, gezahlt wird am Ende in einem Betrag', () => {
+test('Polar: Zustände folgen der Kälte, Schokolade kommt auf Brunas Deckel, und der ist der Eigentümerzettel', () => {
   const T = an('12:00', 'park', 394, 238, { sats: 200_000 });
   T.welt.stelle({ werte: { [KALT]: 80, satt: 80 } }); assert.ok(K.aktivVon(T.welt.stand).includes('polar-durchgefroren')); zu(T);
   T.welt.punkt('polar-wagen'); assert.equal(T.welt.blatt.art, 'karte'); const vorher = T.e.sats;
@@ -36,18 +37,17 @@ test('Polar: Zustände folgen der Kälte, Schokolade kommt auf den Deckel, gezah
   assert.ok(kalt(T) < 20, `die große Tasse: ${kalt(T)}`); assert.ok(K.aktivVon(T.welt.stand).includes('polar-aufgewaermt')); assert.ok(hat(T, 'schokolade'));
   assert.equal(T.e.sats, vorher, 'nichts wird einzeln abgebucht'); const n = summe(T.welt.kontext()); assert.ok(n > 0);
   T.welt.punkt('polar-wagen'); T.welt.bestelle('polar-s-waffel'); T.welt.takt(31_000); zu(T);
-  assert.ok(summe(T.welt.kontext()) > n); const offen = summe(T.welt.kontext());
+  assert.equal(summe(T.welt.kontext()), 12 * 3, 'je Kopf eine große Tasse und eine Waffel');
   T.welt.sprich('polar-bruna'); if (T.welt.blatt.wahl.some(o => /schauen/.test(o.text))) { waehle(T, /schauen/); zu(T); T.welt.sprich('polar-bruna'); }
-  assert.match(T.welt.blatt.text, /Auf dem Deckel: Große Schokolade, Herzwaffel/); waehle(T, /^Deckel zahlen/); zu(T);
-  assert.equal(T.e.sats, vorher - offen); assert.equal(summe(T.welt.kontext()), 0);
-  T.e.sats = 0; T.welt.punkt('polar-wagen'); T.welt.bestelle('polar-s-schoko'); T.welt.takt(31_000); zu(T); T.welt.sprich('polar-bruna'); waehle(T, /nicht genug/); zu(T); assert.equal(summe(T.welt.kontext()), 0, 'wer nicht zahlen kann, spült');
+  assert.match(T.welt.blatt.text, /Auf dem Deckel: 3 × Große Schokolade, 3 × Herzwaffel/); assert.ok(!T.welt.blatt.wahl.some(o => /zahlen/i.test(o.text)), 'bezahlt wird bei Bruna nie'); assert.equal(T.e.sats, vorher); assert.match(zeilen(T.welt.kontext())[0], /Brunas Schokoladenwagen\), 19,50 €/);
+  waehle(T, /Spülen helfen/); zu(T); T.welt.sprich('polar-bruna'); assert.ok(!T.welt.blatt.wahl.some(o => /Spülen/.test(o.text)), 'einmal am Tag');
 });
 
-test('Polar: Umhang bei Runa, zurück bei Lauritz, sonst holt ihn die Eisbar über Nacht', () => {
+test('Polar: Umhang bei Runa, zurück bei Lauritz; wer ihn behält, zahlt ihn am Morgen über den Zettel', () => {
   const T = an('12:00', H, 72, 33); T.welt.sprich('polar-runa'); waehle(T, /anziehen/); zu(T);
   assert.equal(T.welt.stand.tasche[UMHANG], 3, 'einer für jeden'); assert.ok(hat(T, 'umhang'));
   T.welt.sprich('polar-runa'); waehle(T, /zurückgeben/); zu(T); assert.ok(!T.welt.stand.tasche[UMHANG]);
-  T.welt.sprich('polar-runa'); waehle(T, /anziehen/); zu(T); T.welt.stelle({ versatz: undefined }); T.vor(1440); assert.ok(!T.welt.stand.tasche[UMHANG], 'am nächsten Morgen weg');
+  T.welt.sprich('polar-runa'); waehle(T, /anziehen/); zu(T); T.welt.stelle({ versatz: undefined }); T.vor(1440); assert.ok(!T.welt.stand.tasche[UMHANG], 'am nächsten Morgen weg'); assert.match(zeilen(T.welt.kontext()).join(), /3 × Umhang der Eisbar, nicht zurückgebracht \(Leihgabe\), 75 €/);
   const L = an('12:00', 'park', 402, 212); K.wirke({ gib: { [UMHANG]: 3 }, trage: UMHANG }, L.welt.kontext());
   for (let i = 0; i < 400 && L.welt.stand.tasche[UMHANG]; i++) { const q = F.stand(L.welt.figuren, F.figur(L.welt.figuren, 'polar-lauritz'), L.welt.lage), u = L.welt; if (q) { const v = L.vv || (L.vv = L.view('park', Math.floor(q.x), Math.floor(q.y) + 2)); v.u.x = q.x; v.u.y = q.y + 1.5; } zu(L); u.takt(250); L.e.t += 250; }
   assert.ok(!L.welt.stand.tasche[UMHANG], 'Lauritz nimmt sie an der Schleuse ab');
@@ -71,7 +71,7 @@ test('Polar: Das Polarlicht wandert, blendet über, ist nachts gedimmt und läss
   assert.equal(farben.size, 3); assert.ok(helligkeit(720) === 1 && helligkeit(1410) < 0.4, 'gedimmter Nachtmodus');
   assert.equal(decke(l(720), null, 'aus').an, 0); assert.ok(decke(l(720), null, 'notlicht').an < 0.2);
   const S = clean(); stelleDecke(S, l(720), { form: 'krone', farbe: 'gruen' }); assert.equal(decke(l(721), S.decke).form, 'krone'); assert.notEqual(decke(l(745), S.decke).form, 'krone', 'nach zwanzig Minuten läuft es wieder von allein');
-  assert.equal(clean({ decke: { form: 'quatsch', farbe: 'gruen' } }).decke, null); assert.deepEqual(clean({ deckel: [['a', 5], 'x', ['b', 'y']] }).deckel, [['a', 5]]);
+  assert.equal(clean({ decke: { form: 'quatsch', farbe: 'gruen' } }).decke, null);
 });
 
 test('Polar: vier Mitmachstationen, dann Ausweis und Jacken von Dr. Edda Frost', () => {

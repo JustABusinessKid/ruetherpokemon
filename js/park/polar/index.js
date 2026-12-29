@@ -13,7 +13,7 @@ export default {
   groessen: kaelte.groessen, zustaende: kaelte.zustaende, umwelt: kaelte.umwelt, karten: kaelte.karten, wachen: kaelte.wachen, sammlungen: album.sammlungen,
   dinge: { ...kaelte.dinge, ...album.dinge, ...lager.dinge }, punkte: [...kaelte.punkte, ...album.punkte, ...lager.punkte, ...wand.punkte], aktivitaeten: { ...kaelte.aktivitaeten, ...album.aktivitaeten },
   schichten: [bild, wand.default],
-  on: { ...kaelte.on, minute(k) {
+  on: { minute(k) {
     abends(k); const S = st(k); if (S.decke && k.l.ms > S.decke.bis) S.decke = null;
     if (k.karte === 'park-polarhalle' && (k.l.min >= 1395 || k.l.min < 330)) wirke(fund('nachtlicht'), k); // die Halle auf Nachtstufe
   } },

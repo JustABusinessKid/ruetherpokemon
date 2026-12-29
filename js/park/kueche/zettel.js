@@ -1,6 +1,6 @@
 // Park-Welt, Paket „kueche“: der Eigentümerzettel. Im Park zahlt keiner von euch am Tisch: Was auf einer Karte mit zettel und Europreis steht, wird
 // angeschrieben, gleich aus welchem Paket die Karte kommt. Abends bringt Frau Quittek aus der Buchhaltung den Zettel, und Christian hat dazu etwas zu sagen.
-// Stand: s.pakete.kueche = { tag, posten: [{ n, w, e, z, t, m }], tage: [{ tag, summe, zahl, satz }], vor, … } (n Name, w wo, e Euro je Stück, z Stück, t wer, m Minute; satz = was Christian dazu sagt).
+// Stand: s.pakete.kueche = { tag, posten: [{ n, w, e, z, t, m }], tage: [{ tag, summe, zahl, satz }], best, tisch (vor.js) } (n Name, w wo, e Euro je Stück, z Stück, t wer, m Minute; satz = was Christian dazu sagt).
 import { hhmm, ziele, rufname, wirke, schreibe, traegt, als, rnd } from '../../ibiza/kern.js';
 
 const txt = (v, n = 60) => String(v ?? '').slice(0, n), zahl = (v, a, b) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a), plain = x => x && typeof x === 'object' && !Array.isArray(x);
@@ -8,8 +8,8 @@ export function cleanZettel(raw) {
   const r = plain(raw) ? raw : {}, liste = v => (Array.isArray(v) ? v : []).filter(plain);
   return { tag: Math.round(zahl(r.tag, -1, 1e6)), posten: liste(r.posten).slice(-80).map(p => ({ n: txt(p.n), w: txt(p.w), e: zahl(p.e, 0, 9999), z: Math.round(zahl(p.z, 1, 99)), t: (Array.isArray(p.t) ? p.t : []).slice(0, 8).map(x => txt(x, 12)), m: Math.round(zahl(p.m, 0, 1800)) })),
     rest: zahl(r.rest, 0, 1e6), tage: liste(r.tage).slice(-14).map(t => ({ tag: Math.round(zahl(t.tag, 0, 1e6)), summe: zahl(t.summe, 0, 1e6), zahl: Math.round(zahl(t.zahl, 0, 9999)), satz: txt(t.satz, 240) })),
-    vor: plain(r.vor) && r.vor.l ? { l: txt(r.vor.l), p: txt(r.vor.p), tag: Math.round(zahl(r.vor.tag, 0, 1e6)), um: Math.round(zahl(r.vor.um, 0, 1800)) } : null,
-    tisch: plain(r.tisch) ? { tag: Math.round(zahl(r.tisch.tag, 0, 1e6)), um: Math.round(zahl(r.tisch.um, 0, 1800)) } : null }; // vor: Vorbestellung (bau.js), tisch: Tempelsaal (lokale/dschungel.js)
+    best: liste(r.best).slice(0, 6).map(b => ({ l: txt(b.l), was: (Array.isArray(b.was) ? b.was : []).filter(q => Array.isArray(q) && typeof q[0] === 'string' && q[1] > 0).slice(0, 12).map(q => [txt(q[0]), Math.min(9, Math.floor(zahl(q[1], 1, 9)))]), um: Math.round(zahl(b.um, 0, 1800)), da: b.da === true, tag: Math.round(zahl(b.tag, 0, 1e6)) })).filter(b => b.l && b.was.length),
+    tisch: plain(r.tisch) && r.tisch.l ? { l: txt(r.tisch.l), tag: Math.round(zahl(r.tisch.tag, 0, 1e6)), um: Math.round(zahl(r.tisch.um, 0, 1800)), ab: Math.round(zahl(r.tisch.ab, 0, 1800)), n: Math.round(zahl(r.tisch.n, 1, 6)), ruf: r.tisch.ruf === true, da: r.tisch.da === true, weg: r.tisch.weg === true } : null };
 }
 export const stand = k => (k.s.pakete.kueche ||= cleanZettel());
 /** Der Zettel von heute (ein neuer Tag legt den alten ab) */
@@ -18,7 +18,7 @@ export function heute(k) {
   if (Z.tag !== k.l.tag) { if (Z.posten.length) Z.tage = [...Z.tage, { tag: Z.tag, summe: summeVon(Z), zahl: stueck(Z), satz: kommentar(k, Z) }].slice(-14); Z.tag = k.l.tag; Z.posten = []; Z.rest = 0; }
   return Z;
 }
-const summeVon = Z => Math.round((Z.rest || 0) + Z.posten.reduce((n, p) => n + p.e * p.z, 0)), stueck = Z => Z.posten.reduce((n, p) => n + p.z, 0);
+const summeVon = Z => Math.round(((Z.rest || 0) + Z.posten.reduce((n, p) => n + p.e * p.z, 0)) * 100) / 100, stueck = Z => Z.posten.reduce((n, p) => n + p.z, 0);
 export const summe = k => summeVon(heute(k));
 /** Anschreiben: name, wo, euro je Stück, zahl der Stücke, wer. Gleiches am selben Ort wird eine Zeile */
 export function schreibeAn(k, { name, wo = '', euro, zahl: z = 1, wer = ziele(k) }) {
@@ -32,7 +32,7 @@ export const on = { serviert: (k, { K, p }) => { if (K.zettel && p.euro > 0) sch
   minute: k => { const d = k.l.min; if (d < ABEND[0] || d >= ABEND[1] || !abendDa(k)) return; wirke({ besuch: { figur: 'kueche-quittek', ruft: 'Der Zettel, bitte.', rede: ABENDREDE, frei: true } }, k); } };
 
 // ---------- Vorlesen ----------
-const euro = n => `${Math.round(n).toLocaleString('de-DE')} €`;
+export const euro = n => `${n.toLocaleString('de-DE', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`;
 export const zeilen = k => heute(k).posten.map(p => `${hhmm(p.m)} ${p.z > 1 ? `${p.z} × ` : ''}${p.n} (${p.w}), ${euro(p.e * p.z)}`);
 export function kurz(k) { const Z = heute(k); return Z.posten.length ? `${stueck(Z)} Posten, zusammen ${euro(summeVon(Z))}` : 'noch leer'; }
 const teuerster = Z => Z.posten.reduce((a, b) => (!a || b.e > a.e ? b : a), null), jeKopf = Z => Object.entries(Z.posten.reduce((o, p) => { for (const t of p.t) o[t] = (o[t] || 0) + p.e * p.z / p.t.length; return o; }, {})).sort((a, b) => b[1] - a[1]);
@@ -68,6 +68,8 @@ export function nachgereicht(k) {
 }
 /** Der Zettel auf dem Tagesbericht: Herr Klemm (Paket eigentuemer) bekommt eine Zeile mehr, solange heute oder gestern etwas angeschrieben wurde */
 const zuletzt = k => { const Z = heute(k); return Z.posten.length ? { satz: kommentar(k, Z), was: kurz(k) } : (t => (t && t.tag === k.l.tag - 1 ? { satz: t.satz, was: `${t.zahl} Posten, zusammen ${euro(t.summe)}` } : null))(Z.tage.at(-1)); };
+/** Dieselbe Zahl auf der Seite „Tagesbericht“ im Leitstand: ab 23 Uhr der Zettel von heute, davor der von gestern */
+export function tageszettel(k) { const Z = heute(k), t = Z.tage.at(-1); return k.l.min >= 1380 && Z.posten.length ? `Eigentümerzettel: ${kurz(k)}` : t?.tag === k.l.tag - 1 ? `Eigentümerzettel: ${t.zahl} Posten, zusammen ${euro(t.summe)}` : ''; }
 export const BERICHT = { figur: 'eigentuemer-klemm', wahl: [{ text: 'Und unser eigener Zettel?', wenn: k => !!k.s.flags['eigentuemer-da'] && !!zuletzt(k), sagt: k => { const z = zuletzt(k); return `Liegt auf dem Tagesbericht, obenauf: ${z.was}. ${mitChristian(k) ? `Christian liest mit: „${z.satz}“` : 'Herr Rüther sollte sich dazu setzen.'}`; } }] };
 const ABENDREDE = [
   { einmal: 'tag', wirkung: { einmal: 'kueche-abend', ton: 'click' }, sagt: k => `Quittek, Buchhaltung. Der Eigentümerzettel von heute: ${kurz(k)}. Größter Posten: ${teuerster(heute(k))?.n} (${teuerster(heute(k))?.w}). ${mitChristian(k) ? 'Herr Rüther, eine Unterschrift genügt.' : 'Herr Rüther ist nicht da? Dann lese ich ihn Ihnen vor.'}`, wahl: [

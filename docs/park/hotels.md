@@ -10,11 +10,11 @@ Rechenkern: `js/park/sim/leitung/` (`docs/park/sim-leitung.md`), gelesen über `
 | `verstecke.js` | Datentafel der elf Unterkünfte: Wäschesack und Feld daneben (`davor`, dort endet der Weg vom Brett), Tür (Bedingung und Handgriffe), Abend, Aufwachzeit (`weckzeit`, danach `FRUEH` = 90 Minuten Morgen), drei Nächte, Morgen, Zustand am Tag danach. Neue Texte und Zeiten nur hier |
 | `naechte.js` | Ablauf der elf Nächte: Schlüsselbrett, Säcke, `offenFuer(k, id)`, Bett, Morgen, Sammlungen `hotels-naechte` und `hotels-morgen`, Schlüsselbund |
 | `leute.js` | Personal beider Häuser, 31 Gäste mit eigenem Zimmer und Tageslauf, Belegung der 229 Zimmer, Klopfen, Kissen (eins je Zimmer und Tag, drei im Haus) |
-| `bar.js` | Hotelbar, drei Séparées auf Einladung, Sperrstunde in Bar, Séparées und auf der Terrasse (22:45 Gong, 23:00 Barkeeper), Nachtportier. `GASTGEBER` = wo Harms, Brandts und Frau Adebar wann sind; Türschild, Butler und Barkeeper lesen nur diese Tafel |
+| `bar.js` | Hotelbar, drei Séparées auf Einladung, Sperrstunde in Bar, Séparées und auf der Terrasse (22:45 Gong, 23:00 Barkeeper), Nachtportier. `GASTGEBER` = wo Boysen, Brandts und Frau Adebar wann sind; Türschild, Butler und Barkeeper lesen nur diese Tafel. Karten, Preise und Zeiten der Bar und der Séparées führt `kueche` |
 | `suite.js` | Bett mit drei Weckzeiten, Schrank, Minibar, Klingel, Bürofenster zur Abendshow (19:26 bis 19:45 Uhr, bei Gewitter fällt sie aus), Klavier (nach zehn klopft Janosch, nach elf Herr Voss), Türschild, Swantje um elf |
 | `polar.js` | Funkgerät, Logbuch, Sternführung, Klang der Lüftung, Gang zur Halle ab 23 Uhr |
 | `bild.js` | drei Bildschichten: Bewegung und Nacht in den Unterkünften, Wetter und Abendshow am Hafenhotel, Wäschesäcke. `showBei(min)` = Uhr der Abendshow, `frueh(id, min)` = Stärke des Morgenbilds, hängt an der Weckzeit |
-| `gemein.js` | eigener Stand `P(k)`, Zimmerrechnung (`schreibAn(was, euro)`, `rechnung`, `bezahle`), Schlaf (`bucht`, `ausgeschlafen`) |
+| `gemein.js` | eigener Stand `P(k)`, `schreibAn(was, euro)` auf den Eigentümerzettel, Schlaf (`bucht`, `ausgeschlafen`) |
 
 ## Worauf sich andere verlassen dürfen
 
@@ -22,7 +22,7 @@ Rechenkern: `js/park/sim/leitung/` (`docs/park/sim-leitung.md`), gelesen über `
 - Zustände: `hotels-direktion` (Direktorenjacke an) und die elf Morgen, etwa `hotels-fruehwach`, `hotels-klar`, `hotels-durchgefroren`.
 - Dinge: `hotels-jacke` (Merkmal `hotels-amtlich`), `hotels-muetze`, `hotels-parka`, `hotels-schirm`, `hotels-pfeife`, `hotels-schluesselbund`.
 - Ansehen: Kreis `hotel`. Figuren mit Merkmal `hotels-janosch`, `hotels-nachtportier`, `hotels-gast`.
-- Karten `hotels-bar`, `hotels-minibar`, `hotels-etage` schreiben auf die Zimmerrechnung, sie buchen nie ab.
+- Karten `hotels-minibar` und `hotels-etage` schreiben auf den Eigentümerzettel, sie buchen nie ab. Die Karten der Bar sind `kueche-hotelbar` und `kueche-separee-1` bis `-3`.
 
 ## Was dieses Paket liest
 

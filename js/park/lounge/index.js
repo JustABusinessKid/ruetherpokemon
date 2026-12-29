@@ -1,6 +1,8 @@
 // Park-Welt, Paket „lounge“: Flughafen-Lounge Frankfurt. Vorschau der vier Welten, Buchung, Check-in, Transfer in beide Richtungen. Arbeitsanweisung: docs/park/welt.md, Übergabe: docs/park/lounge.md
 // Bei der Ankunft sind das die Schritte 3 bis 6 (../einzug/schritt.js), danach arbeitet die Lounge weiter: Reisegruppen, Kontingente, eine Schicht am Schalter.
-import { rnd, satsJeEuro, wirke } from '../../ibiza/kern.js';
+import { rnd, wirke } from '../../ibiza/kern.js';
+import { schreibeAn } from '../kueche/zettel.js';
+import { ZETTEL } from '../kueche/bau.js';
 import { NICHT_IM_PROGRAMM } from '../../ibiza/wege.js';
 import { dichte, offen, park, parkuhr, schlange } from '../simwelt.js';
 import { PERSONEN, WELT, WELTEN, geh, gesehen, parkName, redeZu, schritt, stunde, weiter } from '../einzug/schritt.js';
@@ -11,16 +13,12 @@ import bild from './bild.js';
 export const LOUNGE = 'eigentuemer-lounge', istZu = k => k.s.flags[LOUNGE] === 'zu' && !schritt(k);
 const ZU = 'lounge-zu', FREI = { von: '05:30', weg: true, vorrang: true, wenn: { ereignis: ZU } };
 
-const B = n => `park/lounge/${n}`, R = 'lounge-rechnung', L = 'park-lounge', zahl = n => Math.round(n).toLocaleString('de-DE');
+const B = n => `park/lounge/${n}`, L = 'park-lounge', zahl = n => Math.round(n).toLocaleString('de-DE');
 const los = (von, text) => ({ text, wenn: k => schritt(k) === von, wirkung: k => { weiter(k, von); geh(k); } });
 
-// ---------- Rechnung: Alles aus der Lounge steht auf einem Zettel, gezahlt wird beim Transfer ----------
-const offenerBetrag = k => +k.s.flags[R] || 0;
-export const anschreiben = (k, sats) => { k.s.flags[R] = offenerBetrag(k) + Math.round(sats); };
-function zahle(k) { const n = Math.min(offenerBetrag(k), k.env?.sats?.get?.() ?? 0); k.s.flags[R] = offenerBetrag(k) - n; if (!k.s.flags[R]) delete k.s.flags[R]; wirke({ sats: -n, ton: 'coin' }, k); }
-const mitZettel = k => (offenerBetrag(k) ? ` Er hält einen Zettel hoch: „Lounge, ${zahl(offenerBetrag(k))} Sats. Die Getränke waren frei. Das hier nicht.“` : '');
-const posten = (id, name, euro, text, wirkung, sagt) => ({ id: `lounge-${id}`, name, euro, text, wirkung: [{ wirkung }, ...(euro ? [{ wirkung: k => anschreiben(k, euro * satsJeEuro(k)) }] : [])], sagt });
-const BAR = { id: 'lounge-bar', name: 'Erfrischungen', ort: `${L}.erfrischung`, preis: 0, warte: 1, zettel: true, text: 'Getränke sind frei. Was man kauen muss, kommt auf den Zettel.', posten: [
+// ---------- Erfrischungen: Getränke sind frei, der Rest steht auf dem Eigentümerzettel (kueche/zettel.js) ----------
+const posten = (id, name, euro, text, wirkung, sagt) => ({ id: `lounge-${id}`, name, ...(euro ? { euro } : { preis: 0 }), text, wirkung, sagt });
+const BAR = { id: 'lounge-bar', name: 'Erfrischungen', wo: 'Lounge am Flughafen', ort: `${L}.erfrischung`, warte: 1, ...ZETTEL, text: 'Getränke sind frei. Was man kauen muss, kommt auf den Zettel.', posten: [
   posten('kaffee', 'Kaffee', 0, 'Aus der großen Maschine. Sie zischt vorher.', { erholung: 6, laune: 1, ton: [{ f: 900, f2: 400, t: 0.5, type: 'sawtooth', g: 0.05 }] }, 'Heiß, stark, gratis. Christian nimmt drei.'),
   posten('saft', 'Orangensaft', 0, 'Mit Fruchtfleisch. Oder Teppich.', { satt: 3, erholung: 3 }, 'Viktor trinkt ihn aus der Karaffe. Keiner sagt was.'),
   posten('brezel', 'Butterbrezel', 4.2, 'So groß wie ein Handgepäckstück.', { satt: 28, laune: 2 }, 'Kommt auf den Zettel. Hildegard hat ihre eigene Butter dabei.'),
@@ -81,10 +79,10 @@ const CHECKIN = { name: 'Herr Waage, Check-in', bild: B('waage'), ohneMerk: true
   { wenn: k => schritt(k) === 5, sagt: 'Herr Waage heißt wirklich so. „Ein Koffer?“ Er stellt Hildegards Koffer auf das Band. Die Anzeige überlegt. „31 Kilo. Erlaubt sind 23.“', wahl: [
     { text: 'Was ist da drin?', weiter: 'koffer' },
     { text: 'Umpacken: alles anziehen', weiter: 'karte', dauert: 3, wirkung: { laune: 3, flag: { 'lounge-gepaeck': 'angezogen' }, effekt: { art: 'fliegt', gruppe: true, was: 'handtuch', farbe: '#B03B2B', n: 5, r: 1.5, pfuetze: false } }, sagt: 'Micha trägt jetzt drei Pullover, Viktor zwei Hosen und Christian den Wintermantel über dem Anzug. „23 Kilo genau“, sagt Herr Waage. „Sie sehen warm aus.“' },
-    { text: 'Übergepäck zahlen', weiter: 'karte', wirkung: [{ wirkung: { flag: { 'lounge-gepaeck': 'gezahlt' } } }, { wirkung: k => anschreiben(k, 12 * satsJeEuro(k)) }], sagt: '„Acht Kilo mehr, zwölf Euro. Kommt auf den Lounge-Zettel.“ Hildegard sagt nichts. Sie sagt es sehr laut.' }] },
+    { text: 'Übergepäck zahlen', weiter: 'karte', wirkung: [{ wirkung: { flag: { 'lounge-gepaeck': 'gezahlt' } } }, { wirkung: k => schreibeAn(k, { name: 'Übergepäck, acht Kilo', wo: 'Lounge am Flughafen', euro: 12, zahl: 1 }) }], sagt: '„Acht Kilo mehr, zwölf Euro. Kommt auf den Eigentümerzettel, den liest abends der Eigentümer.“ Hildegard sagt nichts. Sie sagt es sehr laut.' }] },
   { id: 'koffer', nur: true, sagt: 'Ein Bügeleisen, Stullen für 28 Tage, ein zweites Bügeleisen. „Falls das erste eins braucht“, sagt Hildegard.', wahl: [
     { text: 'Acht Kilo Stullen aufessen', weiter: 'karte', dauert: 6, wirkung: { satt: 60, laune: 4, flag: { 'lounge-gepaeck': 'gegessen' } }, sagt: 'Die ganze Familie isst schweigend neben der Waage. Dann: „23 Kilo.“ Herr Waage bekommt auch eine. „Junger Mann, Sie müssen was essen.“' },
-    { text: 'Doch das Übergepäck', weiter: 'karte', wirkung: [{ wirkung: { flag: { 'lounge-gepaeck': 'gezahlt' } } }, { wirkung: k => anschreiben(k, 12 * satsJeEuro(k)) }], sagt: '„Zwölf Euro. Kommt auf den Lounge-Zettel.“' }] },
+    { text: 'Doch das Übergepäck', weiter: 'karte', wirkung: [{ wirkung: { flag: { 'lounge-gepaeck': 'gezahlt' } } }, { wirkung: k => schreibeAn(k, { name: 'Übergepäck, acht Kilo', wo: 'Lounge am Flughafen', euro: 12, zahl: 1 }) }], sagt: '„Zwölf Euro. Kommt auf den Eigentümerzettel.“' }] },
   { id: 'karte', nur: true, wirkung: BORDKARTE, sagt: k => `${KARTEN_ZAHL(k)} Bordkarten für einen Bus. „Der Koffer fährt vor und steht nachher in Suite 528. Der Transfer geht unten an der Glastür. Detlef will die Karten sehen, er sammelt sie.“`, wahl: [los(5, 'Zum Transfer')] },
   { wenn: k => schritt(k) > 0 && schritt(k) < 5, sagt: '„Erst die Buchung gegenüber, dann der Koffer. Sonst weiß der Koffer nicht, wohin.“' },
   { wenn: k => schritt(k) === 6, sagt: '„Die Karten haben Sie. Detlef steht unten an der Glastür. Er wartet nicht gern. Er wartet aber.“' },
@@ -96,23 +94,18 @@ const CHECKIN = { name: 'Herr Waage, Check-in', bild: B('waage'), ohneMerk: true
 // ---------- 6: Transfer, hin und zurück ----------
 const BUS = [[90, 0.3], [120, 0.4], [150, 0.6]].map(([f, t]) => ({ f, t, type: 'sawtooth', g: 0.12 }));
 const zumPark = k => wirke({ dauert: 35, ton: BUS, versetze: { karte: 'park', at: [282, 420] } }, k), zurLounge = k => wirke({ dauert: 35, ton: BUS, versetze: { karte: L, at: [9, 10] } }, k);
-const konto = k => k.env?.sats?.get?.() ?? 0, reicht = k => konto(k) >= offenerBetrag(k);
-const zahlen = nach => [{ text: k => (reicht(k) ? `Zettel zahlen, ${zahl(offenerBetrag(k))} Sats` : `Zettel zahlen, ${zahl(konto(k))} von ${zahl(offenerBetrag(k))} Sats, mehr ist nicht da`), wenn: k => offenerBetrag(k) > 0 && konto(k) > 0, wirkung: zahle, weiter: nach,
-  sagt: k => (offenerBetrag(k) ? `Er schreibt den Zettel um. „Bleiben ${zahl(offenerBetrag(k))}.“ Dann steckt er ihn wieder ein.` : '„Stimmt so.“ Er reißt den Zettel durch.') }]; // nach dem Buchen gefragt: offen ist, was fehlt
 const DETLEF = { name: 'Detlef, Transfer', bild: B('detlef'), ohneMerk: true, rede: [
-  { wenn: k => schritt(k) === 6, sagt: k => `„Bordkarten?“ Detlef stempelt sie einzeln ab, mit einem Gesicht, als würde er etwas unterschreiben, das er bereut.${mitZettel(k)}`, wahl: [
-    ...zahlen('los'), { text: 'Kommt aufs Zimmer', wenn: k => offenerBetrag(k) > 0, weiter: 'los', sagt: '„Zimmer 528. Natürlich.“ Er steckt den Zettel wieder ein. Er vergisst ihn nicht.' }, { text: 'Kann losgehen', wenn: k => !offenerBetrag(k), weiter: 'los' }] },
+  { wenn: k => schritt(k) === 6, sagt: k => `„Bordkarten?“ Detlef stempelt sie einzeln ab, mit einem Gesicht, als würde er etwas unterschreiben, das er bereut.`, wahl: [
+    { text: 'Kann losgehen', weiter: 'los' }] },
   { id: 'los', nur: true, sagt: 'Der Bus hat Vorhänge. Draußen Felder, Wald, dann ein Schornstein, der sich dreht. „Schornsteine drehen sich nicht“, sagt Micha. Dieser schon.', wahl: [
     { text: 'Aussteigen', wirkung: [{ wirkung: k => { weiter(k, 6); } }, { wirkung: { nimm: { 'lounge-bordkarte': 1 }, tagebuch: 'Flughafen-Lounge, Bordkarten für einen Bus, 35 Minuten Fahrt. Dann ein Schornstein, der sich dreht.' } }, { wirkung: zumPark }], sagt: 'Endstation Haupteingang. Geradeaus durch das Drehkreuz, dahinter das Stahltor. Davor warten drei Leute in Mänteln.' }] },
   { wenn: k => schritt(k) > 0 && schritt(k) < 6, sagt: '„Ohne Bordkarte fährt hier keiner. Check-in ist da oben rechts.“' },
   { wenn: istZu, sagt: '„Lounge ist zu, auf Ihre Anordnung. Sommer und Waage sind schon weg. Ich fahre Sie noch zurück, dann ist auch für mich Schluss.“', wahl: [{ text: 'Einsteigen', wirkung: zumPark, sagt: 'Endstation Haupteingang. Der Bus fährt leer weiter, in die Halle.' }, { text: 'Noch nicht' }] },
-  { sagt: k => `„Zurück in den Park? ${parkName(k)}, 35 Minuten, wie immer.“${mitZettel(k)}`, wahl: [{ text: 'Einsteigen', wirkung: zumPark, sagt: 'Endstation Haupteingang.' }, ...zahlen('fertig'), { text: 'Noch nicht' }] },
-  { id: 'fertig', nur: true, sagt: '„Der Bus steht vor der Tür.“', wahl: [{ text: 'Einsteigen', wirkung: zumPark, sagt: 'Endstation Haupteingang.' }, { text: 'Noch nicht' }] }] };
+  { sagt: k => `„Zurück in den Park? ${parkName(k)}, 35 Minuten, wie immer.“`, wahl: [{ text: 'Einsteigen', wirkung: zumPark, sagt: 'Endstation Haupteingang.' }, { text: 'Noch nicht' }] }] };
 const UWE = { name: 'Uwe, Shuttle', bild: B('detlef'), ohneMerk: true, rede: [
   { wenn: k => schritt(k) > 0, sagt: '„Uwe. Nicht Detlef, das ist mein Bruder. Zum Stahltor geradeaus, durch das Drehkreuz. Man wartet auf Sie.“' },
   { wenn: istZu, sagt: '„Uwe. Nicht Detlef, das ist mein Bruder. Die Lounge ist zu, auf Ihre Anordnung. Der Bus steht in der Halle. Ich stehe hier, das ist mein Platz.“', wahl: [{ text: 'Die Lounge wieder öffnen', wirkung: { flagWeg: LOUNGE, ruf: { personal: 1 } }, sagt: 'Er telefoniert zwei Worte lang. Dann biegt der Bus um die Ecke. Mit Vorhängen.' }, { text: 'Bleibt zu' }] },
-  { sagt: k => `„Uwe. Nicht Detlef, das ist mein Bruder. Zum Flughafen, in die Lounge? 35 Minuten.“${mitZettel(k)}`, wahl: [{ text: 'Zur Lounge am Flughafen', wirkung: zurLounge, sagt: 'Der Bus hat immer noch Vorhänge.' }, ...zahlen('danke'), { text: 'Heute nicht' }] },
-  { id: 'danke', nur: true, sagt: '„Ich sage es Detlef. Der freut sich. Man sieht es ihm nicht an.“', wahl: [{ text: 'Zur Lounge am Flughafen', wirkung: zurLounge }, { text: 'Heute nicht' }] }] };
+  { sagt: k => `„Uwe. Nicht Detlef, das ist mein Bruder. Zum Flughafen, in die Lounge? 35 Minuten.“`, wahl: [{ text: 'Zur Lounge am Flughafen', wirkung: zurLounge, sagt: 'Der Bus hat immer noch Vorhänge.' }, { text: 'Heute nicht' }] }] };
 
 for (const [id, r] of [['an-3', k => NISCHEN[naechste(k) || 'maschinen']], ['an-4', BUCHUNG], ['an-5', CHECKIN], ['an-6', DETLEF]]) redeZu(id, r);
 
@@ -129,7 +122,7 @@ export const figuren = [
   fest('waage', 'Herr Waage, Check-in', 'waage', `${L}.checkin`, [15, 5], 'wiegt', CHECKIN.rede, ruft('an-5', 'Der Koffer, bitte. Aufs Band.', 3), [15, 7]),
   fest('detlef', 'Detlef, Transfer', 'detlef', `${L}.transfer`, [11, 10], 'wartet am Bus', DETLEF.rede, ruft('an-6', 'Einmal zum Park? Bordkarten!', 2.5)),
   fest('uwe', 'Uwe, Shuttle', 'detlef', 'park', [284, 420], 'wartet am Bus', UWE.rede),
-  fest('bar', 'Mira, Erfrischungen', 'bar', `${L}.erfrischung`, [12, 4], 'füllt nach', [{ sagt: '„Kaffee und Saft sind frei. Beim Rest schreibe ich mit. Ich schreibe schön.“', wahl: [{ text: 'Was gibt es?', tun: { karte: 'lounge-bar' } }, { text: 'Danke' }] }]),
+  fest('bar', 'Mira, Erfrischungen', 'bar', `${L}.erfrischung`, [12, 4], 'füllt nach', [{ sagt: '„Kaffee und Saft sind frei. Den Rest schreibe ich auf Ihren Zettel. Ich schreibe schön.“', wahl: [{ text: 'Was gibt es?', tun: { karte: 'lounge-bar' } }, { text: 'Danke' }] }]),
   ...REISENDE.map(([id, name, look, von, bis, ort, at, satz]) => ({ id: `lounge-${id}`, name, look, tag: steht(von, bis, ort, at, 'wartet'), rede: [{ sagt: satz }] })),
   ...[1, 2, 3].map(i => ({ id: `lounge-schlaf-${i}`, name: 'Schläft', look: { hemd: ['#9B6BDF', '#5BB55A', '#BEC4CC'][i - 1], hose: '#28282F', kurz: false, haar: ['#28282F', '#D4C59A', '#8A5D36'][i - 1] }, nachts: true, tag: [{ von: '05:30', ort: `${L}.sitzgruppe-ost`, platz: 'sitz', i, tut: 'schläft' }], rede: [{ sagt: ['Er schläft mit offenem Mund. Auf dem Schoß eine Bordkarte von letztem Dienstag.', 'Sie schläft und hält dabei ihren Kaffee gerade. Respekt.', 'Er murmelt „Gate geändert“ und dreht sich um.'][i - 1], wahl: [{ text: 'Zudecken', wirkung: { laune: 2, zaehle: 'lounge-zugedeckt', effekt: { art: 'steigt', was: 'z', n: 3 } }, sagt: 'Hildegard hat dafür immer eine Decke dabei.' }, { text: 'Schlafen lassen' }] }] })),
   // Die Reisegruppe, die gestern gebucht wurde, ist heute wirklich da
