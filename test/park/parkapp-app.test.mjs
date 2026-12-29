@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { los } from './parkapp-hilfe.mjs';
 import * as K from '../../js/ibiza/kern.js';
-import { setSimulation } from '../../js/park/simwelt.js';
+import { setSimulation, park, stoerfaelle } from '../../js/park/simwelt.js';
 import { BAHNEN, LOKALE, clean, bahnLage, uhr } from '../../js/park/parkapp/daten.js';
 import { NAMEN, zeichen, code } from '../../js/park/parkapp/zeichen.js';
 import { heute, VORRAT } from '../../js/park/parkapp/chat.js';
@@ -47,6 +47,15 @@ test('Stehende Bahn: der Einlass sagt es, das Fenster wandert zu einer anderen',
   K.installPaket({ id: 'stoppprobe', ereignisse: [{ id: 'stoppprobe-stopp-inka', name: 'Stopp', um: uhr(T.welt.lage.min), dauer: 40 }] }); T.vor(1);
   assert.equal(bahnLage(k(), b).offen, false); assert.ok(T.e.gesagt.some(t => /rückt mit/.test(t))); assert.equal(T.st().fenster[0].bahn, 'inka'); for (let i = 0; i < 24; i++) T.vor(1);
   assert.equal(T.st().fenster.length, 1); assert.notEqual(T.st().fenster[0].bahn, 'inka'); assert.ok(T.e.gesagt.some(t => /steht noch immer. Ihr habt jetzt/.test(t)));
+});
+test('Störfälle der Simulation: jede Seite steht, der Parkfunk meldet jeden einmal im Chat, die geschlossene Bahn nennt ihren Grund', () => {
+  for (const ablauf of ['kind', 'bahn', 'medizin', 'gewitter', 'strom', 'rohrbruch', 'kaelte', 'gasse', 'raeumung']) {
+    const T = los({ zeit: '13:00' }), k = () => T.welt.kontext(); assert.ok(park(k()).befehl('sicherheit', { art: 'ausloesen', ablauf }).ok, ablauf); for (let i = 0; i < 4; i++) T.vor(1);
+    assert.ok(stoerfaelle(k()).length, ablauf); const funk = () => T.st().chat.filter(c => c.wer === 'park').length; assert.ok(funk() >= 1, `${ablauf}: kein Funk`); const n = funk(), l = stoerfaelle(k()).length; T.vor(1); assert.ok(funk() - n <= Math.max(0, stoerfaelle(k()).length - l), `${ablauf}: doppelt gemeldet`);
+    for (const s of SEITEN) T.app(s); T.app('bahn', { bahn: 'mlc' }); T.app('lokal', { lokal: 'kesselhaus' });
+  }
+  const T = los({ zeit: '13:00' }); T.app('bahn', { bahn: 'mlc' }); T.tu('fenster', T.welt.blatt.slots[0].um); assert.ok(park(T.welt.kontext()).befehl('bahnen', { art: 'schliessen', bahn: 'Volldampf' }).ok); for (let i = 0; i < 40; i++) T.vor(1);
+  assert.match(T.app('bahn', { bahn: 'mlc' }), /pw-parkapp-voll/); assert.ok(T.e.gesagt.some(t => /Volldampf steht gerade/.test(t))); assert.ok(!T.st().fenster.some(f => f.bahn === 'mlc')); assert.match(T.rede('parkapp-einlass-mlc').text, /App/);
 });
 test('Familienchat: Fragen des Tages kommen, sind für beide gleich, Antworten wirken, ungelesen zählt', () => {
   assert.deepEqual(heute(17), heute(17)); assert.notDeepEqual(heute(17).map(x => x.q.id), heute(18).map(x => x.q.id));

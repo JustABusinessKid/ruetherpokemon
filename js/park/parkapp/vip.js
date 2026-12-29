@@ -14,7 +14,7 @@ const TOUR = [
 const ENDE = 9; // st.karte.tour: 0 noch nicht, 1 bis 5 diese Station, ENDE vorbei
 const nach = n => k => { if (st(k).karte) st(k).karte.tour = n; wirke({ versetze: { ort: TOUR[n - 1].ort } }, k); };
 const schluss = k => { if (st(k).karte) st(k).karte.tour = ENDE; };
-const rede = n => (n < TOUR.length ? [{ sagt: TOUR[n - 1].text, wahl: [{ text: 'Weiter', wirkung: nach(n + 1) }, { text: 'Hier aussteigen', wirkung: schluss, sagt: 'Gern. Hinaus kommt ihr an jeder Kulissentür, hinein nur mit mir.' }] }] : [
+const rede = n => (n < TOUR.length ? [{ sagt: TOUR[n - 1].text, wahl: [{ text: 'Zur nächsten Station', wirkung: nach(n + 1) }, { text: 'Hier aussteigen', wirkung: schluss, sagt: 'Gern. Hinaus kommt ihr an jeder Kulissentür, hinein nur mit mir.' }] }] : [
   { sagt: TOUR[n - 1].text, wahl: [{ text: '„Achtung“ sagen', wirkung: k => { schluss(k); wirke({ zaehle: 'parkapp-tour', laune: 12, tagebuch: 'VIP-Tour durch Servicegänge und Zentrale gemacht.', ton: 'alarm' }, k); }, sagt: 'Der ganze Park hat kurz geschaut.', weiter: 'hoch' }] },
   { id: 'hoch', nur: true, sagt: 'Der Lift bringt euch wieder ans Licht.', wahl: [{ text: 'Nach oben', wirkung: { versetze: { ort: 'park.verteilerplatz', platz: 'treff' } } }, { text: 'Wir bleiben noch unten' }] }]);
 let da = 0; // an dieser Station hat sie schon gesprochen

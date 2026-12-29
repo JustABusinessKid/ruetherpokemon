@@ -1,7 +1,7 @@
 // Park-Welt, Paket „parkapp“: Vorbestellen mit fester Abholzeit, Tisch reservieren und die App-Rechnung. Alles, was man isst, trinkt oder bucht, landet auf der
 // Rechnung; bezahlt wird sie in einem Stück, von Hand oder in der Nacht. Abgeholt wird bei der Figur am Abholfenster, zum Tisch führt der Platzanweiser.
 import { REG, wirke } from '../../ibiza/kern.js';
-import { LOKALE, KARTE, lokal, lokalLage, speisen, st, neu, jetzt, uhr, sag, hatKarte, inRechnung, satsVon, und, euro, VORLAUF } from './daten.js';
+import { LOKALE, KARTE, lokal, lokalLage, speisen, st, neu, jetzt, uhr, sag, hatKarte, inRechnung, satsVon, und, euro, VORLAUF, PREISNIVEAU } from './daten.js';
 import { schreibt } from './chat.js';
 
 const KOCHT = 15, KALT = 45, WEG = 120; // Minuten: Mindestvorlauf der Küche, so lange bleibt es warm, danach räumt die Küche ab
@@ -95,7 +95,7 @@ export const PLATZANWEISER = TISCHE.map(l => ({
   ],
 }));
 // Die Karte am Tisch, solange die Küche des Hauses keine eigene hat: Was man wählt, schreibt sich auf die App-Rechnung
-export const TISCHKARTEN = Object.fromEntries(TISCHE.map(l => [`parkapp-tisch-${l.id}`, { name: l.name, ort: l.ort, text: 'Euer Tisch. Alles kommt auf die Rechnung.', warte: 2, zettel: 'auf die Rechnung', posten: KARTE[l.id].map(p => ({ id: `parkapp-${l.id}-${p.id}`, name: p.name, euro: p.euro, text: `${p.text}${p.veg ? ' Vegetarisch.' : ''}${p.drin.length ? ` Enthält: ${p.drin.join(', ')}.` : ''}`, wirkung: [{ wirkung: p.wirkung }, { wirkung: k => inRechnung(k, `${p.name} (${l.name})`, p.euro) }], sagt: 'Sehr gern. Steht auf der Rechnung.' })) }]));
+export const TISCHKARTEN = Object.fromEntries(TISCHE.map(l => [`parkapp-tisch-${l.id}`, { name: l.name, ort: l.ort, text: 'Euer Tisch. Alles kommt auf die Rechnung.', warte: 2, zettel: 'auf die Rechnung', faktor: PREISNIVEAU, posten: KARTE[l.id].map(p => ({ id: `parkapp-${l.id}-${p.id}`, name: p.name, euro: p.euro, text: `${p.text}${p.veg ? ' Vegetarisch.' : ''}${p.drin.length ? ` Enthält: ${p.drin.join(', ')}.` : ''}`, wirkung: [{ wirkung: p.wirkung }, { wirkung: k => inRechnung(k, `${p.name} (${l.name})`, p.euro) }], sagt: 'Sehr gern. Steht auf der Rechnung.' })) }]));
 
 // ---------- Rechnung ----------
 export const offeneSumme = k => st(k).rechnung.reduce((n, r) => n + r.euro, 0);

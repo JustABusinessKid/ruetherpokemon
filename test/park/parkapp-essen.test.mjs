@@ -47,7 +47,7 @@ test('Premium und VIP: Preis auf der Rechnung, fünf Fenster, kurze Wartezeit, L
   T.app('tickets'); T.tu('kaufe', 'vip'); assert.equal(T.st().karte.art, 'vip'); T.hin('park.verteilerplatz', 'treff'); T.rede('parkapp-begleitung'); T.sag('Hinter die Kulissen');
   assert.equal(T.e.versetzt.at(-1).karte, 'park-gaenge'); assert.equal(T.st().karte.tour, 1);
   const an = () => { const v = T.e.versetzt.at(-1); if (T.welt.karte !== v.karte) { T.v = T.view(v.karte, v.x, v.y, 3); } T.welt.takt(16); };
-  for (let i = 1; i <= 5; i++) { an(); assert.equal(T.welt.blatt?.art, 'rede', `Station ${i}`); assert.match(T.welt.blatt.name, /Kessler/); assert.equal(T.st().karte.tour, i); if (i < 5) T.sag('Weiter'); }
+  for (let i = 1; i <= 5; i++) { an(); assert.equal(T.welt.blatt?.art, 'rede', `Station ${i}`); assert.match(T.welt.blatt.name, /Kessler/); assert.equal(T.st().karte.tour, i); if (i < 5) T.sag('Zur nächsten Station'); }
   T.sag('„Achtung“ sagen'); assert.equal(T.welt.stand.zaehler['parkapp-tour'], 1); T.sag('Nach oben'); assert.equal(T.e.versetzt.at(-1).karte, 'park'); T.v = T.view('park', 255, 360, 3); T.welt.takt(16); assert.notEqual(T.welt.blatt?.name, 'Frau Kessler');
   T.rede('parkapp-einlass-inka'); assert.match(T.welt.blatt.text, /Sofortzugang/);
 });
