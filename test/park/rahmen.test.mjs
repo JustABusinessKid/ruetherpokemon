@@ -93,6 +93,16 @@ test('Plan: Die Hauptkarte zeigt auch ohne welt.hin ihren eigenen Plan; planEben
   assert.deepEqual([...new Set(gefragt)], ['park']);
 });
 
+test('Haken vorTuer: Ein Paket hält eine offene Tür auf und lässt sie später gehen; zu bleibt zu, ungefragt', () => {
+  const P = K.REG.pakete.get('kueche'), gefragt = [], T = testWelt(); T.view(); let durch = 0; const nochmal = () => { durch++; };
+  P.vorTuer = (k, x) => { gefragt.push([!!k.s, x.ziel, typeof x.nochmal]); return gefragt.length > 1; };
+  try {
+    assert.equal(T.welt.darfDurch('park-kantine', { nochmal }), false, 'aufgehalten'); assert.equal(durch, 0); assert.notEqual(T.welt.darfDurch('park-kantine', { nochmal }), false, 'beim zweiten Mal frei');
+    assert.deepEqual(gefragt, [[true, 'park-kantine', 'function'], [true, 'park-kantine', 'function']]);
+    delete T.welt.stand.tasche.generalschluessel; if (K.REG.orte.get('park-gaenge')?.zugang) { assert.equal(T.welt.darfDurch('park-gaenge', { nochmal }), false); assert.equal(gefragt.length, 2, 'verschlossene Türen fragen keinen'); }
+  } finally { delete P.vorTuer; }
+});
+
 test('Weltregeln: Phasen wie in uhr.js, keine Mahlzeiten, Wetter ohne Hochwasser an jedem Tag des Februars', () => {
   assert.deepEqual(Object.keys(PARK.WELT.phasen).sort(), U.PHASEN.map(p => p.id).sort()); assert.deepEqual(PARK.WELT.mahlzeiten, []);
   U.setWetter(null); let regen = 0; // nach Plan, nicht das Wetter, das ein Test davor festgehalten hat

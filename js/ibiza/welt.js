@@ -1680,6 +1680,7 @@ export function createWelt(env0) {
     const z = K.zugang(target, kx());
     if (!z.ok) { ziel = null; reise = null; tuerZu(target, z); return false; }
     if (schlangeFragt(target)) { ziel = null; reise = null; return false; }
+    for (const P of K.REG.pakete.values()) if (P.vorTuer && !P.vorTuer(kx(), { ziel: ziel0, nochmal: dann })) return false; // ein Paket hält die Tür auf (Aufzug: erst der Hub) und ruft danach nochmal()
     return alleMit(dann);
   }
   // >>> ibiza:missionen  Warum: Startpunkte findet man an ihrem Ort. Marke: Ausruf = jetzt spielbar, Frage = gerade nicht (Antippen sagt, wann), Stern =
