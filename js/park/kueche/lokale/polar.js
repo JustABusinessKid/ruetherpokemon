@@ -1,15 +1,16 @@
 // Park-Welt, Paket „kueche“: Polarlichterwelt. Forschungsstation (abends nur Hotelgäste), Eisbar (Umhänge und Einlass: Runa, js/park/polar), Polarimbiss, Arktisches Café. Form: ../bau.js
 import { als, traegt, wirke } from '../../../ibiza/kern.js';
 import { po, lage, einmalig } from '../bau.js';
+import { tisch, empfang, RESERVIEREN } from '../vor.js';
 
 /** Alle in der Gruppe tragen etwas Warmes (Merkmal warm: Umhang vom Einlass oder ein Parka aus der Arktisstation) */
 export const warm = k => k.team.every(w => als(k.s, w, () => traegt(k.s, { tag: 'warm' })));
 const EIS = { wo: 'park-polarhalle.eisbar', sim: 'eisbar', zeiten: [['12:00', '23:00']] };
-const abends = k => k.l.min >= 1020, zimmer = k => !abends(k) || k.s.einmal['kueche-zimmer'] === k.l.tag; // ab 17 Uhr nur Hotelgäste; die Suite 528 zählt
-const FS = 'park-forschungsstation', PH = 'park-polarhalle';
+const abends = k => k.l.min >= 1020, zimmer = k => !abends(k) || k.s.einmal['kueche-zimmer'] === k.l.tag || !!tisch(k, 'forschungsstation'); // ab 17 Uhr nur Hotelgäste; die Suite 528 zählt und steht bei jeder Reservierung dabei
+const FS = 'park-forschungsstation', PH = 'park-polarhalle', STATION = { id: 'forschungsstation', name: 'Forschungsstation', tisch: true, theke: `${FS}.gastraum` };
 
 export default [
-  { id: 'forschungsstation', name: 'Forschungsstation', raum: FS, theke: `${FS}.gastraum`, wo: FS, sim: 'forschungsstation', zeiten: [['11:30', '22:00']], text: 'Einhundertsechzig Plätze auf drei Etagen, die Küche liegt darunter. Ab 17 Uhr nur für Hotelgäste.', klangOrt: FS, klang: [{ rauschen: { laut: 0.2, tief: 500, welle: 0.2 } }],
+  { ...STATION, raum: FS, wo: FS, sim: 'forschungsstation', zeiten: [['11:30', '22:00']], text: 'Einhundertsechzig Plätze auf drei Etagen, die Küche liegt darunter. Ab 17 Uhr nur für Hotelgäste.', klangOrt: FS, klang: [{ rauschen: { laut: 0.2, tief: 500, welle: 0.2 } }],
     zugang: [{ wenn: zimmer, sonst: 'Ab 17 Uhr essen hier nur Hotelgäste. Nennt am Empfang eure Zimmernummer, die Suite 528 zählt.', wer: 'kueche-forschungsstation-empfang' }],
     sitzt: [`${FS}.gastraum`, 'sitz'], warte: 3, stellen: [{ ort: `${FS}.gastraum`, platz: 'tisch', i: 0 }, { ort: `${FS}.gastraum`, platz: 'tisch', i: 2 }, { ort: `${FS}.ausgabe`, platz: 'kasse', name: 'Ausgabe' }, { ort: `${FS}-og1.messe`, platz: 'tisch', i: 1, name: 'Messe' }, { ort: `${FS}-og2.observatorium`, platz: 'tisch', i: 0, name: 'Tisch im Observatorium' }],
     posten: [
@@ -22,14 +23,14 @@ export default [
       po('fs-ahorn', 'Ahornzucker im Schnee', 5, 'ahorn', 'Heiße Glasur, kalter Schnee, ein Holzstab. Man dreht selbst.', { satt: 4, laune: 11, zustand: { 'kueche-zucker': 35 } }, { artikel: 'forschungsstation:ahornglasur', veg: true, drin: 'nichts davon', sagt: 'Einmal drehen, zweimal drehen, Stab weg. Der Nebentisch hat jetzt zwei.' }),
       po('fs-poutine', 'Poutine', 6, 'poutine', 'Pommes, Käse, braune Soße. Pilzfond, damit alle mitessen können.', { satt: 34, laune: 8, kater: -14 }, { artikel: 'forschungsstation:poutine', veg: true, drin: 'Milch, Gluten', sagt: 'Der Käse quietscht. Der Kater von gestern hört auf damit.' }),
     ],
-    abholung: { ort: `${FS}.ausgabe`, platz: 'abholung' }, kuehl: { ort: `${FS}-ug.kuehlzelle`, platz: 'kuehlzelle' },
+    abholung: { ort: `${FS}.ausgabe`, platz: 'kasse', wer: 'ausgabe' }, kuehl: { ort: `${FS}-ug.kuehlzelle`, platz: 'kuehlzelle' },
     topf: { ort: `${FS}-ug.kueche`, was: 'suppenkessel', name: 'Kessel im Untergeschoss', sagt: 'Knochenbrühe, dritter Tag. Küchenchefin Aila hat ihr einen Dienstplan gegeben.', knopf: 'Eine Tasse schöpfen', wirkung: { satt: 5, laune: 3, zustand: { 'kueche-warm': 40 } }, danach: 'Wärmt bis zu den Schnürsenkeln.' },
     punkte: [{ id: 'kueche-speiseaufzug', name: 'Speiseaufzug', ort: `${FS}.ausgabe`, platz: 'speiseaufzug', zeichen: 'lupe', klein: true, ohneMerk: true, rede: [
       { wenn: k => !lage(k, { wo: FS, sim: 'forschungsstation', zeiten: [['11:30', '22:00']] }).offen, sagt: 'Die Klappe ist zu. Dahinter hängt ein leerer Korb im Dunkeln und schaukelt.' },
       { sagt: 'Es klingelt. Ein Fach fährt hoch, aus dem Untergeschoss, mit drei Tellern und einem Zettel: „Tisch 9, schnell.“', wahl: [{ text: 'Die Glocke läuten', wenn: { einmal: 'kueche-aufzug' }, wirkung: { einmal: 'kueche-aufzug', laune: 4, ton: 'glas' }, sagt: 'Unten ruft jemand: „Ich komm ja!“ Das Fach fährt wieder hinab. Es war noch voll.' }, { text: 'Einen Gruß in die Küche schicken', wenn: { einmal: 'kueche-gruss' }, wirkung: { einmal: 'kueche-gruss', laune: 5, ruf: { kueche: 2 } }, sagt: 'Der Zettel fährt hinab. Zwei Minuten später kommt ein Keks herauf. Ohne Zettel.' }] }] }],
     personal: [
       { k: 'empfang', name: 'Stationsleiterin Ragnhild', ort: `${FS}.gastraum`, was: 'empfang', tut: 'führt die Tischliste', look: { hemd: '#2F6F8F', hose: '#28304A', haar: '#E8DCC0' }, als: { hand: 'klemmbrett' }, nah: [{ r: 3, wenn: k => lage(k, { wo: FS, sim: 'forschungsstation', zeiten: [['11:30', '22:00']] }).offen, sagt: k => (zimmer(k) ? 'Willkommen auf Station. Messe eins drüber, Sterne ganz oben.' : 'Guten Abend. Zimmernummer?') }],
-        rede: [{ wenn: k => abends(k) && !zimmer(k) && lage(k, { wo: FS, sim: 'forschungsstation', zeiten: [['11:30', '22:00']] }).offen, sagt: 'Ab 17 Uhr nur Hotelgäste. Zimmernummer, bitte?', wahl: [
+        wahl: [RESERVIEREN(STATION)], rede: [...empfang(STATION), { wenn: k => abends(k) && !zimmer(k) && lage(k, { wo: FS, sim: 'forschungsstation', zeiten: [['11:30', '22:00']] }).offen, sagt: 'Ab 17 Uhr nur Hotelgäste. Zimmernummer, bitte?', wahl: [
           { text: '„Suite 528, Hafenhotel.“', wirkung: { einmal: 'kueche-zimmer', laune: 2 }, sagt: 'Sie fährt mit dem Finger über die Liste. „Rüther. Mit fünf Kissenwünschen. Bitte sehr.“' },
           { text: '„Mir gehört der Park.“', wenn: { team: 'christian' }, wirkung: { einmal: 'kueche-zimmer', laune: 1 }, sagt: '„Und die Zimmernummer?“ Pause. „528“, sagt Hildegard von hinten.' },
           { text: '„Vergessen.“', sagt: '„Auf dem Schlüssel steht 528“, sagt sie. „Ich frage nur, damit Sie üben.“' }] }],
@@ -52,7 +53,7 @@ export default [
       po('eb-kristall', 'Kristallklar', 6, 'eisglas-klar', 'Birkenwasser, Limette, Gurke. Ohne Alkohol, mit Glas zum Mitlutschen.', { laune: 6, kater: -10, zustand: { 'kueche-klar': 120 } }, { sagt: 'Danach hört man den Schnee fallen. Es ist die Lüftung.' }),
       po('eb-lutscher', 'Das Glas zum Mitnehmen', 5, 'eisglas-klar', 'Leer. Nur das Glas. Man lutscht es auf dem Heimweg.', { laune: 5, zustand: { 'kueche-hirnfrost': 3 }, zaehle: 'kueche-eisglas' }, { sagt: 'Fünf Euro für gefrorenes Wasser. Christian ist stolz auf seinen Park.' }),
     ].map(p => ({ artikel: 'eisbar:arktische-cocktails-in-eisglaesern', drin: 'nichts davon', ...p, veg: true })),
-    abholung: { ort: EIS.wo, platz: 'abholung' }, kuehl: { ort: `${PH}.eisbar-kuehlzelle`, platz: 'kuehlzelle' },
+    abholung: { ort: EIS.wo, platz: 'abholung', name: 'Hedda' }, kuehl: { ort: `${PH}.eisbar-kuehlzelle`, platz: 'kuehlzelle' },
     personal: [
       { k: 'bar', name: 'Barkeeper Runar', ort: EIS.wo, was: 'barkeeper', tut: 'schenkt in Eisgläser', look: { hemd: '#9FD0EA', hose: '#28304A', hut: 'kappe', haar: '#E8DCC0' }, als: { hand: 'glas', handFarbe: '#6FE0C0' }, nah: 'Schnell trinken. Das Glas wartet nicht.', plausch: [['Wie kalt ist es?', 'Fünf unter null. Die Laune ist drüber.']], sagt: ['Jedes Glas wird unten gegossen. Achthundert am Tag. Keins kommt zurück.', 'Der Tresen wächst nachts zwei Millimeter. Irgendwann stehe ich draußen.'] },
       { k: 'service', name: 'Siv', ort: EIS.wo, was: 'service', tut: 'trägt Eisgläser', look: { hemd: '#F4EFE4', hose: '#6FA8DC', hut: 'kappe' }, als: { hand: 'tablett' }, sagt: ['Ich habe zwei Paar Handschuhe an. Das untere ist auch kalt.', 'Wer länger als eine halbe Stunde bleibt, bekommt einen Namen auf dem Eisblock.'] },
@@ -68,14 +69,14 @@ export default [
       po('pi-kakao', 'Heiße Schokolade mit Sahneberg', 5, 'becher-kakao', 'Der Berg ist höher als der Becher. Gipfelfähnchen inklusive.', { satt: 10, laune: 9, erholung: 5, zustand: { 'kueche-warm': 75, 'kueche-zucker': 20 } }, { artikel: 'polarimbiss:heisse-schokolade', veg: true, drin: 'Milch', sagt: 'Hildegard hat Sahne an der Nase. Micha macht erst das Foto, dann den Hinweis.' }),
       po('pi-bruehe', 'Klare Brühe', 4, 'becher-bruehe', 'Salz, Wärme, Wahrheit.', { satt: 8, kater: -20, erholung: 6, zustand: { 'kueche-warm': 45 } }, { artikel: 'polarimbiss:suppen', drin: 'Sellerie', sagt: 'Der Kopf wird leiser. Christian bestellt noch eine und nennt sie Medizin.' }),
     ],
-    abholung: { ort: 'park-polarimbiss.kueche', platz: 'abholung' }, kuehl: { ort: 'park-polarimbiss.kuehlzelle', platz: 'kuehlzelle' },
+    abholung: { ort: 'park-polarimbiss.gastraum', platz: 'kasse', wer: 'ausgabe' }, kuehl: { ort: 'park-polarimbiss.kuehlzelle', platz: 'kuehlzelle' },
     topf: { ort: 'park-polarimbiss.kueche', was: 'suppenkessel', name: 'Der große Kessel', sagt: 'Achtzig Liter Erbsen. Es blubbert in Zeitlupe.', wirkung: { satt: 5, laune: 2, zustand: { 'kueche-warm': 20 } }, danach: 'Heiß bis in die Ohren.' },
     mobil: { name: 'Suppenschlitten', posten: ['pi-erbsen', 'pi-tomate', 'pi-kakao', 'pi-bruehe'], stellen: ['park.weg-nordlichtgasse', 'park.weg-gletscherspalte'].map(ort => ({ ort, platz: 'stand' })), leute: [
       { name: 'Eila', look: { hemd: '#C85A3C', hose: '#28304A', haar: '#E8DCC0', hut: 'kappe' }, als: { hand: 'eimer', handFarbe: '#5C9E4E' }, nah: 'Suppe! Erst Hände wärmen, dann reden.', sagt: ['Der Schlitten fährt nur bergab. Hinauf schiebe ich ihn selbst, deshalb ist mir nie kalt.', 'Von zwölf bis zwei. Danach friert die Kelle fest, und ich gehe zu Berit an den Kessel.'] },
       { name: 'Mikkel', look: { hemd: '#2F6F8F', hose: '#28304A', haar: '#C98A3C', hut: 'kappe' }, als: { hand: 'glas', handFarbe: '#6B4226' }, nah: 'Kakao mit Gipfel! Sahne ist oben, Boden ist unten.', sagt: ['Vor der Spalte fragen alle, wie tief es da hinuntergeht. Ich sage: zwei Becher Brühe.', 'Wer seinen Becher fallen lässt, bekommt einen neuen. Der alte gehört jetzt dem Gletscher.'] }] },
     personal: [
       { k: 'koch', name: 'Köchin Berit', ort: 'park-polarimbiss.kueche', was: 'koch', tut: 'rührt vier Kessel', look: { hemd: '#C85A3C', hose: '#28304A', haar: '#C9C4BC', hut: 'kappe' }, als: { hand: 'eimer', handFarbe: '#5C9E4E' }, nah: 'Kalt? Setzen. Löffel ist im Becher.', plausch: [['Kessel drei kocht über!', 'Kessel drei übertreibt.']], sagt: ['Vier Kessel, vier Meinungen. Ich rühre alle.', 'Draußen Schnee, drinnen Suppe. Mehr Philosophie gibt es hier nicht.'] },
-      { k: 'ausgabe', name: 'Forscher Piet', ort: 'park-polarimbiss.gastraum', platz: null, tut: 'wischt Tische', runde: ['park-polarimbiss.gastraum'], takt: 30, look: { hemd: '#E8873C', hose: '#28304A', brille: true }, als: { hand: 'handtuch' }, sagt: ['Ich messe den Schnee. Mittags messe ich den Sahneberg.', 'Acht Plätze. Wer schnell isst, macht Forschung möglich.'] },
+      { k: 'ausgabe', name: 'Forscher Piet', ort: 'park-polarimbiss.gastraum', platz: null, tut: 'wischt Tische', felder: [[9, 6]], look: { hemd: '#E8873C', hose: '#28304A', brille: true }, als: { hand: 'handtuch' }, sagt: ['Ich messe den Schnee. Mittags messe ich den Sahneberg.', 'Acht Plätze. Wer schnell isst, macht Forschung möglich.'] },
     ] },
 
   { id: 'arktiscafe', name: 'Arktisches Café', raum: 'park-arktisches-cafe', theke: 'park-arktisches-cafe.theke', wo: 'park-arktisches-cafe', sim: 'arktiscafe', zeiten: [['07:00', '20:00']], text: 'Backstube mit Fenster zum Polarlicht. Ab sieben, für alle, die Zimt riechen.', klang: [{ musik: { bpm: 66, noten: [64, 67, 71, 74, 71, 67], form: 'sine', laut: 0.18 } }], warte: 1.5,
@@ -88,7 +89,7 @@ export default [
       po('ac-kaffee', 'Kochkaffee aus der Kanne', 4, 'tasse-kaffee', 'Steht seit sieben auf dem Ofen. Wird nicht schwächer.', { kater: -8, laune: 3, zustand: { 'kueche-wach': 200 } }, { artikel: 'arktiscafe:fruehstueck', veg: true, drin: 'nichts davon', sagt: 'Viktor kann jetzt das Polarlicht hören.' }),
       po('ac-lichttorte', 'Polarlichttorte', 6, 'torte-gruen', 'Pistazie, Holunder, drei Farben. Ein Stück Himmel, geschnitten.', { satt: 14, laune: 9, erholung: 4 }, { artikel: 'arktiscafe:gebaeck', veg: true, drin: 'Gluten, Milch, Ei, Pistazien', sagt: 'Grün, blau, weg.' }),
     ],
-    abholung: { ort: 'park-arktisches-cafe.spuelkueche', platz: 'abholung' }, kuehl: { ort: 'park-arktisches-cafe.kuehlzelle', platz: 'kuehlzelle' },
+    abholung: { ort: 'park-arktisches-cafe.theke', platz: 'kasse', wer: 'theke' }, kuehl: { ort: 'park-arktisches-cafe.kuehlzelle', platz: 'kuehlzelle' },
     topf: { ort: 'park-arktisches-cafe.theke', was: 'ofen', name: 'Backofen', sagt: 'Zwei Bleche Zimtschnecken. Noch vier Minuten. Noch drei.', knopf: 'Am Blech naschen', wirkung: { satt: 4, laune: 5 }, danach: 'Ein Rand. Der Rand zählt nicht. Alle Ränder zusammen sind eine Schnecke.' },
     personal: [
       { k: 'theke', name: 'Liv', ort: 'park-arktisches-cafe.theke', was: 'service', tut: 'schneidet Torte', look: { hemd: '#F4EFE4', hose: '#2F6F8F', haar: '#E8DCC0' }, als: { hand: 'teller', handFarbe: '#7FC08A' }, nah: 'Schnecken in vier Minuten. Setzt euch zum Licht.', plausch: [['Ist noch warm?', 'Alles hier drin ist warm. Nur draußen nicht.']], sagt: ['Kaffee gibt es ab sieben, Polarlicht den ganzen Tag. Nehmt beides.', 'Das Rezept ist von meiner Großmutter. Der Ofen auch.'] },

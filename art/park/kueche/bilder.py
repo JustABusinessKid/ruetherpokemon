@@ -283,6 +283,13 @@ def tuete_krokant(d):
 
 
 @bild
+def tuete_papier(d):
+    P = (198, 156, 104)
+    d.polygon([(8, 10), (24, 10), (26, 30), (6, 30)], fill=P); d.polygon([(20, 10), (24, 10), (26, 30), (21, 30)], fill=dunkler(P)); R(d, 7, 7, 25, 11, heller(P)); d.line((7, 11, 25, 11), fill=dunkler(P, 0.7))
+    E(d, 10, 16, 18, 24, CREAM); d.arc((11, 17, 17, 23), 0, 360, fill=RED); dampf(d, (12, 18), 6)
+
+
+@bild
 def schoko_chili(d):
     d.polygon([(4, 9), (21, 5), (27, 24), (10, 28)], fill=SCHOKO)
     for i in (1, 2):

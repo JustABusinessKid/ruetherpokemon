@@ -67,6 +67,7 @@
 .pw-parkapp-code { flex: none; width: 78px; height: 78px; padding: 5px; background: #fff; fill: #111; }
 .pw-parkapp-preise { width: 100%; border-collapse: collapse; }
 .pw-parkapp-preise td { padding: 4px 2px; border-bottom: 2px dotted var(--paper-2); vertical-align: top; }
+.pw-parkapp-preise td small { display: block; opacity: 0.75; }
 .pw-parkapp-preise td:last-child { text-align: right; font-weight: 800; white-space: nowrap; }
 .pw-parkapp-preise.bon { margin-bottom: 8px; padding: 6px; background: #FFFDF4; outline: 2px solid var(--ink); }
 .pw-parkapp-preise.bon td { padding: 5px 8px; }

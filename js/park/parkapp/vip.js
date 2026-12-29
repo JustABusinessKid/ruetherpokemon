@@ -1,4 +1,4 @@
-// Park-Welt, Paket „parkapp“: was Premium und VIP außer Zeitfenstern bringen. In der Premium-Lounge bekommt etwas eingeschenkt, wer die Karte hat; am Verteilerplatz
+// Park-Welt, Paket „parkapp“: was Premium und VIP außer Zeitfenstern bringen. Die Premium-Lounge am Kesselplatz führt die Küche (Frau Sandrock lässt ein, Albrecht schenkt ein); am Verteilerplatz
 // wartet die VIP-Begleitung und geht mit durch Servicegänge und Zentrale (Auftrag Kapitel 12). Sie ist an jeder Station als Figur dabei.
 import { wirke } from '../../ibiza/kern.js';
 import { setze } from '../../ibiza/figuren.js';
@@ -32,11 +32,5 @@ export const VIP = [
       { wenn: k => hatKarte(k, 'vip') && !st(k).karte.tour, sagt: k => `Kessler, angenehm. Ich begleite heute genau fünf Gäste durch ${parkname(k)}, und keiner davon trägt seine Tasche selbst. Zur Tour hinunter?`, wahl: [{ text: 'Hinter die Kulissen', wirkung: nach(1) }, { text: 'Später' }] },
       { wenn: k => hatKarte(k, 'vip'), sagt: 'Sofortzugang gilt noch den ganzen Tag: einfach beim App-Einlass die Karte zeigen. Noch eine Runde durch den Keller?', wahl: [{ text: 'Noch einmal', wirkung: nach(1) }, { text: 'Danke' }] },
       { sagt: 'Ich warte auf VIP-Gäste. Fünf am Tag, die Karte gibt es in der App.', wahl: [{ text: 'Tickets ansehen', wirkung: { blatt: { id: 'parkapp-app', seite: 'tickets' } } }, { text: 'Viel Erfolg' }] },
-    ] },
-  { id: 'parkapp-lounge', name: 'Jule · Premium-Lounge', zeigName: true, tags: ['personal'], look: { hemd: '#6B3A22', hand: 'tablett' }, tag: [{ von: '05:30', weg: true }, { von: '08:50', ort: 'park-premium-lounge.bar', platz: 'personal', was: 'staff', tut: 'poliert Gläser' }, { von: '20:15', weg: true }],
-    rede: [
-      { wenn: k => hatKarte(k, 'premium') && k.s.einmal['parkapp-lounge'] !== k.l.tag, sagt: 'Premium, sehe ich. Setzt euch, hier hört man die Turbinen nur, wenn man will. Etwas zu trinken? Ist drin.', wahl: [{ text: 'Heiße Schokolade', wirkung: { einmal: 'parkapp-lounge', satt: 8, laune: 8, erholung: 10, zaehle: 'parkapp-lounge', isst: 10 }, sagt: 'Mit Zahnrad aus Kakao obendrauf.' }, { text: 'Etwas mit Kohlensäure', wirkung: { einmal: 'parkapp-lounge', laune: 8, erholung: 8, zaehle: 'parkapp-lounge', isst: 10 }, sagt: 'Kommt mit Manometer. Das ist nur Deko. Glaube ich.' }, { text: 'Nur kurz sitzen', wirkung: { erholung: 4 } }] },
-      { wenn: k => hatKarte(k, 'premium'), sagt: 'Noch ein Glas gibt es morgen wieder. Sitzen dürft ihr, solange ihr wollt.' },
-      { sagt: 'Hier ist die Premium-Lounge, 200 Plätze am Tag. Der Chef darf natürlich trotzdem kurz hereinschauen. Die Getränke schauen nur zurück.', wahl: [{ text: 'Premium ansehen', wirkung: { blatt: { id: 'parkapp-app', seite: 'tickets' } } }, { text: 'Schön hier' }] },
     ] },
 ];

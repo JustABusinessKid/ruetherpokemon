@@ -1,4 +1,4 @@
-// Park-Welt, Paket „kueche“: Baukasten für ein Lokal. Aus einer Beschreibung (lokale/*.js) entstehen Ort mit Öffnungszeiten, Karte, Vorbestellung, Abholfenster,
+// Park-Welt, Paket „kueche“: Baukasten für ein Lokal. Aus einer Beschreibung (lokale/*.js) entstehen Ort mit Öffnungszeiten, Karte,
 // Personal mit Dienstplan und Gespräch, Herd zum Probieren, Kühlzelle mit dem Bestand aus dem Rechenkern „betrieb“.
 // Was offen hat und was aus ist, sagt die Simulation; fehlt sie, gelten die Zeiten der Beschreibung, und alles ist da.
 import { hhmm, minuten, rnd, hashStr, wirke, karte as speisen } from '../../ibiza/kern.js';
@@ -18,7 +18,7 @@ export const und = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l.at
 // ---------- Öffnungszeiten ----------
 const spanne = z => (typeof z === 'string' ? z.split(' bis ') : z).map(minuten);
 export const betrieb = (k, l) => sim(k, 'betrieb')?.betriebe?.[l.sim] ?? null;
-const zeiten = (k, l) => (l.eigeneZeiten ? null : betrieb(k, l)?.zeiten)?.map(spanne) ?? l.zeiten.map(spanne); // Christian darf sie im Leitstand ändern
+export const zeiten = (k, l) => (l.eigeneZeiten ? null : betrieb(k, l)?.zeiten)?.map(spanne) ?? l.zeiten.map(spanne); // Christian darf sie im Leitstand ändern
 const imDienst = (k, l) => zeiten(k, l).some(([a, b]) => k.l.min >= a && k.l.min < b);
 /** Hat das Lokal offen? { offen, grund } (grund: ein Satz für den Spieler) */
 export function lage(k, l) {
@@ -36,20 +36,8 @@ let letzter = null; // trifft sagt gleich danach grund, welcher Artikel es war
 export const engpaesse = [{ trifft: (p, K, k) => { if (K.paket !== 'kueche' || !istAus(k, p.artikel)) return false; letzter = p.artikel; return true; },
   grund: k => (artikel(k, letzter)?.bestellt > 0 ? 'Aus. Nachschub ist bestellt, er kommt morgen vor sechs.' : 'Aus. Im Lager liegt keiner mehr. Wer in der Kühlzelle nachbestellt, hat morgen wieder welche.') }];
 
-// ---------- Vorbestellung: eine Bestellung, feste Abholzeit, Abholfenster ----------
-export const VORLAUF = 30, KALT = 45;
-const fach = stand;
-function bestelleVor(k, l, p) { const um = Math.ceil((k.l.min + VORLAUF) / 5) * 5; fach(k).vor = { l: l.id, p: p.id, tag: k.l.tag, um }; }
-const vorVon = (k, l) => { const v = fach(k)?.vor; return v?.l === l.id && v.tag === k.l.tag ? v : null; };
-function abholung(l) {
-  const heisst = k => l.posten.find(p => p.id === vorVon(k, l)?.p)?.name || 'Etwas', da = k => vorVon(k, l) && k.l.min >= vorVon(k, l).um, kalt = k => da(k) && k.l.min > vorVon(k, l).um + KALT;
-  const hole = k => { const p = l.posten.find(q => q.id === vorVon(k, l)?.p), spaet = kalt(k); fach(k).vor = null; if (!p) return; wirke(p.wirkung, k); wirke({ laune: spaet ? -4 : 3, zaehle: 'kueche-abgeholt', tagebuch: `${p.name}, vorbestellt und abgeholt (${l.name})${spaet ? ', kalt' : ''}.` }, k); };
-  return { id: `kueche-${l.id}-fenster`, name: 'Abholfenster', ...l.abholung, zeichen: 'karte', ohneMerk: true, rede: [
-    { wenn: kalt, sagt: k => `${heisst(k)} steht seit ${hhmm(vorVon(k, l).um)} Uhr hier. Es hat aufgegeben, warm zu sein.`, wahl: [{ text: 'Trotzdem mitnehmen', wirkung: hole, sagt: 'Kalt. Bezahlt ist es, also schmeckt es.' }] },
-    { wenn: da, sagt: k => `${hhmm(vorVon(k, l).um)} Uhr, auf die Minute. ${heisst(k)} steht im Fenster und dampft.`, wahl: [{ text: 'Abholen und essen', wirkung: hole, sagt: 'Keine Schlange, kein Warten. So muss sich Macht anfühlen.' }] },
-    { wenn: k => !!vorVon(k, l), sagt: k => `${heisst(k)} ist um ${hhmm(vorVon(k, l).um)} Uhr fertig. Das Fenster bleibt bis dahin zu.` },
-    { sagt: `Hier wird abgeholt, was vorbestellt ist. Fertig nach ${VORLAUF} Minuten, länger als eine Dreiviertelstunde bleibt nichts warm.`, wahl: [{ text: 'Jetzt vorbestellen', tun: { karte: `kueche-vor-${l.id}` } }] }] };
-}
+/** Führt auf die Seite der Park-App, auf der vorbestellt wird (vor.js) */
+export const VORBESTELLEN = l => ({ text: 'Etwas vorbestellen', wirkung: { blatt: { id: 'parkapp-app', seite: 'lokal', lokal: l.id } } });
 
 // ---------- Personal ----------
 const uhr = m => hhmm(Math.min(m, 1735)); // der Urlaubstag endet um 05:00
@@ -77,7 +65,7 @@ export const drin = (k, l, id = `kueche-${l.id}`) => { const P = speisen(id, k).
 function figur(l, p) {
   const id = p.karte || `kueche-${l.id}`, zu = p.zu || 'Kommen Sie wieder, dann koche ich auch für Sie.', bedient = p.dienst !== 'kueche';
   const wahl = [...(p.wahl || []), ...(bedient ? [{ text: 'Die Karte, bitte.', tun: { karte: id } }, { text: 'Was empfehlen Sie?', sagt: k => empfehlung(k, l, id) }, { text: 'Was ist da drin?', sagt: k => drin(k, l, id) },
-    ...(l.abholung && !p.karte ? [{ text: 'Etwas vorbestellen', tun: { karte: `kueche-vor-${l.id}` } }] : [])] : [])];
+    ...(l.abholung && !p.karte ? [VORBESTELLEN(l)] : [])] : [])];
   return { id: `kueche-${l.id}-${p.k}`, name: p.name, ...(p.n && { n: p.n }), ...(p.bild ? { bild: BILD + p.bild } : { look: { kurz: false, ...p.look } }), tags: ['personal', ...(bedient ? ['kellner', `kueche-d-${l.id}`] : ['kueche-koch']), ...(p.tags || [])], versatz: 0, zeigName: true, tag: dienst(l, p),
     ...(p.nah && { nah: [].concat(p.nah).map(n => (typeof n === 'string' ? { r: 3, wenn: k => lage(k, l).offen, sagt: n } : n)) }), ...(p.plausch && { plausch: p.plausch }),
     rede: [...(p.rede || []), ...(p.immer ? [] : [{ wenn: k => !lage(k, l).offen, sagt: k => `${lage(k, l).grund} ${zu}` }]), { sagt: p.sagt, ...(wahl.length && { wahl }) }, ...(p.weiter || [])] };
@@ -109,11 +97,9 @@ export function lokal(l) {
       ...(l.raum && { [l.raum]: { klang: l.klangOrt === l.raum || l.theke === l.raum ? l.klang : null, zugang: [{ wenn: { ohne: 'nass' }, sonst: 'Halt, ihr tropft alles voll. Erst trocken werden, dann essen. In den Toiletten nebenan ist es warm.', ...(gast && { wer: `${id}-${gast.k}` }) }] } }) },
     karten: {
       [id]: { ...K, ...(l.theke && { ort: l.theke }), ...(l.sitzt && { isst: { ort: l.sitzt[0], platz: l.sitzt[1] } }), ...(l.bringt !== false && gast && { bringt: [`kueche-d-${l.id}`] }), ...l.karte, posten: l.posten },
-      ...(l.abholung && { [`kueche-vor-${l.id}`]: { ...K, name: `Vorbestellen: ${l.name}`, ort: l.theke, text: `Fertig nach ${VORLAUF} Minuten am Abholfenster. Es gilt immer nur eine Vorbestellung.`, warte: 0.4, warteText: 'Die Küche bestätigt.', dauert: 0,
-        posten: l.posten.map(p => ({ ...p, id: p.id.replace('kueche-', 'kueche-v-'), wirkung: k => bestelleVor(k, l, p), tagebuch: `${p.name} vorbestellt (${l.name}).`, sagt: k => `Bestellt. Um ${hhmm(vorVon(k, l)?.um ?? 0)} Uhr steht es am Abholfenster.` })) } }),
       ...(l.mobil && { [`${id}-mobil`]: { ...K, name: l.mobil.name, text: `Kleine Karte, gleiche Küche: ${l.name}.`, warte: 1, posten: l.mobil.posten.map(q => l.posten.find(p => p.id === `kueche-${q}`)).map(p => ({ ...p, id: p.id.replace('kueche-', 'kueche-m-') })) } }) },
     punkte: [...(l.theke ? l.stellen.map((s, i) => ({ id: `${id}-k${i}`, name: s.name || l.name, zeichen: l.glas ? 'glas' : 'teller', klein: i > 0, ...s, tun: { karte: id } })) : wagen(l.stellen, id, l.name, offen, zu)), ...(M ? wagen(l.mobil.stellen, `${id}-mobil`, l.mobil.name, k => lage(k, M).offen, k => lage(k, M).grund) : []),
-      ...(l.abholung ? [abholung(l)] : []), ...(l.topf ? [topf(l)] : []), ...(l.kuehl ? [kuehlzelle(l)] : []), ...(l.punkte || [])],
+      ...(l.topf ? [topf(l)] : []), ...(l.kuehl ? [kuehlzelle(l)] : []), ...(l.punkte || [])],
     figuren: [...l.personal.map(p => figur(l, p)), ...(M ? l.mobil.leute.map((p, i) => figur(M, { k: i, ...l.mobil.stellen[i], tut: 'verkauft vom Wagen', zu: `Drinnen gibt es alles auch, größer und im Sitzen: ${l.name}.`, ...p })) : [])],
     anhang: l.personal.filter(p => p.felder).map(p => aufstellung(l, p)) };
 }

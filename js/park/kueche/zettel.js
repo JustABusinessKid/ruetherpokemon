@@ -1,6 +1,6 @@
 // Park-Welt, Paket „kueche“: der Eigentümerzettel. Im Park zahlt keiner von euch am Tisch: Was auf einer Karte mit zettel und Europreis steht, wird
 // angeschrieben, gleich aus welchem Paket die Karte kommt. Abends bringt Frau Quittek aus der Buchhaltung den Zettel, und Christian hat dazu etwas zu sagen.
-// Stand: s.pakete.kueche = { tag, posten: [{ n, w, e, z, t, m }], tage: [{ tag, summe, zahl, satz }], vor, … } (n Name, w wo, e Euro je Stück, z Stück, t wer, m Minute; satz = was Christian dazu sagt).
+// Stand: s.pakete.kueche = { tag, posten: [{ n, w, e, z, t, m }], tage: [{ tag, summe, zahl, satz }], best, tisch (vor.js) } (n Name, w wo, e Euro je Stück, z Stück, t wer, m Minute; satz = was Christian dazu sagt).
 import { hhmm, ziele, rufname, wirke, schreibe, traegt, als, rnd } from '../../ibiza/kern.js';
 
 const txt = (v, n = 60) => String(v ?? '').slice(0, n), zahl = (v, a, b) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : a), plain = x => x && typeof x === 'object' && !Array.isArray(x);
@@ -8,8 +8,8 @@ export function cleanZettel(raw) {
   const r = plain(raw) ? raw : {}, liste = v => (Array.isArray(v) ? v : []).filter(plain);
   return { tag: Math.round(zahl(r.tag, -1, 1e6)), posten: liste(r.posten).slice(-80).map(p => ({ n: txt(p.n), w: txt(p.w), e: zahl(p.e, 0, 9999), z: Math.round(zahl(p.z, 1, 99)), t: (Array.isArray(p.t) ? p.t : []).slice(0, 8).map(x => txt(x, 12)), m: Math.round(zahl(p.m, 0, 1800)) })),
     rest: zahl(r.rest, 0, 1e6), tage: liste(r.tage).slice(-14).map(t => ({ tag: Math.round(zahl(t.tag, 0, 1e6)), summe: zahl(t.summe, 0, 1e6), zahl: Math.round(zahl(t.zahl, 0, 9999)), satz: txt(t.satz, 240) })),
-    vor: plain(r.vor) && r.vor.l ? { l: txt(r.vor.l), p: txt(r.vor.p), tag: Math.round(zahl(r.vor.tag, 0, 1e6)), um: Math.round(zahl(r.vor.um, 0, 1800)) } : null,
-    tisch: plain(r.tisch) ? { tag: Math.round(zahl(r.tisch.tag, 0, 1e6)), um: Math.round(zahl(r.tisch.um, 0, 1800)) } : null }; // vor: Vorbestellung (bau.js), tisch: Tempelsaal (lokale/dschungel.js)
+    best: liste(r.best).slice(0, 6).map(b => ({ l: txt(b.l), was: (Array.isArray(b.was) ? b.was : []).filter(q => Array.isArray(q) && typeof q[0] === 'string' && q[1] > 0).slice(0, 12).map(q => [txt(q[0]), Math.min(9, Math.floor(zahl(q[1], 1, 9)))]), um: Math.round(zahl(b.um, 0, 1800)), da: b.da === true, tag: Math.round(zahl(b.tag, 0, 1e6)) })).filter(b => b.l && b.was.length),
+    tisch: plain(r.tisch) && r.tisch.l ? { l: txt(r.tisch.l), tag: Math.round(zahl(r.tisch.tag, 0, 1e6)), um: Math.round(zahl(r.tisch.um, 0, 1800)), ab: Math.round(zahl(r.tisch.ab, 0, 1800)), n: Math.round(zahl(r.tisch.n, 1, 6)), ruf: r.tisch.ruf === true, da: r.tisch.da === true, weg: r.tisch.weg === true } : null };
 }
 export const stand = k => (k.s.pakete.kueche ||= cleanZettel());
 /** Der Zettel von heute (ein neuer Tag legt den alten ab) */
@@ -77,7 +77,7 @@ const ABENDREDE = [
     { text: 'Danke, morgen', wirkung: k => abschluss(k, 'abgelegt'), sagt: 'Sie legt ihn auf den Stapel. Der Stapel hat einen Namen, er heißt Februar.' }] },
 ];
 export const QUITTEK = { id: 'kueche-quittek', name: 'Frau Quittek', look: { hemd: '#5B6B7A', hose: '#28282F', haar: '#8A8178', brille: true, kurz: false, hut: null }, tags: ['personal'], zeigName: true, versatz: 0,
-  tag: [{ von: '05:30', weg: true }, { von: '08:00', ort: 'park-zentrale.buchhaltung', platz: 'regal', was: 'akten' /* an den fünf Tischen sitzt die Buchhaltung des Betriebshofs */, tut: 'rechnet nach', als: { hand: 'klemmbrett' } }, { von: '21:30', weg: true }],
+  tag: [{ von: '05:30', weg: true }, { von: '08:00', ort: 'park-zentrale.buchhaltung', platz: 'regal', was: 'akten', tut: 'rechnet nach', als: { hand: 'klemmbrett' } }, { von: '21:30', weg: true }],
   nah: [{ r: 3, sagt: k => `Ihr Zettel steht bei ${kurz(k)}.` }],
   rede: [{ sagt: k => `Quittek, Buchhaltung. Ihr Zettel: ${kurz(k)}. Abends gegen Viertel vor zehn bringe ich ihn vorbei, wo immer Sie dann sitzen.`, wahl: [{ text: 'Vorlesen', sagt: k => (zeilen(k).join('. ') || 'Da steht noch nichts') + '.' }, { text: 'Die letzten Tage', wenn: k => stand(k).tage?.length > 0, sagt: k => `${stand(k).tage.slice(-5).map(t => `Vor ${k.l.tag - t.tag === 1 ? 'einem Tag' : `${k.l.tag - t.tag} Tagen`}: ${euro(t.summe)}, ${t.zahl} Posten`).join('. ')}. Christian kennt die Zahlen. Er sagt, er kennt sie nicht.` }, { text: 'Eine Abschrift, bitte', wenn: { nicht: { hat: 'kueche-zettel' } }, wirkung: { gib: 'kueche-zettel' }, sagt: 'Durchschlag, gelb. Er schreibt sich weiter, solange Sie bestellen.' }, { text: 'Wer zahlt das eigentlich?', sagt: 'Der Eigentümer zahlt an den Eigentümer. Steuerlich ist das ein Selbstgespräch.' }] }] };
 export const DING = { 'kueche-zettel': { name: 'Eigentümerzettel', bild: 'park/kueche/zettel', stapel: 1, text: 'Alles, was ihr esst, trinkt und einkauft. Bezahlt wird nie am Tisch, abends sieht ihn Christian.', benutzen: { text: 'Lesen', wirkung: { tun: { rede: { id: 'kueche-zettel', name: 'Eigentümerzettel', bild: 'park/kueche/zettel', ohneMerk: true, rede: LESEN } } } } } };

@@ -8,7 +8,7 @@ import { BAHNEN, LOKALE, clean, bahnLage, uhr, sim, parkzeiten, FENSTER } from '
 import { NAMEN, zeichen, code } from '../../js/park/parkapp/zeichen.js';
 import { heute, takt as chatTakt, VORRAT } from '../../js/park/parkapp/chat.js';
 
-const SEITEN = ['start', 'zeiten', 'bahn', 'tickets', 'essen', 'lokal', 'tisch', 'schatz', 'fotos', 'foto', 'chat', 'rechnung'];
+const SEITEN = ['start', 'zeiten', 'bahn', 'tickets', 'essen', 'lokal', 'tisch', 'schatz', 'fotos', 'foto', 'chat', 'zettel'];
 test('Jede Seite zeichnet sich, mit Simulation, ohne sie und nachts', () => {
   for (const [name, mit, zeit] of [['mit', 1, '11:00'], ['ohne', 0, '11:00'], ['nachts', 1, '03:00'], ['früh', 1, '06:00']]) {
     if (!mit) setSimulation(null);
@@ -65,15 +65,15 @@ test('Tickets: Die App nennt, was die Kasse noch hat; ist es weg oder der Park z
   const T = los({ zeit: '10:15' }), Q = art => sim(T.welt.kontext(), 'leitung').kontingent[art]; let h = T.app('tickets'); assert.ok(Q('premium').verkauft > 0 && Q('premium').verkauft < 200);
   assert.equal(T.welt.blatt.premium.frei, Q('premium').plaetze - Q('premium').verkauft); assert.match(h, new RegExp(`Heute noch ${T.welt.blatt.premium.frei} frei`)); T.tu('kaufe', 'premium'); assert.equal(T.st().karte.art, 'premium'); assert.equal(T.welt.blatt.premium.frei, Q('premium').plaetze - Q('premium').verkauft - 1, 'die eigene zählt mit'); assert.doesNotMatch(T.bild(), /Mitternacht/);
   for (const [zeit, satz] of [['12:30', /Für heute ausverkauft/], ['21:00', /Für heute (ausverkauft|ist Schluss)/]]) {
-    const T2 = los({ zeit }); h = T2.app('tickets'); assert.match(h, satz); assert.doesNotMatch(h, />Buchen</); assert.match(h, />Für morgen</); T2.tu('kaufe', 'vip'); assert.deepEqual([T2.st().karte, T2.st().vor, T2.st().rechnung.length], [null, '', 0], 'wer „heute“ antippt, bekommt nicht ungefragt „morgen“'); T2.tu('kaufe', 'vip:morgen'); assert.equal(T2.st().karte, null); assert.equal(T2.st().vor, 'vip'); assert.equal(T2.st().rechnung.length, 1); assert.match(T2.bild(), /ab morgen/);
-    T2.tu('kaufe', 'premium:morgen'); T2.tu('kaufe', 'vip:morgen'); assert.equal(T2.st().rechnung.length, 1, 'nichts doppelt'); assert.equal(clean(JSON.parse(JSON.stringify(T2.st()))).vor, 'vip'); T2.welt.zu();
+    const T2 = los({ zeit }); h = T2.app('tickets'); assert.match(h, satz); assert.doesNotMatch(h, />Buchen</); assert.match(h, />Für morgen</); T2.tu('kaufe', 'vip'); const zettel = () => T2.kueche()?.posten.length ?? 0; assert.deepEqual([T2.st().karte, T2.st().vor, zettel()], [null, '', 0], 'wer „heute“ antippt, bekommt nicht ungefragt „morgen“'); T2.tu('kaufe', 'vip:morgen'); assert.equal(T2.st().karte, null); assert.equal(T2.st().vor, 'vip'); assert.equal(zettel(), 1); assert.match(T2.bild(), /ab morgen/);
+    T2.tu('kaufe', 'premium:morgen'); T2.tu('kaufe', 'vip:morgen'); assert.equal(zettel(), 1, 'nichts doppelt'); assert.equal(clean(JSON.parse(JSON.stringify(T2.st()))).vor, 'vip'); T2.welt.zu();
     if (zeit === '21:00') { const tag = T2.welt.lage.tag; for (let i = 0; i < 60 && T2.welt.lage.tag === tag; i++) T2.vor(20); T2.vor(1); assert.deepEqual([T2.st().karte?.art, T2.st().karte?.tag, T2.st().vor], ['vip', T2.welt.lage.tag, '']); T2.app('tickets'); assert.match(T2.bild(), /gilt heute/); }
   }
 });
 test('Plan: Neben jedem Haus steht, wie lange es offen hat, wann es aufmacht oder dass es zu ist', () => {
   const zeit = (T, ort) => T.welt.blatt.orte.find(o => o.ort === `park.${ort}`).zeit, plan = z => { const T = los({ zeit: z }); T.welt.plan(); return T; };
   let T = plan('12:30'); assert.deepEqual(['schornstein-lounge', 'kesselhaus', 'dschungelcamp', 'kapitaenskajuete', 'mechanikerladen', 'wc-ma'].map(o => zeit(T, o)), ['zu', 'bis 22:00', 'bis 14:30', 'ab 17:00', 'bis 20:00', 'offen']);
-  let n = 0; T = plan('23:40'); for (const l of LOKALE) { const o = T.welt.blatt.orte.find(q => q.ort === `park.${l.ort.split('.')[0].slice(5)}`); if (o && ['haus', 'essen', 'bar'].includes(o.art)) { assert.equal(o.zeit, 'zu', l.id); n++; } } assert.ok(n > 9, `${n} Lokale`); assert.equal(zeit(T, 'schiffskammer'), 'zu'); assert.equal(zeit(T, 'hafenhotel'), 'offen');
+  let n = 0; T = plan('23:40'); for (const l of LOKALE) { if (l.ort.includes('.')) continue; /* nur ein Raum im Haus: Das Hafenhotel bleibt offen, wenn seine Bar schließt */ const o = T.welt.blatt.orte.find(q => q.ort === `park.${l.ort.split('.')[0].slice(5)}`); if (o && ['haus', 'essen', 'bar'].includes(o.art)) { assert.equal(o.zeit, 'zu', l.id); n++; } } assert.ok(n > 9, `${n} Lokale`); assert.equal(zeit(T, 'schiffskammer'), 'zu'); assert.equal(zeit(T, 'hafenhotel'), 'offen');
   T = plan('07:00'); assert.equal(zeit(T, 'schornstein-lounge'), 'bis 11:00'); assert.equal(zeit(T, 'mechanikerladen'), 'ab 09:00');
 });
 test('Störfälle der Simulation: jede Seite steht, der Parkfunk meldet jeden einmal im Chat, die geschlossene Bahn nennt ihren Grund', () => {
@@ -98,10 +98,10 @@ test('Chat: Hildegards Morgengruß stimmt vor und nach dem Aufmachen, und nichts
   for (const q of VORRAT.filter(x => !x.wenn)) { const tag = Array.from({ length: 400 }, (_, i) => i).find(t => heute(t).some(x => x.q === q && x.um + 60 > q.bis)); if (tag == null) continue; const T = los({ zeit: uhr(q.bis) }), k = T.welt.kontext(), n = T.st().chat.length; k.l = { ...k.l, tag, min: q.bis }; for (const x of heute(tag)) if (x.q !== q) k.s.einmal[`parkapp-chat-${x.q.id}`] = tag; chatTakt(k); assert.ok(!T.st().chat.slice(n).some(c => c.wahl === q.id), `${q.id} kommt noch um ${uhr(q.bis)}`); }
 });
 test('Alle Antworten im Chat wirken, auch die mit Essen', () => {
-  for (const q of VORRAT) for (const [i] of q.wahl.entries()) { const T = los({ zeit: '11:40' }); T.st().chat.push({ nr: 900, wer: q.wer, text: 'x', tag: T.welt.lage.tag, min: 700, foto: 0, wahl: q.id }); T.app('chat'); T.tu('antwort', `900:${i}`); assert.equal(T.st().chat.at(-1).text, q.wahl[i].dann[1], q.id); if (q.id === 'essen' && i === 1) { assert.equal(T.st().best.length, 1, 'Hildegard hat bestellt'); assert.equal(T.st().rechnung.length, 0, 'auf ihre Kosten'); } }
+  for (const q of VORRAT) for (const [i] of q.wahl.entries()) { const T = los({ zeit: '11:40' }); T.st().chat.push({ nr: 900, wer: q.wer, text: 'x', tag: T.welt.lage.tag, min: 700, foto: 0, wahl: q.id }); T.app('chat'); T.tu('antwort', `900:${i}`); assert.equal(T.st().chat.at(-1).text, q.wahl[i].dann[1], q.id); if (q.id === 'essen' && i === 1) { assert.equal(T.kueche().best.length, 1, 'Hildegard hat bestellt'); assert.equal(T.kueche().posten.length, 0, 'auf ihre Kosten'); } }
 });
 test('Stand: Unsinn wird geputzt, Gutes bleibt', () => {
   assert.deepEqual(clean(undefined), clean({})); const T = los(); T.app('bahn', { bahn: 'inka' }); T.tu('fenster', T.welt.blatt.slots[2].um); const s = JSON.parse(JSON.stringify(T.st()));
   assert.deepEqual(clean(s), s); assert.deepEqual(clean(clean(s)), clean(s));
-  const m = clean({ fenster: [{ bahn: 'nix' }, 5, null], best: 'x', tisch: { lokal: 'kesselhaus' }, karte: { art: 'gold' }, chat: [{ wer: 'fremd', text: '<b>' }], neu: -4, flug: { karte: 3 } }); assert.deepEqual(m, clean({}));
+  const m = clean({ fenster: [{ bahn: 'nix' }, 5, null], karte: { art: 'gold' }, chat: [{ wer: 'fremd', text: '<b>' }], neu: -4, flug: { karte: 3 } }); assert.deepEqual(m, clean({}));
 });
