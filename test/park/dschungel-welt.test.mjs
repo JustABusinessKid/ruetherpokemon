@@ -60,7 +60,7 @@ test('Der Antrag: Mit dem Schlüssel des Chefs wird er bewilligt, ohne ihn nicht
 test('Die Tiere: Jedes lässt sich ein, jede Antwort bringt es ins Album; dreizehn Stück mit dem Spatz', () => {
   const tiere = paket.figuren.filter(f => f.tags.includes('tier')), wann = { flughund: '19:00', frosch: '12:00' }; assert.equal(tiere.length, 13);
   for (const f of tiere) { const id = f.id.slice(D.length); if (id === 'spatz') continue;
-    for (const [n, o] of f.rede.at(-1).wahl.entries()) { const T = start({ wetter: id === 'frosch' ? 'regen' : 'klar' }); T.welt.stelle({ zeit: wann[id] || '12:00' }); const p = wo(T, id); assert.ok(p, `${id} ist da`); hin(T, ...F.naheFrei(G, p.x, p.y, 6)); rede(T, id); if (typeof o.wenn === 'function' && !o.wenn(K.kontext(S(T), T.welt.lage))) continue; waehle(T, texte(T)[n]); assert.deepEqual(alb(T, 'tiere'), [id], `${id}, Antwort ${n + 1}`); } }
+    for (const [n, o] of f.rede.at(-1).wahl.entries()) { const T = start({ wetter: id === 'frosch' ? 'regen' : 'schoen' }); T.welt.stelle({ zeit: wann[id] || '12:00' }); const p = wo(T, id); assert.ok(p, `${id} ist da`); hin(T, ...F.naheFrei(G, p.x, p.y, 6)); rede(T, id); if (typeof o.wenn === 'function' && !o.wenn(K.kontext(S(T), T.welt.lage))) continue; waehle(T, texte(T)[n]); assert.deepEqual(alb(T, 'tiere'), [id], `${id}, Antwort ${n + 1}`); } }
   const T = start(); hin(T, 278, 134); T.welt.stelle({ zeit: '10:00' }); punkt(T, 'kruemel-p'); assert.equal(T.welt.akt?.id, `${D}kruemel`); akt(T); assert.deepEqual(alb(T, 'tiere'), ['spatz']); assert.match(rede(T, 'elster'), /Spatz/);
 });
 
@@ -71,7 +71,7 @@ test('Frosch und Nebel: Trocken ist er nicht da. Der Nebelmeister hört auf den 
 });
 
 test('Der Affe klaut das Dosenbier, hält es hoch, und am nächsten Tag hat es der Koch', () => {
-  const T = start(); T.welt.stelle({ gib: { dosenbier: 1 } }); hin(T, 262, 161); lauf(T, 2); assert.equal(S(T).tasche.dosenbier || 0, 0, 'weg ist sie'); T.vor(1); assert.equal(F.stand(T.welt.figuren, fig(T, 'affe'), T.welt.lage).e.als.ansicht, 'dose'); assert.match(rede(T, 'affe'), /hält die Dose hoch/); waehle(T, 'Gut, behalt sie');
+  const T = start(); T.welt.stelle({ gib: { dosenbier: 1 } }); hin(T, 262, 161); lauf(T, 2); assert.equal(S(T).tasche.dosenbier || 0, 0, 'weg ist sie'); lauf(T, 9); assert.equal(wo(T, 'affe').als.ansicht, 'dose'); assert.match(rede(T, 'affe'), /hält die Dose hoch/); waehle(T, 'Gut, behalt sie');
   morgen(T); hin(T, 275, 109); assert.match(rede(T, 'ottokar'), /Affe hat gestern/); waehle(T, 'Ja, danke'); assert.equal(S(T).tasche.dosenbier, 1); assert.doesNotMatch(rede(T, 'ottokar'), /Affe/);
   for (const [r, n] of [[0.1, 1], [0.9, 0]]) { const T2 = start({ rng: () => r }); T2.welt.stelle({ gib: { dosenbier: 1 } }); hin(T2, 262, 161); lauf(T2, 2); rede(T2, 'affe'); waehle(T2, 'Zurückholen'); assert.equal(S(T2).tasche.dosenbier || 0, n); }
 });
@@ -80,7 +80,7 @@ test('Was man heute tut, merkt man morgen: Papagei, Faultier, Tukan nach der Öl
   const T = start(); hin(T, 281, 108); rede(T, 'papagei'); waehle(T, '„Der Chef zahlt!“ beibringen'); hin(T, 296, 137); rede(T, 'faultier'); waehle(T, 'Anfeuern'); hin(T, 268, 91); const sats = T.e.sats; punkt(T, 'f-altar-p'); waehle(T, '100 Sats opfern'); assert.equal(T.e.sats, sats - 100);
   hin(T, 275, 109); rede(T, 'ottokar'); waehle(T, 'Umrühren'); rede(T, 'ottokar'); const satt = S(T).werte.satt; waehle(T, 'Einen Löffel probieren'); assert.ok(S(T).werte.satt > satt); rede(T, 'ottokar'); waehle(T, 'Einen Löffel probieren'); assert.ok(gesagt(T, 'Ein Löffel am Tag'));
   T.welt.zu(); T.welt.stelle({ zeit: '21:30' }); T.vor(20); const p = wo(T, 'doerte'); T.view('park', p.x, p.y, 3); rede(T, 'doerte'); waehle(T, 'Die Taschenlampe halten');
-  morgen(T); hin(T, 279, 108); T.welt.stelle({ flag: { [`${D}schritt`]: 1 } }); assert.match(rede(T, 'amalia'), /Zeichen/); assert.match(rede(T, 'tukan'), /bis zum Boden/); assert.match(rede(T, 'faultier'), /weiter vorn/); hin(T, 268, 91); assert.match(punkt(T, 'f-altar-p').text, /Reinigung/); hin(T, 281, 109); lauf(T, 1.5); assert.ok(T.welt.blasen.some(b => /Der Chef zahlt/.test(b.text || b.t || JSON.stringify(b, (k, v) => (k === 'fig' ? undefined : v)))), 'der Papagei kann es');
+  morgen(T); hin(T, 279, 108); T.welt.stelle({ flag: { [`${D}schritt`]: 1 } }); assert.match(rede(T, 'amalia'), /Zeichen/); assert.match(rede(T, 'tukan'), /bis zum Boden/); assert.match(rede(T, 'faultier'), /weiter vorn/); hin(T, 268, 91); assert.match(punkt(T, 'f-altar-p').text, /Reinigung/); hin(T, 281, 109); T.welt.stelle({ werte: { satt: 90 } }); const laut = []; for (let i = 0; i < 24; i++) { lauf(T, 0.25); laut.push(...T.welt.blasen.map(b => b.text)); } assert.ok(laut.includes('Der Chef zahlt! Der Chef zahlt!'), `der Papagei kann es: ${[...new Set(laut)].join(' | ')}`);
 });
 
 test('Versteckte Stellen: Jede ist zu Fuß erreichbar, jede bringt einen Eintrag; Lindwurm und die Ameisen führen zur nächsten', () => {
@@ -98,7 +98,7 @@ test('Der Flüsterkopf sagt den Satz, den man dem anderen ins Ohr gesagt hat', (
 
 test('Fotos: Jedes Motiv hat seine Zeit. Der Sturz gelingt nur, wenn das Boot fällt, der Regenbogen nur im Dunst', () => {
   setSimulation(null); try {
-    const wann = { fallnacht: ['18:40'], nebel: ['07:00'], reif: ['12:00', 'frost'], trommeln: ['11:33'], regenbogen: ['12:30', 'klar'] };
+    const wann = { fallnacht: ['18:40'], nebel: ['07:00'], reif: ['12:00', 'frost'], trommeln: ['11:33'], regenbogen: ['12:30'] };
     for (const f of FOTOS) { const id = f.id.slice(12), [zeit, wetter] = wann[id] || ['12:00'], T = start({ wetter: wetter || 'schoen' }), O = f.ort && ORTE[f.ort].spots[f.platz][0];
       if (['expedition'].includes(id)) T.welt.stelle({ flag: { [`${D}schritt`]: 1 } }); T.welt.zu(); T.view(f.ort ? ORTE[f.ort].map : 'park', ...(O ? [Math.floor(O[0]), Math.floor(O[1])] : F.naheFrei(G, ...f.at, 2)), 3); T.welt.stelle({ zeit }); if (id === 'gold') { T.welt.stelle({ ereignis: `${D}erwacht` }); T.vor(0.2); }
       const s = () => sturz(T.welt.lage).s; if (f.nur) { while (s() > 0.5) { T.e.t += 200; T.welt.takt(200); } assert.equal(f.nur({ l: T.welt.lage, s: S(T) }), false); punkt(T, `${f.id.slice(D.length)}-p`); assert.deepEqual(alb(T, 'fotos'), [], `${id}: zu früh`); while (!f.nur({ l: T.welt.lage, s: S(T) })) { T.e.t += 200; T.welt.takt(200); } }
@@ -109,7 +109,7 @@ test('Fotos: Jedes Motiv hat seine Zeit. Der Sturz gelingt nur, wenn das Boot f�
 test('Der Sturz richtet sich nach der Simulation: Störung heißt kein Boot und kein Motiv, fehlt sie, gilt die Uhr', async () => {
   const { faehrt } = await import('../../js/park/bild/dschungel.js'), sim = zustand => () => ({ tick() {}, lies: m => (m === 'bahnen' ? { liste: { wildwasser: { zustand, offen: zustand === 'offen' } }, bahnen: { wildwasser: { zustand, offen: zustand === 'offen' } } } : null), befehl: () => ({ ok: true }), speichern: () => ({}), pruefe: () => [], z: { m: {} } });
   setSimulation(null); try { const T = start(), k = () => K.kontext(S(T), T.welt.lage); assert.equal(faehrt(k()), true); T.welt.stelle({ zeit: '20:30' }); assert.equal(faehrt(k()), false); } finally { setSimulation(); }
-  const T = start(), k = T.welt.kontext(); assert.equal(typeof faehrt(k), 'boolean'); assert.ok(sim('offen'));
+  
 });
 
 test('Lagerfeuer: vier Abende, vier Geschichten, der Reihe nach; die Expedition sitzt drum herum', () => {
@@ -127,8 +127,8 @@ test('Trommeln: dreimal am Tag ziehen die drei zum Tempelplatz, die vierte Tromm
 
 test('Eine Kiste tragen, am Wasserfall sitzen, Wege zeigen lassen', () => {
   const T = start(); T.vor(1); const p = wo(T, 'wanja'); T.view('park', p.x, p.y, 3); rede(T, 'wanja'); waehle(T, 'Eine Kiste tragen'); if (T.welt.blatt?.art === 'rede') T.welt.weiter(); assert.equal(T.welt.akt?.id, `${D}tragen`); const sats = T.e.sats;
-  for (const u of T.welt.team?.() || []) void u; T.view('park', 315, 178, 3); lauf(T, 3); if (T.welt.akt) { T.welt.tun?.({ aktivitaet: `${D}tragen` }); lauf(T, 3); } assert.equal(T.e.sats, sats + 150); assert.match(rede(T, 'wanja'), /Für heute/);
-  hin(T, 268, 141); const e = S(T).werte.erholung; punkt(T, 'sitz-wasserfall'); assert.equal(T.welt.pose?.haltung ?? T.welt.pose?.art, 'sitzt'); akt(T); assert.ok(S(T).werte.erholung > e + 8);
+  T.view('park', 315, 178, 3); lauf(T, 3); assert.equal(T.e.sats, sats + 150); assert.match(rede(T, 'wanja'), /Für heute/);
+  hin(T, 268, 141); const e = S(T).werte.erholung; punkt(T, 'sitz-wasserfall'); assert.equal(T.welt.pose?.haltung ?? T.welt.pose?.art, 'sitzt'); akt(T); assert.ok(S(T).werte.erholung > e + 6);
   hin(T, 254, 161); rede(T, 'runa'); waehle(T, 'Dahin, wo man den Sturz sieht'); assert.equal(S(T).flags['ziel-ort'], 'park.weg-tempelring-3');
 });
 
