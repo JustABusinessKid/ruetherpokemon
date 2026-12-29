@@ -1809,17 +1809,17 @@ async function startIbiza(mission, { intro = true } = {}) {
 function outsideAt(m, x, y, tuer = true) {
   const rows = m.layouts[0].map.map(r => r.replace(/P/g, ','));
   const ok = (a, b) => rows[b] && ',._:=+'.includes(rows[b][a]);
-  // Schritte von der Tür aus: Ein freier Platz hinter der nächsten Wand gehört zum Nachbarraum. Liegt die Tür an gar keinem Boden, zählt nur die Entfernung
+  // Schritte von der Tür aus: Ein freier Platz hinter der nächsten Wand oder weiter als zwei Schritte gehört nicht mehr zu ihr. Liegt die Tür an gar keinem Boden, zählt nur die Entfernung
   const nah = new Map([[`${x},${y}`, 0]]), q = [[x, y]];
   for (const [a, b] of q) { const n = nah.get(`${a},${b}`); if (n < 12) for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const f = `${a + i},${b + j}`; if (!nah.has(f) && '.DX~Zki,:=_+'.includes(rows[b + j]?.[a + i] || '#')) { nah.set(f, n + 1); q.push([a + i, b + j]); } } }
   for (let r = 1; r < 6; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
     const a = x + dx, b = y + dy;
-    if ((q.length < 2 || nah.get(`${a},${b}`) <= 2 * r + 2) && [[0, 0], [1, 0], [0, 1], [1, 1]].every(([p, q]) => ok(a + p, b + q))) {
+    if ([[0, 0], [1, 0], [0, 1], [1, 1]].every(([p, q]) => ok(a + p, b + q)) && (q.length < 2 || [[0, 0], [1, 0], [0, 1], [1, 1]].some(([p, q]) => nah.get(`${a + p},${b + q}`) <= 2))) {
       for (const [p, q] of [[0, 0], [1, 0], [0, 1], [1, 1]]) rows[b + q] = rows[b + q].slice(0, a + p) + 'P' + rows[b + q].slice(a + p + 1);
       return { ...m, ...(!tuer && { ohneMatte: true }), layouts: [{ ...m.layouts[0], map: rows, gate: [a, b] }] };
     }
   }
-  const eng = q.filter(([a, b]) => ok(a, b)).slice(0, 4); // enger Gang: hintereinander, ohne Matte
+  const eng = q.filter(([a, b]) => ok(a, b)).slice(0, 4); // enger Gang: hintereinander, gleich an der Tür, ohne Matte
   if (!eng.length) return m;
   for (const [a, b] of eng) rows[b] = rows[b].slice(0, a) + 'P' + rows[b].slice(a + 1);
   return { ...m, ohneMatte: true, layouts: [{ ...m.layouts[0], map: rows, gate: eng[0] }] };

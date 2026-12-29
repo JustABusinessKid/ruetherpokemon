@@ -25,21 +25,34 @@ teilen sich nie ein Feld; liegen beide im Gangnetz, sind es mindestens vier Feld
 | Karte | Lage | Zugang (`welt.tuer`) | Warum dort | Fluchtweg im Gang (Länge des Stichgangs) |
 |---|---|---|---|---|
 | `park-u-maschinenkammer` | 145/315 | `park-gaenge` 161/314 | Westwand der Achterbahnwerkstatt, 20 m neben der Lage (eine Feldzeile nördlicher: auf 161/315 steht in `pk-gaenge` ein Möbel der Werkstatt). Eine Wartungstür fällt dort nicht auf; der Auftrag verlangt den Zugang im Servicegang. Die Lage selbst liegt 1,2 m neben der Mittellinie von „Der Sturz der Maschine“ (Station, 2 m hoch): daher das Bullauge auf die Schienen | 156/306 (18 m), neben der Treppe Gießhalle |
-| `park-u-dschungelversteck` | 383/117 | `park` 386/114 | Wegfeld am Rand der Baumasse, 5 m neben der Lage; dahinter steht die Ruine mit der Leiter. Der Dschungel-Schweber läuft 1,2 m neben der Lage in 15 m Höhe: Das Baumhaus hängt in seinen Trägern | 349/160 (70 m), die Treppe im Pylon führt unter die Pyramide. 350/160 läge gleich daneben, gehört aber dem Herz der Pyramide (näher) |
+| `park-u-dschungelversteck` | 383/117 | `park` 388/117 | Wegfeld am Rand der Baumasse, 6 m neben der Lage; auf dem festen Feld westlich steht die Ruine mit der Leiter. Auch der Tipp auf das gemalte Baumhaus und seine Leiter (384/120) meint diese Tür. Der Dschungel-Schweber läuft 1,2 m neben der Lage in 15 m Höhe: Das Baumhaus hängt in seinen Trägern | 349/160 (70 m), die Treppe im Pylon führt unter die Pyramide. 350/160 läge gleich daneben, gehört aber dem Herz der Pyramide (näher) |
 | `park-u-unterwasserkapsel` | 167/210 (im Umriss `hafenbecken`) | `park` 165/226 | Wegfeld an der Nordwand der Schiffskammer, 1,2 m davor, zwischen Kai und Laden: Eine Lagertür gehört dorthin | 155/217 (18 m) |
-| `park-u-wasserfall` | 257/141 | `park` 261/129 | Westende der Stegreihe über den Bach auf dem Tempelpfad (im Umriss `tempelpfad`), Fels grenzt westlich an; der Bach fließt von dort nach Süden an der Lage vorbei | 273/164 (36 m) |
+| `park-u-wasserfall` | 257/141 | `park` 260/127 | Westufer des Bachs am Tempelpfad (im Umriss `tempelpfad`), nördlich liegt Wasser, westlich Fels: Dort steht die Felsentür; der Bach fließt von dort nach Süden an der Lage vorbei | 273/164 (36 m) |
 | `park-u-herz-der-pyramide` | 354/145 (im Umriss `pyramide`) | `park-pyramide` 28/14 (357/136) | Südwestecke des Shops „Der Tempelwächter“ (469/168, 26 × 16 m, also Gebäudefelder 27 bis 47 / 3 bis 15): die Ecke, die der Suite am nächsten liegt, 12 m. Dort steht das Regal | 350/160 (20 m), neben der Treppe Pyramide |
 | `park-u-untergrundgrotte` | 206/325 | `park` 213/328 | Wegfeld an einer Kulissenwand, 10 m neben der Lage. Die Lage liegt im Gang selbst; beide Türen dort wären kein zweiter Weg. Darum steht der Werkzeugschrank oben, der Fluchtweg führt in den Gang | 206/324 (1 m); 206/325 ist die Mitte des Gangs ohne Wand |
 | `park-u-kanalgrotte` | 210/112 | `park-gaenge` 210/144 | Nordwand des Teillagers Hafen, dieselbe Feldspalte wie die Lage: der einzige Servicebereich der Hafenstadt in der Richtung. 41 m Gang | 202/138 (35 m), neben dem Fahrzeuglift Hafenstadt |
-| `park-u-wurzelhoehle` | 292/145 | `park` 295/142 | Wegfeld am Gehölz (`T` und `#` westlich), 5 m neben der Lage: Dort steht der Kunstbaum | 300/146 (10 m) |
-| `park-u-wasserfallgrotte` | 266/147 | `park` 272/146 | Wegfeld an der gewachsenen Felswand östlich des Pfads (273/146 ist fest und gehört zu keinem Gebäude der JSON), 8 m neben der Lage, eine Feldzeile nördlicher. Die Lage selbst liegt am Rand der Toiletten Ahnenpfad (`wc-ds4`, 257 bis 266 / 144 bis 152): Dort gäbe es nur Hauswand und Gehölz, keinen Fels für einen Spalt | 275/163 (23 m) |
+| `park-u-wurzelhoehle` | 292/145 | `park` 299/148 | Wegfeld östlich des Kunstbaums, 10 m neben der Lage, westlich steht der Wurzelgang. Näher am Stamm verdeckt die gemalte Krone (`top`) jedes Feld. Auch der Tipp auf die gemalte Öffnung im Stamm (292/146) meint diese Tür | 300/146 (10 m) |
+| `park-u-wasserfallgrotte` | 266/147 | `park` 271/150 | Wegfeld in der Ecke der gewachsenen Felswand östlich des Pfads (272/150 ist fest und gehört zu keinem Gebäude der JSON), 7 m neben der Lage: Dort steht der Fels mit dem Spalt. Die Lage selbst liegt am Rand der Toiletten Ahnenpfad (`wc-ds4`, 257 bis 266 / 144 bis 152): Dort gäbe es nur Hauswand und Gehölz, keinen Fels für einen Spalt | 275/163 (23 m) |
 | `park-u-grabkammer` | 339/164 (im Umriss `pyramide`) | `park-pyramide` 10/46 (339/168) | dieselbe Feldspalte wie die Lage, 5 m daneben. In `pk-in-dschungel` ist das der Bereich „Wildwasserbahn · Zugang“ im Erdgeschoss; die Tür „Steinwand“ liegt dort direkt über dem Feld (10/45). Die Tempelbar steht auf `park-pyramide-ug` | 342/167 (5 m) |
 | `park-u-eishoehle` | 441/337 (im Umriss `polarhalle`) | `park-polarhalle` 81/80 (444/338) | Südostecke der Halle, 4 m neben der Lage; der Entwurf der Halle führt genau dort eine Stelle `luke` für die Eishöhle | 437/357 (26 m), neben der Treppe Sanität |
-| `park-u-reserve-1` | 203/160 (erfunden) | `park-gaenge` 206/154 | Westwand des Gangs südlich des Teillagers Hafen | 207/159 (5 m) |
+| `park-u-reserve-1` | 203/160 (erfunden) | `park-gaenge` 208/154 | Ostwand des Gangs südlich des Teillagers Hafen; an der Westwand laufen die Rohre über die Tür | 207/159 (5 m) |
 | `park-u-reserve-2` | 373/233 (erfunden) | `park-gaenge` 379/230 | Westwand des Gangs neben dem Dorfplatz | 375/235 (4 m) |
 
+**Was man von der Tür sieht.** Jeder Zugang zeigt sein Versteck, jede Fluchttür im Gang eine grüne Stahltür mit Rettungszeichen. Die Bilder malt `tools/park/verstecke.py` (`art/park/basis/versteck-<name>.webp`), `anschluss.BILD` ordnet sie zu,
+`js/park/basis.js` (Schicht `verstecke`) legt sie zur Laufzeit über die Karte: Für eine Tür muss keine Karte neu gebacken werden. Stehendes steht auf dem festen Feld neben der Tür, Luken liegen auf dem Türfeld.
+Der Tipp aufs Bild oder aufs Türfeld meint die Tür (Legende `bild: [Name, x, y]`, `tipp: [[x0, y0, x1, y1], …]`).
+
+| Karte | Bild | Karte | Bild |
+|---|---|---|---|
+| `-maschinenkammer` | Stahltür, Schild „WARTUNG“ | `-kanalgrotte` | Bodenluke, darüber eine Bootslaterne |
+| `-unterwasserkapsel` | Kellerklappe, Schild „LAGER“ | `-eishoehle` | Stahlklappe im Eis |
+| `-dschungelversteck` | Ruine, darin die Leiter | `-reserve-1`, `-reserve-2` | Bautür mit Absperrband |
+| `-wasserfall` | Steinplatte auf Angeln, einen Spalt offen | `-herz-der-pyramide` | Regal, gemalt; dazu die Lichtfuge |
+| `-wasserfallgrotte` | Fels mit Spalt | `-grabkammer` | Steinwand, gemalt; dazu die Lichtfuge |
+| `-untergrundgrotte` | Werkzeugschrank auf Drehzapfen, Schleifspur im Boden | `-wurzelhoehle` | Wurzelgang |
+
 **Naht zu den anderen Karten** (gebaut, `tools/park/anschluss.py` liest `LAGE`). `park-gaenge` hat 13 Fluchttüren auf den Gangfeldern der letzten Spalte (dort kommt der Fluchtweg an) und vier Zugänge
-(161/314, 210/144, 206/154, 379/230). `park` braucht fünf versteckte Zugänge, `park-pyramide` zwei (in `pk-in-dschungel` gebaut: Regal und Steinwand), `park-polarhalle` einen. Solange eine Karte die Tür nicht nennt, führt der
+(161/314, 210/144, 208/154, 379/230). `park` braucht fünf versteckte Zugänge, `park-pyramide` zwei (in `pk-in-dschungel` gebaut: Regal und Steinwand), `park-polarhalle` einen. Solange eine Karte die Tür nicht nennt, führt der
 Zugang nach `welt.tuer` zurück; hinein geht es dann nur über einen Punkt mit `versetze`. Dieselben Felder stehen in jeder Karte als Stellen
 `zugang [x, y, karte, zx, zy]` und `fluchtweg [x, y, gx, gy]`.
 

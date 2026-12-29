@@ -16,10 +16,15 @@ const wcSchild = { id: 'wc-schild', karten: ['park-wc'], boden(g, { s, v, TILE }
   const src = `art/park/karte-park-wc/schild-${wcWelt(s.her)}.webp`, im = v.img?.(src), b = 39 / 32 * TILE; // 39 Pixel bei 32 je Feld, Mitte auf Feld 10; 5,84
   if (im) g.drawImage(im, 10 * TILE - b / 2, 5.84 * TILE - b / 2, b, b); else v.loadImg?.(src);
 } };
-// Verborgene Türen (Legende getarnt): Wer bis auf drei Felder herankommt, sieht eine Fuge, durch die Licht fällt. Angetippt wird dann das Feld selbst.
-// Kulissentüren hinunter in die Gänge brauchen keine, sie sind auf der Karte gemalt
+// Verborgene Türen der Unterkünfte: Jede zeigt ihr Versteck (Legende bild: [Name, x, y], art/park/basis/versteck-<name>.webp aus tools/park/verstecke.py: 2 x 3 Felder, das Feld in der Mitte).
+// Der Tipp aufs Bild meint die Tür (Legende tipp, js/quest/view.js)
+const verstecke = { id: 'verstecke', boden(g, { v, view, TILE }) {
+  for (const o of v.st.objs) { const [name, x, y] = v.st.legend[o.ch]?.bild || []; if (!name || x < view.x0 - 2 || x > view.x1 + 1 || y < view.y0 - 2 || y > view.y1 + 1) continue;
+    const src = `art/park/basis/versteck-${name}.webp`, im = v.img?.(src); if (im) g.drawImage(im, (x - 0.5) * TILE, (y - 1) * TILE, 2 * TILE, 3 * TILE); else v.loadImg?.(src); }
+} };
+// Regal und Steinwand der Pyramide sind auf der Karte gemalt und sehen aus wie die Wand daneben: Wer bis auf drei Felder herankommt, sieht eine Fuge, durch die Licht fällt
 const fuge = { id: 'fuge', boden(g, { u, v, t, TILE }) {
-  if (u) for (const o of v.st.objs) if (Math.hypot(o.x + 0.5 - u.x, o.y + 0.5 - u.y) <= 3 && v.st.legend[o.ch]?.getarnt && !v.st.legend[o.ch].enter.startsWith('park-gaenge')) {
+  if (u) for (const o of v.st.objs) if (Math.hypot(o.x + 0.5 - u.x, o.y + 0.5 - u.y) <= 3 && v.st.legend[o.ch]?.getarnt && !v.st.legend[o.ch].bild && !v.st.legend[o.ch].enter.startsWith('park-gaenge')) {
     const x = o.x * TILE + 5, y = o.y * TILE + 3, b = TILE - 10, h = TILE - 6;
     g.fillStyle = 'rgba(20,26,24,0.5)'; g.fillRect(x, y, b, 2); g.fillRect(x, y, 2, h); g.fillRect(x + b - 2, y, 2, h); g.fillRect(x, y + h - 2, b, 2);
     g.fillStyle = `rgba(255,216,130,${0.55 + 0.25 * Math.sin(t / 500)})`; g.fillRect(x + 2, y + 2, 2, h - 4); g.fillRect(x + 2, y + h - 4, b - 4, 2);
@@ -49,7 +54,7 @@ export default {
     { wenn: { draussen: true, schatten: false, wetter: 'regen' }, wirkt: { nass: 300 } },
   ],
   nacht: ibiza.nacht, // der Kater
-  figuren, wachen, schichten: [wcSchild, fuge],
+  figuren, wachen, schichten: [wcSchild, verstecke, fuge],
   dinge: {
     generalschluessel: { name: 'Generalschlüssel', text: 'Öffnet jede Tür im Park. Auch die, die wie Felsen aussehen.', stapel: 1, zeichen: 'karte' },
     dosenbier: { ...ibiza.dinge.dosenbier, text: 'Kalt. Der Februar kann auch etwas.' },

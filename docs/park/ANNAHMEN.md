@@ -69,8 +69,11 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P28 | `bau`: Steht über einer Treppe der Gänge ein Gebäude mit Innenraum (19 von 27), führt die Kulissentür draußen hinunter und die Treppe hinauf in diesen Raum | `tools/park/anschluss.py` |
 | P29 | `bau`: Die Wegsuche meidet Gänge, Toiletten und Unterkünfte und rechnet jede Tür als 30 Felder, damit niemand über das Treppenhaus geht, wenn der Aufzug nebenan ist. Notausgänge und der Aufzug des Eigentümers gehen auf, stehen aber nicht in der Wegsuche | `js/ibiza/figuren.js` `TUERZEIT`, Merkmal `ohneWeg` |
 | P30 | `bau`: Die Lounge ist eine Einbahnstraße. Der Auftrag nennt nur den Transfer zum Park, keinen Rückweg | `park-lounge` |
-| P31 | `bau`: In jedem Personalbereich steht Tag- und Nachtdienst, Ablösung um 18 Uhr. Das sind Posten zusätzlich zur Schicht des Moduls `betrieb`; ohne Generalschlüssel (den hat Christian ab dem ersten Tag) wird man hinausgebracht, eine Strafe gibt es nicht | `js/park/personal.js` |
-| P32 | `bau`: Verborgene Türen ohne gemalte Tür zeigen ab drei Feldern Abstand eine Fuge mit Licht. Ohne sie fände sie niemand | `js/park/basis.js` `fuge` |
+| P31 | `bau`: In jedem Personalbereich steht Tag- und Nachtdienst, Ablösung um 18 Uhr am selben Platz. Das sind Posten zusätzlich zur Schicht des Moduls `betrieb`; ohne Generalschlüssel (den hat Christian ab dem ersten Tag) wird man hinausgebracht, eine Strafe gibt es nicht | `js/park/personal.js` |
+| P32 | `bau`: Regal und Steinwand der Pyramide zeigen ab drei Feldern Abstand eine Fuge mit Licht. Ohne sie fände sie niemand | `js/park/basis.js` `fuge` |
+| P33 | `bau`: Alle anderen getarnten Türen der Unterkünfte zeigen ihr Versteck aus dem Auftrag als eigenes Bild, zur Laufzeit gemalt statt gebacken. Die Luke der Eishöhle, die Bautüren der Reserveräume und die grünen Fluchttüren sind erfunden | `tools/park/verstecke.py`, `anschluss.BILD` |
+| P34 | `bau`: Fünf Zugänge sind um bis zu 9 m verlegt (Dschungelversteck 388/117, Wasserfall 260/127, Wurzelhöhle 299/148, Wasserfallgrotte 271/150, Reserveraum 1 208/154), weil Baumkrone, Steg oder Rohre die Tür verdeckten oder kein Fels daneben stand | `LAGE` in `innen_unterkunft.py` |
+| P35 | `bau`: Personal in Küche, Eiskiosk, Leuchtturm und Schmugglergrotte spricht ab 20 Uhr (Parkschluss) die Sätze der Nacht, in Hotels und Kapitänskajüte ab 23 Uhr | `js/park/personal.js` `offen` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

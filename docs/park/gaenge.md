@@ -38,7 +38,7 @@ Prüfbild: `python tools/park/gaenge.py bild <png> x y w h [zoom]` in Feldern.
 - **Ziele:** 19 Treppen stehen in Gebäuden mit Innenraum: Sie führen auf ihr Feld in diesem Raum (`enter: 'park-zentrale:10,6'`), der Raum nennt unten bloß `park-gaenge` und kommt an derselben Treppe an.
   Die anderen acht (Sicherheitszentrale, Dampfkessel, Haupteingang, Sturmbucht, Kapitänskajüte, drei Lifte) führen vor ihre Kulissentür (`enter: 'park:<x>,<y>'`). Jede Kulissentür führt an den Fuß ihrer Treppe
   (`enter: 'park-gaenge:<x>,<y>'`). Die Zuordnung liest `tools/park/anschluss.py` aus den fertigen Innenkarten; nach einer Änderung an einem Raum: erst der Raum, dann `gaenge.py daten`, dann `spiel.py`.
-- **Unterkünfte:** 17 getarnte Türen liegen im Boden der Gänge: 13 Fluchttüren und die Zugänge der Maschinenkammer, der Kanalgrotte und der beiden Reserveräume (`LAGE` in `innen_unterkunft.py`).
+- **Unterkünfte:** 17 getarnte Türen stehen in den Wänden der Gänge, die der Kanalgrotte liegt als Luke im Boden: 13 Fluchttüren und die Zugänge der Maschinenkammer, der Kanalgrotte und der beiden Reserveräume (`LAGE` in `innen_unterkunft.py`).
 - `gaenge.py` und `spiel.py` rufen `zusatz.park()`, sobald es das gibt; die Dateien liegen dann in `js/park/…` und `art/park/karte-park-gaenge/`. Den Umzug des Bestands macht `tools/park/umzug.py park-gaenge`.
 
 ## Ortsverzeichnis
@@ -75,7 +75,7 @@ Prüfbild: `python tools/park/gaenge.py bild <png> x y w h [zoom]` in Feldern.
 
 - Röntgenblick und Plan-Ebenen (Daten liegen in `karte.netz` und `data/leitungen.json`), Verkehr, Zutritt, Personal: Laufzeit.
 - Brandabschnitt 8 (Kreuzung M1) hat keine eigene Treppe, nur drei Tore. Der Auftrag sieht dort keinen Zugang vor.
-- Im Bild der Gänge sieht man die 17 Türen der Unterkünfte nicht (getarnt, nicht nachgebacken).
+- Die 17 Türen der Unterkünfte stehen nicht im gebackenen Bild; `js/park/basis.js` malt sie zur Laufzeit dazu (`docs/park/innen-unterkunft.md`).
 - Verbindung vom Zentrallager zur Rampe der Anlieferung: Das Lager hat seine Rampe zum Gang, der Aufzug ist der Zugang Zentrallager.
 
 ## Entscheidungen

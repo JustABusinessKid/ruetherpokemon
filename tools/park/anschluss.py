@@ -44,14 +44,32 @@ def treppen():
     return out
 
 
+# Zugang -> Bild (verstecke.py), das sein Versteck zeigt, und wo es steht, vom Türfeld aus: Stehendes auf dem festen Feld daneben, damit niemand hindurchläuft; nur die Bodenluken liegen
+# auf dem Türfeld selbst. Regal und Steinwand der Pyramide sind auf der Karte gemalt, die Luke der Halle steht in innen_polar.py. Dazu Stellen des gemalten Bilds, die dieselbe Tür meinen: [x0, y0, x1, y1] in Feldern
+BILD = {"park-u-maschinenkammer": ("wartung", -1, 0), "park-u-unterwasserkapsel": ("lager", 0, 0), "park-u-wasserfall": ("felsentuer", -1, 0), "park-u-untergrundgrotte": ("werkzeugschrank", 0, -1), "park-u-kanalgrotte": ("bootsluke", 0, 0),
+        "park-u-wasserfallgrotte": ("felsspalt", 1, 0), "park-u-reserve-1": ("bau", 1, 0), "park-u-reserve-2": ("bau", 0, -1),
+        "park-u-wurzelhoehle": ("wurzelgang", -1, 0, [291.7, 145.2, 293, 147]),                                       # die Öffnung im Stamm des Kunstbaums (v_dschungel_dinge.wurzelbaum)
+        "park-u-dschungelversteck": ("ruine", -1, 0, [381.3, 115, 385.3, 119.3], [384, 119.3, 385.3, 121.1])}         # das Baumhaus und seine Leiter (v_dschungel_dinge.baumhaus)
+
+
+def bild(x, y, art, dx, dy, *mehr):
+    """Felder der Legende für ein Bild: bild = [Name, Feld], tipp = Rechtecke, in denen ein Tipp die Tür meint (dazu immer ihr eigenes Feld): das Bild mit seiner Höhe und mehr"""
+    return {"bild": [art, x + dx, y + dy], "tipp": [[x + dx, y + dy - (0 if (dx, dy) == (0, 0) else 0.7), x + dx + 1, y + dy + 1], *mehr]}
+
+
+@functools.lru_cache(None)
+def _gang(): return json.loads((K.HIER / "data/imaginelane-karte.json").read_text(encoding="utf-8"))["innen"]["servicegaenge"]["raster"]
+
+
 def verstecke(karte):
-    """Versteckte Türen einer Karte: [(x, y, Legendeneintrag)]. getarnt: nichts im Bild verrät sie als Tür, es zählt nur der Tipp genau auf ihr Feld (js/quest/view.js)"""
+    """Versteckte Türen einer Karte: [(x, y, Legendeneintrag)]. getarnt: kein Schild, kein Gebäude; es zählt nur der Tipp auf ihr Feld oder ihr Bild (js/quest/view.js)"""
     out = []
     for kid, (name, _, _, _, _, (zk, zx, zy), (fx, fy), wort) in lage().items():
-        if zk == karte: out.append((zx, zy, {"name": wort, "enter": kid, "getarnt": True}))
+        if zk == karte: out.append((zx, zy, {"name": wort, "enter": kid, "getarnt": True, **(bild(zx, zy, *BILD[kid]) if kid in BILD else {})}))
         if karte == P.KID:
             x, y = next((x, y) for x, y, D in tueren(kid) if D["enter"].split(":")[0] == P.KID)
-            out.append((fx, fy, {"name": f"Fluchttür · {name}", "enter": f"{kid}:{x},{y}", "getarnt": True}))
+            wand = next((dx, dy) for dx, dy in ((0, -1), (-1, 0), (1, 0)) if _gang()[fy + dy][fx + dx] == "#")       # die Tür steht in der Gangwand daneben
+            out.append((fx, fy, {"name": f"Fluchttür · {name}", "enter": f"{kid}:{x},{y}", "getarnt": True, **bild(fx, fy, "flucht", *wand)}))
     return out
 
 

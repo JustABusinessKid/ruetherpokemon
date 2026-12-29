@@ -13,11 +13,12 @@ Stand 29.12.2026, Branch `pk-bau`. Dieser Abschnitt wird überschrieben, nicht v
 
 - **Karten:** alle 82 in `js/park/karten/`, `js/park/orte/`, `art/park/` (132,9 MB, davon `park` 107,9). 1.387 Orte. Die Ibiza-Welt enthält keine Park-Karte mehr.
 - **Türen:** 61 Haustüren, 27 Treppen und Lifte in die Gänge, 18 Toiletten auf eine Karte, Notausgänge, 13 Unterkünfte mit Zugang und Fluchtweg. Jede führt an ihr Feld und zurück; `test/park/rundgang.test.mjs`
-  geht durch alle 366 Türfelder. In Firefox (412 × 780) alle 82 Karten angesehen, dazu verborgene Türen, Toiletten und Gebäudetüren angetippt: kein Seitenfehler, keine fehlende Datei.
-- **Personalbereiche:** 74 Bereiche auf 17 Karten, rund um die Uhr besetzt (`js/park/personal.js`). Ohne Generalschlüssel wird man angesprochen und hinausgebracht.
+  geht durch alle 366 Türfelder. In Firefox (412 × 780) alle 82 Karten angesehen, dazu verborgene Türen, Toiletten und Gebäudetüren angetippt: kein Seitenfehler, keine fehlende Datei. Wer ankommt, steht höchstens zwei Schritte von der Tür.
+- **Personalbereiche:** 74 Bereiche auf 17 Karten, rund um die Uhr besetzt (`js/park/personal.js`). Ohne Generalschlüssel wird man angesprochen und hinausgebracht. Ablösung um 18 Uhr ohne Lücke und ohne Doppelte, Sätze nach Uhr und Haus.
+- **Versteckte Türen:** 13 Zugänge und 13 Fluchttüren, jede zu sehen und anzutippen: 24 als Bild zur Laufzeit (`tools/park/verstecke.py`), Regal und Steinwand der Pyramide gemalt.
 - **Rahmen der zweiten Welt:** Füllung, Grundpaket, Einstieg über „Project Stealth“ und ab 1.2.2027 über das Charter-Ziel, Ansicht in 1,28 m je Feld.
 - **Rechenkerne** der Simulation: `bahnen`, `gaeste`, `betrieb`, `netze`, `sicherheit`, `leitung`, dazu der Verbund `js/park/sim/bund.js`. 10.000 Gäste um 12 Uhr am Spitzentag.
-- **Bildrate** in Firefox auf diesem Rechner, zweifache Pixeldichte, beim Laufen: 33 bis 39 Bilder je Sekunde in allen vier Welten, den Gängen und dem Hafenhotel; der Pool auf Ibiza mit derselben Messung 36 bis 37.
+- **Bildrate** in Firefox auf diesem Rechner, zweifache Pixeldichte, beim Laufen: 60 Bilder je Sekunde an Eingang, Hafen, Dschungel und in den Gängen, wenn sonst nichts läuft; unter Fremdlast 33 bis 39, der Pool auf Ibiza mit derselben Messung 36 bis 37.
 
 **Läuft gleichzeitig in eigenen Branches:** `pk-bau-sim` (die Welt zeigt, was die Simulation rechnet), `pk-bau-bild` (Licht, Rand der Karte, Wetter im Bild).
 
@@ -481,7 +482,7 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 - [x] Rettungswege aus jedem Flur ins Freie
 
 **Versteckte Unterkünfte (jede mit zweitem Fluchtweg über den Servicegang, Frischluft, Brandmelder, Notlicht, Notruf)**
-- [x] Maschinenkammer (signature, 1000 Euro, 186/403): Ingenieursbunker unter der Gießhalle, Kupferrohre, Bullauge auf die Schienen. Zugang im Servicegang, beschriftet als Wartungstür.
+- [x] Maschinenkammer (signature, 1000 Euro, 186/403): Ingenieursbunker unter der Gießhalle, Kupferrohre, Bullauge auf die Schienen. Zugang im Servicegang, beschriftet als Wartungstür (Stahltür mit Schild an der Westwand der Achterbahnwerkstatt).
 - [x] Dschungelversteck (signature, 2000 Euro, 491/150): Baumhaus in den Trägern des Dschungel-Schwebers, Leiter in einer Ruine, Glasfront zur Pyramide, Hängematte.
 - [x] Unterwasserkapsel (signature, 3000 Euro, 215/269): unter dem Hafenbecken, Glasdecke und zwei Glaswände, Holz, Kamin. Tür sieht aus wie ein Lagerraum.
 - [x] Hinter dem Wasserfall (signature, 4000 Euro, 329/181): Raum im Fels, Glasfront hinter der Wasserwand, Steinbadewanne.
@@ -573,7 +574,7 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 - [ ] Verkehr unten: Rechtsverkehr, Vorrang Rettung, Sicherheit, Technik, Ware, Reinigung, Umleitung bei Ausfall
 
 **Service und App**
-- [ ] Vier Informationspunkte mit Kinderwarteraum; kostenlos Pflaster, Sonnencreme, Ladekabel, Regenponchos; Kinderwagenparkplatz
+- [ ] Vier Informationspunkte mit Kinderwarteraum; kostenlos Pflaster, Sonnencreme, Ladekabel, Regenponchos; Kinderwagenparkplatz (der Kinderwagenparkplatz fehlt an Hafen und Maschinen, er gehört dort auf die Außenkarte)
 - [ ] 18 Toilettenanlagen, Reinigung alle 20 Minuten
 - [ ] 15 mobile Stände von 12 bis 14 Uhr
 - [ ] Virtuelle Warteschlange: Nachricht 10 Minuten vorher, höchstens 15 Minuten echtes Anstehen

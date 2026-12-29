@@ -206,3 +206,30 @@ test('Bilder: alle Stufen gebacken, im eigenen Ordner', t => {
   for (let l = 0; l < b.levels; l++) { const s = Math.ceil(W * 32 / (1 << l) / 512); for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) { assert.ok(existsSync(pfad(`${b.dir}/base-${l}-${x}-${y}.webp`)), `base-${l}-${x}-${y}`); n++; } for (const i of b.top[l]) { assert.ok(existsSync(pfad(`${b.dir}/top-${l}-${i % 100}-${Math.floor(i / 100)}.webp`)), `top ${l} ${i}`); n++; } }
   t.diagnostic(`${n} Bildstücke unter ${b.dir}`);
 });
+
+test('Verstecke: Jede getarnte Tür einer Unterkunft zeigt ein Bild, das neben ihr auf festem Feld steht oder als Luke auf ihr liegt; der Tipp darauf meint die Tür', async t => {
+  const { default: basis } = await import('../../js/park/basis.js'), S = basis.schichten.find(s => s.id === 'verstecke'), view = readFileSync(pfad('js/quest/view.js'), 'utf8');
+  const aufTarn = new Function(`${view.match(/const aufTarn = .*/)[0]}; return aufTarn;`)(), GEMALT = ['park-u-herz-der-pyramide', 'park-u-grabkammer']; // Steinwand und Regal gehören zum gemalten Raum
+  const LUKEN = ['lager', 'bootsluke', 'eisluke'], art = {}, tuer = {}; let n = 0;
+  for (const [k, m] of Object.entries(KARTEN)) {
+    const R = m.layouts[0].map, frei = F.gitter(m), st = { legend: m.legend, objs: [] };
+    for (const [y, z] of R.entries()) for (const [x, ch] of [...z].entries()) if (m.legend[ch]?.getarnt && m.legend[ch].enter.startsWith('park-u-')) st.objs.push({ id: `${x},${y}`, ch, x, y, D: m.legend[ch] });
+    for (const o of st.objs) {
+      const { D, x, y } = o, flucht = D.enter.includes(':'), raum = D.enter.split(':')[0], wo = `${k} ${x}/${y} „${D.name}“`; n++; tuer[flucht ? `${raum}:` : raum] = [k, o];
+      if (!D.bild) { assert.ok(GEMALT.includes(raum) && !flucht, `${wo}: nichts zu sehen`); continue; }
+      const [name, bx, by] = D.bild; (art[name] ||= []).push(raum); assert.ok(existsSync(pfad(`art/park/basis/versteck-${name}.webp`)), `${wo}: ${name}`);
+      if (LUKEN.includes(name)) assert.deepEqual([bx, by], [x, y], wo); else assert.ok(Math.abs(bx - x) + Math.abs(by - y) === 1 && !frei.frei(bx, by), `${wo}: ${name} steht im Weg`);
+      assert.ok(aufTarn(o, D, x + 0.5, y + 0.5) && aufTarn(o, D, bx + 0.5, by + 0.5) && !aufTarn(o, D, x + 2.6, y + 2.6), `${wo}: Tipp`);
+      for (const p of st.objs) if (p !== o) assert.ok(!aufTarn(p, p.D, bx + 0.5, by + 0.5) && !aufTarn(p, p.D, x + 0.5, y + 0.5), `${wo}: der Tipp trifft auch ${p.D.name}`);
+      const gemalt = []; S.boden({ drawImage: (im, ...r) => gemalt.push([im, ...r]) }, { v: { st, img: s => s }, view: { x0: x - 3, y0: y - 3, x1: x + 3, y1: y + 3 }, TILE: 32 });
+      assert.ok(gemalt.some(g => g.join() === [`art/park/basis/versteck-${name}.webp`, (bx - 0.5) * 32, (by - 1) * 32, 64, 96].join()), `${wo}: wird gemalt`);
+    }
+  }
+  assert.equal(n, 26, '13 Zugänge und 13 Fluchttüren');
+  // je Zugang das Versteck aus dem Auftrag (daten.json), jede Fluchttür mit ihrem Zeichen
+  assert.deepEqual(Object.fromEntries(Object.entries(art).map(([a, l]) => [a, a === 'flucht' ? l.length : l.sort().map(r => r.slice(7)).join()])), { flucht: 13, wartung: 'maschinenkammer', lager: 'unterwasserkapsel', felsentuer: 'wasserfall', werkzeugschrank: 'untergrundgrotte', bootsluke: 'kanalgrotte',
+    felsspalt: 'wasserfallgrotte', eisluke: 'eishoehle', bau: 'reserve-1,reserve-2', wurzelgang: 'wurzelhoehle', ruine: 'dschungelversteck' });
+  // gemalte Öffnung im Stamm des Kunstbaums, gemaltes Baumhaus mit Leiter: Auch der Tipp dorthin findet die Tür, und auf keinem dieser Felder läuft jemand
+  for (const [raum, l] of [['park-u-wurzelhoehle', [[292.4, 145.6], [292.6, 146.6]]], ['park-u-dschungelversteck', [[383, 117], [384.6, 120.4]]]]) for (const [x, y] of l) { const [, o] = tuer[raum]; assert.ok(aufTarn(o, o.D, x, y), `${raum} ${x}/${y}`); assert.ok(!GO.frei(Math.floor(x), Math.floor(y)), `${x}/${y} ist fest`); }
+  t.diagnostic(`${n} getarnte Türen, ${Object.keys(art).length} Bilder`);
+});

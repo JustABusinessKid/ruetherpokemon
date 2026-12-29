@@ -35,7 +35,7 @@ Es gelten alle Regeln aus `docs/ibiza-welt.md` („Regeln“). Dazu:
 | Datei | Was |
 |---|---|
 | `js/park/index.js` | Füllung: `WELT`, `PAKETE`, `ORTE`, `ZUSATZKARTEN`, `FREI` und alles aus `../ibiza/kern.js`. Hängt mit `installPaket` ein, ruft `setWelt(WELT)`, leert `SCHICHTEN` |
-| `js/park/basis.js` | Grundpaket `basis`; dazu zwei Bildschichten: Weltschild der Toiletten, Lichtfuge an verborgenen Türen |
+| `js/park/basis.js` | Grundpaket `basis`; dazu drei Bildschichten: Weltschild der Toiletten, Verstecke (Bilder der getarnten Türen), Lichtfuge an Regal und Steinwand der Pyramide |
 | `js/park/personal.js` | Posten in den Personalbereichen (Figuren und Wachen des Grundpakets) |
 | `js/park/simwelt.js` | Brücke zur Simulation, eingehängt als Paket `sim` |
 | `js/park/sim/` | Simulation: Vertrag `docs/park/sim.md`; `index.js` setzt die Module zusammen |
@@ -112,7 +112,7 @@ verlassen darf:
 
 82 Karten in `js/park/karten/<id>.gen.js`, Orte in `js/park/orte/<id>.gen.js`, Bilder in `art/park/karte-<id>/` (132,9 MB, davon `park` 107,9). Kennung der Mission `ibiza-<karte>`.
 1 Feld = 1,28 m, `park` und `park-gaenge` sind 560 × 560 Felder und liegen deckungsgleich übereinander, das Startfeld ist `park` 280,420. Der Service Worker lädt keine Kartenbilder vorab; die Ansicht holt nur
-die Stücke, die zu sehen sind (beim Betreten 4,6 MB, die Hafenkneipe 0,03 MB).
+die Stücke, die zu sehen sind (beim Betreten 4,55 MB in 45 Abrufen, gemessen mit `tools/serve.py`, das keinen Cache erlaubt und dieselbe Datei bis zu dreimal schickt; die Hafenkneipe 0,03 MB).
 
 | Bereich | Karten |
 |---|---|
@@ -134,16 +134,18 @@ die Stücke, die zu sehen sind (beim Betreten 4,6 MB, die Hafenkneipe 0,03 MB).
 | `park-gaenge` | hinauf | Treppe oder Lift. Steht darüber ein Gebäude mit Innenraum (19 von 27), kommt man in dessen Personalbereich heraus, sonst an der Kulissentür |
 | Stockwerke | | Treppen und Aufzüge verbinden Feld mit Feld; der Aufzug des Eigentümers fährt vom Hafenhotel in die Suite (Tür `ohneWeg`) |
 | Notausgänge | `park` | aus beiden Hotels auf das Feld davor. Sie gehen auf, die Wegsuche benutzt sie nicht (`ohneWeg`) |
-| 13 Unterkünfte | | zwei Türen je Unterkunft: der versteckte Zugang (in `park`, `park-gaenge`, `park-pyramide`, `park-polarhalle`) und der Fluchtweg in die Gänge. Wer bis auf drei Felder herankommt, sieht eine Fuge mit Licht |
+| 13 Unterkünfte | | zwei Türen je Unterkunft: der versteckte Zugang (in `park`, `park-gaenge`, `park-pyramide`, `park-polarhalle`) und der Fluchtweg in die Gänge. Jede zeigt ihr Versteck: Wartungstür, Werkzeugschrank, Felsspalt … (`docs/park/innen-unterkunft.md`). Es zählt der Tipp auf das Bild oder das Türfeld |
 | `park-leuchtturm` | `-og1`, `-gondel` | drinnen; die Tür draußen liegt auf 182,209 |
 | `park-lounge` | `park` 280,420 | nur in diese Richtung |
+
+**Ankunft.** Wer aus einer Tür kommt, steht höchstens zwei Schritte von ihr (`outsideAt` in `js/app.js`); ist dort kein Platz für vier, steht die Gruppe hintereinander.
 
 Die **Wegsuche** (Türnetz, `reiseNach`) nimmt den kürzesten Weg, jede Tür zählt wie 30 Felder. Durch Gänge, Toiletten und Unterkünfte führt sie nie, nur hinein und hinaus. Zum Stellen:
 `__welt.versetze({ ort: 'park-kantine' })` oder `{ karte: 'park', at: [194, 157] }`.
 
 **Personalbereiche.** Orte mit dem Merkmal `nur-personal` (im Hafenhotel `verboten`), 74 auf 17 Karten. Rund um die Uhr steht dort jemand: an der ersten Stelle `personal` jedes Bereichs, deren Rolle in `DIENST` steht, und an jeder Stelle
 `personal` mit dem dritten Wert `posten`. Wer keinen `generalschluessel` hat, wird angesprochen und zu Tür, Theke oder Empfang gebracht; der Chef wird gegrüßt. Figuren `posten-<ort>` und `posten-<ort>-nacht`
-mit den Merkmalen `personal`, `posten`; Wachen `posten-<karte>`. Ein neuer Bereich braucht sein Merkmal und eine solche Stelle, eine neue Karte eine Zeile in `RAUS`. `test/park/personal.test.mjs` prüft, dass auf jedem Feld
+mit den Merkmalen `personal`, `posten`; Wachen `posten-<karte>`. Ablösung ist um 18 Uhr auf die Minute am selben Platz: kein Posten ist leer, keiner doppelt besetzt. Gruß, Antwort und Tätigkeit richten sich nach der Uhr (Park 9 bis 20 Uhr, Hotels und Kapitänskajüte 6 bis 23 Uhr, danach die Sätze der Nacht) und nach dem Haus. Ein neuer Bereich braucht sein Merkmal und eine solche Stelle, eine neue Karte eine Zeile in `RAUS`. `test/park/personal.test.mjs` prüft, dass auf jedem Feld
 jemand hinsieht. Wer Personal an dieselbe Stelle setzt (`belegschaft`), nimmt eine andere Stelle des Bereichs; die beiden stünden sonst aufeinander.
 
 ### Verzeichnis der Orte

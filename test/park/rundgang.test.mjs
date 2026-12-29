@@ -34,8 +34,9 @@ function gruppe() {
 const zeilen = k => KARTEN[k].layouts[0].map, tuerAuf = (k, x, y) => KARTEN[k].legend[zeilen(k)[y]?.[x]];
 const tueren = k => zeilen(k).flatMap((r, y) => [...r].flatMap((c, x) => (KARTEN[k].legend[c]?.enter ? [{ k, x, y, D: KARTEN[k].legend[c] }] : [])));
 const GITTER = Object.fromEntries(Object.entries(KARTEN).map(([k, m]) => [k, F.gitter(m)]));
-// Schritte von einer Tür bis zum Feld (x, y), ohne durch eine andere Tür zu gehen (getarnte liegen im Boden, über sie läuft man); über max: Infinity
-function schritte(k, t, x, y, max = 14) {
+// Schritte von einer Tür bis zum Feld (x, y), ohne durch eine andere Tür zu gehen (getarnte liegen im Boden, über sie läuft man); über max: Infinity.
+// Wer aus einer Tür kommt, steht höchstens vier Schritte von ihr
+function schritte(k, t, x, y, max = 4) {
   const da = new Map([[`${t.x},${t.y}`, 0]]), q = [[t.x, t.y]];
   for (const [a, b] of q) {
     const n = da.get(`${a},${b}`); if (a === x && b === y) return n; if (n >= max) continue;
@@ -44,6 +45,8 @@ function schritte(k, t, x, y, max = 14) {
   return Infinity;
 }
 const ziel = (k, D) => F.tuerZiel(D.enter)?.karte ?? (D.enter === 'back' ? F.heimTuer(KARTEN, k).karte : D.enter);
+// Feld der Tür, zu der eine Tür führt („karte:x,y“); null, wenn sie nur einen Raum nennt. Zwei Türfelder mit demselben Ziel sind ein Eingang (Haupteingang des Hafenhotels, Pyramide)
+const feld = (k, D) => { const z = F.tuerZiel(D.enter) || (D.enter === 'back' ? F.heimTuer(KARTEN, k) : null); return z && `${z.karte}:${z.x},${z.y}`; };
 const wo = t => `${t.k} ${t.x}/${t.y} „${t.D.name}“`;
 
 test('Jede Tür jeder Karte: Man kommt vor der Gegentür an, zu Fuß mit ihr verbunden, und durch sie zurück an dieselbe Tür', async t => {
@@ -55,10 +58,10 @@ test('Jede Tür jeder Karte: Man kommt vor der Gegentür an, zu Fuß mit ihr ver
     if (T.D.ohneWeg || k === 'park-lounge') { raus++; const z = F.tuerZiel(T.D.enter); if (z && Math.hypot(da.x - z.x, da.y - z.y) > 7) schief.push(`${wo(T)}: weit weg`); if (!ausgang(da)) schief.push(`${wo(T)}: ${da.x}/${da.y} ist vom Startfeld abgeschnitten`); continue; }
     // Kulissentür über einem Gebäude mit Innenraum: hinunter an den Fuß der Treppe, die im Gebäude steht. Den Rückweg dorthin prüft der Rundgang
     if (k === 'park' && T.D.getarnt && da.karte === 'park-gaenge') { const E = tueren('park-gaenge').find(q => q.D.feld?.join() === `${T.x},${T.y}`); if (schritte('park-gaenge', E, da.x, da.y) === Infinity) schief.push(`${wo(T)}: nicht am Fuß der Treppe`); if (ziel('park-gaenge', E.D) !== 'park') continue; }
-    const zurueck = tueren(da.karte).filter(q => ziel(da.karte, q.D) === k || (da.karte === 'park-wc' && q.D.enter === 'back')).map(q => [schritte(da.karte, q, da.x, da.y), q]).sort((a, b) => a[0] - b[0])[0];
+    const zurueck = tueren(da.karte).filter(q => ziel(da.karte, q.D) === k || (da.karte === 'park-wc' && q.D.enter === 'back')).map(q => [schritte(da.karte, q, da.x, da.y), q, feld(da.karte, q.D) === `${k}:${T.x},${T.y}`]).sort((a, b) => b[2] - a[2] || a[0] - b[0])[0]; // zuerst die, die genau hierher führt
     if (!zurueck || zurueck[0] === Infinity) { schief.push(`${wo(T)} → ${da.karte} ${da.x}/${da.y}: keine Gegentür in der Nähe`); continue; }
     const heim = await G.geh(zurueck[1].x, zurueck[1].y);
-    const eigene = T.D.enter === 'back' ? tueren(k).filter(q => q.D.enter === 'back') : [T]; // die Pyramide hat drinnen zwei Eingänge und draußen eine Tür
+    const eigene = feld(k, T.D) ? tueren(k).filter(q => feld(k, q.D) === feld(k, T.D)) : [T];
     if (heim.karte !== k || eigene.every(q => schritte(k, q, heim.x, heim.y) === Infinity)) schief.push(`${wo(T)} → ${wo(zurueck[1])} → ${heim.karte} ${heim.x}/${heim.y}: nicht zurück an derselben Tür`);
   }
   assert.deepEqual(schief, []);

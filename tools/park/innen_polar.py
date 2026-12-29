@@ -254,7 +254,7 @@ def info_po():
     return r
 
 
-BODENTUEREN = {"park-polarhalle": [(81, 80, "ĸ", {"name": "Luke", "enter": "park-u-eishoehle", "getarnt": True})]}      # im Eis über der Eishöhle; Feld = Zugang aus LAGE (innen_unterkunft.py)
+BODENTUEREN = {"park-polarhalle": [(81, 80, "ĸ", {"name": "Luke", "enter": "park-u-eishoehle", "getarnt": True, "bild": ["eisluke", 81, 80]})]}      # im Eis über der Eishöhle; Feld = Zugang aus LAGE (innen_unterkunft.py)
 
 
 def build():

@@ -55,11 +55,11 @@ Die rohe Liste `ORTE['…zimmer-528'].spots` enthält nur `zimmertuer`; die Bett
 | `A` `B` `C` `E` `I` | 45 bis 49/26 | alle | Aufzug, je eine Tür für jedes andere Geschoss |
 | `G` | 50/35 | Erdgeschoss | `park-gaenge`, Name „Hafenhotel“, im Etagenservice hinter der Kulissentür (47/32) |
 | `O` | 2/145 | Erdgeschoss, 5. Stock | Eigentümeraufzug; im 1. bis 4. Stock ist dort der Schacht |
-| `V` | 1/144 | Erdgeschoss | `park`: Privateingang der Eigentümer |
-| `N` | 94/13 | alle | `park`: Notausgang, Fluchttreppe Nord |
-| `M` | 7/102 | alle | `park`: Notausgang, Fluchttreppe Süd |
-| `K` | 12/77 | Stockwerke | `park`: Notausgang, Außentreppe zum Hof |
-| `F` | 9/148, im 5. Stock 4/126 | alle | `park`: Notausgang am Hafen, im Erdgeschoss von der Terrasse |
+| `V` | 1/144 | Erdgeschoss | `park` 99/215: Privateingang der Eigentümer |
+| `N` | 94/13 | alle | `park` 187/68: Notausgang, Fluchttreppe Nord |
+| `M` | 7/102 | alle | `park` 105/171: Notausgang, Fluchttreppe Süd |
+| `K` | 12/77 | Stockwerke | `park` 111/145: Notausgang, Außentreppe zum Hof |
+| `F` | 9/148, im 5. Stock 4/126 | alle | `park` 99/221, vom 5. Stock 101/197: Notausgang am Hafen, im Erdgeschoss von der Terrasse |
 
 **Warum nur der Haupteingang `back` trägt.** `baueNetz` (`js/ibiza/figuren.js`) macht aus jeder Tür `back` eine Kante in beide Richtungen zu `welt.tuer`: Mit `back` an den Notausgängen
 liefe jeder Weg von draußen über die Fluchttreppe in den 5. Stock. `js/app.js` setzt zudem, wer von draußen kommt, an die erste weitere Tür `back` des Raums, das wäre der
