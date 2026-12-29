@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testWelt, KARTEN, ORTE } from './hilfe.mjs';
 import * as K from '../../js/ibiza/kern.js';
+import * as F from '../../js/ibiza/figuren.js';
 import { S, frisch, steh, punkt } from './hotels-hilfe.mjs';
 
 test('Terrasse des Hafenhotels: im Regen wird man nass, an der Bar daneben nicht', () => {
@@ -25,4 +26,10 @@ test('Bereich mit Türsperre: Wer erlaubt drinsaß, als die Regel kippte, kommt 
 test('Kamera: blick gilt für jede Aktivität mit Sitzplatz, nicht nur für Vorstellungen', () => {
   const T = frisch('12:00', ['park-hafenhotel-og5.suite-schlafraum', 'bett', 0]), A = K.REG.aktivitaeten.get('hotels-nickerchen'), steht = T.v.ebene.blick();
   A.blick = { karte: 'park-hafenhotel-og5', at: [20, 140] }; try { punkt(T, 'hotels-suite-bett'); T.welt.waehle(T.welt.blatt.wahl.findIndex(o => /hinlegen/.test(o.text))); T.vor(1); assert.equal(T.welt.akt?.id, 'hotels-nickerchen'); assert.equal(steht, null); assert.ok(T.v.ebene.blick()?.x > T.v.u.x + 1); } finally { delete A.blick; }
+});
+test('Besuch mit eigener Tür: Auf einer großen Karte steht er sofort im Zimmer und kommt in Sekunden zur Gruppe', () => {
+  const T = frisch('16:00', ['park-hafenhotel-og5.suite-wohnraum', 'treff', 0]), wo = () => { const W = T.welt.figuren, p = F.stand(W, F.figur(W, 'hotels-nachtportier'), T.welt.lage); return [p.karte, Math.hypot(p.x - T.v.u.x, p.y - T.v.u.y)]; };
+  const alt = K.REG.knoepfe; K.REG.knoepfe = [{ id: 'probe', wirkung: { besuch: { figur: 'hotels-nachtportier', von: [8, 130], ruft: 'Es klopft.', rede: [{ sagt: 'Guten Abend.' }] } } }]; try { T.welt.knopf('probe'); } finally { K.REG.knoepfe = alt; }
+  assert.equal(T.welt.blatt.text, 'Guten Abend.'); const [karte, weit] = wo(); assert.equal(karte, 'park-hafenhotel-og5'); assert.ok(weit < 14, `Start ${weit}`);
+  T.vor(1.6); assert.ok(wo()[1] < 2.5, `nach acht Sekunden ${wo()[1]}`);
 });

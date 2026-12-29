@@ -467,9 +467,9 @@ export function createWelt(env0) {
   // Jemand kommt sichtbar durch die Tür dieser Karte herein, auch wenn sein Plan ihn woanders hätte: geht eine Runde und wieder hinaus, oder kommt zur Gruppe
   let gast = null;
   function besuch(x) {
-    const u = fuehrer(), fig = u && W ? F.figur(W, x.figur) : null, l = W?.N.kanten[karteId] || [], t = l.find(q => q.zu === 'out') || l[0];
+    const u = fuehrer(), fig = u && W ? F.figur(W, x.figur) : null, l = W?.N.kanten[karteId] || [], t = x.von ? { x: x.von[0], y: x.von[1] } /* Feld der Zimmertür, wo die Haustür weit weg ist */ : l.find(q => q.zu === 'out') || l[0];
     if (!fig || !t) return;
-    if (F.stand(W, fig, L)?.karte !== karteId) F.setze(fig, karteId, t.x + 0.5, t.y + 0.5, { tut: x.tut || '', als: x.als });
+    if (x.von || F.stand(W, fig, L)?.karte !== karteId) F.setze(fig, karteId, t.x + 0.5, t.y + 0.5, { tut: x.tut || '', als: x.als });
     geholt = geholt.filter(q => q.fig !== fig); gast = null;
     if (!x.rede) { geholt.push({ fig, bis: Infinity }); gast = { fig, wege: [...(x.runde || [])], tuer: [t.x, t.y], danach: x.danach }; return gastSchritt(); }
     F.hole(W, fig, L, daneben(u), u.y + 0.2, u); geholt.push({ fig, bis: echt + 60_000 }); blase(fig, text(x.ruft, kx()) || 'Halt!');
