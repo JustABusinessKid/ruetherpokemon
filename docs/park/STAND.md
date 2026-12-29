@@ -7,7 +7,7 @@ Abgehakt wird nur, was gebaut **und** geprüft ist. Nach einer Unterbrechung zue
 
 ## Lage
 
-Stand 29.12.2026, Branch `pk-bau`. Dieser Abschnitt wird überschrieben, nicht verlängert; was war, steht in den Commits.
+Stand 29.12.2026, die drei Stränge `pk-bau`, `pk-bau-sim` und `pk-bau-bild` sind zusammengeführt. Dieser Abschnitt wird überschrieben, nicht verlängert; was war, steht in den Commits.
 
 **Steht und ist geprüft**
 
@@ -17,17 +17,19 @@ Stand 29.12.2026, Branch `pk-bau`. Dieser Abschnitt wird überschrieben, nicht v
 - **Personalbereiche:** 74 Bereiche auf 17 Karten, rund um die Uhr besetzt (`js/park/personal.js`). Ohne Generalschlüssel wird man angesprochen und hinausgebracht. Ablösung um 18 Uhr ohne Lücke und ohne Doppelte, Sätze nach Uhr und Haus.
 - **Versteckte Türen:** 13 Zugänge und 13 Fluchttüren, jede zu sehen und anzutippen: 24 als Bild zur Laufzeit (`tools/park/verstecke.py`), Regal und Steinwand der Pyramide gemalt.
 - **Rahmen der zweiten Welt:** Füllung, Grundpaket, Einstieg über „Project Stealth“ und ab 1.2.2027 über das Charter-Ziel, Ansicht in 1,28 m je Feld.
-- **Rechenkerne** der Simulation: `bahnen`, `gaeste`, `betrieb`, `netze`, `sicherheit`, `leitung`, dazu der Verbund `js/park/sim/bund.js`. 10.000 Gäste um 12 Uhr am Spitzentag.
+- **Rechenkerne** der Simulation: `bahnen`, `gaeste`, `betrieb`, `netze`, `sicherheit`, `leitung`, dazu der Verbund `js/park/sim/bund.js`. 10.000 Gäste um 12 Uhr am Spitzentag. Der Verbund läuft im Spiel (`js/park/simwelt.js`); was die Welt daraus zeigt: `docs/park/welt.md`, „Was die Welt von der Simulation zeigt“.
+- **Bild:** Nachtlicht der vier Welten, Kunst- und Notlicht unter der Erde, Wald und Felder rings um die Karte, Rauch, Dampf, Feuer, Wasser, Februarwetter mit Schauern, liegendem Schnee, Frostnebel und dem Gewitter in fünf Akten (`docs/park/bild.md`).
+  Nach jeder Änderung an der Karte `park` die Lagen neu backen (`tools/park/wetterkarte.py`), sonst liegt der Schnee auf dem alten Stand.
 - **Bildrate** in Firefox auf diesem Rechner, zweifache Pixeldichte, beim Laufen: 60 Bilder je Sekunde an Eingang, Hafen, Dschungel und in den Gängen, wenn sonst nichts läuft; unter Fremdlast 33 bis 39, der Pool auf Ibiza mit derselben Messung 36 bis 37.
 
-**Läuft gleichzeitig in eigenen Branches:** `pk-bau-sim` (die Welt zeigt, was die Simulation rechnet), `pk-bau-bild` (Licht, Rand der Karte, Wetter im Bild).
-
-**Nächster Schritt:** die drei Branches zusammenführen, `python tools/make_sw.py`, dann die 20 Inhalts-Pakete (`docs/park/welt.md`, „Pakete“). Bis dahin sind die Räume eingerichtet und begehbar, zu tun gibt es darin noch nichts.
+**Nächster Schritt:** die 20 Inhalts-Pakete (`docs/park/welt.md`, „Pakete“). Bis dahin sind die Räume eingerichtet und begehbar, zu tun gibt es darin noch nichts.
 
 **Bekannte Fehler und Lücken**
 
 - Die Lounge ist eine Einbahnstraße: Der Ausgang führt an das Startfeld des Parks, aus dem Park führt keine Tür zurück (das Paket `einzug` oder `lounge` braucht sie).
-- Bereitschaftsteam unter 60 Sekunden nur im Park und nur, solange er offen ist (`docs/park/sim-sicherheit.md`). Verschleiß der Fahrgeschäfte in `bahnen` und `netze` doppelt geführt.
+- Bereitschaftsteam unter 60 Sekunden nur im Park und nur, solange er offen ist (`docs/park/sim-sicherheit.md`).
+- Auf der Terrasse des Hafenhotels regnet und schneit es nicht, die Fenster der Innenräume zeigen kein Wetter, Stromausfälle einzelner Orte sieht man nicht.
+- Der Kinderwagenparkplatz an den Informationen Hafen und Maschinen fehlt.
 - 506 Häuser und 161 Felsmassive statt der 731 Kulissenbauten des Auftrags (`docs/park/karte.md`, „Häuser“).
 - Am Handy hat den Park noch niemand gespielt.
 
