@@ -21,12 +21,28 @@ const texte = T => T.welt.blatt?.wahl.map(o => o.text) ?? [], tippe = (T, t) => 
 test('Jede Wahl jeder Frage: vorher gesagt, kommt sie in der Simulation an, sobald die Frage dran ist', () => {
   let n = 0;
   for (const art of ARTEN) for (const [schritt, Q] of Object.entries(FRAGEN[art])) for (const [wahl] of Q.optionen) {
-    if (['zuege', 'ausloesen', 'freigabe', 'danach', 'nachts'].includes(schritt)) continue;
+    if (['zuege', 'ausloesen', 'freigabe', 'danach'].includes(schritt)) continue; // kommen nur unter Umständen: nächster Test
     const T = welt(), f = los(T, art, art === 'raeumung' ? { echt: true } : {}), r = entscheide(K(T), f, schritt, wahl); assert.ok(r.ok && r.text, `${art}/${schritt}/${wahl}: ${r.text}`);
     let kam = null; for (let i = 0; i < 160 && kam == null; i++) { T.vor(1); const g = fall(K(T), f.id); kam = g ? g.wahl[schritt] ?? null : fach(T.e.save).akten.find(a => a.id === f.id)?.wahl[schritt] ?? ''; }
     if (kam !== wahl) assert.ok(T.e.gesagt.some(t => t.includes('Das geht hier nicht')), `${art}/${schritt}: gewollt ${wahl}, gekommen ${kam}`); else n++;
   }
   assert.ok(n >= 24, `${n} Entscheidungen angekommen`);
+});
+
+test('Fragen, die nur unter Umständen kommen: Räumung ganz oder nur eine Welt, Züge beim Stromausfall, Freigabe nach dem Gewitter, wieder öffnen', () => {
+  for (const wahl of ['raeumen', 'bereich']) {
+    const T = welt(), f = los(T, 'raeumung', { echt: true }); entscheide(K(T), f, 'ausloesen', wahl); let tore = 0, rot = false, posten = 0, offenBeiRot = true;
+    const a = (() => { for (let i = 0; i < 160; i++) { T.vor(1); const k = K(T), S = park(k).lies('sicherheit'), z = S.tore.filter(t => t.zu).length; if (z > tore) { tore = z; posten = spiel(k, k.l, k.s).leute.filter(q => q.key.startsWith('tor')).length; } rot ||= S.alarmstufe === 'rot'; if (S.alarmstufe === 'rot' && S.ablaeufe.some(q => q.id === f.id) && z) offenBeiRot = false; const x = fach(T.e.save).akten.find(q => q.id === f.id); if (x) return x; } })();
+    assert.equal(a.wahl.ausloesen, wahl); assert.ok(rot, wahl); assert.equal(a.wahl.danach, 'oeffnen'); // „bereich“ kostet vier Minuten, dann verlangt die Feuerwehr doch alles
+    if (wahl === 'bereich') assert.ok(tore >= 2 && posten === tore * 2, `${tore} Tore zu, ${posten} Posten`); else assert.equal(tore, 0);
+    assert.equal(offenBeiRot, true, 'bei Rot sind alle Tore offen');
+  }
+  for (const wahl of ['evakuieren', 'warten']) {
+    const T = welt(), f = los(T, 'strom', { ausMin: 60 }); let treppe = false; entscheide(K(T), f, 'zuege', wahl);
+    const a = (() => { for (let i = 0; i < 160; i++) { T.vor(1); const k = K(T); treppe ||= spiel(k, k.l, k.s).dinge.some(o => o.form === 'treppe'); const x = fach(T.e.save).akten.find(q => q.id === f.id); if (x) return x; } })();
+    if (a.wahl.zuege) { assert.equal(a.wahl.zuege, wahl); assert.equal(treppe, wahl === 'evakuieren'); } else assert.ok(!treppe);
+  }
+  const G = welt(), g = los(G, 'gewitter'); assert.equal(zuEnde(G, g.id).wahl.freigabe, 'freigeben');
 });
 
 test('Funk: Knopf erscheint mit dem Störfall, das Gespräch fragt, die Antwort gilt, danach heißt er nur noch „Funk“; ohne Störfall ist er weg', () => {

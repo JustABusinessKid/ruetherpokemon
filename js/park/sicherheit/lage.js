@@ -3,6 +3,8 @@
 import { schreibe } from '../../ibiza/kern.js';
 import { park, stoerfaelle, parkzeit } from '../simwelt.js';
 import { ABLAEUFE } from '../sim/sicherheit/ablaeufe.js';
+import { PARK } from '../daten.gen.js';
+import { punkte } from '../sim/sicherheit/regeln.js';
 
 const TAG = 1440;
 export const FELD = 1.28; // Meter je Feld
@@ -46,7 +48,7 @@ export const FRAGEN = {
   kaelte: { auftrag: { frage: 'Eine Kälteanlage trägt gerade alles allein. Wann wird die andere repariert?', optionen: [['jetzt', 'Jetzt', 'Zwei Mann, ein Verdichter, anderthalb Stunden.'], ['nachts', 'Heute Nacht', 'Tagsüber hängt der ganze Winter an einer Maschine.']] } },
   gasse: { umleiten: { frage: 'In der Gasse wird es zu eng. Umleiten?', optionen: [['umleitung', 'Umleiten', 'Schilder hin, zwei Leute winken. Die Gasse leert sich.'], ['abwarten', 'Abwarten', 'Es verläuft sich. Erst einmal stehen alle.']] } },
   raeumung: { erkunden: { frage: 'Rauchmelder. Erst nachsehen oder gleich alle hinaus?', optionen: [['erkunden', 'Erst nachsehen', 'Der Bereitschaftstrupp ist unterwegs.'], ['raeumen', 'Alle hinaus', 'Alarmstufe Rot. Alle Ausgänge gehen auf.']] },
-    ausloesen: { frage: 'Wenn es wirklich brennt: den ganzen Park räumen?', optionen: [['raeumen', 'Den ganzen Park', 'Alarmstufe Rot. Alle gehen ruhig zu den Sammelplätzen.'], ['bereich', 'Nur diese Welt', 'Zwei Tore gehen zu. Nebenan wird weiter Karussell gefahren.']] },
+    ausloesen: { frage: 'Wenn es wirklich brennt: den ganzen Park räumen?', optionen: [['raeumen', 'Den ganzen Park', 'Alarmstufe Rot. Alle gehen ruhig zu den Sammelplätzen.'], ['bereich', 'Nur diese Welt', 'Die Tore dieser Welt gehen zu. Nebenan wird weiter Karussell gefahren.']] },
     danach: { frage: 'Gibt die Feuerwehr den Park frei: Wieder öffnen?', optionen: [['oeffnen', 'Wieder öffnen', 'Das Tor geht auf. Die Ersten rennen.']] } },
 };
 /** Die Frage, um die es geht: { schritt, offen, frage, optionen: [[id, Text, Folge]], gewaehlt } | null. offen: Sie ist jetzt dran, sonst kommt sie noch. */
@@ -86,6 +88,12 @@ const BEGINN = { // Fälle, die der Park nicht durchsagt (Schwere 2): Die Zentra
   gasse: f => `Funk: ${f.ort.name} ist zu voll. Es geht nicht vor und nicht zurück.`,
 };
 const kurz = f => ({ id: f.id, art: f.art, name: f.name, ort: f.ort, start: f.start, wahl: { ...f.wahl }, d: { fund: f.d.fund ? { x: f.d.fund.x, y: f.d.fund.y } : null, bahn: f.d.bahn ?? null, befund: f.d.befund ?? null, begleitung: f.d.begleitung ?? null, echt: f.d.echt ?? null, geraeumt: !!f.d.geraeumt, evakuiert: !!f.d.evakuiert, anlage: f.d.anlage ?? null } });
+// „Nur diese Welt“: Die Simulation wartet dann vier Minuten, bis die Feuerwehr doch alles räumen lässt, die Tore rührt sie nicht an. Zu machen wir sie, bei Rot öffnet sie alle selbst.
+const WELT = { maschinen: 'Maschinen', hafen: 'Hafen', dschungel: 'Dschungel', polar: 'Polar' };
+export function toreDerWelt(o) {
+  const m = punkte(PARK).weltMitte, w = Object.keys(WELT).reduce((b, q) => (Math.hypot(m[q].x - o.x * FELD, m[q].y - o.y * FELD) < Math.hypot(m[b].x - o.x * FELD, m[b].y - o.y * FELD) ? q : b));
+  return PARK.sicherheit.sektortore.flatMap((t, i) => (t.name.includes(WELT[w]) ? [i] : []));
+}
 export function minute(k) {
   const S = park(k), L = S?.lies('sicherheit'); if (!L) return;
   const { s, l } = k, P = fach(s), F = faelle(k), um = Math.floor(jetzt(l, s)), tag = Math.floor(um / TAG) + 1;
@@ -96,6 +104,7 @@ export function minute(k) {
       if (s.einmal['sicherheit-funk-erklaert'] == null) { s.einmal['sicherheit-funk-erklaert'] = 1e6; k.meld.push({ art: 'text', text: 'Der Knopf „Funk“ oben verbindet euch mit der Zentrale. Dort sagt ihr, was passieren soll.' }); }
     }
     P.laufend[f.id] = kurz(f); letzte.set(f.id, f);
+    if (f.schritt === 'bereich') for (const i of toreDerWelt(f.ort)) if (!L.tore[i].zu) S.befehl('sicherheit', { art: 'tor', tor: i, zu: true });
     if (!l.ereignisse.includes(EREIGNIS[f.art])) s.eigen = { ...s.eigen, [EREIGNIS[f.art]]: { tag: l.tag, von: Math.floor(l.min), bis: Math.min(1740, Math.floor(l.min) + LANG) } };
     const w = f.frage && P.vorab[`${f.id}:${f.schritt}`];
     if (w) { const r = S.befehl('sicherheit', { art: 'entscheid', ablauf: f.id, schritt: f.schritt, wahl: w }); vorrat.stand = null; delete P.vorab[`${f.id}:${f.schritt}`]; k.meld.push({ art: 'text', text: r.ok ? `Funk: Es ist so weit. ${FRAGEN[f.art][f.schritt].optionen.find(o => o[0] === w)?.[2] ?? ''}` : 'Funk: Das geht hier nicht. Die Zentrale nimmt den anderen Weg.' }); if (r.ok) s.zaehler['sicherheit-entschieden'] = (s.zaehler['sicherheit-entschieden'] || 0) + 1; }
