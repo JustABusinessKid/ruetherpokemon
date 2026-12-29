@@ -5,7 +5,8 @@ import { RUBBERTS, rubbertAkt, rubbertDinge, rubbertZustaende } from './rubberts
 import { KRAEMERS, kraemerAkt } from './kraemers.js';
 import { FIGUREN as KAEUFER, zustaende, clean, minute, neuerTag, ort } from './fuehrung.js';
 import { schicht } from './leute.js';
-import { ereignisse, zeichen } from './zeichen.js';
+import { ANKUNFT, ereignisse, zeichen } from './zeichen.js';
+import { FAMILIE } from '../einzug/schritt.js';
 import { bild, dabei } from './hilfe.js';
 
 const dinge = {
@@ -42,9 +43,13 @@ const sammlungen = {
   ], belohnung: [{ alle: true, text: 'Alle Bekannten', wirkung: { sats: 900 } }] },
 };
 
+const ohne = (ereignis, l) => l.map(f => ({ ...f, tag: [{ von: '05:30', weg: true, vorrang: true, wenn: { ereignis } }, ...f.tag] }));
+
 export default {
   id: 'bekannte',
-  figuren: [...RUETHERS, moshe, ...KAEUFER, ...RUBBERTS, ...KRAEMERS],
+  // Spielt das Paket einzug eine Szene mit der Familie, ist sie dort und nicht auch noch hier; Rubberts und Krämers kommen erst nach dem Festakt. Moshes Käufer: fuehrung.js
+  figuren: [...ohne(FAMILIE, [...RUETHERS, moshe]), ...KAEUFER, ...ohne(ANKUNFT, [...RUBBERTS, ...KRAEMERS])],
   dinge, aktivitaeten, sammlungen, zustaende: { ...zustaende, ...ruetherZustaende, ...rubbertZustaende }, ereignisse, schichten: [schicht],
+  orte: { [TISCH.ort]: { einlass: [{ zeit: ['17:45', '18:31'], einmal: 'bekannte-tisch' }] } }, // am Familientisch ist um sechs für die Familie gedeckt: ohne Reservierung und Sakko, die das Paket kueche sonst verlangt
   clean, on: { tag: neuerTag, minute: k => { minute(k); auftrag(k); zeichen(k); }, ort },
 };

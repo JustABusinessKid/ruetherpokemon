@@ -1,5 +1,5 @@
 // Park-Welt, Paket „eigentuemer“: Christian als Parkleiter. Herr Klemm (klemm.js) nimmt ihm den Park ab oder hält ihm das Klemmbrett hin, was er an den Preisen dreht, sieht man
-// draußen (folgen.js), und im Büro liegt die Urkunde, mit der aus Imaginelane das Rütherland wird. Die Zahlen und Knöpfe dazu zeigt das Paket leitstand.
+// draußen (folgen.js), und im Büro hängt die Urkunde. Getauft wird der Park beim Festakt (Paket einzug). Die Zahlen und Knöpfe dazu zeigt das Paket leitstand.
 import { wirke } from '../../ibiza/kern.js';
 import { park } from '../simwelt.js';
 import { aufSeite } from '../leitstand/tafel.js';
@@ -13,7 +13,8 @@ const seite = (id, ort, was, name, tafel) => ({ id: `eigentuemer-${id}`, ort, pl
 const mantel = c => [[c, -5, -10, 1, 3], [c, 4, -10, 1, 3]]; // Ärmel (look.teile kommt mit dem Paket belegschaft; ohne den Rahmen dazu bleiben die Arme bloß)
 const kunde = (id, n, tag, nah, muetze) => ({ id: `eigentuemer-${id}`, n, name: 'Tagesgast', tags: ['gast'], look: { kurz: false, hut: false, teile: [...mantel('#3A4250'), [muetze, -3, -17, 6, 2]] }, tag: [{ von: '05:30', weg: true }, ...tag, { von: '19:00', weg: true }], nah });
 // Ihr Auto steht in der Reihe gleich vor den Kassen (feste Felder): Wer umkehrt, ist nach einer knappen Minute dort, und wer zurückkommt, ebenso schnell wieder an der Kasse
-const kasse = (von, wenn) => ({ von, ort: 'park.kassen', platz: 'schlange', tut: 'wartet auf die Eintrittskarten', ...(wenn && { wenn }) }), AUTOS = [253, 255, 257, 259, 263].map(x => [x, 435]), umkehren = von => ({ von, ort: 'park.parkplatz', at: AUTOS, vorrang: true, wenn: im('teuer'), tut: 'geht wieder zum Auto' });
+// Die Schlange der Simulation (Paket besucher) steht auf den Plätzen der Kasse. Diese sieben stehen als zweite Reihe links daneben, jeder auf seinem Feld; ganz vorn bis neun die Rubberts (Paket bekannte)
+const REIHE = { kunde: [393, 392, 391, 390, 389].map(y => [253, y]), zahler: [395, 394].map(y => [253, y]) }, kasse = (von, wer) => ({ von, ort: 'park.kassen', at: REIHE[wer], tut: 'wartet auf die Eintrittskarten' }), AUTOS = [253, 255, 257, 259, 263].map(x => [x, 435]), umkehren = von => ({ von, ort: 'park.parkplatz', at: AUTOS, vorrang: true, wenn: im('teuer'), tut: 'geht wieder zum Auto' });
 const ZU_TEUER = k => { const p = park(k)?.lies('leitung')?.preise.erwachsene ?? 0, n = p.toLocaleString('de-DE', { maximumFractionDigits: 0 }); return [`${n} Euro? Pro Kopf?`, `Für ${n} Euro will ich eine Bahn mitnehmen.`, 'Wir gehen in den Zoo. Der ist auch kalt.', 'Kinder, wir fahren heim. Papa rechnet.'][k.l.tag % 4]; };
 
 export default {
@@ -24,18 +25,14 @@ export default {
         { von: '10:30', ort: 'park-zentrale-og1.direktion', platz: 'personal', was: 'direktion', tut: 'telefoniert mit dem Lager' }, { von: '13:00', ort: 'park-kantine.gastraum', platz: 'sitz', tut: 'isst, was auf dem Klemmbrett steht' },
         { von: '13:45', runde: [...RUNDGANG].reverse(), takt: 25, tut: 'geht den Park noch einmal ab' }, { von: '17:00', ort: 'park-zentrale-og1.direktion', platz: 'personal', was: 'direktion', tut: 'zählt zusammen' },
         { von: '19:30', ort: 'park.tor', platz: 'treff', tut: 'verabschiedet die Letzten' }, { von: '20:45', ort: 'park-zentrale-og1.direktion', platz: 'personal', was: 'direktion', tut: 'schreibt den Tagesbericht' }, { von: '23:50', weg: true }] },
-    kunde('kunde', 5, [umkehren('08:45'), kasse('08:45')], [{ wenn: { tut: 'geht wieder zum Auto' }, r: 4, sagt: ZU_TEUER, einmal: 'besuch' }, { r: 3, sagt: ['Zweimal Erwachsene, dreimal quengelig.', 'Ich steh hier schon seit dem Frühstück. Im Auto.', 'Die Jahreskarte lohnt sich ab dreimal. Haben wir ausgerechnet.'], einmal: 'tag' }], '#8A2B1F'),
-    kunde('zahler', 2, [kasse('09:00')], [{ wenn: im('teuer'), r: 3, sagt: 'Ist mir egal. Ich habe den Kindern den Drachen versprochen. Gibt es hier einen Drachen?', einmal: 'tag' }, { r: 3, sagt: 'Einmal alles, bitte.', einmal: 'tag' }], '#E9DFC2'),
+    kunde('kunde', 5, [umkehren('08:45'), kasse('08:45', 'kunde')], [{ wenn: { tut: 'geht wieder zum Auto' }, r: 4, sagt: ZU_TEUER, einmal: 'besuch' }, { r: 3, sagt: ['Zweimal Erwachsene, dreimal quengelig.', 'Ich steh hier schon seit dem Frühstück. Im Auto.', 'Die Jahreskarte lohnt sich ab dreimal. Haben wir ausgerechnet.'], einmal: 'tag' }], '#8A2B1F'),
+    kunde('zahler', 2, [kasse('09:00', 'zahler')], [{ wenn: im('teuer'), r: 3, sagt: 'Ist mir egal. Ich habe den Kindern den Drachen versprochen. Gibt es hier einen Drachen?', einmal: 'tag' }, { r: 3, sagt: 'Einmal alles, bitte.', einmal: 'tag' }], '#E9DFC2'),
     kunde('sparer', 7, [{ von: '08:45', ort: 'park.kassen', platz: 'treff', wenn: im('billig'), tut: 'hat vom Sparpreis gehört' }, { von: '08:45', weg: true }], [{ r: 3, sagt: ['Bei dem Preis hab ich den Schwager mitgebracht.', 'Stimmt das Schild? Schnell, bevor es einer merkt.'], einmal: 'besuch' }], '#2B6E5E'),
   ],
   ereignisse: [ // nur von Hand (minute): Die Preise stehen so, dass man es an den Kassen sieht
     { id: 'eigentuemer-teuer', name: 'Gesalzene Preise', chance: 0, von: ['09:00', '19:00'], dauer: 60 }, { id: 'eigentuemer-billig', name: 'Sparpreise', chance: 0, von: ['09:00', '19:00'], dauer: 60 },
   ],
   punkte: [
-    { id: 'eigentuemer-urkunde', karte: 'park-gaenge', at: STAFFELEI, name: 'Urkunde', zeichen: 'ausruf', wenn: { nicht: { flag: { 'eigentuemer-umbenannt': true } } }, rede: [{ id: 'urkunde',
-      sagt: 'Die Gründungsurkunde. Oben steht „Imaginelane“, darunter ist eine Zeile frei. Daneben liegt ein Stift. Das ist kein Zufall, das war Herr Klemm.',
-      wahl: [{ text: 'Eintragen: „Rütherland“', wirkung: [{ flag: { 'eigentuemer-umbenannt': true }, laune: 8, tagebuch: 'Der Park heißt jetzt Rütherland. Christian hat mit vollem Namen unterschrieben.', ton: 'win', effekt: [{ art: 'steigt', was: 'stern', gruppe: true, n: 9 }, { art: 'jubelt', gruppe: true, r: 6 }] }, { sprich: { wer: 'christian', sagt: 'Rütherland. Klingt, als wäre es schon immer teuer gewesen.' } }],
-        sagt: 'Eingetragen, gestempelt, gepustet. Das neue Schild hängt schon am Stahltor. Herr Klemm hatte es gestern bestellt.' }, { text: 'Erst einmal darüber schlafen' }] }] },
     { id: 'eigentuemer-gerahmt', karte: 'park-gaenge', at: STAFFELEI, name: 'Urkunde, gerahmt', zeichen: 'lupe', klein: true, wenn: { flag: { 'eigentuemer-umbenannt': true } }, rede: [{ id: 'gerahmt', sagt: '„Rütherland“, in Christians Schrift. Das R ist größer als der Rest.', wahl: [{ text: 'Das Schild am Tor ansehen', wirkung: { reise: 'park.tor' } }, { text: 'Schon gut' }] }] },
     seite('modell', 'park-gaenge.buero', 'parkmodell', 'Parkmodell: Wo sind die Gäste?', 'gaeste'), seite('tresor', 'park-gaenge.buero', 'tresor', 'Tresor: Umsatz von heute', 'umsatz'),
     seite('suitenmodell', 'park-hafenhotel-og5.suite-buero', 'parkmodell', 'Parkmodell: Wo sind die Gäste?', 'gaeste'), seite('akten', 'park-hafenhotel-og5.suite-buero', 'aktenschrank', 'Tagesberichte', 'bericht'),

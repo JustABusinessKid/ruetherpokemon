@@ -12,7 +12,6 @@ export const schritt = k => +k.s.flags[AN] || 0;
 export const stunde = k => (schritt(k) ? 0 : +k.s.flags[ST] || 0);
 export const oeffne = (rede, k, mehr = {} /* { gleich: true }: aus einer Antwort heraus, sobald deren Blatt zu ist */) => wirke({ tun: { rede: { gesicht: null, ...rede } /* sonst erbt es das Gesicht des Gesprächs, aus dem man kommt */, frei: true, ...mehr } }, k); // nur, wenn gerade nichts offen ist; unterwegs bei der Ankunft
 
-
 const L = 'park-lounge', HH = 'park-hafenhotel-og5';
 // Vorschau in der Lounge: die vier Nischen, ihre Welt, ihre erste Bahn (Station, Platz des Fahrtleiters und der Gruppe)
 export const WELTEN = {
@@ -47,8 +46,9 @@ const FINALE = { name: 'Schlüsselübergabe am Stahltor', ort: 'park.tor', at: [
 export const LETZTER = AUFTAKT.length - 1;
 export const SZENEN = ['einzug-los', 'einzug-ziehung', 'einzug-nischen', 'einzug-buchung', 'einzug-checkin', 'einzug-transfer', 'einzug-uebergabe', 'einzug-festakt', 'einzug-suite', 'einzug-leitstand', ...Object.keys(WELTEN).map(w => `einzug-bahn-${w}`), 'einzug-buero', 'einzug-schluss'];
 export const PERSONEN = ['hildegard', 'christian', 'micha', 'viktor', 'ramona', 'moshe'];
-export const MIT = p => `einzug-mit-${p}`;
-for (const id of [...SZENEN, ...PERSONEN.map(MIT)]) NICHT_IM_PROGRAMM.add(id); // Auftritte, keine Programmpunkte
+export const MIT = p => `einzug-mit-${p}`, FAMILIE = 'einzug-familie'; // MIT: steht als Figur in der Szene (wer in der Gruppe ist, nicht). FAMILIE: Alle sechs gehören gerade der Szene, auch die aus der Gruppe
+const KARTE = Object.fromEntries([...SZENEN.map(s => [s, L]), ...[...AUFTAKT, ...STUNDE, FINALE].filter(q => Array.isArray(q?.at) && typeof q.szene === 'string').map(q => [q.szene, q.at[0]]), ...Object.entries(WELTEN).map(([w, W]) => [`einzug-bahn-${w}`, W.at[0]])]); // wo jede Szene spielt
+for (const id of [...SZENEN, FAMILIE, ...PERSONEN.map(MIT)]) NICHT_IM_PROGRAMM.add(id); // Auftritte, keine Programmpunkte
 
 const REDEN = {};
 export const redeZu = (id, quelle) => { REDEN[id] = quelle; }; // die Gespräche hängen sich hier ein: 'an-1' … 'an-8', 'st-1' … 'st-4', 'finale'
@@ -66,12 +66,15 @@ export function geh(k) {
   if (!beiSchritt(k, 1.5)) wirke({ reise: { ort: ortRef(q.ort, k), name: q.name, at: { karte: q.at[0], x: q.at[1] + 0.5, y: q.at[2] + 0.5 } } }, k);
   if (q.rede) oeffne(q.rede, k);
 }
-// Die Figuren des Schritts sind da, solange er dran ist; danach gehen sie nach ein paar Minuten. Wer später wieder in die Lounge fährt, hat die Familie dabei
-const zuBesuch = k => k.karte === L && !schritt(k);
+// Die Figuren des Schritts sind da, solange er dran ist; danach gehen sie nach ein paar Minuten. Die Familie steht während der Ankunft und am 28.2. nur in der Szene, sonst nur, solange die Gruppe
+// auf derselben Karte ist: Wer seinen eigenen Weg geht, trifft sie bei ihrem Tagesablauf (Paket bekannte, das fragt nach FAMILIE). Wer später wieder in die Lounge fährt, hat sie dabei
+const zuBesuch = k => k.karte === L && !schritt(k), laeuft = (k, e) => k.s.eigen?.[e]?.tag === k.l.tag && k.s.eigen[e].bis > k.l.min + 1;
 function szenen(k, alt = null) {
-  const q = zuBesuch(k) ? { szene: 'einzug-nischen', dauer: 60 } : aktuell(k), soll = q ? [q.szene, ...PERSONEN.filter(p => !(k.alle?.length ? k.alle : k.team).includes(p)).map(MIT)] : [], laeuft = e => k.s.eigen?.[e]?.tag === k.l.tag && k.s.eigen[e].bis > k.l.min + 1;
-  for (const e of soll) if (!laeuft(e) || k.s.eigen[e].bis - k.l.min < 30) wirke({ loese: { [e]: q.dauer || 900 } }, k);
-  if (alt?.szene && !soll.includes(alt.szene)) for (const e of [alt.szene, ...(q ? [] : PERSONEN.map(MIT))]) if (laeuft(e)) wirke({ loese: { [e]: alt.bleibt ?? 40 } }, k);
+  const q = zuBesuch(k) ? { szene: 'einzug-nischen', dauer: 60 } : aktuell(k), halte = (e, n = 900) => { if (!laeuft(k, e) || k.s.eigen[e].bis - k.l.min < 30) wirke({ loese: { [e]: n } }, k); };
+  if (q) halte(q.szene, q.dauer);
+  if (alt?.szene && alt.szene !== q?.szene && laeuft(k, alt.szene)) wirke({ loese: { [alt.szene]: alt.bleibt ?? 40 } }, k);
+  const da = schritt(k) || k.s.flags[FIN] || SZENEN.some(s => KARTE[s] === k.karte && laeuft(k, s)), gruppe = (k.alle?.length ? k.alle : k.team).map(MIT);
+  for (const e of [FAMILIE, ...PERSONEN.map(MIT)]) if (da && !gruppe.includes(e)) halte(e); else if (laeuft(k, e)) wirke({ loeseAus: e }, k);
 }
 function zeig(k, alt) { const q = aktuell(k); if (q) wirke({ flag: { 'ziel-ort': q.ort } }, k); else delete k.s.flags['ziel-ort']; szenen(k, alt); }
 /** Schritt von ist getan, der nächste ist dran. Doppelt gewählt (zwei Blätter offen) zählt nur einmal */
@@ -96,6 +99,6 @@ export function pflege(k) {
   if (a && a < 3 && draussen) { delete k.s.flags[ALT]; return wirke({ versetze: { karte: L, at: a > 1 ? [10, 9] : [4, 9] }, sagt: nachgeholt ? 'Moment. Der Park gehört euch noch gar nicht. Also von vorn: Flughafen Frankfurt, Lounge, und Ramona hat eine Packung M&Ms.' : 'Detlef hält die Glastür zu. „Ohne Gewinn kein Park.“ Zur Ziehung geht es am Modell.' }, k); }
   if (a && a < 7 && draussen) { const alt = aktuell(k); k.s.flags[AN] = 7; zeig(k, alt); wirke({ sagt: 'Detlef hat vergessen, nach den Bordkarten zu fragen. Er wird schlecht schlafen. Zum Stahltor geht es geradeaus.' }, k); }
   if (a === 7 && k.karte === 'park' && k.s.flags['einzug-tor'] == null && (k.stehen?.() || []).some(([, y]) => y < 388)) return wirke({ versetze: { karte: 'park', at: [280, 392] }, sagt: 'Herr Kolben pfeift. „Hiergeblieben! Erst wird aufgemacht.“ Ihr habt die Seitentür erwischt. Er schließt sie ab.' }, k);
-  if (a || k.s.flags[FIN] || k.s.flags[ST] || zuBesuch(k)) szenen(k);
+  szenen(k);
 }
 export const szeneAn = k => szenen(k);

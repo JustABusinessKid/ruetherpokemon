@@ -1,6 +1,7 @@
 // Paket eigentuemer: Was an den Preisen gedreht wird, sieht man draußen (Kassen, Gesichter, leere Tische, Preistafel); die Urkunde tauft den Park um; die Alarmstufe steht im Merker.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
 import { testWelt } from './hilfe.mjs';
 import * as K from '../../js/ibiza/kern.js';
 import * as F from '../../js/ibiza/figuren.js';
@@ -16,7 +17,7 @@ const wo = T => { const W = T.welt.figuren, n = { kasse: 0, auto: 0, weg: 0 }; f
 const gemalt = T => { const t = [], g = { set font(x) {}, fillRect() {}, fillText: s => t.push(s) }, c = { L: T.welt.lage, s: T.welt.stand, W: T.welt.figuren, karte: 'park', v: T.v, u: { x: 262, y: 392 }, TILE: 32, t: 0, echt: 5e6 + T.e.t, view: { x0: 250, y0: 378, x1: 285, y1: 400 }, kx: T.k }; folgen.geht(); folgen.takt(c); folgen.figuren(g, c); folgen.kronen(g, c); return t; };
 
 test('Plus 70 Prozent: Fünf von sieben stehen nach gut einer Minute bei den Autos, die Tafel zeigt es, die Gesichter auch; eine Minute nach dem Listenpreis stehen alle wieder an der Kasse', () => {
-  const T = welt(), ZAHLT = 'wartet auf die Eintrittskarten', minuten = n => { for (let i = 0; i < n; i++) { T.vor(1); wo(T); } }; /* wer zusieht, sieht sie gehen: Eine Figur rechnet ihren Weg ab dem ersten Blick */ T.vor(1); assert.deepEqual(tut(T), { [ZAHLT]: 7 }); assert.deepEqual(wo(T), { kasse: 7, auto: 0, weg: 0 }); assert.ok(gemalt(T).includes('59 €')); assert.ok(gemalt(T).includes('IMAGINELANE'));
+  const T = welt(), ZAHLT = 'wartet auf die Eintrittskarten', minuten = n => { for (let i = 0; i < n; i++) { T.vor(1); wo(T); } }; /* wer zusieht, sieht sie gehen: Eine Figur rechnet ihren Weg ab dem ersten Blick */ T.vor(1); assert.deepEqual(tut(T), { [ZAHLT]: 7 }); assert.deepEqual(wo(T), { kasse: 7, auto: 0, weg: 0 }); assert.ok(gemalt(T).includes('59 €')); assert.ok(!gemalt(T).some(t => /IMAGINELANE|RÜTHERLAND/i.test(t)), 'das Namensschild malt nur das Paket einzug');
   const l0 = park(T.k()).lies('leitung'), n = l => [...Array(400)].filter((_, i) => ['teuer', 'sauer', 'wartet'].includes(miene(l, i * 7919 + 3))).length, vorher = n(l0);
   assert.ok(T.b({ art: 'plus70' }).ok); minuten(18); assert.deepEqual(wo(T), { kasse: 2, auto: 5, weg: 0 }, '90 Sekunden danach'); minuten(22); assert.ok(T.welt.lage.ereignisse.includes('eigentuemer-teuer')); assert.deepEqual(tut(T), { 'geht wieder zum Auto': 5, [ZAHLT]: 2 });
   const bild = gemalt(T); assert.ok(bild.includes('100,30 €') && bild.includes('+70 %'), bild.join(' ')); assert.ok(n(park(T.k()).lies('leitung')) > vorher + 60, 'mehr saure Gesichter');
@@ -51,16 +52,16 @@ test('Teure Lokale haben nach dem Mittagsandrang sichtbar mehr freie Tische, Lok
 });
 
 test('Urkunde und Leitstand im Büro: verschiedene Zeichen, zwei Felder auseinander, jedes erreichbar, und auf der Staffelei steht, was es ist', () => {
-  const T = welt(), pk = id => K.REG.punkte.get(id), st = p => F.stelleVon(p, ORTE), [u, r, l] = [pk('eigentuemer-urkunde'), pk('eigentuemer-gerahmt'), pk('leitstand-buero')], G = T.welt.figuren.N.G['park-gaenge'];
-  assert.notEqual(artVon(u), artVon(l)); assert.deepEqual(st(u), st(r)); assert.equal(st(u).karte, st(l).karte); assert.ok(Math.hypot(st(u).x - st(l).x, st(u).y - st(l).y) >= 2);
-  for (const p of K.REG.punkte.values()) if (p !== u && p !== r) { const s = st(p); assert.ok(!s || s.karte !== 'park-gaenge' || Math.hypot(s.x - st(u).x, s.y - st(u).y) > 1.1, p.id); }
+  const T = welt(), pk = id => K.REG.punkte.get(id), st = p => F.stelleVon(p, ORTE), [u, l] = [pk('eigentuemer-gerahmt'), pk('leitstand-buero')], G = T.welt.figuren.N.G['park-gaenge'];
+  assert.notEqual(artVon(u), artVon(l)); assert.equal(st(u).karte, st(l).karte); assert.ok(Math.hypot(st(u).x - st(l).x, st(u).y - st(l).y) >= 2);
+  for (const p of K.REG.punkte.values()) if (p !== u) { const s = st(p); assert.ok(!s || s.karte !== 'park-gaenge' || Math.hypot(s.x - st(u).x, s.y - st(u).y) > 1.1, p.id); }
   assert.ok([[0, 1], [1, 0], [-1, 0], [0, 0]].some(([dx, dy]) => G.frei(Math.floor(st(u).x) + dx, Math.floor(st(u).y) + dy)), 'jemand kommt hin');
   const t = [], g = { set font(x) {}, fillRect() {}, fillText: s => t.push(s) }, c = { L: T.welt.lage, s: T.welt.stand, W: T.welt.figuren, karte: 'park-gaenge', TILE: 32, t: 0, view: { x0: 266, y0: 188, x1: 280, y1: 200 } }; folgen.geht(); folgen.figuren(g, c); assert.ok(t.includes('URKUNDE')); assert.ok(!t.includes('Rütherland')); T.e.save.flags['eigentuemer-umbenannt'] = true; folgen.figuren(g, c); assert.ok(t.includes('Rütherland'));
 });
 
-test('Urkunde: Ein Strich, und der Park heißt Rütherland; am Tor steht es, und die Urkunde hängt gerahmt', () => {
-  const T = welt(), P = K.REG.pakete.get('eigentuemer').punkte.find(p => p.id === 'eigentuemer-urkunde'), k = T.k(), n = K.rede({ id: P.id, name: P.name, rede: P.rede }, k); assert.ok(K.gilt(P.wenn, k));
-  K.waehle(n, 1, k); assert.equal(T.e.save.flags['eigentuemer-umbenannt'], undefined); K.waehle(n, 0, k); assert.equal(T.e.save.flags['eigentuemer-umbenannt'], true); assert.ok(!K.gilt(P.wenn, T.k())); assert.ok(gemalt(T).includes('RÜTHERLAND'));
+test('Urkunde: Sie hängt erst nach dem Festakt gerahmt im Büro; getauft wird nur dort, kein anderes Paket setzt den Merker', () => {
+  const T = welt(), P = K.REG.punkte.get('eigentuemer-gerahmt'); assert.equal(K.REG.punkte.get('eigentuemer-urkunde'), undefined); assert.ok(!K.gilt(P.wenn, T.k())); T.e.save.flags['eigentuemer-umbenannt'] = true; assert.ok(K.gilt(P.wenn, T.k())); assert.match(K.rede({ id: P.id, name: P.name, rede: P.rede }, T.k()).sagt, /Rütherland/);
+  const tauft = readdirSync('js/park', { recursive: true }).map(f => String(f).replaceAll('\\', '/')).filter(f => f.endsWith('.js') && /wirk(ung|e)[^\n]{0,80}'eigentuemer-umbenannt': true|\['eigentuemer-umbenannt'\] = /.test(readFileSync(`js/park/${f}`, 'utf8'))); assert.deepEqual(tauft, ['einzug/auftakt.js']);
 });
 
 test('Der Merker eigentuemer-alarm folgt der Sicherheitszentrale; ohne Simulation bleibt alles still', () => {

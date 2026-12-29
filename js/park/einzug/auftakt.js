@@ -1,6 +1,6 @@
 // Park-Welt, Paket „einzug“: vom Gewinnlos bis zum Festakt. Die Gespräche der Schritte 1, 2, 7 und 8 (3 bis 6 führt das Paket lounge) und wer dabei zu sehen ist.
 import { gib, nimm, wirke } from '../../ibiza/kern.js';
-import { ALT, AN, ST, LETZTER, MIT, PERSONEN, SZENEN, aktuell, geh, oeffne, parkName, redeZu, schritt, szeneAn, taufe, weiter } from './schritt.js';
+import { ALT, AN, ST, LETZTER, FAMILIE, MIT, PERSONEN, SZENEN, aktuell, geh, oeffne, parkName, redeZu, schritt, szeneAn, taufe, weiter } from './schritt.js';
 
 const B = n => `park/einzug/${n}`, vor = von => k => { weiter(k, von); };
 export const PFIFF = [{ f: 880, t: 0.12, type: 'sine' }, { f: 1175, f2: 1100, t: 0.6, type: 'sine' }], RATTERN = Array.from({ length: 8 }, (_, i) => ({ f: 95 + (i % 2) * 40, t: 0.09, type: 'square', g: 0.12 }));
@@ -107,7 +107,7 @@ export const figuren = [
 ];
 // Ramonas Packung liegt auf dem Couchtisch, bis das Los gefunden ist
 export const punkte = [{ id: 'einzug-packung', karte: 'park-lounge', at: [3, 10], name: 'Ramonas M&M-Packung', art: 'ansehen', zeichen: 'lupe', wenn: k => schritt(k) === 1, rede: LOS.rede }];
-export const ereignisse = [...SZENEN, ...PERSONEN.map(MIT)].map(id => ({ id, name: 'Auftritt', chance: 0, still: true, dauer: 900 }));
+export const ereignisse = [...SZENEN, FAMILIE, ...PERSONEN.map(MIT)].map(id => ({ id, name: 'Auftritt', chance: 0, still: true, dauer: 900 }));
 export const anreise = { zeit: '10:00', ort: { karte: 'park-lounge', x: 4, y: 9 }, wirkung: k => { nimm(k.s, 'generalschluessel', k.s.tasche.generalschluessel || 0); k.s.flags[AN] = 1; wirke({ nie: 'ankunft-da', kennt: 'park-lounge' }, k); szeneAn(k); } };
 /** Ein Stand, der schon im Park war, bevor es diesen Auftakt gab: anreise() (js/ibiza/welt.js) fragt nur den ersten Besuch. Er fängt genauso an; pflege (schritt.js) bringt die Gruppe in die Lounge */
 export function nachholen(k) { if (k.s.ort && k.s.einmal['ankunft-da'] == null) { anreise.wirkung(k); k.s.flags[ALT] = true; } }

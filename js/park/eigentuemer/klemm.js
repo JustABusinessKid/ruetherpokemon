@@ -7,10 +7,11 @@ import { park, modus, vorfaelle, MODUS } from '../simwelt.js';
 import { aufSeite, spruch } from '../leitstand/tafel.js';
 import { berichtZeilen, optionName, ortVon, satz, ansage, CHEF } from '../leitstand/seiten.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
+import { parkName as parkname } from '../einzug/schritt.js';
 import { hoert } from './folgen.js';
 
 export const KLEMM = 'eigentuemer-klemm';
-export const parkname = k => (k.s.flags['eigentuemer-umbenannt'] ? 'Rütherland' : 'Imaginelane');
+export { parkname };
 const lage = (k, m) => park(k)?.lies(m) ?? null, L = k => lage(k, 'leitung'), zahl = n => Math.round(n).toLocaleString('de-DE');
 export const offene = k => [...(L(k)?.entscheidungen ?? [])].sort((a, b) => a.frist - b.frist);
 const angekommen = k => !(Object.keys(REG.pakete.get('einzug') || {}).length > 1) || k.s.einmal['ankunft-da'] != null; // die Ankunft gehört dem Paket einzug, er wartet sie ab
@@ -71,7 +72,6 @@ export const rede = [
     wahl: [{ text: 'Wie war der Rundgang?', wenn: { zeit: ['09:00', '20:00'] }, sagt: rundgang },
       { text: 'Kommen Sie mit', wenn: k => anlass(k) !== 'folgt', wirkung: { flag: { 'eigentuemer-folgt': 'ja' } }, sagt: 'Zwei Schritte dahinter. Wie immer.' },
       { text: 'Gehen Sie ruhig vor', wenn: k => anlass(k) === 'folgt', wirkung: { flag: { 'eigentuemer-folgt': 'nein' } }, sagt: 'Dann mache ich meine Runde. Wenn etwas ist, bin ich da, bevor Sie rufen.' },
-      { text: 'Zur Urkunde im Büro', wenn: { nicht: { flag: { 'eigentuemer-umbenannt': true } } }, sagt: 'Unten in den Gängen, neben der Sicherheitszentrale. Der Stift liegt daneben.', wirkung: { reise: 'park-gaenge.buero' } },
       tafel, { text: 'Ab jetzt führen wir selbst', wenn: k => modus(k) === 'casual', wirkung: fuehre('simulation'), sagt: 'Dann halte ich Ihnen ab jetzt das Klemmbrett hin.' },
       { text: 'Führen Sie den Park, Herr Klemm', wenn: k => modus(k) === 'simulation', wirkung: fuehre('casual'), sagt: 'Ich übernehme. Sie merken davon nichts.' }, { text: 'Weitermachen' }] },
   { id: 'nochwas', nur: true, sagt: k => (offene(k).length ? frage(k) : 'Das war alles. Für jetzt.'), wahl: [...optionen, zumOrt, { text: 'Weitergehen' }] },
