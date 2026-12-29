@@ -13,7 +13,7 @@ const RUHE = 60_000, NOCHMAL = 20_000, WEIT = 70, NASS = 6; // ms der Weltuhr, b
 const BIER = ['krug', '#F0C23C'], HANDY = ['handy', '#9fd0ea'], TELLER = ['teller', '#E0A860'], TASCHE = ['tasche', '#E0634C'], GLAS = ['glas', '#F2A0B5'], BUCH = ['buch', '#B03B2B'], SCHIRM = ['schirm', '#3FC1B0'];
 const DRIN = ' la-sal.tische-ost:sitz sa-prunera.tische-nord:sitz portofino.halle:sitz kongress:sitz spa.empfang:sitz nassau.lounge:sitz nassau-tanit:sitz xtra-time.lounge:sitz'; // Räume, in denen es sonst nur Stühle gibt: Hinsetzen geht dort auch
 const LEUTE = ['barkeeper', 'kellner'], GAST = ['gast'];
-const G = (id, name, wo, x) => ({ id, name, wo: wo ? wo.split(' ').map(o => o.split(':')) : [], je: 12, mal: 3, tag: 2, hin: [], da: [], heim: [], ...x });
+export const G = (id, name, wo, x) => ({ id, name, wo: wo ? wo.split(' ').map(o => o.split(':')) : [], je: 12, mal: 3, tag: 2, hin: [], da: [], heim: [], ...x });
 const heute = (k, key) => k.s.einmal[key] !== k.l.tag; // höchstens ein Kauf am Tag
 const eins = (k, l) => l[Math.floor(k.rng() * l.length)];
 
@@ -80,7 +80,10 @@ export const FUER_ALLE = [
   G('rot', 'in den Schatten', 'garten-palace:liege garten-nord:liege rondell:sitz garten-palace:sitz garten-white-island:liege kinder-liegewiese:liege', { vor: true, tag: 1, wenn: { wert: { sonne: 75 } }, trocken: true, ding: SCHIRM, hin: ['Ich bin rot. Ich geh in den Schatten.'], da: ['Schatten. Endlich.', 'Nicht anfassen.'], wirkt: { sonne: -10 }, fakt: 'im Schatten abgekühlt', heim: ['Geht wieder. Nicht auf die Schulter klopfen.'] }),
   G('muede', 'hinlegen', 'garten-palace:liege kinder-liegewiese:liege garten-white-island:liege garten-nord:liege pool-ovalada:liege', { vor: true, wenn: { eins: [{ wert: { erholung: { bis: 15 } } }, { zustand: 'zimmer-muede' }], nicht: { wetter: 'regen' } }, ding: null, hin: ['Ich leg mich kurz ab.'], da: ['Chrrr.', 'Fünf Minuten. Oder fünfzig.'], wirkt: { erholung: 6, 'zimmer-muede': -5 }, fakt: 'ausgeruht', heim: ['Wer hat das Licht angemacht?'] }),
 ];
-const alleVon = wer => [...(GEWOHNHEITEN[wer] || []), ...FUER_ALLE];
+// Eine zweite Welt bringt ihre Liste und den Anfang der Kennung ihrer Familienfiguren mit: WELT.eigenleben = { gewohnheiten, alle, figur } (kern.js weltDef); ohne sie gilt das Resort
+const alleVon = wer => { const E = K.weltDef().eigenleben; return [...((E?.gewohnheiten || GEWOHNHEITEN)[wer] || []), ...(E ? E.alle || [] : FUER_ALLE)]; };
+export const figVon = wer => `${K.weltDef().eigenleben?.figur || 'familie-'}${wer}`;
+const haupt = () => K.weltDef().haupt || 'out';
 const HALTUNG = { liege: 'liegt', sitz: 'sitzt', theke: 'sitzt' };
 
 // w = Zugriff auf den Trupp, der gerade rechnet (welt.js): orte, frei(), tuer() (wartet auf die anderen), kx(), lage(), karte(), figuren(), gitter(), ansicht(), fuehrer(), leer(ort, stelle), reiseNach, reise(),
@@ -88,7 +91,7 @@ const HALTUNG = { liege: 'liegt', sitz: 'sitzt', theke: 'sitzt' };
 export function createEigenleben(w) {
   const sagt = (T, l) => { const u = w.fuehrer(); if (u && l?.length) w.ansicht()?.sagt(u.i, eins(w.kx(), l), 3200); };
   // Trifft er dort sich selbst (die gleichnamige Figur der Familie), wird es eng: solche Stellen lässt er aus, und kommt der andere dazu, geht er
-  const doppelt = (wer, x, y, r) => { const p = w.figOrt(`familie-${wer}`); return !!p && p.karte === w.karte() && Math.hypot(p.x - x, p.y - y) < r; };
+  const doppelt = (wer, x, y, r) => { const p = w.figOrt(figVon(wer)); return !!p && p.karte === w.karte() && Math.hypot(p.x - x, p.y - y) < r; };
   const wasser = (x, y) => { const g = w.gitter(); for (let r = 2; r <= NASS; r += 2) for (let i = 0; i < 8; i++) if (g.wasser(x + Math.cos(i * Math.PI / 4) * r, y + Math.sin(i * Math.PI / 4) * r)) return true; return false; };
   const HOEFE = Object.values(w.orte).filter(O => O.tags.includes('verboten')), verboten = (x, y) => HOEFE.some(O => O.map === w.karte() && x >= O.rect[0] && x < O.rect[2] + 1 && y >= O.rect[1] && y < O.rect[3] + 1);
   const erlaubt = (ort, k) => !w.orte[ort].tags.includes('verboten') && !K.istDicht(ort) && K.zugang(ort, k).ok;
@@ -96,7 +99,7 @@ export function createEigenleben(w) {
 
   // Die nächste freie Stelle für eine Gewohnheit, zu der man zu Fuß und ohne Tür kommt. Erst messen (billig), dann von der nächsten an fragen, ob sie frei ist
   function platzFuer(H, u, anker, k) {
-    const W = w.figuren(), L = w.lage(), karte = w.karte(), weit = (q, p) => Math.hypot(q.x - p.x, q.y - p.y), ich = w.figOrt(`familie-${u.id}`);
+    const W = w.figuren(), L = w.lage(), karte = w.karte(), weit = (q, p) => Math.hypot(q.x - p.x, q.y - p.y), ich = w.figOrt(figVon(u.id));
     const daneben = platz => (platz === 'treff' ? [[0, 0], [1.3, 0.2], [-1.3, 0.2], [0.2, 1.3]] : platz === 'tuer' ? [[2, 1.2], [-2, 1.2], [3.2, 1.2], [-3.2, 1.2]] : [[0, 0]]); // am Treffpunkt ist auch neben dem anderen Platz; vor einer Tür steht man daneben
     const fern = q => weit(q, u) + (q.platz && q.platz !== H.wo[0]?.[1] ? 25 : 0) + (H.trocken && karte === 'out' && sonnig(L) && !schattenVon(L, q.x, q.y) ? 25 : 0) + (!H.vor && !HALTUNG[q.platz] && weit(q, u) < 5 ? 25 : 0); // nur dort weiter herumstehen, wo er schon steht, sieht nach nichts aus · die zuerst genannte Art von Platz ist ihm lieber: die Theke vor dem Tisch
     let l = [];
@@ -107,7 +110,7 @@ export function createEigenleben(w) {
     for (const q of l) {
       if (umsonst.has(q.ort)) continue;
       if (!fragen--) return null;
-      if ((q.p && !H.at && !w.leer(q.ort, q.p)) || (H.trocken && karte === 'out' && wasser(q.x, q.y)) || (H.mit && !F.nahe(W, L, karte, q.x, q.y, H.wen, 6))) continue;
+      if ((q.p && !H.at && !w.leer(q.ort, q.p)) || (H.trocken && karte === haupt() && wasser(q.x, q.y)) || (H.mit && !F.nahe(W, L, karte, q.x, q.y, H.wen, 6))) continue;
       if (!wege--) return null; // höchstens drei Wegsuchen
       umsonst.add(q.ort);
       const f = F.naheFrei(w.gitter(), q.x, q.y, 8), legs = F.reiseweg(W, { karte, x: u.x, y: u.y }, { karte, x: f[0], y: f[1] });
@@ -148,7 +151,7 @@ export function createEigenleben(w) {
     const k = w.kx();
     T.leben = { H, z, wer: u.id, tag: k.l.tag, da: null, n: 0, fakt: '', heim: null, satz: 0 };
     if (!w.reiseNach({ at: { x: z.fx, y: z.fy }, name: H.name }, { dann: () => an(T) })) return void (T.leben = null);
-    sagt(T, H.id.startsWith('hunger') && HUNGER[u.id] ? [HUNGER[u.id], ...H.hin] : (w.karte() !== 'out' && H.drin) || H.hin);
+    sagt(T, H.id.startsWith('hunger') && HUNGER[u.id] ? [HUNGER[u.id], ...H.hin] : (w.karte() !== haupt() && H.drin) || H.hin);
     if (k.s.einmal['leben-erklaert'] == null) { K.wirke({ nie: 'leben-erklaert' }, k); w.sag(`macht sich selbstständig (${H.name}). Gesicht antippen holt zurück, „Bleib hier“ hält fest.`, 6500); }
   }
   function an(T) { // angekommen: Platz nehmen, und wer dort arbeitet, kennt ihn vielleicht schon

@@ -33,6 +33,7 @@ import phase2 from './phase2/index.js';
 import bekannte from './bekannte/index.js';
 import nacht from './nacht/index.js';
 import lounge from './lounge/index.js';
+import eigenleben from './bekannte/leben.js'; // was die Familie tut, wenn man sie stehen lässt
 
 // Weltregeln (docs/ibiza-welt.md „Zweite Welt: Haken“): Was hier nicht steht, gilt wie auf Ibiza
 export const WELT = {
@@ -45,6 +46,7 @@ export const WELT = {
   // Februar nach eigenem Plan (./wetter.js): Schauer, Schnee, Frostnebel, einmal die Woche das große Gewitter, nie Hochwasser. Das Bild geht mit (welt.js himmel)
   wetter, festwetter: FEST, gewitter: gewitter(gewitterZeiten),
   licht: { becken: false, tag: { auf: 465, unter: 1050 }, fest, horizont, kante: 166 }, // Februar: Aufgang 07:45, Untergang 17:30; der Kanal leuchtet nicht als Schwimmbecken; eigene Lichtkarten, Wald am Horizont
+  eigenleben,
   worte: {
     tasche: 'Tasche', band: 'Ausweis', tagebuch: 'Parkbuch', plan: 'Parkplan', neuerTag: 'Ein neuer Tag im Park.',
     'programm-leer': 'Feste Termine stehen heute keine mehr an. Der Park läuft trotzdem.', warteorte: 'Auf einer Bank, einem Stuhl oder am Tresen.', 'kein-warteort': 'Zum Warten fehlt ein Platz: Bank, Stuhl oder Tresen.',

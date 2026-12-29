@@ -568,6 +568,7 @@ figuren: [
   `eis`, `ball`, `broetchen`, `blumen`, `schirm`, `schild`, `pokal`, `ring`, `schluessel`. Eine neue Form braucht den Notausgang
   (`DING_FORM` in `figuren.js`); meist reicht `bild`.
 - **Planeintrag:** `von` und genau eines aus `ort` (+ `platz`, `was`, `reihe`, `haltung`, oder `at: [x, y]` = genau dieses Feld) · `im: 'wasser'` (schwimmt im Becken des
+- **Planeintrag:** `von` und genau eines aus `ort` (+ `platz`, `was`, `reihe`, `nr`: genau dieser Platz der Liste, solange er frei ist, `haltung`; statt `platz` auch `at: [x, y]`: genau dieses Feld der Karte) · `im: 'wasser'` (schwimmt im Becken des
   Orts) · `runde: [ort, …]` + `takt` · `schlange: '<schlange>'` (Baustein 15) · `mit: '<figur>'` · `weg: true`. Dazu `wenn`
   (Bedingung der Welt), `als`, `tut` (Text für `tut`-Bedingungen und als Antwort, wenn die Figur keine `rede` hat), `tags`.
   `at: [[x, y], …]` neben `ort` oder `runde` = feste Felder statt eines Platzes: Jeder Eintrag nimmt das nächste (jede Station
@@ -1722,6 +1723,7 @@ dieser Haken: Ohne sie gilt an jeder Stelle, was bisher galt. Je Haken stehen zw
 | `licht.tag: { auf, unter }` (Minuten) | `licht.js` `tageslicht` | 380 und 1212. Die Tabelle bleibt, Morgen und Abend verschieben sich; der Tag muss mindestens vier Stunden haben |
 | `netz: { nieDurch: ['<karte>', …] }` | `figuren.js` `baueNetz`, `naechste` | die Türfolge mit den wenigsten Türen, je Kartenpaar die erste. Gesetzt: der kürzeste Weg über alle Türen (eine Tür mehr zählt wie 30 Felder), durch die genannten Karten führt kein Weg anderswohin |
 | `deckungsgleich: { '<karte>': '<insel>' }` | `welt.js` `plan` | auf einer Karte ohne eigenen Plan zeigt das Blatt die Tür zu ihr. Gesetzt: Die Karte liegt in denselben Feldern unter der Insel, der Plan zeigt die Gruppe dort, wo sie steht, und misst von da |
+| `eigenleben: { gewohnheiten: { <rüther>: […] }, alle: […], figur: '<paket>-' }` | `eigenleben.js` `alleVon`, `figVon` | `GEWOHNHEITEN`, `FUER_ALLE`, `'familie-'` (Anfang der Kennung des Doppelgängers). Gesetzt gelten die des Resorts nicht mehr; eine Gewohnheit baut `G(id, name, wo, x)` |
 | `worte: { <schlüssel>: Text }` | `weltWort(schlüssel, heutiger Text)` | der heutige Text |
 | `heisst(id, s)` → Name | `heisst(id, Name aus den Daten, s)`: Ortsschild, Titel des Plans, `wege.js` `nameVon` | der Name aus den Daten. Für einen Ort oder eine Karte, die im Lauf der Geschichte umgetauft wird |
 

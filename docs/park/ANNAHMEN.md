@@ -259,6 +259,11 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P104 | `gaenge`: Beim dritten Rempler am Tag ist das Kart sofort weg: aussteigen, ein Kollege fährt es an seinen Platz. Zwanzig Minuten Unterweisung im Kart-Depot bringen den Schlüssel zurück | `js/park/gaenge/kart.js` |
 | P105 | `gaenge`: Ein Leitungsschaden heißt nach dem Gang, in dem er liegt, nie nach Koordinaten | `js/park/gaenge/stand.js` |
 | P106 | `betriebshof`: Sind die Springer der Fahrgeschäfte alle unterwegs, schickt die Lagerunde einen der Shops; ist auch dort keiner frei, steht die Anweisung nicht zur Wahl | `js/park/betriebshof/haus.js` |
+| P61 | `bekannte`: Moshes Käufer kommen jeden zweiten Tag, bei halbe-halbe täglich, als offizielles Geschäft alle drei Tage, nach „Schluss“ erst nach einer Woche wieder. Eine Führung hat vier Halte und kein Zeitlimit außer 18:30 Uhr; wer bis 17 Uhr nicht kommt, hat sie verpasst. Vor neun warten sie auf dem Parkplatz und vor dem Tor, über Moshes Geschäft wird je Führung einmal entschieden | `js/park/bekannte/fuehrung.js` `minute`, `neuerTag`, `platzVon` |
+| P62 | `bekannte`: Das Abendessen am Familientisch kostet nichts: Christian gehört das Haus, Hildegard hat das Essen dabei. Es ist keine Bestellung, darum steht nichts auf dem Zettel | `js/park/bekannte/index.js` `bekannte-abendessen` |
+| P63 | `bekannte`: Die Rubberts wohnen zwölf Minuten weg und sind Tagesgäste mit Jahreskarte (150 Euro, seit 1. Januar jeden Tag da). Sie gehen als Letzte und stehen um 8 Uhr wieder am Tor | `js/park/bekannte/rubberts.js` |
+| P64 | `bekannte`: Die Krämers wohnen in 527, einer der Suiten im fünften Stock neben der Eigentümersuite (die Karte kennt dort 520, 527 und 528). Was eine normale Suite im Hafenhotel kostet, steht in keiner Quelle: Jörg sagt 780 Euro die Nacht. Die Pyramiden-Suite für 5.000 Euro ist aus dem Auftrag | `js/park/bekannte/kraemers.js` |
+| P65 | `bekannte`: Stühle in der ersten Reihe stellt der Park nicht hin, Maita stellt sie selbst auf: ab 17:05 alle vier Minuten einen, ab 20:26 kommt jede Minute einer weg, nur ohne Regen | `js/park/bekannte/leute.js` `stuehle` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

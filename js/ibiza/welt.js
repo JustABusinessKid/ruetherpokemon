@@ -17,7 +17,7 @@ import * as Zei from './zeichen.js';
 import { hinweis, zeichenVon, nebenbei, sortiert, rang, heile } from './zustand.js';
 import * as Kleider from './kleider.js';
 import * as Wege from './wege.js';
-import { createEigenleben } from './eigenleben.js';
+import { createEigenleben, figVon } from './eigenleben.js';
 import { createVerfolgung } from './verfolgung.js';
 import * as Rez from './entdecken/rezeption.js';
 import { maleBlick } from './bild/blick.js';
@@ -244,7 +244,7 @@ export function createWelt(env0) {
     ich.bleib = !ich.bleib; const n = namen(ich), viele = ich.ids.length > 1; ui?.hud(hud());
     sag(ich.bleib ? `${n} ${viele ? 'bleiben' : 'bleibt'} genau hier, auch wenn du wechselst.` : `${n} ${viele ? 'dürfen' : 'darf'} sich wieder umsehen, wenn du wechselst.`, 3000);
   }
-  const anstehend = fig => trupps.some(T => (T === ich ? akt : T.akt)?.schlange && T.ids.some(i => fig.def.id === `familie-${v.st.units[i]?.id}`)); // zwei Hildegards in einer Schlange: Die eigene genügt
+  const anstehend = fig => trupps.some(T => (T === ich ? akt : T.akt)?.schlange && T.ids.some(i => fig.def.id === figVon(v.st.units[i]?.id))); // zwei Hildegards in einer Schlange: Die eigene genügt
   // >>> ibiza:entdecken (rezeption.js): Wer allein in einer verbotenen Ecke auffiel, sitzt an der Rezeption, bis man ihn holt. Der Spielstand sagt, wer das ist; hier
   // wird daraus ein eigener Trupp (fort): nicht zu steuern und nur in der Lobby zu sehen, auf allen anderen Karten steht er außerhalb des Bilds
   function fortNeu(geholt = false) {
@@ -476,7 +476,7 @@ export function createWelt(env0) {
     const zu = F.hole(W, fig, L, daneben(u), u.y + 0.2, u), w = zu?.leg && F.wegVon(W, zu.leg); if (w?.len > 6) zu.start -= zu.leg.ms * (1 - 6 / w.len); // Die Tür liegt weit weg (große Karte): Er hat den Weg schon hinter sich, die letzten sechs Felder sieht man ihn kommen
     geholt.push({ fig, bis: echt + 60_000 }); blase(fig, text(x.ruft, kx()) || 'Halt!');
     if (akt) brichAb(); ziel = null; if (reise) reiseAus();
-    oeffneRede({ id: fig.def.id, name: fig.def.name, bild: fig.def.bild, rede: x.rede, ohneMerk: true }, {}, fig);
+    oeffneRede({ id: fig.def.id, name: fig.def.name, gesicht: fig.def.gesicht, bild: fig.def.bild, rede: x.rede, ohneMerk: true }, {}, fig);
   }
   function gastSchritt() {
     const l = gast?.fig.lokal;

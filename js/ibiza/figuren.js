@@ -359,7 +359,8 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
     let pi = -1;
     for (let runde = 0; runde < 2 && pi < 0; runde++, luft = false) { // erst mit Abstand; ist alles voll, rückt man zusammen
     const stamm = fig.stamm.get(key), anker = E.neben && letzter.get(`${E.neben}|${t.ort}|${t.platz}`);
-    if (stamm != null && ok(stamm)) pi = stamm;
+    if (t.nr != null && ok(t.nr)) pi = t.nr; // nr: genau dieser Platz der Liste, wenn er frei ist (vorn in der Schlange, der eigene Stuhl)
+    else if (stamm != null && ok(stamm)) pi = stamm;
     else if (anker) { let bd = 1e9; list.forEach((p, i) => { const d = Math.hypot(p[0] - anker[0], p[1] - anker[1]); if (d < bd && ok(i)) { bd = d; pi = i; } }); }
     else if (list.length) {
       const start = Math.floor(rnd(fig.seed, hashStr(key)) * list.length);
