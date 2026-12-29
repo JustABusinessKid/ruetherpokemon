@@ -1,8 +1,10 @@
 // Park-Welt, Paket „polar“: Entdeckungen und Fotomotive. Jede Entdeckung hat eine Handlung mit Folge; wo sie steckt, sagt der Hinweis im Album.
 import { rufname } from '../../ibiza/kern.js';
-import { P, BILD, ALBUM, MOTIVE, FARBEN, fund, st, brennt, grad, wirke } from './grund.js';
+import { zeiten } from '../bild/licht.js';
+import { P, BILD, ALBUM, MOTIVE, FARBEN, fund, st, brennt, grad, stromDa, wirke } from './grund.js';
 import { KALT, aussenGrad } from './kaelte.js';
 import { decke, stelleDecke } from './decke.js';
+import { kletterer } from './wand.js';
 
 const H = 'park-polarhalle';
 // [Kennung, Name, Text, Hinweis]
@@ -11,19 +13,19 @@ const E = [
   ['kuehlhaus', 'Durch das Kühlhaustor', 'Drüben zischt es, hier knirscht es. Dazwischen beschlägt die Brille.', 'Am anderen Ende der Nordlichtgasse geht es ins Reich der Maschinen.'],
   ['schokolade', 'Brunas Schokolade', 'Beide Hände an die Tasse.', 'Der Wagen steht mitten auf dem Dorfplatz.'],
   ['feuer', 'Am Feuer gestanden', 'Vorne gebraten, hinten gefroren.', 'Die Schalen im Dorf brennen von 18:00 bis 20:30 Uhr.'],
-  ['anzuenden', 'Selbst angezündet', 'Ole hat die Fackel aus der Hand gegeben.', 'Kurz vor sechs geht Ole mit der Fackel los. Fragen kostet nichts.'],
+  ['anzuenden', 'Selbst angezündet', 'Ole hat die Fackel aus der Hand gegeben.', 'Um sechs geht Ole mit der Fackel von Schale zu Schale. Fragen kostet nichts.'],
   ['ofen', 'Am Ofen aufgetaut', 'Die Finger gehen wieder einzeln.', 'In den Wartebereichen der Halle ist geheizt.'],
   ['frost', 'Frost, der Hund', 'Unterwolle wie eine Heizung.', 'Er ist immer da, wo Ole ist.'],
   ['frierer', 'Zwei Erfrorene gerettet', 'Badehose, Strandkleid, Minusgrade.', 'Am späten Vormittag zittern zwei auf dem Dorfplatz.'],
   ['umhang', 'Umhang der Eisbar', 'Königlich und geliehen.', 'Runa hängt ihn um, am Einlass der Eisbar.'],
-  ['skulptur', 'An der Skulptur geklebt', 'Warnschilder haben Gründe.', 'In der Eisbar steht ein Schild an einer Figur aus Eis.'],
+  ['skulptur', 'An der Skulptur geklebt', 'Warnschilder haben Gründe.', 'In der Eisbar steht ein Schild an einem Bären aus Eis.'],
   ['robbe', 'Mit der Robbe geredet', 'Sie hat angefangen.', 'Am Wasserloch in der Halle liegen zwei.'],
   ['rentier', 'Glöckchen am Geweih', 'Es hat so geschaut.', 'Drei Rentiere stehen in der Halle, eins trägt etwas am Geweih.'],
   ['raupe', 'In der Schneeraupe gehupt', 'Danach war alles weiß.', 'Sie parkt auf dem Gletscher, die Kabine ist offen.'],
   ['iglu', 'Im Iglu gesessen', 'So still ist es sonst nirgends im Park.', 'Unten im Kletterpark stehen zwei.'],
   ['oberlicht', 'In die Eishöhle geschaut', 'Unten hat jemand zurückgewinkt.', 'In der Halle ist ein Fenster im Boden, hinten rechts.'],
   ['seismograf', 'Ein Erdbeben gemacht', 'Alle gleichzeitig, sonst zählt es nicht.', 'Das Gerät neben dem Zelt misst jeden Hüpfer.'],
-  ['logbuch', 'Ins Logbuch geschrieben', 'Direkt unter „Tag 41: Schnee“.', 'In der Erzählstube liegt es offen auf dem Tisch.'],
+  ['logbuch', 'Ins Logbuch geschrieben', 'Direkt unter „Tag 42: Kakao alle, Schnee“.', 'In der Erzählstube liegt es offen auf dem Tisch.'],
   ['wettermast', 'Das Wetter abgelesen', 'Dreizehn Grad, kein Wind, keine Aussicht auf Änderung.', 'In der Halle steht ein Mast mit Messgeräten.'],
   ['nachtlicht', 'Die Halle bei Nacht', 'Heruntergedreht, leer, nur für euch.', 'Nach 23 Uhr läuft das Polarlicht auf kleiner Stufe.'],
   ['theodolit', 'Durch den Theodolit geschaut', 'Der Stern links ist eine Lampe.', 'Ganz oben in der Forschungsstation.'],
@@ -44,13 +46,13 @@ const E = [
   ['fuchs', 'Der echte Fuchs', 'Auf keiner Gästeliste, in keinem Dienstplan.', 'Er kommt, wenn die Halle leer ist. Nicht hinterherlaufen.', true],
 ];
 const M = [
-  ['feuer', 'Dorf mit Feuer', 'Acht Schalen, viel Schnee, ein roter Bart.', 'Dorfplatz, wenn die Schalen brennen.'], ['kompass', 'Der große Kompass', 'Polarlicht aus Mosaik.', 'Mitte des Dorfplatzes.'],
-  ['cafe', 'Arktisches Café', 'Lichterketten bis zum Dach.', 'Vor dem Café, wenn es dämmert.'], ['schleuse', 'Halb Dschungel, halb Eis', 'Auf dem Bild sind zwei Jahreszeiten.', 'Genau in der Mitte der Klimaschleuse.'],
-  ['spalte', 'Gletscherspalte', 'Der Eingang zur Halle.', 'Unten im Dorf, am Steg zur Halle.'], ['schneefall', 'Dorf im Schneefall', 'Jede Flocke eine andere. Behauptet Edda.', 'Dorfplatz, wenn es schneit.'],
-  ['kohle', 'Tor im Dampf', 'Links Eis, rechts Glut.', 'Am Kühlhaustor.'], ['gruen', 'Polarlicht in Grün', 'Das häufigste. Trotzdem.', 'Halle, an einem der Aussichtspunkte: Die Farbe wechselt alle zwanzig Minuten.'],
+  ['feuer', 'Dorf mit Feuer', 'Vier Schalen, viel Schnee, ein roter Bart.', 'Dorfplatz, wenn die Schalen brennen.'], ['kompass', 'Der große Kompass', 'Polarlicht aus Mosaik.', 'Mitte des Dorfplatzes, bei Tag und solange es nicht schneit.'],
+  ['cafe', 'Arktisches Café', 'Lichterketten bis zum Dach.', 'Vor dem Café, wenn es dämmert.'], ['schleuse', 'Halb Dschungel, halb Eis', 'Auf dem Bild sind zwei Jahreszeiten.', 'Genau in der Mitte der Klimaschleuse, solange es draußen hell ist.'],
+  ['spalte', 'Gletscherspalte', 'Der Eingang zur Halle.', 'Unten im Dorf, am Steg zur Halle, wenn die Laternen brennen.'], ['schneefall', 'Dorf im Schneefall', 'Jede Flocke eine andere. Behauptet Edda.', 'Dorfplatz, wenn es schneit.'],
+  ['kohle', 'Tor im Dampf', 'Links Glut, rechts Eis.', 'Am Kühlhaustor, wenn es dämmert.'], ['gruen', 'Polarlicht in Grün', 'Das häufigste. Trotzdem.', 'Halle, an einem der Aussichtspunkte: Die Farbe wechselt alle zwanzig Minuten.'],
   ['blau', 'Polarlicht in Blau', 'Tief und kalt.', 'Halle, Aussichtspunkt. Oder die Farbe im Forschungslager selbst stellen.'], ['violett', 'Polarlicht in Violett', 'Das seltenste.', 'Halle, Aussichtspunkt. Geduld oder Forschungslager.'],
-  ['krone', 'Die Krone', 'Zwanzig Minuten lang, dann ist sie weg.', 'Halle, Aussichtspunkt, während die Krone steht.'], ['wand', 'Die Eiswand', 'Mit jemandem drin.', 'Vor dem Kletterpark.'],
-  ['rentier', 'Rentier unter Polarlicht', 'Es hat die Augen offen gehabt.', 'Bei den drei Rentieren.'], ['raupe', 'Schneeraupe', 'Rot auf Blau.', 'Vor dem Gletscher.'],
+  ['krone', 'Die Krone', 'Zwanzig Minuten lang, dann ist sie weg.', 'Halle, Aussichtspunkt, während die Krone steht.'], ['wand', 'Die Eiswand', 'Mit jemandem drin.', 'Vor dem Kletterpark, von 9 bis 20 Uhr, wenn jemand in der Wand hängt.'],
+  ['rentier', 'Rentier unter Polarlicht', 'Es hat die Augen offen gehabt.', 'Bei den drei Rentieren, solange das Polarlicht voll leuchtet: 9 bis 20 Uhr.'], ['raupe', 'Schneeraupe', 'Rot auf Blau.', 'Vor dem Gletscher, wenn das Polarlicht gerade blau ist.'],
 ];
 const SYMBOL = { schleuse: 'foto-schleuse', kuehlhaus: 'foto-kohle', schokolade: 'schoko', feuer: 'foto-feuer', anzuenden: 'ole', ofen: 't-ofen', frost: 'husky', frierer: 'frierer-1', umhang: 'umhang', skulptur: 't-skulptur', robbe: 't-robbe', rentier: 'foto-rentier', raupe: 'foto-raupe', iglu: 't-iglu', oberlicht: 't-oberlicht', seismograf: 't-seismograf', logbuch: 't-logbuch', wettermast: 't-wettermast', nachtlicht: 'foto-nacht', theodolit: 't-theodolit', kompass: 'foto-kompass', bohrkern: 'bohrkern', funk: 't-funk', kanne: 't-kanne', krone: 'foto-krone', spurenleser: 't-spuren', forscher: 'ausweis', 'wand-blau': 'foto-wand', 'wand-violett': 'foto-wand', 'wand-weiss': 'foto-wand', 'wand-alle': 'sturla', glocke: 't-glocke', bellen: 't-bellen', fuenfte: 't-fuenfte', fuchs: 'fuchs' };
 export const sammlungen = {
@@ -79,13 +81,15 @@ const motiv = (id, wo, wenn = null) => { const m = M.find(x => x[0] === id), ein
     { text: 'Abdrücken', wirkung: { sammle: eintrag, effekt: { art: 'blitzt' }, ton: KLICK, laune: 2, zaehle: P('foto') }, sagt: `Klick. ${m[1]}.` },
     { text: 'Alle stellen sich davor', wirkung: { sammle: eintrag, effekt: { art: 'blitzt' }, ton: KLICK, laune: 4, dauert: 2, zaehle: P('foto') }, sagt: k => `Klick. ${REIHE[wer(k)] || 'Alle drauf, alle scharf.'}` },
     { text: 'Noch warten' }] }] } } } } }; };
-const farbe = f => k => { const d = decke(k.l, st(k).decke); return d.form !== 'krone' && d.farbe === f && d.k >= 0.6; };
+const oben = k => decke(k.l, st(k).decke, stromDa(k) ? 'an' : 'aus');
+const farbe = f => k => { const d = oben(k); return d.form !== 'krone' && d.farbe === f && d.k >= 0.6 && d.an > 0.1; };
+const TAG = { zeit: ['08:00', '17:00'] }, DAEMMERT = { eins: [{ zeit: ['16:45', '21:00'] }, { zeit: ['06:45', '08:15'] }] };
 const AUS = { karte: H, at: [63, 40] };
 const motive = [
-  motiv('feuer', { karte: 'park', at: [388, 232] }, k => brennt(k.l)), motiv('kompass', { karte: 'park', at: [398, 240] }), motiv('cafe', { karte: 'park', at: [382, 232] }, { eins: [{ zeit: ['16:45', '21:00'] }, { zeit: ['06:45', '08:15'] }] }),
-  motiv('schleuse', { karte: 'park', at: [401, 210] }), motiv('spalte', { karte: 'park', at: [403, 254] }), motiv('schneefall', { karte: 'park', at: [400, 230] }, { wetter: 'schnee' }), motiv('kohle', { karte: 'park', at: [338, 287] }),
-  ...FARBEN.map(f => motiv(f, AUS, farbe(f))), motiv('krone', AUS, k => decke(k.l, st(k).decke).form === 'krone'),
-  motiv('wand', { karte: H, at: [55, 52] }), motiv('rentier', { karte: H, at: [18, 51] }), motiv('raupe', { karte: H, at: [13, 73] }),
+  motiv('feuer', { karte: 'park', at: [388, 232] }, k => brennt(k.l)), motiv('kompass', { karte: 'park', at: [398, 240] }, { alle: [TAG, { nicht: { wetter: 'schnee' } }] }), motiv('cafe', { karte: 'park', at: [382, 232] }, DAEMMERT),
+  motiv('schleuse', { karte: 'park', at: [401, 210] }, TAG), motiv('spalte', { karte: 'park', at: [403, 254] }, k => zeiten(k.l.min).lampen > 0.4), motiv('schneefall', { karte: 'park', at: [400, 230] }, { wetter: 'schnee' }), motiv('kohle', { karte: 'park', at: [338, 287] }, DAEMMERT),
+  ...FARBEN.map(f => motiv(f, AUS, farbe(f))), motiv('krone', AUS, k => { const d = oben(k); return d.form === 'krone' && d.an > 0.1; }),
+  motiv('wand', { karte: H, at: [55, 52] }, k => kletterer(k.l).some(q => q.klettert && q.art === 'wand')), motiv('rentier', { karte: H, at: [18, 51] }, k => oben(k).an > 0.95), motiv('raupe', { karte: H, at: [13, 73] }, farbe('blau')),
 ];
 
 // ---------- Entdeckungen am Ort ----------
@@ -111,8 +115,9 @@ const orte_ = [
     { text: 'Ins Windrad pusten', wirkung: { ...fund('wettermast'), laune: 3, [KALT]: 2 }, sagt: 'Windstärke zwei, aus Richtung Familie. Es wird aufgezeichnet.' }]),
   ding('theodolit', { ort: 'park-forschungsstation-og2.observatorium', platz: 'geraet', was: 'theodolit' }, 'Theodolit', 'ansehen', 'Ein Fernrohr mit Winkelmesser, auf den Himmel gerichtet.', [
     { text: 'Durchsehen', wirkung: { ...fund('theodolit'), laune: 3 }, sagt: k => (k.l.wetter?.faellt ? 'Schneeflocken, sehr groß. Eine sieht zurück.' : k.l.min > 1080 || k.l.min < 420 ? 'Grüne Schleier über dem Dorf, dahinter Sterne. Der helle Stern links ist die Lampe am Leuchtturm.' : 'Taghimmel. Der Punkt in der Mitte ist ein Fleck auf der Linse. Er hat einen Namen, sagt das Schild: Gustav.') }]),
-  ding('skulptur', { ort: `${H}.eisbar`, platz: 'geraet', was: 'eisskulptur' }, 'Eisskulptur', 'ansehen', 'Ein Schwan aus Eis. Davor ein Schild: „Bitte nicht mit der Zunge.“ Darunter eine Strichliste.', [
-    { text: 'Jemand macht es natürlich doch', wirkung: { ...fund('skulptur'), dauert: 8, laune: 6, [KALT]: 8 }, sagt: k => `${rufname(k.s.wer === '*' ? 'christian' : k.s.wer)} klebt. „Daf ift nicht luftig.“ Runa bringt lauwarmes Wasser und macht einen Strich auf die Liste.` }], { i: 1 }),
+  ding('skulptur', { ort: `${H}.eisbar`, platz: 'geraet', was: 'eisskulptur' }, 'Eisskulptur', 'ansehen', 'Ein Bär aus Eis, von innen beleuchtet. Davor ein Schild: „Bitte nicht mit der Zunge.“ Darunter eine Strichliste.', [
+    { text: 'Jemand macht es natürlich doch', wirkung: [{ wirkung: { ...fund('skulptur'), dauert: 8, laune: 6, [KALT]: 8 } }, { wirkung: { besuch: { figur: P('runa'), ruft: 'Nicht ziehen! Ich komme!', rede: [
+      { sagt: k => `${rufname(k.s.wer === '*' ? 'christian' : k.s.wer)} klebt. „Daf ift nicht luftig.“ Runa gießt lauwarmes Wasser darüber, bis es knackt, und macht einen Strich auf die Liste.`, wahl: [{ text: 'Danke, Runa' }] }] } } }] }]),
 ];
 export const punkte = [...motive, ...orte_];
 export const aktivitaeten = {

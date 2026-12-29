@@ -1,6 +1,6 @@
 // Park-Welt, Paket „polar“: Kälte am Leib. Jeder friert für sich, 0 bis 100: im Dorf, in der Halle (13 Grad) und am schnellsten in der Eisbar. Es wärmen Feuerschalen, Öfen,
 // jedes Haus, heiße Schokolade und der Umhang der Eisbar. Härte weich: Wer durchgefroren ist, geht langsamer und klettert schlechter, mehr nicht.
-import { P, BILD, fund, fmt, st, summe, strich, konto, VOLL, imOrt, stelle, klemm, amFeuer, brennt, SCHALEN, grad, wirke } from './grund.js';
+import { P, BILD, fund, fmt, st, summe, strich, konto, VOLL, imOrt, stelle, klemm, amFeuer, brennt, SCHALEN, beiMaschinen, grad, wirke } from './grund.js';
 
 export const KALT = P('kaelte'), UMHANG = P('umhang');
 
@@ -12,7 +12,7 @@ export const schritt = k => { const q = stelle(k); return q ? Math.round(anteil(
 export const gradSchleuse = (p, aussen = 0) => Math.round(24 + (aussen - 24) * p); // Schilder an der Wand
 export const aussenGrad = l => (l.wetter?.frost || l.wetter?.schnee ? -4 : l.min < 480 || l.min > 1080 ? -1 : 2);
 
-const draussen = k => k.karte === 'park' && imOrt(k, 'park.polar') && !imOrt(k, 'park.tor-eis') && !imOrt(k, 'park.tor-kohle');
+const draussen = k => k.karte === 'park' && imOrt(k, 'park.polar') && !imOrt(k, 'park.tor-eis') && !imOrt(k, 'park.tor-kohle') && !beiMaschinen(...(stelle(k) || [396, 240]));
 const halle = k => imOrt(k, 'park-polarhalle') && !['hotelgang', 'flug-warte', 'legende-warte', 'eis-warte'].some(o => imOrt(k, `park-polarhalle.${o}`));
 const inBar = k => imOrt(k, 'park-polarhalle.eisbar') && !imOrt(k, 'park-polarhalle.eisbar-einlass');
 const w = n => ({ wirkt: { [KALT]: n } });
@@ -78,15 +78,16 @@ export const brunaRede = [
 
 // ---------- Feuer und Öfen ----------
 export const aktivitaeten = {
-  [P('feuer')]: { form: 'dauer', name: 'Am Feuer', text: 'Hände hin, Rücken kalt. Dann umdrehen.', min: 20, haltung: 'steht', wirkt: { [KALT]: -120, laune: 9, erholung: 15 }, wenn: k => amFeuer(k, 5), sperre: 'Da brennt gerade nichts.', solange: k => brennt(k.l), umzug: 'Ole deckt die Schale ab. Halb neun, Feuerschluss.',
+  [P('feuer')]: { form: 'dauer', name: 'Am Feuer', text: 'Hände hin, Rücken kalt. Dann umdrehen.', min: 20, /* ohne haltung: Sie bleiben, wo sie sind, vor der Schale statt darin */ wirkt: { [KALT]: -120, laune: 9, erholung: 15 }, wenn: k => amFeuer(k, 5), sperre: 'Da brennt gerade nichts.', solange: k => brennt(k.l), umzug: 'Ole deckt die Schale ab. Halb neun, Feuerschluss.',
     fertig: 'Vorne gebraten, hinten gefroren. Im Mittel angenehm.', ende: { zustand: { [P('aufgewaermt')]: 60 }, ...fund('feuer') } },
   [P('ofen')]: { form: 'dauer', name: 'Am Ofen', text: 'Der Ofen knackt. Draußen in der Halle sind es dreizehn Grad.', min: 15, haltung: 'steht', wirkt: { [KALT]: -200, erholung: 15 }, fertig: 'Die Finger gehen wieder einzeln.', ende: { zustand: { [P('aufgewaermt')]: 45 }, ...fund('ofen') } },
 };
 const kaltRede = [{ wenn: k => k.l.min >= 1230 || k.l.min < 330, sagt: 'Asche, noch lauwarm. Ole hat um halb neun gelöscht. Morgen um sechs am Abend brennt sie wieder.' },
   { sagt: k => `Holz ist aufgeschichtet, angezündet wird um 18 Uhr. ${k.l.min > 1000 ? 'Das ist nicht mehr lang.' : 'Bis dahin wärmt Bruna am Schokoladenwagen, mitten auf dem Dorfplatz.'}`, wirkung: { kennt: 'park.dorfplatz' } }];
 export const punkte = [
-  { id: P('schale'), karte: 'park', at: SCHALEN.map(([x, y]) => [x - 0.5, y - 0.5]), name: 'Feuerschale', zeichen: 'setzen', wenn: k => brennt(k.l), tun: { aktivitaet: P('feuer') } },
-  { id: P('schale-kalt'), karte: 'park', at: SCHALEN.map(([x, y]) => [x - 0.5, y - 0.5]), name: 'Feuerschale', zeichen: 'ansehen', klein: true, wenn: k => !brennt(k.l), ohneMerk: true, rede: kaltRede },
+  ...SCHALEN.flatMap(([x, y, vor], i) => { const p = { karte: 'park', at: [x - 0.5, y - 0.5], vor, name: i === 3 ? 'Großes Feuer' : 'Feuerschale' }; return [ // jede für sich: Eine Liste in at wäre nur die erste
+    { ...p, id: P(`schale-${i}`), zeichen: 'setzen', wenn: k => brennt(k.l), tun: { aktivitaet: P('feuer') } },
+    { ...p, id: P(`schale-kalt-${i}`), zeichen: 'ansehen', klein: true, wenn: k => !brennt(k.l), ohneMerk: true, rede: kaltRede }]; }),
   ...[['flug-warte', 0], ['flug-warte', 1], ['legende-warte', 0], ['eis-warte', 0]].map(([o, i]) => ({ id: P(`ofen-${o}-${i}`), ort: `park-polarhalle.${o}`, platz: 'geraet', was: 'ofen', i, name: 'Ofen', zeichen: 'setzen', klein: true, tun: { aktivitaet: P('ofen') } })),
   { id: P('wagen') /* gezeichnet in js/park/bild/polar.js */, karte: 'park', at: [394, 236], name: 'Schokoladenwagen', zeichen: 'trinken', wenn: { zeit: ['09:30', '21:00'] }, tun: { karte: P('schokolade') } },
 ];

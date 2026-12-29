@@ -19,24 +19,24 @@ export function bei(R, t) { // Stelle nach t Sekunden
   return { x: ax + (bx - ax) * k, y: ay + (by - ay) * k, art, dx: bx - ax };
 }
 
-// ---------- Schlüsselstellen ----------
-const STELLEN = {
-  'blau-1': { sagt: 'Auf halber Höhe. Der rote Griff wackelt, der blaue ist zu weit weg.', p: 0.7 },
-  'violett-1': { sagt: 'Hier hängt die Wand über. Die Griffe sind so weit auseinander, als hätte sie jemand geworfen.', p: 0.6 },
-  'violett-2': { sagt: 'Mitten auf der Leiterbrücke. Sie schwingt, sobald man sie ansieht.', p: 0.62 },
-  'weiss-1': { sagt: 'Blankes Eis, zwei Griffe, vier Gliedmaßen. Irgendeins muss warten.', p: 0.5 },
-  'weiss-2': { sagt: 'Die untere Hängebrücke. Jede dritte Bohle fehlt. Sturla ruft: „Das gehört so!“', p: 0.55 },
-  'weiss-3': { sagt: 'Die letzte Leiter. Oben hängt die Glocke, unten hängt Sturla am Seil.', p: 0.5 },
+// ---------- Schlüsselstellen: zuegig und pruefen = [geschafft, abgerutscht]; was einer denkt, steht in DENKT in derselben Reihenfolge ----------
+export const STELLEN = {
+  'blau-1': { sagt: 'Auf halber Höhe. Der rote Griff wackelt, der blaue ist zu weit weg.', p: 0.7, zuegig: ['Einmal strecken, und der blaue war doch nah genug. Unten klatscht jemand mit Handschuhen.', 'Der rote Griff kommt mit. Das Seil strafft sich, Sturla auch.'], pruefen: ['Dreimal gerüttelt, dann den blauen genommen. Langsam, aber es hält.', 'Geprüft, für gut befunden, abgerutscht.'] },
+  'violett-1': { sagt: 'Hier hängt die Wand über. Die Griffe sind so weit auseinander, als hätte sie jemand geworfen.', p: 0.6, zuegig: ['Schwung holen, loslassen, zugreifen. Dazwischen war kurz nichts.', 'Der Griff war da. Die Hand war woanders.'], pruefen: ['Ein Griff nach dem anderen, das Gewicht auf den Beinen. Die Finger werden kalt.', 'Zu lange überlegt. Die Arme haben allein entschieden.'] },
+  'violett-2': { sagt: 'Mitten auf der Leiterbrücke. Sie schwingt, sobald man sie ansieht.', p: 0.62, zuegig: ['Einfach weitergehen. Bis sie merkt, dass jemand da ist, ist man drüben.', 'Die Leiter schwingt nach links. Man selbst nicht.'], pruefen: ['Sprosse für Sprosse, immer erst, wenn sie stillsteht. Das zieht sich.', 'Die Sprosse hat gehalten. Der Schuh darauf nicht.'] },
+  'weiss-1': { sagt: 'Blankes Eis, zwei Griffe, vier Gliedmaßen. Irgendeins muss warten.', p: 0.5, zuegig: ['Drei Gliedmaßen reichen. Das vierte winkt.', 'Der Griff war aus Eis. Und dann war er Wasser.'], pruefen: ['Erst die Kante freigekratzt, dann hochgedrückt. Unter den Nägeln ist jetzt Winter.', 'Die Kante war freigekratzt. Darunter kam noch mehr Eis.'] },
+  'weiss-2': { sagt: 'Die untere Hängebrücke. Jede dritte Bohle fehlt. Sturla ruft: „Das gehört so!“', p: 0.55, zuegig: ['Zwei Bohlen, eine Lücke, zwei Bohlen. Man kommt in einen Takt.', 'Verzählt. Das war die dritte.'], pruefen: ['Jede Bohle bekommt erst den halben Fuß. Sturla schaut auf die Uhr.', 'Die Bohle war in Ordnung. Die unter dem anderen Fuß nicht.'] },
+  'weiss-3': { sagt: 'Die letzte Leiter. Oben hängt die Glocke, unten hängt Sturla am Seil.', p: 0.5, zuegig: ['Nicht nach unten sehen, nur zur Glocke. Noch eine Sprosse. Noch eine.', 'Eine Sprosse vor der Glocke. Sie hat nicht einmal gezuckt.'], pruefen: ['Jede Sprosse abgeklopft wie beim Arzt. Die Glocke kommt näher.', 'Die Sprosse klang gesund. Sie war es nicht.'] },
 };
-const DENKT = {
-  christian: ['Christian rechnet: Bei jedem Griff fünf Prozent Verlustrisiko. Er hält.', 'Christian: „Seitwärtsbewegung. Kenne ich vom Chart.“', 'Christian sieht nach unten. Vice President war er weiter oben.'],
-  hildegard: ['Hildegard: „Ich hab Fenster in der dritten Etage geputzt. Ohne Seil.“', 'Hildegard: „Wer hat die Leiter hier so hängen lassen?“', 'Hildegard wischt einen Griff ab, bevor sie ihn nimmt.'],
-  viktor: ['Viktor hängt in der Wand und fragt nach der Abnahme durch den Prüfverein.', 'Viktor: „Eine Brücke ohne Geländer ist rechtlich ein Brett.“', 'Viktor macht Pause. In sieben Metern Höhe. Er sagt, das stehe ihm zu.'],
-  ramona: ['Ramona: „Wenn ein Nagel abbricht, zahlt ihr.“', 'Ramona winkt nach unten. Mit der Hand, die sie gerade braucht.', 'Ramona: „Macht jemand ein Foto? Von rechts!“'],
-  micha: ['Micha sucht die Taste zum Greifen.', 'Micha: „Im Spiel ist das Dreieck. Hier ist es kalt.“', 'Micha: „Gibt es hier einen Speicherpunkt?“'],
+export const DENKT = {
+  christian: ['Christian rechnet: Bei jedem Griff fünf Prozent Verlustrisiko. Er hält.', 'Christian: „Überhang. Da will gerade jeder raus.“', 'Christian: „Seitwärtsbewegung. Kenne ich vom Chart.“', 'Christian sucht die Unterstützungslinie. Es gibt keine.', 'Christian zählt die Lücken. „Ein Drittel Abschlag. Da steigt man doch ein.“', 'Christian sieht nach unten. Als Vice President war er weiter oben.'],
+  hildegard: ['Hildegard wischt einen Griff ab, bevor sie ihn nimmt.', 'Hildegard: „Ich hab Fenster in der dritten Etage geputzt. Ohne Seil.“', 'Hildegard: „Wer hat die Leiter hier so hängen lassen?“', 'Hildegard: „Das müsste man nur mal abtauen. Dann sieht man auch was.“', 'Hildegard: „Und die fehlenden Bohlen? Die hat doch einer verheizt.“', 'Hildegard sieht die Glocke und überlegt, womit man die blank bekommt.'],
+  viktor: ['Viktor hängt in der Wand und fragt nach der Abnahme durch den Prüfverein.', 'Viktor macht Pause. Im Überhang. Er sagt, das stehe ihm zu.', 'Viktor: „Eine Leiter, die schwingt, ist ein Mangel. Ich mindere.“', 'Viktor: „Glatteis. Der Betreiber hat Streupflicht. Auch senkrecht.“', 'Viktor: „Eine Brücke ohne Geländer ist rechtlich ein Brett.“', 'Viktor: „Oben läute ich. In der Mittagsruhe, mit Absicht.“'],
+  ramona: ['Ramona: „Wenn ein Nagel abbricht, zahlt ihr.“', 'Ramona: „Macht jemand ein Foto? Von rechts!“', 'Ramona winkt nach unten. Mit der Hand, die sie gerade braucht.', 'Ramona spiegelt sich im Eis und richtet erst einmal die Haare.', 'Ramona: „Ich bin schon auf höheren Absätzen über schlechtere Böden gelaufen.“', 'Ramona: „Eine Glocke! Wehe, die läutet einer vor mir.“'],
+  micha: ['Micha sucht die Taste zum Greifen.', 'Micha: „Im Spiel ist das Dreieck. Hier ist es kalt.“', 'Micha wartet, bis die Leiter fertig geladen hat.', 'Micha: „Hier fehlt die Textur.“', 'Micha: „Da fehlen Bohlen. Das wird sicher noch gepatcht.“', 'Micha: „Gibt es hier einen Speicherpunkt?“'],
 };
-const denkt = (wer, i) => (DENKT[wer] || ['Kurz durchatmen.'])[i % 3];
-const CH = (basis, x = 0) => ({ basis: basis + x, zustand: { [P('durchgefroren')]: -0.3, [P('froestelt')]: -0.1, [P('aufgewaermt')]: 0.08, betrunken: -0.4, angeheitert: -0.12, erholt: 0.05 }, traegt: { [P('umhang')]: -0.12 }, max: 0.96 });
+const denkt = (wer, id) => DENKT[wer]?.[Object.keys(STELLEN).indexOf(id)] || 'Kurz durchatmen.';
+const CH = (basis, x = 0) => ({ basis: basis + x, zustand: { [P('durchgefroren')]: -0.3, [P('froestelt')]: -0.1, [P('aufgewaermt')]: 0.08, betrunken: -0.4, angeheitert: -0.12, erholt: 0.05 }, traegt: { [P('umhang')]: -0.12 }, hat: { [P('steigeisen')]: 0.12 }, max: 0.96 });
 
 // ---------- Lauf ----------
 // { route, wer, t, halt: Nr. der nächsten Schlüsselstelle, art: 'hin' | 'klettert' | 'haengt' | 'faellt', x, y (letzte Stelle) } · nicht gespeichert: Wer neu lädt, steht unten
@@ -49,11 +49,11 @@ export function los(k, route) {
 export const abseilen = () => { if (lauf) { lauf.art = 'faellt'; lauf.still = true; lauf.von = null; } };
 const weiter = () => { if (lauf) { lauf.halt++; lauf.art = 'klettert'; } };
 const rutscht = () => { if (lauf) { lauf.art = 'faellt'; lauf.still = false; lauf.von = null; } };
-export function griffRede(id, wer, nr) {
+export function griffRede(id, wer) {
   const S = STELLEN[id];
-  return { id: P('griff'), name: `${rufname(wer)} in der Wand`, bild: null, gesicht: wer, ohneMerk: true, rede: [{ id: 'griff', sagt: `${S.sagt} ${denkt(wer, nr)}`, wahl: [
-    { text: 'Zügig durch', chance: CH(S.p), gut: { sagt: 'Greifen, drücken, oben. Unten klatscht jemand mit Handschuhen.', wirkung: k => { weiter(); wirke({ laune: 2 }, k); } }, schlecht: { sagt: 'Der Griff war aus Eis. Das Seil strafft sich, Sturla auch.', wirkung: rutscht } },
-    { text: 'Erst den Tritt prüfen', chance: CH(S.p, 0.24), gut: { sagt: 'Langsam, aber es hält. Die Finger werden kalt.', wirkung: k => { weiter(); wirke({ [KALT]: 8 }, k); } }, schlecht: { sagt: 'Geprüft, für gut befunden, abgerutscht.', wirkung: k => { rutscht(); wirke({ [KALT]: 8 }, k); } } },
+  return { id: P('griff'), name: `${rufname(wer)} in der Wand`, bild: null, gesicht: wer, ohneMerk: true, rede: [{ id: 'griff', sagt: `${S.sagt} ${denkt(wer, id)}`, wahl: [
+    { text: 'Zügig durch', chance: CH(S.p), gut: { sagt: S.zuegig[0], wirkung: k => { weiter(); wirke({ laune: 2 }, k); } }, schlecht: { sagt: S.zuegig[1], wirkung: rutscht } },
+    { text: 'Erst den Tritt prüfen', chance: CH(S.p, 0.24), gut: { sagt: S.pruefen[0], wirkung: k => { weiter(); wirke({ [KALT]: 8 }, k); } }, schlecht: { sagt: S.pruefen[1], wirkung: k => { rutscht(); wirke({ [KALT]: 8 }, k); } } },
     { text: 'In die Hände hauchen', wenn: { wert: { [KALT]: 30 } }, wirkung: { [KALT]: -18 }, sagt: 'Eine kleine Wolke. Die Finger melden sich zurück.' },
     { text: 'Abseilen lassen', wirkung: abseilen, sagt: 'Sturla lässt Seil nach, gemütlich wie ein Aufzug.' }] }] };
 }
@@ -90,7 +90,7 @@ function schritt(c, dt) {
     }
     if (lauf.t >= R.dauer) { const k = c.kx(), r = lauf.route; u.x = R.w.at(-1)[0]; u.y = R.w.at(-1)[1]; geschafft(k, r); ende(c); c.sag?.(`${R.name}: geschafft.`, 3000); c.fertig?.(k); return; }
   }
-  if (lauf.art === 'haengt') { lauf.frag -= s; if (lauf.frag <= 0) { lauf.frag = 1.2; const k = c.kx(); wirke({ tun: { frei: true, rede: griffRede(R.halte[lauf.halt][1], lauf.wer, lauf.halt) } }, k); c.fertig?.(k); } } // auch wer das Blatt wegtippt, hängt noch
+  if (lauf.art === 'haengt') { lauf.frag -= s; if (lauf.frag <= 0) { lauf.frag = 1.2; const k = c.kx(); wirke({ tun: { frei: true, rede: griffRede(R.halte[lauf.halt][1], lauf.wer) } }, k); c.fertig?.(k); } } // auch wer das Blatt wegtippt, hängt noch
   if (lauf.art === 'faellt') {
     lauf.von ||= [u.x, u.y, 0]; const w = Math.hypot(lauf.von[0] - fx, lauf.von[1] - fy) || 0.1; lauf.von[2] += s; const k = Math.min(1, lauf.von[2] * TEMPO.seil / w);
     u.x = lauf.von[0] + (fx - lauf.von[0]) * k + Math.sin(lauf.von[2] * 4) * 0.35 * (1 - k); u.y = lauf.von[1] + (fy - lauf.von[1]) * k;

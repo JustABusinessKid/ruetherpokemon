@@ -13,7 +13,7 @@ export const TEILE = ['bohrkern', 'funk', 'krone', 'spurenleser'];
 const NAME = { bohrkern: 'der Bohrkern', funk: 'das Funkgerät', krone: 'das Polarlicht', spurenleser: 'die Spuren' };
 const kann = (k, t) => k.s.alben[ALBUM]?.[P(`e-${t}`)] != null;
 export const offene = k => TEILE.filter(t => !kann(k, t));
-export const zeig = { bohrt: 0, geste: null, gesteAb: 0 }; // was die Bildschicht zeigen soll, nicht gespeichert. bohrt: zählt Bohrungen, geste mit gesteAb (ms der Welt)
+export const zeig = { bohrt: 0, geste: null, gesteAb: 0, fuchs: null }; // was die Bildschicht zeigen soll, nicht gespeichert. bohrt: zählt Bohrungen, geste mit gesteAb (ms der Welt), fuchs: 'weg' (erschrocken) | 'bleibt'
 
 // ---------- Eisbohrkern ----------
 const KERN = {
@@ -21,8 +21,9 @@ const KERN = {
   2: { m: 'neun', jahr: '240 Jahre', frage: 'Mitten im Weiß liegt ein schmaler schwarzer Streifen.', wahl: [['Asche von einem Vulkan', true, 'Richtig. Ein Ausbruch, tausend Kilometer weit weg, und hier liegt er als Strich.'], ['Kohlenstaub aus dem Reich der Maschinen', false, '„Der liegt oben“, sagt Edda. „Den wische ich jeden Morgen weg.“'], ['Lakritz', false, 'Edda schreibt „Lakritz“ in die Liste. Darüber stehen noch sieben andere.']] },
   3: { m: 'dreißig', jahr: '1.100 Jahre', frage: 'Das Eis ist klar und voller winziger Blasen. Es knistert, wenn man es ans Ohr hält.', wahl: [['Luft von damals, die herauskommt', true, 'Richtig. Tausend Jahre alte Luft. Ihr seid die Ersten, die sie einatmen.'], ['Kohlensäure', false, 'Edda hält das Glas dagegen. „Nein. Aber man kann es so benutzen.“'], ['Es lebt etwas darin', false, 'Alle treten einen Schritt zurück. Edda auch, aus Höflichkeit.']] },
 };
+export const BOHRT = { 1: 3, 2: 6, 3: 12 }; // Urlaubsminuten je Tiefe: So lange läuft die Uhr im Zeitraffer
 const heute = k => { const b = st(k).bohrung; if (b.tag !== k.l.tag) { b.tag = k.l.tag; b.tiefe = []; } return b.tiefe; };
-const bohren = n => ({ text: `${{ 1: 'Zwei', 2: 'Neun', 3: 'Dreißig' }[n]} Meter tief bohren${k0(n)}`, wenn: k => !heute(k).includes(n), zeige: 'immer', sperre: 'Das Loch ist heute schon gebohrt.', wirkung: k => { heute(k).push(n); zeig.bohrt++; wirke({ ton: 'spin', effekt: { art: 'bebt' }, dauert: 6, zaehle: P('gebohrt'), [KALT]: 5 }, k); }, weiter: `kern-${n}` });
+const bohren = n => ({ text: `${{ 1: 'Zwei', 2: 'Neun', 3: 'Dreißig' }[n]} Meter tief bohren${k0(n)}`, wenn: k => !heute(k).includes(n), zeige: 'immer', sperre: 'Das Loch ist heute schon gebohrt.', wirkung: k => { heute(k).push(n); zeig.bohrt++; wirke({ ton: 'spin', effekt: { art: 'bebt' }, dauert: BOHRT[n], zaehle: P('gebohrt'), [KALT]: 5 }, k); }, weiter: `kern-${n}` });
 function k0(n) { return { 1: ' (geht schnell)', 2: '', 3: ' (dauert)' }[n]; }
 const gedeutet = n => k => { wirke({ flag: P(`kern-${n}`), laune: 4, ton: 'win' }, k); if ([1, 2, 3].every(x => k.s.flags[P(`kern-${x}`)])) wirke(fund('bohrkern'), k); };
 const bohrRede = [

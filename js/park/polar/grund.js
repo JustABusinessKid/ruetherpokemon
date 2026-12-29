@@ -1,8 +1,9 @@
 // Park-Welt, Paket „polar“: Kennungen, Spielstand und Bedingungen, die alle Dateien des Pakets benutzen.
 import { REG, wirke, satsJeEuro } from '../../ibiza/kern.js';
-import { FEUER } from '../bild/karten.gen.js';
 import { zeiten } from '../bild/licht.js';
 import { park } from '../simwelt.js';
+import { sektorVon } from '../sim/sicherheit/geo.js';
+import { PARK } from '../daten.gen.js';
 
 export const P = id => `polar-${id}`, BILD = id => `park/polar/${id}`;
 export const ALBUM = P('entdeckungen'), MOTIVE = P('motive');
@@ -33,14 +34,15 @@ export const konto = k => k.env?.sats?.get?.() ?? 0;
 // ---------- Wo steht die Gruppe? ----------
 export const stelle = k => k.stehen?.()?.[0] || null; // [x, y] dessen, der vorangeht
 export const imOrt = (k, ...o) => o.some(id => k.orte.has(id));
-export const warm = k => [...k.orte].some(o => REG_WARM.has(o));
-const REG_WARM = new Set(['park-polarhalle.hotelgang', 'park-polarhalle.flug-warte', 'park-polarhalle.legende-warte', 'park-polarhalle.eis-warte']);
+export const beiMaschinen = (x, y) => sektorVon(PARK, x * PARK.karte.feld, y * PARK.karte.feld) === 'maschinen'; // das Rechteck von park.polar reicht bis in die Kohlengasse, dort ist es warm
 
-// Feuerschalen der Polarlichterwelt: brennen von 18:00 bis 20:30 Uhr (js/park/bild/licht.js)
-export const SCHALEN = FEUER.filter(([x, y, , , an]) => an && x > 301 * 32 && x < 458 * 32 && y > 210 * 32 && y < 351 * 32).map(([x, y]) => [x / 32, y / 32]);
+// Vier Feuerschalen am Dorfplatz und das große Feuer unten am Steg: [x, y der Flamme (FEUER in js/park/bild/karten.gen.js), Feld davor]. Sie brennen von 18:00 bis 20:30 Uhr
+// (js/park/bild/licht.js). Die Feuer im abgezäunten Schnee und im Reich der Maschinen gehören nicht dazu: Da kommt keiner hin
+export const SCHALEN = [[386.5, 230.19, [386, 232]], [405.5, 230.19, [405, 232]], [405.5, 245.19, [405, 247]], [407.59, 249.09, [405, 248]], [386.5, 245.19, [388, 246]]];
 export const brennt = l => zeiten(l.min).feuer > 0.5;
 export const amFeuer = (k, r = 3.4) => { if (k.karte !== 'park' || !brennt(k.l)) return false; const q = stelle(k); return !!q && SCHALEN.some(([x, y]) => Math.hypot(x - q[0], y - q[1]) < r); };
 
 // Halle: Grad aus der Simulation (Soll 13); ohne Simulation 13
 export const grad = k => { const v = park(k)?.lies('netze')?.kaelte?.halle; return Number.isFinite(v) ? v : 13; };
+export const stromDa = k => { const S = park(k)?.lies('netze')?.strom; return !(S?.notlicht?.an || S?.quelle === 'aus'); };
 export { REG, wirke };

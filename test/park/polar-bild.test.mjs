@@ -16,7 +16,7 @@ function klettere(route, rng, antwort) {
   for (let i = 0; i < 6000 && W.lauf; i++) {
     const c = cVon(T, v, H, { fertig() {}, kx: () => { const q = T.welt.kontext(), w = q.auf; q.tue = w; return q; } });
     wand.takt(c, 33); T.e.t += 33; spur.push([v.u.x, v.u.y]);
-    if (W.lauf?.art === 'haengt' && W.lauf.frag > 0) { const R = W.ROUTEN[route], [, id] = R.halte[W.lauf.halt], q = W.griffRede(id, W.lauf.wer, W.lauf.halt).rede[0], o = q.wahl.find(w => antwort(n).test(w.text)); assert.ok(o, `Stelle ${id}`); blaetter.push(q.sagt); n++; const g = o.gut ? (rng() < 0.5 ? o.gut : o.schlecht) : o; typeof g.wirkung === 'function' ? g.wirkung(T.welt.kontext()) : K.wirke(g.wirkung, T.welt.kontext()); }
+    if (W.lauf?.art === 'haengt' && W.lauf.frag > 0) { const R = W.ROUTEN[route], [, id] = R.halte[W.lauf.halt], q = W.griffRede(id, W.lauf.wer).rede[0], o = q.wahl.find(w => antwort(n).test(w.text)); assert.ok(o, `Stelle ${id}`); blaetter.push(q.sagt); n++; const g = o.gut ? (rng() < 0.5 ? o.gut : o.schlecht) : o; typeof g.wirkung === 'function' ? g.wirkung(T.welt.kontext()) : K.wirke(g.wirkung, T.welt.kontext()); }
   }
   return { T, v, spur, blaetter };
 }
@@ -36,6 +36,12 @@ test('Polar: Eiswand: abrutschen und abseilen bringen einen heil nach unten, die
   }
   assert.equal(wand.blick(H, 'christian'), null, 'ohne Lauf führt die Schicht keine Kamera');
   const T = testWelt(), v = T.view(H, 51, 70); T.welt.stelle({ zeit: '12:00' }); W.los(T.welt.kontext(), 'blau'); for (let i = 0; i < 40; i++) wand.takt(cVon(T, v, H), 50); const p = wand.blick(H, 'christian'); assert.ok(p && Math.abs(p.x - v.u.x) < 0.1); wand.geht(); assert.equal(W.lauf, null, 'Karte gewechselt: aus');
+});
+test('Polar: Eiswand: an jeder Stelle ein eigener Satz, für jeden ein eigener Gedanke; Steigeisen helfen, der Umhang stört', () => {
+  const ids = Object.keys(W.STELLEN), alle = Object.values(W.STELLEN).flatMap(S => [S.sagt, ...S.zuegig, ...S.pruefen]); assert.equal(ids.length, 6); assert.equal(new Set(alle).size, 30);
+  for (const wer of ['christian', 'hildegard', 'viktor', 'ramona', 'micha']) assert.equal(new Set(W.DENKT[wer]).size, 6, wer); assert.equal(new Set(ids.map(id => W.griffRede(id, 'christian').rede[0].sagt)).size, 6);
+  const T = testWelt(); T.view(H, 55, 56); T.welt.stelle({ zeit: '12:00' }); const k = () => T.welt.kontext(), p = () => W.griffRede('weiss-1', 'christian').rede[0].wahl.slice(0, 2).map(o => K.chance(o.chance, k()));
+  const ohne = p(); K.wirke({ gib: { 'polar-steigeisen': 1 } }, k()); const mit = p(); assert.ok(mit.every((q, i) => q > ohne[i] + 0.05), `${ohne} → ${mit}`); K.wirke({ gib: { 'polar-umhang': 1 }, trage: 'polar-umhang' }, k()); assert.ok(p().every((q, i) => q < mit[i] - 0.05));
 });
 test('Polar: vier Gäste klettern von 9 bis 20 Uhr, ihre Stelle folgt allein aus der Uhr', () => {
   assert.equal(W.kletterer({ min: 500, ms: 1 }).length, 0); const a = W.kletterer({ min: 720, ms: 123_456_789 }), b = W.kletterer({ min: 720, ms: 123_456_789 }); assert.equal(a.length, 4); assert.deepEqual(a, b);

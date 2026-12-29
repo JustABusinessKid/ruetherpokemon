@@ -8,11 +8,11 @@ import { decke } from '../polar/decke.js';
 import { anteil, SCHLEUSE, aussenGrad, gradSchleuse } from '../polar/kaelte.js';
 import { glut, uebergang } from '../polar/klang.js';
 import { zeig } from '../polar/lager.js';
-import { P } from '../polar/grund.js';
+import { P, beiMaschinen } from '../polar/grund.js';
 import { park } from '../simwelt.js';
 
 const H = 'park-polarhalle', T = 32, N = hashStr('polar-bild'), klemm = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), DOM = typeof document !== 'undefined';
-const S = { el: null, ab: -1e9, D: null, strom: 'an', stromAb: 0, ruhig: false, koepfe: [], koepfeAb: 0, wegAb: 0, dunkel: 0, glut: 0, bohrN: 0, bohrAb: 0 };
+const S = { el: null, ab: -1e9, D: null, strom: 'an', stromAb: 0, fuchs: null, ruhig: false, koepfe: [], koepfeAb: 0, wegAb: 0, dunkel: 0, glut: 0, bohrN: 0, bohrAb: 0 };
 const flaeche = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), vorrat = new Map(), hol = (k, f) => { if (!vorrat.has(k)) vorrat.set(k, f()); return vorrat.get(k); };
 
 // ---------- Farben: unten die scharfe helle Kante, nach oben in die nächste Farbe hinein ----------
@@ -124,7 +124,7 @@ export function koepfe(c) { // wer gerade atmet: [x, y, Blick, Seed], in Feldern
   if (c.W) for (const { fig, p } of F.sichtbar(c.W, c.L, c.karte, c.view, { n: 6 })) if (out.length < 40 && (!fig.def.tags?.includes('tier') || fig.def.id === P('frost'))) out.push([p.x, p.y, p.dx < 0 ? -1 : 1, fig.seed || 0]);
   return out;
 }
-export const kalt = (karte, x, y) => (karte === 'park' ? x > 301 && x < 458 && y > 212 && y < 351 : karte === H ? x > 68 && x < 84 && y > 22 && y < 35 : false); // Dorf und Eisbar; in der Halle sind es 13 Grad, da sieht man nichts
+export const kalt = (karte, x, y) => (karte === 'park' ? x > 301 && x < 458 && y > 212 && y < 351 && !beiMaschinen(x, y) : karte === H ? x > 68 && x < 84 && y > 22 && y < 35 : false); // Dorf und Eisbar; in der Halle sind es 13 Grad, da sieht man nichts
 function atem(g, c) {
   if (!DOM || S.ruhig || !(kalt(c.karte, c.view.x0, c.view.y1) || kalt(c.karte, c.view.x1, c.view.y1) || kalt(c.karte, (c.view.x0 + c.view.x1) / 2, (c.view.y0 + c.view.y1) / 2))) return;
   if (c.echt - S.koepfeAb > 220 || c.echt < S.koepfeAb) { S.koepfeAb = c.echt; S.koepfe = koepfe(c); }
@@ -211,6 +211,18 @@ function lager(g, c) {
   }
 }
 
+// Der Fuchs tut, was das Blatt sagt: Erschrickt er, rennt er aus dem Bild und bleibt eine Weile fort; fasst er Vertrauen, bleibt er sitzen, solange jemand in der Nähe ist
+const BAU = [[46, 13], [13, 20], [18, 53], [33, 64], [62, 40], [77, 78], [40, 80]];
+function fuchs(c) {
+  const fig = c.W && c.u && F.figur(c.W, P('fuchs')); if (zeig.fuchs) { S.fuchs = fig ? { fig, was: zeig.fuchs, bis: c.echt + 45_000 } : null; zeig.fuchs = null; if (S.fuchs?.was === 'weg') renne(c, fig); }
+  if (!S.fuchs) return; const { was, bis } = S.fuchs, p = F.stand(c.W, fig, c.L);
+  if (!p || p.karte !== c.karte || (was === 'weg' ? c.echt > bis : Math.hypot(p.x - c.u.x, p.y - c.u.y) > 14)) { if (fig.lokal) F.lasse(c.W, fig, c.L); S.fuchs = null; } else if (!fig.lokal) was === 'weg' ? renne(c, fig) : F.halte(c.W, fig, c.L, c.u); // das Blatt ist zu und hat ihn losgelassen
+}
+function renne(c, fig) { // dorthin, wo die Gruppe nicht im Weg steht, dreimal so schnell wie sonst
+  const p = F.stand(c.W, fig, c.L); if (!p) return; const vx = p.x - c.u.x, vy = p.y - c.u.y, wert = ([x, y]) => { const dx = x - c.u.x, dy = y - c.u.y, d = Math.hypot(dx, dy) || 1; return d < 18 ? -2 : (dx * vx + dy * vy) / d / (Math.hypot(vx, vy) || 1); };
+  const z = BAU.reduce((a, b) => (wert(b) > wert(a) ? b : a)), l = F.hole(c.W, fig, c.L, z[0], z[1]); if (l) l.leg.ms /= 3;
+}
+
 const GLOCKE = [51.5, 56.6];
 function glocke(g, c) { if (!drin(c.view, ...GLOCKE, 2)) return; const X = GLOCKE[0] * T, Y = GLOCKE[1] * T, d = Math.sin(c.t / 380) * 2; g.fillStyle = '#5A3A22'; g.fillRect(X - 14, Y - 18, 28, 4); g.fillRect(X - 14, Y - 18, 4, 26); g.fillRect(X + 10, Y - 18, 4, 26); g.fillStyle = '#16302A'; g.fillRect(X - 7 + d, Y - 14, 14, 15); g.fillStyle = '#F2C94C'; g.fillRect(X - 5 + d, Y - 13, 10, 11); g.fillRect(X - 6 + d, Y - 3, 12, 3); g.fillStyle = '#FFF3B8'; g.fillRect(X - 3 + d, Y - 11, 2, 6); }
 
@@ -223,6 +235,7 @@ export default {
       const q = c.u; if (c.karte === 'park' && q && ((q.x > 392 && q.x < 412 && q.y > 194 && q.y < 226) || (q.x > 322 && q.x < 356 && q.y > 274 && q.y < 300))) { const k = c.kx(); if (uebergang(k)) c.fertig?.(k); }
       if (c.karte === H) { const n = c.kx && park(c.kx())?.lies('netze')?.strom; S.strom = c.hell?.ohneStrom ? (n?.notlicht?.an ? 'notlicht' : 'aus') : 'an'; }
     }
+    if (c.karte === H) fuchs(c);
     if (c.karte === H) S.D = decke(c.L, c.s?.pakete?.polar?.decke, S.strom);
     const q = c.u, k = Math.min(1, dt / 900), im = c.karte === 'park' && q && q.x > 394 && q.x < 411, p = im ? (q.y - SCHLEUSE[0]) / (SCHLEUSE[1] - SCHLEUSE[0]) : 0; // Augen gewöhnen sich: in der Mitte am dunkelsten, im Dorf wieder Tag
     S.dunkel += ((im && p > 0 && p < 1.15 ? Math.sin(Math.PI * klemm(p / 1.15)) ** 1.3 : 0) - S.dunkel) * k;
@@ -242,5 +255,5 @@ export default {
   boden(g, c) { if (c.karte === H) { glitzern(g, c); lagerBoden(g, c); maleDecke(c); } else { gang(g, c); toroeffnung(g, c); wagen(g, c); } },
   figuren(g, c) { if (c.karte === H) { lager(g, c); glocke(g, c); } },
   kronen(g, c) { if (c.karte === H) sterne(g, c); else { schleuse(g, c); schilder(g, c); kuehlhaus(g, c); } atem(g, c); },
-  geht() { S.el?.remove(); S.el = null; S.D = null; S.koepfe = []; S.dunkel = 0; S.glut = 0; zeig.geste = null; S.bohrAb = -1e9; },
+  geht() { S.el?.remove(); S.el = null; S.D = null; S.koepfe = []; S.dunkel = 0; S.glut = 0; zeig.geste = null; S.bohrAb = -1e9; if (S.fuchs) { S.fuchs.fig.lokal = null; S.fuchs = null; } zeig.fuchs = null; },
 };

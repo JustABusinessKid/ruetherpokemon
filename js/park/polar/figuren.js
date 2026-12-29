@@ -1,10 +1,11 @@
 // Park-Welt, Paket „polar“: wer in der Polarlichterwelt arbeitet, friert und Spuren liest. Alle gezeichnet (art/park/polar/bilder.py), alle mit ganzem Tag.
-import { P, BILD, fund, summe, strich, brennt } from './grund.js';
+import { P, BILD, fund, summe, strich, brennt, SCHALEN } from './grund.js';
 import { UMHANG, zurueck, runaWahl, brunaRede, aussenGrad } from './kaelte.js';
 import { sturlaRede } from './wand.js';
-import { eddaRede, eddaNah, nilsRede } from './lager.js';
+import { eddaRede, eddaNah, nilsRede, zeig } from './lager.js';
 
 const H = 'park-polarhalle', nachts = { von: '05:30', weg: true };
+const reihum = () => [0, 1].flatMap(n => SCHALEN.map(([, , [x, y]]) => [x + n, y])); // von Feuer zu Feuer: erst Oles fünf Felder, dann die von Frost daneben
 
 export const figuren = [
   // ---------- Dorf ----------
@@ -18,13 +19,13 @@ export const figuren = [
     plausch: [['Ole, wann brennt es?', 'Um sechs. Wie jeden Tag.', 'Ich frag nur.'], ['Kaufst du mal eine?', 'Ich habe Feuer.', 'Feuer hat keine Sahne.']] },
   { id: P('ole'), name: 'Ole', bild: BILD('ole'), zeigName: true, tags: ['personal'],
     tag: [nachts, { von: '10:00', ort: 'park.dorfplatz', platz: 'sitz', haltung: 'steht', tut: 'schichtet Holz auf' }, { von: '13:00', runde: ['park.weg-gletscherspalte', 'park.weg-nordlichtgasse', 'park.dorfplatz'], takt: 25, tut: 'schaufelt Schnee' },
-      { von: '17:50', runde: ['park.dorfplatz', 'park.weg-gletscherspalte', 'park.weg-nordlichtgasse'], takt: 8, tut: 'zündet die Feuerschalen an' }, { von: '18:20', ort: 'park.dorfplatz', platz: 'sitz', haltung: 'steht', tut: 'passt auf das Feuer auf' },
-      { von: '20:30', runde: ['park.dorfplatz', 'park.weg-gletscherspalte'], takt: 8, tut: 'löscht die Feuerschalen' }, { von: '21:10', weg: true }],
+      { von: '18:00', runde: ['park.dorfplatz'], takt: 4, at: reihum(), tut: 'zündet die Feuerschalen an' }, { von: '18:20', ort: 'park.dorfplatz', platz: 'sitz', haltung: 'steht', tut: 'passt auf das Feuer auf' },
+      { von: '20:30', runde: ['park.dorfplatz'], takt: 8, at: reihum(), tut: 'löscht die Feuerschalen' }, { von: '21:10', weg: true }],
     nah: [{ wenn: { tut: 'zündet die Feuerschalen an' }, r: 6, einmal: 'tag', sagt: 'Achtung, Feuer. Das gute.' }, { wenn: { tut: 'passt auf das Feuer auf' }, r: 4, einmal: 'tag', sagt: 'Näher ran. Bart ab ist noch keiner.' }],
     rede: [
-      { wenn: { tut: 'zündet die Feuerschalen an' }, sagt: 'Acht Schalen, ein Streichholz. Das ist der Ehrgeiz. Letzte Woche waren es zwei, da lag es am Wind.', wahl: [{ text: 'Dürfen wir auch mal?', chance: { kunst: 'handeln', basis: 0.6 }, gut: { sagt: 'Ole gibt euch die Fackel. Die Schale brennt beim ersten Versuch. „Naturtalent. Oder zu viel Birkenrinde.“', wirkung: { laune: 6, zaehle: P('angezuendet'), ...fund('anzuenden'), effekt: { art: 'steigt', was: 'stern', gruppe: true } } }, schlecht: { sagt: 'Ole sieht auf eure Ärmel. „Mit dem Stoff nicht. Der brennt schneller als das Holz.“' } }, { text: 'Weitermachen.' }] },
+      { wenn: { tut: 'zündet die Feuerschalen an' }, sagt: 'Vier Schalen und das große Feuer, ein Streichholz. Das ist der Ehrgeiz. Letzte Woche waren es zwei, da lag es am Wind.', wahl: [{ text: 'Dürfen wir auch mal?', chance: { kunst: 'handeln', basis: 0.6 }, gut: { sagt: 'Ole gibt euch die Fackel. Die Schale brennt beim ersten Versuch. „Naturtalent. Oder zu viel Birkenrinde.“', wirkung: { laune: 6, zaehle: P('angezuendet'), ...fund('anzuenden'), effekt: { art: 'steigt', was: 'stern', gruppe: true } } }, schlecht: { sagt: 'Ole sieht auf eure Ärmel. „Mit dem Stoff nicht. Der brennt schneller als das Holz.“' } }, { text: 'Weitermachen.' }] },
       { sagt: ['Kalte Schalen sehen alle gleich aus. Ab sechs erkennt man, wer Holz stapeln kann.', 'Schnee schaufeln ist wie Bügeln. Am nächsten Tag liegt er wieder da.', 'Nachts ist das Dorf am schönsten. Da ist keiner da, der das sagt.'], wahl: [
-        { text: 'Wann brennt es?', sagt: k => (brennt(k.l) ? 'Jetzt. Bis halb neun. Stellen Sie sich dazu, das kostet nichts.' : 'Von sechs bis halb neun. Acht Schalen, vier davon hier am Platz.') },
+        { text: 'Wann brennt es?', sagt: k => (brennt(k.l) ? 'Jetzt. Bis halb neun. Stellen Sie sich dazu, das kostet nichts.' : 'Von sechs bis halb neun. Vier Schalen hier am Platz und das große Feuer unten am Steg.') },
         { text: 'Was ist mit dem Hund?', sagt: 'Der heißt Frost. Er zieht keinen Schlitten, er hat es im Rücken. Er berät.' },
         { text: 'Bis später.' }] }] },
   { id: P('frost'), name: 'Frost', bild: BILD('husky'), tags: ['tier'], tag: [nachts, { von: '10:00', mit: P('ole') }, { von: '21:10', weg: true }],
@@ -59,13 +60,15 @@ export const figuren = [
     tag: [nachts, { von: '08:55', ort: `${H}.forschungslager`, platz: 'personal', was: 'betreuung', tut: 'hält Funkwache' }, { von: '20:15', weg: true }], rede: nilsRede, nah: [{ r: 3.5, einmal: 'tag', sagt: 'Psst. Ich höre gerade Rauschen.' }] },
   // ---------- Gäste ----------
   { id: P('frierer-1'), name: 'Herr in Badehose', bild: BILD('frierer-1'), tags: ['gast', P('frierer')],
-    tag: [nachts, { von: '10:20', ort: 'park.weg-eisspalte', platz: 'treff', tut: 'schwitzt noch' }, { von: '10:50', ort: 'park.dorfplatz', platz: 'sitz', haltung: 'steht', tut: 'zittert' }, { von: '13:30', ort: 'park-arktisstation.kleidung', tut: 'probiert Pullover' }, { von: '14:10', ort: 'park-arktisches-cafe.lounge', platz: 'sitz', tut: 'taut auf' }, { von: '16:30', weg: true }],
+    tag: [nachts, { von: '10:20', ort: 'park.weg-eisspalte', at: [[404, 198], [405, 198]], tut: 'schwitzt noch' }, { von: '10:50', ort: 'park.dorfplatz', at: [[403, 229], [404, 229]], tut: 'zittert' }, { von: '13:30', ort: 'park-arktisstation.kleidung', at: [[3, 8], [4, 8]], tut: 'probiert Pullover' }, { von: '14:10', ort: 'park-arktisches-cafe.lounge', platz: 'sitz', tut: 'taut auf' }, { von: '16:30', weg: true }],
     nah: [{ wenn: { tut: 'zittert' }, r: 4, einmal: 'tag', sagt: 'Im Dschungel w-waren es v-vierundzwanzig Grad!' }],
     rede: [
-      { wenn: { merk: { warm: true } }, sagt: 'Ihre Umhänge haben uns gerettet. Meine Frau will ihren behalten. Ich sage ihr nicht, dass er geliehen ist.' },
-      { wenn: { tut: 'zittert' }, sagt: 'Wir k-kommen aus der Pyramide. Da war es warm. Da sind wir einfach g-geradeaus gegangen.', wahl: [
-        { text: 'Zwei heiße Schokoladen für die beiden (auf unseren Deckel)', wirkung: [{ wirkung: { merke: { warm: true }, laune: 6, zaehle: P('geholfen'), ...fund('frierer'), effekt: { art: 'steigt', was: 'herz' } } }, { wirkung: strich('Schokolade für die Frierenden', 9) }], sagt: 'Bruna trägt sie selbst herüber und macht einen Strich auf den Deckel. Die beiden halten die Tassen wie Pokale.' },
-        { text: 'Zwei Umhänge der Eisbar hergeben', wenn: { hat: { [UMHANG]: 2 } }, zeige: 'immer', sperre: 'Dafür braucht ihr zwei Umhänge. Runa verleiht sie am Einlass der Eisbar.', kostet: { [UMHANG]: 2 }, wirkung: { merke: { warm: true }, laune: 8, zaehle: P('geholfen'), ...fund('frierer') }, sagt: 'Badehose, Umhang, Fellrand. So hat noch nie ein König ausgesehen.' },
+      { wenn: { merk: { schoko: true } }, sagt: 'Ihre Schokolade hat uns gerettet. Meine Frau hat meine gleich mitgetrunken. Ich habe nichts gesagt. Aber ich hätte wieder gekonnt.' },
+      { wenn: { merk: { umhang: true } }, sagt: 'Ihre Umhänge haben uns gerettet. Meine Frau will ihren behalten. Ich sage ihr nicht, dass er geliehen ist.' },
+      { wenn: { tut: 'zittert' }, sagt: 'Wir k-kommen aus der Pyramide. Da war es warm. Da sind wir einfach g-geradeaus gegangen. Und das F-Feuer hier geht erst um sechs an.', wahl: [
+        { text: 'Zwei heiße Schokoladen für die beiden (auf unseren Deckel)', wirkung: [{ wirkung: { merke: { schoko: true }, laune: 6, zaehle: P('geholfen'), ...fund('frierer'), effekt: { art: 'steigt', was: 'herz' } } }, { wirkung: strich('Schokolade für die Frierenden', 9) },
+          { wirkung: { besuch: { figur: P('bruna'), ruft: 'Zweimal heiß, kommt!', rede: [{ sagt: 'Bruna drückt den beiden je eine Tasse in die Hand. „Beide Hände dran. Der Strich steht auf Ihrem Deckel.“ Sie halten die Tassen wie Pokale.', wahl: [{ text: 'Danke, Bruna' }] }] } } }] },
+        { text: 'Zwei Umhänge der Eisbar hergeben', wenn: { hat: { [UMHANG]: 2 } }, zeige: 'immer', sperre: 'Dafür braucht ihr zwei Umhänge. Runa verleiht sie am Einlass der Eisbar.', kostet: { [UMHANG]: 2 }, wirkung: { merke: { umhang: true }, laune: 8, zaehle: P('geholfen'), ...fund('frierer') }, sagt: 'Badehose, Umhang, Fellrand. So hat noch nie ein König ausgesehen.' },
         { text: 'Die Arktisstation verkauft Pullover', sagt: 'P-Pullover. Dass ich da nicht selbst drauf g-gekommen bin.' }] },
       { sagt: 'Man lernt ja nie aus. Morgen nehmen wir eine Hose mit.' }] },
   { id: P('frierer-2'), name: 'Dame im Strandkleid', bild: BILD('frierer-2'), tags: ['gast'], tag: [nachts, { von: '10:20', mit: P('frierer-1') }, { von: '16:30', weg: true }],
@@ -75,10 +78,10 @@ export const figuren = [
     nah: [{ wenn: { tut: 'misst eine Spur nach' }, r: 3, einmal: 'tag', sagt: 'Nicht drauftreten! Das ist ein Beweis!' }],
     rede: [
       { wenn: { flag: P('fuenfte-spur') }, sagt: 'Ich hab dir doch gesagt, da ist noch eine! Vier Zehen, frisch, und auf der Tafel steht sie als Polarfuchs. Aber der auf der Tafel ist aus Plüsch. Plüsch läuft nicht. Der hier kommt, wenn alle weg sind.' },
-      { sagt: 'Ich bin sieben und Spurenleserin. Der Hase hat vorne klein und hinten groß. Erwachsene raten immer Hund.', wahl: [{ text: 'Und welche ist die schwerste?', sagt: 'Der Bär. Weil alle hingucken und keiner zählt. Fünf Zehen! Der Fuchs hat vier.', wirkung: { flag: P('tipp-spuren') } }, { text: 'Viel Erfolg noch' }] }] },
+      { sagt: 'Ich bin sieben und Spurenleserin. Der Hase hat vorne klein und hinten groß. Erwachsene raten immer Hund.', wahl: [{ text: 'Und welche ist die schwerste?', sagt: 'Der Bär. Weil alle hingucken und keiner zählt. Fünf Zehen! Der Fuchs hat vier.' }, { text: 'Viel Erfolg noch' }] }] },
   { id: P('fotografin'), name: 'Frau mit Kamera', bild: BILD('fotografin'), tags: ['gast'],
     tag: [nachts, { von: '09:40', ort: 'park.weg-gletscherspalte', platz: 'treff', tut: 'wartet auf das Licht' }, { von: '10:40', ort: H, platz: 'aussicht', tut: 'fotografiert die Decke' }, { von: '15:30', ort: 'park-arktisches-cafe.lounge', platz: 'sitz', tut: 'sortiert Bilder' }, { von: '17:40', ort: 'park.dorfplatz', platz: 'sitz', haltung: 'steht', tut: 'fotografiert das Feuer' }, { von: '19:30', weg: true }],
-    rede: [{ sagt: ['Für Polarlicht braucht man Geduld. In Norwegen elf Nächte. Hier kommt es jede Viertelstunde in einer anderen Farbe.', 'Nicht knipsen. Warten. Grün, Blau, Violett, das wandert. Wenn man eins hat, kommt das nächste.'], wahl: [{ text: 'Wo steht man am besten?', sagt: 'In der Halle vorn an den beiden Schildern. Im Dorf beim Feuer, ab sechs. Und nachts, wenn sie das Licht herunterdrehen. Da ist es am ehrlichsten.' }, { text: 'Danke' }] }] },
+    rede: [{ sagt: ['Für Polarlicht braucht man Geduld. In Norwegen elf Nächte. Hier kommt es alle zwanzig Minuten in einer anderen Farbe.', 'Nicht knipsen. Warten. Grün, Blau, Violett, das wandert. Wenn man eins hat, kommt das nächste.'], wahl: [{ text: 'Wo steht man am besten?', sagt: 'In der Halle vorn an den beiden Schildern. Im Dorf beim Feuer, ab sechs. Und nachts, wenn sie das Licht herunterdrehen. Da ist es am ehrlichsten.' }, { text: 'Danke' }] }] },
   // ---------- Und einer, den keiner angestellt hat: Er kommt, wenn die Halle leer ist ----------
   { id: P('fuchs'), name: 'Polarfuchs', bild: BILD('fuchs'), tags: ['tier'],
     tag: [{ von: '05:30', runde: [`${H}.station-spuren`, H, `${H}.lichtung`], takt: 9, tut: 'schnuppert' }, { von: '08:00', weg: true }, { von: '20:40', runde: [`${H}.station-spuren`, H, `${H}.forschungslager`, `${H}.lichtung`], takt: 9, tut: 'schnuppert' }],
@@ -86,6 +89,7 @@ export const figuren = [
     rede: [
       { wenn: { flag: P('fuchs-zahm') }, sagt: 'Er kennt euch. Er sitzt da, als gehöre ihm die Halle. Nach Feierabend stimmt das auch.' },
       { sagt: 'Ein Polarfuchs, und dieser ist nicht aus Plüsch. Er sieht euch an. Der Schwanz zuckt.', wahl: [
-        { text: 'Ganz still hocken und warten', chance: { basis: 0.5, zustand: { [P('aufgewaermt')]: 0.25, [P('froestelt')]: -0.15, [P('durchgefroren')]: -0.3, betrunken: -0.3 } }, dauert: 5, gut: { sagt: 'Eine Minute. Zwei. Dann riecht er an euren Schuhen, niest und bleibt sitzen.', wirkung: { flag: P('fuchs-zahm'), laune: 12, tagebuch: 'Nachts in der Halle wohnt ein echter Polarfuchs. Auf keiner Liste.', ...fund('fuchs'), effekt: { art: 'steigt', was: 'herz' } } }, schlecht: { sagt: 'Einem knackt das Knie. Der Fuchs ist weg, bevor es fertig geknackt hat. Er kommt wieder.' } },
+        { text: 'Ganz still hocken und warten', chance: { basis: 0.5, zustand: { [P('aufgewaermt')]: 0.25, [P('froestelt')]: -0.15, [P('durchgefroren')]: -0.3, betrunken: -0.3 } }, dauert: 5, gut: { sagt: 'Eine Minute. Zwei. Dann riecht er an euren Schuhen, niest und bleibt sitzen.', wirkung: [{ wirkung: { flag: P('fuchs-zahm'), laune: 12, tagebuch: 'Nachts in der Halle wohnt ein echter Polarfuchs. Auf keiner Liste.', ...fund('fuchs'), effekt: { art: 'steigt', was: 'herz' } } }, { wirkung: () => { zeig.fuchs = 'bleibt'; } }] },
+          schlecht: { sagt: 'Einem knackt das Knie. Der Fuchs ist weg, bevor es fertig geknackt hat. Er kommt wieder.', wirkung: () => { zeig.fuchs = 'weg'; } } }, // was er dann tut, führt js/park/bild/polar.js aus
         { text: 'In Ruhe lassen', sagt: 'Er nickt fast.' }] }] },
 ];

@@ -1,16 +1,19 @@
 // Park-Paket „polar“: Kälte, Deckel, Schleuse, Decke, Forschungslager, Entdeckungen, so wie man sie im Spiel erreicht
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { testWelt } from './hilfe.mjs';
+import { testWelt, KARTEN } from './hilfe.mjs';
 import * as K from '../../js/ibiza/kern.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { setSimulation } from '../../js/park/simwelt.js';
 import polar from '../../js/park/polar/index.js';
-import { ALBUM, MOTIVE, summe, brennt, clean, st } from '../../js/park/polar/grund.js';
+import { ALBUM, MOTIVE, SCHALEN, summe, brennt, clean, st, beiMaschinen } from '../../js/park/polar/grund.js';
+import { FEUER } from '../../js/park/bild/karten.gen.js';
+import { kletterer } from '../../js/park/polar/wand.js';
 import { KALT, UMHANG, schritt, gradSchleuse } from '../../js/park/polar/kaelte.js';
+import { kalt as kaltAtem } from '../../js/park/bild/polar.js';
 import { decke, stelleDecke, helligkeit } from '../../js/park/polar/decke.js';
 import { schleusenklang, kuehlhausklang, glut, uebergang } from '../../js/park/polar/klang.js';
-import { meldung, offene } from '../../js/park/polar/lager.js';
+import { meldung, offene, BOHRT, zeig } from '../../js/park/polar/lager.js';
 
 const H = 'park-polarhalle', kalt = T => T.welt.stand.werte[KALT];
 const hat = (T, id, a = ALBUM) => T.welt.stand.alben[a]?.[`polar-${a === ALBUM ? 'e' : 'm'}-${id}`] != null;
@@ -120,8 +123,17 @@ test('Polar: Entdeckungen am Ort haben eine Handlung mit Folge', () => {
 
 test('Polar: Feuerschalen von 18:00 bis 20:30 Uhr, davor sagt die Schale, wann', () => {
   assert.ok(!brennt({ min: 1079 }) && brennt({ min: 1085 }) && brennt({ min: 1225 }) && !brennt({ min: 1235 }));
-  const T = an('19:00', 'park', 388, 230); T.welt.punkt('polar-schale'); assert.equal(T.welt.blatt?.art, 'akt'); for (let i = 0; i < 400 && !hat(T, 'feuer'); i++) { T.welt.takt(500); T.e.t += 500; } assert.ok(hat(T, 'feuer'));
-  const M = an('12:00', 'park', 388, 230); M.welt.punkt('polar-schale-kalt'); assert.match(M.welt.blatt.text, /18 Uhr/);
+  assert.equal(SCHALEN.length, 5); const G = an('12:00', 'park', 396, 240).welt.figuren.N.G.park;
+  for (const [i, [x, y, vor]] of SCHALEN.entries()) {
+    assert.ok(FEUER.some(([fx, fy, , , an]) => an && Math.hypot(fx / 32 - x, fy / 32 - y) < 0.05), `${i}: Dort steht auf der Karte ein Feuer`); assert.ok(!beiMaschinen(x, y), `${i}: liegt in der Polarlichterwelt`);
+    const d = Math.hypot(vor[0] + 0.5 - x, vor[1] + 0.5 - y); assert.ok(G.frei(...vor) && d > 1.4 && d < 3.4, `${i}: davor ist Platz, nicht im Feuer und nah genug zum Wärmen (${d})`);
+    for (const [zeit, art] of [['19:00', 'akt'], ['12:00', 'rede']]) { // antippen wie mit dem Finger
+      const T = an(zeit, 'park', ...vor), u = T.welt.tipp(x, y); assert.ok(u, `${i}: der Tipp trifft`); for (let n = 0; n < 8 && !T.welt.blatt; n++) T.welt.takt(250); assert.equal(T.welt.blatt?.art, art, `Schale ${i} um ${zeit}`);
+      if (art === 'rede') { assert.match(T.welt.blatt.text, /18 Uhr/); continue; }
+      T.welt.takt(500); const q = T.welt.kontext().stehen(); assert.ok(q.every(([a, b]) => Math.hypot(a - x, b - y) > 1), `${i}: Keiner steht in der Schale`);
+      if (!i) { for (let n = 0; n < 400 && !hat(T, 'feuer'); n++) { T.welt.takt(500); T.e.t += 500; } assert.ok(hat(T, 'feuer')); }
+    }
+  }
 });
 
 test('Polar: Fotomotive nur im richtigen Moment, Abdrücken zählt einmal', () => {
@@ -133,7 +145,50 @@ test('Polar: Fotomotive nur im richtigen Moment, Abdrücken zählt einmal', () =
 test('Polar: Ole zündet an, die Frierenden bekommen Schokolade, nachts kommt der Fuchs', () => {
   const O = an('18:06', 'park', 397, 240, { rng: () => 0.01 }); O.welt.sprich('polar-ole'); waehle(O, /auch mal/); zu(O); assert.ok(hat(O, 'anzuenden'));
   O.welt.sprich('polar-frost'); waehle(O, /Streicheln/); zu(O); assert.ok(hat(O, 'frost'));
-  const G = an('12:00', 'park', 397, 240); G.welt.sprich('polar-frierer-1'); assert.ok(G.welt.blatt.wahl.find(o => /Zwei Umhänge/.test(o.text)).aus, 'ohne Umhänge grau, mit Grund'); waehle(G, /Zwei heiße/); zu(G); assert.ok(hat(G, 'frierer')); assert.ok(summe(G.welt.kontext()) > 0); G.welt.sprich('polar-frierer-1'); assert.match(G.welt.blatt.text, /gerettet/);
+  const G = an('12:00', 'park', 397, 240); G.welt.sprich('polar-frierer-1'); assert.ok(G.welt.blatt.wahl.find(o => /Zwei Umhänge/.test(o.text)).aus, 'ohne Umhänge grau, mit Grund'); waehle(G, /Zwei heiße/); assert.equal(G.welt.blatt.name, 'Bruna', 'Bruna bringt sie selbst'); zu(G); assert.ok(hat(G, 'frierer')); assert.ok(summe(G.welt.kontext()) > 0); G.welt.sprich('polar-frierer-1'); assert.match(G.welt.blatt.text, /Schokolade hat uns gerettet/);
+  const U = an('12:00', 'park', 397, 240); K.wirke({ gib: { [UMHANG]: 3 } }, U.welt.kontext()); U.welt.sprich('polar-frierer-1'); waehle(U, /Zwei Umhänge/); zu(U); assert.equal(U.welt.stand.tasche[UMHANG], 1); U.welt.sprich('polar-frierer-1'); assert.match(U.welt.blatt.text, /Umhänge haben uns gerettet/);
   const N = an('22:30', H, 71, 66, { rng: () => 0.01 }); N.welt.sprich('polar-fuchs'); waehle(N, /still hocken/); for (let i = 0; i < 40 && !hat(N, 'fuchs'); i++) { N.welt.takt(1000); N.e.t += 1000; } assert.ok(hat(N, 'fuchs'));
   const M = an('12:00', H, 71, 66); assert.equal(F.stand(M.welt.figuren, F.figur(M.welt.figuren, 'polar-fuchs'), M.welt.lage)?.karte ?? null, null, 'tagsüber sieht ihn keiner');
+});
+
+test('Polar: Die beiden Frierenden bleiben zusammen, Ole geht um sechs von Feuer zu Feuer', () => {
+  const wo = (T, id) => F.stand(T.welt.figuren, F.figur(T.welt.figuren, id), T.welt.lage);
+  for (const zeit of ['10:45', '11:30', '13:00', '13:58', '15:00']) { const T = an(zeit, 'park', 397, 238), a = wo(T, 'polar-frierer-1'), b = wo(T, 'polar-frierer-2'), d = Math.hypot(a.x - b.x, a.y - b.y); assert.equal(a.karte, b.karte); assert.ok(d > 0.3 && d < 1.6, `${zeit}: ${d.toFixed(1)} Felder`); }
+  const nah = SCHALEN.map(() => 99), T = an('18:00', 'park', 397, 238);
+  for (let m = 0; m < 20; m += 0.25) { zu(T); T.vor(0.25); const q = wo(T, 'polar-ole'); SCHALEN.forEach(([x, y], i) => { nah[i] = Math.min(nah[i], Math.hypot(q.x - x, q.y - y)); }); }
+  assert.ok(nah.every(d => d < 3.4), `Oles Abstand zu jedem Feuer: ${nah.map(d => d.toFixed(1))}`);
+});
+
+test('Polar: Im Reich der Maschinen ist es warm, auch wo das Rechteck der Polarlichterwelt hinreicht; im ganzen Dorf ist es kalt', () => {
+  const T = testWelt(), v = T.view('park', 396, 240), G = T.welt.figuren.N.G.park, n = { kalt: 0, warm: 0 }; T.welt.stelle({ zeit: '12:00' });
+  const U = polar.umwelt[0].wenn; // Dorf
+  for (let y = 226; y <= 350; y += 3) for (let x = 302; x <= 456; x += 3) { if (!G.frei(x, y)) continue; v.u.x = x + 0.5; v.u.y = y + 0.5; T.welt.takt(300); const k = T.welt.kontext(), tor = k.orte.has('park.tor-kohle'), glut = beiMaschinen(x + 0.5, y + 0.5); assert.equal(U(k), !tor && !glut, `${x}, ${y}`); if (glut) assert.ok(!kaltAtem('park', x + 0.5, y + 0.5), `Atem bei ${x}, ${y}`); n[glut ? 'warm' : 'kalt']++; }
+  assert.ok(n.kalt > 100 && n.warm > 15, JSON.stringify(n));
+});
+
+test('Polar: Jedes Fotomotiv hat einen Moment, in dem es da ist, und einen, in dem es fehlt', () => {
+  const T = an('12:00', 'park', 397, 238), k = T.welt.kontext(), motive = polar.punkte.filter(p => p.id.startsWith('polar-motiv-')); assert.equal(motive.length, 14);
+  const wetter = [k.l.wetter, { ...k.l.wetter, schnee: true, schoen: false }], da = new Map(motive.map(p => [p.id, new Set()])), S = st(k);
+  for (const w of wetter) for (const form of [null, 'krone']) for (let min = 330; min < 1740; min += 5) { const l = { ...k.l, min, zeit: K.hhmm(min), ms: k.l.ms + (min - k.l.min) * K.MIN_MS, wetter: w }; S.decke = form && { form, farbe: 'gruen', ab: l.ms - 60_000, bis: l.ms + 600_000 }; const q = { ...k, l }; for (const p of motive) da.get(p.id).add(K.gilt(p.wenn, q)); }
+  for (const [id, s] of da) assert.ok(s.has(true) && s.has(false), `${id}: ${[...s]}`);
+  const wand = motive.find(p => p.id === 'polar-motiv-wand'); assert.equal(kletterer({ ...k.l, min: 1320 }).length, 0); assert.ok(!K.gilt(wand.wenn, { ...k, l: { ...k.l, min: 1320 } }), 'um 22 Uhr hängt keiner in der Wand');
+});
+
+test('Polar: Der Fuchs rennt weg, wenn das Knie knackt, und bleibt sitzen, wenn er vertraut', () => {
+  for (const [wuerfel, was] of [[0.99, 'weg'], [0.01, 'bleibt']]) {
+    const T = an('22:30', H, 71, 66, { rng: () => wuerfel }), W = T.welt.figuren, fig = F.figur(W, 'polar-fuchs'), wo = () => F.stand(W, fig, T.welt.lage), p0 = wo(), v = T.view(H, Math.floor(p0.x), Math.floor(p0.y) + 2);
+    zu(T); T.welt.takt(16); zu(T); T.welt.sprich('polar-fuchs'); waehle(T, /still hocken/); assert.equal(zeig.fuchs, was); assert.match(T.welt.blatt.text, was === 'weg' ? /ist weg/ : /bleibt sitzen/);
+    const start = wo(), lauf = n => { for (let i = 0; i < n; i++) { T.e.t += 100; T.welt.takt(100); } }; lauf(20); if (T.welt.blatt) T.welt.zu(); lauf(40);
+    const p = wo(), d = Math.hypot(p.x - v.u.x, p.y - v.u.y); if (was === 'weg') assert.ok(d > 14, `aus dem Bild: ${d.toFixed(1)}`); else assert.ok(Math.hypot(p.x - start.x, p.y - start.y) < 0.6, 'sitzt noch da');
+    if (was === 'bleibt') { v.u.x = 40; v.u.y = 40; lauf(300); assert.ok(!fig.lokal, 'geht die Gruppe, geht er seiner Wege'); } else { lauf(500); assert.ok(!fig.lokal, 'er kommt wieder'); }
+    T.welt.verlaesst?.();
+  }
+});
+
+test('Polar: Texte halten, was sie sagen: Bohrzeit, Skulptur, Logbuch, Wechsel der Decke', () => {
+  assert.ok(BOHRT[1] < BOHRT[2] && BOHRT[2] < BOHRT[3]);
+  for (const [n, re] of [[1, /^Zwei Meter/], [3, /^Dreißig Meter/]]) { const T = an('12:00', H, 71, 60); T.welt.punkt('polar-bohrer'); const m = T.welt.lage.min; waehle(T, re); for (let i = 0; i < 100; i++) { T.welt.takt(100); T.e.t += 100; } const um = T.welt.lage.min - m; assert.ok(um > BOHRT[n] && um < BOHRT[n] + 3, `${n}: ${um.toFixed(1)} Minuten`); }
+  const S = an('13:00', H, 81, 25); S.welt.punkt('polar-skulptur'); assert.match(S.welt.blatt.text, /Bär/); assert.ok(K.stellen(`${H}.eisbar`, 'geraet', 'eisskulptur')[0][0] === 82.5, 'der Bär steht an der ersten Stelle (tools/park/innen_polar_halle.py)'); waehle(S, /natürlich/); assert.equal(S.welt.blatt.name, 'Runa', 'Runa kommt selbst');
+  const L = an('12:00', H, 48, 22); L.welt.punkt('polar-logbuch'); assert.match(L.welt.blatt.text, /Tag 42[^.]*\. Danach ist Platz/); assert.match(polar.sammlungen[ALBUM].eintraege.find(e => e.id === 'polar-e-logbuch').text, /Tag 42/);
+  assert.match(JSON.stringify(polar.figuren.find(f => f.id === 'polar-fotografin').rede), /alle zwanzig Minuten/); const a = decke({ min: 720, ms: 0, tag: 3 }), b = decke({ min: 740, ms: 0, tag: 3 }); assert.notEqual(a.farbe, b.farbe);
 });
