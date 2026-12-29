@@ -1,7 +1,7 @@
 // Park-Welt: Posten in den Bereichen, in die nur das Personal darf (Merkmal nur-personal, im Hafenhotel verboten). Gehört zum Grundpaket (basis.js).
 // An jeder ersten Stelle personal eines solchen Bereichs und an jeder Stelle [x, y, 'posten'] steht rund um die Uhr jemand, Tag- und Nachtdienst. Von dort sieht man jedes Feld
 // der Bereiche (test/park/personal.test.mjs). Wer ohne Generalschlüssel erwischt wird, wird angesprochen und hinausgebracht; der Chef wird gegrüßt.
-// Ein neuer Bereich braucht nur sein Merkmal und eine Stelle personal, eine neue Karte dazu eine Zeile in RAUS.
+// Ein neuer Bereich braucht nur sein Merkmal und eine Stelle personal, deren Rolle in DIENST steht, eine neue Karte dazu eine Zeile in RAUS.
 import { ZUSATZ_ORTE as ORTE } from './orte/index.js';
 
 const ZU = Object.entries(ORTE).filter(([, o]) => o.tags?.includes('nur-personal') || o.tags?.includes('verboten'));

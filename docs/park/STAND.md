@@ -7,24 +7,30 @@ Abgehakt wird nur, was gebaut **und** geprüft ist. Nach einer Unterbrechung zue
 
 ## Lage
 
-- **Stand 28.12.2026, 23 Uhr:** Die sechs Rechenkerne der Simulation (`bahnen`, `gaeste`, `betrieb`, `netze`, `sicherheit`, `leitung`) sind gebaut, geprüft und hier zusammengeführt (`test/park/`: 248 bestanden). Zingst liegt im Mai, Karneval 2027 ist ausgebaut. Im Bau, je im eigenen Worktree: Karte (`pk-karte`), Servicegänge (`pk-gaenge`, fertig, noch nicht eingemischt), Innenräume (`pk-in-*`), Rahmen (`pk-r1` bis `pk-r5`).
-- **Nächster Schritt:** Rahmenpaket R4 (Füllung, Brücke zur Simulation), danach Karten umziehen (`tools/park/umzug.py`), Türen verbinden, Inhalts-Pakete.
-- **Gelöst am 29.12.2026 (`pk-einlass`):** 10.000 Gäste um 12 Uhr. Einlass 3.600 statt 1.800 je Stunde (Sebis Entscheidung), am Spitzentag sind um 12 Uhr 9.979 (`gaeste`) und 10.000 (`leitung`) im Park; bei jedem Wetter und jedem Ruf. Nach der Prüfung nachgebessert: ein Stand und eine Meldung am Tor, der Stopp zählt als Wartezeit, Helfer gehen zu Fuß zurück, bei einer Räumung wird kein Abschnitt mehr rot (200 Läufe je Fall). Belege in `test/park/sim-einlass.test.mjs` (`test/park/`: 258 bestanden).
-- **Bekannte Fehler:** Bereitschaftsteam unter 60 Sekunden nur im Park und nur, solange er offen ist (`docs/park/sim-sicherheit.md`); Verschleiß der Fahrgeschäfte in `bahnen` und `netze` doppelt geführt. Der Verbund der sechs Rechenkerne steht in `js/park/sim/bund.js` (`docs/park/sim-bund.md`), nachgearbeitet am 29.12.2026: eine Zählung von Gästen und Umsatz, eine Öffnungszeit für alle, je Zustellung ein Test; im Spiel ist er noch nicht angeschlossen.
-- **Wichtige Entscheidungen:** siehe `docs/park/ANNAHMEN.md`.
-- **Fehlt von außen:** nichts. Die JSON kam am 28.12.2026 um 19:11 Uhr nach.
-- **Stand 29.12.2026, Stufe 1 fertig, Stufe 2 als Karte fertig (Branch `pk-karte`):** Die Karte `park` ist gebacken (2.896 Bildstücke, 107,9 MB, `art/ibiza/in-park/`), alle vier Welten, Betriebshof und Umland sind gezeichnet, keine Naht an den Blockgrenzen.
-  Die Ebene `park-gaenge` ist eingemischt, die 27 Kulissentüren sind auf der Außenkarte zu sehen. Befehle, Messwerte, Schwächen je Bereich: `docs/park/karte.md`, „Bilder: Backstraße“; Gänge: `docs/park/gaenge.md`; Anleitung zum Zeichnen: `tools/park/NOTES.md`.
-  Prüfung: `node --test "test/park/*.test.mjs"` (23 von 23), `zusatzkarten`, `seite`, `rahmen` (23 von 23), Firefox in Handybreite an sechzehn Stellen ohne Fehler in der Konsole.
-- **Nachbesserung 29.12.2026 (Branch `pk-karte`):** Farben der Bildstufen 1 bis 4 ohne Sprung an Stückgrenzen, gezeichnete Körper sind fest (Autos, Busse, Einlass, Stände, Fabrikhof, Stahltor), 47 Türen haben einen Vorbau, alle zehn Notgassen liegen,
-  die 649 Felder der Gänge stehen als Liste im Test. Danach noch einmal nachgebessert: Klettertürme und Torpfeiler sind fest, wie sie im Bild stehen (am Bild gemessen), Schlangen stehen auf dem Läufer statt unter dem Vordach, vor jeder Tür ist Platz für zwei. Einzelheiten: `docs/park/karte.md` („Festes auf begehbaren Feldern“, „Notgassen“, „Besuchertüren“, „Größe“).
-- **Nächster Schritt:** Mit dem Rahmen der zweiten Welt (`pk-r1` bis `pk-r5`) zusammenführen, dann `python tools/park/gaenge.py daten` und `python tools/park/spiel.py` (Türziele mit Feld), Bildschicht für `js/ibiza/park/licht.gen.js`, `sw.js` neu erzeugen.
-- **Notgassen:** zehn von zehn (3 Felder breit, zusammen 637 m, jedes geänderte Feld in `tools/park/data/notgassen.json`). Die zu Notausgang 3 und 4 laufen zwischen zwei Häusern der Hotelzeile hindurch, die zu 3 über einen Steg.
-- **Bekannte Fehler:** (1) behoben. (2) Unten steht „Wasserfallgrotte (kapsel, 1500 Euro, 329/181)“; laut JSON und Auftrag liegt sie bei 340/188 (329/181 ist „Hinter dem Wasserfall“).
-  (3) `test/ibiza-welt/langlauf.test.mjs`, „Urlaub 13“, schlägt fehl, seit `park` eingetragen ist („Gespräche ohne Ende“: Ousmane, Paket `laeden`); ohne `park` läuft er durch. Einzelheiten in `docs/park/karte.md`, „Was fehlt“.
-  (4) Bis zum neuen Rahmen führt jede Kulissentür an den Zugang Sicherheitszentrale. (5) Nachtlicht des Parks liegt nur als Daten vor.
-- **Wichtige Entscheidungen:** `docs/park/ANNAHMEN.md`; zur Karte `docs/park/karte.md` (Türen ohne Ziel als Kulisse, Regeln der Notgassen, Arten und Merkmale der Orte, Stellen der versteckten Unterkünfte, Festes auf begehbaren Feldern, Rundung der Farben in den gröberen Bildstufen).
-- **Fehlt von außen:** nichts.
+Stand 29.12.2026, Branch `pk-bau`. Dieser Abschnitt wird überschrieben, nicht verlängert; was war, steht in den Commits.
+
+**Steht und ist geprüft**
+
+- **Karten:** alle 82 in `js/park/karten/`, `js/park/orte/`, `art/park/` (132,9 MB, davon `park` 107,9). 1.387 Orte. Die Ibiza-Welt enthält keine Park-Karte mehr.
+- **Türen:** 61 Haustüren, 27 Treppen und Lifte in die Gänge, 18 Toiletten auf eine Karte, Notausgänge, 13 Unterkünfte mit Zugang und Fluchtweg. Jede führt an ihr Feld und zurück; `test/park/rundgang.test.mjs`
+  geht durch alle 366 Türfelder. In Firefox (412 × 780) alle 82 Karten angesehen, dazu verborgene Türen, Toiletten und Gebäudetüren angetippt: kein Seitenfehler, keine fehlende Datei.
+- **Personalbereiche:** 74 Bereiche auf 17 Karten, rund um die Uhr besetzt (`js/park/personal.js`). Ohne Generalschlüssel wird man angesprochen und hinausgebracht.
+- **Rahmen der zweiten Welt:** Füllung, Grundpaket, Einstieg über „Project Stealth“ und ab 1.2.2027 über das Charter-Ziel, Ansicht in 1,28 m je Feld.
+- **Rechenkerne** der Simulation: `bahnen`, `gaeste`, `betrieb`, `netze`, `sicherheit`, `leitung`, dazu der Verbund `js/park/sim/bund.js`. 10.000 Gäste um 12 Uhr am Spitzentag.
+- **Bildrate** in Firefox auf diesem Rechner, zweifache Pixeldichte, beim Laufen: 33 bis 39 Bilder je Sekunde in allen vier Welten, den Gängen und dem Hafenhotel; der Pool auf Ibiza mit derselben Messung 36 bis 37.
+
+**Läuft gleichzeitig in eigenen Branches:** `pk-bau-sim` (die Welt zeigt, was die Simulation rechnet), `pk-bau-bild` (Licht, Rand der Karte, Wetter im Bild).
+
+**Nächster Schritt:** die drei Branches zusammenführen, `python tools/make_sw.py`, dann die 20 Inhalts-Pakete (`docs/park/welt.md`, „Pakete“). Bis dahin sind die Räume eingerichtet und begehbar, zu tun gibt es darin noch nichts.
+
+**Bekannte Fehler und Lücken**
+
+- Die Lounge ist eine Einbahnstraße: Der Ausgang führt an das Startfeld des Parks, aus dem Park führt keine Tür zurück (das Paket `einzug` oder `lounge` braucht sie).
+- Bereitschaftsteam unter 60 Sekunden nur im Park und nur, solange er offen ist (`docs/park/sim-sicherheit.md`). Verschleiß der Fahrgeschäfte in `bahnen` und `netze` doppelt geführt.
+- 506 Häuser und 161 Felsmassive statt der 731 Kulissenbauten des Auftrags (`docs/park/karte.md`, „Häuser“).
+- Am Handy hat den Park noch niemand gespielt.
+
+**Entscheidungen:** `docs/park/ANNAHMEN.md`. **Fehlt von außen:** nichts.
 
 ## Übertragung: 3D-Auftrag → Welt wie Ibiza
 
@@ -208,7 +214,7 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 - [ ] Verkehr unten: Elektrokart selbst fahren, Transporter, Reinigungsmaschinen, Ladestationen im Kart-Depot
 - [ ] Zutritt per Karte, offene Türen melden sich in der Zentrale
 
-**Zugänge (Treppe und Lastenaufzug, oben als Kulissentür getarnt; Türziele mit Feld erst mit dem Rahmen der zweiten Welt)**
+**Zugänge (Treppe und Lastenaufzug, oben als Kulissentür getarnt; jede führt an ihr Feld und zurück, `test/park/rundgang.test.mjs`)**
 - [x] Sicherheitszentrale (336/240)
 - [x] Verwaltung (470/463)
 - [x] Mitarbeiterkantine (500/463)
@@ -420,6 +426,8 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 
 ## Stufe 8: Innenräume, Restaurants, Shops, versteckte Unterkünfte
 
+Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreichbar (`test/park/innen-*.test.mjs`, `rundgang.test.mjs`). Offen steht, wozu noch etwas gehört, das man dort tun kann: Karte, Sortiment, Öffnungszeiten, Einladung.
+
 **Gastronomie (Küche mit Warenaufzug, Spülküche, Kühlzelle, Müllschleuse; Karte laut Detailbuch D)**
 - [ ] Kesselhaus (Maschinen): Burger, Pulled Pork, Steakburger, gefüllte Backkartoffeln; 200 Plätze, bis 2 Stunden nach Parkschluss
 - [ ] Der Dampfkessel (Maschinen): Premium-Sandwiches mit Iberico, Steak, Hähnchen, Ei, Fisch, dazu einfache Sorten; 80 Außenplätze, bis 2 Stunden nach Parkschluss
@@ -449,60 +457,60 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 - [ ] Fotodruck an jeder großen Bahn, Einkäufe ins Hotel oder zum Ausgang
 
 **Innenaufteilung Halle und Pyramide**
-- [ ] Eiswand · Kletterpark (536/415, 23 × 30 m)
-- [ ] Forschungslager (560/414, 20 × 26 m)
-- [ ] Eisbar (562/364, 20 × 22 m)
-- [ ] Die Legende des Nordlichts · Dark Ride (518/364, 59 × 22 m)
-- [ ] Tempelsaal · Fine Dining (438/170, 26 × 19 m)
-- [ ] Der Tempelwächter · Shop (469/168, 26 × 16 m)
-- [ ] Dark Ride · Grabkammern (454/192, 56 × 18 m)
-- [ ] Tempelbar · Katakomben (435/209, 19 × 13 m)
+- [x] Eiswand · Kletterpark (536/415, 23 × 30 m)
+- [x] Forschungslager (560/414, 20 × 26 m)
+- [x] Eisbar (562/364, 20 × 22 m)
+- [x] Die Legende des Nordlichts · Dark Ride (518/364, 59 × 22 m)
+- [x] Tempelsaal · Fine Dining (438/170, 26 × 19 m)
+- [x] Der Tempelwächter · Shop (469/168, 26 × 16 m)
+- [x] Dark Ride · Grabkammern (454/192, 56 × 18 m)
+- [x] Tempelbar · Katakomben (435/209, 19 × 13 m)
 
 **Hafenhotel, 150 Zimmer**
-- [ ] Lobby als Kontor der Reederei, Terrasse zum Hafen
-- [ ] Hotelbar mit Panoramafenster, drei Séparées nur auf Einladung
-- [ ] 105 Standardzimmer (24 m²), 30 Familienzimmer (34 m², Kojenbetten), 15 Suiten (55 m²)
-- [ ] Eigentümersuite mit eigenem Aufzug und Büro
-- [ ] Personalflur, Wäscheschacht, Lastenaufzug zum Servicegang
+- [x] Lobby als Kontor der Reederei, Terrasse zum Hafen
+- [ ] Hotelbar mit Panoramafenster, drei Séparées nur auf Einladung (gebaut, die Einladung fehlt)
+- [x] 105 Standardzimmer (24 m²), 30 Familienzimmer (34 m², Kojenbetten), 15 Suiten (55 m²)
+- [x] Eigentümersuite mit eigenem Aufzug und Büro
+- [x] Personalflur, Wäscheschacht, Lastenaufzug zum Servicegang
 - [ ] Hotelgäste bis 23 Uhr in der Hafenstadt, Übergänge dann geschlossen
 
 **Polarforschungsstation, 80 Zimmer**
-- [ ] Forscherkabinen: Metallwände, Messgeräte, Funkgeräusche, Bullaugen mit Polarlicht
-- [ ] Premiumzimmer mit Polarlicht-Glasdecke
-- [ ] Temperierter Gang zur Halle, bis 23 Uhr Zugang zur Polarlichterwelt
-- [ ] Rettungswege aus jedem Flur ins Freie
+- [ ] Forscherkabinen: Metallwände, Messgeräte, Funkgeräusche, Bullaugen mit Polarlicht (gebaut, die Geräusche fehlen)
+- [x] Premiumzimmer mit Polarlicht-Glasdecke
+- [ ] Temperierter Gang zur Halle, bis 23 Uhr Zugang zur Polarlichterwelt (der Gang führt in die Halle, die Uhrzeit fehlt)
+- [x] Rettungswege aus jedem Flur ins Freie
 
 **Versteckte Unterkünfte (jede mit zweitem Fluchtweg über den Servicegang, Frischluft, Brandmelder, Notlicht, Notruf)**
-- [ ] Maschinenkammer (signature, 1000 Euro, 186/403): Ingenieursbunker unter der Gießhalle, Kupferrohre, Bullauge auf die Schienen. Zugang im Servicegang, beschriftet als Wartungstür.
-- [ ] Dschungelversteck (signature, 2000 Euro, 491/150): Baumhaus in den Trägern des Dschungel-Schwebers, Leiter in einer Ruine, Glasfront zur Pyramide, Hängematte.
-- [ ] Unterwasserkapsel (signature, 3000 Euro, 215/269): unter dem Hafenbecken, Glasdecke und zwei Glaswände, Holz, Kamin. Tür sieht aus wie ein Lagerraum.
-- [ ] Hinter dem Wasserfall (signature, 4000 Euro, 329/181): Raum im Fels, Glasfront hinter der Wasserwand, Steinbadewanne.
-- [ ] Das Herz der Pyramide (signature, 5000 Euro, 454/186): Suite auf halber Höhe, Geheimgang hinter einem Regal im Shop, Glaswand zum Schacht der Wildwasserbahn, Butlerservice.
-- [ ] Untergrundgrotte (kapsel, 800 Euro, 264/417): hinter drehbarem Werkzeugschrank.
-- [ ] Kanalgrotte (kapsel, 1200 Euro, 269/143): Luke im Servicebereich, Bootslaterne.
-- [ ] Wurzelhöhle (kapsel, 1000 Euro, 374/186): unter einem riesigen Kunstbaum.
-- [ ] Wasserfallgrotte (kapsel, 1500 Euro, 329/181): durch einen Felsspalt.
-- [ ] Grabkammer (kapsel, 2500 Euro, 435/211): Steinwand öffnet auf Druck.
-- [ ] Eishöhle (kapsel, 2000 Euro, 564/432): im Fundament der Halle, Polarlicht-Glasdecke, warmes Bett.
-- [ ] Zwei Reserveräume für weitere Kapseln, leer
+- [x] Maschinenkammer (signature, 1000 Euro, 186/403): Ingenieursbunker unter der Gießhalle, Kupferrohre, Bullauge auf die Schienen. Zugang im Servicegang, beschriftet als Wartungstür.
+- [x] Dschungelversteck (signature, 2000 Euro, 491/150): Baumhaus in den Trägern des Dschungel-Schwebers, Leiter in einer Ruine, Glasfront zur Pyramide, Hängematte.
+- [x] Unterwasserkapsel (signature, 3000 Euro, 215/269): unter dem Hafenbecken, Glasdecke und zwei Glaswände, Holz, Kamin. Tür sieht aus wie ein Lagerraum.
+- [x] Hinter dem Wasserfall (signature, 4000 Euro, 329/181): Raum im Fels, Glasfront hinter der Wasserwand, Steinbadewanne.
+- [ ] Das Herz der Pyramide (signature, 5000 Euro, 454/186): Suite auf halber Höhe, Geheimgang hinter einem Regal im Shop, Glaswand zum Schacht der Wildwasserbahn, Butlerservice. (gebaut, der Butlerservice fehlt)
+- [x] Untergrundgrotte (kapsel, 800 Euro, 264/417): hinter drehbarem Werkzeugschrank.
+- [x] Kanalgrotte (kapsel, 1200 Euro, 269/143): Luke im Servicebereich, Bootslaterne.
+- [x] Wurzelhöhle (kapsel, 1000 Euro, 374/186): unter einem riesigen Kunstbaum.
+- [x] Wasserfallgrotte (kapsel, 1500 Euro, 340/188 laut JSON und Auftrag): durch einen Felsspalt.
+- [x] Grabkammer (kapsel, 2500 Euro, 435/211): Steinwand öffnet auf Druck.
+- [x] Eishöhle (kapsel, 2000 Euro, 564/432): im Fundament der Halle, Polarlicht-Glasdecke, warmes Bett.
+- [x] Zwei Reserveräume für weitere Kapseln, leer
 
 ## Stufe 9: Betriebshof, Energie, Wasser, IT, Leitungen
 
-- [ ] Verwaltung (470/463, 27 × 16 m, 16.0 m hoch)
-- [ ] Mitarbeiterkantine (499/463, 29 × 16 m, 6.0 m hoch)
-- [ ] Zentralwerkstatt (531/461, 27 × 18 m, 9.0 m hoch)
-- [ ] Sanität · Parkfeuerwehr (561/459, 25 × 13 m, 7.0 m hoch)
-- [ ] Anlieferung · Rampe zum Zentrallager (474/489, 34 × 15 m, 9.0 m hoch)
-- [ ] Energiezentrale · Wäscherei (507/489, 29 × 15 m, 9.0 m hoch)
-- [ ] Hubschrauberlandeplatz (551/482, 21 × 21 m)
+- [x] Verwaltung (470/463, 27 × 16 m, 16.0 m hoch)
+- [x] Mitarbeiterkantine (499/463, 29 × 16 m, 6.0 m hoch)
+- [x] Zentralwerkstatt (531/461, 27 × 18 m, 9.0 m hoch)
+- [x] Sanität · Parkfeuerwehr (561/459, 25 × 13 m, 7.0 m hoch)
+- [x] Anlieferung · Rampe zum Zentrallager (474/489, 34 × 15 m, 9.0 m hoch)
+- [x] Energiezentrale · Wäscherei (507/489, 29 × 15 m, 9.0 m hoch)
+- [x] Hubschrauberlandeplatz (551/482, 21 × 21 m)
 
 **Technikräume (Detailbuch G5)**
-- [ ] Energiezentrale: Trafos, Schaltanlage, zwei Generatoren in getrennten Räumen, Tank für 72 Stunden
-- [ ] Serverraum: Racks, eigene Kühlung, Gaslöschanlage, Batteriepuffer für 4 Stunden
-- [ ] Kältezentrale: zwei getrennte Maschinensätze, Wärmetauscher zu den Hotels
-- [ ] Wasseraufbereitung: Filter, Pumpen, Zisterne, Labor, Messwerte am Bildschirm
-- [ ] Achterbahnwerkstatt: Hebebühne mit Zug, Radprüfstand, Ersatzteilregal, Prüfbuch
-- [ ] Zentralwerkstatt: Schreinerei, Malerei, Schlosserei, Animatronik [V]
+- [x] Energiezentrale: Trafos, Schaltanlage, zwei Generatoren in getrennten Räumen, Tank für 72 Stunden
+- [x] Serverraum: Racks, eigene Kühlung, Gaslöschanlage, Batteriepuffer für 4 Stunden
+- [x] Kältezentrale: zwei getrennte Maschinensätze, Wärmetauscher zu den Hotels
+- [ ] Wasseraufbereitung: Filter, Pumpen, Zisterne, Labor, Messwerte am Bildschirm (eingerichtet, die Messwerte sind ein gemaltes Bild)
+- [x] Achterbahnwerkstatt: Hebebühne mit Zug, Radprüfstand, Ersatzteilregal, Prüfbuch
+- [x] Zentralwerkstatt: Schreinerei, Malerei, Schlosserei, Animatronik [V]
 
 **Netze**
 - [ ] Fernwärme
@@ -644,7 +652,7 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 - [ ] Wintertraum: Hafenstadt im Schnee, Weihnachtsmarkt, Heizstrahler
 - [ ] Frühlingserwachen: Blüten im Dschungel, Schulprogramme
 - [ ] Nachtpark: Sommernächte 18 bis 24 Uhr
-- [ ] Flughafen-Lounge Frankfurt: eigene Szene, 300 m², Vorschau aller Welten, Buchung, Check-in, Transfer
+- [ ] Flughafen-Lounge Frankfurt: eigene Szene, 300 m², Vorschau aller Welten, Buchung, Check-in, Transfer (Raum gebaut, der Transfer führt in den Park; Buchung und Check-in tun nichts)
 
 **Übergänge zwischen den Welten (Detailbuch B), Klang und Licht blenden über die Weglänge**
 - [ ] Eingang → Maschinen: Die Wartezone ist schon Teil der Industriestadt. Tor, Dampf, Zahnräder. Der Verteilerplatz dient nur der Orientierung.
@@ -664,7 +672,7 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 
 ## Stufe 13: Leistung, Selbsttest, Abnahmeliste
 
-- [ ] Bildrate auf Laptop und Smartphone gemessen (Firefox), keine Fehler in der Konsole
+- [ ] Bildrate auf Laptop und Smartphone gemessen (Firefox), keine Fehler in der Konsole (auf dem Rechner gemessen, siehe „Lage“; am Smartphone fehlt)
 - [ ] Selbsttest mit echten Messwerten als Testlauf (`test/park/`)
 - [ ] Abnahmeliste Punkt für Punkt mit „fertig“ oder „fehlt“
 - [ ] Zweiter Durchgang: beide Dokumente erneut Zeile für Zeile gegen die Welt
@@ -682,10 +690,10 @@ Wortlaut des Auftrags, dahinter in Klammern, wie der Punkt in dieser Welt gemess
 - [ ] 6 Lichtraum frei, Stützen richtig, Blocksicherung hält (Abstände der Strecken zu Wegen und Bauten, Blocklauf über eine Stunde)
 - [ ] 7 Kapazität aller 14 Fahrgeschäfte zusammen 10.630 Gäste pro Stunde (Summe aus Plätzen und Abfahrten der laufenden Fahrgeschäfte)
 - [ ] 8 Alle Boote, Gondeln und der Gyro Tower fahren (Lauf jeder Anlage im Test und in der Welt)
-- [ ] 9 Gangnetz zusammenhängend, alle 23 Zugänge und 4 Lifte funktionieren (Suche über die Ebene `park-gaenge`, jeder Zugang führt hinauf und hinunter)
+- [x] 9 Gangnetz zusammenhängend, alle 23 Zugänge und 4 Lifte funktionieren (Suche über die Ebene `park-gaenge`, jeder Zugang führt hinauf und hinunter)
 - [ ] 10 Alle Räume unten eingerichtet (jeder Raum hat Möbel, Orte und etwas, das man dort tun kann)
-- [ ] 11 Beide Hotels mit 150 und 80 Zimmern (gezählte Zimmer im Ortsverzeichnis)
-- [ ] 12 Fünf Signature-Unterkünfte und sechs Kapseln versteckt, mit zweitem Fluchtweg (jede Unterkunft hat zwei Türen, eine zum Servicegang)
+- [x] 11 Beide Hotels mit 150 und 80 Zimmern (gezählte Zimmer im Ortsverzeichnis)
+- [x] 12 Fünf Signature-Unterkünfte und sechs Kapseln versteckt, mit zweitem Fluchtweg (jede Unterkunft hat zwei Türen, eine zum Servicegang)
 - [ ] 13 Alle Restaurants, Bars, Cafés und Shops eingerichtet (jeder Betrieb hat Raum, Karte oder Sortiment und Personal)
 - [ ] 14 Strom, Notstrom, Wasser, Wärme, Kälte und Daten verbunden, Ausfalltest bestanden (Netze als Graph, Ausfall je Netz durchgespielt)
 - [ ] 15 Warenfluss: Anlieferung, Zentrallager, Teillager, Küche (Ablauf über einen Tag im Test, Bestände je Lager)

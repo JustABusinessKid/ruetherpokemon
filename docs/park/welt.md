@@ -35,7 +35,8 @@ Es gelten alle Regeln aus `docs/ibiza-welt.md` („Regeln“). Dazu:
 | Datei | Was |
 |---|---|
 | `js/park/index.js` | Füllung: `WELT`, `PAKETE`, `ORTE`, `ZUSATZKARTEN`, `FREI` und alles aus `../ibiza/kern.js`. Hängt mit `installPaket` ein, ruft `setWelt(WELT)`, leert `SCHICHTEN` |
-| `js/park/basis.js` | Grundpaket `basis` |
+| `js/park/basis.js` | Grundpaket `basis`; dazu zwei Bildschichten: Weltschild der Toiletten, Lichtfuge an verborgenen Türen |
+| `js/park/personal.js` | Posten in den Personalbereichen (Figuren und Wachen des Grundpakets) |
 | `js/park/simwelt.js` | Brücke zur Simulation, eingehängt als Paket `sim` |
 | `js/park/sim/` | Simulation: Vertrag `docs/park/sim.md`; `index.js` setzt die Module zusammen |
 | `js/park/daten.gen.js` | alle Tabellen (`PARK`), erzeugt |
@@ -75,6 +76,7 @@ Der Stand liegt in `save.park`, in derselben Form wie `save.ibiza` (`neuerStand(
 - **Dinge:** `generalschluessel`, `dosenbier`.
 - **Beim ersten Betreten:** Generalschlüssel in der Tasche, Ausweis (`band`) `gold`, Merker `zimmer` = `park-hafenhotel-og5.zimmer-528` (Eigentümersuite). `'@zimmer'` in
   Ortsangaben führt dorthin.
+- **Personalbereiche:** siehe „Karten, Türen, Orte“.
 - **Nacht:** 40 Erholung, abzüglich 0,4 je Punkt Kater. Wer eine eigene Nachtruhe baut (`hotels`), rechnet das mit ein.
 - **Nicht mitgenommen:** Sonnenbrand, Handtuch, Zimmerkarte, Fahndung samt „Aufgefallen“ bis „Versteckt“, Lichtregeln der Resort-Räume.
 
@@ -106,10 +108,11 @@ verlassen darf:
 - **Gesperrte Paketnamen:** alle Ordner unter `js/ibiza/` (`gaeste`, `gastro`, `zimmer`, `hafen`, `stadt` …). Darum heißen die Pakete hier `besucher`, `kueche`, `hotels`,
   `hafenstadt`. Ein Test vergleicht die Namen.
 
-### Karten
+### Karten, Türen, Orte
 
-82 Karten sind in den Branches `pk-karte`, `pk-gaenge` und `pk-in-*` gebaut (Stand 29.12.2026, Umzug nach `js/park/` offen). Kennung der Mission `ibiza-<karte>`, Bilder
-`art/park/karte-<karte>/`. 1 Feld = 1,28 m, `park` und `park-gaenge` sind 560 × 560 Felder und liegen deckungsgleich übereinander, das Startfeld ist `park` 280,420.
+82 Karten in `js/park/karten/<id>.gen.js`, Orte in `js/park/orte/<id>.gen.js`, Bilder in `art/park/karte-<id>/` (132,9 MB, davon `park` 107,9). Kennung der Mission `ibiza-<karte>`.
+1 Feld = 1,28 m, `park` und `park-gaenge` sind 560 × 560 Felder und liegen deckungsgleich übereinander, das Startfeld ist `park` 280,420. Der Service Worker lädt keine Kartenbilder vorab; die Ansicht holt nur
+die Stücke, die zu sehen sind (beim Betreten 4,6 MB, die Hafenkneipe 0,03 MB).
 
 | Bereich | Karten |
 |---|---|
@@ -122,10 +125,31 @@ verlassen darf:
 | Unterkünfte | `park-u-wasserfall`, `-wasserfallgrotte`, `-kanalgrotte`, `-untergrundgrotte`, `-unterwasserkapsel`, `-eishoehle`, `-dschungelversteck`, `-wurzelhoehle`, `-herz-der-pyramide`, `-grabkammer`, `-maschinenkammer`, `-reserve-1`, `-reserve-2` |
 | Betriebshof, Lounge | `park-zentrale(-og1, -og2)`, `-kantine`, `-werkstatt`, `-lager`, `-energie`, `-sanitaet`, `-wc` (eine Karte für alle Toiletten), `park-lounge` |
 
-### Orte
+**Wie man hinkommt.** `test/park/rundgang.test.mjs` geht jeden dieser Wege mit den echten Türen aus `js/app.js`.
 
-Die Zeichenkette vor dem Punkt ist die Karte: `park.<schlüssel>`, `park-gaenge.<raum>`, `park-<ziel>.<bereich>`. 1.387 Einträge. Je Karte stehen Bereiche, Arten und
-Stellen in der Übergabe des Baus: `docs/park/karte.md`, `gaenge.md` und `innen-*.md` in denselben Branches (die `gaenge.md` hier ist die Übergabe des Pakets und noch leer).
+| Von | Nach | Wie |
+|---|---|---|
+| `park` | 61 Häuser, darunter 18 Toiletten | Tipp aufs Gebäude oder die Tür. Alle Toiletten führen in `park-wc`, der Ausgang dorthin, wo man hineinkam (`welt.stand.her`) |
+| `park` | `park-gaenge` | 27 Kulissentüren (23 Zugänge, 4 Fahrzeuglifte). Gemalt, ohne Schild: Es zählt nur der Tipp genau auf die Tür |
+| `park-gaenge` | hinauf | Treppe oder Lift. Steht darüber ein Gebäude mit Innenraum (19 von 27), kommt man in dessen Personalbereich heraus, sonst an der Kulissentür |
+| Stockwerke | | Treppen und Aufzüge verbinden Feld mit Feld; der Aufzug des Eigentümers fährt vom Hafenhotel in die Suite (Tür `ohneWeg`) |
+| Notausgänge | `park` | aus beiden Hotels auf das Feld davor. Sie gehen auf, die Wegsuche benutzt sie nicht (`ohneWeg`) |
+| 13 Unterkünfte | | zwei Türen je Unterkunft: der versteckte Zugang (in `park`, `park-gaenge`, `park-pyramide`, `park-polarhalle`) und der Fluchtweg in die Gänge. Wer bis auf drei Felder herankommt, sieht eine Fuge mit Licht |
+| `park-leuchtturm` | `-og1`, `-gondel` | drinnen; die Tür draußen liegt auf 182,209 |
+| `park-lounge` | `park` 280,420 | nur in diese Richtung |
+
+Die **Wegsuche** (Türnetz, `reiseNach`) nimmt den kürzesten Weg, jede Tür zählt wie 30 Felder. Durch Gänge, Toiletten und Unterkünfte führt sie nie, nur hinein und hinaus. Zum Stellen:
+`__welt.versetze({ ort: 'park-kantine' })` oder `{ karte: 'park', at: [194, 157] }`.
+
+**Personalbereiche.** Orte mit dem Merkmal `nur-personal` (im Hafenhotel `verboten`), 74 auf 17 Karten. Rund um die Uhr steht dort jemand: an der ersten Stelle `personal` jedes Bereichs, deren Rolle in `DIENST` steht, und an jeder Stelle
+`personal` mit dem dritten Wert `posten`. Wer keinen `generalschluessel` hat, wird angesprochen und zu Tür, Theke oder Empfang gebracht; der Chef wird gegrüßt. Figuren `posten-<ort>` und `posten-<ort>-nacht`
+mit den Merkmalen `personal`, `posten`; Wachen `posten-<karte>`. Ein neuer Bereich braucht sein Merkmal und eine solche Stelle, eine neue Karte eine Zeile in `RAUS`. `test/park/personal.test.mjs` prüft, dass auf jedem Feld
+jemand hinsieht. Wer Personal an dieselbe Stelle setzt (`belegschaft`), nimmt eine andere Stelle des Bereichs; die beiden stünden sonst aufeinander.
+
+### Verzeichnis der Orte
+
+Die Zeichenkette vor dem Punkt ist die Karte: `park.<schlüssel>`, `park-gaenge.<raum>`, `park-<ziel>.<bereich>`. 1.387 Einträge, 13.460 Stellen. Je Karte stehen Bereiche, Arten und
+Stellen in der Übergabe des Baus: `docs/park/karte.md`, `gaenge.md` und `innen-*.md`.
 
 - **Draußen**, alle Schlüssel aus `PARK.orte`:
   - Welten: `maschinen`, `hafen`, `dschungel`, `polar`, `betrieb`.
@@ -206,16 +230,16 @@ T.welt.stelle({ zeit: '10:00' }); T.vor(30);                       // stellen, 3
 T.e.save, T.e.gesagt, T.welt.blatt;                                // Stand, Meldungen, offenes Blatt
 ```
 
-**Probekarten.** Solange `js/park/karten/index.js` keine Karte `park` nennt, setzt `hilfe.mjs` drei kleine ein (`test/park/probe/welt.mjs`: `park`, `park-gaenge`, `park-hafenhotel-og5` mit Zimmer 528);
-`PROBE` ist dann `true`. Mit den echten Karten verschwinden sie von selbst. Paketdaten, die echte Orte nennen, bestehen `pruefePaket` erst dann.
+**Probekarten** (`test/park/probe/welt.mjs`) springen nur ein, wenn `js/park/karten/index.js` keine Karte `park` nennt; dann ist `PROBE` `true`. Seit dem Umzug laufen alle Tests auf den echten Karten.
 
-Testbefehl: `node --test "test/*.test.mjs" "test/jahr/*.test.mjs" "test/ibiza-welt/*.test.mjs" "test/park/*.test.mjs"`. Der Park allein braucht rund zehn Sekunden.
+Testbefehl: `node --test "test/*.test.mjs" "test/jahr/*.test.mjs" "test/ibiza-welt/*.test.mjs" "test/park/*.test.mjs"`. Der Park allein braucht mit drei Prozessen rund 100 Sekunden.
 
 ## Starten und Stellen
 
 - Server aus dem eigenen Worktree: `python tools/serve.py <port>`, dann `http://localhost:<port>/?debug=1&slot=7`, `localStorage['ruether-go-pin'] = 'ok'`, Handybreite. Auf `localhost` ist das
   Spiel offline (keine Einträge in der Rangliste).
-- Im Debug-Menü „Alle Rüthers fangen“, dann **„Project Stealth“**. Ohne Karte `park` endet der Einstieg auf „Das lädt gerade nicht“.
+- Im Debug-Menü „Alle Rüthers fangen“, dann **„Project Stealth“**.
+- Playwright mit `has_touch=True`: tippen mit `page.touchscreen.tap(x, y)`, `mouse.click` kommt in Firefox nicht als Zeiger an. Wo ein Feld liegt, sagt `__quest.debug().tile(x + 0.5, y + 0.5)`.
 - In der Welt der Knopf **Test** und in der Konsole `__welt.stelle({ … })`, `__welt.versetze({ ort: 'park-kantine' })`, `__welt.tun({ … })`, `__welt.stand`, `__welt.lage`: alles wie in `docs/ibiza-welt.md`,
   „Starten und Stellen“.
 - Der Februar selbst: „Event-Datum“ im Debug-Menü auf einen Tag ab dem 1.2.2027, dann liegt das Charter-Ziel auf der Karte.
@@ -267,12 +291,12 @@ was fehlt. Keine Attrappen: Was nicht geht, steht unter „Fehlt“.
 
 ## Offen
 
-- **Karten:** Umzug der 82 Karten nach `js/park/`. Auf der Karte `park` sind die 61 Haustüren noch Kulisse (kein `enter`), und die 27 Zugänge der Gänge nennen nur die Karte, kein Feld.
+- **Lounge:** Aus dem Park führt keine Tür zurück.
+- **Zutritt je Person:** Personalbereiche fragen nur nach dem Generalschlüssel. Schlüsselkarten, Öffnungszeiten der Häuser und die Sperrstunde der Hotels um 23 Uhr setzen die Pakete (`zugang`, `offen`).
 - **Eigenleben:** Wer allein stehen bleibt, geht auf Ibiza seinen Gewohnheiten nach. Die Liste (`js/ibiza/eigenleben.js`) nennt nur Orte des Resorts, im Park bleibt er stehen. Ein Haken für Pakete fehlt.
 - **Statisten:** Die gemalten Gäste der Ibiza-Karten gibt es im Park nicht. Die Menge kommt aus dem Paket `besucher`.
 - **`quest` und `online`** in Paketen, siehe Aufbau.
 - **Schnee:** Die Wettermaske der Figuren kennt vier Lagen, Schnee ist keine. Die Module verstehen `sorte: 'schnee'`, die Welt liefert es nicht.
 - **Gewitter:** Der Tagesplan des Moduls `sicherheit` legt eigene Gewittertage fest. Beide Quellen laufen nebeneinander: Ein Ablauf aus dem Tagesplan hat dann kein Gewitter im Bild.
-- **Wegsuche:** Zwischen zwei Karten nimmt sie die erste Tür, nicht die nächste. Bei 27 Zugängen zu den Gängen führt das zu Umwegen.
 - **Ladetafel nach der Umbenennung:** Wer über einen Raumcode dazukommt, liest `WELT.worte.ort`, also immer „Imaginelane“.
 - **Am Handy** hat den Park noch niemand gespielt.
