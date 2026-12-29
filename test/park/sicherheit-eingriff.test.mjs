@@ -5,7 +5,7 @@ import { testWelt, fakeG } from './hilfe.mjs';
 import { REG, cleanStand, rede, waehle } from '../../js/ibiza/kern.js';
 import { park, licht } from '../../js/park/simwelt.js';
 import { ARTEN, FRAGEN, faelle, fall, frageZu, entscheide, fach, gestern, clean, jetzt } from '../../js/park/sicherheit/lage.js';
-import { nachtag, szene, schauplatz, HELI, PLAETZE, SAMMEL } from '../../js/park/sicherheit/szene.js';
+import { nachtag, szene, schauplatz, HELI, PLAETZE, SAMMEL, TORE } from '../../js/park/sicherheit/szene.js';
 import { aufWeg } from '../../js/ibiza/figuren.js';
 import { spiel, stand, gestellt, ort, laengs } from '../../js/park/sicherheit/buehne.js';
 import { helfbar, lagebericht } from '../../js/park/sicherheit/funk.js';
@@ -278,3 +278,24 @@ test('Spielstand: Müll wird leer, Fremdes fliegt heraus, Gutes bleibt', () => {
 });
 
 test('Ohne Simulation bleibt alles still', () => { const T = testWelt({ wetter: 'schoen' }); T.view(); const k = T.welt.kontext(); delete k.s.pakete.sim; assert.deepEqual(spiel(k, k.l, k.s).leute, []); assert.ok(besatzung.length && punkte.length); });
+
+test('Ein geschlossenes Tor hält auf: Der Posten redet, die Fluchttür geht immer, umdrehen auch, aufmachen öffnet das Tor; einmal je Tor und Tag', () => {
+  const [a, b] = TORE[2].seiten, L = Math.hypot(b.x - a.x, b.y - a.y), r = [(b.x - a.x) / L, (b.y - a.y) / L], vor = (T, d) => { const u = T.v.st.units[0]; u.x = a.x - r[0] * d; u.y = a.y - r[1] * d; T.v.st.units.forEach(q => { q.x = u.x; q.y = u.y; q.path = [[1, 1]]; }); T.welt.takt(300); };
+  const hin = zeit => { const T = welt(zeit, ['park', a.x - r[0] * 4, a.y - r[1] * 4]); T.welt.takt(300); T.welt.takt(300); return T; };
+  { const T = hin('12:00'); for (const d of [3, 2, 1, 0, -1, -2]) vor(T, d); assert.equal(T.welt.blatt, null, 'mittags steht das Tor offen'); }
+  for (const [satz, wahl] of [['Durch die Fluchttür.', 1], ['Dann drehen wir um.', -1]]) {
+    const T = hin('22:30'); for (const d of [3, 2]) vor(T, d); assert.equal(T.welt.blatt, null); vor(T, 0.6); assert.match(T.welt.blatt?.text ?? '', /Maschinen und Dschungel: zu\. Von acht Uhr abends/); assert.equal(T.v.st.units[0].path.length, 0, 'die Gruppe steht');
+    tippe(T, satz); const o = T.v.st.units[0], q = (o.x - (a.x + b.x) / 2) * r[0] + (o.y - (a.y + b.y) / 2) * r[1]; assert.ok(q * wahl > L / 2, `${satz} steht ${q.toFixed(1)} neben dem Tor`); if (T.welt.blatt) T.welt.waehle(texte(T).length - 1);
+    for (const d of [3, 2, 0.6]) vor(T, d); assert.ok(!/: zu\./.test(T.welt.blatt?.text ?? ''), 'am selben Tag fragt er nicht noch einmal');
+  }
+  { const T = hin('22:30'); for (const d of [3, 2, 0.6]) vor(T, d); tippe(T, 'Aufmachen, bitte.'); T.vor(0.1); assert.equal(park(K(T)).lies('sicherheit').tore[2].zu, false); }
+  { const T = hin('12:00'), f = los(T, 'raeumung', { echt: true }); entscheide(K(T), f, 'ausloesen', 'bereich'); const nr = () => park(K(T)).lies('sicherheit').tore.findIndex(t => t.zu); for (let i = 0; i < 60 && nr() < 0; i++) T.vor(1); assert.ok(nr() >= 0); T.welt.takt(300); T.welt.takt(300);
+    const n = nr(), s = TORE[n].seiten[0]; T.v = T.view('park', s.x, s.y); T.welt.takt(300); T.welt.takt(300); const p = gestellt().find(q => q.key === `tor${n}:0`); assert.ok(p, 'Posten steht'); T.welt.sprich(p.id); assert.match(T.welt.blatt.text, /Drüben raucht es/); assert.ok(texte(T).includes('Durch die Fluchttür.') && !texte(T).includes('Aufmachen, bitte.')); }
+});
+
+test('Nach einem Zeitsprung hält kein Wagen auf der Familie: Er steht daneben und bleibt dort', () => {
+  const T = welt('12:00'), f = los(T, 'raeumung', { echt: true }), wagen = () => stand.fahrten.filter(o => ['feuerwehr', 'polizei', 'kart'].includes(o.form)); let gemessen = 0;
+  for (let i = 0; i < 60 && !fall(K(T), f.id)?.d.geraeumt; i++) T.vor(1); T.vor(6); const ziele = spiel(K(T), T.welt.lage, T.e.save).fahrten.filter(o => o.form === 'feuerwehr' || o.form === 'polizei'); assert.ok(ziele.length);
+  for (const z of ziele) { T.v = T.view('park', z.x, z.y); for (let i = 0; i < 4; i++) T.welt.takt(300); T.vor(3); for (let i = 0; i < 12; i++) T.welt.takt(300); const u = T.v.st.units[0], da = wagen().filter(o => !o.faehrt); assert.ok(da.length, 'er ist da'); for (const o of da) { const d = Math.hypot(o.px - u.x, o.py - u.y); assert.ok(d > 2.4, `${o.key} steht ${d.toFixed(1)} Felder neben der Familie`); gemessen++; } const [x, y] = [da[0].px, da[0].py]; for (let i = 0; i < 8; i++) T.welt.takt(300); const n = wagen().find(o => o.key === da[0].key); assert.ok(Math.hypot(n.px - x, n.py - y) < 0.1, 'er hüpft nicht'); }
+  assert.ok(gemessen);
+});

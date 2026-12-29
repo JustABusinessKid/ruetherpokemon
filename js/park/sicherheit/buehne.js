@@ -1,7 +1,7 @@
 // Paket sicherheit: die Bühne. Viermal in der Sekunde wird gerechnet, was die laufenden Störfälle zeigen (szene.js), und auf die Leute aus dem Vorrat (figuren.js) verteilt: Wer neu dazukommt,
 // läuft herein, wer eine neue Stelle bekommt, geht hin, wer fertig ist, geht weg. Gestellt wird nur, was um den Spieler herum zu sehen ist. bild.js malt stand.dinge und stand.fahrten.
 import * as F from '../../ibiza/figuren.js';
-import { rnd, hashStr } from '../../ibiza/kern.js';
+import { rnd, hashStr, wirke } from '../../ibiza/kern.js';
 import { EINTREFF } from '../sim/sicherheit/eintreff.gen.js';
 import { faelle, fach, jetzt, eben, gestern, letzte, FELD } from './lage.js';
 import { szene, nachtag, GEHT, TORE, quer } from './szene.js';
@@ -71,7 +71,7 @@ export function takt(c) {
   if (c.W !== W || c.karte !== karte) neu(c);
   if (c.echt - ab < TAKT && c.echt >= ab) return; ab = c.echt;
   const k = c.kx(), S = spiel(k, c.L, c.s), u = c.u, L = c.L, nah = (o, d = WEIT) => o.karte === karte && Math.hypot(o.x - u.x, o.y - u.y) < d;
-  seither = Math.max(0, Math.min(1, S.um - (stand.um ?? S.um))); stand.um = S.um; stand.seit = L.ms; stand.faelle = S.ids; stand.dinge = S.dinge.filter(o => nah(o)); suchen = 3;
+  if (Math.abs(S.um - stand.um) > 1) gesehen.clear(); seither = Math.max(0, Math.min(1, S.um - (stand.um ?? S.um))); stand.um = S.um; stand.seit = L.ms; stand.faelle = S.ids; stand.dinge = S.dinge.filter(o => nah(o)); suchen = 3;
   stand.fahrten = fahre(S.fahrten.filter(o => o.karte === karte), S.um, u);
   const soll = new Map(), jetztDa = new Set(); for (const q of S.leute) if (!q.weg && nah(q) && !soll.has(q.key)) { soll.set(q.key, q); jetztDa.add(q.fall); }
   // Mitte der Szene: Wer steht, schaut dorthin
@@ -96,7 +96,20 @@ export function takt(c) {
     const z = r.fig.lokal; if (z && !z.zu) { const p = z.leg && L.ms - z.start < z.leg.ms ? z.p : z.leg ? z.ziel : z.p; if (p.e !== e || p.haltung !== haltung) { z.p.e = e; if (z.leg) Object.assign(z.ziel, { e, haltung }); else Object.assign(z.p, { haltung, dx }); } }
     r.p = F.stand(W, r.fig, L);
   }
-  kannte = jetztDa;
+  kannte = jetztDa; amTor(c, k, L);
+}
+// Ein geschlossenes Tor hält auf: Wer bis an die Absperrung läuft, bleibt stehen, und der Posten davor redet (funk.js). Je Tor und Tag einmal, danach kennt er euch. Wer gerade mit einem Ziel unterwegs ist, wird durchgelassen.
+let vorher = null;
+function amTor(c, k, L) {
+  const u = { x: c.u.x, y: c.u.y }, war = vorher; vorher = u; if (karte !== 'park' || !war || Math.hypot(u.x - war.x, u.y - war.y) > 4 || c.reise) return;
+  for (const t of park(k)?.lies('sicherheit')?.tore ?? []) {
+    if (!t.zu || c.s.einmal[`sicherheit-tor-${t.nr}`] === L.tag) continue;
+    const { r, seiten: [a, b] } = TORE[t.nr], M = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, laengs = p => (p.x - M.x) * r[0] + (p.y - M.y) * r[1], vor = Math.hypot(b.x - a.x, b.y - a.y) / 2 + 0.9, q = laengs(u);
+    if (Math.abs(q) >= vor || Math.abs(laengs(war)) < vor || Math.abs((u.x - M.x) * r[1] - (u.y - M.y) * r[0]) > 5) continue;
+    const P = da.get(`tor${t.nr}:${q < 0 ? 0 : 1}`); if (!P) return;
+    c.s.einmal[`sicherheit-tor-${t.nr}`] = L.tag; for (const w of c.v?.st.units ?? []) { w.path = []; w.goal = null; w.intent = null; }
+    wirke({ tun: { frei: true, gleich: true, rede: P.fig.def } }, k); c.fertig(k); return;
+  }
 }
 // Ein langer Weg, von dem man nur ein Stück sieht: marke 'los', 'ab' = unterwegs seit Beginn des Schritts; 'da', 'an' = kurz vor dem Ziel (nah Felder davor)
 function unterwegs(r, q, o) {
@@ -135,8 +148,10 @@ function rollt(o, w, s, tempo, u) {
   return { ...o, ...auf(w, s), w, s, tempo: wart ? 0 : tempo, faehrt: true, wartet: wart };
 }
 function fahre(l, um, u) {
-  for (const key of verzug.keys()) if (!l.some(o => o.key === key)) verzug.delete(key);
+  for (const M of [verzug, daneben, gesehen]) for (const key of M.keys()) if (!l.some(o => o.key === key)) M.delete(key);
   return l.map(o => {
+    if (daneben.has(o.key)) { const [x, y] = daneben.get(o.key); o = { ...o, x: o.x + x, y: o.y + y }; } else if (!['heli', 'trage'].includes(o.form) && !gesehen.has(o.key)) o = platz(o, u); // nach einem Zeitsprung wäre er schon da, und die Familie steht womöglich auf seinem Platz
+    gesehen.add(o.key);
     if (o.form === 'heli') return o;
     const steht = { ...o, px: o.x, py: o.y, wx: 1, wy: 0, faehrt: false }; if (o.steht) return steht;
     const von = o.start ?? o.kommt ?? herkunft(o, o.key), tempo = o.tempo * MS / 1000; // Felder je Parkminute
@@ -144,6 +159,12 @@ function fahre(l, um, u) {
     const w = strecke(von, o); if (!w) return um - o.seit > 3 ? steht : null;
     return rollt(o, w, o.nah ? w.len - o.nah + Math.max(0, um - o.seit - (o.halb ?? 0)) * tempo : o.an != null ? w.len - (o.an - um) * tempo : (um - o.seit) * tempo, tempo, u);
   }).filter(o => o && Math.hypot((o.px ?? o.x) - u.x, (o.py ?? o.y) - u.y) < WEIT + (o.form === 'heli' ? 40 : 0));
+}
+const daneben = new Map(), gesehen = new Set(), LANG = 3.2; // Wagen → um wie viel er neben seinem Platz hält · schon einmal gezeigt · Felder Abstand
+function platz(o, u) {
+  if (Math.hypot(o.x - u.x, o.y - u.y) >= LANG) return o;
+  for (const d of [LANG + 0.6, LANG + 2.4]) for (let i = 0; i < 8; i++) { const w = i * Math.PI / 4, x = u.x + Math.cos(w) * d, y = u.y + Math.sin(w) * d, G = W.N.G[karte]; if ([-1.2, 0, 1.2].every(q => G.frei(x + q, y))) { daneben.set(o.key, [x - o.x, y - o.y]); return { ...o, x, y }; } }
+  return o;
 }
 /** Wo ein fahrender Wagen in diesem Bild ist (zwischen zwei Takten). */
 export function fahrt(o, ms) { if (!o.faehrt) return o; const s = o.s + (ms - stand.seit) / MS * o.tempo; return s >= o.w.len ? { ...o, ...auf(o.w, o.w.len) } : { ...o, ...auf(o.w, s) }; }
