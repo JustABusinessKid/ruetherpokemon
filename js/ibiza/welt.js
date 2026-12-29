@@ -352,8 +352,8 @@ export function createWelt(env0) {
   // Antworten auf einen Tipp (sag) gehen vor. Ohne Ansicht (Tests) kommt alles sofort.
   let ansagenL = [], redetBis = 0;
   // anlage: was das Haus (oder die Stadt) nur dort durchsagt, wo die Gruppe gerade ist. Steht es noch an, wenn sie die Seite wechselt (Bus in die Stadt, zurück ins Hotel), verfällt es
-  // weltDef().ruhe (Weltminuten): So lange wiederholt sich ein Satz der Anlage nicht (22 Pakete im Park melden sich mit derselben Uhr)
-  const durch = new Map(), ohneAltes = t => { const R = K.weltDef().ruhe; return !R ? t : t.split(' · ').filter(q => !(Math.abs(L.ms - (durch.get(q) ?? -Infinity)) < R * K.MIN_MS) && durch.set(q, L.ms)).join(' · '); };
+  // weltDef().ruhe (Weltminuten): So lange wiederholt sich ein Satz der Anlage nicht (22 Pakete im Park melden sich mit derselben Uhr) · stumm(stand): solange das gilt, sagt sie gar nichts
+  const durch = new Map(), ohneAltes = t => { const R = K.weltDef().ruhe; if (K.weltDef().stumm?.(S())) return ''; return !R ? t : t.split(' · ').filter(q => !(Math.abs(L.ms - (durch.get(q) ?? -Infinity)) < R * K.MIN_MS) && durch.set(q, L.ms)).join(' · '); };
   const durchsage = (t, ms, zuerst = false, anlage = false) => {
     if (anlage && t) t = ohneAltes(t);
     if (!t || !env.ui) return sag(t, ms);

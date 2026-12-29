@@ -52,6 +52,7 @@ export const WELT = {
   knoepfe: { hoechstens: 2, reihe: ['gaenge-lift', 'gaenge-wohin', 'sicherheit-entscheiden', 'einzug-weiter', 'leitstand-dringend', 'sicherheit-funk', 'parkapp-neu', 'leitstand-offen', 'parkapp-knopf', 'gaenge-roentgen'] },
   heute: { zeilen: 25, breite: 33, vorn: ['einzug'] },
   ruhe: 180, // derselbe Satz kommt frühestens nach drei Parkstunden wieder
+  stumm: s => !!s.flags['ankunft-schritt'], // in der Lounge am Flughafen hört man die Durchsagen des Parks nicht
   worte: {
     tasche: 'Tasche', band: 'Ausweis', tagebuch: 'Parkbuch', plan: 'Parkplan', neuerTag: 'Ein neuer Tag im Park.',
     'programm-leer': 'Feste Termine stehen heute keine mehr an. Der Park läuft trotzdem.', warteorte: 'Auf einer Bank, einem Stuhl oder am Tresen.', 'kein-warteort': 'Zum Warten fehlt ein Platz: Bank, Stuhl oder Tresen.',

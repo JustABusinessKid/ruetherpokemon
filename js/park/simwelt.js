@@ -16,6 +16,8 @@ import { GEWITTER_KM } from './sim/sicherheit/regeln.js';
 
 const TAG = 1440, SEED = 2027, STUNDE = 60, GROB = 5, MELDE_AB = 3, MERKT = 60;
 export const MODUS = 'sim-modus';
+/** Führen die Rüthers den Park schon? Bis zum Hebel am Stahltor (Paket einzug, Merker ankunft-schritt) meldet sich der Betrieb nicht bei ihnen */
+export const imAmt = k => !k.s.flags['ankunft-schritt'];
 export const modus = k => (k.s.flags[MODUS] === 'simulation' ? 'simulation' : 'casual'); // Casual: Der Park führt sich selbst, bis jemand ihn übernimmt
 
 // Ein Urlaubstag geht von 05:30 bis 05:00 (Minuten 330 bis 1740), ein Parktag von 0 bis 24 Uhr: Ab Mitternacht zählt die Simulation schon den nächsten Tag.
@@ -50,7 +52,7 @@ function ereignis(z, { tag, minute, modul, art, ort, schwere = 1, text = '' }) {
 // Das Wichtigste zuerst: Alarm und Räumung stehen vor allem anderen und kommen gleich dran (vorn). Mehr als drei Tafeln zu drei Sätzen liest keiner, der Rest steht im Protokoll.
 // Gesagt wird nur in on.minute: Dessen Meldungen zeigt die Welt sicher. Die Minute rechnet oft schon eher ein anderer (eine Tür, eine Bildschicht, ein Befehl), und dessen Kontext wirft sie weg
 function sageAn(k) {
-  for (const { schwere, text } of lebt?.laute.splice(0).sort((a, b) => b.schwere - a.schwere).slice(0, 9) ?? []) k.meld.push({ art: 'text', text, ...(schwere > MELDE_AB && { vorn: true }) });
+  for (const { schwere, text } of lebt?.laute.splice(0).sort((a, b) => b.schwere - a.schwere).slice(0, 9) ?? []) if (imAmt(k)) k.meld.push({ art: 'text', text, ...(schwere > MELDE_AB && { vorn: true }) });
 }
 const gueltig = z => z && Number.isInteger(z.tag0) && Number.isInteger(z.bis) && z.bis >= 0;
 function schritt(k, frei = scheibe) { // bis: die nächste Parkminute, die noch zu rechnen ist (gezählt ab Tag 1, 0 Uhr)

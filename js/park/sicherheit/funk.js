@@ -2,7 +2,7 @@
 // wir tun. Eine Antwort gilt sofort oder, wenn die Frage erst noch kommt, sobald sie dran ist (lage.js entscheide). Ohne Antwort entscheidet die Zentrale selbst.
 import { faelle, fall, wichtigster, frageZu, entscheide, fach, HILFSBEREIT, jetzt, toreDerWelt } from './lage.js';
 import { schauplatz, HELI, SAMMEL, TORE } from './szene.js';
-import { park } from '../simwelt.js';
+import { park, imAmt } from '../simwelt.js';
 import { wirke } from '../../ibiza/kern.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 
@@ -78,8 +78,8 @@ const quelle = { id: FUNK, name: 'Zentrale', bild: 'park/sicherheit/funk', ohneM
 export const funke = (k, id = null) => { gewaehlt = id ?? wichtigster(k)?.id ?? null; k.meld.push({ art: 'auftrag', was: 'tun', v: { rede: quelle }, f: quelle }); };
 const fragt = k => faelle(k).some(f => { const q = frageZu(k, f); return q && !q.gewaehlt; });
 export const knoepfe = [
-  { id: 'sicherheit-entscheiden', name: 'Funk: entscheiden', wenn: fragt, wirkung: k => { const f = faelle(k).filter(x => { const q = frageZu(k, x); return q && !q.gewaehlt; }).sort((a, b) => !!b.frage - !!a.frage || b.schwere - a.schwere)[0]; funke(k, f?.id); } },
-  { id: 'sicherheit-funk', name: 'Funk', wenn: k => faelle(k).length > 0 && !fragt(k), wirkung: k => funke(k) },
+  { id: 'sicherheit-entscheiden', name: 'Funk: entscheiden', wenn: k => imAmt(k) && fragt(k), wirkung: k => { const f = faelle(k).filter(x => { const q = frageZu(k, x); return q && !q.gewaehlt; }).sort((a, b) => !!b.frage - !!a.frage || b.schwere - a.schwere)[0]; funke(k, f?.id); } },
+  { id: 'sicherheit-funk', name: 'Funk', wenn: k => imAmt(k) && faelle(k).length > 0 && !fragt(k), wirkung: k => funke(k) },
 ];
 
 // ---------- Aus dem Weg ----------

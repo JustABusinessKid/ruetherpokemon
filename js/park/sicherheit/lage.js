@@ -1,7 +1,7 @@
 // Paket sicherheit: Was die Welt von den Störfällen weiß. Die Regeln rechnet js/park/sim/sicherheit, hier wird nur gelesen (faelle), entschieden (entscheide) und
 // mitgeschrieben (minute): neue Fälle melden, Vorentscheide abgeben, sobald die Frage dran ist, abgeschlossene Fälle als Akte für den nächsten Tag behalten.
 import { schreibe, wirke } from '../../ibiza/kern.js';
-import { park, stoerfaelle, parkzeit } from '../simwelt.js';
+import { park, stoerfaelle, parkzeit, imAmt } from '../simwelt.js';
 import { ABLAEUFE } from '../sim/sicherheit/ablaeufe.js';
 import { PARK } from '../daten.gen.js';
 import { punkte } from '../sim/sicherheit/regeln.js';
@@ -106,9 +106,9 @@ export function minute(k) {
   for (const f of F) {
     if (!P.laufend[f.id]) {
       s.zaehler['sicherheit-faelle'] = (s.zaehler['sicherheit-faelle'] || 0) + 1;
-      if (f.schwere < 3 && um - f.start < 30) k.meld.push({ art: 'text', text: BEGINN[f.art](f) });
-      if (s.einmal['sicherheit-funk-erklaert'] == null) { s.einmal['sicherheit-funk-erklaert'] = 1e6; k.meld.push({ art: 'text', text: 'Der Knopf „Funk“ oben verbindet euch mit der Zentrale. Dort sagt ihr, was passieren soll.' }); }
+      if (f.schwere < 3 && um - f.start < 30 && imAmt(k)) k.meld.push({ art: 'text', text: BEGINN[f.art](f) });
     }
+    if (s.einmal['sicherheit-funk-erklaert'] == null && imAmt(k)) { s.einmal['sicherheit-funk-erklaert'] = 1e6; k.meld.push({ art: 'text', text: 'Der Knopf „Funk“ oben verbindet euch mit der Zentrale. Dort sagt ihr, was passieren soll.' }); }
     P.laufend[f.id] = kurz(f); letzte.set(f.id, f);
     if (f.schritt === 'bereich') for (const i of toreDerWelt(f.ort)) if (!L.tore[i].zu) S.befehl('sicherheit', { art: 'tor', tor: i, zu: true });
     const id = f.ereignis, da = l.ereignisse.includes(id), z = s.eigen?.[id], um0 = Math.floor(l.min);
@@ -124,7 +124,7 @@ export function minute(k) {
     delete P.laufend[id];
     P.akten.push({ ...a, wahl: { ...a.wahl, ...roh?.wahl }, ende: um, tag: E ? tag : Math.floor(a.start / TAG) + 1, urteil, hilfe: !!P.hilfe[id] }); if (P.akten.length > 12) P.akten.shift();
     delete P.hilfe[id]; for (const q of Object.keys(P.vorab)) if (q.startsWith(`${id}:`)) delete P.vorab[q];
-    k.meld.push({ art: 'text', text: `Funk: ${a.name}, ${a.ort.name}. Vorbei. ${URTEIL[urteil]}` });
+    if (imAmt(k)) k.meld.push({ art: 'text', text: `Funk: ${a.name}, ${a.ort.name}. Vorbei. ${URTEIL[urteil]}` });
     schreibe(s, l, `${a.name}, ${a.ort.name}. ${URTEIL[urteil]}${P.akten.at(-1).hilfe ? ' Wir haben mitgeholfen.' : ''}`);
   }
 }
