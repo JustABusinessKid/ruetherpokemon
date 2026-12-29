@@ -5,7 +5,7 @@ import { ORTE, fakeG, testWelt } from './hilfe.mjs';
 import { inReihe } from '../../js/ibiza/figuren.js';
 import { stelle as stelleUhr } from '../../js/ibiza/uhr.js';
 import { REG, als } from '../../js/ibiza/kern.js';
-import { park } from '../../js/park/simwelt.js';
+import { offen, park } from '../../js/park/simwelt.js';
 import { ALLE, BAHNEN } from '../../js/park/bahnen/plan.js';
 import { clean } from '../../js/park/bahnen/index.js';
 import { zustand } from '../../js/park/bild/bahnen.js';
@@ -93,4 +93,16 @@ test('Schlange im Bild: so viele wie in der Simulation, keine zwei auf einem Fel
 test('Leuchtturm: nach Parkschluss für Hotelgäste eine Nachtfahrt, für alle anderen Bahnen ist Schluss', () => { try {
   let T = an(BAHNEN.turm, { team: ['christian', 'ramona'], zeit: '21:30' }); assert.match(spricht(T, 'bahnen-turm').text, /Nachtfahrt/); waehle(T, 'Aye'); T.fahre(1); assert.equal(T.welt.akt?.id, 'bahnen-turm-fahrt'); T.fahre(130); T.folge(); assert.ok(T.e.save.alben['bahnen-pass']?.turm != null);
   T = an(BAHNEN.grotte, { team: ['christian'], zeit: '21:30' }); assert.match(spricht(T, 'bahnen-grotte').text, /Im Moment fährt nichts/);
+} finally { ende(); } });
+
+test('Personal, Fotodruck, Stellen und Aktivitäten aller 14 Bahnen antworten; das Ereignis hält die Bahn an, dann kommt Wasser durch die Reihe', () => { try {
+  for (const b of ALLE) {
+    const T = ['11:00', '12:00', '13:00'].reduce((t, zeit) => (t && offen(t.welt.kontext(), b.id).offen ? t : an(b, { team: ['christian'], zeit })), null); // die Simulation hält auch von selbst mal eine an
+    assert.ok(spricht(T, b.id).wahl.some(o => o.text === 'Hinten anstellen'), b.x); waehle(T, 'Was erwartet'); assert.ok(T.welt.blatt.text.length > 20); T.welt.zu(); T.welt.sprich(`bahnen-${b.x}-personal`); assert.equal(T.welt.blatt?.art, 'rede', `${b.x}: Personal`); assert.ok(T.welt.blatt.wahl.some(o => o.text === 'Als Eigentümer nach vorn gehen')); T.welt.zu();
+    if (b.druck) { const f = ORTE[b.druck[0]], at = f.spots.kasse?.[0] || f.spots[b.druck[1]][0]; T.view(f.karte, at[0], at[1], 1); T.vor(1); T.welt.sprich(`bahnen-${b.x}-fotodruck`); assert.match(T.welt.blatt?.text || '', /Von euch hängt hier noch keins/, `${b.x}: Fotodruck`); T.welt.zu(); }
+    REG.ereignisse.get(`bahnen-stopp-${b.x}`).wirkung(T.welt.kontext()); assert.equal(park(T.welt.kontext()).lies('bahnen').fahrgeschaefte[b.sim].status, 'notstopp', `${b.x}: hält`);
+    const v = REG.vorfaelle.find(q => q.id === `bahnen-versorgung-${b.x}`); T.fahre(6, () => false); assert.ok(v.wenn(T.welt.kontext()), `${b.x}: es gibt Wasser`); assert.equal(v.schlange, b.id);
+    T.view(b.halle, ...ORTE[b.ein[0]].spots.einstieg[0], 1); assert.ok(/Im Moment fährt nichts/.test(spricht(T, b.id).text), `${b.x}: niemand steigt in eine stehende Bahn`); T.welt.zu();
+  }
+  const T = an(BAHNEN.eis, { team: ['christian'] }); assert.ok(!REG.vorfaelle.find(q => q.id === 'bahnen-versorgung-eis').wenn(T.welt.kontext()), 'solange sie fährt, reicht keiner etwas durch');
 } finally { ende(); } });
