@@ -170,6 +170,14 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | bahnen-12 | Im Immelmann des Sturzes (228 bis 312 m) und in den Schrauben von Volldampf (596 bis 792 m) fährt der Zug auf der gemalten Schiene. Höhe, Tempo und Zeit bleiben die der Simulation | `js/park/bahnen/plan.js` `schiene` |
 | bahnen-13 | Der Leuchtturm steht unten nur rund drei Sekunden je Richtung statt der 150 der Simulation, dazwischen läuft er sechsmal so schnell | `js/park/bahnen/plan.js` `raffer` |
 | bahnen-14 | Kakao bringt ein Wagen in 13 Sekunden durch die Schlange, die Becher bleiben 22 Sekunden. Solange eine Bahn steht, pendelt er mit Wasser | `js/park/bahnen/kulisse.js` `wagenStelle` |
+| P-maschinen 1 | `maschinen`: Die Kohlen-Lore verkauft von 10 bis 18 Uhr, nicht nur zu den Zeiten der mobilen Stände: Sie fährt, und wer sie verpasst, soll sie noch erwischen. Der Zettel wird am Wagen bezahlt; bleibt er offen, geht er beim Tageswechsel vom Konto | `js/park/maschinen/lore.js` |
+| P-maschinen 2 | `maschinen`: Halloween in der Horrorzone läuft von 18 bis 23 Uhr, die Maschine bleibt so lange unter Dampf. Der Auftrag nennt nur das Ende | `js/park/maschinen/takt.js` `spukt` |
+| P-maschinen 3 | `maschinen`: Das Stahltor steht offen, solange die Maschine läuft, nachts ist es zu. Kommt die Gruppe, geht es auf: Der Park gehört ihr | `js/park/bild/maschinen.js` `torFluegel` |
+| P-maschinen 4 | `maschinen`: Abstich in der Gießhalle um Viertel nach und Viertel vor, ein fehlender Kinderwagen an gut jedem zweiten Tag. Der Auftrag nennt keine Zahlen | `takt.js` `abstich`, `wagen.js` |
+| P-maschinen 5 | `maschinen`: Der gemalte Kohlen-Stand am Verteilerplatz bleibt stehen, auf einem Abstellgleis. Die Lore fährt über eine Weiche daran vorbei | `art/park/maschinen/bau.py` `weiche`, `gleise.gen.js` |
+| P-maschinen 6 | `maschinen`: Zu Halloween fährt die Kohlen-Lore bis 23 Uhr, sonst wären die Kohlenaugen der Nachtschicht nie zu kaufen | `takt.js` `loreBis` |
+| P-maschinen 7 | `maschinen`: Steht der blaue Kinderwagen wieder in Bucht eins, geht die Mutter nach 45 Minuten mit ihm heim | `wagen.js` |
+| P-maschinen 8 | `maschinen`: Das Lorenkarussell hält alle vier Minuten vier Minuten lang. Treibt die Gruppe das Rad an, fährt es durch | `takt.js` `kinderFahren` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

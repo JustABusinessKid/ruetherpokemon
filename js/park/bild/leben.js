@@ -145,3 +145,4 @@ export default {
     return out;
   },
 };
+export { ballen, flamme, saeule, schein }; // für die Bildschichten der Pakete: derselbe Dampf, dieselbe Flamme
