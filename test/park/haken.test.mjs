@@ -4,14 +4,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { testWelt, ohneZufall, fakeG, KARTEN } from '../ibiza-welt/hilfe.mjs';
+import { weltHilfe } from '../welt-hilfe.mjs';
 import * as K from '../../js/ibiza/kern.js';
 import * as U from '../../js/ibiza/uhr.js';
 import * as Wege from '../../js/ibiza/wege.js';
 import * as Li from '../../js/ibiza/licht.js';
 import * as F from '../../js/ibiza/figuren.js';
-import { createWelt } from '../../js/ibiza/welt.js';
 import { ORTE } from '../../js/ibiza/orte.gen.js';
 import { schattenVon } from '../../js/ibiza/strand/haut.js';
 import { weatherAt } from '../../js/quest/ibiza-weather.js';
@@ -104,6 +105,13 @@ test('Wetter, gesetzt: WELT.wetter(real) ist der Plan der Welt, ohne Flut und oh
     assert.equal(U.wetter(regenzeit).regen, true, 'danach gilt wieder Ibizas Plan');
   } finally { U.setWetter('schoen'); }
 });
+test('Wetter im Bild, Vorgabe: Die Weltebene hat kein himmel(), die Ansicht zeichnet weiter nach Ibizas Plan; gesetzt: Regen, Wolken, Regenbogen und Blitz aus WELT.wetter, nie Phase und Pegel', () => {
+  assert.equal(welt().v.ebene.himmel, undefined);
+  mitWelt({ wetter: real => ({ ...weatherAt(real), level: 0.7 }) }, () => { U.setWetter(null); try { const T = welt('11:00', { t: regenzeit, wetter: null }), w = weatherAt(T.e.t); assert.ok(w.rain > 0.5); assert.deepEqual(T.v.ebene.himmel(), { rain: w.rain, dark: w.dark, sun: w.sun, storm: w.storm }); } finally { U.setWetter('schoen'); } });
+  mitWelt({ wetter: () => null }, () => assert.deepEqual(welt().v.ebene.himmel(), { rain: 0, dark: 0, sun: 0, storm: 0 }));
+  // js/quest/view.js wxFrame: erst das Wetter der Karte, darüber das der Welt
+  assert.match(readFileSync(new URL('../../js/quest/view.js', import.meta.url), 'utf8'), /if \(!wx\) return;\r?\n\s*if \(welt\?\.himmel\) wx = \{ \.\.\.wx, \.\.\.welt\.himmel\(\) \};/);
+});
 test('Wetter, gesetzt: Hört der Regen auf, ist es schön, auch solange der Plan noch „ease“ oder „drain“ meldet; „nach der Flut“ kommt nie vor', () => {
   U.setWetter(null);
   try {
@@ -133,13 +141,13 @@ test('Lichtkarte, gesetzt: Orte als Parameter, WELT.licht.becken: false lässt k
 });
 // Die Köpfe der Laternen, die die Laufzeit nachts zeichnet: orte = env.orte einer Welt mit einer eigenen Karte
 const laternen = orte => mitSeite(({ dom }) => {
-  const rows = Array.from({ length: 24 }, () => '.'.repeat(24)), karten = { ...KARTEN, 'haken-platz': { id: 'ibiza-haken-platz', name: 'Platz', welt: { frei: true }, layouts: [{ map: rows }], legend: {} } }, e = { save: null, t: Date.UTC(2027, 7, 3, 9, 0) };
-  const W = createWelt({ stand: { get: () => e.save, set: s => { e.save = s; } }, persist() {}, orte, karten, now: () => e.t, rng: () => 0.5, team: () => ['christian'], toast() {}, sats: { get: () => 0, add() {}, take() {} }, startMission() {}, versetze() {}, kulisse() {}, ton() {}, online: { fach: () => ({}), send() {}, ich: () => 'ich' } });
-  W.stelle({ zeit: '23:00' });
-  const u = { i: 0, id: 'christian', x: 8, y: 8, down: false, path: [] }, S = schreiber(), st = { mission: { id: 'ibiza-haken-platz', unitScale: 1 }, w: 24, h: 24, tiles: rows.join('').split(''), units: [u], speedMult: 1, walk: new Set('.'), paths: new Map() };
-  const v = { st, TILE: 32, stage: null, el: null, u, cam: { x: 256, y: 256 }, zoom: 1, lichtEl: { licht: dom(), himmel: dom() }, msg() {}, sagt() {}, label() {}, img: () => null, loadImg() {}, faceFrame() {}, upos: q => q, fuehrer: () => u, waehle() {}, geh() {} };
+  const karten = { ...KARTEN, 'haken-platz': { id: 'ibiza-haken-platz', name: 'Platz', welt: { frei: true }, layouts: [{ map: Array(24).fill('.'.repeat(24)) }], legend: {} } }, S = schreiber();
+  const T = weltHilfe({ orte, karten, start: ['haken-platz', 8, 8], t: Date.UTC(2027, 7, 3, 9, 0) }).testWelt({ team: ['christian'] });
+  T.welt.stelle({ zeit: '23:00' });
+  const u = { i: 0, id: 'christian', x: 8, y: 8, down: false, path: [] }, st = { mission: { id: 'ibiza-haken-platz', unitScale: 1 }, w: 24, h: 24, tiles: '.'.repeat(24 * 24).split(''), units: [u], speedMult: 1, walk: new Set('.'), paths: new Map() };
+  const v = { st, TILE: 32, stage: null, el: null, u, cam: { x: 256, y: 256 }, zoom: 1, lichtEl: { licht: dom(), himmel: dom() }, msg() {}, sagt() {}, label() {}, img: () => null, loadImg() {}, faceFrame() {}, upos: q => q, fuehrer: () => u, waehle() {}, geh() {} }; // die Ansicht der Fabrik hat kein Licht: hier geht es um die Lichtkarte
   const g = new Proxy({}, { get: (t, key) => (key in t ? t[key] : (...a) => { if (key === 'fillRect' && t.fillStyle === '#FFF6D8') S.l.push(a); }), set: (t, key, x) => { t[key] = x; return true; } });
-  W.betritt(st, v).male('ganz-oben', g, { x0: 0, y0: 0, x1: 23, y1: 23 }, 0);
+  T.welt.betritt(st, v).male('ganz-oben', g, { x0: 0, y0: 0, x1: 23, y1: 23 }, 0);
   return S.l;
 });
 test('Lichtkarte, Vorgabe und zweite Welt: die Laufzeit nimmt die Laternen aus env.orte', async () => {
@@ -218,18 +226,14 @@ test('Paket strand, Vorgabe: Schatten schützt, im Schatten steht „Schatten“
 // Die Laufzeit ohne Ibiza-Füllung, in einem eigenen Prozess (in diesem hier hängen alle Ibiza-Pakete): nur der Rahmen, ein Grundpaket mit den Größen, die er beim Namen nennt,
 // eine Karte, ein Ort. Zehn Urlaubsminuten mit Zeichnen der Figuren, dann Kopfzeile, Tagesprogramm und Plan. def = Weltregeln (ohne: keine).
 const LEER = [
-  "import * as K from './js/ibiza/kern.js';", "import { createWelt } from './js/ibiza/welt.js';", "import { setWetter } from './js/ibiza/uhr.js';",
-  "setWetter('schoen'); const def = JSON.parse(process.argv[1]); if (def) K.setWelt(def);",
+  "import * as K from './js/ibiza/kern.js';", "import { weltHilfe } from './test/welt-hilfe.mjs';",
+  "const def = JSON.parse(process.argv[1]); if (def) K.setWelt(def);",
   "K.installPaket({ id: 'basis', groessen: { satt: { leib: true, name: 'Satt', start: 55, h: -7, morgen: 30 }, pegel: { leib: true, name: 'Pegel', start: 0 }, erholung: { name: 'Erholung', start: 45 }, laune: { name: 'Laune', start: 60 }, nass: { leib: true, name: 'Nass', start: 0 }, kater: { leib: true, name: 'Kater', start: 0 } } });",
   "const rows = Array.from({ length: 24 }, (_, y) => Array.from({ length: 24 }, (_, x) => (x === 0 || y === 0 || x === 23 || y === 23 ? '#' : '.')).join(''));",
   "const karten = { park: { id: 'ibiza-park', name: 'Probe', welt: { frei: true, name: 'Probepark', massstab: 1.28, zurueck: 'Von hier fährt nichts.' }, layouts: [{ map: rows }], legend: {} } };",
   "const orte = { 'park.platz': { map: 'park', kind: 'platz', name: 'Platz', rect: [4, 4, 12, 12], tags: [], spots: {} } };",
-  "const e = { save: null, t: Date.UTC(2027, 1, 3, 9, 0) };",
-  "const W = createWelt({ stand: { get: () => e.save, set: s => { e.save = s; } }, persist() {}, orte, karten, now: () => e.t, rng: () => 0.5, team: () => ['christian', 'hildegard'], toast() {}, sats: { get: () => 100, add() {}, take() {} }, startMission() {}, versetze() {}, kulisse() {}, ton() {}, online: { fach: () => ({}), send() {}, ich: () => 'ich' } });",
-  "const units = ['christian', 'hildegard'].map((id, i) => ({ i, id, x: 8, y: 8, down: false, path: [] })), u = units[0];",
-  "const v = { st: { mission: { id: 'ibiza-park', unitScale: 1 }, units, speedMult: 1, walk: new Set('.'), paths: new Map() }, TILE: 32, stage: null, el: null, u, msg() {}, sagt() {}, label() {}, img: () => null, loadImg() {}, faceFrame() {}, upos: q => q, fuehrer: () => u, waehle() {}, geh() {} };",
-  "const g = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, x) => { t[k] = x; return true; } }), ebene = W.betritt(v.st, v);",
-  "W.stelle({ zeit: '11:00' }); for (let i = 0; i < 40; i++) { e.t += 1250; W.takt(250); ebene.anFigur(g, u, e.t); for (const was of ['boden', 'figuren', 'oben', 'ganz-oben']) ebene.male(was, g, { x0: 0, y0: 0, x1: 23, y1: 23 }, e.t); }",
+  "const H = weltHilfe({ orte, karten, start: ['park', 8, 8], t: Date.UTC(2027, 1, 3, 9, 0) }), T = H.testWelt({ team: ['christian', 'hildegard'] }), W = T.welt, v = T.view('park', 8, 8, 2), g = H.fakeG();",
+  "W.stelle({ zeit: '11:00' }); for (let i = 0; i < 40; i++) { T.e.t += 1250; W.takt(250); v.ebene.anFigur(g, v.u, T.e.t); for (const was of ['boden', 'figuren', 'oben', 'ganz-oben']) v.ebene.male(was, g, { x0: 0, y0: 0, x1: 23, y1: 23 }, T.e.t); }",
   "const hud = W.hud(); W.heute(); const heute = W.blatt; W.zu(); W.plan(); const plan = W.blatt;",
   "console.log(JSON.stringify({ pakete: [...K.REG.pakete.keys()], fach: Object.keys(JSON.parse(JSON.stringify(W.stand)).pakete), schatten: W.kontext().schatten('christian'), phase: hud.phase, wetter: hud.wetter, ort: hud.ort, programm: heute.punkte.map(p => p.name), heuteWetter: heute.wetter, plan: plan.titel, karte: W.karte }));",
 ].join('\n');
@@ -329,14 +333,9 @@ test('Plan-Ebenen, gesetzt: paket.planEbenen(karte, k) steht im Blatt, die Oberf
 // ---------- 10. aktivitaet.stand(k) ----------
 // Eine Welt mit Oberfläche, die mitschreibt, was unter dem Balken einer laufenden Aktivität steht
 function mitAnzeige() {
-  const e = { save: null, sats: 5000, t: Date.UTC(2027, 7, 3, 9, 0), stand: [] };
-  const ui = new Proxy({ fortschritt: (k, t) => { if (t != null) e.stand.push(t); } }, { get: (t, key) => t[key] || (() => {}) });
-  const W = createWelt({ stand: { get: () => e.save, set: s => { e.save = s; } }, persist() {}, orte: ORTE, karten: KARTEN, now: () => e.t, rng: () => 0.5, team: () => ['christian'], toast() {}, sats: { get: () => e.sats, add() {}, take() {} },
-    startMission() {}, versetze() {}, kulisse() {}, ton() {}, online: { fach: () => ({}), send() {}, ich: () => 'ich' }, ui: () => ui });
-  const u = { i: 0, id: 'christian', x: 82, y: 60, down: false, path: [] };
-  const v = { st: { mission: { id: 'ibiza-preview', unitScale: 1 }, units: [u], speedMult: 1, walk: new Set('.DPX~Zki,:=_+'), paths: new Map() }, TILE: 32, stage: null, el: null, u, msg() {}, sagt() {}, label() {}, img: () => null, loadImg() {}, faceFrame() {}, upos: q => q, fuehrer: () => u, waehle() {}, geh(a, b) { u.x = a; u.y = b; } };
-  W.betritt(v.st, v);
-  return { W, e, lauf: (n = 8) => { for (let i = 0; i < n; i++) { e.t += 250; W.takt(250); } } };
+  const stand = [], T = testWelt({ team: ['christian'], ui: () => new Proxy({ fortschritt: (k, t) => { if (t != null) stand.push(t); } }, { get: (t, key) => t[key] || (() => {}) }) });
+  T.view('out', 82, 60);
+  return { W: T.welt, e: { stand }, lauf: (n = 8) => { for (let i = 0; i < n; i++) { T.e.t += 250; T.welt.takt(250); } } };
 }
 test('Stand einer laufenden Aktivität, Vorgabe: Uhrzeit und Restminuten', () => {
   if (!K.REG.pakete.has('hakenprobe')) K.installPaket(PROBE);

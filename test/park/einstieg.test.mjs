@@ -12,6 +12,7 @@ import { EXT } from '../../js/ext.js';
 import { setClock } from '../../js/clock.js';
 import { emptySaveV3, migrate } from '../../js/progress.js';
 import { tippWeite, buildingDoors } from '../../js/quest/ibiza-doors.js';
+import * as K from '../../js/ibiza/kern.js'; // nur die Laufzeit, keine Füllung
 
 const lies = p => readFileSync(new URL(`../../${p}`, import.meta.url), 'utf8');
 const APP = lies('js/app.js'), VIEW = lies('js/quest/view.js'), HTML = lies('index.html');
@@ -209,7 +210,7 @@ test('migrate lässt save.park stehen (js/progress.js reicht Unbekanntes durch);
 // ---------- js/app.js: Türen ----------
 const TUEREN = ['const ZIEL = ', 'const zielAn = ', 'const raumVon = ', 'const ibizaHeim = ', 'const karteVonOrt = ', 'const wort = '];
 const nahe = (g, x, y) => Math.abs(g[0] - x) <= 2 && Math.abs(g[1] - y) <= 2; // die Gruppe steht auf dem nächsten freien Platz von 2 × 2 Feldern
-const tuerwelt = (U, gestartet) => baue(Object.assign(U, { startIbiza: async m => { gestartet.push(m); }, weltIbiza: { darfDurch: () => true, heimTuer: () => null, lande() {} } }), [...TUEREN.map(a => zeile(a)), funktion('outsideAt'), funktion('ibizaPortal'), funktion('ibizaAn')], ['ibizaPortal', 'ibizaAn', 'zielAn']);
+const tuerwelt = (U, gestartet) => baue(Object.assign(U, { startIbiza: async m => { gestartet.push(m); }, weltIbiza: { darfDurch: () => true, heimTuer: () => null, tuerAnkunft: () => null, lande() {} } }), [...TUEREN.map(a => zeile(a)), funktion('outsideAt'), funktion('ibizaPortal'), funktion('ibizaAn')], ['ibizaPortal', 'ibizaAn', 'zielAn']);
 const lage = (U, gestartet, x, y) => ({ karte: gestartet.at(-1)?.id, da: nahe(gestartet.at(-1).layouts[0].gate, x, y), room: U.ibiza.room, back: U.ibiza.back });
 
 test('Türziel „<karte>:<x>,<y>“: aus der Hauptkarte an eine Stelle der Gänge und von dort an eine Stelle oben; die Hauptkarte heißt, wie die Füllung sagt', async () => {
@@ -236,20 +237,45 @@ test('Türziel „<karte>:<x>,<y>“: aus der Hauptkarte an eine Stelle der Gän
   assert.equal(U.flying, false);
 });
 
-test('Tür mit der bloßen Kennung einer Karte: In der zweiten Welt nennt die Laufzeit die Gegentür (welt.tuerAnkunft); ohne diese Funktion oder ohne Antwort gilt dasselbe wie im Resort', async () => {
+test('Tür mit der bloßen Kennung einer Karte: In der zweiten Welt nennt die Laufzeit die Gegentür (welt.tuerAnkunft); ohne Antwort gilt dasselbe wie im Resort', async () => {
   const P = await import('./probe/fuellung.mjs');
   const geh = async (weltArt, mehr) => {
     const gestartet = [], gefragt = [], U = umgebung({ weltArt, W: { stand: 'park', haupt: 'park' }, ibiza: { outside: P.ZUSATZKARTEN.park, inside: P.ZUSATZKARTEN, back: null, room: null } });
     const { ibizaPortal } = tuerwelt(U, gestartet);
-    if (mehr) U.weltIbiza.tuerAnkunft = (...a) => { gefragt.push(a); return mehr(...a); };
+    U.weltIbiza.tuerAnkunft = (...a) => { gefragt.push(a); return mehr(...a); };
     await ibizaPortal('park-gaenge', { x: 8, y: 4 }, 'Abgang');
     return { gate: gestartet.at(-1).layouts[0].gate, room: U.ibiza.room, back: U.ibiza.back, gefragt };
   };
   const mit = await geh('park', () => ({ karte: 'park-gaenge', x: 7, y: 4 }));
   assert.deepEqual([nahe(mit.gate, 7, 4), mit.room, mit.back, mit.gefragt], [true, 'park-gaenge', { karte: 'park', x: 8, y: 4 }, [['park', { x: 8, y: 4 }, 'park-gaenge']]]);
-  const ohne = await geh('park');
-  for (const r of [await geh('park', () => null), ohne]) assert.deepEqual([nahe(r.gate, 7, 4), r.room], [true, 'park-gaenge'], 'das Ziel park:8,5 der Tür unten liegt keine vier Felder von dieser Tür: heutige Regel');
+  const ohne = await geh('park', () => null);
+  assert.deepEqual([nahe(ohne.gate, 7, 4), ohne.room], [true, 'park-gaenge'], 'das Ziel park:8,5 der Tür unten liegt keine vier Felder von dieser Tür: heutige Regel');
   assert.deepEqual((await geh('ibiza', () => { throw new Error('auf Ibiza fragt niemand danach'); })).gefragt, []);
+});
+
+// Dieselbe Tür an beiden Stellen, die sie auslegen: js/ibiza/figuren.js (Türnetz: dort gehen die Leute und „Hinlaufen“) und js/app.js (die Gruppe geht hindurch)
+test('Türziel von Ende zu Ende: Jede Tür führt die Gruppe (js/app.js) auf die Stelle, die das Türnetz der Laufzeit (js/ibiza/figuren.js) kennt, hin und zurück', async () => {
+  const tuer = enter => ({ art: 'q-tuerschild', name: 'Tür', enter, quiet: true }), karte = (id, w, h, was, legend, welt, gate = [2, 2]) => ({ id: `ibiza-${id}`, name: id, legend, welt, layouts: [{ id: 'innen', gate, map: Array.from({ length: h }, (_, y) => Array.from({ length: w }, (_, x) => was[`${x},${y}`] || (x === 0 || y === 0 || x === w - 1 || y === h - 1 ? '#' : '.')).join('')) }] });
+  const KARTEN = { // zwei Zugänge auf dieselbe Karte darunter, von dort zwei Türen mit Feldziel hinauf; ein Haus mit der bloßen Kennung, sein Ausgang „back“; ein Durchgang von den Gängen ins Haus
+    park: karte('park', 60, 20, { '10,5': 'a', '40,12': 'b', '25,16': 'h' }, { a: tuer('park-gaenge:5,3'), b: tuer('park-gaenge:30,3'), h: tuer('park-haus') }, { frei: true }),
+    'park-gaenge': karte('park-gaenge', 40, 8, { '5,1': 'c', '30,1': 'd', '20,6': 'k' }, { c: tuer('park:10,7'), d: tuer('park:40,14'), k: tuer('park-haus:3,3') }, {}),
+    'park-haus': karte('park-haus', 16, 10, { '8,9': 'x', '3,1': 'y' }, { x: tuer('back'), y: tuer('park-gaenge:20,4') }, {}, [8, 7] /* am Hauptausgang, wie bei jeder Innenkarte */),
+  };
+  const F = await import('../../js/ibiza/figuren.js'), { weltHilfe } = await import('../welt-hilfe.mjs'); await import('./probe/fuellung.mjs');
+  const { welt } = weltHilfe({ orte: {}, karten: KARTEN, start: ['park', 2, 2], t: Date.UTC(2027, 1, 3, 9, 0) }).testWelt(), N = F.baueNetz(KARTEN);
+  let n = 0;
+  for (const [von, m] of Object.entries(KARTEN)) for (const [ch, D] of Object.entries(m.legend)) {
+    const y = m.layouts[0].map.findIndex(r => r.includes(ch)), x = m.layouts[0].map[y].indexOf(ch), gestartet = [];
+    const U = umgebung({ weltArt: 'park', W: { stand: 'park', haupt: 'park' }, ibiza: { outside: KARTEN.park, inside: KARTEN, back: von === 'park' ? null : welt.heimTuer(von), room: von === 'park' ? null : von } });
+    const { ibizaPortal } = tuerwelt(U, gestartet); U.weltIbiza = welt;
+    await ibizaPortal(D.enter, { x, y }, 'Tür');
+    const zu = D.enter === 'back' ? welt.heimTuer(von).karte : D.enter.split(':')[0], g = gestartet.at(-1)?.layouts[0].gate;
+    assert.equal(gestartet.at(-1)?.id, `ibiza-${zu}`, `${von} ${ch}: Karte`); assert.equal(U.ibiza.room, zu === 'park' ? null : zu);
+    const kante = N.kanten[von].find(e => e.zu === zu && Math.abs(e.x - x) + Math.abs(e.y - y) <= 2 && nahe(g, e.zx, e.zy));
+    assert.ok(kante, `${von} ${ch} (${D.enter}): Die Gruppe steht bei ${g}, das Netz kennt ${JSON.stringify(N.kanten[von].filter(e => e.zu === zu))}`); n++;
+    assert.ok(N.kanten[zu].some(e => e.zu === von && Math.abs(e.zx - x) + Math.abs(e.zy - y) <= 2), `${von} ${ch}: Rückweg im Netz`);
+  }
+  assert.equal(n, 8);
 });
 
 test('Türen auf Ibiza wie bisher: hinein, „back“ an die Tür zurück, „out:x,y“ an eine andere Stelle draußen, von Raum zu Raum an die Gegentür', async () => {
@@ -285,7 +311,8 @@ test('Abreisen: zurück zum Event-Screen des Monats dieser Welt; aus einem Debug
 test('Debug: Der Knopf heißt genau „Project Stealth“ und steht neben dem Ibiza-Einstieg; index.html und die Ladetafel des Einstiegs nennen den Park nicht', () => {
   assert.match(HTML, /<button id="dbg-ibiza">Ibiza erkunden \(Vorschau August\)<\/button>\r?\n\s*<button id="dbg-stealth">Project Stealth<\/button>/);
   assert.equal(HTML.split(/stealth/i).length - 1, 2, 'nur die Kennung und der Text des Knopfs');
-  assert.equal(/park|imagine/i.test(HTML), false, 'sonst kein Wort davon in index.html');
+  // die Stylesheets der Pakete stehen als Adresse im Kopf der Seite wie die der Ibiza-Welt, zu sehen ist davon nichts; daneben nennt kein Wort den Park
+  assert.equal(/park|imagine/i.test(HTML.replace(/<link rel="stylesheet" href="css\/park\/[\w-]+\.css">/g, '')), false, 'sonst kein Wort davon in index.html');
   // der Debug-Einstieg gibt nur eine leere Ortszeile mit: Auf seiner Ladetafel und in seinen Meldungen steht Neutrales, auch nach dem Laden der Füllung
   const M = wahl(), tafel = () => [M.wort('flug', 'Charter-Haunebu', 'Einen Moment'), M.wort('flug-text', 'Anschnallen. Es geht nach Ibiza.'), M.wort('ort', 'Playa Rüther')];
   M.weltWahl('park', { ort: '' });
@@ -323,10 +350,11 @@ test('Ansicht: Tipp aufs Gebäude im Maßstab der Karte (45 Felder bei 2,5 m, im
   const w = 90, h = 5, rows = ['.'.repeat(w), `.${'#'.repeat(w - 2)}.`, `.${'#'.repeat(w - 2)}.`, '.'.repeat(w), '.'.repeat(w)], tiles = rows.join(''), tuer = { id: 1, x: 3, y: 3 };
   assert.deepEqual([buildingDoors(tiles, w, h, [tuer])(40, 1), buildingDoors(tiles, w, h, [tuer])(73, 1), buildingDoors(tiles, w, h, [tuer], tippWeite(1.28))(73, 1), buildingDoors(tiles, w, h, [tuer], tippWeite(1.28))(88, 1)], [tuer, null, tuer, tuer]);
   assert.equal(buildingDoors(tiles, w, 5, [tuer], tippWeite(2.5))(73, 1), null);
-  // „Abreisen?“: Die Weltebene darf Titel und Text stellen; ohne wort() bleibt der heutige
+  // „Abreisen?“: Die Weltebene darf Titel und Text stellen; ohne Eintrag bleibt der heutige
   assert.match(VIEW, /title: wort\('abreisen-titel', 'Abreisen\?'\), html: `<p>\$\{esc\(wort\('abreisen-text', 'Der Urlaub wartet hier auf euch\. Beim nächsten Mal geht es an derselben Stelle weiter\.'\)\)\}<\/p>`/);
-  const text = welt => new Function('welt', `${zeile('const wort = (k, heute)', VIEW)}; return wort('abreisen-titel', 'Abreisen?');`)(welt);
-  assert.deepEqual([{}, { wort: (k, heute) => heute }, { wort: (k, heute = '') => ({})[k] ?? heute }, { wort: () => '' }, { wort: () => undefined }, { wort: k => (k === 'abreisen-titel' ? 'Feierabend?' : '') }].map(text), ['Abreisen?', 'Abreisen?', 'Abreisen?', 'Abreisen?', 'Abreisen?', 'Feierabend?']);
+  const text = welt => new Function('welt', `${zeile('const wort = (k, heute)', VIEW)}; return wort('abreisen-titel', 'Abreisen?');`)(welt); // die Weltebene hat wort immer (js/ibiza/welt.js betritt)
+  assert.equal(text({ wort: K.weltWort }), 'Abreisen?');
+  K.setWelt({ worte: { 'abreisen-titel': 'Feierabend?' } }); try { assert.equal(text({ wort: K.weltWort }), 'Feierabend?'); } finally { K.setWelt(null); }
 });
 
 // ---------- Verdrahtung ----------

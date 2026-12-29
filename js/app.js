@@ -1838,7 +1838,7 @@ async function ibizaPortal(target, at, name, wer = null) { // wer: diese Figur s
     // Ankunft an der passenden Tür: von innen an der Gegentür; von draußen an der Tür, die an genau diese Stelle hinausführt,
     // sonst an einer zweiten Außentür des Raums (dessen Hauptausgang in einen anderen Raum führt), sonst am Hauptausgang.
     // Zweite Welt: Welche Tür zu dieser gehört, sagt die Laufzeit (tuerAnkunft → { karte, x, y } | null, js/ibiza/figuren.js); weiß sie es nicht, gilt dasselbe wie im Resort
-    const paar = weltArt === 'park' ? weltIbiza?.tuerAnkunft?.(from || W.haupt, at, target) : null;
+    const paar = weltArt === 'park' ? weltIbiza.tuerAnkunft(from || W.haupt, at, target) : null;
     const L = m?.legend || {}, near = c => { const o = ZIEL.exec(L[c].enter); return o && o[1] === W.haupt && Math.abs(o[2] - at.x) + Math.abs(o[3] - at.y) <= 4; };
     const ch = Object.keys(L).find(from ? c => L[c].enter === from : near) || (!from && Object.keys(L).find(c => c !== 'x' && L[c].enter === 'back'));
     const rows = ch ? m.layouts[0].map : [], y = rows.findIndex(r => r.includes(ch));

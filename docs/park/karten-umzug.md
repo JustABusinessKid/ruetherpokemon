@@ -31,8 +31,9 @@ Bildordner). Es gibt zwei fertige Ablagen.
   Karten, auf denen Ibizas Unwetterplan gilt, samt Ansage „Gabrielle ist zurück“; im Februar 2027 sind das 595 Minuten. `mission.wetter` geht dem
   Plan vor (`missionsWetter` in `js/quest/flut.js`). Darum trägt jede Park-Karte das Feld: Mit der Park-Ablage setzt `zusatz.schreibe`
   `{ rain: 0, dark: 0, storm: 0 }` ein, wenn es fehlt, und `umzug.py` trägt es bei alten Karten nach. Ein eigener Wert
-  (`zusatz.mission(…, wetter=dict(rain=0, dark=0.3, storm=0))`) bleibt. Das Feld steuert Bild und Regengeräusch; Regeln und Anzeige der Welt folgen
-  `WELT.wetter(real)`.
+  (`zusatz.mission(…, wetter=dict(rain=0, dark=0.3, storm=0))`) bleibt im Stand der Karte. In der laufenden Welt legt `wxFrame` Regen, Wolken,
+  Regenbogen und Blitz aus `WELT.wetter(real)` darüber (Bild, Regengeräusch, Regeln und Anzeige folgen demselben Plan); das Feld hält nur noch Ibizas
+  Plan, seine Ansagen und die Flut fern.
 
 ## Was der Test im Park verlangt
 

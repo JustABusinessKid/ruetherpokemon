@@ -348,6 +348,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   function wxFrame(start = false) { // start: vor dem ersten Bild einer Karte
     wx = missionsWetter(st) || (/^ibiza/.test(st?.mission.id || '') ? weatherAt(+eventNow()) : null); // ibiza:missionen: eigenes Wetter und eigener Pegel der Mission
     if (!wx) return;
+    if (welt?.himmel) wx = { ...wx, ...welt.himmel() }; // zweite Welt: Regen und Blitz im Bild nach ihrem eigenen Plan (weltDef().wetter), derselbe, nach dem sich ihre Leute richten
     if (st.mission.flutWelt) wx = { ...wx, level: weltPegel(st.mission, wx.level) }; // ibiza:missionen: die Lobby läuft voll, wenn draußen Hochwasser ist
     wxNass = (wxOut && !st.mission.welt) || !!st.flut || !!st.mission.flutWelt;
     if (wx.phase !== wxPhase) { // Ansagen beim Wechsel
@@ -794,8 +795,8 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     setPaused(true);
     // v20: Türchen und Weihnachts-/Neujahrsmissionen laufen ohne Haunebu (vorher hieß es auch dort „Die Haunebu hebt ab“)
     const why = coop && !coop.alone ? 'Aufgeben beendet die Quest für euch beide.' : eventRun ? 'Du gehst ohne Beute. Die Mission zählt als nicht geschafft, du kannst sie aber nochmal spielen.' : 'Die Haunebu hebt ohne Beute ab. Die Quest zählt als nicht geschafft.';
-    // fester Text: Die Weltebene darf ihn stellen (wort(schlüssel, heutiger Text) → Text; die zweite Welt hat keinen Urlaub). Ohne wort oder ohne Eintrag gilt der heutige.
-    const wort = (k, heute) => welt.wort?.(k, heute) || heute;
+    // fester Text: Die Weltebene darf ihn stellen (wort(schlüssel, heutiger Text) → Text; die zweite Welt hat keinen Urlaub). Ohne Eintrag gilt der heutige.
+    const wort = (k, heute) => welt.wort(k, heute);
     const i = await popup(welt ? { title: wort('abreisen-titel', 'Abreisen?'), html: `<p>${esc(wort('abreisen-text', 'Der Urlaub wartet hier auf euch. Beim nächsten Mal geht es an derselben Stelle weiter.'))}</p>`, buttons: [{ label: 'Bleiben', primary: true }, { label: 'Abreisen' }] } // ibiza:welt
       : { title: 'Aufgeben?', html: `<p>${why}</p>`, buttons: [{ label: 'Weiterspielen', primary: true }, { label: 'Aufgeben', danger: true }] });
     quitAsk = false;

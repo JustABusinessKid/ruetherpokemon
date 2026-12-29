@@ -208,10 +208,9 @@ export const HEILT = {
 export const heile = (k, anlass) => (HEILT[anlass] || []).filter(id => k.s.zust[id] && (beende(k, id), true)); // nur bei denen, die duschen, liegen, baden
 const NAMEN = { satt: 'satt', pegel: 'Pegel', sonne: 'Sonne', erholung: 'Erholung', laune: 'Laune', nass: 'Nässe', kater: 'Kater' };
 export const erklaert = id => {
-  if (T[id]) return T[id];
-  const Z = REG.zustaende.get(id); // Zustand eines späteren Pakets ohne eigenen Satz: aus seinen Daten
-  if (!Z) return '';
-  if (Z.erklaert) return Z.erklaert;
+  const Z = REG.zustaende.get(id);
+  if (Z?.erklaert || T[id]) return Z?.erklaert || T[id]; // der Satz am Zustand geht vor: Dieselbe Kennung heißt in der zweiten Welt etwas anderes
+  if (!Z) return ''; // Zustand eines späteren Pakets ohne eigenen Satz: aus seinen Daten
   const l = Object.entries(Z.wirkt || {}).filter(([g]) => NAMEN[g] && Z.wirkt[g]).map(([g, r]) => `${NAMEN[g]} ${r > 0 ? 'steigt' : 'sinkt'}`);
   if (Z.tempo) l.push(Z.tempo > 1 ? 'ihr lauft schneller' : 'ihr lauft langsamer');
   if (Z.warte) l.push(Z.warte > 1 ? 'ihr wartet länger' : 'ihr werdet schneller bedient');

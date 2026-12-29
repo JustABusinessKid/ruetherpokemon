@@ -1,0 +1,95 @@
+// Park-Welt: der Rahmen als Ganzes (docs/park/rahmen-entwurf.md Punkt 9 „Prüfung des Parks“): Füllung und Exportform, Trennung von der Ibiza-Welt, Tageslauf,
+// Spielstand, Weltregeln, Grundpaket. Die Prüfung je Paket steht in den Stub-Tests (pruefePaket), die der Karten in karten.test.mjs.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { pruefePaket, pruefeNaehte, testWelt, datei, ORTE } from './hilfe.mjs';
+import * as PARK from '../../js/park/index.js';
+import * as K from '../../js/ibiza/kern.js';
+import * as U from '../../js/ibiza/uhr.js';
+import { SCHICHTEN } from '../../js/ibiza/bild/index.js';
+import { erklaert } from '../../js/ibiza/zustand.js';
+import { migrate, emptySaveV3 } from '../../js/progress.js';
+
+const root = new URL('../../', import.meta.url), lies = p => readFileSync(new URL(p, root), 'utf8');
+const ordner = p => readdirSync(new URL(p, root), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
+const INHALT = ['einzug', 'eigentuemer', 'bahnen', 'sicherheit', 'besucher', 'belegschaft', 'gaenge', 'maschinen', 'hafenstadt', 'dschungel', 'polar', 'betriebshof', 'kueche', 'shops', 'hotels', 'leitstand', 'parkapp', 'jahreszeit', 'phase2', 'lounge'];
+const IDS = ['basis', 'sim', ...INHALT];
+const IBIZA = ordner('js/ibiza/').filter(p => p !== 'bild' && p !== 'orte'); // Paketordner der Ibiza-Welt; bild und orte gehören zum Rahmen
+
+test('Füllung: Exportform, Reihenfolge der Pakete, je Paket Code, CSS, Übergabe und Stub-Test, verlinkt und im Service Worker', () => {
+  for (const n of ['WELT', 'PAKETE', 'ORTE', 'ZUSATZKARTEN', 'FREI', ...Object.keys(K)]) assert.ok(n in PARK, `Export ${n}`);
+  assert.deepEqual(PARK.PAKETE.map(p => p.id), IDS); assert.deepEqual([...K.REG.pakete.keys()], IDS); assert.deepEqual(PARK.FREI, {});
+  assert.equal(K.weltDef(), PARK.WELT); assert.equal(PARK.WELT.stand, 'park'); assert.equal(PARK.WELT.haupt, 'park');
+  assert.equal(SCHICHTEN.length, PARK.PAKETE.flatMap(p => p.schichten || []).length, 'keine Bildschicht des Resorts');
+  const html = lies('index.html'), sw = lies('sw.js');
+  for (const p of INHALT) {
+    for (const f of [`js/park/${p}/index.js`, `css/park/${p}.css`, `docs/park/${p}.md`, `test/park/${p}-stub.test.mjs`]) assert.ok(datei(f), `${f} fehlt`);
+    const at = html.indexOf(`href="css/park/${p}.css"`); assert.ok(at > html.indexOf('css/ibiza/kern.css') && at < html.indexOf('css/small.css'), `index.html lädt css/park/${p}.css nach dem Rahmen und vor small.css`);
+    assert.ok(sw.includes(`'js/park/${p}/index.js'`) && sw.includes(`'css/park/${p}.css'`), `sw.js nimmt Paket ${p} mit (python tools/make_sw.py)`);
+  }
+  assert.ok(datei('docs/park/welt.md'));
+});
+
+test('Trennung: Kein Paketname gleicht einem der Ibiza-Welt; js/jahr/park.js und js/park/ laden weder ihre Füllung noch ein Paket von ihr', () => {
+  assert.ok(IBIZA.length >= 30); assert.deepEqual(INHALT.filter(p => IBIZA.includes(p)), []);
+  const dateien = ['js/jahr/park.js', ...readdirSync(new URL('js/park/', root), { recursive: true }).map(f => `js/park/${f.replaceAll('\\', '/')}`).filter(f => f.endsWith('.js'))];
+  assert.ok(dateien.length > INHALT.length);
+  for (const f of dateien) for (const [, ziel] of lies(f).matchAll(/(?:\bfrom|\bimport)\s*\(?\s*['"`](\.[^'"`]+)['"`]/g)) {
+    const p = new URL(ziel, new URL(f, root)).pathname.slice(root.pathname.length);
+    assert.ok(p !== 'js/ibiza/index.js' && !IBIZA.some(i => p.startsWith(`js/ibiza/${i}/`)), `${f} lädt ${p}`);
+  }
+});
+
+test('Beide Füllungen in einem Prozess: Die zweite wirft, in jeder Reihenfolge', async () => {
+  await assert.rejects(import('../../js/ibiza/index.js'), /basis/);
+  const [i, p] = ['js/ibiza/index.js', 'js/park/index.js'].map(f => pathToFileURL(fileURLToPath(new URL(f, root))).href);
+  const aus = execFileSync(process.execPath, ['--input-type=module', '-e', `await import(${JSON.stringify(i)}); await import(${JSON.stringify(p)}).then(() => console.log('geladen'), e => console.log('wirft', e.message))`], { encoding: 'utf8' });
+  assert.match(aus, /^wirft .*basis/);
+});
+
+// Ein Tag in der Testwelt: Leiste, alle Blätter und Meldungen werden mitgelesen
+const LESEN = ['heute', 'plan', 'tasche', 'buch', 'album', 'umschauen', 'mehr', 'zustaende'];
+function tageslauf(o = {}) {
+  const T = testWelt({ wetter: null, ...o }), texte = new Set(), lese = x => { if (typeof x === 'string') texte.add(x); else if (x && typeof x === 'object') Object.values(x).forEach(lese); };
+  T.view(undefined, undefined, undefined, 3); T.welt.stelle({ zeit: '05:30' });
+  for (let i = 0; i < 288; i++) { T.vor(5); lese(T.welt.hud()); if (i % 12 === 0) for (const f of LESEN) { T.welt[f](); lese(T.welt.blatt); T.welt.zu(); } }
+  lese(T.e.gesagt); return { T, texte: [...texte] };
+}
+
+test('Tageslauf: save.park.pakete enthält nur Park-Pakete, der Stand übersteht Speichern, migrate und Laden', () => {
+  const { T } = tageslauf(), save = JSON.parse(JSON.stringify(T.e.save)), fremd = Object.keys(save.pakete).filter(p => !IDS.includes(p));
+  assert.deepEqual(fremd, []);
+  const alles = migrate({ ...emptySaveV3(), park: save, ibiza: { werte: { pegel: 44 } } }); assert.deepEqual(alles.park, save); assert.deepEqual(alles.ibiza, { werte: { pegel: 44 } }, 'der andere Stand bleibt, wie er war');
+  const wieder = K.cleanStand(JSON.parse(JSON.stringify(alles.park)));
+  assert.deepEqual([wieder.flags.zimmer, wieder.tasche.generalschluessel, wieder.band], ['park-hafenhotel-og5.zimmer-528', 1, 'gold']);
+  assert.deepEqual(Object.keys(wieder.pakete).filter(p => !IDS.includes(p)), []);
+  assert.ok(!('park' in migrate(emptySaveV3())), 'alte Stände bekommen nichts dazu');
+  for (const mist of ['x', 7, [1], null, { werte: 'kaputt', pakete: 3 }]) assert.doesNotThrow(() => K.cleanStand(migrate({ ...emptySaveV3(), park: mist }).park));
+});
+
+test('Tageslauf: Nichts spricht vom Hotelurlaub, bei Sonne wie bei Regen', () => {
+  const FREMD = /ibiza|playa|urlaub(?!sreif)|bändchen|\bpool|lobby|la sal|strand|all-inclusive|rezeption|buffet|hochwasser|animat|resort/i;
+  for (const wetter of ['schoen', 'regen']) { const { texte } = tageslauf({ wetter }); assert.ok(texte.length > 60); assert.deepEqual(texte.filter(t => FREMD.test(t)), [], wetter); }
+});
+
+test('Weltregeln: Phasen wie in uhr.js, keine Mahlzeiten, Wetter ohne Hochwasser an jedem Tag des Februars', () => {
+  assert.deepEqual(Object.keys(PARK.WELT.phasen).sort(), U.PHASEN.map(p => p.id).sort()); assert.deepEqual(PARK.WELT.mahlzeiten, []);
+  let regen = 0;
+  for (let t = Date.UTC(2027, 1, 1); t < Date.UTC(2027, 2, 1); t += 120_000) { const w = PARK.WELT.wetter(t); assert.equal(w.level, 0); assert.ok(w.rain >= 0 && w.rain <= 1); regen += w.rain > 0.3; const u = U.lage(t, t).wetter; assert.ok(!u.flut && !u.nachflut); }
+  assert.ok(regen > 0, 'im Februar regnet es auch');
+});
+
+test('Grundpaket: Pflichtprüfungen, Verweise zwischen den Paketen; die Eigentümersuite ist ein Zimmer, zu dem der Merker führt', () => {
+  pruefePaket('basis', { ohneDateien: true }); pruefeNaehte();
+  assert.deepEqual([...K.REG.groessen.keys()].slice(0, 6), ['satt', 'pegel', 'laune', 'nass', 'kater', 'erholung']);
+  for (const id of ['hungrig', 'pappsatt', 'angeheitert', 'betrunken', 'voll', 'erholt', 'urlaubsreif', 'gutdrauf', 'mies', 'nass', 'verkatert']) assert.ok(K.REG.zustaende.has(id), id);
+  for (const [id, Z] of K.REG.zustaende) assert.equal(erklaert(id), Z.erklaert || erklaert(id), `${id}: der eigene Satz geht dem aus js/ibiza/zustand.js vor`);
+  assert.notEqual(K.REG.zustaende.get('hungrig').erklaert, undefined); assert.ok(erklaert('betrunken'), 'ohne eigenen gilt der gemeinsame');
+  for (const id of ['sonne', 'fahndung']) assert.ok(!K.REG.groessen.has(id), `${id} gibt es im Park nicht`);
+  const T = testWelt(); T.view(); const s = T.welt.stand;
+  assert.deepEqual([s.flags.zimmer, s.tasche, s.band, s.einmal['start:basis'] != null], ['park-hafenhotel-og5.zimmer-528', { generalschluessel: 1 }, 'gold', true]);
+  assert.equal(ORTE[s.flags.zimmer]?.kind, 'zimmer', 'der Ort im Merker zimmer');
+});

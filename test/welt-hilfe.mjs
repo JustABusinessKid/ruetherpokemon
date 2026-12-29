@@ -117,10 +117,11 @@ export function weltHilfe({ orte: ORTE, orteDatei = 'dem Ortsverzeichnis der Wel
 
   // Welt ohne Ansicht für Tests: env-Attrappe mit eigenem Stand, Sats und Uhr. view() liefert die Attrappe der Quest-Ansicht.
   // karten: weitere Karten nur für diesen Test (Probekarten, test/ibiza-welt/probe/karten.js), z. B. testWelt({ karten: meldeProbe() }).view('probe-insel', 12, 8)
-  function testWelt({ t = T0, sats = 5000, team = ['christian', 'hildegard', 'viktor'], rng = () => 0.5, online = null, wetter = 'schoen', karten = null } = {}) {
+  // ui: Fabrik der Oberfläche wie js/ibiza/ui.js createUi (Vorgabe: keine), z. B. eine Attrappe, die mitschreibt
+  function testWelt({ t = T0, sats = 5000, team = ['christian', 'hildegard', 'viktor'], rng = () => 0.5, online = null, wetter = 'schoen', karten = null, ui = null } = {}) {
     setWetter(wetter); // Tests laufen bei festem Wetter (sonst gälte der echte Regenplan von heute)
     const e = { save: null, sats, t, gesagt: [], missionen: [], gesendet: [], versetzt: [], kulisse: null, toene: [] };
-    const env = { stand: { get: () => e.save, set: s => { e.save = s; } }, persist() {}, orte: ORTE, karten: karten ? { ...KARTEN, ...karten } : KARTEN, now: () => e.t, rng, team: () => team, toast: x => e.gesagt.push(x),
+    const env = { stand: { get: () => e.save, set: s => { e.save = s; } }, persist() {}, orte: ORTE, karten: karten ? { ...KARTEN, ...karten } : KARTEN, now: () => e.t, rng, team: () => team, toast: x => e.gesagt.push(x), ...(ui && { ui }),
       sats: { get: () => e.sats, add: n => { e.sats += n; }, take: n => { e.sats = Math.max(0, e.sats - n); } }, startMission: s => e.missionen.push(s),
       versetze: o => e.versetzt.push(o), kulisse: p => { e.kulisse = p; }, ton: x => e.toene.push(x),
       online: online || { fach: () => ({}), send: (k, d) => { e.gesendet.push([k, d]); }, ich: () => 'ich' } };
