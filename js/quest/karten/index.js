@@ -15,6 +15,21 @@ import k_meer from './meer.gen.js';
 import k_tunnel from './tunnel.gen.js';
 import k_park from './park.gen.js';
 import k_park_gaenge from './park-gaenge.gen.js';
+import k_park_kassen from './park-kassen.gen.js';
+import k_park_medizin_1 from './park-medizin-1.gen.js';
+import k_park_info_ma from './park-info-ma.gen.js';
+import k_park_premium_lounge from './park-premium-lounge.gen.js';
+import k_park_mechanikerladen from './park-mechanikerladen.gen.js';
+import k_park_schornstein_lounge from './park-schornstein-lounge.gen.js';
+import k_park_dampfkessel from './park-dampfkessel.gen.js';
+import k_park_kesselhaus from './park-kesselhaus.gen.js';
+import k_park_kesselhaus_og1 from './park-kesselhaus-og1.gen.js';
+import k_park_warte_mlc from './park-warte-mlc.gen.js';
+import k_park_warte_dive from './park-warte-dive.gen.js';
+import k_park_giesshalle from './park-giesshalle.gen.js';
+import k_park_turbinenhalle from './park-turbinenhalle.gen.js';
+import k_park_schornstein_lounge_og1 from './park-schornstein-lounge-og1.gen.js';
+import k_park_warte_dive_og1 from './park-warte-dive-og1.gen.js';
 export const KARTEN = {
   'stadt': k_stadt,
   'stadt-club': k_stadt_club,
@@ -29,4 +44,19 @@ export const KARTEN = {
   'tunnel': k_tunnel,
   'park': k_park,
   'park-gaenge': k_park_gaenge,
+  'park-kassen': k_park_kassen,
+  'park-medizin-1': k_park_medizin_1,
+  'park-info-ma': k_park_info_ma,
+  'park-premium-lounge': k_park_premium_lounge,
+  'park-mechanikerladen': k_park_mechanikerladen,
+  'park-schornstein-lounge': k_park_schornstein_lounge,
+  'park-dampfkessel': k_park_dampfkessel,
+  'park-kesselhaus': k_park_kesselhaus,
+  'park-kesselhaus-og1': k_park_kesselhaus_og1,
+  'park-warte-mlc': k_park_warte_mlc,
+  'park-warte-dive': k_park_warte_dive,
+  'park-giesshalle': k_park_giesshalle,
+  'park-turbinenhalle': k_park_turbinenhalle,
+  'park-schornstein-lounge-og1': k_park_schornstein_lounge_og1,
+  'park-warte-dive-og1': k_park_warte_dive_og1,
 };
