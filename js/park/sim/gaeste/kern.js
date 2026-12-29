@@ -17,7 +17,7 @@ export const P = {
   kurve: [[510, 0], [540, .06], [600, .31], [660, .55], [720, .72], [780, .83], [840, .91], [900, .96], [960, .99], [1020, 1]],   // Anteil der Ankünfte bis zur Minute; am Spitzentag gilt SPITZENTAG.kurve (einlass.js)
   letzterEinlass: 60, geduldVorTor: 60, geduldSchlange: 90, jahreskarte: 0.15, preisDehnung: 1.2, zimmer: 2.2,
   hungerVoll: 300, wcAlle: 150, pauseAlle: [150, 210, 190], shopAnteil: 0.7, showLust: 0.6, fahrtLust: 0.12,
-  zusatz: 1.15, zusatzDauer: 60, premiumAnteil: 0.2, rufTempo: 1.5, reaktion: [2, 3], preisWeg: 300, thekeGeduld: 20, stillWasser: 10, stillGeduld: [20, 40], fensterNeu: 20, fensterGeduld: 60,
+  zusatz: 1.15, zusatzDauer: 60, premiumAnteil: 0.2, rufTempo: 1.5, reaktion: [2, 3], raeumDichte: 3.9, preisWeg: 300, thekeGeduld: 20, stillWasser: 10, stillGeduld: [20, 40], fensterNeu: 20, fensterGeduld: 60,
   fluchttuer: 2.4, haustuer: 2.4, hallentuer: 40, umleitung: 6, sperre: 50, meiden: 20, einlassWieder: 200, showUmkreis: 70, umweg: 1.3,
   basis: 70, zKurz: 0.04, zLang: 0.25, zStill: 0.5, zTor: 0.1, zGelb: 0.15, zRot: 0.8, zFahrt: 2.5, zEssen: 2, zShow: 3, zShop: 1, zHunger: 1.5, zKeinPlatz: 0.5, zFenster: 3, zPreis: 3, zEintritt: 20, zSauber: 8, zWasser: 3, sauber: 0.9,
   verteilung: [0.41, 0.36, 0.09, 0.09, 0.05],                         // Regler: Gassen, Wartebereiche, Fahrgeschäfte, Restaurants, Shops und Service (Auftrag Kapitel 2)
@@ -52,6 +52,8 @@ function fluchtTab(z, m, lenkt) {   // Weg zum nächsten Ausgang. Fluchttüren d
       aus.map(a => a.art === 'not' ? A[a.ab].l * (lenkt ? 1 + z.pers[a.ab] / KAP[a.ab] * 4 : 1) : 0)); }
   return FTAB;
 }
+// So viele Personen nimmt ein Abschnitt auf. Bei einer Räumung hält das Personal vor jedem Abschnitt auf, bevor er rot wird (Blockabfertigung); Notgassen leeren sich nach außen und füllen sich, bis nichts mehr geht.
+const KAPR = A.map((a, i) => a.art === 'notgasse' ? KAP[i] : a.fl * P.raeumDichte), fasst = (z, ab) => z.rm ? KAPR[ab] : KAP[ab];
 const querDurch = (k1, k2) => QUER[k1 * NK + k2] || (QUER[k1 * NK + k2] = quer(k1, k2));
 // Eine Kohorte geht sek Sekunden weiter. 0 unterwegs, 1 am Ziel, 2 Ziel nicht erreichbar.
 function geh(z, k, sek, T) {
@@ -62,7 +64,7 @@ function geh(z, k, sek, T) {
     const nb = T.nh[k.ab]; if (nb < 0) return T.z[k.ab] ? 1 : 2;
     const kn = T.kn[k.ab];
     if (z.kr[kn] < n) return 0;                                                         // Engstelle: Durchfluss der Grenze verbraucht
-    if (pers[nb] + n > KAP[nb] && pers[nb] > 0) { k.st += sek; if (z.rm || k.st < 180) return 0; }   // Abschnitt voll: warten; im Gegenstrom nach 3 Minuten durchdrängen
+    if (pers[nb] + n > fasst(z, nb) && pers[nb] > 0) { k.st += sek; if (z.rm || k.st < 180) return 0; }   // Abschnitt voll: warten; im Gegenstrom nach 3 Minuten durchdrängen
     z.kr[kn] -= n; k.st = 0; pers[k.ab] -= n; pers[nb] += n;
     k.re = T.z[nb] ? (k.zi === -2 ? (nb === VORP ? 10 : A[nb].l) : bisMitte(kn, nb)) : querDurch(kn, T.kn[nb]);
     k.vo = kn; k.ab = nb;
@@ -184,7 +186,7 @@ function einlass(z, m, U, ctx) {  // drei Achsen, zusammen EINLASS_JE_STUNDE; be
   if (frei) { for (let a = 2; a >= 0; a--) { E.kr[a] = Math.min(E.kr[a] + P.achsen[a], P.achsen[a] + P.kohorte); dien(z, a, m, U, ctx); }
     for (let a = 2; a >= 0; a--) if (!z.eq[a].length && E.kr[a] > 0) { const b = z.eq[0].length ? 0 : z.eq[1].length ? 1 : z.eq[2].length ? 2 : -1; if (b < 0) E.kr[a] = Math.min(E.kr[a], P.achsen[a]); else { E.kr[b] += E.kr[a]; E.kr[a] = 0; dien(z, b, m, U, ctx); } } }
   for (const q of z.eq) while (q.length) { const k = ko[q[0]]; const w = m - Math.max(k.an, U.von); if (!(m >= U.bis - P.letzterEinlass || w > P.geduldSchlange || (!frei || E.stopp) && w > P.geduldVorTor)) break; q.shift(); z.n.vor -= k.n; z.n.abgewiesen += k.n; z.pers[VORP] -= k.n; k.s = S.WEG; }
-  E.wz = Math.round(z.n.vor / (AUFTRAG.einlassProStunde / 60));
+  E.wz = Math.round(z.n.vor / (AUFTRAG.einlassProStunde / 60)); if (!frei || E.stopp) for (const q of z.eq) if (q.length) E.wz = Math.max(E.wz, m - Math.max(ko[q[0]].an, U.von));      // steht das Tor, zählt, wie lange der Vorderste schon wartet
   const zone = z.n.vor > AUFTRAG.wartezone ? 1 : 0; if (zone !== z.zone) { z.zone = zone; if (zone) ctx.melde({ art: 'gaeste-wartezone', ort: 'Vorplatz', schwere: 2, text: `Wartezone voll: ${z.n.vor} Gäste vor dem Tor, überdacht sind ${AUFTRAG.wartezone} Plätze.` }); }
 }
 
@@ -415,7 +417,7 @@ function ausDemHaus(z, k, m, lenkt) {      // durch die Tür eines Gebäudes; Ha
   const o = ORTE[k.o]; if (z.okr[o.i] < k.n) return; z.okr[o.i] -= k.n;
   const T = fluchtTab(z, m, lenkt), g = o.flucht, nah = g >= 0 ? Math.min(A[g].l / 2, P.hallentuer) : Infinity;
   if (g >= 0 && z.sp[g] !== 2 && T.d[o.ab] > nah && z.pers[g] + k.n <= KAP[g]) { k.ab = g; z.pers[g] += k.n; k.s = S.GEH; k.zi = -2; k.tu = -3; k.vo = -1; k.re = nah; k.o = -1; return; }
-  if (z.pers[o.ab] + k.n > KAP[o.ab] && z.pers[o.ab] > 0) { z.okr[o.i] += k.n; return; }
+  if (z.pers[o.ab] + k.n > fasst(z, o.ab) && z.pers[o.ab] > 0) { z.okr[o.i] += k.n; return; }
   k.ab = o.ab; z.pers[k.ab] += k.n; k.o = -1; fliehe(z, k, m, lenkt);
 }
 

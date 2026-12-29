@@ -115,7 +115,7 @@ test('9: Leere, sinnlose und mehrdeutige Namen treffen nichts', () => {
 });
 
 test('10 und 11: Einlass sagt die Wahrheit, als Antwort und in der Lage', t => {
-  const p = park('spitze').lauf(0, 540); let m = 540; while (!p.z.ein.stopp) p.lauf(m, ++m, { dt: 1 }); const n = p.z.n.eingelassen, a = p.tu({ art: 'einlass', offen: true }); assert.equal(a.ok, false); assert.match(a.text, /Einlassstopp/); p.lauf(m, m + 10); assert.equal(p.z.n.eingelassen, n);
+  const p = park('spitze').lauf(0, 540); let m = 540; while (!p.z.ein.stopp && m < 900) p.lauf(m, ++m, { dt: 1 }); assert.ok(p.z.ein.stopp, 'am Spitzentag hält der Einlass'); const n = p.z.n.eingelassen, a = p.tu({ art: 'einlass', offen: true }); assert.equal(a.ok, false); assert.match(a.text, /Einlassstopp/); p.lauf(m, m + 10); assert.equal(p.z.n.eingelassen, n);
   p.tu({ art: 'einlass', offen: false }); const b = p.tu({ art: 'einlass', offen: true }); assert.ok(b.ok); assert.match(b.text, /freigegeben.*Einlassstopp/); assert.equal(p.lage().einlass.grund, 'voll');
   const q = park('haupt'); assert.equal(q.tu({ art: 'einlass', offen: true }).ok, false, 'nachts'); assert.equal(q.lage().einlass.grund, 'zeit');
   // Den ganzen Tag jede Minute: Sagt die Lage „zu“, kommt in der nächsten Minute niemand hinein; sagt sie „offen“ und warten Gäste, kommt in fünf Minuten jemand

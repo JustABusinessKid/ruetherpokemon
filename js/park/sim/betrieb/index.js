@@ -45,17 +45,16 @@ function rechenstand(z, uhr, ctx, gaeste) {
 }
 
 // Am Morgen hat jede der drei Einlassachsen doppelt so viele Spuren (../einlass.js). Zu den 12 eigenen Leuten kommen ab 8:45 Uhr 12 Helfer, deren Station noch zu ist:
-// Küchen, die erst ab 11 Uhr öffnen, dann die mobilen Stände (Haupt). Jeder ist 10 Minuten vor der eigenen Öffnung zurück, um 12 Uhr stehen alle 395 an ihrem Platz (eigene Annahme).
+// Küchen, die erst ab 11 Uhr öffnen, dann die mobilen Stände (Haupt). Jeder geht 10 Minuten vor der eigenen Öffnung zurück und ist 5 Minuten später dort, um 12 Uhr stehen alle 395 an ihrem Platz (eigene Annahme).
 const TORHILFE = { zahl: 12, ab: 525, zurueck: 10 };
 const TORHELFER = STATIONEN.map((s, i) => { const b = BETRIEBE.find(x => x.id === s.betrieb); return { i, b, auf: s.stand ? 720 : b ? b.zeiten[0][0] : 0 }; }).filter(h => h.auf >= 660 && h.auf <= 720).sort((a, b) => b.auf - a.auf);
 function torhilfe(z, uhr) {
   const p = z.p, minute = uhr % 1440, offen = h => h.b && betriebOffen(z.w, h.b, minute);
   if (minute < TORHILFE.ab || minute >= 720 || minute % 5) return;
-  const n = p.leihen.length;
-  p.leihen = p.leihen.filter(l => !hilftAmTor(l) || !TORHELFER.some(h => h.i === l.von && offen(h)));      // früher von Hand geöffnet: Die Küche braucht ihre Leute
+  for (const l of p.leihen) if (hilftAmTor(l) && l.bis > uhr && TORHELFER.some(h => h.i === l.von && offen(h))) { l.bis = Math.max(uhr, l.ab + 1); l.heim = l.bis + LEIH_WEG; z.rev++; }      // früher von Hand geöffnet: Die Küche braucht ihre Leute, sie gehen gleich los
   const fehlt = TORHILFE.zahl - p.leihen.reduce((a, l) => a + (hilftAmTor(l) && l.bis > uhr + LEIH_WEG ? l.zahl : 0), 0); let geschickt = 0;      // gezählt wird, wer in fünf Minuten dort steht: So löst einer den anderen ohne Lücke ab
   for (const h of TORHELFER) if (fehlt > geschickt && h.auf - minute >= 30 && !offen(h)) geschickt += leihe(p, uhr, h.i, NR.einlass, fehlt - geschickt, z.v.gesperrt, LEIH_WEG, uhr - minute + h.auf - TORHILFE.zurueck);
-  if (geschickt || p.leihen.length !== n) z.rev++;
+  if (geschickt) z.rev++;
 }
 
 // Unterbesetzte Stationen melden; im Modus Casual schickt der Betriebsleiter vorher Springer: für jede Lücke an Fahrgeschäften und in Shops, sonst dorthin,
@@ -119,7 +118,7 @@ function verschiebe(z, tage) {
   if (w.nachschub) w.nachschub.tag += tage;
   if (z.rundgang) z.rundgang.tag += tage;
   rueck(w.lieferung, 'ab', 'bis', 'seit');
-  for (const l of z.p.leihen) rueck(l, 'los', 'ab', 'bis');
+  for (const l of z.p.leihen) rueck(l, 'los', 'ab', 'bis', 'heim');
   for (const f of z.v.fahrten) rueck(f, 'ab', 'an');
   for (const t of z.v.touren) rueck(t, 'bis');
   z.r.wc = z.r.wc.map(v => v < 0 ? v : v + m);
@@ -244,10 +243,10 @@ export function pruefe(z, ctx) {
   STATIONEN.forEach((s, i) => {
     if (gezaehlt[i] !== b.ist[i] + b.pause[i]) f.push(`${s.name}: ${gezaehlt[i]} Personen am Platz, gezählt sind ${b.ist[i] + b.pause[i]}`);
     if (b.ist[i] < 0 || b.pause[i] < 0) f.push(`${s.name}: Besetzung unter null`);
-    if (s.soll[3] > 0 && z.p.plan[i * 4 + 3] > 0 && z.p.plan[i * 4] > 0 && z.p.plan[i * 4 + 2] > 0 && b.ist[i] + b.pause[i] < 1 && b.krank[i] < 1 && !z.p.leihen.some(l => l.von === i && uhr >= l.los && uhr < l.bis))   // verliehen auf Befehl ist kein Fehler des Modells
+    if (s.soll[3] > 0 && z.p.plan[i * 4 + 3] > 0 && z.p.plan[i * 4] > 0 && z.p.plan[i * 4 + 2] > 0 && b.ist[i] + b.pause[i] < 1 && b.krank[i] < 1 && !z.p.leihen.some(l => l.von === i && uhr >= l.los && uhr < l.heim))   // verliehen auf Befehl ist kein Fehler des Modells
       f.push(`${s.name} ist rund um die Uhr zu besetzen und steht um ${uhrzeit(minute)} leer`);
   });
-  for (const l of z.p.leihen) if (!(l.zahl > 0) || l.von === l.nach || l.bis <= l.ab) f.push('Leihe ohne Sinn: ' + JSON.stringify(l));
+  for (const l of z.p.leihen) if (!(l.zahl > 0) || l.von === l.nach || l.bis <= l.ab || !(l.heim >= l.bis)) f.push('Leihe ohne Sinn: ' + JSON.stringify(l));
   // Ware: kein Bestand unter null, Bestellungen und offene Mengen passen, nichts verschwindet.
   let bestand = 0;
   ARTIKEL.forEach((a, i) => {

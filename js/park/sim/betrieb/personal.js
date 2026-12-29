@@ -61,7 +61,7 @@ export function tagesbeginn(p, uhr, rng) {
   for (let si = 0; si < N; si++) p.krankAlt[si] = p.krank[si * 4 + 3];
   for (let j = 0; j < N * 4; j++) summe[j & 3] += p.krank[j] = kranke(p.plan[j], rng());
   p.versatzAlt = p.versatz; p.versatz = Math.floor(rng() * 1e6);   // die Nachtschicht von gestern behält ihren Wurf: wer krank ist und wer wann pausiert
-  p.leihen = p.leihen.filter(l => l.bis > uhr);
+  p.leihen = p.leihen.filter(l => l.heim > uhr);
   return summe;
 }
 
@@ -75,8 +75,8 @@ const istKrank = (v, i, n, k) => k > 0 && (i + v) % n < k;
 const pauseAb = (v, si, x, i) => SCHICHTEN[x].von + PAUSE[x].ab + ((i + v + si) % PAUSE[x].plaetze) * PAUSE_MIN;
 // Die Spätschicht bleibt an Stationen mit Nachtdienst, bis die Nachtschicht da ist (Übergabe am Platz, eigene Annahme).
 const bleibt = (p, si, x, ruest) => x === 2 && p.plan[si * 4 + 3] > 0 ? ruest : 0;
-// Verliehene Köpfe: Sie fehlen an der eigenen Station ab dem Aufbruch und zählen an der neuen ab der Ankunft.
-const geliehen = (p, si, x, uhr, feld) => { let n = 0; for (const l of p.leihen) if (l[feld] === si && uhr < l.bis && (feld === 'nach' ? uhr >= l.ab : l.x === x && uhr >= l.los)) n += l.zahl; return n; };
+// Verliehene Köpfe: Sie zählen an der neuen Station von der Ankunft (ab) bis zum Ende der Hilfe (bis) und fehlen an der eigenen vom Aufbruch (los) bis zur Rückkehr (heim).
+const geliehen = (p, si, x, uhr, feld) => { let n = 0; for (const l of p.leihen) if (l[feld] === si && (feld === 'nach' ? uhr >= l.ab && uhr < l.bis : l.x === x && uhr >= l.los && uhr < l.heim)) n += l.zahl; return n; };
 export const angekommenAn = (p, si, uhr) => geliehen(p, si, 0, uhr, 'nach');
 export const unterwegsNach = (p, si, uhr) => { let n = 0; for (const l of p.leihen) if (l.nach === si && uhr < l.ab && uhr >= l.los) n += l.zahl; return n; };
 
@@ -108,22 +108,23 @@ export function besetzung(p, uhr, gesperrt = []) {
     if (tags) soll[si] = Math.min(soll[si], s.plaetze);   // solange Früh oder Haupt im Dienst sind, gelten die Plätze der Mittagsspitze: Die Spätschicht löst ab
     ist[si] += geliehen(p, si, 0, uhr, 'nach');
   }
-  for (const l of p.leihen) if (hilftAmTor(l) && uhr >= l.los && uhr < l.bis) { soll[l.von] = Math.max(0, soll[l.von] - l.zahl); if (uhr >= l.ab) soll[TOR] += l.zahl; }
+  for (const l of p.leihen) if (hilftAmTor(l) && uhr >= l.los && uhr < l.heim) { soll[l.von] = Math.max(0, soll[l.von] - l.zahl); if (uhr >= l.ab && uhr < l.bis) soll[TOR] += l.zahl; }
   return { soll, ist, pause, krank, rampe, da };
 }
 // Köpfe, die einer Station fehlen: Pause und Abordnung an die Rampe gehören zum Dienst und zählen nicht als Lücke.
 export const luecke = (b, si) => Math.max(0, b.soll[si] - b.ist[si] - b.pause[si] - b.rampe[si]);
 
-// Leihe: Köpfe einer Station helfen bis zum Ende ihrer Schicht an einer anderen aus (Springer schicken, Reinigung umlenken, Rampe), am Stahltor nur bis zur Minute spaetestens. los: Aufbruch, ab: Ankunft.
+// Leihe: Köpfe einer Station helfen bis zum Ende ihrer Schicht an einer anderen aus (Springer schicken, Reinigung umlenken, Rampe), am Stahltor nur bis zur Minute spaetestens.
+// los: Aufbruch, ab: Ankunft, bis: Ende der Hilfe, heim: wieder an der eigenen Station (endet die Schicht dort, ist es dasselbe).
 export function leihe(p, uhr, von, nach, zahl, gesperrt, weg = LEIH_WEG, spaetestens = Infinity) {
   const b = besetzung(p, uhr, gesperrt), minute = uhr % 1440;
   let rest = zahl, geschickt = 0;
   for (let x = 0; x < 4 && rest > 0; x++) {
     const n = Math.min(rest, b.da[von * 4 + x]);
     if (n <= 0) continue;
-    const ende = Math.min(spaetestens, uhr - minute + SCHICHTEN[x].bis - (x === 3 && minute < 720 ? 1440 : 0));
-    if (ende <= uhr + weg) continue;
-    p.leihen.push({ von, nach, x, zahl: n, los: uhr, ab: uhr + weg, bis: ende });
+    const ende = uhr - minute + SCHICHTEN[x].bis - (x === 3 && minute < 720 ? 1440 : 0), bis = Math.min(spaetestens, ende);
+    if (bis <= uhr + weg) continue;
+    p.leihen.push({ von, nach, x, zahl: n, los: uhr, ab: uhr + weg, bis, heim: Math.min(ende, bis + weg) });
     rest -= n; geschickt += n;
   }
   return geschickt;
@@ -133,7 +134,7 @@ export function leihe(p, uhr, von, nach, zahl, gesperrt, weg = LEIH_WEG, spaetes
 export function kuerzeLeihen(p, si, x, uhr) {
   const n = p.plan[si * 4 + x];
   let da = n - Math.min(n, krankVon(p, si, x, uhr));
-  p.leihen = p.leihen.filter(l => { if (l.von !== si || l.x !== x || uhr >= l.bis) return true; l.zahl = Math.min(l.zahl, da); da -= l.zahl; return l.zahl > 0; });
+  p.leihen = p.leihen.filter(l => { if (l.von !== si || l.x !== x || uhr >= l.heim) return true; l.zahl = Math.min(l.zahl, da); da -= l.zahl; return l.zahl > 0; });
 }
 
 // Wie viele Köpfe treten zur Minute eine Schicht an (ziehen ein Kostüm) oder gehen in die Pause? Für Wäsche und Kantine.
@@ -166,7 +167,7 @@ function ortAufWeg(w, e, rueck) {
 const eins = p => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10];
 
 // Alle Personen, die zur Minute im Park sind: { id, station, stamm, name, schicht, welt, kleid, kleidung, status, ort: [x, y] in Metern, ebene: 'oben' | 'gang' }.
-// status: umkleide, ausgabe, anfahrt, zugang, dienst, pause, rundgang, unterwegs (Springer auf dem Weg), rueckweg, rueckgabe.
+// status: umkleide, ausgabe, anfahrt, zugang, dienst, pause, rundgang, unterwegs (Springer und Helfer auf dem Weg, hin und zurück), rueckweg, rueckgabe.
 export function personal(p, uhr, gesperrt = []) {
   const minute = ((uhr % 1440) + 1440) % 1440, erg = [];
   for (let si = 0; si < N; si++) {
@@ -174,7 +175,7 @@ export function personal(p, uhr, gesperrt = []) {
     for (let x = 0; x < 4; x++) {
       const t = schichtzeit(x, minute), B = SCHICHTEN[x].von, L = SCHICHTEN[x].bis + bleibt(p, si, x, R), n = p.plan[si * 4 + x];
       if (!n || t < B || t >= L + R) continue;
-      const k = Math.min(n, krankVon(p, si, x, uhr)), v = wurfVon(p, x, uhr), leihen = p.leihen.filter(l => l.von === si && l.x === x && uhr >= l.los && uhr < l.bis);
+      const k = Math.min(n, krankVon(p, si, x, uhr)), v = wurfVon(p, x, uhr), leihen = p.leihen.filter(l => l.von === si && l.x === x && uhr >= l.los && uhr < l.heim);
       let frei = n - k - leihen.reduce((a, l) => a + l.zahl, 0), gesund = 0;
       for (let i = 0; i < n; i++) {
         if (istKrank(v, i, n, k)) continue;
@@ -182,12 +183,13 @@ export function personal(p, uhr, gesperrt = []) {
         let wo;
         if (gesund >= frei) {                                                // verliehen (Springer, umgelenkte Reinigung, Rampe): geht jeder anderen Lage vor, auch wenn sich der eigene Weg durch eine Sperre verlängert
           let rest = gesund - frei, l = leihen.find(q => (rest -= q.zahl) < 0) || leihen.at(-1);
-          const z = STATIONEN[l.nach], a = Math.min(1, Math.max(0, (uhr - l.los) / (l.ab - l.los))), von = ortDer(si), nach = ortDer(l.nach), wz = wegZur(l.nach, gesperrt);
-          e.station = z.id; e.name = z.name; e.welt = z.welt;
-          if (a >= 1) wo = { ort: amPlatz(l.nach, i + 7 + (l.nach === TOR ? l.von : 0)), ebene: z.raum ? 'gang' : 'oben', status: 'dienst' };
+          const z = STATIONEN[l.nach], rueck = uhr >= l.bis, a = rueck ? 1 - (uhr - l.bis) / (l.heim - l.bis) : Math.min(1, Math.max(0, (uhr - l.los) / (l.ab - l.los)));   // a: 0 an der eigenen Station, 1 an der neuen
+          const von = amPlatz(si, i), nach = amPlatz(l.nach, i + 7 + (l.nach === TOR ? l.von : 0)), wz = wegZur(l.nach, gesperrt);
+          if (!rueck) { e.station = z.id; e.name = z.name; e.welt = z.welt; }
+          if (a >= 1 && !rueck) wo = { ort: nach, ebene: z.raum ? 'gang' : 'oben', status: 'dienst' };
           else if (s.springer) wo = { ...ortAufWeg(wz, a * wz.fahrt, false), status: 'unterwegs' };          // Springer starten am Pausenraum und nehmen den Weg der Station
           else if (s.raum && wz.zugang >= 0) wo = { ort: ZUGAENGE[wz.zugang].at, ebene: 'gang', status: 'unterwegs' };   // aus einem Raum unten: mit dem Aufzug herauf
-          else wo = { ort: [von[0] + (nach[0] - von[0]) * a, von[1] + (nach[1] - von[1]) * a], ebene: 'oben', status: 'unterwegs' };   // umgelenkte Reinigung: Luftlinie von Welt zu Welt
+          else wo = { ort: [von[0] + (nach[0] - von[0]) * a, von[1] + (nach[1] - von[1]) * a], ebene: 'oben', status: 'unterwegs' };   // umgelenkte Reinigung, Helfer am Stahltor hin und zurück: Luftlinie
         }
         else if (t < B + UMKLEIDE_MIN || t >= L + R - UMKLEIDE_MIN) wo = { ort: UMK_AT, ebene: 'gang', status: 'umkleide' };
         else if (t < B + UMKLEIDE_MIN + AUSGABE_MIN) wo = { ort: [UMK_AT[0] + 4, UMK_AT[1]], ebene: 'gang', status: 'ausgabe' };
