@@ -46,4 +46,11 @@
 .pw-leitstand-sagt { margin: 0 0 8px; padding: 8px 10px; font-size: 15px; line-height: 1.3; color: #0B2214; background: #A6E6B8; border-left: 5px solid #2F9E55; }
 .pw-leitstand-sagt.schlecht { color: #2B1D00; background: #FBE3A2; border-color: #D9930F; }
 .pw-leitstand-sagt small { display: block; margin-top: 3px; font-size: 13px; }
-.q-screen.q-welt:has(.pw-leitstand-fuss) .q-msg { bottom: 78px; } /* Meldungen nicht auf „Zurück“ */
+.pw-leitstand-sagt ~ .pw-leitstand-liste .pw-leitstand-zeile, .pw-leitstand-sagt ~ .pw-leitstand-liste .pw-leitstand-schritt, .pw-leitstand-sagt ~ .pw-leitstand-liste .pw-leitstand-neben { min-height: 46px; padding-top: 4px; padding-bottom: 4px; } /* mit einer Antwort darüber rücken die Zeilen zusammen */
+.pw-leitstand-sagt ~ .pw-leitstand-liste small { -webkit-line-clamp: 1; }
+@media (max-height: 700px) {
+  .iw-blatt .pw-leitstand-zeile, .iw-blatt .pw-leitstand-schritt, .iw-blatt .pw-leitstand-neben { min-height: 46px; padding-top: 4px; padding-bottom: 4px; }
+  .pw-leitstand-zeile small { -webkit-line-clamp: 1; }
+  .iw-blatt .pw-leitstand-knoepfe button, .iw-blatt .pw-leitstand-fuss button { min-height: 44px; }
+}
+.q-screen.q-welt:has([class*='pw-leitstand-']) .q-msg { top: 6px; bottom: auto; left: 8px; right: 76px; max-width: none; margin: 0; max-height: 58px; overflow: hidden; font-size: 13px; line-height: 1.25; transform: none; } /* Meldungen oben über dem Titel: Dort liegt kein Knopf, „Zu“ bleibt frei */

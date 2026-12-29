@@ -7,7 +7,7 @@
 import { park, vorfaelle } from '../simwelt.js';
 import { SPRUECHE, WER } from '../sim/leitung/sprueche.js';
 import { satsJeEuro } from '../../ibiza/kern.js';
-import { SEITEN } from './seiten.js';
+import { SEITEN, klar } from './seiten.js';
 
 export const ZEILEN = 7, KNOEPFE = 6;
 export const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -18,9 +18,10 @@ export const spruch = v => (v.art === 'leitung-spruch' ? SPRUECHE.find(q => q.te
 export function hand(k, zu) {
   zu.weg ||= [['start']];
   const S = park(k), c = { k, S, zu, lies: m => S?.lies(m) ?? null,
-    tu(modul, b) {
+    tu(modul, b, sagt) { // sagt = die Antwort der Tafel, wenn der Kern ihn annimmt; abgelehnt wird immer mit seinen Worten
       const vor = vorfaelle(k).at(-1), r = S?.befehl(modul, b) ?? { ok: false, text: 'Die Leitung ist tot.' }, neu = vorfaelle(k); // was der Befehl gemeldet hat, steht hinter dem bisher Letzten
-      const s = neu.slice(neu.lastIndexOf(vor) + 1).map(spruch).find(Boolean); zu.sagt = { ok: !!r.ok, t: r.text, spruch: s ? `${WER[s.wer]}: „${s.text}“` : '' };
+      const frisch = neu.slice(neu.lastIndexOf(vor) + 1), s = frisch.map(spruch).find(Boolean), ruf = r.ok && b.art === 'durchsage' && frisch.find(v => /-durchsage$/.test(v.art));
+      zu.sagt = { ok: !!r.ok, t: ruf ? `Durchsage: „${ruf.text}“` : r.ok && sagt ? sagt : klar(r.text), spruch: s ? `${WER[s.wer]}: „${s.text}“` : '' };
       k.meld.push({ art: 'auftrag', was: 'ton', v: r.ok ? 'ui' : 'warn' });
       return r;
     },
@@ -41,9 +42,9 @@ function male(k, zu) {
   const licht = f => (f ? `<i class="pw-leitstand-licht ${f}"></i>` : '');
   const zeile = z => { const innen = `${licht(z.f)}<span><b>${esc(z.n)}</b>${z.t ? `<small>${esc(z.t)}</small>` : ''}</span>${z.w != null ? `<em>${esc(z.w)}</em>` : ''}`;
     return `<li class="${z.f || ''}">${z.minus ? taste(z.minus, '−', 'pw-leitstand-schritt', ` aria-label="${esc(z.n)}: weniger"`) : ''}${z.tu ? taste(z.tu, innen, 'pw-leitstand-zeile') : `<div class="pw-leitstand-zeile">${innen}</div>`}${z.plus ? taste(z.plus, '+', 'pw-leitstand-schritt', ` aria-label="${esc(z.n)}: mehr"`) : ''}${z.neben ? taste(z.neben.tu, esc(z.neben.n), `pw-leitstand-neben ${z.neben.f || ''}`) : ''}</li>`; };
-  const n = P.zeilen.length, blaettern = n > ZEILEN, s = zu.sagt, weiter = () => { zu.ab = { weg, n: ab + ZEILEN < n ? ab + ZEILEN : 0 }; };
+  const n = P.zeilen.length, blaettern = n > ZEILEN, s = zu.sagt, eng = s && n > 4 /* die Antwort steht dort, wo sonst die Kopfangaben stehen: So bleibt „Zurück“ auf dem Schirm */, weiter = () => { zu.ab = { weg, n: ab + ZEILEN < n ? ab + ZEILEN : 0 }; };
   return { titel: P.titel, neben: c.lies('leitung') ? `<span class="iw-ruf">${esc(k.l.zeit)}</span>` : '',
-    html: `${P.chips ? `<div class="pw-leitstand-chips">${P.chips.map(q => `<span class="${q.f || ''}">${esc(q.n)}</span>`).join('')}</div>` : ''}${P.text ? `<p class="iw-text">${esc(P.text)}</p>` : ''}${s ? `<p class="pw-leitstand-sagt ${s.ok ? 'gut' : 'schlecht'}" role="status">${esc(s.t)}${s.spruch ? `<small>${esc(s.spruch)}</small>` : ''}</p>` : ''}
+    html: `${P.chips && !eng ? `<div class="pw-leitstand-chips">${P.chips.map(q => `<span class="${q.f || ''}">${esc(q.n)}</span>`).join('')}</div>` : ''}${P.text && !eng ? `<p class="iw-text">${esc(P.text)}</p>` : ''}${s ? `<p class="pw-leitstand-sagt ${s.ok ? 'gut' : 'schlecht'}" role="status">${esc(s.t)}${s.spruch ? `<small>${esc(s.spruch)}</small>` : ''}</p>` : ''}
       ${n ? `<ul class="pw-leitstand-liste">${P.zeilen.slice(ab, ab + ZEILEN).map(zeile).join('')}</ul>` : ''}
       ${P.knoepfe?.length ? `<div class="pw-leitstand-knoepfe">${P.knoepfe.filter(Boolean).slice(0, KNOEPFE).map(b => taste(b.tu, esc(b.n), b.f || '')).join('')}</div>` : ''}
       ${zu.weg.length > 1 || blaettern ? `<div class="pw-leitstand-fuss">${zu.weg.length > 1 ? taste(() => c.zurueck(), 'Zurück') : ''}${blaettern ? taste(weiter, `Weiter (${ab / ZEILEN + 1} von ${Math.ceil(n / ZEILEN)})`) : ''}</div>` : ''}` };
