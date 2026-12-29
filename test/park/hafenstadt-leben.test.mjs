@@ -66,8 +66,16 @@ function groesstes(g) {
 }
 test('Schatzsuche: jedes Blatt liegt da, wo man zu Fuß hinkommt, und nicht im Wasser', () => {
   const gross = {};
-  for (const S of SEITEN) { const [x, y] = S.vor || S.at, g = gross[S.karte] ||= groesstes(gitterVon(S.karte)); assert.ok(g.has(`${x},${y}`), `${S.name}: ${x},${y} auf ${S.karte} ist nicht zu Fuß zu erreichen`); assert.ok(Math.hypot(x - S.at[0], y - S.at[1]) <= 1.5); if (S.karte === 'park') assert.equal(KARTEN.park.layouts[0].map[S.at[1]][S.at[0]] === 'W', false, `${S.name} schwimmt`); }
+  for (const S of SEITEN) { const [x, y] = S.vor || S.at, g = gross[S.karte] ||= groesstes(gitterVon(S.karte)); assert.ok(g.has(`${x},${y}`), `${S.name}: ${x},${y} auf ${S.karte} ist nicht zu Fuß zu erreichen`); assert.ok(Math.hypot(x - S.at[0], y - S.at[1]) <= 2, `${S.name}: weiter als zwei Felder, da geht das Blatt nicht auf`); if (S.karte === 'park') assert.equal(KARTEN.park.layouts[0].map[S.at[1]][S.at[0]] === 'W', false, `${S.name} schwimmt`); }
   assert.ok(gross.park.has(TRUHE.join()));
+});
+
+test('Blätter draußen: Wer eins antippt, bleibt zwei Felder davor stehen, das Blatt bleibt zu sehen', () => {
+  const T = spiel({ zeit: '13:00', n: 3 }), draussen = SEITEN.filter(S => S.karte === 'park'); assert.equal(draussen.length, 3);
+  for (const S of draussen) {
+    T.s().flags[H('logbuch')] = SEITEN.indexOf(S) + 1; const [x, y] = S.at; T.geh('park', x + 0.5, y + 6.5); T.v.ging.length = 0; T.welt.tipp(x + 0.5, y + 0.5);
+    const z = T.v.ging.at(-1); assert.ok(z, S.name); assert.ok(z[1] - (y + 0.5) >= 2 && Math.abs(z[0] - x - 0.5) < 1, `${S.name}: Gruppe geht nach ${z}, Blatt ${S.at}`); assert.ok(G.frei(...z.map(Math.floor)));
+  }
 });
 
 test('Schatzsuche: von der Information über fünf Seiten zur Truhe und zum Kapitän, das Rätsel steht immer im Logbuch', () => {
