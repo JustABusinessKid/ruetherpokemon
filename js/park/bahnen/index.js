@@ -4,10 +4,10 @@
 import { REG, hashStr, rnd, wirke } from '../../ibiza/kern.js';
 import { offen, park, schlange } from '../simwelt.js';
 import bild from '../bild/bahnen.js';
-import { stationen } from '../sim/bahnen/index.js';
 import { ALLE, fahrzeit } from './plan.js';
 import * as Lauf from './lauf.js';
 import { maleFoto } from './foto.js';
+import { ANSAGE } from './szenen.js';
 import { BUH, DANKE, NEIN_VIKTOR, STATION } from './worte.js';
 
 const N = s => `bahnen-${s}`, PASS = N('pass'), RUF = N('schlange'), plain = v => !!v && typeof v === 'object' && !Array.isArray(v), zahl = (v, a, z) => (Number.isFinite(v) ? Math.max(a, Math.min(z, Math.round(v * 10) / 10)) : a);
@@ -58,7 +58,7 @@ let zuletzt = null; // die eben beendete Fahrt: weit() setzt sie, ende liest sie
 const heimat = b => ({ versetze: { ort: b.aus[0], platz: b.aus[1] || (b.x === 'turm' ? 'einstieg' : 'ausstieg') } });
 function merkeFoto(k, F) { if (!F.fotos.length) return; const A = fach(k), alt = A.bild[F.b.x]; A.bild[F.b.x] = { wer: [...F.wer], sitz: F.sitz, wahl: 0, tag: k.l.tag, min: Math.floor(k.l.min), fotos: F.fotos.map(q => ({ ...q })).sort((a, b) => a.nr - b.nr) }; return !alt; }
 function weit(b) { return (k, ms, lauf) => {
-  const F = lauf.fahrt ||= Object.assign(Lauf.neueFahrt(b, mitFahrt(k, b), fach(k).sitz || 0), { nr: Lauf.naechsteAbfahrt(b), texte: stationen(b.sim).map(q => q.text) });
+  const F = lauf.fahrt ||= Object.assign(Lauf.neueFahrt(b, mitFahrt(k, b), fach(k).sitz || 0), { nr: Lauf.naechsteAbfahrt(b), texte: ANSAGE[b.x] });
   const w = Lauf.fahre(F, ms, { karte: k.karte, art: Lauf.artVon(k, b) });
   if (F.plan == null) F.plan = klemmt(k, b) ? F.sek + fahrzeit(b) * (0.3 + 0.3 * rnd(k.l.tag, hashStr(b.x), 9)) : 0;
   if (F.plan && F.sek > F.plan && F.stand === 'faehrt') { F.plan = 0; park(k)?.befehl('bahnen', { art: 'notstopp', bahn: b.sim }); } // die Anlage hält sich selbst an, wie im Betrieb auch: Zentrale, Technik und Schlange bekommen es mit

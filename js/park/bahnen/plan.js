@@ -80,7 +80,7 @@ export function wagenBei(b, sek) {
 const TAFEL = new Map(), S = 0.5;
 function tafel(b) {
   let T = TAFEL.get(b.x); if (T) return T;
-  const D = fahrt(b.sim, 0).dauer, n = Math.ceil(D / S), wann = szenenZeiten(b), rate = Float32Array.from({ length: n + 1 }, (_, i) => { if (!b.raffer) return 1; const s = i * S, nah = Math.min(...wann.map(w => (s < w ? (w - s) / 3 : Math.max(0, s - w - 5) / 4)), (D - s) / 3); return 1 + (b.raffer - 1) * Math.max(0, Math.min(1, nah)); });
+  const D = fahrt(b.sim, 0).dauer, n = Math.ceil(D / S), wann = szenenZeiten(b), rate = Float32Array.from({ length: n + 1 }, (_, i) => { const s = i * S; if (!b.raffer) return b.art === 'schiene' && s > wann.at(-1) - 12 && fahrt(b.sim, s).tempo < 14 ? 2.2 : 1; /* das Ausrollen bis zum Bahnsteig */ const nah = Math.min(...wann.map(w => (s < w ? (w - s) / 3 : Math.max(0, s - w - 5) / 4)), (D - s) / 3); return 1 + (b.raffer - 1) * Math.max(0, Math.min(1, nah)); });
   const t = new Float32Array(n + 1); for (let i = 1; i <= n; i++) t[i] = t[i - 1] + S / ((rate[i] + rate[i - 1]) / 2);
   TAFEL.set(b.x, T = { D, rate, t, zeit: t[n] }); return T;
 }

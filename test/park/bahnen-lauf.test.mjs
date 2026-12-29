@@ -9,8 +9,8 @@ import { setzeZusammen } from './probe/verbund.mjs';
 import { setSimulation } from '../../js/park/simwelt.js';
 import * as P from '../../js/park/bahnen/plan.js';
 import * as L from '../../js/park/bahnen/lauf.js';
-import { SPRUCH, STRECKE } from '../../js/park/bahnen/szenen.js';
-import { profilVon, fahrt } from '../../js/park/sim/bahnen/fahrt.js';
+import { ANSAGE, SPRUCH, STRECKE } from '../../js/park/bahnen/szenen.js';
+import { stationen } from '../../js/park/sim/bahnen/index.js';
 
 const stellen = ([id, platz], art) => ORTE[id]?.spots?.[platz || art] || [];
 const weltK = lage => { const T = testWelt(); T.view('park', 280, 420, 1); const k = T.welt.kontext(); return { ...k, l: { ...k.l, ...lage } }; };
@@ -38,6 +38,7 @@ test('Fahrt: Jede Bahn kommt an, jede Szene und jedes Foto genau einmal und der 
 });
 test('Jede Szene hat ihren Augenblick an der Strecke, jeder Spruch eine Szene', () => {
   for (const b of P.ALLE) {
+    assert.equal(ANSAGE[b.x].length, stationen(b.sim).length, `${b.x}: eine Ansage je Szene`);
     assert.ok(STRECKE[b.x]?.length, `${b.x}: es passiert etwas`); const ende = b.art === 'turm' ? P.dauer(b) : b.mess.laenge;
     STRECKE[b.x].forEach(([m]) => assert.ok(m >= 0 && m <= ende + 1, `${b.x}: ${m} liegt auf der Strecke (${ende})`));
     for (const nr of Object.keys(SPRUCH[b.x])) assert.ok(+nr <= P.szenenZeiten(b).length, `${b.x}: Szene ${nr}`);

@@ -40,7 +40,7 @@ function gesicht(g, c, F, id, x, y, dreh = 0) { const gr = Math.round(klemm(27 /
 function maleMitfahrer(g, c, F, W, nurHoch) {
   const { b } = F; if (F.stand === 'steg') return;
   F.wer.forEach((id, j) => { const [w, l, q] = SITZ(b, F, j), p = W[w]; if (!p || p.karte !== c.karte || (hoch(b, p) >= 3) !== nurHoch) return; const d = b.form === 'rundboot' ? drehung(F) : 0, rx = p.rx * Math.cos(d) - p.ry * Math.sin(d), ry = p.rx * Math.sin(d) + p.ry * Math.cos(d), e = p.eng ?? 1, wackelt = sanft() ? 0 : Math.min(1.6, F.tempo / 30);
-    gesicht(g, c, F, id, p.x * T + rx * l * e - ry * q + Math.sin(jetzt / 37 + j) * wackelt, p.y * T + ry * l * e + rx * q - 6 + Math.sin(jetzt / 29 + j * 2) * wackelt, p.ob != null && p.ob < 0.9 ? Math.acos(klemm(p.ob, -1, 1)) * (p.rx < 0 ? -1 : 1) : 0); });
+    gesicht(g, c, F, id, p.x * T + rx * l * e - ry * q + Math.sin(jetzt / 37 + j) * wackelt, p.y * T + ry * l * e + rx * q - 6 + Math.sin(jetzt / 29 + j * 2) * wackelt, p.ob != null && p.ob < 0.2 ? klemm((0.2 - p.ob) / 1.1) * Math.PI * (p.rx < 0 ? -1 : 1) : 0); });
 }
 const drehung = F => ((F.sek * 12 + (F.z.abschnitt === 'Strudel' ? F.sek * 40 : 0)) % 360) * Math.PI / 180;
 function sage(c, F, l) { const da = F.wer.filter(id => l?.[id]); if (!da.length) return; const id = da[Math.floor(rnd(F.saat, F.szene, 5) * da.length)], t = l[id]; spruch = { id, t: Array.isArray(t) ? t[Math.floor(rnd(F.saat, Math.floor(F.sek), 6) * t.length)] : t, bis: jetzt + 3400 }; }
@@ -50,7 +50,7 @@ function meldungen(c, F) {
     if (p.art === 'karte') { M.stoss('dampf', c.karte, ich.x, ich.y, 34, { weit: 1.6 }); wirk(c, { versetze: p.karte === 'park' ? { karte: 'park', at: b.tuer } : { ort: b.aus[0], platz: b.aus[1] || (b.x === 'turm' ? 'einstieg' : 'ausstieg') } }); if (c.karte !== p.karte) return; } // drüben geht es weiter, sobald die Karte steht
     else if (p.art === 'szene') { const t = F.texte?.[p.nr - 1]; if (t) c.sag(t, 4200); if (!F.not) sage(c, F, SPRUCH[b.x]?.[p.nr]); }
     else if (p.art === 'foto') { c.effekt({ art: 'blitzt', gruppe: true, farbe: 'rgba(255,255,255,.85)' }); ton(c, 'click'); }
-    else if (p.art === 'halt') { ton(c, b.boot ? TON.knack : TON.bremse); if (!b.boot) M.stoss('funke', c.karte, ich.x, ich.y, 16); c.sag('Halt. Das war nicht geplant.', 3600); }
+    else if (p.art === 'halt') { ton(c, b.boot ? TON.knack : TON.bremse); if (!b.boot) M.stoss('funke', c.karte, ich.x, ich.y, 16); c.sag(b.art === 'schiene' ? '„Betriebsstörung. Dieser Zug hält am nächsten Haltepunkt.“' : 'Es ruckt. Dann nichts mehr.', 3600); }
     else if (p.art === 'steht') { ton(c, TON.kling); c.sag(DURCHSAGE[b.art] || DURCHSAGE.boot, 6500); spruch = null; sage(c, F, HALT); }
     else if (p.art === 'weiter') { ton(c, TON.kling); c.sag('Es geht weiter. Die Technik hat etwas gefunden und sagt nicht, was.', 4600); }
     else if (p.art === 'notfahrt') c.sag(b.art === 'turm' ? 'Der Notablass läuft. Die Gondel sinkt langsam nach unten, ganz ohne Strom.' : 'Der Notantrieb zieht alle Gondeln langsam in die Station.', 6000);

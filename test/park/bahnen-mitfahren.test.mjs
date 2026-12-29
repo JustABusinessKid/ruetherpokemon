@@ -18,7 +18,7 @@ function an(b, { team, zeit = '11:00' } = {}) {
   return T;
 }
 const ende = () => stelleUhr({ versatz: 0 });
-const waehle = (T, wort) => { const i = T.welt.blatt?.wahl?.findIndex(o => o.text.includes(wort)); assert.ok(i >= 0, `Option „${wort}“ fehlt: ${T.welt.blatt?.art} ${JSON.stringify(T.welt.blatt?.wahl?.map(o => o.text))} ${T.welt.blatt?.text}`); T.welt.knopf('wahl', i); };
+const waehle = (T, wort) => { const i = T.welt.blatt?.wahl?.findIndex(o => o.text.includes(wort)); assert.ok(i >= 0, `Option „${wort}“ fehlt: ${T.welt.blatt?.art} ${JSON.stringify(T.welt.blatt?.wahl?.map(o => o.text))} ${T.welt.blatt?.text}`); T.welt.waehle(i); };
 
 test('Mitfahren: Alle 14 Bahnen vom Einsteigen bis zum Ausstieg, danach klebt das Foto im Pass', () => { try {
   for (const b of ALLE) {
