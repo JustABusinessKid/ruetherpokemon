@@ -1324,7 +1324,7 @@ export function createWelt(env0) {
     if (ziel.ux == null || Math.hypot(ziel.ux - u.x, ziel.uy - u.y) > 0.15) { ziel.ux = u.x; ziel.uy = u.y; ziel.steht = echt; }
     const fest = echt - ziel.steht > 900 && Math.hypot(p.x - u.x, p.y - u.y) <= 4.2 && F.sieht(G(), u.x, u.y, p.x, p.y);
     if (fest || Math.hypot(p.x - u.x, p.y - u.y) <= (S().in ? 3.4 : 2.3) || (ziel.p?.vor && Math.hypot(ziel.p.vor[0] - u.x, ziel.p.vor[1] - u.y) <= 2)) { const z = ziel; ziel = null; return z.fig ? oeffneFigur(z.fig) : z.auch ? welche([z, ...z.auch]) : oeffnePunkt(z.p, z.x, z.y); }
-    if (echt >= zielAb) { zielAb = echt + 700; const g = W.N.G[karteId], x = Math.floor(p.x), y = Math.floor(p.y); v.geh(...(g.frei(x, y) ? [x + 0.5, y + 0.5] : [p.zx ?? x, p.zy ?? y].map(c => c + 0.5)), ich.ids); }
+    if (echt >= zielAb) { zielAb = echt + 700; const g = W.N.G[karteId], x = Math.floor(p.x), y = Math.floor(p.y); const vor = ziel.fig?.def.vor; /* park: vor: [x, y] an der Figur = Kunden stehen vor dem Tresen, nicht dahinter */ v.geh(...(vor ? [vor[0] + 0.5, vor[1] + 0.5] : g.frei(x, y) ? [x + 0.5, y + 0.5] : [p.zx ?? x, p.zy ?? y].map(c => c + 0.5)), ich.ids); }
   }
 
   // ---------- Weltebene der Ansicht ----------
@@ -1559,7 +1559,7 @@ export function createWelt(env0) {
         if (Vf.dabei(fig) && Vf.wagen()) maleFahrzeug(g, { zeichne: { form: 'caddy', farbe: '#FFFFFF' } }, x, y + 4 * US, t, US * 1.3); // die Security hat auch einen
         F.male(g, fig, p, x, y, t, api, US); if (K.aussen(karteId) && L.wetter.regen) F.maleSchutz(g, fig, p, x, y, US); if (p.haltung !== 'liegt') v.waten?.(p.x, p.y, US * 0.9); // ibiza:missionen: wer im Hochwasser steht, watet
         const nah = u && Math.hypot(p.x - u.x, p.y - u.y) < 7;
-        if (nah && fig.def.name && (fig.def.gesicht || fig.def.zeigName) && !(fig.lokal?.zu && trupps.some(T => von(T, 'akt')?.fig === fig)) /* aufgehalten: Da stehen die Sprechblasen */) v.label(x, y - 46 * US, fig.def.name, PAPER, 11);
+        if (nah && fig.def.name && (fig.def.gesicht || fig.def.zeigName) && !(fig.lokal?.zu && trupps.some(T => von(T, 'akt')?.fig === fig)) /* aufgehalten: Da stehen die Sprechblasen */) v.label(x, y - (fig.def.gesicht ? 58 : 46) * US /* über dem echten Gesicht, nicht darauf */, fig.def.name, PAPER, 11);
         if (startFig.has(fig.def.id)) zeichen(g, 'ausruf', x, y - 34 * US, t, false);
       }
       schichten('figuren', karteId, g, bildC(view, t));
@@ -1641,7 +1641,7 @@ export function createWelt(env0) {
       return { i: u.i, id: u.id, name: nameVon(u), an: vorn, fort: !!T.fort, not: T.fort ? null : Kleider.drang(s, u.id, K.aussen(karteId)), ruf: !vorn && (!!T.fort || !!T.tuer || (!!T.blatt && !['akt', 'warte', 'reise'].includes(T.blatt.art))), schl: K.aktivVon(s, u.id).includes('zimmer-eingenickt'), geht: !vorn && !T.pose && !!(T.reise || T.ziel || u.path?.length), k: T.akt ? Math.round((T.akt.fig ? 1 - aktStand(T.akt) : aktStand(T.akt)) * 10) * 10 /* aufgehalten: läuft ab */ : T.warte ? Math.round((L.ms - T.warte.von) / (T.warte.bis - T.warte.von) * 10) * 10 : null }; });
     for (const l of leute) { const T = trupps.find(t => t.ids.includes(l.i)); l.bleib = !!T?.bleib; l.tut = l.an || !T ? null : leben.zeichen(T); } // Eigenleben: das Zeichen unten links am Gesicht
     return { leute, zeit: L.zeit, tag: WT_NAME[K.WT[L.wt]], phase: los?.name || Wege.phaseWort(L.phase, karteId) /* in der Stadt die Tageszeit statt „Poolzeit“, kein Alarm und kein Themenabend der Anlage */, los: !!los, thema: stadt ? '' : Object.values(K.REG.themen).find(t => t.id === L.thema)?.name || '', wetter: karteId === 'out' && strandDa() && sonnig(L) && kx().schatten(s.wer) ? 'Schatten' : WETTER_NAME(L), ort: ortName,
-      zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z && zielHier(K.ortRef(z, kx())) ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '', jagd: Vf.jagt(ich.ids) ? Vf.hud() : null };
+      zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z && zielHier(K.ortRef(z, kx())) ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '', jagd: Vf.jagt(ich.ids) ? Vf.hud() : null, knoepfe: api.knoepfe().map(x => x.name).join() /* ändert sich nur ein Knopf, baut ui.js ihn trotzdem gleich neu */ };
   }
   // Die Ansicht meldet eine Ibiza-Karte: Weltebene für diese Karte (null = keine Ibiza-Karte)
   function betritt(st, view) {
@@ -1742,7 +1742,7 @@ export function createWelt(env0) {
     get kulisse() { return kulKey; }, get reise() { return reise; }, get warten() { return warten; }, get raffer() { return raffer; }, get zeichen() { return zeichenL; }, get wachen() { return wach; }, get anliegen() { return anliegen; }, get jagd() { return Vf.laeuft; },
     sprich(id) { const fig = W && F.figur(W, id); if (fig) oeffneFigur(fig); return blatt; }, punkt(id) { const k = kx(), p = allePunkte().find(z => z.id === id), o = p && punktStelle(p, S()), q = p ? o && punktDa(p, o, k) : ((sichtAb = 0), punkteJetzt().find(z => z.p.id === id)); if (q) { sichtAb = 0; oeffnePunkt(q.p, q.x, q.y); } return blatt; } }; // wie ein Tipp: nur, wenn die Stelle gerade da ist
   // >>> ibiza:tauchen  Warum: Knöpfe der Pakete im Kopf der Welt (kern.js knoepfe). knoepfe() = die jetzt gültigen, knopf(id) drückt einen. Gibt eine wirkung-Funktion eine Funktion zurück, läuft die nach den Aufträgen (also nach dem Versetzen)
-  api.knoepfe = () => { if (!v || blatt) return []; const k = kx(); return (K.REG.knoepfe || []).filter(x => K.gilt(x.wenn, k)).map(x => ({ id: x.id, name: x.name })); };
+  api.knoepfe = () => { if (!v || blatt) return []; const k = kx(); return (K.REG.knoepfe || []).filter(x => K.gilt(x.wenn, k)).map(x => ({ id: x.id, name: text(x.name, k) })); }; // name: Text oder k => Text („Weiter: Check-in“)
   api.knopf = id => { const k = kx(), x = (K.REG.knoepfe || []).find(q => q.id === id); if (!x || !v || !K.gilt(x.wenn, k)) return false; const nach = typeof x.wirkung === 'function' ? x.wirkung(k) : void K.wirke(x.wirkung, k); fertig(k); if (typeof nach === 'function') nach(kx()); sichern(); ui?.hud(hud()); return true; };
   // <<<
   return api;

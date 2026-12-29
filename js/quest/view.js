@@ -2510,7 +2510,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       const p = helperAt(h, gt), s = toScreen(p.x, p.fy), r = 14 * zoom;
       faces.push({ i: null, down: false, x: s.x - r, y: s.y - r, w: 2 * r, h: 2 * r });
     }
-    const namen = [];
+    const namen = welt ? weltBlasen.map(b => ({ x: b.x + b.w / 2, y: b.y + b.h / 2, hw: b.w / 2, hh: b.h / 2 })) : []; // ibiza:welt  Ein Name, der über die Gesichter der Gruppe nach oben rutscht, landete in der Sprechblase darüber: dann fällt er weg
     for (const l of labels) { // Gegner-Beschriftungen rutschen über ein echtes Gesicht, statt es zu verdecken
       const s = toScreen(l.wx, l.wy);
       if (!vis(s)) continue;
