@@ -13,15 +13,14 @@ export const ZEILEN = 7, KNOEPFE = 6;
 export const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const MODULNAME = { leitung: 'Leitung', bahnen: 'Fahrbetrieb', betrieb: 'Personal und Lager', gaeste: 'Gästezählung', netze: 'Energie und Wasser', sicherheit: 'Sicherheitszentrale' };
 
+export const spruch = v => (v.art === 'leitung-spruch' ? SPRUECHE.find(q => q.text === v.text) : null); // Meldung → { wer, text }: Ein Rüther kommentiert, was die Leitung tut
 // Was eine Seite in der Hand hat: lies(modul) → Lage oder null · tu(modul, befehl) gibt ihn und merkt sich die Antwort · geh(seite, …) öffnet eine Seite, zurueck() die vorige
 export function hand(k, zu) {
   zu.weg ||= [['start']];
   const S = park(k), c = { k, S, zu, lies: m => S?.lies(m) ?? null,
     tu(modul, b) {
       const vor = vorfaelle(k).at(-1), r = S?.befehl(modul, b) ?? { ok: false, text: 'Die Leitung ist tot.' }, neu = vorfaelle(k); // was der Befehl gemeldet hat, steht hinter dem bisher Letzten
-      const s = neu.slice(neu.lastIndexOf(vor) + 1).filter(v => v.art === 'leitung-spruch').map(v => SPRUECHE.find(q => q.text === v.text)).find(Boolean);
-      zu.sagt = { ok: !!r.ok, t: r.text, spruch: s ? `${WER[s.wer]}: „${s.text}“` : '' };
-      if (s && k.team.includes(s.wer)) k.meld.push({ art: 'auftrag', was: 'sprich', v: { wer: s.wer, sagt: s.text } });
+      const s = neu.slice(neu.lastIndexOf(vor) + 1).map(spruch).find(Boolean); zu.sagt = { ok: !!r.ok, t: r.text, spruch: s ? `${WER[s.wer]}: „${s.text}“` : '' };
       k.meld.push({ art: 'auftrag', was: 'ton', v: r.ok ? 'ui' : 'warn' });
       return r;
     },
@@ -56,3 +55,5 @@ function tipp(k, zu, id) {
   return r;
 }
 export const TAFEL = { male, tipp };
+// Dieselbe Tafel, gleich auf einer Seite: tun: { tafel: aufSeite('bericht') }
+export const aufSeite = (...weg) => ({ ...TAFEL, male: (k, zu) => { zu.weg ||= [['start'], weg]; return male(k, zu); } });

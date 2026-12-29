@@ -20,7 +20,7 @@
 .pw-leitstand-liste .gelb .pw-leitstand-zeile { background: #3B3417; border-color: #D9AE36; }
 .pw-leitstand-zeile span { flex: 1; min-width: 0; }
 .pw-leitstand-zeile b { display: block; font: 700 16px/1.15 var(--font-pixel); overflow-wrap: anywhere; }
-.pw-leitstand-zeile small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 2px; font-size: 13px; line-height: 1.25; color: #A9C4CB; }
+.pw-leitstand-zeile small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 2px; font-size: 13px; line-height: 1.25; color: #A9C4CB; }
 .pw-leitstand-zeile em { flex: none; max-width: 42%; text-align: right; font-style: normal; font-weight: 800; font-size: 16px; line-height: 1.15; font-variant-numeric: tabular-nums; color: #9FE8F2; } /* Zahlen in der Lesefarbe und Leseschrift: Der Pixelschrift fehlt das Eurozeichen */
 .pw-leitstand-liste .rot em { color: #FFB3AB; }
 .pw-leitstand-liste .gelb em { color: #FFDF87; }

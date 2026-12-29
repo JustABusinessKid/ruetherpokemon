@@ -1,0 +1,59 @@
+// Paket eigentuemer: Herr Klemm stellt sich vor, läuft in der Simulation hinterher, hält Entscheidungen hin, trifft sie nach der Frist und bringt den Tagesbericht.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { testWelt } from './hilfe.mjs';
+import * as K from '../../js/ibiza/kern.js';
+import * as F from '../../js/ibiza/figuren.js';
+import { park, setSimulation, MODUS } from '../../js/park/simwelt.js';
+import { KLEMM, anlass, folge, offene } from '../../js/park/eigentuemer/klemm.js';
+
+const welt = (zeit = '12:40') => { const T = testWelt({ wetter: 'schoen' }); T.v = T.view(undefined, undefined, undefined, 3); T.welt.stelle({ zeit }); T.vor(1); T.k = () => T.welt.kontext(); T.f = T.e.save.flags; return T; };
+const fig = T => F.figur(T.welt.figuren, KLEMM), quelle = T => ({ id: KLEMM, name: 'Herr Klemm', rede: fig(T).def.rede });
+const sprich = T => { const k = T.k(); return { k, n: K.rede(quelle(T), k) }; }, wahl = (n, re) => { const i = n.e.wahl.findIndex(o => re.test(typeof o.text === 'function' ? o.text(n.k ?? {}) : o.text)); assert.ok(i >= 0, String(re)); return i; };
+const VORLAGE = { art: 'vorlage', modul: 'netze', kennung: 'probe', sorte: 'wartung', ort: 'energie', text: 'Den Kessel warten?', befehl: { art: 'wartung', anlage: 'kessel' } };
+// Die Bildschicht ohne Bild: 60 Bilder je Sekunde braucht sie nicht, ein Takt je 0,4 s reicht. Die Weltuhr geht mit (1 echte Sekunde = 12 Urlaubssekunden)
+function lauf(T, c, sek, u = c.u) { for (let i = 0; i < sek * 2.5; i++) { c.echt += 400; c.L = { ...c.L, ms: c.L.ms + 400, min: c.L.min + 400 / 5000 }; c.u = u; folge.takt(c); } const p = F.stand(c.W, fig(T), c.L); return p && { ...p, d: p.karte === c.karte ? Math.hypot(p.x - u.x, p.y - u.y) : Infinity }; }
+let echt = 1e6; // die Schicht merkt sich, wann sie zuletzt dran war: Die echte Zeit läuft über alle Tests weiter
+const bild = (T, x = 280.5, y = 392.5, karte = 'park') => ({ L: T.welt.lage, s: T.welt.stand, W: T.welt.figuren, karte, u: { x, y }, v: T.v, TILE: 32, t: 0, echt: (echt += 1e6), view: { x0: x - 6, y0: y - 12, x1: x + 6, y1: y + 12 }, kx: () => ({ ...T.k(), karte }), gesagt: [], blase(p, t) { this.gesagt.push(t); } });
+
+test('Klemm stellt sich vor, gibt die Tafel, und die Antwort entscheidet, wer den Park führt', () => {
+  const T = welt(); assert.equal(anlass(T.k()), 'gruss');
+  const { k, n } = sprich(T); assert.match(n.sagt, /Klemm, Betriebsleiter/); assert.equal(T.e.save.tasche['leitstand-tafel'], 1);
+  K.waehle(n, wahl(n, /führen den Park selbst/), k); assert.equal(T.f[MODUS], 'simulation'); assert.equal(anlass(T.k()), 'folgt', 'in der Simulation läuft er mit');
+  T.f[MODUS] = 'casual'; assert.equal(anlass(T.k()), null, 'in Casual hat er seinen eigenen Tag'); assert.match(sprich(T).n.sagt, /Läuft alles/);
+});
+
+test('Klemm hält die dringendste Entscheidung hin; die Antwort geht an den Rechenkern, und danach ist sie weg', () => {
+  const T = welt(); T.f['eigentuemer-da'] = 'ja'; T.f[MODUS] = 'simulation'; T.vor(1);
+  assert.ok(park(T.k()).befehl('leitung', VORLAGE).ok); T.vor(1); assert.equal(anlass(T.k()), 'offen'); const vor = offene(T.k()).length;
+  const { k, n } = sprich(T); assert.match(n.sagt, /Den Kessel warten\? Noch \d+ Minuten, danach nehme ich/);
+  const r = K.waehle(n, 0, k); assert.ok(r.ok); assert.ok(r.sagt.length > 5); assert.equal(offene(T.k()).length, vor - 1); T.vor(1); T.vor(1);
+  assert.ok(park(T.k()).lies('netze').anlagen.kessel.auftrag, 'die Technik hat den Auftrag');
+});
+
+test('Wer die Frist verstreichen lässt, hört, was der Stellvertreter entschieden hat; in Casual liegt nie etwas an', () => {
+  const T = welt(); T.f['eigentuemer-da'] = 'ja'; T.f[MODUS] = 'simulation'; T.vor(1); park(T.k()).befehl('leitung', VORLAGE); const vor = park(T.k()).lies('leitung').stellvertreter.heute;
+  T.e.gesagt.length = 0; for (let i = 0; i < 32; i++) T.vor(1);
+  assert.ok(T.e.gesagt.some(t => /Herr Klemm: „Die Frist war um, ich habe entschieden: Den Kessel warten/.test(t)), T.e.gesagt.slice(0, 5).join(' | ')); assert.ok(park(T.k()).lies('leitung').stellvertreter.heute > vor);
+  T.f[MODUS] = 'casual'; T.vor(1); park(T.k()).befehl('leitung', { ...VORLAGE, kennung: 'probe2' }); T.vor(1); assert.equal(offene(T.k()).length, 0); assert.notEqual(anlass(T.k()), 'offen');
+});
+
+test('Er läuft hinterher: kommt vom Bildrand, bleibt zwei Schritte dahinter, kommt durch die Tür nach, wartet vor Toiletten, geht auf Wunsch', () => {
+  const T = welt(); T.f['eigentuemer-da'] = 'ja'; T.f[MODUS] = 'simulation'; const c = bild(T); lauf(T, c, 1);
+  let p = lauf(T, c, 14); assert.ok(p.d < 3, `bei der Gruppe: ${p.d}`); assert.equal(folge.stand().meiner, true);
+  p = lauf(T, c, 12, { x: 280.5, y: 376.5 }); assert.ok(p.d < 3.4, `16 Felder weiter: ${p.d}`);
+  folge.geht(c); c.karte = 'park-kesselhaus'; p = lauf(T, c, 9, { x: 8.5, y: 7.5 }); assert.equal(p.karte, 'park-kesselhaus'); assert.ok(p.d < 3.4, `drinnen: ${p.d}`);
+  folge.geht(c); c.karte = 'park-wc'; p = lauf(T, c, 6, { x: 5.5, y: 5.5 }); assert.notEqual(p?.karte, 'park-wc'); assert.equal(folge.stand().meiner, false);
+  c.karte = 'park'; lauf(T, c, 12, { x: 280.5, y: 392.5 }); assert.equal(folge.stand().meiner, true); T.f['eigentuemer-folgt'] = 'nein'; lauf(T, c, 1); assert.equal(folge.stand().meiner, false); assert.equal(fig(T).lokal, null, 'er geht seinen eigenen Tag');
+});
+
+test('Abends der Bericht: Er bringt ihn einmal, Lob und Tadel haben Folgen, dann ist er abgeheftet', () => {
+  const T = welt('22:50'); T.f['eigentuemer-da'] = 'ja'; for (let i = 0; i < 14; i++) T.vor(1);
+  assert.equal(anlass(T.k()), 'bericht'); const c = bild(T); lauf(T, c, 14); assert.ok(c.gesagt.some(t => /Tagesbericht|Unterschrift/.test(t)));
+  const ruf = T.e.save.ruf.personal || 0, { k, n } = sprich(T); assert.match(n.sagt, /Der Tagesbericht, Tag \d+\. Gäste [\d.]+, Umsatz [\d.,]+ €, Zufriedenheit \d+/); K.waehle(n, 0, k);
+  assert.equal(T.e.save.ruf.personal, ruf + 2); assert.notEqual(anlass(T.k()), 'bericht');
+});
+
+test('Ohne Simulation steht niemand im Weg: kein Anlass, die Schicht wirft nicht, das Gespräch geht', () => {
+  setSimulation(null); try { const T = welt(); assert.equal(anlass(T.k()), null); lauf(T, bild(T), 4); assert.equal(folge.stand().meiner, false); T.f['eigentuemer-da'] = 'ja'; assert.match(sprich(T).n.sagt, /Läuft alles/); } finally { setSimulation(); }
+});
