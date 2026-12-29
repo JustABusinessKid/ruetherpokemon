@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import { testWelt, fakeG } from './hilfe.mjs';
 import { park, setSimulation } from '../../js/park/simwelt.js';
 import * as B from '../../js/park/besucher/bild.js';
-import { HOECHST, koepfeJeFeld, erwartet, wegtabelle, neueMenge, geo } from '../../js/park/besucher/menge.js';
+import { HOECHST, koepfeJeFeld, erwartet, wegtabelle, neueMenge, geo, GROSS, KIND, PONCHO } from '../../js/park/besucher/menge.js';
+import { AUS } from '../../js/park/besucher/bild.js';
+import * as F from '../../js/ibiza/figuren.js';
 import { A, BASIS } from '../../js/park/sim/gaeste/netz.js';
 
 const auf = (zeit, x, y) => { const T = testWelt({ wetter: 'schoen' }); T.view('park', x, y, 3); T.welt.stelle({ zeit }); T.vor(1); T.vor(1); return T; };
@@ -58,4 +60,10 @@ test('Ohne Simulation steht niemand da, und nichts wirft', () => { setSimulation
 
 test('Leistung: ein Bild kostet im Mittel unter 2 ms zusätzlich', () => {
   const T = auf('13:30', 316, 182), V = sicht(316, 182), l = []; for (let i = 0; i < 300; i++) { T.welt.takt(33); const N = T.welt, t = performance.now(); B.rechne(33); male(T, V); l.push(performance.now() - t); } l.sort((a, b) => a - b); assert.ok(l[150] < 2, `Median ${l[150].toFixed(2)} ms`);
+});
+
+test('Gezeichnet wird nur der Ausschnitt mit der Figur: Kein Gast ragt darüber hinaus', () => {
+  let b = [0, 0, 0, 0]; const g = { fillRect(x, y, w, h) { b = [Math.min(b[0], x), Math.min(b[1], y), Math.max(b[2], x + w), Math.max(b[3], y + h)]; } };
+  for (const look of [...GROSS, ...KIND, ...PONCHO, { ...GROSS[0], hand: 'klemmbrett' }, { ...GROSS[0], hand: 'tuete' }]) for (const haltung of ['steht', 'sitzt', 'geht']) for (const dx of [-1, 1]) for (const t of [0, 170]) F.male(g, { def: { look }, seed: 3 }, { haltung, geht: haltung === 'geht', dx, dy: 0, pi: -1, e: null }, 0, 0, t, { img: () => null, faceFrame() {} }, 1);
+  assert.ok(b[0] >= -AUS[0] && b[2] <= AUS[0] && b[1] >= -AUS[1] && b[3] <= AUS[2], b.join()); assert.ok(b[3] > 0 && b[1] < -20); assert.equal(F.vorrat({ def: { look: GROSS[0] }, seed: 1 }, { haltung: 'steht', dx: 1, e: null }, 0, {}, 1), null, 'ohne Seite kein fertiges Bild');
 });

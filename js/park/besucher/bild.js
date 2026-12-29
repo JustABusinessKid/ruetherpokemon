@@ -38,6 +38,7 @@ export function rechne(dt, k = null) {
   if (!um || um.x0 !== R.x0 || um.y0 !== R.y0 || um.x1 !== R.x1 || um.y1 !== R.y1) { M.um = R; stelleAn(M, G0, R, frei); if (k) Leben.sonderleute(M, k(), G0, e); }
   schritt(M, dt, { view: sicht, frei, einheiten: leute, schlange: anstehend(M) }); rueckeAuf(M, dt, frei, leute); if (M.minute) { Leben.minute(M, M.minute, G0, e); M.minute = null; } sofort = false;
 }
+export const AUS = [18, 35, 3]; // halbe Breite, Höhe über und unter den Füßen eines gezeichneten Gasts
 export default {
   id: 'besucher', karten: ['park', ...KARTEN],
   geht: neu,
@@ -54,6 +55,6 @@ export default {
     const dazu = k => { if (k.x > V.x0 - 1 && k.x < V.x1 + 1 && k.y > V.y0 - 0.5 && k.y < V.y1 + 1.5) liste[n++] = k; };
     for (const x of M.gruppen) if (x.z !== 'weg') for (const k of x.koepfe) dazu(k); for (const S of M.schlangen?.values() || M.haus?.reihen || []) for (const k of S.leute) dazu(k);
     liste.length = n; liste.sort((a, b) => a.y - b.y); M.gezeichnet = Math.min(n, HOECHST);
-    for (let i = Math.max(0, n - HOECHST); i < n; i++) { const k = liste[i], x = k.x * T, y = k.y * T + 12, gr = c.US * (k.klein ? 0.72 : 1); F.male(g, k.fig, k.p, x, y, c.t, api, gr); if (nass) F.maleSchutz(g, k.fig, k.p, x, y, gr); }
+    for (let i = Math.max(0, n - HOECHST); i < n; i++) { const k = liste[i], x = k.x * T, y = k.y * T + 12, gr = c.US * (k.klein ? 0.72 : 1); const q = F.vorrat(k.fig, k.p, c.t, api, gr); if (q) { const w = Math.ceil(AUS[0] * gr), h = Math.ceil(AUS[1] * gr), b = h + Math.ceil(AUS[2] * gr); /* nur der Teil des fertigen Bilds, auf dem jemand ist: ein Drittel der Punkte */ g.drawImage(q.cv, q.ox - w, q.oy - h, 2 * w, b, Math.round(x) - w, Math.round(y) - h, 2 * w, b); } else F.male(g, k.fig, k.p, x, y, c.t, api, gr); if (nass) F.maleSchutz(g, k.fig, k.p, x, y, gr); }
   },
 };
