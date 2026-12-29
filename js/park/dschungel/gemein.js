@@ -17,9 +17,9 @@ export const SEITEN = [null,
   { name: 'Die Katze', ort: 'park.weg-pfad-der-ahnen-3', wo: 'an der schwarzen Statue neben dem Expeditionscafé', vers: 'Wer sie anfasst, hat verloren.', hilfe: 'Nicht anfassen. Hinstellen und zurückstarren, bis sie nachgibt.' },
   { name: 'Die Trommel', ort: 'park.weg-pfad-der-ahnen-4', wo: 'an der Tür in den Wurzeln des Riesenbaums', vers: 'Klopf an, wie sie trommeln.', hilfe: 'Kurz, kurz, lang. Die Trommler machen es vor.' },
   { name: 'Das Idol', ort: 'park.weg-der-vergessene-tempel-4', wo: 'in der Nische rechts vom Lager', vers: 'Einer muss es wecken.', hilfe: 'Hand auf die Stirn.' }];
-export const ziel = n => (SEITEN[n] ? { flag: { 'ziel-ort': SEITEN[n].ort }, kennt: SEITEN[n].ort } : {});
+export const ziel = n => (SEITEN[n] ? { flag: { 'ziel-ort': SEITEN[n].ort } } : {});
 export const zeigSchritt = k => { const n = schritt(k), S = SEITEN[n]; return S ? `Zeichen ${n} von 5, ${S.name}: „${S.vers}“ Zu finden ${S.wo}.` : n > 5 ? 'Alle fünf Seiten sind voll. Das Idol war wach. Hinten im Buch steht: „Wiederholen erlaubt, einmal am Tag.“' : 'Noch leer. Die Professorin im Forscherlager weiß, wie es anfängt.'; };
-export const weiterZu = n => ({ flag: { [SCHRITT]: n, ...(SEITEN[n] ? { 'ziel-ort': SEITEN[n].ort } : {}) }, ...(SEITEN[n] ? { kennt: SEITEN[n].ort } : {}) });
+export const weiterZu = n => ({ flag: { [SCHRITT]: n, ...(SEITEN[n] ? { 'ziel-ort': SEITEN[n].ort } : {}) } });
 export { SCHRITT, ZIELE };
 export const mitte = ([x, y]) => [x - 0.5, y - 0.5]; // Punkte zählen Felder (der Rahmen nimmt deren Mitte), die Motive der Karte sind auf den Bildpunkt gemessen
 

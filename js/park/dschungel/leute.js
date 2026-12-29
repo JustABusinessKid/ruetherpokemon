@@ -11,7 +11,7 @@ const spur = n => ({ text: 'Wo war das noch mal?', wenn: k => schritt(k) === n, 
 
 // Der nächste Fund, den die Gruppe noch nicht hat: Lindwurm und die Ameisen verraten ihn
 export const naechsterFund = k => FUNDE.find(f => !hatte(k, 'dschungel-funde', f.id)) || null;
-export const fundTipp = { wirkung: k => { const f = naechsterFund(k); if (f) { k.s.flags['ziel-ort'] = f.weg; if (!k.s.kennt.includes(f.weg)) k.s.kennt.push(f.weg); } }, sagt: k => { const f = naechsterFund(k); return f ? `${f.hinweis} Folgt den Punkten.` : 'Nichts mehr. Meine Karte ist fertig. Ich weiß gar nicht, was ich morgen mache.'; } };
+export const fundTipp = { wirkung: k => { const f = naechsterFund(k); if (f) { k.s.flags['ziel-ort'] = f.weg; } }, sagt: k => { const f = naechsterFund(k); return f ? `${f.hinweis} Folgt den Punkten.` : 'Nichts mehr. Meine Karte ist fertig. Ich weiß gar nicht, was ich morgen mache.'; } };
 
 export const LEUTE = [
   { id: 'dschungel-amalia', name: 'Prof. Morgenthau', zeigName: true, tags: ['expedition'], look: { ...LEINEN, haut: '#E8BE96', haar: '#B9B4AA', brille: true, hand: 'klemmbrett' }, tag: beiGewitter('08:30', '20:30', 'park.tempelpfad', 'treff'),
@@ -28,7 +28,7 @@ export const LEUTE = [
       { id: 'hut', einmal: 'immer', wenn: k => schritt(k) > 5 && !k.s.flags['dschungel-hut'], sagt: k => `Sie haben es geweckt. Zwei Jahre Zelt, und dann kommen Sie an einem Nachmittag. Hier, der Hut. Damit gehören Sie zur Expedition, ${k.team.length > 1 ? 'alle zusammen' : 'offiziell'}.`,
         wirkung: { gib: { 'dschungel-hut': 1 }, flag: { 'dschungel-hut': true }, ton: 'levelup', effekt: { art: 'steigt', was: 'stern', farbe: '#FFD75E', n: 8 }, tagebuch: 'Ehrenmitglied der Expedition Morgenthau. Mit Hut.' },
         wahl: [{ text: 'Was macht ihr jetzt?', sagt: 'Das Idol schläft jeden Abend wieder ein. Wir haben also zu tun. Für immer, wenn der Antrag durchgeht.', weiter: 'antrag' }, { text: 'Danke' }] },
-      { id: 'buch', wenn: k => !schritt(k), sagt: ['Da sind Sie ja. Die Verstärkung. Drei Wochen zu spät.', 'Professor Amalia Morgenthau, Expeditionsleitung. Sie sind die Neuen.'],
+      { id: 'buch', wenn: k => !schritt(k), sagt: ['Da sind Sie ja. Die Verstärkung. Drei Wochen zu spät.', 'Professorin Amalia Morgenthau, Expeditionsleitung. Sie sind die Neuen.'],
         wahl: [
           { text: 'Was sucht ihr hier?', sagt: 'Das goldene Idol steht gleich da drüben in der Nische. Gefunden ist es. Es schläft nur. Vier Zeichen wecken es, sagt die Inschrift.', weiter: 'buch2' },
           { text: 'Wir sind nur Gäste', sagt: 'Das sagen alle am ersten Tag.', weiter: 'buch2' },
@@ -47,7 +47,7 @@ export const LEUTE = [
       { wenn: k => hatte(k, 'dschungel-funde', 'dschungel-f-zelt') && !k.s.flags['dschungel-konkurrenz'], sagt: 'Sie waren am zweiten Zelt? Das ist meine Schwester. Prof. Dr. Edelgard Morgenthau. Sie gräbt da seit März und findet nichts. Haben Sie ihr Buch gelesen?',
         wahl: [{ text: '„Konkurrenz führt“, steht drin', sagt: 'Mit wie viel?', wirkung: { flag: { 'dschungel-konkurrenz': 'wahr' }, effekt: { art: 'steigt', was: 'rauch', n: 5 } } }, { text: 'Kein Wort verstanden', sagt: 'Ihre Handschrift. Schon als Kind.', wirkung: { flag: { 'dschungel-konkurrenz': 'gelogen' }, laune: 2 } }] },
       { sagt: k => (k.s.flags['dschungel-antrag'] === 'ja' ? 'Zwei Jahre! Ich habe gleich ein zweites Zelt bestellt. Für die Akten.' : k.s.flags['dschungel-antrag'] === 'nein' ? 'Wir sind offiziell nicht hier. Sie haben mich nie gesehen. Grüßen Sie die Verwaltung.' : 'Das Idol schläft wieder. Einmal am Tag lässt es sich wecken.'),
-        wahl: [{ text: 'Noch einmal wecken', wenn: k => k.s.flags['dschungel-wach'] !== k.l.tag, wirkung: { flag: { 'ziel-ort': SEITEN[5].ort }, kennt: SEITEN[5].ort }, sagt: 'Hand auf die Stirn. Sie kennen das.' }, { text: 'Was wir gefunden haben', tun: { album: 'dschungel-funde' } }, { text: 'Bis später' }] }] },
+        wahl: [{ text: 'Noch einmal wecken', wenn: k => k.s.flags['dschungel-wach'] !== k.l.tag, wirkung: ziel(5), sagt: 'Hand auf die Stirn. Sie kennen das.' }, { text: 'Was wir gefunden haben', tun: { album: 'dschungel-funde' } }, { text: 'Bis später' }] }] },
 
   { id: 'dschungel-ruprecht', name: 'Lindwurm, Kartograf', zeigName: true, tags: ['expedition'], look: { ...LEINEN, hemd: '#B8A07A', haut: '#D9A478', haar: '#7A4A24', hand: 'buch' }, tag: beiGewitter('09:00', '20:30', 'park.tempelplatz', 'sitz'),
     nah: [{ wenn: k => k.s.flags['dschungel-nebel'] === 2, r: 4, sagt: 'Wer ist da? Wo ist da?', einmal: 'tag' }, { wenn: k => zahl(k, 'dschungel-funde') >= FUNDE.length, r: 4, sagt: 'Die Kollegen! Meine Karte ist fertig. Dank euch.', einmal: 'tag' }, { r: 3.5, sagt: ['Halt. Ihr steht auf meinem Maßstab.', 'Norden ist da, wo ich hinzeige.', 'Drei Arme. Ich zähle seit Dienstag.'], einmal: 'tag' }],
@@ -113,7 +113,7 @@ export const LEUTE = [
       GEWITTER('Der Tunnel ist aus Wurzeln und innen aus Stahl. Ich warte trotzdem lieber hier.'), WACH('Man sieht es bis hierher! Geradeaus, immer dem Gold nach!'),
       { sagt: 'Hafen hinter euch, Dschungel vor euch. Wo soll es hingehen?',
         wahl: [['Zum Forscherlager', 'park.weg-der-vergessene-tempel-3', 'Beim Café links den Berg hoch. Fragt nach der Professorin. Sie fragt sonst nach euch.'], ['Dahin, wo man den Sturz sieht', 'park.weg-tempelring-3', 'Unten am See am Geländer stehen bleiben. Alle vier Minuten fällt ein Boot.'], ['Zur Pyramide', 'park.pyramide', 'Kann man nicht verfehlen. Man hört sie ja.'], ['Zu den Trommlern', 'park.inka-station', 'Immer dem Bauchgefühl nach. Das ist die Trommel.']]
-          .map(([text, ort, sagt]) => ({ text, sagt, wirkung: { flag: { 'ziel-ort': ort }, kennt: ort } })).concat({ text: 'Nur mal gucken', sagt: 'Die beste Art.' }) }] },
+          .map(([text, ort, sagt]) => ({ text, sagt, wirkung: { flag: { 'ziel-ort': ort }, ...(!/\.weg-/.test(ort) && { kennt: ort }) } })).concat({ text: 'Nur mal gucken', sagt: 'Die beste Art.' }) }] },
 
   { id: 'dschungel-knut', name: 'Knut, Klimaschleuse', zeigName: true, tags: ['personal'], look: { haut: '#F6D3B4', haar: '#D9B45A', hemd: '#4FA3C7', hose: '#28405A', hut: 'kappe', hand: 'klemmbrett' }, tag: beiGewitter('09:00', '20:10', 'park.weg-eisspalte', 'treff'),
     nah: [{ wenn: { traegt: { tag: 'warm' } }, r: 5, sagt: 'Vorbildlich angezogen. Durchgehen.', einmal: 'tag' }, { wenn: { zustand: 'nass' }, r: 5, sagt: 'Nass in die Polarwelt? Mutig. Ihr werdet knistern.', einmal: 'tag' }, { r: 4, sagt: ['Dreißig Meter. Danach ist Winter.', 'Oben schwitzt die Palme, unten friert das Geländer.', 'Jacke zu. Danke. Weiter.'], einmal: 'tag' }],

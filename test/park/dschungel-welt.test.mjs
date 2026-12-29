@@ -8,7 +8,8 @@ import paket from '../../js/park/dschungel/index.js';
 import { setSimulation } from '../../js/park/simwelt.js';
 import { FUNDE } from '../../js/park/dschungel/funde.js';
 import { FOTOS, BLUETEN } from '../../js/park/dschungel/pfad.js';
-import { sturz, STURZ, ZIELE } from '../../js/park/bild/dschungel.js';
+import { simulation } from '../../js/park/sim/index.js';
+import { sturz, STURZ, ZIELE, faehrt } from '../../js/park/bild/dschungel.js';
 
 const G = F.gitter(KARTEN.park), D = 'dschungel-';
 const start = (o = {}) => { const T = testWelt(o); T.view('park', 300, 142, 3); T.welt.stelle({ zeit: '12:00', gib: { generalschluessel: 1 } }); return T; };
@@ -106,10 +107,13 @@ test('Fotos: Jedes Motiv hat seine Zeit. Der Sturz gelingt nur, wenn das Boot f�
   } finally { setSimulation(); }
 });
 
-test('Der Sturz richtet sich nach der Simulation: Störung heißt kein Boot und kein Motiv, fehlt sie, gilt die Uhr', async () => {
-  const { faehrt } = await import('../../js/park/bild/dschungel.js'), sim = zustand => () => ({ tick() {}, lies: m => (m === 'bahnen' ? { liste: { wildwasser: { zustand, offen: zustand === 'offen' } }, bahnen: { wildwasser: { zustand, offen: zustand === 'offen' } } } : null), befehl: () => ({ ok: true }), speichern: () => ({}), pruefe: () => [], z: { m: {} } });
-  setSimulation(null); try { const T = start(), k = () => K.kontext(S(T), T.welt.lage); assert.equal(faehrt(k()), true); T.welt.stelle({ zeit: '20:30' }); assert.equal(faehrt(k()), false); } finally { setSimulation(); }
-  
+test('Der Sturz richtet sich nach der Simulation: Störung heißt kein Boot und kein Motiv, fehlt sie, gilt die Uhr', () => {
+  setSimulation(null); try { const T = start(); assert.equal(faehrt(T.welt.kontext()), true); T.welt.stelle({ zeit: '20:30' }); assert.equal(faehrt(T.welt.kontext()), false); } finally { setSimulation(); }
+  let status = 'offen'; const bahn = f => ({ ...f, status, grund: '', defekt: status === 'offen' ? '' : 'Bergförderer klemmt' });
+  setSimulation(ctx => { const X = simulation(ctx); return { ...X, lies(n) { const r = X.lies(n); return n !== 'bahnen' ? r : { ...r, fahrgeschaefte: Object.fromEntries(Object.entries(r.fahrgeschaefte).map(([id, f]) => [id, f.name === 'Pyramide: Wildwasserbahn' ? bahn(f) : f])) }; } }; });
+  try { const T = start(); T.vor(1); hin(T, 353, 196); assert.equal(faehrt(T.welt.kontext()), true, 'sie fährt'); assert.ok(punkt(T, 'm-sturz-p') !== undefined && gesagt(T, 'Klick') || gesagt(T, 'KLICK'), 'das Motiv ist da');
+    status = 'stoerung'; T.vor(1); assert.equal(faehrt(T.welt.kontext()), false, 'sie steht'); const n = T.e.gesagt.length; punkt(T, 'm-sturz-p'); assert.equal(T.e.gesagt.slice(n).some(x => /klick/i.test(x)), false, 'kein Motiv');
+  } finally { setSimulation(); }
 });
 
 test('Lagerfeuer: vier Abende, vier Geschichten, der Reihe nach; die Expedition sitzt drum herum', () => {

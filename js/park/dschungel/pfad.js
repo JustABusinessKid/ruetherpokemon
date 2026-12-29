@@ -10,7 +10,7 @@ const klopf = lang => ({ ton: [lang ? rhythmus[2] : rhythmus[0]] }), FALSCH = { 
 // ---------- Die Zeichen ----------
 const Z = (n, id, name, vor, rede, x = {}) => ({ id: `dschungel-z-${id}`, karte: 'park', at: mitte(ZIELE[n]), vor, name, zeichen: 'ausruf', art: 'machen', rede, ...x });
 const fertig = (n, sagt) => ({ wenn: k => schritt(k) > n, sagt });
-const vorher = (n, sagt) => ({ wenn: k => schritt(k) < n, sagt, wahl: [{ text: 'Merken', sagt: 'Die Professorin im Forscherlager weiß bestimmt mehr.', wenn: k => !schritt(k), wirkung: { flag: { 'ziel-ort': 'park.weg-der-vergessene-tempel-3' }, kennt: 'park.weg-der-vergessene-tempel-3' } }, { text: 'Weitergehen' }] });
+const vorher = (n, sagt) => ({ wenn: k => schritt(k) < n, sagt, wahl: [{ text: 'Merken', sagt: 'Die Professorin im Forscherlager weiß bestimmt mehr.', wenn: k => !schritt(k), wirkung: { flag: { 'ziel-ort': 'park.weg-der-vergessene-tempel-3' } } }, { text: 'Weitergehen' }] });
 export const ZEICHEN = [
   Z(1, 'sonne', 'Bogen mit Goldscheibe', [265, 118], [
     fertig(1, 'Die Scheibe steht still und wirft einen Streifen Licht hinüber in den Teich. Das Krokodil hat jetzt einen Lieblingsplatz.'), vorher(1, 'Eine goldene Scheibe im Bogen, groß wie ein Wagenrad. Sie lässt sich drehen. Man müsste nur wissen, wohin.'),

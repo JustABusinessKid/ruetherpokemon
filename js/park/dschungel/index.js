@@ -62,9 +62,9 @@ export default {
     { wenn: { ort: 'park.dschungel', flag: { 'dschungel-nebel': 2 } }, wer: 'ramona', sagt: 'Wo seid ihr? Sagt mal alle was.' }, { wenn: k => fruehling(k.s) && k.orte?.has?.('park.dschungel'), wer: 'hildegard', sagt: 'Die Blüten sind echt. Ich hab eine angefasst.' },
     ...SEITEN.slice(1).map((S, i) => ({ wenn: k => schritt(k) === i + 1 && k.orte?.has?.('park.dschungel'), wer: ['christian', 'viktor', 'hildegard', 'micha', 'christian'][i], sagt: `Im Buch steht: „${S.vers}“` })),
   ],
-  planEbenen: (karte, k) => (karte !== 'park' || (!schritt(k) && !FUNDE.some(f => hatte(k, 'dschungel-funde', f.id))) ? [] : [
+  planEbenen: (karte, k) => (karte !== 'park' ? [] : [
     ...(ZIELE[schritt(k)] ? [{ id: 'dschungel-plan-buch', name: 'Forscherbuch: nächstes Zeichen', farbe: '#FFD75E', punkte: [ZIELE[schritt(k)]] }] : []),
-    { id: 'dschungel-plan-funde', name: 'Dschungel: gefunden', farbe: '#3FC1B0', punkte: FUNDE.filter(f => hatte(k, 'dschungel-funde', f.id)).map(f => f.at) }]),
+    ...(FUNDE.some(f => hatte(k, 'dschungel-funde', f.id)) ? [{ id: 'dschungel-plan-funde', name: 'Dschungel: gefunden', farbe: '#3FC1B0', punkte: FUNDE.filter(f => hatte(k, 'dschungel-funde', f.id)).map(f => f.at) }] : [])]),
   on: {
     ort(k, ort) {
       if (ort === 'park.weg-eisspalte-2') k.s.heute.n['dschungel-schleuse'] = (k.s.heute.n['dschungel-schleuse'] || 0) + 1; // Knut zählt mit
