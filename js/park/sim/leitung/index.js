@@ -107,7 +107,7 @@ export function neu(PARK, seed = 1) {
     heute: { ...tagNeu(seed), fertig: true },  // vor dem ersten Tag: leer und abgeschlossen
     nacht: kontoNeu(),                         // was nach dem Tagesbericht geschieht, zählt zum nächsten Tag
     tage: [], rekord: 0, bericht: null, bilanz: null,
-    testTag: 6 + (Math.imul(seed + 1, 0x9E3779B1) >>> 0) % 18, test: null, // Testbesucher: einmal im Monat, unangekündigt zwischen Tag 6 und 23
+    testTag: 6 + (Math.imul(seed + 1, 0x9E3779B1) >>> 0) % 18, test: null, // Testbesucher: einmal im Monat, unangekündigt zwischen dem 6. und dem 23. gerechneten Tag
   };
 }
 
@@ -343,7 +343,7 @@ function schliesse(z, ctx, K) {
     testbesuch: null, satz: null,
   };
   const groesster = TEILE.reduce((a, k) => (teile[k] > teile[a] ? k : a), TEILE[0]);
-  if (z.tag === z.testTag) b.testbesuch = z.test = { tag: z.tag, punkte: Math.round(zuf), urteil: teile[groesster] >= 2 ? `Der Testbesucher bemängelt: ${TEILNAME[groesster]}.` : 'Der Testbesucher hatte nichts auszusetzen.' };
+  if (z.tage.length + 1 === z.testTag) b.testbesuch = z.test = { tag: z.tag, punkte: Math.round(zuf), urteil: teile[groesster] >= 2 ? `Der Testbesucher bemängelt: ${TEILNAME[groesster]}.` : 'Der Testbesucher hatte nichts auszusetzen.' };
   // Ein Satz der Familie: der wichtigste Anlass des Tages. Einen guten Tag lobt sie nur, wenn er es war: Zufriedenheit für die Auszeichnung, nichts liegen geblieben, Park nicht leer
   const reihe = [], leer = h.gaeste < 0.6 * h.basis;
   if (rekord) reihe.push('rekord');
@@ -354,14 +354,16 @@ function schliesse(z, ctx, K) {
   b.satz = s && { wer: s.wer, name: s.name, text: s.text, anlass: s.anlass };
   h.fertig = true;
   z.tage.push({ tag: b.tag, gaeste: b.gaeste, umsatz, sparten, zufriedenheit: b.zufriedenheit, auslastung: b.auslastung, stoerfaelle: b.stoerfaelle, umfrage: b.umfrage, ...b.entscheidungen });
-  if (z.tage.length > 62) z.tage.shift();
+  if (z.tage.length > MONAT) z.tage.shift();
   z.bericht = b;
   ctx.melde({ art: 'leitung-tagesbericht', schwere: 1, text: `Tag ${b.tag}: ${ganz(b.gaeste)} Gäste, ${euro(umsatz)} (${ganz(b.sats)} Sats), Zufriedenheit ${Math.round(zuf)}`, bericht: b });
-  if (z.tag >= MONAT && !z.bilanz) { z.bilanz = bilanz(z); ctx.melde({ art: 'leitung-monatsbilanz', schwere: 1, text: `Monatsbilanz: ${z.bilanz.wertung.titel}. ${z.bilanz.wertung.text}`, bilanz: z.bilanz }); }
+  if (z.tage.length >= MONAT && !z.bilanz) { // 28 gerechnete Tage. Die Tagesnummer zählt nach einer Pause auch Tage mit, die niemand gespielt hat
+    z.bilanz = bilanz(z); ctx.melde({ art: 'leitung-monatsbilanz', schwere: 1, text: `Monatsbilanz: ${z.bilanz.wertung.titel}. ${z.bilanz.wertung.text}`, bilanz: z.bilanz });
+  }
 }
 
 function bilanz(z) {
-  const T = z.tage.filter(t => t.tag <= MONAT), n = T.length || 1, sum = f => T.reduce((a, t) => a + f(t), 0);
+  const T = z.tage, n = T.length, sum = f => T.reduce((a, t) => a + f(t), 0);
   const aeusserster = (f, richtung) => T.reduce((a, t) => (richtung * (f(t) - f(a)) > 0 ? t : a), T[0]);
   const gaeste = sum(t => t.gaeste), umsatz = cent(sum(t => t.umsatz)), zuf = gaeste ? sum(t => t.zufriedenheit * t.gaeste) / gaeste : 100;
   const stellvertreter = sum(t => t.stellvertreter), entschieden = sum(t => t.selbst + t.automatik);

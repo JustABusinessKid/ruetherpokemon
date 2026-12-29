@@ -1,7 +1,7 @@
 // Weg der Ware (Detailbuch G1) in sieben Schritten: Voranmeldung, Ausweisprüfung am Serviceeingang Ost, Rampe, Zentrallager,
 // Elektrotransporter zu den Teillagern nach Parkschluss, Küchen holen morgens, Leergut und Müll fahren zurück.
 // Dazu Bestand und Meldebestand je Artikel, Bestellungen, Verbrauch aus den verkauften Essen.
-import { ARTIKEL, ARTIKEL_NR, BETRIEBE, LAGERTAGE, LAGERNAME, ZUSATZ, hunger, GAESTE_VORGABE, GAESTE_MAX, WELTEN_ALLE, WELT_KURZ, NR, hole, mz } from './stationen.js';
+import { ARTIKEL, ARTIKEL_NR, BETRIEBE, LAGERTAGE, LAGERNAME, ZUSATZ, hunger, GAESTE_VORGABE, GAESTE_MAX, WELTEN_ALLE, WELT_KURZ, NR, SCHICHT_NR, hole, mz } from './stationen.js';
 import { leihe, angekommenAn, unterwegsNach, RAMPE, SPAET_BIS } from './personal.js';
 import { fahre, KNOTEN_VON, leere, uhrzeit, NACHSCHUB_NACH, SPEISE_KG, WERT_KG, FRISCH_KG } from './dienste.js';
 
@@ -22,7 +22,7 @@ const N = ARTIKEL.length, null_ = () => new Array(N).fill(0), summe = l => l.red
 export function neuWare() {
   const zl = ARTIKEL.map(a => a.hoechst), tl = ARTIKEL.map(a => a.direkt ? 0 : a.ziel);
   return { zl, tl, ku: null_(), verkauft: null_(), entgangen: null_(), aus: null_(), offen: null_(), gemeldet: null_(), dauer: null_(), umsatz: 0, ohne: {}, knapp: {}, gabe: {}, hand: {}, zeiten: {}, kalt: [], satz: {}, wartet: {},
-    bestellungen: [], nr: 0, fenster: [300, 360], lieferung: null, nachschub: null,
+    bestellungen: [], nr: 0, fenster: [300, 360], lieferung: null, nachschub: null, spitze: false,
     heute: { angeliefert: 0, abgelehnt: 0, verteilt: 0, geholt: 0, leergut: 0, verschenkt: 0 }, gestern: null,
     bilanz: { anfang: summe(zl) + summe(tl), geliefert: 0, verkauft: 0, verworfen: 0, verbraucht: 0 } };
 }
@@ -100,17 +100,29 @@ function lieferung(u) {
 }
 
 // Schritt 5: nach Parkschluss fahren Elektrotransporter die Teillager an. Je Lagerkraft im Dienst ein Transporter, höchstens zwei.
-// Was abends niemand fährt, bleibt liegen, bis wieder jemand im Lager ist, längstens bis zur Öffnung: Tagsüber fährt kein Nachschub.
+// Was abends niemand fährt, bleibt liegen, bis wieder jemand im Lager ist, längstens bis zur Öffnung: Die Teillager füllt tagsüber niemand auf.
 function nachschub(u) {
   const { z, minute, uhr } = u, w = z.w;
   if (minute >= nachschubAb(z) && w.nachschub?.tag !== u.tag) w.nachschub = { tag: u.tag, rest: [...WELTEN_ALLE], unterwegs: 0, voll: 0, gewartet: 0 };
   const n = w.nachschub;
   if (!n || !n.rest.length) return;
-  const kraefte = Math.min(2, u.da('lager')), offen = n.rest.map(w => WELT_KURZ[w]).join(', ');
+  const spaet = z.p.plan[NR.lager * 4 + SCHICHT_NR.spaet] > 0, heim = Math.max(SPAET_BIS, nachschubAb(z)), kraefte = Math.min(2, u.da('lager')); let kommen = unterwegsNach(z.p, NR.lager, uhr);
+  // Schließt der Park später als 20 Uhr, ist die Spätschicht des Lagers heim, bevor alles verteilt ist: Dann fahren zwei aus der Reinigung der Plätze, wie nachts an der Rampe. War das Lager abends gar nicht eingeteilt, bleibt die Lücke bis zum Morgen
+  if (spaet && (minute >= heim || minute < 300) && kraefte + kommen < 2) { const n = leihe(z.p, uhr, NR['rein-plaetze'], NR.lager, 2 - kraefte - kommen, z.v.gesperrt, WEG_RAMPE, uhr + 60); if (n) { kommen += n; z.rev++; } }
+  const offen = n.rest.map(w => WELT_KURZ[w]).join(', ');
   if (minute >= z.oeffnung.auf && minute < nachschubAb(z)) { u.melde('nachschub-aus', 3, `Der Nachschub fällt aus für ${offen}: Im Zentrallager war bis zur Öffnung niemand im Dienst.`, { welten: n.rest }); n.rest = []; return; }
-  if (minute === Math.max(SPAET_BIS, nachschubAb(z)) && !kraefte) { z.tat.nachschub = 'ausgefallen'; u.melde('nachschub-verschoben', 3, `Der Nachschub bleibt liegen für ${offen}: Im Zentrallager ist niemand im Dienst. Nachgeholt wird er, sobald dort vor der Öffnung wieder jemand arbeitet.`, { welten: n.rest.slice() }); }
-  if (!kraefte && !n.gewartet) { n.gewartet = 1; u.melde('nachschub-wartet', 2, 'Der Nachschub wartet: Im Zentrallager ist niemand im Dienst.'); }
-  while (n.unterwegs < kraefte && n.rest.length) { n.unterwegs++; z.v.touren.push({ art: 'nachschub', welt: n.rest.shift(), phase: 0, f: null, bis: uhr + LADEN }); }
+  const niemand = !kraefte && !kommen && !(spaet && minute >= heim && minute < heim + 30);   // um 22 Uhr löst die Nachtschicht der Reinigung gerade erst ab
+  if (minute === heim + (spaet ? 30 : 0) && niemand) { z.tat.nachschub = 'ausgefallen'; u.melde('nachschub-verschoben', 3, `Der Nachschub bleibt liegen für ${offen}: Im Zentrallager ist niemand im Dienst. Nachgeholt wird er, sobald dort vor der Öffnung wieder jemand arbeitet.`, { welten: n.rest.slice() }); }
+  if (niemand && !n.gewartet) { n.gewartet = 1; u.melde('nachschub-wartet', 2, 'Der Nachschub wartet: Im Zentrallager ist niemand im Dienst.'); }
+  while (n.unterwegs + fuhren(z) < kraefte && n.rest.length) { n.unterwegs++; z.v.touren.push({ art: 'nachschub', welt: n.rest.shift(), phase: 0, f: null, bis: uhr + LADEN }); }
+}
+// Die Kohlen-Lore hat Ware für die zwei Stunden nach Plan. Ist sie länger offen, bringt ihr ein Transporter eine zweite Fuhre, sobald ein Artikel unter ein Viertel fällt (eigene Annahme).
+export const FUHRE_AB = 0.25;
+const LORE = BETRIEBE.find(b => b.id === 'kohlenlore'), dauer = l => l.reduce((n, [von, bis]) => n + bis - von, 0), fuhren = z => z.v.touren.filter(t => t.zweite).length;
+function zweiteFuhre(u) {
+  const { z, minute, uhr } = u, w = z.w;
+  if (dauer(zeitenVon(w, LORE)) <= dauer(LORE.zeiten) || !betriebOffen(w, LORE, minute) || !u.da('lager') || fuhren(z) || !LORE.artikel.some(i => w.ku[i] < ARTIKEL[i].ziel * FUHRE_AB && w.zl[i] >= 1)) return;
+  z.v.touren.push({ art: 'nachschub', zweite: 1, welt: LORE.welt, phase: 0, f: null, bis: uhr + LADEN });
 }
 function tourNachschub(u, t) {
   const { z, uhr } = u, w = z.w;
@@ -122,6 +134,13 @@ function tourNachschub(u, t) {
   }
   if (t.phase === 1) {                                                    // am Teillager: einen vollen Betriebstag auffüllen
     let menge = 0, knapp = 0;
+    if (t.zweite) {
+      for (const i of LORE.artikel) { const n = Math.max(0, Math.min(w.zl[i], ARTIKEL[i].ziel - w.ku[i])); w.zl[i] -= n; w.ku[i] += n; w.aus[i] = 0; menge += n; }
+      w.heute.verteilt += menge; w.heute.geholt += menge;
+      u.melde('zweite-fuhre', 1, `${LORE.name} bekommt eine zweite Fuhre: ${Math.round(menge)} Portionen.`, { ort: LORE.id });
+      t.f = null; t.bis = uhr + ABLADEN; t.phase = 2;
+      return true;
+    }
     if (w.nachschub && ++w.nachschub.voll === WELTEN_ALLE.length && w.nachschub.tag === u.tag) z.tat.nachschub = 'erledigt';
     ARTIKEL.forEach((a, i) => { if (a.welt !== t.welt || a.direkt) return; const n = Math.max(0, Math.min(w.zl[i], a.ziel - w.tl[i])); w.zl[i] -= n; w.tl[i] += n; menge += n; if (w.tl[i] < a.ziel - 1e-9) knapp++; });
     w.heute.verteilt += menge;
@@ -131,17 +150,21 @@ function tourNachschub(u, t) {
     return true;
   }
   const kg = leere(z, t.welt);                                            // Schritt 7: zurück am Betriebshof
-  w.heute.leergut += kg; if (w.nachschub) w.nachschub.unterwegs--;
+  w.heute.leergut += kg; if (w.nachschub && !t.zweite) w.nachschub.unterwegs--;
   u.melde('rueckfahrt', 1, `Leergut und Müll aus ${WELT_KURZ[t.welt]} sind am Betriebshof: ${Math.round(kg)} kg.`, { schritt: 7, ort: t.welt });
   return false;
 }
 export const TOUR_WARE = { nachschub: tourNachschub };
 
 // Schritt 6: morgens holen die Küchen aus dem Teillager (die Kantine direkt aus dem Zentrallager). welt: nur die Küchen einer Welt.
+// An Spitzentagen nehmen sie mehr mit. Das Teillager fasst einen Betriebstag, das Mehr kommt aus dem Zentrallager (eigene Annahme).
+export const SPITZE = 0.2;
 function holen(u, welt) {
   const w = u.z.w;
   let menge = 0;
-  ARTIKEL.forEach((a, i) => { if (a.id === 'reinigung:mittel' || (welt && a.welt !== welt)) return; const quelle = a.direkt ? w.zl : w.tl, n = Math.max(0, Math.min(quelle[i], a.ziel - w.ku[i])); quelle[i] -= n; w.ku[i] += n; menge += n; if (n > 0) w.aus[i] = 0; });
+  ARTIKEL.forEach((a, i) => { if (a.id === 'reinigung:mittel' || (welt && a.welt !== welt)) return; const quelle = a.direkt ? w.zl : w.tl, n = Math.max(0, Math.min(quelle[i], a.ziel - w.ku[i])); quelle[i] -= n; w.ku[i] += n; menge += n; if (n > 0) w.aus[i] = 0;
+    if (w.spitze && a.betrieb) { const mehr = Math.max(0, Math.min(w.zl[i], a.ziel * SPITZE, a.ziel * (1 + SPITZE) - w.ku[i])); w.zl[i] -= mehr; w.ku[i] += mehr; menge += mehr; }
+  });
   w.heute.geholt += menge;
   u.melde('kuechen-holen', 1, `Die Küchen ${welt ? `im Bereich ${WELT_KURZ[welt]} ` : ''}holen ${Math.round(menge)} Portionen aus den Teillagern.`, { schritt: 6 });
 }
@@ -184,7 +207,7 @@ export function minuteWare(u) {
   lieferung(u);
   if (u.minute === HOLEN) holen(u);
   verbrauch(u);
-  nachschub(u);
+  nachschub(u); zweiteFuhre(u);
   if (u.minute % 60 === 0) meldebestand(u);
 }
 

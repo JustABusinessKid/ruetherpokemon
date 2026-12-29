@@ -134,6 +134,8 @@ function aufraeumen(z, S, sag) {
   if (was.length) sag('technik-schaltet-zu', 1, 'raum-sicherheitszentrale', `Die Technik schaltet wieder zu: ${was.join(', ')}.`, {});
 }
 
+export const vonBahnen = (z, S, a) => S.anl[a].akt === 1 && !!z.fv?.[S.anl[a].nr];   // nennt bahnen den Verschleiß dieses Fahrgeschäfts, zählt und wartet hier niemand; ein gestörter Antrieb wird weiter hier repariert
+
 export function schritt(z, S, abs, ctx) {
   const m = abs % 1440, hh = (m / 30) | 0, tag = ((abs / 1440) | 0) + 1, casual = ctx.modus === 'casual';
   const sag = (art, schwere, ort, text, mehr) => ctx.melde({ art: 'netze-' + art, ort, schwere, text, tag, minute: m, ...mehr });
@@ -148,7 +150,7 @@ export function schritt(z, S, abs, ctx) {
   // 1. Casual: Die Technik plant selbst. Simulation: Aufträge kommen nur vom Parkleiter.
   if (casual) {
     if (z.sim || m === W.autoUhr) aufraeumen(z, S, sag);   // beim Wechsel aus der Simulation sofort, danach beim Rundgang um 6:30 Uhr
-    if (m === W.autoUhr || z.aok.includes(0)) for (let a = 0; a < S.anl.length; a++) if (!z.ajob[a] && (!z.aok[a] || (m === W.autoUhr && z.aw[a] >= W.autoWartung))) auftrag(z, S, a, '', -1, 0);
+    if (m === W.autoUhr || z.aok.includes(0)) for (let a = 0; a < S.anl.length; a++) if (!z.ajob[a] && (!z.aok[a] || (m === W.autoUhr && z.aw[a] >= W.autoWartung && !vonBahnen(z, S, a)))) auftrag(z, S, a, '', -1, 0);
     for (const b of z.schaden) {
       if (b.rohr && !b.zu) ventileZu(z, S, b, sag, 20);
       auftrag(z, S, -1, b.netz, b.e, 0);
@@ -182,7 +184,7 @@ export function schritt(z, S, abs, ctx) {
 
   // 4. Verschleiß je Anlage; Sensoren melden Hinweis und Warnung, bevor etwas ausfällt
   for (let a = 0; a < S.anl.length; a++) {
-    if (!z.aok[a]) continue;
+    if (!z.aok[a] || vonBahnen(z, S, a)) continue;
     const an = S.anl[a];
     if (z.ajob[a] === 2 && !an.weiter) continue;
     let akt = 1;

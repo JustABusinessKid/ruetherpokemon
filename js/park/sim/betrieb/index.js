@@ -158,6 +158,7 @@ export function tick(z, t, ctx) {
   let uhr = z.uhr < 0 ? start - start % 1440 : z.uhr;
   if (uhr >= ende) return;
   const gaeste = ctx.lies ? ctx.lies('gaeste') : null, leitung = ctx.lies?.('leitung'), hotels = leitung?.hotels;
+  z.w.spitze = leitung?.tagart === 'spitze';
   oeffnungszeiten(z, leitung); sperren(z, ctx, uhr); kuechenStrom(z, ctx, uhr);
   for (; uhr < ende; uhr++) minuteSchritt(z, uhr, ctx, gaeste, hotels);
   z.uhr = ende;

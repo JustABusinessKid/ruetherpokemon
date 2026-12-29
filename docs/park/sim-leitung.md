@@ -123,7 +123,8 @@ mit Frist, Stellvertreter (Simulation) und Automatik (Casual); Sprüche der Fami
 | Beschwerden | 0,00024 je Gast und Minute × Unzufriedenheit; 8 Kräfte an den Infopunkten, 10 min je Antwort | Antwort vor Ort in 15 Minuten gilt als gehalten, solange der Stau das hergibt |
 | Satz des Tages | der Reihe nach: Umsatzrekord; Übernahmen; Park leer (unter 60 % der Vorgabe); ab einem Abzug von 5 oder unter Zufriedenheit 88 die Abzüge, größter zuerst; sonst guter Tag | gelobt wird nur ein Tag, der die Auszeichnung wert ist und an dem nichts liegen blieb. Ein Störfall ohne Übernahme hat eigene Sätze ohne Vorwurf |
 | Umfrage | drei Noten 1 bis 5: Tag, Wartezeiten, Preis und Leistung; 12 % der Gehenden antworten | Detailbuch J |
-| Testbesucher | einmal im Monat, an einem Tag zwischen 6 und 23 (aus dem Seed), Punkte = Zufriedenheit des Tages | Detailbuch J |
+| Monatsbilanz | nach 28 gerechneten Tagen, einmal. Die Tagesnummer zählt nach einer Pause oder einem Datumssprung Tage mit, die niemand gespielt hat; der Kalender der Welt bleibt davon unberührt | Auftrag `bau-sim` |
+| Testbesucher | einmal im Monat, am 6. bis 23. gerechneten Tag (aus dem Seed), Punkte = Zufriedenheit des Tages | Detailbuch J |
 | Sats | Euro × `satsJeEuro` (Ausgangswert 1.100) | der Rahmen setzt den Kurs mit `kurs` |
 | Wertung | ab 88 „Parkleiter mit Auszeichnung“, ab 75 „Solide geführt“, ab 60 „Der Park lief“, darunter „Der Februar ist geschafft“ | Auszeichnung nur, wenn der Stellvertreter höchstens einmal am Tag ran musste; „Solide“ nur, wenn er nicht öfter entschied als Christian |
 

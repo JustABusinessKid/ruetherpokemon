@@ -140,6 +140,17 @@ test('13: Hotelgäste kommen nach der Entwarnung zurück in ihr Hotel', t => {
   p.lauf(770, 900, { dt: 1, jede: () => { assert.deepEqual(p.verstoesse(), []); assert.ok(p.z.n.drin <= AUFTRAG.voll); } }); assert.equal(da(p), p.lage().hotelgaeste); t.diagnostic(zeilen.join('; '));
 });
 
+test('13b: Tagesgäste kommen zurück, wenn die Entwarnung vor 15 Uhr kommt, und zahlen kein zweites Ticket', t => {
+  for (const [um, wieder] of [[720, true], [860, true], [880, false]]) { const p = park('haupt').lauf(0, um), v = p.lage(), h = v.hotelgaeste; p.tu({ art: 'raeumung' }); p.lauf(um, um + 20, { dt: 1 }); assert.equal(p.lage().imPark, 0); p.tu({ art: 'entwarnung' });
+    const l = p.lage(), text = p.ev.find(e => e.art === 'gaeste-entwarnung').text, ko = p.z.ko.length; assert.equal(l.tagesgaesteUnterwegs > 0, wieder); assert.match(text, wieder ? /Tagesgäste kommen in der nächsten Stunde wieder/ : /Die Tagesgäste fahren heim/); assert.equal(l.eingelassen, v.eingelassen);
+    if (wieder) assert.ok(l.tagesgaesteUnterwegs > (v.imPark - h) * .7, `${l.tagesgaesteUnterwegs} von ${v.imPark - h}`);
+    p.lauf(um + 20, 1440, { dt: 1, jede: m => { assert.deepEqual(p.verstoesse(), [], hm(m)); if (m === um + 150) t.diagnostic(`Räumung ${hm(um)} mit ${v.imPark} Gästen: ${hm(m)} sind ${p.lage().imPark} im Park`); } });
+    const e = p.lage(), alte = p.z.ko.filter(k => !k.ho && k.id < ko && k.an > um + 20); assert.equal(alte.length > 0, wieder); assert.equal(e.tagesgaesteUnterwegs, 0); assert.equal(e.gegangen + e.abgewiesen, e.gekommen); assert.equal(e.zufriedenheit.gaeste, e.eingelassen + h, 'jeder zählt einmal'); }
+  // Zweite Räumung, während ein Teil vor dem Tor steht und ein Teil unterwegs ist
+  const p = mittag(); p.tu({ art: 'raeumung' }); p.lauf(720, 740, { dt: 1 }); p.tu({ art: 'entwarnung' }); p.lauf(740, 765, { dt: 1 }); assert.ok(p.lage().vorDemTor > 0 && p.lage().tagesgaesteUnterwegs > 0); p.tu({ art: 'raeumung' }); p.lauf(765, 790, { dt: 1, jede: () => assert.deepEqual(p.verstoesse(), []) }); assert.equal(p.lage().imPark, 0);
+  p.tu({ art: 'entwarnung' }); p.lauf(790, 1440, { dt: 1, jede: () => assert.deepEqual(p.verstoesse(), []) }); const e = p.lage(); assert.ok(e.hoechststand > 5000); assert.equal(e.gegangen + e.abgewiesen, e.gekommen); assert.equal(e.zufriedenheit.gaeste, e.eingelassen + e.hotelgaeste);
+});
+
 test('14: Gehende Figuren bleiben auf dem Pflaster, Wartende stehen am Fahrgeschäft', t => {
   const R = JSON.parse(fs.readFileSync(new URL('../../tools/park/data/imaginelane-karte.json', import.meta.url), 'utf8')).aussen.raster, frei = ([x, y]) => '.,=_DP'.includes(R[Math.floor(y)]?.[Math.floor(x)] ?? '#');
   let gehend = 0, daneben = 0, strecken = 0, durchsHaus = 0, wartend = 0, fehlend = 0;

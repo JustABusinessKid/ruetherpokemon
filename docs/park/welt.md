@@ -302,7 +302,7 @@ Gemessen am 29.12.2026 im Spiel, Karte `park`, 412 x 780. Firefox hat keine Brem
 
 **Platz im Speicher des Browsers.** Der Stand der Simulation hat 125 bis 190 kB, der Rest der Park-Welt wie die Ibiza-Welt höchstens 90 kB (Test im Langlauf). Mit beiden Welten sind das rund 400 kB; die App legt
 bis zu vier Fassungen ab (Stand, Tagessicherung, Sicherung, nicht lesbarer Stand), zusammen 1,6 Millionen Zeichen. Browser erlauben 5 Millionen, Safari auf dem iPhone 2,5. Tests halten den Stand der Simulation
-unter 200 kB (sieben Tage in der Welt, 28 Tage im Verbund); die Tageszahlen der Leitung reichen 62 Tage zurück, alles andere wächst nicht mit der Zeit.
+unter 200 kB (sieben Tage in der Welt, 28 Tage im Verbund); die Tageszahlen der Leitung reichen 28 Tage zurück, alles andere wächst nicht mit der Zeit.
 
 ## Übergabe
 
