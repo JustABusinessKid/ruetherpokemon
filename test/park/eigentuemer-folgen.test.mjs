@@ -40,6 +40,10 @@ test('Durchsage: Man hört sie überall, und die Gäste im Bild sagen etwas dazu
   T.e.gesagt.length = 0; S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'raeumung', echt: true }); for (let i = 0; i < 12; i++) T.vor(1); assert.ok(vorfaelle(T.k()).some(v => /schließt jetzt/.test(v.text) && v.art === 'sicherheit-durchsage')); assert.deepEqual(T.e.gesagt.filter(t => /Durchsage: „/.test(t)), [], 'bei Rot nur die Tafel der Zentrale'); const raus = lausche(); assert.ok(raus.length && raus.every(t => /rennen|Durchzählen|Weste/.test(t)), raus.join(' | '));
 });
 
+test('Durchsage gleich nach dem Laden und Stellen geht nicht verloren', () => {
+  welt(); const T = testWelt({ wetter: 'schoen' }); T.k = () => T.welt.kontext(); T.view(undefined, undefined, undefined, 3); T.welt.stelle({ zeit: '12:40' }); T.e.gesagt.length = 0; assert.ok(park(T.k()).befehl('gaeste', { art: 'durchsage', text: CHEF }).ok); T.vor(1); assert.ok(T.e.gesagt.some(t => t.includes(`„${CHEF}“`)), T.e.gesagt.join(' | '));
+});
+
 test('Teure Lokale haben nach dem Mittagsandrang sichtbar mehr freie Tische, Lokale zum Listenpreis zeigen nichts', () => {
   const leer = teuer => { const T = welt('11:30'); T.e.save.flags[MODUS] = 'simulation'; if (teuer) T.b({ art: 'plus70' }); for (let i = 0; i < 180; i++) T.vor(1); const D = dichte(T.k(), 'park.kesselhaus'); return [leereTische(T.k(), 'park-kesselhaus'), D.frei, leereTische(T.k(), 'park-kesselhaus-og1'), leereTische(T.k(), 'park-hafenhotel')]; };
   const [nichts, frei0] = leer(false), [a, frei1, oben, hotel] = leer(true); assert.equal(nichts, 0); assert.ok(frei1 > frei0, `${frei0} → ${frei1} freie Plätze`); assert.ok(a > 0.3 && a <= 1, `${a}`); assert.equal(oben, a, 'das Haus zählt als eines'); assert.equal(hotel, 0);

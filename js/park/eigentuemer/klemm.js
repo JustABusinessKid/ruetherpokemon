@@ -135,7 +135,7 @@ export const folge = {
 let gesehen = null, lagen = new Map(); // letzte Meldung, die schon verarbeitet ist; was vor einer Minute offen war und was er davon nimmt (Anlass → Antwort)
 export function nachricht(k) {
   const l = vorfaelle(k), letzte = l.at(-1), vorhin = lagen, uhr = L(k); lagen = new Map(offene(k).map(e => [e.text, optionName(e, 0)])); if (!letzte) return;
-  for (const v of gesehen && l.includes(gesehen) ? l.slice(l.indexOf(gesehen) + 1) : l.filter(v => v.tag === uhr?.tag && v.minute >= uhr.minute - 1)) { // nach einem Zeitsprung oder dem Laden: nur, was gerade eben war
+  for (const v of gesehen && l.includes(gesehen) ? l.slice(l.indexOf(gesehen) + 1) : l.filter(v => v.tag === uhr?.tag && v.minute >= uhr.minute - 2)) { // nach einem Zeitsprung oder dem Laden: nur, was gerade eben war (ein Befehl steht mit seiner Minute im Protokoll, da ist die Uhr schon zwei weiter)
     if (v.art === 'leitung-stellvertreter') { const was = v.text.replace(/^Frist abgelaufen, der Stellvertreter hat entschieden: /, ''), nahm = vorhin.get(was); k.meld.push({ art: 'text', text: `Herr Klemm: „${satz(was)} Die Frist war um, ich habe ${nahm ? `entschieden: ${nahm}` : 'entschieden'}.“` }); }
     if (/-durchsage$/.test(v.art)) { // die Lautsprecher: ein Gong, der Satz, und wer ihn hört, sagt etwas dazu
       k.meld.push({ art: 'auftrag', was: 'ton', v: [{ f: 659, t: 0.28 }, { f: 523, t: 0.45 }] }); hoert(v.text);
