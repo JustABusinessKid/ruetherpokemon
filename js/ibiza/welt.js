@@ -912,13 +912,13 @@ export function createWelt(env0) {
   const inselId = id => { for (let k = id, n = 0; k && n < 6; n++) { const w = env.karten[k]?.welt; if (w?.hin || w?.zurueck || k === K.weltDef().haupt) return k; k = F.heimTuer(env.karten, k)?.karte; } return null; };
   const insel = id => env.karten[inselId(id)]?.welt || null;
   const tuerAuf = (R, karte) => { for (let k = karte, n = 0; k && n < 6; n++) { const h = F.heimTuer(env.karten, k); if (!h) return null; if (h.karte === R) return h; k = h.karte; } return null; }; // die Tür auf Karte R, hinter der diese Karte liegt (auch über Zwischenräume)
-  const zielHier = id => inselId(ORTE[id]?.map) === inselId(karteId); // das Ziel der goldenen Spur liegt dort, wo die Gruppe ist (Hotel oder dieselbe Karte ohne Tür nach draußen)
+  const zielHier = id => inselId(K.ortDaten(id)?.map) === inselId(karteId); // das Ziel der goldenen Spur liegt dort, wo die Gruppe ist (Hotel oder dieselbe Karte ohne Tür nach draußen)
   const keinWeg = zu => { const a = insel(karteId), b = zu ? insel(zu) : null; return (b && b !== a && b.hin) || (a && a !== b && a.zurueck) || 'Da kommt man von hier nicht hin.'; };
   // Zweite Welt: Eine Karte steht für viele Räume (18 Toiletten). Durch welche Tür kam die Gruppe? Dorthin geht es zurück, auch nach dem Neuladen und auf dem Weg anderswohin
   const kam = (zu, t) => { if (t && W?.N.kanten[zu]?.some(e => e.her)) S().her = { zu, karte: t.karte, x: t.x, y: t.y }; };
   const herVon = id => { const h = S().her; return h?.zu === id ? { karte: h.karte, x: h.x, y: h.y } : null; };
   function reiseZiel(ort) {
-    const Or = ORTE[ort], g = Or && W.N.G[Or.map];
+    const Or = K.ortDaten(ort), g = Or && W.N.G[Or.map];
     if (!g) return null;
     if (Or.map === ort) { const e = W.N.kanten[K.weltDef().haupt || 'out']?.find(q => q.zu === ort) || Object.values(W.N.kanten).flat().find(q => q.zu === ort); return e ? { karte: ort, x: e.zx + 0.5, y: e.zy + 0.5 } : null; } // ein ganzer Raum: gleich hinter seiner Tür
     const P = [Or.kind === 'buffet' ? Or.spots?.buffet?.filter(q => q[2] === 'plates') : null, ...['theke', 'treff', 'einstieg'].map(q => Or.spots?.[q])].find(q => q?.length); // zu den Tellern, vor den Tresen, zum Treffpunkt, an den Beckenrand
@@ -1314,7 +1314,7 @@ export function createWelt(env0) {
     if (ziel.ux == null || Math.hypot(ziel.ux - u.x, ziel.uy - u.y) > 0.15) { ziel.ux = u.x; ziel.uy = u.y; ziel.steht = echt; }
     const fest = echt - ziel.steht > 900 && Math.hypot(p.x - u.x, p.y - u.y) <= 4.2 && F.sieht(G(), u.x, u.y, p.x, p.y);
     if (fest || Math.hypot(p.x - u.x, p.y - u.y) <= (S().in ? 3.4 : 2.3) || (ziel.p?.vor && Math.hypot(ziel.p.vor[0] - u.x, ziel.p.vor[1] - u.y) <= 2)) { const z = ziel; ziel = null; return z.fig ? oeffneFigur(z.fig) : z.auch ? welche([z, ...z.auch]) : oeffnePunkt(z.p, z.x, z.y); }
-    if (echt >= zielAb) { zielAb = echt + 700; const g = W.N.G[karteId], x = Math.floor(p.x), y = Math.floor(p.y); v.geh(...(g.frei(x, y) ? [x + 0.5, y + 0.5] : [p.zx ?? x, p.zy ?? y].map(c => c + 0.5)), ich.ids); }
+    if (echt >= zielAb) { zielAb = echt + 700; const g = W.N.G[karteId], x = Math.floor(p.x), y = Math.floor(p.y); const V = ziel.fig?.def.vor, vor = typeof V === 'function' ? V(p) : V; /* park: vor: [x, y] an der Figur = Kunden stehen vor dem Tresen, nicht dahinter; vor: p => [x, y] | null, wenn sie nicht immer dort steht */ v.geh(...(vor ? [vor[0] + 0.5, vor[1] + 0.5] : g.frei(x, y) ? [x + 0.5, y + 0.5] : [p.zx ?? x, p.zy ?? y].map(c => c + 0.5)), ich.ids); }
   }
 
   // ---------- Weltebene der Ansicht ----------
@@ -1497,7 +1497,8 @@ export function createWelt(env0) {
     const ort = S().flags['ziel-ort'], u = fuehrer();
     if (!ort || !u || !W) return;
     const id = K.ortRef(ort, kx());
-    if (orte.has(id)) { delete S().flags['ziel-ort']; wegweiser = null; return; }
+    const Pu = !ORTE[id] && K.ortDaten(id)?.spots.treff[0]; // ein Punkt statt eines Orts: Da ist man erst, wenn man davorsteht
+    if (Pu ? K.ortDaten(id).map === karteId && Math.hypot(Pu[0] - u.x, Pu[1] - u.y) < 1.6 : orte.has(id)) { delete S().flags['ziel-ort']; wegweiser = null; return; }
     const w0 = wegweiser, i0 = w0?.i ?? 0, nah = w0?.karte === karteId && w0.ort === id ? Math.hypot(w0.w.pts[i0][0] - u.x, w0.w.pts[i0][1] - u.y) : 99;
     if (nah > 5) { const z = reiseZiel(id), l = z && F.reiseweg(W, { karte: karteId, x: u.x, y: u.y, tuer: herVon(karteId) }, z)[0]; if (!l) { if (zielHier(id)) delete S().flags['ziel-ort']; return; } wegweiser = { ort: id, karte: karteId, w: F.wegVon(W, l), i: 0 }; } // kein Weg: vergessen. Liegt das Ziel nur gerade woanders (Hotel, während die Gruppe in der Stadt, auf dem Dach, im Tunnel oder unter Wasser ist), bleibt es gemerkt
     const R = wegweiser, P = R.w.pts;

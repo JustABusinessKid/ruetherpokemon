@@ -166,7 +166,7 @@ export function ausfaelle(l) {
     if (z.selbst || E.in || E.dach || E.chance != null || !E.name || z.bis <= l.min) continue;
     const x = { id: E.id, name: E.name, von: z.von, bis: z.bis }, S = sperre(E, z, l);
     let ok = false; try { ok = gilt(E.wenn, { l }); } catch { continue; }
-    if (!ok) { if (gilt(E.wenn, { l: trocken })) { const e = REG.ereignisse.get(ERSATZ[E.id]); out.push({ ...x, grund: wetterGrund(l.wetter), ...(e && gilt(e.wenn, { l }) ? { art: 'verlegt', statt: e.name, ort: ortVon(e.id, l) } : { art: 'aus' }) }); } }
+    if (!ok) { if (gilt(E.wenn, { l: trocken })) { const e = REG.ereignisse.get(ERSATZ[E.id]); out.push({ ...x, grund: E.grund || wetterGrund(l.wetter) /* grund am Ereignis: Es verträgt Regen, nur kein Gewitter */, ...(e && gilt(e.wenn, { l }) ? { art: 'verlegt', statt: e.name, ort: ortVon(e.id, l) } : { art: 'aus' }) }); } }
     else if (S) out.push({ ...x, ...S });
     else if (ortVon(E.id, l) !== ortVon(E.id, trocken)) out.push({ ...x, art: 'verlegt', grund: wetterGrund(l.wetter), ort: ortVon(E.id, l) });
   }

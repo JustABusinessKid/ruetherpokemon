@@ -750,6 +750,8 @@ ansagen: [{ phase: 'fruehstueck', text: 'Das Buffet ist eröffnet.', tagebuch: '
   `wenn` mit dem Kontext der Gruppe; `text` auch als Funktion oder Liste) und ruft `on.phase(k, { neu, alt })`.
 - „Nach der Flut“ ist `wetter: 'nachflut'` (25 echte Minuten nach einem Unwetter mit Höchstpegel ab 0,3).
 
+- **`grund: 'Gewitter'`** am Ereignis: Dieser Grund steht im Programm, wenn das Wetter es verhindert (sonst rät `uhr.js`: Hochwasser, Regen, alles nass, es zieht zu).
+
 #### Was sich ausschließt: `sperrt`
 
 ```js
@@ -1310,7 +1312,7 @@ tut nichts); nach dem Zusammenführen prüft `test/ibiza-welt/rahmen.test.mjs` (
 | Schlangen | `gastro-la-sal` (vor dem La Sal, Kopf an der Außentür) |
 | Zustände | `zimmer-geduscht` (auf Zeit, nach der Dusche), `zimmer-schick` |
 | Merker (`flag`) | `zimmer` = Kennung des eigenen Zimmers (setzt das Grundpaket: `wing-3000.zimmer-3102`); `zimmer-safe` (Sats im Safe); `strand-stufe` (Vertrag aus Moshes Seminar: 1 Bronze, 2 Silber, 3 Gold) |
-| Merker der Bedienung | `ziel-ort` (Wegweiser), `ankunft-schritt` (1 bis 3, danach fort); einmal: `ankunft-da`, `ankunft-fertig` |
+| Merker der Bedienung | `ziel-ort` (Wegweiser: ein Ort oder die Kennung eines Punkts mit `karte` und `at`, dann führt die Spur bis genau vor ihn), `ankunft-schritt` (1 bis 3, danach fort); einmal: `ankunft-da`, `ankunft-fertig` |
 | Online-Art | `ibiza-liege` (`liegen`) |
 | Missionen | Startpunkte `missionen-<name>`, Quest-Kennungen `iw-<name>` |
 
