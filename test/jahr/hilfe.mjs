@@ -14,7 +14,8 @@ import { clean as cleanMsg } from '../../js/online-merge.js';
 
 const root = new URL('../../', import.meta.url);
 export const datei = p => existsSync(fileURLToPath(new URL(p, root)));
-const kurz = id => id.split('-')[0]; // 'm01'
+// 'm01'. Ein Monat mit kuerzel in der Registry trägt die Kennungen eines anderen (m05-zingst: m02, aus dem Februar in den Mai gezogen)
+export const kurz = id => monat(id)?.kuerzel || id.split('-')[0];
 const bild = (name, was) => assert.ok(datei(`art/${name}.png`), `${was}: art/${name}.png fehlt`);
 const pfad = (p, was) => assert.ok(datei(p), `${was}: ${p} fehlt`);
 const imMonat = (m, d, was) => assert.ok(von(d) >= von(m.from) && von(d) < bis(m.to), `${was}: ${d} liegt außerhalb ${m.from} bis ${m.to}`);

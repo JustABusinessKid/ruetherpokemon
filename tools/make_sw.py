@@ -10,8 +10,10 @@ FILES = ['./', 'index.html', 'style.css', 'manifest.json']
 # Ansicht lädt ihre Bildstücke bei Bedarf.
 # Zusatzkarten der Ibiza-Welt (Stadt, Dach, Tunnel, Meer): die Karten js/quest/karten/*.js und ihre Orte js/ibiza/orte/*.js (steckt in js/ibiza/**) sind dabei,
 # ihre gebackenen Bilder art/ibiza/in-<id>/ bleiben draußen wie die des Resorts.
-for pattern in ['css/*.css', 'css/jahr/*.css', 'js/*.js', 'js/quest/*.js', 'js/quest/advent/*.js', 'js/quest/kraemer/*.js', 'js/quest/karten/*.js', 'js/net/*.js', 'js/jahr/**/*.js', 'css/ibiza/*.css', 'js/ibiza/**/*.js', 'art/*.png', 'art/jahr/**/*.png', 'art/ibiza-welt/**/*.png', 'sprites/*.png', 'vendor/leaflet/*.js', 'vendor/leaflet/*.css', 'vendor/leaflet/images/*.png']:
-    FILES += sorted(p.relative_to(ROOT).as_posix() for p in ROOT.glob(pattern))
+# Zweite Welt (Februar): js/park, css/park und die Bilder ihrer Pakete art/park/<paket>/*.png genauso. Ihre gebackenen Karten sind .webp
+# unter art/park/karte-<id>/ (rund 120 MB) und bleiben draußen, auch wenn dort einmal ein .png liegt (Filter in der Schleife).
+for pattern in ['css/*.css', 'css/jahr/*.css', 'js/*.js', 'js/quest/*.js', 'js/quest/advent/*.js', 'js/quest/kraemer/*.js', 'js/quest/karten/*.js', 'js/net/*.js', 'js/jahr/**/*.js', 'css/ibiza/*.css', 'js/ibiza/**/*.js', 'css/park/*.css', 'js/park/**/*.js', 'art/*.png', 'art/jahr/**/*.png', 'art/ibiza-welt/**/*.png', 'art/park/**/*.png', 'sprites/*.png', 'vendor/leaflet/*.js', 'vendor/leaflet/*.css', 'vendor/leaflet/images/*.png']:
+    FILES += sorted(f for f in (p.relative_to(ROOT).as_posix() for p in ROOT.glob(pattern)) if not f.startswith('art/park/karte-'))
 
 h = hashlib.sha256()
 for f in FILES[1:]:

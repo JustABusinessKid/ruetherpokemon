@@ -84,7 +84,8 @@ export default {
       if (api.z.vorbei && !api.z.nach && safeLeeren(api)) dirty = true;
       if (dirty) api.save();
     },
-    on: { welt(e, api) { besuch(api, e); if (!e.rein) belohne(api, stand(api.ibiza())); } }, // beim Verlassen gleich, damit der Event-Screen es schon zeigt
+    // beim Verlassen gleich, damit der Event-Screen es schon zeigt. Nur Ibiza: Das Ereignis kommt auch aus der zweiten Welt (e.welt 'park', js/app.js weltMelden)
+    on: { welt(e, api) { if (e.welt && e.welt !== 'ibiza') return; besuch(api, e); if (!e.rein) belohne(api, stand(api.ibiza())); } },
     sync: api => { const n = stand(api.ibiza())?.funde; return n ? { playa: n } : null; },
   },
   online: { sync: { playa: v => (Number.isInteger(v) && v >= 0 && v <= 5000 ? v : null) } },

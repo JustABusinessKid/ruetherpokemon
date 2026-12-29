@@ -1,4 +1,4 @@
-// Alaaf & Ahoi, Agent A: Karten-Prüfung aller neun Missionen, jede Karte, jede Variante, wo erlaubt auch gespiegelt.
+// Alaaf, Agent A: Karten-Prüfung der vier Karnevals-Missionen (die fünf der Ostsee-Kur: m05-zingst-a-karten.test.mjs), jede Karte, jede Variante, wo erlaubt auch gespiegelt.
 // Geprüft wird die gebaute Startlage (buildSetup wie im Spiel): Rand, bekannte Zeichen, Türen führen durch, Plattform groß genug,
 // alle Objekte, Ziele und Standorte der Figuren vom Start aus erreichbar, Start in keinem Blickfeld, Bilder vorhanden, Daten stimmig.
 import { test } from 'node:test';
@@ -14,13 +14,13 @@ import { RUETHERS, RUETHER_BY_ID } from '../../js/data.js';
 
 const a = monat('m02-alaaf').a, M = Object.fromEntries(a.missions.map(m => [m.id, m]));
 const datei = p => existsSync(fileURLToPath(new URL(`../../${p}`, import.meta.url)));
-const IDS = ['m02-koelsch', 'm02-kamelle', 'm02-zoch', 'm02-nubbel', 'm02-tisch', 'm02-strandkorb', 'm02-fischbroetchen', 'm02-kurkonzert', 'm02-abschied'];
+const IDS = ['m02-koelsch', 'm02-kamelle', 'm02-zoch', 'm02-nubbel'];
 const NACHBARN = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const jede = f => { for (const m of a.missions) for (const l of m.layouts) for (const v of l.variants) for (const mirror of m.mirror === false ? [false] : [false, true]) f(m, l, v, mirror, `${m.id}/${l.id}/${v.id}${mirror ? '/gespiegelt' : ''}`); };
-const teamFuer = m => (m.solo ? [m.solo] : m.id === 'm02-kurkonzert' ? ['christian', 'micha'] : RUETHERS.map(r => r.id).filter(id => !m.layouts.every(l => l.variants.every(v => v.enemies.some(e => e.type === id)))).slice(0, m.units || 3))
+const teamFuer = m => (m.solo ? [m.solo] : RUETHERS.map(r => r.id).filter(id => !m.layouts.every(l => l.variants.every(v => v.enemies.some(e => e.type === id)))).slice(0, m.units || 3))
   .map(id => makeFighter(RUETHER_BY_ID[id]));
 
-test('Neun Missionen mit den festen Kennungen, Pflichtfeldern, Schauplatz und mindestens zwei Varianten je Karte', () => {
+test('Vier Missionen mit den festen Kennungen, Pflichtfeldern, Schauplatz und mindestens zwei Varianten je Karte', () => {
   assert.deepEqual(a.missions.map(m => m.id), IDS);
   for (const m of a.missions) {
     assert.ok(m.nofight && m.finish === 'goal', `${m.id}: nofight, finish`);
@@ -34,12 +34,10 @@ test('Neun Missionen mit den festen Kennungen, Pflichtfeldern, Schauplatz und mi
     if (m.padArt) assert.ok(datei(`art/${m.padArt}.png`), `${m.id}: padArt`);
     if (m.key) assert.ok(m.things[m.key] && m.layouts.every(l => l.map.some(r => r.includes('L'))), `${m.id}: Schlüssel und verschlossene Tür`);
   }
-  assert.deepEqual(a.missions.filter(m => m.mirror !== false).map(m => m.id), ['m02-tisch'], 'nur „Ein Tisch für die Rubberts“ wird gespiegelt (Plan: Karte, Variante und Spiegelung gewürfelt)');
-  assert.deepEqual(M['m02-tisch'].layouts.map(l => l.id), ['futterkutter', 'kuestenbengel'], 'zwei Karten: Futterkutter und Küstenbengel');
-  assert.ok(Number.isFinite(M['m02-tisch'].lat) && Number.isFinite(M['m02-tisch'].lon), 'Ziel des Haunebu-Flugs (dauerhafte Mission)');
-  // Größe: die beiden 12.000er sind die großen Karten
+  assert.deepEqual(a.missions.filter(m => m.mirror !== false).map(m => m.id), [], 'im Karneval wird keine Karte gespiegelt');
+  // Größe: die 12.000er ist die große Karte (über beide Monate: m05-zingst-a-karten.test.mjs)
   const flaeche = id => Math.max(...M[id].layouts.map(l => l.map.length * l.map[0].length));
-  for (const id of IDS) if (!['m02-zoch', 'm02-abschied'].includes(id)) assert.ok(flaeche(id) < flaeche('m02-zoch') && flaeche(id) < flaeche('m02-abschied'), `${id} ist kleiner als die großen Missionen`);
+  for (const id of IDS) if (id !== 'm02-zoch') assert.ok(flaeche(id) < flaeche('m02-zoch'), `${id} ist kleiner als die große Mission`);
 });
 
 test('Spaß-Bausteine: je Mission eine Ablenkung oder ein Zeitfenster, Fundstücke mit Spruch, niemand wird zurückgeworfen', () => {
@@ -107,10 +105,9 @@ test('Figuren und Schauplätze: eigene Typen mit Bild und Sprüchen, Schauplätz
     assert.ok(datei(`art/${T.sprite}.png`), `${id}: Bild`);
     assert.ok(T.opt?.talks > 0 && T.lines.sus?.length && T.lines.talk?.length && T.lines.calm?.length && T.lines.wake?.length, `${id}: quatscht fest und hat Sprüche`);
   }
-  assert.equal(a.enemies['m02-moewe'].flying, true);
-  assert.equal(a.enemies['m02-moewe'].opt.confiscate, true, 'Möwen sind fliegende Diebe');
+  assert.deepEqual(Object.keys(a.enemies), ['m02-koebes', 'm02-jeck', 'm02-ordner', 'm02-pferd', 'm02-mariechen', 'm02-feuerwehr', 'm02-redner'], 'nur die Figuren des Karnevals');
+  assert.deepEqual(Object.keys(a.themes), ['m02-brauhaus', 'm02-zoch', 'm02-veedel']);
   assert.equal(a.enemies['m02-feuerwehr'].fire, true, 'die Brandwache löscht');
-  assert.equal(a.enemies['m02-kellner'].quits, true, 'der Kellner lässt sich mit „Feierabend!“ kündigen');
   for (const [id, t] of Object.entries(a.themes)) {
     assert.ok(datei(a.themeBg[id]), `${id}: Kulisse`);
     // jeden Maler auf einer kleinen Karte ausführen: Er darf nur px und fillRect benutzen und nichts werfen

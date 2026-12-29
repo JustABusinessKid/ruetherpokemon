@@ -1,5 +1,6 @@
-// Alaaf & Ahoi, Agent B: Zeitfenster und Deko. Vor dem 1.2. ist nichts sichtbar, im Karneval und an der Ostsee das Richtige, danach
-// bleibt nur, was der Plan dauerhaft nennt. Dazu Kostüme (Overlay über dem echten Gesicht, Spawn-Anteil, Dex-Zeile), Erfolge, Wrapped, Bilder.
+// Alaaf, Agent B: Zeitfenster und Deko. Vor dem 1.2. ist nichts sichtbar, im Karneval das Richtige, nach dem 10.2. bleibt nur, was der
+// Plan dauerhaft nennt. Dazu Kostüme (Overlay über dem echten Gesicht, Spawn-Anteil, Dex-Zeile), Erfolge, Wrapped, Bilder.
+// Die Ostsee-Kur (Friesennerz, Fischbuden, Möwen, Seebrücke) ist in den Mai gezogen: m05-zingst-b-zeit.test.mjs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -27,14 +28,15 @@ function env(save) {
   J.setEnv({ getSave: () => save, persist: () => {}, toast: t => log.push(t), popup: async () => null, sfx: () => {}, haptic: () => {}, xp: () => {}, open: () => {}, back: () => {}, busy: () => false, online: null, pos: () => POS });
   return log;
 }
-// alles, was der Monat gerade zeigt (ohne die dauerhaften Teile). Nur der Februar: Am 31.1. läuft noch der Januar, am 1.3. schon der März, und
-// beide zeigen zu Recht ihr Eigenes. Shop, Deko, Einstiege, Varianten und Dex-Zeilen tragen ihren Monat, den Stop erkennt man am eigenen Namen
-const meins = k => EXT.skins[k.id].jahr === M.id, eigenerStop = n => (['Kölsch-Bude', 'Fischbude'].includes(n) ? n : null);
-const bild = save => ({ look: J.look().looks, stop: eigenerStop(EXT.stop()?.name), item: EXT.item('supercoin')?.name ?? null, skins: J.spawnRules().skins.filter(meins).map(k => k.id), double: J.spawnRules().double,
+// alles, was der Monat gerade zeigt (ohne die dauerhaften Teile). Nur dieser Monat: Am 31.1. läuft noch der Januar, nach dem 10.2. ein anderer
+// Inhalt, und beide zeigen zu Recht ihr Eigenes. Shop, Deko, Einstiege, Varianten und Dex-Zeilen tragen ihren Monat, den Stop erkennt man am eigenen Namen
+const meins = k => EXT.skins[k.id].jahr === M.id, eigenerStop = n => (n === 'Kölsch-Bude' ? n : null);
+const eigenerLook = l => ['karneval', 'kater'].includes(l);
+const bild = save => ({ look: J.look().looks.filter(eigenerLook), stop: eigenerStop(EXT.stop()?.name), item: EXT.item('supercoin')?.name ?? null, skins: J.spawnRules().skins.filter(meins).map(k => k.id), double: J.spawnRules().double,
   shop: EXT.shop(save).filter(i => i.jahr === M.id).map(i => i.id), deko: J.deco(POS).filter(d => d.jahr === M.id).map(d => d.id), dex: EXT.dexRows(save).filter(meins).map(r => r.id), sections: J.sections().filter(s => s.monat === M.id).length });
 const NICHTS = { look: [], stop: null, item: null, skins: [], double: false, shop: [], deko: [], dex: [], sections: 0 };
 
-test('Zeitfenster: vor dem 1.2. unsichtbar, Karneval 1.–9.2., Aschermittwoch ist alles vorbei, Ostsee 11.–28.2., danach ist die Deko weg', () => {
+test('Zeitfenster: vor dem 1.2. unsichtbar, Karneval 1.–9.2., Aschermittwoch ist alles vorbei, ab dem 11.2. ist vom Monat nichts mehr zu sehen', () => {
   const save = fresh(); env(save);
   at('2027-01-31T23:59');
   assert.deepEqual(bild(save), NICHTS);
@@ -42,45 +44,47 @@ test('Zeitfenster: vor dem 1.2. unsichtbar, Karneval 1.–9.2., Aschermittwoch i
     [false, false, false, {}, 4, false]);
   at('2027-02-01T00:00');
   assert.deepEqual(bild(save), { look: ['karneval'], stop: 'Kölsch-Bude', item: 'Strüßjer', skins: ['jeck'], double: false, shop: ['m02-kamellecode'], deko: ['m02-moshe', 'm02-nubbel'], dex: ['jeck'], sections: 1 });
-  assert.deepEqual(J.look().ids, ['m02-alaaf']);
+  assert.deepEqual(J.look().ids, ['m02-alaaf', 'm02-park']); // im Februar läuft daneben der Einstieg in die zweite offene Welt (js/jahr/park.js): body[data-jahr] trägt beide, der Karneval vorn
   at('2027-02-07T12:00'); assert.equal(bild(save).double, true, 'Veedelszoch: doppelt so viele Spawns, ein Viertel davon Jecke');
   at('2027-02-08T00:00'); assert.equal(bild(save).double, false);
   at('2027-02-09T23:59'); assert.deepEqual([bild(save).look, bild(save).stop, bild(save).skins], [['karneval'], 'Kölsch-Bude', ['jeck']]);
   at('2027-02-10T00:00');
   assert.deepEqual(bild(save), { ...NICHTS, look: ['kater'], sections: 1 }, 'Aschermittwoch: Deko weg, Dosenbier-Stops wie immer, nur der Kater');
-  at('2027-02-11T00:00');
-  assert.deepEqual(bild(save), { ...NICHTS, look: ['ostsee'], stop: 'Fischbude', skins: ['ostsee'], deko: ['m02-moewe0', 'm02-moewe1', 'm02-moewe2'], dex: ['ostsee'] });
-  assert.equal(J.deco(POS).some(d => d.tap), false, 'die Möwen sind nur Deko');
-  at('2027-02-28T23:59'); assert.equal(bild(save).stop, 'Fischbude');
-  at('2027-03-01T00:00');
-  assert.deepEqual(bild(save), NICHTS);
-  assert.deepEqual([J.look().ids.includes('m02-alaaf'), EXT.achievements().filter(a => a.id.startsWith('m02-')).length, J.arenasNow().filter(a => a.jahr === 'm02-alaaf').map(a => a.id)], [false, 6, ['m02-seebruecke']], 'es bleiben Erfolge und die Seebrücke');
+  // nach dem 10.2.: kein Banner, kein Event-Screen, kein Look, keine Arena; es bleiben die Erfolge (und Christians Fasten, b-kampf)
+  for (const tag of ['2027-02-11T00:00', '2027-02-15T12:00', '2027-02-28T23:59', '2027-03-01T00:00']) {
+    at(tag);
+    assert.deepEqual(bild(save), NICHTS, tag);
+    assert.deepEqual([J.schau(save).filter(e => e.m === M), J.look().ids.includes('m02-alaaf'), J.zeit(M).aktiv, J.zeit(M).nach, J.arenasNow().filter(a => a.jahr === 'm02-alaaf'), J.charterZiele().filter(z => z.monat === 'm02-alaaf'), EXT.hq().filter(q => q.id.startsWith('m02-'))],
+      [[], false, false, false, [], [], []], tag);
+    assert.deepEqual(EXT.board().map(f => f({ x: { koelsch: 5 } })).filter(x => /Kölsch/.test(x)), [], `${tag}: die Kölsch-Spalte der Rangliste ist weg`);
+  }
+  at('2027-02-15T12:00');
+  assert.deepEqual([J.look().looks.filter(l => l === 'ostsee'), J.look().news.filter(n => /Kölsch|Köbes|Nubbel|Aschermittwoch|Ostsee|Zingst|Rubberts|Möwe/.test(n)), J.stopRules()?.name === 'Fischbude', J.spawnRules().skins.some(k => ['jeck', 'ostsee'].includes(k.id))],
+    [[], [], false, false], 'am 15.2. auch nichts von der Ostsee-Kur, die hier einmal lag');
+  assert.deepEqual(EXT.achievements().filter(a => a.id.startsWith('m02-')).map(a => a.id), ['m02-alaaf', 'm02-dreigestirn', 'm02-nubbel-verbrannt'], 'es bleiben die drei Erfolge des Karnevals');
+  setClock(null);
 });
 
-test('Stops, Artikel, Ticker, Sprüche, Banner: Kölsch-Bude und Fischbude mit eigenem Bild und Sprüchen, Strüßjer statt Super-Münze', () => {
+test('Stops, Artikel, Ticker, Sprüche, Banner: Kölsch-Bude mit eigenem Bild und Sprüchen, Strüßjer statt Super-Münze; der Monat heißt „Alaaf“', () => {
   const save = fresh(); env(save);
   at('2027-02-02T12:00');
-  let st = EXT.stop();
+  const st = EXT.stop();
   assert.deepEqual([st.name, st.icon, st.cooling, st.say.length >= 3, st.mult, st.fee], ['Kölsch-Bude', 'art/jahr/m02-alaaf/b/icon-koelsch.png', 'Der Köbes zapft noch.', true, undefined, undefined]);
   assert.deepEqual(itemX('supercoin', false), { name: 'Strüßjer', desc: 'Ein Wurf mit +50 % Fangchance. Wird beim Treffer verbraucht. Frisch vom Zoch.', src: 'art/jahr/m02-alaaf/b/icon-struessjer.png' });
   assert.equal(itemX('lockmodul', false), null);
   assert.ok(J.look().news.includes('Eilmeldung: Der Köbes fragt nicht. Er stellt hin.'));
   const said = new Set(); for (let i = 0; i < 300; i++) said.add(pickLine('hildegard', 'fight'));
   assert.ok(said.has('Junge, du hast genug!') && said.size > 1, 'Karnevals-Sprüche mischen sich unter die alten');
-  assert.deepEqual(M.b.banner(J.zeit(M)), { title: 'Alaaf & Ahoi', face: 'hildegard' }, 'ohne eigene Zeile meldet der Rahmen neue Missionen');
+  assert.deepEqual(M.b.banner(J.zeit(M)), { title: 'Alaaf', face: 'hildegard' }, 'ohne eigene Zeile meldet der Rahmen neue Missionen');
+  assert.equal(M.name, 'Alaaf');
   at('2027-02-04T09:00'); assert.equal(M.b.banner(J.zeit(M)).line, 'Weiberfastnacht: Die Krawatten sind fällig.');
   at('2027-02-07T09:00'); assert.match(M.b.banner(J.zeit(M)).line, /Veedelszoch/);
   at('2027-02-10T09:00');
   assert.equal(M.b.banner(J.zeit(M)).line, 'Aschermittwoch. Alles vorbei. Es gibt Fisch.');
   assert.ok(J.look().news.includes('Aschermittwoch: Christian fastet Dosenbier bis Ostern.'));
-  at('2027-02-12T12:00');
-  st = EXT.stop();
-  assert.deepEqual([st.name, st.icon, st.cooling], ['Fischbude', 'art/jahr/m02-alaaf/b/icon-fischbude.png', 'Der Backfisch brutzelt noch.']);
-  assert.equal(EXT.item('supercoin'), null, 'an der Ostsee heißt die Super-Münze wieder wie immer');
-  assert.deepEqual(M.b.banner(J.zeit(M)), { title: 'Alaaf & Ahoi', face: 'art/boss-stefan.png' });
-  assert.ok(J.look().news.some(n => n.includes('Rubberts')));
-  const texte = [...M.b.stops({ teil: { zingst: true }, tag: {} }).say, ...J.look().news].join(' ');
-  assert.equal(/schmutz|dreck|verdorben|ekel|widerlich|Hygiene/i.test(texte), false, 'Witze auf den Geschmack der Rubberts, nichts über die Betriebe');
+  const texte = [...M.b.stops({ teil: { karneval: true }, tag: {} }).say, ...J.look().news].join(' ');
+  assert.equal(/schmutz|dreck|verdorben|ekel|widerlich|Hygiene/i.test(texte), false, 'nichts über die Betriebe');
+  setClock(null);
 });
 
 test('Kartendeko: Moshe läuft als Händler herum (alle zehn Minuten woanders, nie weit weg), der Nubbel hängt, bis er verbrannt ist', () => {
@@ -98,59 +102,54 @@ test('Kartendeko: Moshe läuft als Händler herum (alle zehn Minuten woanders, n
   save.questLog['m02-nubbel'] = { done: true };
   assert.deepEqual(J.deco(POS).map(d => d.id), ['m02-moshe'], 'verbrannt ist verbrannt');
   at('2027-02-15T12:00');
-  for (const d of J.deco(POS)) assert.ok(J.meter(POS, d) < 120);
+  assert.deepEqual(J.deco(POS).filter(d => d.jahr === M.id), [], 'nach dem 10.2. keine Deko mehr');
+  setClock(null);
 });
 
-test('Kostüme: ein Viertel der Spawns im Fenster, Overlay-Klasse je Rüther über dem echten Gesicht, Dex-Zeilen „Jeck“ und „Ostsee“ bleiben', () => {
+test('Kostüme: ein Viertel der Spawns im Fenster, Overlay-Klasse je Rüther über dem echten Gesicht, die Dex-Zeile „Jeck“ bleibt', () => {
   const save = fresh(); env(save);
   const anteil = skin => { const r = J.spawnRules(); let n = 0, all = 0; for (let k = 0; k < 80; k++) for (const s of updateSpawns({ spawns: [], player: { lat: 51.3, lon: 7.4 }, arenas: [], ruethers: RUETHERS, now: 1, rng: rng(k + 1), festive: 0, skins: r.skins, weights: r.weights })) { all++; if (s.skin === skin) n++; } return n / all; };
   at('2027-02-05T10:00');
   assert.deepEqual(J.spawnRules().skins, [{ id: 'jeck', share: 0.25 }]);
   assert.ok(anteil('jeck') > 0.17 && anteil('jeck') < 0.33, `rund 25 % Jecke: ${anteil('jeck')}`);
-  assert.equal(anteil('ostsee'), 0);
   at('2027-02-10T10:00'); assert.equal(anteil('jeck'), 0, 'Aschermittwoch spawnt kein Jeck mehr');
-  at('2027-02-20T10:00');
-  assert.deepEqual(J.spawnRules().skins, [{ id: 'ostsee', share: 0.25 }]);
-  assert.ok(anteil('ostsee') > 0.17 && anteil('ostsee') < 0.33, `rund 25 % im Friesennerz: ${anteil('ostsee')}`);
+  at('2027-02-20T10:00'); assert.deepEqual(J.spawnRules().skins.filter(meins), [], 'danach auch keine andere Variante des Monats');
+  assert.deepEqual(M.b.skins.map(k => k.id), ['jeck']);
   // Klassen: das Overlay hängt am Rahmen, das Gesicht (sprites/<id>.png) bleibt darunter
   const css = readFileSync(new URL('../../css/jahr/m02-alaaf-b.css', import.meta.url), 'utf8');
   for (const r of RUETHERS) {
     assert.equal(skinClass('jeck', r.id), ` x-skin x-jeck x-jeck-${r.id}`);
     assert.ok(css.includes(`.x-jeck-${r.id}::before { background-image: url(../../art/jahr/m02-alaaf/b/skin-jeck-${r.id}.png)`), `eigenes Kostüm für ${r.id}`);
   }
-  assert.ok(css.includes('.x-ostsee::before { background-image: url(../../art/jahr/m02-alaaf/b/skin-ostsee.png)'));
-  assert.equal(/\.x-(jeck|ostsee)[^{]*\{[^}]*(content:|display: none|visibility)/.test(css), false, 'kein Kostüm ersetzt oder versteckt das Gesicht');
-  catchReward(save, 'viktor', 'selten', 3, 'jeck'); catchReward(save, 'hildegard', 'normal', 2, 'ostsee');
-  assert.equal(skinCls(save.box.at(-2)), ' x-skin x-jeck x-jeck-viktor');
-  assert.deepEqual([skinDex(save, 'jeck'), skinDex(save, 'ostsee')], [['viktor'], ['hildegard']]);
+  assert.equal(css.includes('ostsee'), false, 'der Friesennerz steht in css/jahr/m05-zingst.css');
+  assert.equal(/\.x-jeck[^{]*\{[^}]*(content:|display: none|visibility)/.test(css), false, 'kein Kostüm ersetzt oder versteckt das Gesicht');
+  catchReward(save, 'viktor', 'selten', 3, 'jeck');
+  assert.equal(skinCls(save.box.at(-1)), ' x-skin x-jeck x-jeck-viktor');
+  assert.deepEqual(skinDex(save, 'jeck'), ['viktor']);
   at('2027-09-01T10:00');
-  assert.deepEqual(EXT.dexRows(save).filter(meins).map(r => [r.id, r.name, r.has]), [['jeck', 'Jeck', ['viktor']], ['ostsee', 'Ostsee', ['hildegard']]], 'nach dem Monat bleiben die Zeilen mit Einträgen'); // im September läuft die Mosel mit ihrer eigenen Zeile
+  assert.deepEqual(EXT.dexRows(save).filter(meins).map(r => [r.id, r.name, r.has]), [['jeck', 'Jeck', ['viktor']]], 'nach dem Monat bleibt die Zeile mit Einträgen'); // im September läuft die Mosel mit ihrer eigenen Zeile
   const back = migrate(JSON.parse(JSON.stringify(save)));
-  assert.deepEqual(back.box.filter(i => i.skin).map(i => [i.id, i.skin]), [['viktor', 'jeck'], ['hildegard', 'ostsee']], 'das Kostüm übersteht das Laden');
+  assert.deepEqual(back.box.filter(i => i.skin).map(i => [i.id, i.skin]), [['viktor', 'jeck']], 'das Kostüm übersteht das Laden');
+  setClock(null);
 });
 
-test('Erfolge: Kölle Alaaf, Dreigestirn gestürzt, Nubbel verbrannt, Strandkorb-König, Satt geworden (gelogen), Möwenfutter', () => {
+test('Erfolge: Kölle Alaaf, Dreigestirn gestürzt, Nubbel verbrannt', () => {
   const save = fresh(); env(save);
   at('2027-02-05T10:00');
-  assert.deepEqual(EXT.achievements().filter(a => a.id.startsWith('m02-')).map(a => a.name), ['Kölle Alaaf', 'Dreigestirn gestürzt', 'Nubbel verbrannt', 'Strandkorb-König', 'Satt geworden (gelogen)', 'Möwenfutter']);
+  assert.deepEqual(EXT.achievements().filter(a => a.id.startsWith('m02-')).map(a => a.name), ['Kölle Alaaf', 'Dreigestirn gestürzt', 'Nubbel verbrannt']);
   const neu = () => J.checkAchievements(save, 5).map(a => a.name);
   assert.deepEqual(neu(), []);
   for (const id of ['m02-koelsch', 'm02-kamelle', 'm02-zoch']) save.questLog[id] = { done: true };
   assert.deepEqual(neu(), [], 'drei von vier Karnevals-Missionen reichen nicht');
   save.questLog['m02-nubbel'] = { done: true };
   assert.deepEqual(neu(), ['Kölle Alaaf', 'Nubbel verbrannt']);
-  save.questLog['m02-tisch'] = { done: true }; save.questLog['m02-strandkorb'] = { done: true };
-  assert.deepEqual(neu(), ['Strandkorb-König']);
-  save.questLog['m02-abschied'] = { done: true };
-  assert.deepEqual(neu(), ['Satt geworden (gelogen)']);
-  save.arenaLevels['m02-seebruecke'] = 5;
-  assert.deepEqual(neu(), [], 'Level 5 erreicht ist noch nicht gemeistert');
+  for (const id of ['m02-tisch', 'm02-strandkorb', 'm02-abschied']) save.questLog[id] = { done: true };
   save.arenaMastered['m02-seebruecke'] = true;
-  at('2027-08-01T10:00');
-  assert.deepEqual(neu(), ['Möwenfutter'], 'auch nach dem Februar: die Seebrücke bleibt');
+  assert.deepEqual(neu(), [], 'die Erfolge der Ostsee-Kur gibt es im Februar nicht');
   J.apiFor(M).state.sturz = true;
   assert.deepEqual(neu(), ['Dreigestirn gestürzt']);
   assert.deepEqual(neu(), []);
+  setClock(null);
 });
 
 test('Rüther Wrapped: Kölsch im Karneval und Krawatten als Karten des Februars', () => {
@@ -167,15 +166,15 @@ test('Rüther Wrapped: Kölsch im Karneval und Krawatten als Karten des Februars
 test('Bilder: jede Datei, die Code und CSS des Monats nennen, liegt in art/jahr/m02-alaaf/b/ (64er-Icons, 256er-Bosse, 1280×720-Kulissen)', () => {
   const css = readFileSync(new URL('../../css/jahr/m02-alaaf-b.css', import.meta.url), 'utf8');
   const urls = [...css.matchAll(/url\(\.\.\/\.\.\/([^)]+)\)/g)].map(m => m[1]);
-  assert.ok(urls.length >= 15);
+  assert.ok(urls.length >= 14);
   for (const u of urls) assert.ok(datei(u), `${u} fehlt`);
   assert.equal(/url\((?!\.\.\/\.\.\/art\/jahr\/m02-alaaf\/b\/)/.test(css), false, 'die CSS nennt nur eigene Bilder');
   for (const sel of css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(^|[\n}{])\s*([^@{}]+)\{/g)) for (const s of sel[2].split(',')) {
     const t = s.trim();
     if (!t || /^(from|to|\d+%)/.test(t)) continue;
-    assert.ok(/^\.m02b-|^\.x-(jeck|ostsee)|^body\[data-jahr~="m02-alaaf"\]|^\.map-wrap\.m02b-/.test(t), `Selektor außerhalb der Aufteilung: ${t}`);
+    assert.ok(/^\.m02b-|^\.x-jeck|^body\[data-jahr~="m02-alaaf"\]|^\.map-wrap\.m02b-/.test(t), `Selektor außerhalb der Aufteilung: ${t}`);
   }
-  for (const f of ['icon-koelsch', 'icon-fischbude', 'icon-kamelle', 'icon-struessjer', 'nubbel', 'schere', 'fx-fischplatte', 'fx-fischbroetchen', 'fx-duftbaum', 'boss-prinz', 'boss-bauer', 'boss-jungfrau', 'boss-moewe', 'bg-altermarkt', 'bg-seebruecke', 'wagen', 'kranz', 'konfetti'])
+  for (const f of ['icon-koelsch', 'icon-kamelle', 'icon-struessjer', 'nubbel', 'schere', 'fx-fischplatte', 'fx-duftbaum', 'boss-prinz', 'boss-bauer', 'boss-jungfrau', 'bg-altermarkt', 'wagen', 'kranz', 'konfetti'])
     assert.ok(datei(`art/jahr/m02-alaaf/b/${f}.png`), f);
   assert.ok(datei('art/jahr/m02-alaaf/b/alaaf.py'), 'das Skript liegt dabei');
   setClock(null);

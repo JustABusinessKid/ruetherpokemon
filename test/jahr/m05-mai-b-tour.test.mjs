@@ -332,7 +332,7 @@ test('Variante „Vatertag“: ab Vatertag ein Fünftel der Spawns, Overlay übe
   at('2027-05-05T12:00'); assert.deepEqual(J.spawnRules().skins, []);
   at('2027-05-06T08:00'); assert.deepEqual(J.spawnRules(), { skins: [{ id: 'vatertag', share: 0.2 }], weights: { christian: 3, micha: 3 }, double: true }, 'Vatertag: Christian und Micha überall');
   at('2027-05-09T08:00'); assert.deepEqual(J.spawnRules(), { skins: [{ id: 'vatertag', share: 0.2 }], weights: { hildegard: 3 }, double: false }, 'Muttertag: Hildegards Tag');
-  at('2027-05-20T08:00'); assert.deepEqual(J.spawnRules(), { skins: [{ id: 'vatertag', share: 0.2 }], weights: null, double: false });
+  at('2027-05-30T08:00'); assert.deepEqual(J.spawnRules(), { skins: [{ id: 'vatertag', share: 0.2 }], weights: null, double: false }); // ein gewöhnlicher Tag nach der Ostsee-Kur (11.–28.5., m05-zingst), die ihren Friesennerz danebenstellt
   assert.deepEqual(EXT.dexRows(save).map(r => [r.id, r.name, r.has]), [['vatertag', 'Vatertag', []]]);
   catchReward(save, 'hildegard', 'selten', 5, 'vatertag');
   assert.equal(skinCls(save.box.at(-1)), ' x-skin x-vatertag x-vatertag-hildegard');

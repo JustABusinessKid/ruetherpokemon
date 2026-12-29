@@ -1,14 +1,12 @@
-// Alaaf & Ahoi, Agent B: das System des Monats, „Die Session“. Eigener Teil im Spielstand (save.jahr['m02-alaaf'].sys):
+// Alaaf, Agent B: das System des Monats, „Die Session“. Eigener Teil im Spielstand (save.jahr['m02-alaaf'].sys):
 //   Kölschkranz (statt Glücksrad-Zugabe an den Kölsch-Buden), Krawatten-Minispiel (Weiberfastnacht), Büttenrede (Sitzung, nur ein Gag
-//   mit Tusch), Kater-Bildschirm und Fischessen (Aschermittwoch), Sturz des Dreigestirns (legendärer Jeck nach Wahl) und dauerhaft
-//   „Stefan ruft: Heute Abend Küstenbengel?“ nach Missionen.
+//   mit Tusch), Kater-Bildschirm und Fischessen (Aschermittwoch), Sturz des Dreigestirns (legendärer Jeck nach Wahl).
+//   „Stefan ruft: Heute Abend Küstenbengel?“ ist mit der Ostsee-Kur in den Mai gezogen: js/jahr/m05-zingst/b/system.js.
 // Regeln stehen als reine Funktionen oben (Tests: test/jahr/m02-alaaf-b-system.test.mjs), DOM nur in Funktionen, die die Oberfläche ruft.
-import { von } from '../../kern.js';
 import { ART } from './kampf.js';
 import { KRAWATTE, krawatteScreen } from './krawatte.js';
 
 export const KRANZ = { n: 11, ms: 3_600_000, sats: 11, wackel: 5 }; // elf Kölsch je Kranz, nach einer Stunde Pause räumt der Köbes ab
-export const RUF = { ab: '2027-02-11', jede: 3, sats: 300 };        // Stefan ruft nach jeder dritten Mission, höchstens einmal am Tag
 export const FISCH_SATS = 500;
 export const CODE = { id: 'm02-kamellecode', inv: 'kamellecode', cost: 1111 };
 const fmt = n => n.toLocaleString('de-DE');
@@ -19,7 +17,6 @@ export function clean(raw) {
   return {
     koelsch: int(r.koelsch, 0, 99_999), kranz: int(r.kranz, 0, KRANZ.n - 1), kranzAt: int(r.kranzAt, 0, 1e14), kraenze: int(r.kraenze, 0, 9999),
     krawatte: int(r.krawatte, 0, KRAWATTE.n), buette: r.buette === true, kater: r.kater === true, fisch: r.fisch === true, sturz: r.sturz === true,
-    rufZ: int(r.rufZ, 0, 1e9), zusagen: int(r.zusagen, 0, 1e6),
   };
 }
 
@@ -61,14 +58,6 @@ export async function buettenrede(api) {
   api.save();
 }
 
-export async function stefanRuft(api) {
-  const ja = (await api.popup({ title: 'Stefan ruft', html: szene('art/boss-stefan.png', '„Heute Abend Küstenbengel? Die Rubberts haben schon reserviert.“'), buttons: [{ label: 'Ja', primary: true }, { label: 'Nein' }] })) === 0;
-  if (ja) { api.state.zusagen++; api.sats.add(RUF.sats); api.sfx('coin'); api.toast(`Stefan: „Stark. Ich bestell für alle die Empfehlung des Hauses.“ +${RUF.sats} Sats`, { icon: 'coin', kind: 'sats' }); }
-  else api.toast('Stefan: „Schade. Dann nehm ich deine Portion mit.“');
-  api.save();
-  return ja;
-}
-
 // Moshe läuft als Händler über die Karte (Kartendeko, welt.js): derselbe Kurs wie im Shop, er kostet Sats und bringt nichts.
 export const codeText = 'Danke für Ihren Einkauf. Modul 1 startet am 11.11. Alle anderen auch.';
 export async function haendler(api) {
@@ -98,13 +87,12 @@ function katerHtml(st) {
   </div>`;
 }
 
-let kw = null, kwEl = null, katerEl = null, rufOffen = false; // rufOffen: Stefan will fragen, sobald Ruhe ist (nur im Speicher)
+let kw = null, kwEl = null, katerEl = null;
 export const system = {
   clean,
-  // Fasst den Spielstand nur an, wenn etwas zu tun ist (nach dem Monat läuft der Takt weiter, für „Stefan ruft“)
+  // Fasst den Spielstand nur an, wenn etwas zu tun ist (der Takt läuft nach dem Monat weiter)
   tick(api) {
-    if (api.z.tag.aschermittwoch && !api.state.kater) { api.state.kater = true; api.save(); api.open(); return; } // einmal: Kater-Bildschirm
-    if (rufOffen) { rufOffen = false; stefanRuft(api); }
+    if (api.z.tag.aschermittwoch && !api.state.kater) { api.state.kater = true; api.save(); api.open(); } // einmal: Kater-Bildschirm
   },
   sections(api) {
     const st = api.state, t = api.z.teil, out = [];
@@ -155,12 +143,6 @@ export const system = {
       api.pick('legendaer', 'jeck', 'Dreigestirn gestürzt');
       api.toast('Dreigestirn gestürzt: ein legendärer Jeck nach Wahl.', { icon: 'trophy', kind: 'achievement' });
       api.online.feed('hat das Dreigestirn gestürzt!');
-    },
-    quest(e, api) { // dauerhaft ab der Ostsee-Kur: nach jeder dritten Mission ruft Stefan (die Frage kommt, sobald Ruhe ist)
-      if (+api.now() < von(RUF.ab)) return;
-      const st = api.state;
-      st.rufZ++;
-      if (st.rufZ % RUF.jede === 0 && api.einmalAmTag('ruf')) rufOffen = true;
     },
   },
   sync: api => (api.state.koelsch ? { koelsch: api.state.koelsch } : {}),

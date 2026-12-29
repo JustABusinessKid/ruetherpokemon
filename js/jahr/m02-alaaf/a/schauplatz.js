@@ -1,4 +1,5 @@
-// Alaaf & Ahoi, Agent A: Gegnertypen und Schauplätze (Farbpaletten und eigene Kachelmaler) der neun Missionen.
+// Alaaf, Agent A: Gegnertypen und Schauplätze (Farbpaletten und eigene Kachelmaler) der vier Karnevals-Missionen und der fünf Missionen
+// der Ostsee-Kur in Zingst. Die Kur ist in den Mai gezogen (js/jahr/m05-zingst/): Jeder der zwei Monate hängt nur seinen Teil ein (TEILE unten).
 // Kachelmaler: (g, t, st, x, y, K) malt 16×16 Kunst-Pixel über K.px(g, farbe, x, y, w, h); false = das Thema malt wie sonst.
 // Layout-Felder, die die Maler lesen (Karten-Koordinaten): wagen [x0, y0, x1, y1] = Prinzenwagen, holz / sand [[x0, y0, x1, y1] …].
 import { A } from './bau.js';
@@ -164,3 +165,11 @@ export const THEMES = {
 };
 const BG = n => `art/${A(n)}.png`;
 export const THEME_BG = { 'm02-brauhaus': BG('bg-brauhaus'), 'm02-zoch': BG('bg-zoch'), 'm02-veedel': BG('bg-nubbel'), 'm02-strand': BG('bg-strand'), 'm02-lokal': BG('bg-lokal'), 'm02-kurpark': BG('bg-kurpark') };
+
+// ---------- je Monat ein Teil ----------
+const nur = (o, ids) => Object.fromEntries(ids.map(id => [id, o[id]]));
+const teil = (gegner, orte) => ({ enemies: nur(ENEMIES, gegner), themes: nur(THEMES, orte), themeBg: nur(THEME_BG, orte) });
+export const TEILE = {
+  karneval: teil(['m02-koebes', 'm02-jeck', 'm02-ordner', 'm02-pferd', 'm02-mariechen', 'm02-feuerwehr', 'm02-redner'], ['m02-brauhaus', 'm02-zoch', 'm02-veedel']),   // m02-alaaf
+  zingst: teil(['m02-kellner', 'm02-moewe', 'm02-vermieter', 'm02-kurgast', 'm02-kurdirektor'], ['m02-strand', 'm02-lokal', 'm02-kurpark']),                          // m05-zingst
+};
