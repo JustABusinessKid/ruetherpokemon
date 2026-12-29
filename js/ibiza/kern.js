@@ -51,6 +51,7 @@ export const REG = {
   frueher: {}, // umbenannte Zustände: { <alte Kennung>: <neue> }, damit alte Spielstände sie behalten
   anhang: [], rufworte: {}, // Notausgang liegen (unten: mitAnhang, rufWort)
   engpaesse: [], // Notausgang chaos (unten: karte)
+  blaetter: new Map(), // eigene Blätter der Pakete (installPaket, welt.js eigenBlatt)
 };
 // ---------- Zweite Welt: Weltregeln als Daten (docs/ibiza-welt.md „Zweite Welt: Haken“) ----------
 // Dieselbe Laufzeit trägt eine zweite Füllung. Deren Einstiegsdatei ruft setWelt(def), die Ibiza-Welt ruft es nie. Jede Lesestelle fragt weltDef().<feld> und hält
@@ -157,6 +158,9 @@ export function installPaket(p) {
   // >>> ibiza:tauchen  Warum: Abtauchen muss überall gehen, wo man schwimmt, nicht an einer festen Stelle. knoepfe: [{ id, name, wenn, wirkung }] = Knopf im Kopf der Welt neben „Aussteigen“, solange wenn gilt (welt.js knoepfe, knopf)
   for (const x of p.knoepfe || []) { eigen(p, x.id, 'Knopf'); (REG.knoepfe ||= []).push({ ...x, paket: p.id }); }
   // <<<
+  // blaetter: { '<paket>-…': { baue(k, x) → Modell (reine Daten), html(Modell, { esc, kopf, fmt }) → Text, tu(k, was, wert, x) → neues x | null (zu), male(el, Modell) } }: ein Blatt mit eigenem
+  // Aussehen (Park-App). Offen mit der Wirkung blatt: '<id>' oder { id, …x }; Knöpfe darin: data-a="eigen" data-id="<was>" data-w="<wert>". x merkt sich, was gewählt ist; jede Minute baut es sich neu
+  for (const x of liste(p.blaetter)) { neu(p, REG.blaetter, x.id, 'Blatt'); REG.blaetter.set(x.id, { ...x, paket: p.id }); }
   Object.assign(REG.rufworte, p.rufworte); // siehe rufWort
   Object.assign(REG.frueher, p.frueher);
   for (const x of p.starts || []) { neu(p, REG.starts, x.id, 'Startpunkt'); REG.starts.set(x.id, { ...x, paket: p.id }); }
@@ -454,6 +458,7 @@ const WIRKER = {
   kennt: (v, k) => { for (const o of arr(v)) if (o && !k.s.kennt.includes(o)) k.s.kennt.push(o); },             // Orte stehen ab jetzt auf dem Hotelplan (Hinweis bekommen)
   tun: (v, k) => k.meld.push({ art: 'auftrag', was: 'tun', v, f: k.f }),                                       // danach etwas öffnen (dieselben Formen wie tun am Punkt)
   besuch: (v, k) => k.meld.push({ art: 'auftrag', was: 'besuch', v }),                                         // diese Figur kommt durch die Tür dieser Karte herein: { figur, tut, runde: [[x, y], …] = geht diese Stellen ab und wieder hinaus, danach: Wirkung } oder { figur, ruft, rede } = kommt zur Gruppe und spricht
+  blatt: (v, k) => k.meld.push({ art: 'auftrag', was: 'blatt', v }), // eigenes Blatt eines Pakets öffnen (installPaket, blaetter)
   auftritt: (v, k) => k.meld.push({ art: 'auftrag', was: 'auftritt', v }),                                     // einer aus der Gruppe steht auf der Bühne, bis das Blatt zugeht: { karte, at, wer: 'hildegard' (sonst der Erste) }
   schlange: (v, k) => k.meld.push({ art: 'auftrag', was: 'schlange', v }),                                     // in der Schlange n Plätze vor (> 0) oder zurück (< 0)
   sprich: (v, k) => k.meld.push({ art: 'auftrag', was: 'sprich', v }),                                         // einer aus der Gruppe sagt etwas: { wer: 'hildegard', sagt: 'Text' }

@@ -48,6 +48,7 @@ export const WELT = {
     tasche: 'Tasche', band: 'Ausweis', tagebuch: 'Parkbuch', plan: 'Parkplan', neuerTag: 'Ein neuer Tag im Park.',
     'programm-leer': 'Für heute ist alles gelaufen. Der Park läuft trotzdem.', warteorte: 'Auf einer Bank, einem Stuhl oder am Tresen.', 'kein-warteort': 'Zum Warten fehlt ein Platz: Bank, Stuhl oder Tresen.',
     'abreisen-text': 'Der Park läuft ohne euch weiter. Beim nächsten Mal geht es an derselben Stelle weiter.',
+    'plan-suche': 'Ort suchen',
     ort: 'Imaginelane', gespeichert: 'Euer Stand ist gespeichert.',
   },
 };

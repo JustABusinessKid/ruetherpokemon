@@ -51,6 +51,7 @@ export function createUi(stage, welt) {
   window.addEventListener('pagehide', () => welt.sichern());
   const $ = s => el.querySelector(s), blattEl = $('.iw-blatt');
   let root = null, hudKey = '', leuteAlt = '', sichtKey = '', test = false;
+  let suche = ''; // Suchwort im Plan: bleibt, bis ein Ort gewählt ist
   const ebenenAn = new Set(); // eingeschaltete Plan-Ebenen: bleiben, solange die Welt offen ist
 
   const RENDER = {
@@ -85,12 +86,14 @@ export function createUi(stage, welt) {
       ${b.warten.length ? `<h4>Zeit vergehen lassen</h4><p class="iw-text">${esc(weltWort('warteorte', 'Auf Bank, Liege oder am Tresen.'))}</p><div class="iw-fuss">${b.warten.map(w => `<button data-a="warten" data-id="${w.min}">${esc(w.text)}</button>`).join('')}</div>` : ''}`,
     plan: b => { const w = b.orte.find(o => o.ort === b.wahl); return `${kopf(b.titel || weltWort('plan', 'Hotelplan'))}<div class="iw-planbox"></div>${b.ebenen?.length ? `<div class="iw-fuss iw-ebenen" role="group" aria-label="Ebenen">${b.ebenen.map(e => `<button data-a="ebene" data-id="${esc(e.id)}" class="${ebenenAn.has(e.id) ? 'gold' : ''}" aria-pressed="${ebenenAn.has(e.id)}"><i style="background:${farbe(e.farbe)}"></i>${esc(e.name)}</button>`).join('')}</div>` : '' /* Schalterzeile: eine Ebene je Knopf (wege.js planEbenen) */}
       ${w ? `<div class="iw-planwahl"><p><b>${esc(w.name)}</b>${w.zeit ? ` · ${esc(w.zeit)}` : ''} · ${w.m} m</p><div class="iw-fuss"><button data-a="hin" data-id="${esc(w.ort)}" class="primary">Hinlaufen</button><button data-a="zeigweg" data-id="${esc(w.ort)}">Weg zeigen</button></div></div>` : `<p class="iw-text">${b.orte.length ? 'Ort antippen: auf dem Plan oder in der Liste.' : 'Noch leer. Der Plan füllt sich mit jedem Ort, den ihr seht.'}</p>`}
+      ${weltWort('plan-suche') ? `<input class="iw-suche" type="search" data-suche placeholder="${esc(weltWort('plan-suche'))}" aria-label="${esc(weltWort('plan-suche'))}" value="${esc(suche)}">` : '' /* nur, wo die Welt es nennt: Der Parkplan hat 122 Orte */}
       <ul class="iw-orte">${b.orte.map(o => `<li><button data-a="planort" data-id="${esc(o.ort)}" class="${o.ort === b.wahl ? 'gold' : ''}"><i style="background:${farbe(o.farbe)}"></i><span>${esc(o.name)}</span><small>${esc(o.zeit)}</small></button></li>`).join('')}</ul>${b.rest ? `<p class="iw-text">${b.rest} Orte fehlen noch. ${b.ohneZug ? 'Hingehen oder fragen.' : 'Hingehen, fragen oder Bummelzug fahren.'}</p>` : ''}`; },
     zustaende: b => {
       const lage = l => (l.length ? `<ul class="iw-lage">${l.map(z => `<li class="${esc(z.art)}"><b>${b.leute.some(p => p.an && p.not === z.id) ? notBild(z.id) : ''}${esc(z.name)}</b><p>${esc(z.text)}</p>${z.hilft?.length ? `<div class="iw-fuss">${z.hilft.map(d => `<button data-a="fuer" data-id="${esc(d.id)}" data-wer="${esc(b.wer)}" class="gold">Geben: ${esc(d.name)}</button>`).join('')}</div>` : ''}</li>`).join('')}</ul>` : ''), balken = l => `<div class="iw-werte">${l.map(w => `<span><b>${esc(w.name)}</b><span class="iw-bar klein"><i style="width:${w.v}%"></i></span></span>`).join('')}</div>`;
       return `${kopf(b.leute.length ? `Wie geht es ${b.name}?` : 'Wie geht es uns?')}${b.leute.length ? `<div class="iw-reiter" role="tablist">${b.leute.map(l => `<button data-a="befinden" data-wer="${esc(l.id)}" role="tab" aria-selected="${l.an}" aria-label="${esc(l.name)}" class="${l.an ? 'gold' : ''}">${gesicht(l.id)}${l.not ? notBild(l.not) : ''}</button>`).join('')}</div>` : ''}
         ${balken(b.werte)}<p class="iw-text iw-traegt">${b.an.length ? `Trägt: ${esc(b.an.join(', '))}` : 'Trägt: das, womit man angekommen ist.'}</p>${lage(b.liste) || '<p class="iw-text">Ganz normal. Verdächtig normal.</p>'}
         <h4>Wir alle</h4>${balken(b.gemein.werte)}${lage(b.gemein.liste)}`; },
+    eigen: b => REG.blaetter.get(b.form).html(b, { esc, kopf, fmt }), // Blatt eines Pakets (kern.js blaetter)
     mehr: () => `${kopf('Mehr')}<div class="iw-wahl"><button data-a="buch">Tagebuch</button><button data-a="alben">Album</button><button data-a="zustaende">Wie geht es uns?</button><button data-a="abreise">${esc(weltWort('abreise', 'Abreisen (zurück zur Karte)'))}</button>${globalThis.__welt ? '<button data-a="test" class="iw-testknopf">Test</button>' : '' /* nur mit ?debug=1 (js/app.js) */}</div>`,
     wartet: b => `<div class="iw-kopfzeile"><b>${esc(b.name)} bis ${esc(b.bis)}</b></div><p class="iw-text">${esc(b.text)}</p><p class="iw-text iw-stand"></p><div class="iw-bar"><i></i></div><div class="iw-fuss"><button data-a="wartenaus">Aufstehen</button></div>`,
     reise: b => `<div class="iw-kopfzeile"><b>${b.zug ? 'Bummelzug' : 'Unterwegs'}: ${esc(b.name)}</b></div><div class="iw-fuss"><button data-a="reiseaus">${b.zug ? 'Hier aussteigen' : 'Anhalten'}</button></div>`,
@@ -107,11 +110,14 @@ export function createUi(stage, welt) {
   };
   function zeigeBlatt(b) {
     test = false;
+    const bleibt = b?.art === 'eigen' && blattEl.dataset.seite === `${b.form}:${b.seite}` ? blattEl.scrollTop : 0; // dieselbe Seite, nur eine Minute später: nicht nach oben springen
+    blattEl.dataset.seite = b?.art === 'eigen' ? `${b.form}:${b.seite}` : '';
     blattEl.classList.toggle('hidden', !b);
     blattEl.className = `iw-blatt${b ? ` iw-b-${b.art}${b.form ? ` iw-f-${b.form}` : ''}` : ' hidden'}`;
     blattEl.innerHTML = b ? RENDER[b.art]?.(b) || '' : '';
     blattEl.querySelector('.iw-wen')?.scrollIntoView({ block: 'nearest' }); // „Für wen?“ klappt unter dem Ding auf: nie unter dem Rand
-    if (b?.art === 'plan') malePlan(b);
+    if (b?.art === 'plan') { if (b.wahl) suche = ''; if (suche) siebe(); malePlan(b); }
+    if (b?.art === 'eigen') { REG.blaetter.get(b.form).male?.(blattEl, b); blattEl.scrollTop = bleibt; }
     b?.knoten?.quelle?.male?.(blattEl.querySelector('.iw-gemalt')); // ibiza:fahndung, siehe gemalt
   }
   // Hotelplan: die gröbste Stufe der gebackenen Karte als Bilder im Layout (boden.js, wie die Laufkarte: Firefox auf Android zerlegt große Bilder in einer
@@ -159,6 +165,7 @@ export function createUi(stage, welt) {
     else if (a === 'heute') welt.heute(); else if (a === 'plan') welt.plan(); else if (a === 'planort') welt.plan(id); else if (a === 'umschau') welt.umschauen(); else if (a === 'zustaende') welt.zustaende();
     else if (a === 'mehr') welt.mehr(); else if (a === 'hin') { if (b.dataset.ev) welt.reiseZum(b.dataset.ev, id); else welt.reiseNach(id); } else if (a === 'zeigweg') welt.zeigWeg(id); else if (a === 'wegweg') welt.wegWeg(); else if (a === 'merken') welt.merken(id);
     else if (a === 'runter') blattEl.scrollTop = 1e6;
+    else if (a === 'eigen') welt.eigenTu(id, b.dataset.w ?? null);
     else if (a === 'ebene') { if (!ebenenAn.delete(id)) ebenenAn.add(id); if (plan?.b) zeigeBlatt(plan.b); } // Ebene an oder aus: Schalter und Plan neu
     else if (a === 'warten') welt.warteBis(+id); else if (a === 'wartenaus') welt.wartenAus(); else if (a === 'reiseaus') welt.reiseAus();
     else if (a === 'abreise') { welt.zu(); root?.querySelector('.q-quit')?.click(); }
@@ -172,7 +179,8 @@ export function createUi(stage, welt) {
       zeigeTest();
     }
   });
-  el.addEventListener('input', e => { const g = e.target.dataset?.wert; if (g) welt.stelle({ werte: { [g]: +e.target.value } }); });
+  const siebe = () => { const w = suche.trim().toLowerCase(); for (const li of blattEl.querySelectorAll('.iw-orte li')) li.hidden = !!w && !li.textContent.toLowerCase().includes(w); };
+  el.addEventListener('input', e => { if (e.target.dataset?.suche != null) { suche = e.target.value; siebe(); } const g = e.target.dataset?.wert; if (g) welt.stelle({ werte: { [g]: +e.target.value } }); });
   for (const ev of ['pointerdown', 'pointerup', 'pointermove']) for (const x of [blattEl, $('.iw-raus'), $('.iw-uhr'), $('.iw-zust'), $('.iw-wegzu'), $('.iw-leute')]) x.addEventListener(ev, e => e.stopPropagation()); // Tipps im Blatt sind keine Befehle auf der Karte
 
   return {
