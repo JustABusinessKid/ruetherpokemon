@@ -18,8 +18,8 @@ test('Mini-Fabrik: drei Räder zugleich, die Fabrik prägt, die Marke öffnet da
   vor(T, 4); assert.equal(flag(T, 'marke-da'), 1); tippe(T, 'ausgabe'); assert.equal(S(T).tasche[M('marke')], 1); assert.ok(S(T).alben[M('marken')][M('marke-messing')] != null); assert.equal(flag(T, 'marke-da'), undefined);
   uhr(T, '10:31'); sprich(T, 'obermaschinist'); waehle(T, 'Marke abgeben'); assert.equal(flag(T, 'zugelassen'), true); assert.equal(S(T).tasche[M('marke')] || 0, 0);
   uhr(T, '10:32'); assert.ok(U.druck(L(T), S(T)) < U.ROT); tippe(T, 'schaltpult'); waehle(T, 'Trotzdem ziehen'); assert.equal(flag(T, 'stoss'), undefined, 'unter Rot hustet sie nur');
-  tippe(T, 'schaltpult'); waehle(T, /^Warten, bis er im Roten/); T.welt.zu(); for (let i = 0; i < 60 && U.druck(L(T), S(T)) < U.ROT; i++) { T.e.t += 250; T.welt.takt(250); }
-  tippe(T, 'schaltpult'); assert.match(T.welt.blatt.text, /Roten/); waehle(T, 'Hebel ziehen'); assert.ok(U.handstoss(L(T), S(T)) != null, 'der Stoß steht'); assert.ok(hat(T, 'hebel')); assert.ok(U.druck({ ...L(T), min: flag(T, 'stoss') % 1440 + 0.9 }, S(T)) < 0.6, 'der Druck ist weg');
+  tippe(T, 'schaltpult'); waehle(T, /^Warten, bis er im Roten/); assert.match(T.welt.blatt.text, /nickt/); for (let i = 0; i < 60 && U.druck(L(T), S(T)) < U.ROT; i++) { T.e.t += 250; T.welt.takt(250); }
+  waehle(T, 'Hebel ziehen'); assert.ok(U.handstoss(L(T), S(T)) != null, 'der Stoß steht'); assert.ok(hat(T, 'hebel')); assert.ok(U.druck({ ...L(T), min: flag(T, 'stoss') % 1440 + 0.9 }, S(T)) < 0.6, 'der Druck ist weg');
   assert.ok(K.aktivVon(S(T)).includes(M('bedampft')) || S(T).zust[M('bedampft')], 'bedampft');
 });
 
@@ -41,12 +41,12 @@ test('Kohlen-Lore: fährt nach Fahrplan, schreibt an, wird einmal bezahlt oder a
   uhr(T, '19:00'); assert.match(tippe(T, 'halt-0').text, /Für heute ist sie durch/);
 });
 
-test('Kinderwagen: gesucht, gefunden, geschoben; danach steht er in Bucht eins und die Mutter ist ruhig', () => {
+for (const weg of ['laufen', 'tippen', 'ansprechen']) test(`Kinderwagen: gesucht, gefunden, zurück durch ${weg}; danach steht er in Bucht eins und die Mutter ist ruhig`, () => {
   const T = frisch(); uhr(T, '11:00'); T.welt.stelle({ ereignis: M('wagen-weg') }); T.welt.takt(16); for (let i = 0; i < 5; i++) T.vor(1);
   assert.match(sprich(T, 'mutter').text, /Blau/); waehle(T, 'Wir suchen ihn'); const i = VERSTECKE.indexOf(versteck(L(T))); T.welt.zu();
   for (const [n] of VERSTECKE.entries()) if (n !== i) { tippe(T, `wagen-${n + 1}`); assert.notEqual(T.welt.blatt?.art, 'akt'); T.welt.zu(); }
   tippe(T, `wagen-${i + 1}`); if (T.welt.blatt?.art !== 'akt') T.welt.los?.(); T.welt.takt(16); assert.equal(flag(T, 'schiebt'), true, JSON.stringify(T.welt.blatt)?.slice(0, 200));
-  stell(T, 'park', 250, 345); for (const [x, y] of [[256, 347], [254, 348]]) { const n = nahDran(x, y); stell(T, 'park', ...n); T.welt.takt(16); }
+  assert.equal(S(T).flags['ziel-ort'], 'park.info-ma', 'die Spur führt hin'); stell(T, 'park', 266, 356); vor(T, 1); assert.equal(flag(T, 'schiebt'), true, 'noch zwanzig Felder weg'); if (weg === 'laufen') { stell(T, 'park', 249, 352); vor(T, 1); } else if (weg === 'tippen') { tippe(T, 'bucht-1'); T.welt.takt(16); } else { sprich(T, 'mutter'); waehle(T, 'Wagen hinstellen'); T.welt.takt(16); }
   assert.equal(flag(T, 'wagen-da'), L(T).tag); assert.equal(flag(T, 'schiebt'), undefined); assert.ok(hat(T, 'wagen')); vor(T, 1); assert.match(sprich(T, 'mutter').text, /schläft|Engel/);
 });
 

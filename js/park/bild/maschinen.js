@@ -63,7 +63,12 @@ function abdampf(g, c) { // bei jedem Hub schnauft der Zylinder, abwechselnd lin
   const h = hellstufe(c), w = winkel(c.L, c.s), n = Math.floor(w / Math.PI), a = w / Math.PI - n, x0 = PX + (n % 2 ? 540 : 428), y0 = SY - 62 - 40;
   if (a < 0.7) for (let i = 0; i < 4; i++) { const q = a / 0.7 - i * 0.08; if (q <= 0) continue; const s = 9 + 30 * q; g.globalAlpha = 0.75 * v * (1 - q) * Math.min(1, q * 8); g.drawImage(ballen('dampf', (n + i) & 3, h), x0 + (n % 2 ? 1 : -1) * (6 + 16 * q) - s / 2 + i * 3, y0 - 44 * q - s / 2, s, s); }
   const e = handstoss(c.L, c.s); if (e == null) return; // der Stoß von Hand: aus beiden Schloten und den zwei Pfeifen am Rand
-  for (let i = 0; i < 40; i++) { const q = e * 1.5 - i * 0.012; if (q <= 0 || q >= 1) continue; const o = [[40, 290], [76, 306], [500, 354], [480, 340]][i & 3], s = 26 + 210 * q ** 0.8, w0 = c.L.wind || { x: 0.6 }; g.globalAlpha = 0.85 * Math.min(1, q * 9) * (1 - q) ** 1.1; g.drawImage(ballen('dampf', i % 4, h), PX + o[0] + Math.sin(i * 2.4) * 110 * q + w0.x * 120 * q * q - s / 2, PY + o[1] - 300 * q ** 0.7 + Math.cos(i * 1.9) * 40 * q - s / 2, s, s); }
+  const w0 = c.L.wind || { x: 0.6 };
+  for (let i = 0; i < 26; i++) { const q = e * 1.4 - i * 0.012; if (q <= 0 || q >= 1) continue; const o = [[40, 290], [76, 306], [500, 354], [480, 340]][i & 3], s = 26 + 210 * q ** 0.8; g.globalAlpha = 0.85 * Math.min(1, q * 9) * (1 - q) ** 1.1; g.drawImage(ballen('dampf', i % 4, h), PX + o[0] + Math.sin(i * 2.4) * 110 * q + w0.x * 120 * q * q - s / 2, PY + o[1] - 300 * q ** 0.7 + Math.cos(i * 1.9) * 40 * q - s / 2, s, s); }
+  for (let i = 0; i < 44; i++) { // und aus den Bögen unter dem Podest rollt er über den Platz, bis man die Hand nicht mehr sieht
+    const z = rnd(i, 51, H), q = e * 1.25 - 0.22 * rnd(i, 52, H); if (q <= 0 || q >= 1) continue; const s = 70 + 230 * q ** 0.6;
+    g.globalAlpha = 0.9 * Math.min(1, q * 7) * (1 - q) ** 0.8; g.drawImage(ballen('dampf', i % 4, h), PX + 20 + 520 * z + (z - 0.5) * 260 * q + w0.x * 70 * q - s / 2, PY + 440 + (40 + 250 * rnd(i, 53, H)) * q ** 0.55 - s / 2, s, s);
+  }
 }
 
 // ---------- Mini-Fabrik ----------
@@ -171,8 +176,8 @@ function giessdach(g, c) {
 }
 
 // ---------- Halloween: die Nachtschicht (Merker eigentuemer-jahreszeit) ----------
-const KUERBIS = [[249, 300], [262, 299.5], [244.5, 306], [266.5, 313], [258, 318], [271.5, 340], [252.6, 349.5], [262, 354], [276, 378], [283, 378.5], [205, 303.5], [172, 288.5], [189, 299.5], [233, 312], [265, 337.5], [241.8, 321], [193.5, 337.5], [207.5, 345.5]];
-const NETZE = [[276.1, 380.4, 1], [283, 380.4, -1], [246.8, 302, 1], [264.1, 302, -1], [257.2, 338, 1]], AUGEN = [[237, 318], [262, 326], [243, 343], [259, 341], [231, 306], [214, 311], [198, 298], [274, 334], [281, 352], [247, 377]], BANNER = [[279.5, 379.4], [255.5, 298.6]];
+const KUERBIS = [[249, 300], [262, 299.5], [244.5, 306], [266.5, 313], [258, 318], [271.5, 340], [252.6, 349.5], [262, 354], [276, 378], [283, 378.5], [205, 303.5], [172, 288.5], [189, 299.5], [233, 312], [262.4, 345.6], [241.8, 321], [193.5, 337.5], [207.5, 345.5]];
+const NETZE = [[276.1, 380.4, 1], [283, 380.4, -1], [246.8, 302, 1], [264.1, 302, -1]], AUGEN = [[237, 318], [262, 326], [243, 343], [259, 341], [231, 306], [214, 311], [198, 298], [274, 334], [281, 352], [247, 377]], BANNER = [[279.5, 379.4], [255.5, 298.6]];
 const NEBEL = Array.from({ length: 26 }, (_, i) => [234 + 50 * rnd(i, 21, H), 296 + 92 * rnd(i, 22, H), rnd(i, 23, H)]);
 function spukBoden(g, c) {
   const v = c.view; if (!da(v, 165, 276, 296, 392)) return;
@@ -215,7 +220,7 @@ export default {
   figuren(g, c) { if (DOM) geschoben(g, c); },
   kronen(g, c) {
     if (!DOM) return; const v = c.view, a0 = g.globalAlpha; kuehltor(g, c);
-    if (da(v, 238, 290, 270, 318)) abdampf(g, c);
+    if (da(v, 238, 290, 272, 326)) abdampf(g, c);
     fabrikOben(g, c); loreRauch(g, c); torRaeder(g, c); giessdach(g, c); if (spuk(c.s)) spukOben(g, c); g.globalAlpha = a0;
   },
   licht(c) {

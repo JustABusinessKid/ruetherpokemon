@@ -12,15 +12,17 @@ const imRoten = k => { // Minute, in der der Zeiger das nächste Mal ins Rote ko
   return null;
 };
 export function ziehen(k) { // der Hebel: ein Stoß, wie ihn sonst nur die Uhr auslöst
-  if (p(k) < ROT) return wirke({ sagt: 'Zu spät, die Maschine hat selbst gepfiffen. Es zischt nur noch.', effekt: { art: 'steigt', was: 'rauch', n: 3, gruppe: true } }, k);
+  if (p(k) < ROT) return wirke({ sagt: 'Daneben: Der Zeiger stand nicht im Roten. Es zischt nur.', effekt: { art: 'steigt', was: 'rauch', n: 3, gruppe: true } }, k);
   wirke({ flag: { [M('stoss')]: Math.floor(absMin(k.l) * 100) / 100 }, zaehle: M('hebel'), zustand: { [M('bedampft')]: 30 }, laune: 5, tagebuch: 'Am Schaltpult gezogen. Der ganze Kesselplatz war weiß.', sagt: 'Der Hebel rastet ein, die Pfeifen gehen, der Platz verschwindet im Dampf. Das Rad legt zu.',
     effekt: [{ art: 'bebt', ms: 700 }, { art: 'jubelt', ort: KP, r: 18, ms: 3200 }, { art: 'steigt', was: 'rauch', n: 8, gruppe: true }] }, k);
 }
+const ZUG = { text: 'Hebel ziehen', wirkung: [{ wenn: k => p(k) >= ROT, wirkung: finde('hebel') }, { wirkung: ziehen }] };
 const pult = [
+  { id: 'rot', nur: true, sagt: 'Der Zeiger kriecht ins Rote, das Podest zittert. Herr Bolzenthal nickt.', wahl: [ZUG, { text: 'Lieber nicht' }] },
   { wenn: k => !laeuft(k), sagt: k => `Alles steht, die Zeiger liegen links am Anschlag. ${k.l.min < 480 ? 'Ab acht Uhr wird angeheizt.' : 'Morgen ab acht Uhr wird wieder angeheizt.'}` },
   { wenn: k => !zugelassen(k), sagt: 'Ein Schloss über den Hebeln, darüber ein Schild: „Bedienung nur mit Fabrikmarke.“ Marken prägt die Mini-Fabrik, wenn alle drei Räder zugleich laufen. Mit der Marke zu Herrn Bolzenthal, er steht hier am Pult.', wahl: [hin('park.mini-fabrik', 'Spur zur Mini-Fabrik'), { text: 'Später' }] },
-  { wenn: k => p(k) >= ROT, sagt: k => `Der Zeiger steht auf ${bar(p(k))} bar, tief im Roten. Jetzt gilt es.`, wahl: [{ text: 'Hebel ziehen', wirkung: [{ wirkung: finde('hebel') }, { wirkung: ziehen }] }, { text: 'Lieber nicht' }] },
-  { sagt: k => `${bar(p(k))} bar. Rot beginnt bei ${bar(ROT)}, darunter hustet die Pfeife nur. Von selbst pfeift sie um ${uhr(naechsterStoss(k.l))}.`, wahl: [warten(imRoten, () => 'Warten, bis er im Roten steht'), { text: 'Trotzdem ziehen', sagt: 'Pfft. Zwei Tropfen und ein Räuspern. Herr Bolzenthal sieht weg, aus Anstand.', wirkung: { zaehle: M('gehustet'), laune: -1, effekt: { art: 'steigt', was: 'rauch', n: 2, gruppe: true } } }, { text: 'Später' }] },
+  { wenn: k => p(k) >= ROT, sagt: k => `Der Zeiger steht auf ${bar(p(k))} bar, tief im Roten. Jetzt gilt es.`, wahl: [ZUG, { text: 'Lieber nicht' }] },
+  { sagt: k => `${bar(p(k))} bar. Rot beginnt bei ${bar(ROT)}, darunter hustet die Pfeife nur. Von selbst pfeift sie um ${uhr(naechsterStoss(k.l))}.`, wahl: [{ ...warten(imRoten, () => 'Warten, bis er im Roten steht'), wirkung: k => wirke({ dauert: imRoten(k) - k.l.min }, k), weiter: 'rot' }, { text: 'Trotzdem ziehen', sagt: 'Pfft. Zwei Tropfen und ein Räuspern. Herr Bolzenthal sieht weg, aus Anstand.', wirkung: { zaehle: M('gehustet'), laune: -1, effekt: { art: 'steigt', was: 'rauch', n: 2, gruppe: true } } }, { text: 'Später' }] },
 ];
 
 // ---------- Personal ----------

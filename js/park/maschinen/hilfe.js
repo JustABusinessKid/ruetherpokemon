@@ -18,6 +18,7 @@ export { M, absMin, uhr, wirke };
 const KONTO = M('rechnung');
 export const offenCent = s => +s.flags[KONTO] || 0;
 export const euro = c => `${(c / 100).toFixed(2).replace('.', ',')} Euro`;
+export const zahl = n => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 export const anschreiben = preis => ({ flag: { [KONTO]: `+${Math.round(preis * 100)}` }, zaehle: M('lore-verkauf') });
 export const zahlbar = k => Math.round(offenCent(k.s) / 100 * satsJeEuro(k));
 export function bezahle(k, wo = 'an der Kohlen-Lore') { // alles auf einmal; reicht es nicht, bleibt der Zettel hängen

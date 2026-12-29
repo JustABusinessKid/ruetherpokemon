@@ -123,7 +123,7 @@ def dinge():
     d.pieslice([76, 13, 146, 83], 90, 270, fill=KUPFER[2], outline=INK); [d.line([(111, 48), (111 + 34 * math.cos(w), 48 + 34 * math.sin(w))], fill=KUPFER[4], width=3) for w in (math.pi * k / 8 for k in range(4, 13))]; d.pieslice([98, 35, 124, 61], 90, 270, fill=MESSING[1], outline=INK); sichere("torfluegel", im)
     im, d = blatt(132, 40); d.line([(2, 4), (66, 9), (130, 4)], fill=INK, width=2); d.polygon([(8, 7), (124, 7), (120, 34), (100, 29), (84, 35), (62, 30), (40, 36), (26, 30), (10, 34)], fill=(52, 44, 60), outline=INK)
     from PIL import ImageFont
-    f = ImageFont.load_default(16); d.text((66, 19), "Nachtschicht", font=f, fill=(255, 150, 60), anchor="mm"); sichere("banner", im)
+    f = ImageFont.load_default(16); d.text((66, 19), "Nachtschicht", font=f, fill=(255, 176, 84), anchor="mm", stroke_width=1, stroke_fill=(150, 52, 20)); sichere("banner", im)
 
 
 # ---------------------------------------------------------------- Figuren und Dinge im Raster 32 x 32, doppelt so groß gespeichert; der Rand entsteht von selbst

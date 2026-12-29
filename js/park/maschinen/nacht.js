@@ -36,7 +36,7 @@ export default {
   figuren,
   dinge: { [KARTE]: { name: 'Stechkarte', text: 'Nachtschicht, vier Felder, vier Stempel. Heizer am Kesselplatz, Frau in der Ventilgasse, Rad am Verteilerplatz, Klempner in der Schlackengasse.', stapel: 1, bild: B('d-stechkarte') } },
   zustaende: { [M('erschrocken')]: { name: 'Erschrocken', art: 'schlecht', erklaert: 'Der Puls ist oben. Das legt sich nach ein paar Minuten.', tipp: 0.3, sprueche: { alle: ['Ich hab mich nicht erschrocken. Ich bin gesprungen.', 'Das war Sport.'], hildegard: ['Der sieht aus wie mein erster Chef.'] } } },
-  ereignisse: [{ id: NACHT, name: 'Die Nachtschicht', text: 'Achtzehn Uhr. Im Reich der Maschinen tritt die Nachtschicht an.', chance: 0, von: ['18:00', '18:01'], dauer: 300 }],
+  ereignisse: [{ id: NACHT, name: 'Die Nachtschicht', text: 'Im Reich der Maschinen übernimmt jetzt die Nachtschicht.', chance: 0, von: ['18:00', '18:01'], dauer: 300 }],
   minute(k) {
     const an = gilt({ ereignis: NACHT }, k), soll = spukt(k.l, k.s);
     if (soll !== an) wirke(soll ? { loese: { [NACHT]: Math.max(1, Math.floor(1380 - k.l.min)) } } : { loeseAus: NACHT }, k);
