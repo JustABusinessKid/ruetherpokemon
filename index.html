@@ -473,7 +473,9 @@ if (rgLokal && 'serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
   if (window.caches) caches.keys().then(ks => ks.filter(k => k.startsWith('app-')).forEach(k => caches.delete(k))).catch(() => {});
 } else if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').then(r => r.update().catch(() => {})).catch(() => {});
+  // Firefox bricht das erste Füllen des Vorrats nach einer Minute ab, und GitHub kann sperren (429): nach einer Minute Pause geht es dort weiter, wo es aufhörte
+  const rgVorrat = n => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { if (n) setTimeout(rgVorrat, 60000, n - 1); });
+  rgVorrat(5);
   // v17: Wird eine neue Version aktiv, während die Seite gerade erst geladen hat (< 20 s), sofort neu laden, damit die neue
   // Version (und z. B. die PIN) schon beim ersten Öffnen greift, nicht erst beim zweiten; einmal je Sitzung, nie mitten im Spiel
   navigator.serviceWorker.addEventListener('controllerchange', () => {
