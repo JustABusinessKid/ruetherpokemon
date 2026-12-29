@@ -2,7 +2,7 @@
 // aktivitaet.abKnopf und eintrag.male. Gebaut für das Paket bahnen, benutzbar für jedes.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { testWelt } from './hilfe.mjs';
+import { fakeG, testWelt } from './hilfe.mjs';
 import { installPaket } from '../../js/ibiza/kern.js';
 
 let weit = 0, bekam = 0;
@@ -38,4 +38,9 @@ test('eintrag.male: Das Album reicht den Maler nur für Eingeklebtes weiter', ()
   T.welt.tun({ wirkung: { sammle: { 'bahnprobe-album': 'eins' } } }); T.welt.album('bahnprobe-album');
   const [a, b] = T.welt.blatt.eintraege, cv = {};
   assert.equal(b.male, null); a.male(cv); assert.deepEqual(cv.wer, ['eins']);
+});
+test('unit.versteckt: Wen eine Bildschicht selbst zeichnet, den malt der Rahmen nicht noch einmal', () => {
+  const T = testWelt(), v = T.view('park', 280, 420, 3); let n = 0;
+  const g = Object.assign(fakeG(), { save: () => { n++; } }), male = () => { n = 0; v.ebene.male('oben', g, { x0: 270, y0: 410, x1: 290, y1: 430 }, 0); return n; }, alle = male();
+  v.st.units[1].versteckt = true; assert.equal(male(), alle - alle / 3);
 });

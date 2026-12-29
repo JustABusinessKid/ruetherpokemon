@@ -1560,13 +1560,14 @@ export function createWelt(env0) {
       // <<<
       for (const q of v.st.units) {
         const { pose } = stand(q);
-        if (!pose || pose.art === 'steht' || stehtAllein(pose, q)) continue;
+        if (!pose || q.versteckt || pose.art === 'steht' || stehtAllein(pose, q)) continue;
         const p = v.upos(q), x = Math.round(p.x * TILE), y = Math.round(p.y * TILE), hemd = getragen(q).find(D => D.platz === 'oben')?.zeichne?.farbe || TEAL, haut = strandDa() ? hautFarbe(s, q.id) : '#F6C9A8', R = (c, a, b, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x + a * US), Math.round(y + b * US), Math.round(w * US), Math.round(h * US)); };
         if (pose.art === 'sitzt') { R(INK, -9, 10, 18, 11); R(hemd, -8, 11, 16, 9); R(INK, -9, 19, 7, 9); R(INK, 2, 19, 7, 9); R(haut, -8, 20, 5, 7); R(haut, 3, 20, 5, 7); }
         else if (pose.art === 'liegt') { R(INK, 12, -7, 27, 14); R(hemd, 13, -6, 14, 12); R(haut, 27, -5, 11, 4); R(haut, 27, 1, 11, 4); }
       }
     } else if (ebene === 'oben') {
       for (const u of v.st.units) {
+        if (u.versteckt) continue; // unit.versteckt: eine Bildschicht zeichnet ihn selbst (Mitfahrer im Zug)
         const p = v.upos(u), x = p.x * TILE, y = p.y * TILE - 2;
         g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(US, US); if (stand(u).pose?.art === 'liegt') g.rotate(haltung(u)?.dreh || 0); // wie das Gesicht darunter
         anFigur(g, u, t);

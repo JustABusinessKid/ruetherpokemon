@@ -1659,7 +1659,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
       if (schirme) schirme.male(g, view, s, rt, 'dach', schirmLage()); // v33: über allen, die darunter liegen, und unter den Kronen (Bildebene top)
       const T = g.getTransform(); g = gOben; // was ab hier kommt, liegt über den Kronen (Bildebene dazwischen)
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv2.width, cv2.height); g.setTransform(T); g.imageSmoothingEnabled = false;
-      for (const u of st.units) { const p = upos(u), wh = welt?.haltung?.(u); if (wh?.nass) continue; g.save(); g.globalAlpha = welt ? 0.72 + 0.28 * (welt.lichtJetzt?.().dunkel || 0) : 0.45; /* ibiza:welt unter weißen Segeln sah man die Gruppe kaum */ g.translate(Math.round(p.x * TILE), Math.round(p.y * TILE - 2 + (wh?.dy || 0))); g.scale(st.mission.unitScale || 1, st.mission.unitScale || 1); if (wh?.dreh) g.rotate(wh.dreh); /* ibiza:welt Haltung */ if (welt?.anFigur) geist(u); else faceFrame(g, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) }); g.restore(); }
+      for (const u of st.units) { const p = upos(u), wh = welt?.haltung?.(u); if (wh?.nass || u.versteckt) continue; g.save(); g.globalAlpha = welt ? 0.72 + 0.28 * (welt.lichtJetzt?.().dunkel || 0) : 0.45; /* ibiza:welt unter weißen Segeln sah man die Gruppe kaum */ g.translate(Math.round(p.x * TILE), Math.round(p.y * TILE - 2 + (wh?.dy || 0))); g.scale(st.mission.unitScale || 1, st.mission.unitScale || 1); if (wh?.dreh) g.rotate(wh.dreh); /* ibiza:welt Haltung */ if (welt?.anFigur) geist(u); else faceFrame(g, img(face(u.id)), 0, 0, 28, u.rarity, { grey: u.down, src: face(u.id) }); g.restore(); }
     }
     flutOben(g, st, upos, rt, TILE, label, view); // ibiza:missionen
     regie('oben');
@@ -2344,6 +2344,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   function drawUnits() {
     const US = st.mission.unitScale || 1;
     for (const u of st.units) {
+      if (u.versteckt) continue; // eine Bildschicht zeichnet ihn selbst (er sitzt in einem fahrenden Zug, js/ibiza/welt.js)
       const p = upos(u), x = p.x * TILE, y = p.y * TILE, on = sel.includes(u.i), src = face(u.id);
       const ph = gt / 105 + u.i * 1.7, moving = u.state === 'move' && p.moved;
       if (st.mission.vehicle?.art && !u.down) objArt(st.mission.vehicle.art, x, y + 8, st.mission.vehicle.size || 44); // Jahr 2027: Fahrzeug unter dem Rüther
