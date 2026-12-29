@@ -1,2 +1,41 @@
-// Park-Welt, Paket „bekannte“: Die Leute, die man kennt. Arbeitsanweisung: docs/park/welt.md, Übergabe: docs/park/bekannte.md
-export default { id: 'bekannte' };
+// Park-Welt, Paket „bekannte“: die Leute, die man kennt. Übergabe: docs/park/bekannte.md; Gewohnheiten der Alleingelassenen: leben.js (über WELT.eigenleben)
+import { RUETHERS, TISCH, CH, HI } from './ruethers.js';
+import { moshe } from './moshe.js';
+import { FIGUREN as KAEUFER, zustaende, clean, minute, neuerTag, ort } from './fuehrung.js';
+import { schicht } from './leute.js';
+import { bild, war } from './hilfe.js';
+
+const dinge = {
+  'bekannte-stulle': { name: 'Stulle von Hildegard', text: 'In Alufolie. Mit Butter bis in die Ecken.', stapel: 4, bild: 'ibiza-welt/familie/stulle', benutzen: { wirkung: { satt: 25, laune: 3, dauert: 10 }, sagt: 'Schmeckt wie früher. Auf dem Papier steht: Mütze auf.' } },
+  'bekannte-mms': { name: 'M&Ms von 2019', text: 'Aus Viktors Jacke. Mit so einer Tüte fing das alles an.', stapel: 3, bild: 'ibiza-welt/familie/mms', benutzen: { wirkung: { satt: 5, laune: 4 }, sagt: 'Knackig. Zu knackig.' } },
+  'bekannte-schneekugel': { name: 'Schneekugel', text: 'Ein Park in Klein. Wenn man schüttelt, schneit es auf den Eigentümer.', stapel: 5, bild: bild('schneekugel'), benutzen: { bleibt: true, wenn: { einmal: 'bekannte-kugel' }, sperre: 'Für heute hat es genug geschneit.', wirkung: { einmal: 'bekannte-kugel', laune: 3 }, sagt: 'Es schneit. Auf den Eigentümer.' } },
+  'bekannte-fahrtfoto': { name: 'Foto von einem Foto', text: 'Drei Fremde auf „Volldampf“. Einer schreit, zwei halten die Mütze. Von Micha gesichert.', stapel: 3, bild: bild('fahrtfoto') },
+  'bekannte-vip-paket': { name: 'VIP-Paket Diamant', text: 'Laminiert. Berechtigt zu allem, was man ohnehin darf.', stapel: 1, bild: bild('vip-paket') },
+};
+
+const aktivitaeten = {
+  // Hildegard bezahlt im eigenen Restaurant nichts und bestellt auch nichts: Es gibt, was in der Tasche ist. Darum keine Rechnung
+  'bekannte-abendessen': { form: 'dauer', name: 'Abendessen mit der Familie', text: 'Punkt sechs, der runde Tisch im Tempelsaal. Hildegard teilt aus.', knopf: 'Dazusetzen', ort: TISCH.ort, platz: 'sitz', min: 35, sek: 8,
+    wenn: { zeit: ['17:55', '19:10'], einmal: 'bekannte-tisch' }, sperre: 'Gegessen wird um sechs. Einmal am Tag.', wirkt: { satt: 105, laune: 14, erholung: 20 } /* je Stunde */,
+    ende: [{ wirkung: { einmal: 'bekannte-tisch', ruf: { familie: 2 }, zaehle: 'bekannte-tisch', tagebuch: 'Um sechs mit der Familie am runden Tisch gesessen. Es gab, was in Hildegards Tasche war.' } }, { wenn: k => war(CH, 'bescheid')(k), wirkung: { ruf: { familie: 1 }, tagebuch: 'Alle fünf saßen da. Christian hat nur zweimal auf den Kurs gesehen.' } },
+      { wenn: { zaehler: { 'bekannte-tisch': 3 } }, wirkung: { sammle: { 'bekannte-album': 'bekannte-a-tisch' } } }] },
+};
+
+const E = (id, name, text, hinweis, b, geheim) => ({ id: `bekannte-a-${id}`, name, text, hinweis, bild: b, ...(geheim && { geheim }) });
+const sammlungen = {
+  'bekannte-album': { name: 'Bekannte im Park', text: 'Was man nur erlebt, wenn man die Leute kennt.', eintraege: [
+    E('sechs', 'Punkt sechs', 'Christian saß pünktlich am Tisch. Es gibt keinen Zeugen außer allen.', 'Hildegard fragen, ob sie etwas zu tun hat.', 'ibiza-welt/familie/stulle'),
+    E('tisch', 'Stammplatz', 'Dreimal pünktlich am runden Tisch. Der Stuhl gehört jetzt dir.', 'Um sechs in den Tempelsaal. Mehr als einmal.', 'ibiza-welt/familie/stulle'),
+    E('viktor', 'Bis zum Ende', 'Viktor dreimal ausreden lassen.', 'Viktor fragen, warum er nicht auf die Wasserbahn geht.', 'ibiza-welt/familie/mms'),
+    E('fuehrung', 'Diamant', 'Eine Führung gegeben, die es nicht gibt. Alle vier waren begeistert.', 'Moshes Käufer durch die Gänge führen. Und zwar gut.', bild('vip-paket')),
+    E('ehrlich', 'Nicht laminiert', 'Moshes Käufern gesagt, dass es das Paket nicht gibt.', 'Man kann es den Leuten auch einfach sagen.', bild('kaeufer-1')),
+    E('moshe', 'Geschäftsaufsicht', 'Entschieden, was aus Moshes VIP-Geschäft wird.', 'Mit Moshe über sein Geschäft reden.', bild('vip-paket')),
+  ], belohnung: [{ alle: true, text: 'Alle Bekannten', wirkung: { sats: 900 } }] },
+};
+
+export default {
+  id: 'bekannte',
+  figuren: [...RUETHERS, moshe, ...KAEUFER],
+  dinge, aktivitaeten, sammlungen, zustaende, schichten: [schicht],
+  clean, on: { tag: neuerTag, minute, ort },
+};
