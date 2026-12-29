@@ -138,6 +138,24 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | dschungel 6 | `dschungel`: Die Klimaschleuse beschlägt die Linse, wenn man aus der Kälte kommt: fünf Parkminuten lang gelingt kein Foto | `js/park/dschungel/index.js`, `on.ort` |
 | dschungel 7 | `dschungel`: Das Idol wacht nur zwischen 9:00 und 19:45 auf, weil die Trommler um 20:15 Feierabend haben und der goldene Dschungel eine halbe Stunde dauert; sonst sagen Idol, Buch und Professorin, ab wann | `js/park/dschungel/gemein.js`, `weckbar` |
 | dschungel 8 | `dschungel`: Das dritte Zeichen ist die steinerne Katze an der Wand des Expeditionscafés, wenige Schritte vom Frosch; der schwarze Schakal gegenüber ist Kulisse | `js/park/bild/dschungel.js`, `ZIELE` |
+| N1 | `nacht`: Mitfahren nachts heißt Prüffahrt: Swantje fährt jede Nacht fünf Bahnen nacheinander ab, sonst sitzen Wasserkanister im Zug. Zeiten 20:15, 21:45, 23:15, 00:45, 02:15 | `js/park/nacht/fahrten.js` |
+| N2 | `nacht`: Das Kartrennen läuft in den Servicegängen (599 Felder über acht Kreuzungen) gegen Kalle aus der Nachtlogistik; Karts fahren Gäste nur von 21:00 bis 04:30 Uhr | `js/park/nacht/rennen.js` |
+| N3 | `nacht`: Die Übung um 2 Uhr läuft ohne Lautsprecher, wegen der Hotels. Vier Kollegen spielen Gäste, die nicht gehen wollen; Sammelplatz ist Süd | `js/park/nacht/uebung.js` |
+| N4 | `nacht`: Kein echtes Polarlicht über Ostwestfalen: Die Polarlichterhalle prüft um 23:30 Uhr ihre Projektoren bei offenem Dach | `js/park/nacht/nurnachts.js` |
+| N5 | `nacht`: Fledermäuse halten im Februar Winterschlaf, darum hängen sie und werden gezählt, statt zu fliegen | `js/park/nacht/nurnachts.js` |
+| J1 | `eigentuemer-jahreszeit`: `fruehling`, `sommer` (Nachtpark), `halloween`, `winter`; fehlt der Merker, ist Februar. Umgestellt wird am Jahresrad im Büro oder am Leitstand | `js/park/jahreszeit/jahr.js` |
+| J2 | Nachtpark 10 bis 23 statt 18 bis 24 Uhr, Wintertraum 11 bis 22 statt 14 bis 22 Uhr: mehr lässt der Rechenkern nicht zu; das Rad sagt es | `js/park/jahreszeit/jahr.js` |
+| J3 | Am Verteilerplatz wird je Jahreszeit mitgemacht (Beet, Lampions, Kürbisse, Baum), ein Stück am Tag, acht Plätze, es bleibt stehen | `js/park/jahreszeit/index.js` |
+| Q1 | `eigentuemer-phase2`: `an` = Baustelle auf der Westwiese, fehlt er (oder `aus`), ist dort Feld mit Bauschild. Umgelegt mit dem Spatenstich, am Modell im Büro oder am Leitstand; Rückbau geht jederzeit | `js/park/phase2/index.js` |
+| Q2 | Flächenbedarf von Phase 2 nach Vorbildern im Park: Hypercoaster = Umriss vom Sturz der Maschine mal (75/45)², Felsenbahn wie die Familienachterbahn, Höhlenfahrt wie die Schmugglergrotte, Hotel wie das Polarhotel, drei Restaurants wie Kesselhaus, Dschungelcamp, Forschungsstation. Frei angenommen: Launch Tower 30 × 30 m, 15 Prozent Wege. Ergebnis 35.484 m², es fehlen 11.174 m² | `js/park/phase2/flaeche.js` |
+| Q3 | Es passt nur, wenn Höhlenfahrt, Hotel und Restaurants in den Berg kommen und die Bahn auf 60 m sinkt; dann steht 60 auf dem Schild | `js/park/phase2/flaeche.js` |
+| Q4 | Bauer Brinkmeier (Nachbar, erfunden) gibt je Tag höchstens einen Quadratmeter dazu; die Zahl auf dem Schild zählt mit | `js/park/phase2/index.js` |
+| N6 | `nacht`: Die Nacht beginnt mit dem Schluss des Parks. Hat er länger auf, fallen Prüffahrten vor dem Schluss an dem Abend aus und rücken nicht nach; das Kartrennen unter dem Park beginnt trotzdem um 21 Uhr | `js/park/nacht/nacht.js` |
+| N7 | `nacht`: Die Übung lässt sich bis 02:20 beginnen und endet um 03:10. Wer nicht fertig wird, bekommt 100 Sats für jeden, der draußen ist; bis 25 Minuten gibt es 900, sonst 400 | `js/park/nacht/uebung.js` |
+| N8 | `nacht`: Zwei Drohnen, wie Auftrag und Rechenkern sagen, je Runde eine; geflogen wird um 03:30 (Betriebsplan), nicht um 2 | `js/park/nacht/uebung.js` |
+| J4 | `jahreszeit`: Eine Schulklasse sind sechs Kinder und ein Lehrer auf festen Feldern dicht beieinander | `js/park/jahreszeit/klassen.js` |
+| J5 | `jahreszeit`: „Man hört“ nennt das Jahresrad, solange Februar ist und noch nie bei einer Jahreszeit mitgemacht wurde | `js/park/jahreszeit/index.js` |
+| Q5 | `phase2`: Wird die Bahn auf 60 m gekürzt, nennen alle Tafeln und Leute die 60; auf der Tafel der Bahn steht, dass die Zahl überklebt ist | `js/park/phase2/index.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
