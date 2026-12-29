@@ -14,7 +14,7 @@ Einstieg: Knopf „App“ oben links (heißt „App: neue Nachricht“, solange 
 | `fotos.js` | Liste der Onride-Fotos aus `s.pakete.bahnen.bild` (dieselben wie im Mitfahr-Pass) und die Sprüche dazu; im Chat liegt ein Abzug `{ x, bild }` |
 | `chat.js` | 14 Fragen der Familie, Meldungen auf Anlässe, Störfälle als Parkfunk |
 | `vip.js` | Premium-Lounge, VIP-Begleitung mit fünf Stationen unter der Erde (Schicht `parkapp-tour` stellt sie neben die Gruppe) |
-| `flug.js` | Kamerafahrt, Schicht `parkapp-flug`: 60 Sekunden oben, 30 unten entlang der Gänge; jedes Kapitel nennt seinen Ort, die Prüfung misst, ob er im Bild ist; danach steht die Gruppe wieder, wo sie war, auch nach Abbruch oder Neuladen |
+| `flug.js` | Kamerafahrt, Schicht `parkapp-flug`: 60 Sekunden oben, 30 unten entlang der Gänge; jedes Kapitel nennt seinen Ort, die Prüfung misst, ob er im Bild ist; danach steht die Gruppe wieder, wo sie war, auch nach Abbruch oder Neuladen. Solange jemand fährt, ansteht oder sonst beschäftigt ist, startet sie nicht |
 | `haus.js` | Infokarte: welches Haus auf dem Feld steht (Umriss aus `PARK.orte`, das kleinste gewinnt), was es zeigt; Kulisse ohne Namen nennt die Nachbarn |
 | `app.js` | Blätter `parkapp-app` (12 Seiten), `parkapp-haus`, `parkapp-flug`; `zeichen.js` malt die Bildzeichen |
 

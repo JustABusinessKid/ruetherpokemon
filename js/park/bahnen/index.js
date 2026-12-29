@@ -79,7 +79,8 @@ const heimat = b => ({ versetze: ausstieg(b) });
 function merkeFoto(k, F) { if (F.fotos.length) fach(k).bild[F.b.x] = { wer: [...F.wer], sitz: F.sitz, wahl: 0, tag: k.l.tag, min: Math.floor(k.l.min), fotos: F.fotos.map(q => ({ ...q })).sort((a, b) => a.nr - b.nr) }; }
 function weit(b, nachts) { return (k, ms, lauf) => {
   const F = lauf.fahrt ||= Object.assign(Lauf.neueFahrt(b, mitFahrt(k, b), fach(k).sitz || 0), { nr: nachts ? Lauf.geparkt(b) : Lauf.naechsteAbfahrt(b), texte: ANSAGE[b.x], ...(nachts && { plan: 0, ...nachts(k) }) });
-  const w = Lauf.fahre(F, ms, { karte: k.karte, art: Lauf.artVon(k, b) });
+  const art = Lauf.artVon(k, b), w = Lauf.fahre(F, ms, { karte: k.karte, art });
+  if (art === 'heim' && !nachts && !F.blitz && F.stand === 'faehrt' && /gewitter/i.test(offen(k, b.id)?.grund || '')) { F.blitz = true; F.post.push({ art: 'gewitter' }); } // Wettersperre: Wer drinsitzt, fährt die Runde zu Ende, und die Durchsage sagt es
   if (F.plan == null) F.plan = klemmt(k, b) ? haltBei(b, rnd(k.l.tag, hashStr(b.x), 9)) : 0;
   if (F.plan && F.sek > F.plan && F.stand === 'faehrt') { F.plan = 0; park(k)?.befehl('bahnen', { art: 'notstopp', bahn: b.sim }); } // die Anlage hält sich selbst an, wie im Betrieb auch: Zentrale, Technik und Schlange bekommen es mit
   if (F.fertig) zuletzt = F;
