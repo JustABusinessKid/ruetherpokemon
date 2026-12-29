@@ -9,7 +9,7 @@ Abgehakt wird nur, was gebaut **und** geprüft ist. Nach einer Unterbrechung zue
 
 - **Stand 28.12.2026, 23 Uhr:** Die sechs Rechenkerne der Simulation (`bahnen`, `gaeste`, `betrieb`, `netze`, `sicherheit`, `leitung`) sind gebaut, geprüft und hier zusammengeführt (`test/park/`: 248 bestanden). Zingst liegt im Mai, Karneval 2027 ist ausgebaut. Im Bau, je im eigenen Worktree: Karte (`pk-karte`), Servicegänge (`pk-gaenge`, fertig, noch nicht eingemischt), Innenräume (`pk-in-*`), Rahmen (`pk-r1` bis `pk-r5`).
 - **Nächster Schritt:** Rahmenpaket R4 (Füllung, Brücke zur Simulation), danach Karten umziehen (`tools/park/umzug.py`), Türen verbinden, Inhalts-Pakete.
-- **Bekannte Fehler:** Einlass laut Auftrag 1.800 je Stunde und 10.000 Gäste um 12 Uhr widersprechen sich (gerechnet höchstens 5.906); zweiter Launch von Volldampf beginnt mit 38,5 statt 45 km/h; Bereitschaftsteam unter 60 Sekunden und drei Zeitziele der Evakuierung nicht überall erreicht (`docs/park/sim-sicherheit.md`); `sicherheit` öffnet die Tore erst um 8:30 Uhr, die Cafés um 7 Uhr.
+- **Bekannte Fehler:** Einlass laut Auftrag 1.800 je Stunde und 10.000 Gäste um 12 Uhr widersprechen sich (gerechnet höchstens 5.906); Bereitschaftsteam unter 60 Sekunden nur im Park und nur, solange er offen ist (`docs/park/sim-sicherheit.md`); Verschleiß der Fahrgeschäfte in `bahnen` und `netze` doppelt geführt. Der Verbund der sechs Rechenkerne steht in `js/park/sim/bund.js` (`docs/park/sim-bund.md`).
 - **Wichtige Entscheidungen:** siehe `docs/park/ANNAHMEN.md`.
 - **Fehlt von außen:** nichts. Die JSON kam am 28.12.2026 um 19:11 Uhr nach.
 

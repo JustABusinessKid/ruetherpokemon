@@ -364,7 +364,8 @@ export function schritt(z, S, abs, ctx) {
   }
 
   // 9. Wasser: Umwälzung, Leck, Zisterne, Messwerte der Aufbereitung
-  const wa = z.wasser, wel = hat[I.wasserauf] === 1, soll = PROFIL.park[hh] >= 0.4 ? W.pumpenSoll : 1, pegel = wa.volumen / S.wasserM3;
+  // Solange noch eine Wasserfahrt fährt, laufen beide Pumpen, auch nach 20:00 Uhr.
+  const wa = z.wasser, wel = hat[I.wasserauf] === 1, soll = PROFIL.park[hh] >= 0.4 || S.fahrten.some((f, r) => f.wasser && z.fg[r] > 0) ? W.pumpenSoll : 1, pegel = wa.volumen / S.wasserM3;
   wa.trocken = pegel < (wa.trocken ? W.saugAn : W.saugAus) ? 1 : 0;
   let verf = 0, lauf = 0;
   for (let n = 0; n < A.pumpen.length; n++) {

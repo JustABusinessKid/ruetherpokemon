@@ -7,7 +7,7 @@ import { tagesplan, verschleiss, SCHWER } from './plan.js';
 import { SEKTOREN, WELTEN, ortAn, abstand } from './geo.js';
 import { eintreff, eintreffLage, gangVerzug, schichten, anfahrt, ortAus, EINTREFF } from './eintreff.js';
 import {
-  STUFEN, STUFE_TEXT, POLIZEI, TOR_ZU_SEK, FRIST_FAKTOR, REAKTION_MIN, STUFEN_BIS_NOTLOESUNG, PLAN, OEFFNUNG, DIENST, RUNDGANG, DICHTE_ROT, GRENZEN, DURCHSAGEN, AUFTRAG_MIN,
+  STUFEN, STUFE_TEXT, POLIZEI, TOR_ZU_SEK, FRIST_FAKTOR, REAKTION_MIN, STUFEN_BIS_NOTLOESUNG, PLAN, OEFFNUNG, DIENST, FRUEHSTUECK, RUNDGANG, DICHTE_ROT, GRENZEN, DURCHSAGEN, AUFTRAG_MIN,
   NOTFALL_HOEHER, ZAUN_M, uhr, zufall, aus, personal, fahrgeschaefte, punkte, zaehlung, gaesteVorgabe,
 } from './regeln.js';
 
@@ -23,7 +23,7 @@ export const BEFEHLE = {
   raeumung: 'Vollständige Räumung auslösen: { grund? }',
   durchsage: 'Durchsage: { text, ablauf? }, text frei oder fest: ' + Object.keys(DURCHSAGEN).join(' | ') + ' (nach einem verlorenen Kind wird nie gerufen: solange eines vermisst wird, nur fest)',
   luftrettung: 'Luftrettung anfordern: { ablauf? } (braucht einen laufenden medizinischen Notfall)',
-  entscheid: 'Entscheidung in einem Ablauf: { ablauf, wahl }',
+  entscheid: 'Entscheidung in einem Ablauf: { ablauf, wahl, schritt? } (mit schritt gilt sie nur, solange der Ablauf dort steht)',
   ausloesen: 'Ablauf von Hand auslösen (Übung, Probe): { ablauf: ' + ARTEN.join(' | ') + ', … }',
 };
 
@@ -61,7 +61,7 @@ function kader(PARK) {
   teams.push({ id: 'zentrale', art: 'zentrale', name: 'Sicherheitszentrale', staerke: p.zentrale.staerke, rollen: p.zentrale.rollen, posten: o.zentrale, nachts: true });
   p.bereitschaft.forEach((n, r) => {
     // Zwei Karts je Raum: zwei Trupps.
-    [Math.ceil(n / 2), Math.floor(n / 2)].forEach((k, i) => teams.push({ id: `b${r + 1}${'ab'[i]}`, art: 'bereitschaft', name: `Bereitschaft Raum ${r + 1}, Kart ${'AB'[i]}`, staerke: k, raum: r, posten: o.bereitschaft[r], zivil: true, nachts: true }));
+    [Math.ceil(n / 2), Math.floor(n / 2)].forEach((k, i) => teams.push({ id: `b${r + 1}${'ab'[i]}`, art: 'bereitschaft', name: `Bereitschaft Raum ${r + 1}, Kart ${'AB'[i]}`, staerke: k, raum: r, posten: o.bereitschaft[r], streife: i ? ortAn(PARK, ...EINTREFF.streifen[r].at, EINTREFF.streifen[r].name) : null, zivil: true, nachts: true }));
   });
   const tor = PARK.sicherheit.sektortore[0].at, ost = PARK.sicherheit.serviceeingaenge[0].at;
   for (const [wo, n] of Object.entries(p.standard)) {
@@ -80,6 +80,8 @@ const gebunden = (z, id) => z.einsaetze.reduce((s, e) => s + (e.team === id ? e.
 /** Gelb heißt doppelte Besetzung: Die Standardsicherheit zählt doppelt. */
 const staerke = (z, t) => t.staerke * (t.art === 'standard' && z.stufe !== 'gruen' ? 2 : 1);
 const imDienst = (z, t) => { const m = (z.zeit ?? 0) % TAG; return !!t.nachts || (m >= DIENST.von && m < DIENST.bis); };
+/** Solange der Park offen ist, geht von jedem Bereitschaftsraum der Trupp mit Kart B in Zivil Streife. Er läuft von dort zu Fuß los, die anderen fahren aus ihrem Raum. */
+const aufStreife = (z, t) => { const m = (z.zeit ?? 0) % TAG; return !!t.streife && m >= OEFFNUNG.auf && m < OEFFNUNG.zu; };
 /** Freie Kräfte. Wer dienstfrei ist, rückt nicht aus. */
 const frei = (z, t) => (imDienst(z, t) ? Math.max(0, staerke(z, t) - gebunden(z, t.id)) : 0);
 /** Sinkt die Stufe, geht die zweite Besetzung heim: zuerst aus Aufträgen, dann aus Abläufen, die zuletzt Geschickten zuerst. */
@@ -105,6 +107,7 @@ function kontext(z, ctx) {
     offen: () => z.zeit % TAG >= OEFFNUNG.auf && z.zeit % TAG < OEFFNUNG.zu,
     /** Sekunden, bis ein Team von seinem Posten aus an einem Ort ist. */
     anmarsch(t, ort) {
+      if (aufStreife(z, t)) return eintreff(ort.x, ort.y).streife[t.raum];
       if (t.art === 'bereitschaft') return Math.round(eintreff(ort.x, ort.y).bereit[t.raum] + gangVerzug(PARK, z.gangSperren)[t.raum]);
       if (t.art === 'sanitaeter') return Math.round(eintreff(ort.x, ort.y).sani[t.station]);
       if (t.art === 'notfall') return anfahrt(PARK, t.posten, ort, z.gangSperren);
@@ -179,6 +182,8 @@ function kontext(z, ctx) {
       const g = ctx.lies('gaeste'), zahl = [g?.imPark, g?.gesamt, g?.gaeste].find((v) => Number.isFinite(v) && v >= 0);
       return zahl === undefined ? { zahl: gaesteVorgabe(z.zeit), quelle: 'Vorgabe' } : { zahl, quelle: 'gaeste' };
     },
+    /** Wer bei einer Räumung noch im Park ist, wie gaeste zählt. Ohne das Modul oder vor seinem ersten Takt der Räumung: 0. */
+    nochImPark() { const g = ctx.lies('gaeste'); return g?.raeumung?.laeuft ? g.imPark : 0; },
     waehle: (a, wahl, durch) => waehle(z, K, a, wahl, durch),
   };
   return K;
@@ -241,6 +246,7 @@ function faellig(a, K) {
 function weiter(z, K, a) {
   const def = ABLAEUFE[a.art], s = schrittVon(a);
   if (!a.offen) {
+    if (s.warte?.(a, K)) { a.bis = z.zeit + 1; return; }
     a.verlauf[a.verlauf.length - 1].bis = z.zeit;
     s.aus?.(a, K);
     return nach(z, K, a, s.dann?.(a, K));
@@ -309,7 +315,7 @@ function tagesbeginn(z, K) {
   if (stufeNr(z.stufe) > stufeBedarf(z)) setzeStufe(z, K, STUFEN[stufeBedarf(z)], 'Tageswechsel');
   for (const f of z.folgen) {
     if (f.art === 'auflage') { z.auflageBis = beginn + f.bis; if (z.stufe === 'gruen') setzeStufe(z, K, 'gelb', 'Auflage der Aufsicht bis ' + uhr(f.bis) + ' Uhr'); }
-    K.melde({ art: 'sicherheit-folge', schwere: 2, folge: f.art, ort: 'Park', text: f.text });
+    K.melde({ art: 'sicherheit-folge', schwere: 2, folge: f.art, ...(f.stueck !== undefined && { stueck: f.stueck }), ort: 'Park', text: f.text });
   }
   fuehreNach(z, K, 'Tageswechsel');
   const p = tagesplan(z.seed, tag, { gewitter: K.ctx.lies('wetter')?.gewitter, bahnen: verschleiss(K.ctx.lies('bahnen')), netze: verschleiss(K.ctx.lies('netze')) });
@@ -356,9 +362,12 @@ function kleinFaellig(z, K, e) {
 
 // Feste Zeiten des Tages (Auftrag Kapitel 13): Routine der Zentrale in beiden Modi, der Parkleiter kann jedes Tor selbst stellen.
 const tore = (z, K, liste, zu) => { for (const i of liste) if (z.tore[i].zu !== zu) { z.tore[i].zu = zu; z.tore[i].seit = z.zeit; } K.melde({ art: 'sicherheit-tor', ziel: 'gaeste', schwere: 1, tore: liste, zu, ort: 'Sektortore', text: `Sektortore ${zu ? 'geschlossen' : 'geöffnet'}: ${liste.map((i) => K.PARK.sicherheit.sektortore[i].name).join(', ')}.` }); };
-/** Torplan der Zentrale: Um 20:00 schließen die Übergänge zwischen den Welten (Hotelgäste bleiben in ihrer Welt), um 22:30 das Tor zum Eingang (nach den Restaurants im Reich der Maschinen), um 8:30 öffnen alle. */
+/**
+ * Torplan der Zentrale: Um 20:00 schließen die Übergänge zwischen den Welten (Hotelgäste bleiben in ihrer Welt), um 22:30 das Tor zum Eingang (nach den
+ * Restaurants im Reich der Maschinen). Um 7:00 öffnen die Übergänge wieder, dann öffnen die Cafés für die Hotelgäste; das Tor zum Eingang bleibt bis zum Rundgang um 8:30 zu.
+ */
 const TOR_EINGANG_ZU = OEFFNUNG.maschinenZu + 30;
-const torplanZu = (m) => [...(m >= TOR_EINGANG_ZU || m < RUNDGANG ? [0] : []), ...(m >= OEFFNUNG.zu || m < RUNDGANG ? [1, 2, 3, 4, 5] : [])];
+const torplanZu = (m) => [...(m >= TOR_EINGANG_ZU || m < RUNDGANG ? [0] : []), ...(m >= OEFFNUNG.zu || m < FRUEHSTUECK ? [1, 2, 3, 4, 5] : [])];
 const torplan = (z, K) => { if (!raeumungLaeuft(z)) tore(z, K, torplanZu(z.zeit % TAG).filter((i) => !z.tore[i].zu), true); };   // während einer Räumung bleibt alles offen, danach wird nachgeholt
 const ROUTINE = [
   [60, (z, K) => K.melde({ art: 'sicherheit-uebung', schwere: 1, ort: 'Park', text: `Nachtübung von Bereitschaft und Standardsicherheit: Räumen über den Steg an ${fahrgeschaefte(K.PARK)[z.tag % fahrgeschaefte(K.PARK).length].name}.` })],
@@ -366,9 +375,10 @@ const ROUTINE = [
   [150, (z) => { z.technik.drohnen = ['Station', 'Station']; }],
   [300, (z) => { z.technik.poller.ost = 'unten'; }],     // 5:00 Anlieferung
   [390, (z) => { if (!z.luftrettung) z.technik.poller.ost = 'oben'; }],
+  [FRUEHSTUECK, (z, K) => tore(z, K, [1, 2, 3, 4, 5], false)],
   // 8:30 Der Betriebsleiter geht den Park ab: Alle Tore auf, ein Fernstopp von gestern ist geprüft und aufgehoben.
   [RUNDGANG, (z, K) => { tore(z, K, z.tore.map((t, i) => i), false); K.gibFrei(z.gestoppt.filter((g) => g.key === 'befehl' && g.seit < (z.tag - 1) * TAG).map((g) => g.bahn), null); }],
-  [OEFFNUNG.zu, torplan],
+  [OEFFNUNG.zu, (z, K) => { torplan(z, K); for (const f of z.folgen) if (f.art === 'gang') K.melde({ art: 'sicherheit-folge-ende', schwere: 1, folge: f.art, stueck: f.stueck, ort: 'Park', text: 'Die Leitungstrasse ist geflickt, der Gang ist wieder frei.' }); }],
   // 22:00 Schichtende: Wer dienstfrei wird, bringt seinen Fall zu Ende, ein Auftrag des Parkleiters endet.
   [DIENST.bis, (z, K) => { z.einsaetze = z.einsaetze.filter((e) => !e.befohlen || K.dienst(e.team)); }],
   [TOR_EINGANG_ZU, torplan],
@@ -389,15 +399,17 @@ function koppeln(z, K) {
     const e = { minute: Math.floor(z.zeit % TAG), art, nr: z.plan.length, zeit: z.zeit, status: 'offen', key, wunsch };
     z.plan.push(e); planFaellig(z, K, e);
   };
-  const eintraege = (lage, feld) => { const e = []; (function such(o, name, tiefe) { if (!o || typeof o !== 'object' || tiefe > 3) return; if (feld in o) e.push([o.name ?? name, o]); for (const [k, v] of Object.entries(o)) such(v, k, tiefe + 1); })(lage, '', 0); return e; };
+  // Wo die Einträge stehen, ist bekannt (stelle: fahrgeschaefte, wege). Hat eine Lage diese Stelle nicht, wird sie drei Ebenen tief durchsucht, das ist teuer.
+  const eintraege = (ganz, stelle, feld) => { const e = [], lage = ganz?.[stelle] ?? ganz, tief = lage === ganz ? 3 : 1; (function such(o, name, tiefe) { if (!o || typeof o !== 'object') return; if (feld in o) e.push([o.name ?? name, o]); if (tiefe < tief) for (const [k, v] of Object.entries(o)) such(v, k, tiefe + 1); })(lage, '', 0); return e; };
   // Strom zuerst: Ist das Netz weg, stehen die Bahnen deshalb. Das ist ein Störfall, nicht fünfzehn.
-  const netze = K.ctx.lies('netze'), aus = (art) => (netze?.[art] ?? netze?.netze?.[art])?.ok === false;
+  const netze = K.ctx.lies('netze'), netz = (art) => netze?.[art] ?? netze?.netze?.[art], aus = (art) => netz(art)?.ok === false && !(art === 'strom' && netz(art).quelle === 'netz');   // quelle netz: Ein Kabel ist durch, der Rest des Parks hat Strom
   for (const art of ['strom', 'kaelte']) if (aus(art)) sehe(art, z.ablaeufe.some((a) => a.art === art), art);
-  for (const [name, o] of eintraege(K.ctx.lies('bahnen'), 'status')) {
+  for (const [name, o] of eintraege(K.ctx.lies('bahnen'), 'fahrgeschaefte', 'status')) {
     const f = fahrgeschaefte(PARK).find((x) => x.name === name || x.id === name || (o.id && x.id === o.id));
     if (f && /still|st(ö|oe)r|defekt|ausfall/i.test(String(o.status))) sehe('bahn:' + f.name, aus('strom') || z.gestoppt.some((g) => g.bahn === f.name), 'bahn', { bahn: f.name });
+    else if (f && o.status === 'fernstopp' && o.festsitzend > 0) sehe('fest:' + f.name, aus('strom') || z.gestoppt.some((g) => g.bahn === f.name), 'bahn', { bahn: f.name, befund: 'defekt' });
   }
-  for (const [name, o] of eintraege(K.ctx.lies('gaeste'), 'dichte')) {
+  for (const [name, o] of eintraege(K.ctx.lies('gaeste'), 'wege', 'dichte')) {
     const weg = PARK.wege[o.nr]?.name === name ? o.nr : PARK.wege.findIndex((w) => w.name === name);   // vier Seitengassen teilen sich Namen, gaeste nennt die Nummer dazu
     // Bei einer Räumung sind volle Gassen der Zweck, kein Störfall.
     if (weg >= 0 && Number.isFinite(o.dichte) && o.dichte >= DICHTE_ROT && !raeumungLaeuft(z)) sehe('gasse:' + weg, z.ablaeufe.some((a) => a.art === 'gasse' && a.daten.weg === weg), 'gasse', { weg, dichte: Math.min(GRENZEN.dichte[1], Math.round(o.dichte * 10) / 10) });
@@ -456,6 +468,7 @@ export function befehl(z, b, ctx) {
     }
     case 'entscheid': {
       const a = z.ablaeufe.find((x) => x.id === b.ablauf) ?? (b.ablauf ? null : z.ablaeufe.filter((x) => x.offen).length === 1 ? z.ablaeufe.find((x) => x.offen) : null);
+      if (a && b.schritt !== undefined && a.schritt !== b.schritt) return nein('Das ist schon entschieden.');
       return a ? waehle(z, K, a, b.wahl, 'parkleiter') : nein('Ablauf nicht gefunden.');
     }
     case 'ausloesen': {
@@ -537,7 +550,7 @@ export function lage(z, ctx) {
   });
   const teams = kader(PARK).map((t) => {
     const e = z.einsaetze.filter((x) => x.team === t.id), da = imDienst(z, t) || e.length > 0;   // wer seinen Fall zu Ende bringt, ist noch im Dienst
-    return { id: t.id, art: t.art, name: t.name, staerke: staerke(z, t), frei: frei(z, t), imDienst: da, hoeherQualifiziert: t.hoeherQualifiziert ?? 0, zivil: !!t.zivil && (t.art !== 'bereitschaft' || !nacht), rollen: t.rollen ?? null, ort: e[0]?.ort ?? t.posten, aufgabe: e[0]?.text ?? (da ? AUFGABE[t.art] : 'dienstfrei'), ablauf: e[0]?.ablauf ?? null };
+    return { id: t.id, art: t.art, name: t.name, staerke: staerke(z, t), frei: frei(z, t), imDienst: da, hoeherQualifiziert: t.hoeherQualifiziert ?? 0, zivil: !!t.zivil && (t.art !== 'bereitschaft' || !nacht), rollen: t.rollen ?? null, ort: e[0]?.ort ?? (aufStreife(z, t) ? t.streife : t.posten), aufgabe: e[0]?.text ?? (aufStreife(z, t) ? 'Streife in Zivil' : da ? AUFGABE[t.art] : 'dienstfrei'), ablauf: e[0]?.ablauf ?? null };
   });
   const gelbMin = z.bilanz.gelbMin + (z.stufe === 'gelb' ? jetzt - z.stufeSeit : 0), rotMin = z.bilanz.rotMin + (z.stufe === 'rot' ? jetzt - z.stufeSeit : 0);
   const g = z.gaeste ?? { zahl: gaesteVorgabe(jetzt), quelle: 'Vorgabe' };   // aus dem Zustand: lage liest nie ein anderes Modul, sonst lesen sich zwei Lagen im Kreis

@@ -151,7 +151,7 @@ function erledige(z, ctx, e, von, wahl = 0) {
   if (e.quelle === 'lage') z.ruhe[e.key] = jetzt(z) + (WIEDER[e.sorte] ?? WIEDER.sonst); // entschieden: Der Anlass steht noch in der Lage, bis das Modul fertig ist. Dauert er länger, liegt er wieder vor
   const text = `${VON[von]}: ${e.text}${o.name ? ` (${o.name})` : ''}`;
   if (o.befehl && e.modul === MODUL) { befehl(z, o.befehl, ctx); ctx.melde({ art: 'leitung-selbst', befehl: o.befehl, von, id: e.id, ort: e.ort, schwere: 1, text }); } // eigene Sache: gleich ausgeführt, niemand muss es weiterreichen
-  else if (o.befehl) weiter(ctx, e.modul, o.befehl, von, text, { id: e.id, sorte: e.sorte, ort: e.ort });
+  else if (o.befehl) weiter(ctx, e.modul, o.befehl, von, text, { id: e.id, sorte: e.sorte, ort: e.ort, anlass: e.key });
   if (von === 'parkleiter') h.selbst++;
   else if (von === 'automatik') h.automatik++;
   else {

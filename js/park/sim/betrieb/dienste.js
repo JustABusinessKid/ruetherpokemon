@@ -166,9 +166,9 @@ function waesche(u) {
   for (const kleid in k.schmutz) { const n = Math.min(rest, k.schmutz[kleid]); k.schmutz[kleid] -= n; k.regal[kleid] += n; rest -= n; }
   const n = Math.min(rest, k.wasch); k.wasch -= n; k.fertig += n;
   if (minute === 660) k.hotel.forEach(h => {                        // Zimmerwechsel: frische Wäsche aufs Bett, die alte in den Wagen
-    const frisch = Math.min(h.vorrat, h.zimmer * HOTEL_TEILE);
+    const zimmer = u.belegt(h), frisch = Math.min(h.vorrat, zimmer * HOTEL_TEILE);   // belegte Zimmer aus leitung, sonst alle
     h.vorrat -= frisch; h.schmutz += frisch;
-    if (frisch < h.zimmer * HOTEL_TEILE) { k.ohneWaesche += h.zimmer - Math.floor(frisch / HOTEL_TEILE); u.melde('waesche-hotel', 3, `${h.name}: Für ${h.zimmer - Math.floor(frisch / HOTEL_TEILE)} Zimmer fehlt frische Wäsche.`, { ort: h.id }); }
+    if (frisch < zimmer * HOTEL_TEILE) { k.ohneWaesche += zimmer - Math.floor(frisch / HOTEL_TEILE); u.melde('waesche-hotel', 3, `${h.name}: Für ${zimmer - Math.floor(frisch / HOTEL_TEILE)} Zimmer fehlt frische Wäsche.`, { ort: h.id }); }
   });
   if (minute === 690) k.hotel.forEach(h => z.v.touren.push({ art: 'waesche', hotel: h.id, hin: 1, f: fahre(z, 'ware', KNOTEN_VON[h.id], KNOTEN_VON.energie, uhr, 'Hotelwäsche ' + h.name).nr }));
   if (minute === 900 && k.fertig > 0) {                              // eigene Wagen bringen die saubere Hotelwäsche zurück

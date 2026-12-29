@@ -117,7 +117,7 @@ function sperre(r, f, neuGrund, abs, U, ctx) {
   if (neuGrund && (!alt || r.s === 'offen')) {
     if (r.s === 'offen') { r.fest = wetter ? 0 : anBord(r, f); setze(r, abs, wetter ? 'wettersperre' : 'fernstopp', neuGrund); melde(ctx, f, abs, wetter ? 'wetter' : 'fernstopp', 2, wetter ? `${f.name} schließt wegen Gewitter. Die Züge fahren die Runde zu Ende.` : `${f.name} gestoppt: ${neuGrund}. ${f.halten}, ${r.fest} Gäste an Bord.`, { festsitzend: r.fest }); }
   } else if (neuGrund) {
-    if (neuGrund === 'Technik') { r.fest = 0; if (r.s === 'stillstand') setze(r, abs, 'stoerung', r.grund); } // „Technik“: Die Zentrale hat geräumt
+    if (/^Technik$|geräumt/.test(neuGrund)) { r.fest = 0; if (r.s === 'stillstand') setze(r, abs, 'stoerung', r.grund); } // „Technik“ und „…, geräumt“: Die Zentrale hat geräumt
     if (frei) { const n = r.fest; gesperrt(r, abs); if (n && wetter) melde(ctx, f, abs, 'wetter', 2, `${f.name} fährt wegen Gewitter nur noch die Runde zu Ende. ${n} Gäste kommen in die Station.`); }
   } else if (frei) weiter(r, f, abs, U, ctx);
 }
@@ -142,8 +142,9 @@ function minute(z, f, i, abs, U, ctx) {
   if (f.aussen && z.km !== null && z.km < GEWITTER_KM) r.wetter = true;
   else if (r.wetter && abs - z.blitz >= RUHE && (U.casual || m === PRUEFUNG)) r.wetter = false;
   sperre(r, f, um.stopp || r.fern || (r.wetter ? 'Gewitter' : ''), abs, U, ctx);
-  // Nach Schluss bleibt niemand in einem Zug: Die Nachtschicht räumt, in beiden Modi
-  if (r.fest && r.s !== 'evakuierung' && r.s !== 'offen' && (m >= ab + P.nachSchluss || m < PRUEFUNG)) return raeume(r, f, abs, ctx, 'Nachtschicht');
+  // Nach Schluss bleibt niemand in einem Zug, und wenn die Zentrale den ganzen Park räumt, auch nicht: Dann steigen die Gäste sofort aus. In beiden Modi
+  const alleRaus = /räumung/i.test(r.sperre);
+  if (r.fest && r.s !== 'evakuierung' && r.s !== 'offen' && (alleRaus || m >= ab + P.nachSchluss || m < PRUEFUNG)) return raeume(r, f, abs, ctx, alleRaus ? 'Notfall- und Evakuierungsteam' : 'Nachtschicht');
   if (!['geschlossen', 'wartung', 'bereit', 'pruefung', 'offen'].includes(r.s) && offenZeit(U, abs)) r.aus++;
 
   if (r.s === 'geschlossen') {

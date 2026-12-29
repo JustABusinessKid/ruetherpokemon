@@ -20,7 +20,7 @@ const N = ARTIKEL.length, null_ = () => new Array(N).fill(0), summe = l => l.red
 
 export function neuWare() {
   const zl = ARTIKEL.map(a => a.hoechst), tl = ARTIKEL.map(a => a.direkt ? 0 : a.ziel);
-  return { zl, tl, ku: null_(), verkauft: null_(), entgangen: null_(), aus: null_(), offen: null_(), gemeldet: null_(), dauer: null_(), umsatz: 0, ohne: {}, knapp: {}, gabe: {}, hand: {},
+  return { zl, tl, ku: null_(), verkauft: null_(), entgangen: null_(), aus: null_(), offen: null_(), gemeldet: null_(), dauer: null_(), umsatz: 0, ohne: {}, knapp: {}, gabe: {}, hand: {}, kalt: [], satz: {}, wartet: {},
     bestellungen: [], nr: 0, fenster: [300, 360], lieferung: null, nachschub: null,
     heute: { angeliefert: 0, abgelehnt: 0, verteilt: 0, geholt: 0, leergut: 0, verschenkt: 0 }, gestern: null,
     bilanz: { anfang: summe(zl) + summe(tl), geliefert: 0, verkauft: 0, verworfen: 0, verbraucht: 0 } };
@@ -147,20 +147,29 @@ function holen(u, welt) {
 
 // Verbrauch aus den verkauften Essen. Vorgabe ohne das Modul gaeste: 10.000 Gäste mit 24 Euro Gastronomie pro Kopf, verteilt nach Hunger über den Tag.
 // Aus ctx.lies('gaeste') gelten, wenn vorhanden: essen[betrieb] (Portionen je Minute) oder imPark (Gäste im Park, skaliert die Vorgabe).
-export const betriebOffen = (w, b, minute) => w.hand[b.id] ? w.hand[b.id] === 'auf' : offenNachPlan(b, minute);
+export const betriebOffen = (w, b, minute) => !w.kalt.includes(b.id) && (w.hand[b.id] ? w.hand[b.id] === 'auf' : offenNachPlan(b, minute));   // kalt: ohne Strom
+// Stromanschluss je Betrieb (Kennung in netze.verbraucher). Die Kohlen-Lore fährt mit Gas und braucht keinen (eigene Annahme).
+export const ANSCHLUSS = { kesselhaus: 'kesselhaus', dampfkessel: 'dampfkessel', schornstein: 'schornstein-lounge', hafenkneipe: 'hafenkneipe', kajuete: 'kapitaenskajuete', markthalle: 'markthalle', eiskiosk: 'eiskiosk', tempelsaal: 'innen-tempelsaal-fine-dining', dschungelcamp: 'dschungelcamp',
+  tempelbar: 'innen-tempelbar-katakomben', expeditionscafe: 'expeditionscafe', forschungsstation: 'forschungsstation', eisbar: 'innen-eisbar', polarimbiss: 'polarimbiss', arktiscafe: 'arktisches-cafe', hotelbar: 'hafenhotel' };
+export const KUECHE_WARTET = 20;   // Minuten, die eine Bestellung in der Küche liegen darf: Kommt eine Gruppe auf einmal, wird nacheinander gekocht. Was länger bräuchte, geht verloren (eigene Annahme)
 function verbrauch(u) {
   const { z, minute } = u, w = z.w, g = u.gaeste, faktor = typeof g?.imPark === 'number' ? Math.min(GAESTE_MAX, g.imPark / GAESTE_VORGABE) : 1;
+  w.satz = {}; const wartet = w.wartet; w.wartet = {};
   for (const b of BETRIEBE) {
     if (!betriebOffen(w, b, minute)) continue;
-    const koepfe = u.da(b.id), h = hunger(minute) / b.hunger * faktor, fest = typeof g?.essen?.[b.id] === 'number' ? g.essen[b.id] / b.artikel.length : -1, tonne = z.a.welt[b.welt];
-    const bedarf = fest >= 0 ? fest * b.artikel.length : b.plan * h, kraft = koepfe * b.jeKopf, satz = bedarf > kraft + 1e-9 ? kraft / bedarf : 1;   // Anteil, den die Köpfe im Dienst schaffen
+    let soll = 0, raus = 0;
+    const koepfe = u.da(b.id), h = hunger(minute) / b.hunger * faktor, bon = typeof g?.essen?.[b.id] === 'number' ? g.essen[b.id] + (wartet[b.id] || 0) : -1, tonne = z.a.welt[b.welt];
+    const kraft = koepfe * b.jeKopf, liegt = Math.max(0, Math.min(bon - kraft, kraft * KUECHE_WARTET)), fest = bon >= 0 ? (bon - liegt) / b.plan : -1;
+    if (liegt > 1e-9) w.wartet[b.id] = liegt;
+    const bedarf = fest >= 0 ? bon - liegt : b.plan * h, satz = bedarf > kraft + 1e-9 ? kraft / bedarf : 1;   // Anteil, den die Köpfe im Dienst schaffen
     if (koepfe && satz < 1 && !w.knapp[b.id]) { w.knapp[b.id] = 1; u.melde('kueche-knapp', 2, `${b.name} kommt mit ${mz(koepfe, 'Kopf', 'Köpfen')} im Dienst nicht nach. Ein Teil der Gäste geht ohne Essen.`, { ort: b.id }); }
     if (!koepfe && !w.ohne[b.id]) { w.ohne[b.id] = 1; u.melde('ohne-personal', 3, `${b.name} verkauft nicht: Niemand ist im Dienst.`, { ort: b.id }); }
     for (const i of b.artikel) {
-      const a = ARTIKEL[i], d = fest >= 0 ? fest : a.plan * h, v = Math.min(w.ku[i], d * satz);
+      const a = ARTIKEL[i], d = a.plan * (fest >= 0 ? fest : h), v = Math.min(w.ku[i], d * satz); soll += d; raus += v;
       if (v > 0) { w.ku[i] -= v; w.verkauft[i] += v; w.umsatz += v * a.preis; w.bilanz.verkauft += v; if (a.kat === 'getraenke') tonne.wert += v * WERT_KG; else tonne.speise += v * SPEISE_KG; }
       if (d - v > 1e-9) { w.entgangen[i] += d - v; if (d * satz - v > 1e-9 && !w.aus[i]) { w.aus[i] = 1; u.melde('ausverkauft', 2, `${b.name}, ausverkauft: ${a.name}.`, { ort: b.id, artikel: a.id }); } }
     }
+    if (soll - raus > 1e-9) w.satz[b.id] = raus / soll;
   }
 }
 
@@ -220,6 +229,13 @@ export const BEFEHL_WARE = {
     w.bilanz.verbraucht += aus; w.heute.verschenkt += aus;
     return { ok: true, text: `${x.name} gibt ${mz(aus, 'Portion', 'Portionen')} kostenlos an Wartende aus${rest ? ', mehr gibt der Zusatzbestand heute nicht her' : ''}.`, portionen: aus };
   },
+  verderb(u) {
+    const w = u.z.w; let weg = 0;
+    ARTIKEL.forEach((a, i) => { if (a.kat !== 'kuehl') return; const n = Math.min(w.zl[i], a.ziel); w.zl[i] -= n; weg += n; });
+    w.bilanz.verworfen += weg; u.z.a.hof.speise += weg * FRISCH_KG;
+    if (weg) u.melde('verdorben', 3, `Die Kühlkette war gerissen: ${Math.round(weg)} Portionen Frischware kommen weg.`);
+    return { ok: weg > 0, text: weg ? `${Math.round(weg)} Portionen Frischware verworfen.` : 'Es liegt keine Frischware im Lager.' };
+  },
   oeffnen(u, b) { return schalte(u, b, 'auf'); },
   schliessen(u, b) { return schalte(u, b, 'zu'); },
 };
@@ -230,17 +246,20 @@ function schalte(u, b, wie) {
   return { ok: true, text: b.nachPlan ? `${x.name} öffnet wieder nach Plan.` : `${x.name} ist ${wie === 'auf' ? 'geöffnet' : 'geschlossen'}.` };
 }
 
+// satz (0 bis 1): Anteil der Bestellungen der letzten Minute, der auf den Teller kam (Ware und Köpfe). Bestellt gerade niemand: Anteil der Karte, der noch da ist.
+const anteilDa = (w, b) => { let n = 0; for (const i of b.artikel) if (w.ku[i] > 1e-6) n++; return n / b.artikel.length; };
+const alle = ARTIKEL.map((a, i) => i), NACH_KAT = Object.fromEntries(Object.keys(LAGERTAGE).map(k => [k, alle.filter(i => ARTIKEL[i].kat === k)])), NACH_WELT = Object.fromEntries(WELTEN_ALLE.map(k => [k, alle.filter(i => ARTIKEL[i].welt === k && !ARTIKEL[i].direkt)]));
 export function wareLage(z, tag, minute) {
-  const w = z.w, tage = (liste, feld) => { const b = summe(liste.map(i => ARTIKEL[i].ziel)); return b ? eins(summe(liste.map(i => w[feld][i])) / b) : 0; }, alle = ARTIKEL.map((a, i) => i);
+  const w = z.w, tage = (liste, feld) => { let b = 0, n = 0; for (const i of liste) { b += ARTIKEL[i].ziel; n += w[feld][i]; } return b ? eins(n / b) : 0; };
   const zentral = {}, teil = {};
-  for (const k in LAGERTAGE) { const l = alle.filter(i => ARTIKEL[i].kat === k); zentral[k] = { name: LAGERNAME[k], tage: tage(l, 'zl'), sollTage: LAGERTAGE[k], bestand: Math.round(summe(l.map(i => w.zl[i]))), unterMelde: l.filter(i => w.zl[i] <= ARTIKEL[i].melde).length }; }
-  for (const k of WELTEN_ALLE) { const l = alle.filter(i => ARTIKEL[i].welt === k && !ARTIKEL[i].direkt); teil[k] = { tage: tage(l, 'tl'), sollTage: 1, bestand: Math.round(summe(l.map(i => w.tl[i]))), kuechen: tage(l, 'ku') }; }
+  for (const k in LAGERTAGE) { const l = NACH_KAT[k]; zentral[k] = { name: LAGERNAME[k], tage: tage(l, 'zl'), sollTage: LAGERTAGE[k], bestand: Math.round(summe(l.map(i => w.zl[i]))), unterMelde: l.filter(i => w.zl[i] <= ARTIKEL[i].melde).length }; }
+  for (const k of WELTEN_ALLE) { const l = NACH_WELT[k]; teil[k] = { tage: tage(l, 'tl'), sollTage: 1, bestand: Math.round(summe(l.map(i => w.tl[i]))), kuechen: tage(l, 'ku') }; }
   return {
     lager: { zentral, teil },
     artikel: ARTIKEL.map((a, i) => ({ id: a.id, name: a.name, betrieb: a.betrieb, lager: a.kat, zentral: eins(w.zl[i]), melde: eins(a.melde), hoechst: eins(a.hoechst), teil: eins(w.tl[i]), kueche: eins(w.ku[i]), tage: eins(w.zl[i] / a.ziel), bestellt: eins(w.offen[i]), dauer: !!w.dauer[i], fehlt: w.zl[i] + w.offen[i] <= a.melde })),
     bestellungen: w.bestellungen.filter(b => b.status === 'angemeldet').map(b => ({ nr: b.nr, artikel: ARTIKEL[b.a].id, menge: eins(b.menge), liefertag: b.tag, kennzeichen: b.kennzeichen, lieferschein: b.schein })),
     vorschlaege: alle.filter(i => w.zl[i] + w.offen[i] <= ARTIKEL[i].melde).map(i => ({ artikel: ARTIKEL[i].id, menge: eins(ARTIKEL[i].hoechst - w.zl[i] - w.offen[i]) })),
-    betriebe: Object.fromEntries(BETRIEBE.map(b => [b.id, { name: b.name, welt: b.welt, offen: betriebOffen(w, b, minute), vonHand: w.hand[b.id] || null, zeiten: b.zeiten.map(t => uhrzeit(t[0]) + ' bis ' + uhrzeit(t[1])),
+    betriebe: Object.fromEntries(BETRIEBE.map(b => [b.id, { name: b.name, welt: b.welt, offen: betriebOffen(w, b, minute), vonHand: w.hand[b.id] || null, ohneStrom: w.kalt.includes(b.id), satz: w.satz[b.id] ?? anteilDa(w, b), zeiten: b.zeiten.map(t => uhrzeit(t[0]) + ' bis ' + uhrzeit(t[1])),
       verkauft: Math.round(summe(b.artikel.map(i => w.verkauft[i]))), entgangen: Math.round(summe(b.artikel.map(i => w.entgangen[i]))), ausverkauft: b.artikel.filter(i => w.aus[i]).map(i => ARTIKEL[i].name), knapp: !!w.knapp[b.id] }])),
     warenweg: { fenster: w.fenster.map(uhrzeit), schritt: w.lieferung ? w.lieferung.schritt : null, heute: { ...w.heute }, gestern: w.gestern && { ...w.gestern }, umsatz: Math.round(w.umsatz) },
   };

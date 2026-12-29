@@ -55,7 +55,7 @@ mit Frist, Stellvertreter (Simulation) und Automatik (Casual); Sprüche der Fami
 
 | `art` | Felder |
 |---|---|
-| `leitung-befehl` | `ziel` und `modul`, `befehl`, `von` (`parkleiter`, `stellvertreter`, `automatik`). `js/park/sim/index.js` ruft damit `befehl()` des Zielmoduls |
+| `leitung-befehl` | `ziel` und `modul`, `befehl`, `von` (`parkleiter`, `stellvertreter`, `automatik`), `anlass` (Schlüssel der Entscheidung, bei einem Störfall `Ablauf#Schritt`). `js/park/sim/bund.js` ruft damit `befehl()` des Zielmoduls |
 | `leitung-selbst` | `befehl`, `von`, `id`, `ort`: eine Entscheidung in eigener Sache (Betrieb öffnen), schon ausgeführt, nicht weiterreichen |
 | `leitung-entscheidung` | `id`, `modul`, `sorte`, `ort`, `text`, `frist` in Minuten |
 | `leitung-stellvertreter` | `id`, `modul`, `sorte`, `abzug` |

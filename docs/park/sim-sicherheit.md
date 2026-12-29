@@ -8,7 +8,8 @@ Stand: 28.12.2026. Alle Zahlen hier sind gemessen (`node --test "test/park/*.tes
 
 | Nr. | Punkt | Ergebnis | Messwert |
 |---|---|---|---|
-| 17 | Bereitschaftsteam erreicht jeden Punkt in 60 Sekunden, sonst Punkte nennen | **nicht erreicht** | 86,0 % der 17.011 begehbaren Felder im Park (vier Welten und Betriebshof) in höchstens 60 s. 2.379 Felder liegen darüber, das sind 101 Zellen zu 10,24 m. Höchstwert 82 s (Tempelring 509/173). Median 44 s. Ganze Außenkarte: 19,1 % von 157.381 Feldern, 2.240 Zellen darüber, Höchstwert 271 s (Umland 284/53). Jede dieser Zellen steht unten mit Ort und Zeit. |
+| 17 | Bereitschaftsteam erreicht jeden Punkt in 60 Sekunden, sonst Punkte nennen | **im Park erreicht, solange er offen ist** (Annahme S33); nachts und im Umland nicht | Offen, mit einer Zivilstreife je Raum: 100 % der 17.011 Felder, höchstens 60 s (Kohlengasse 404/382), Median 33 s; ganze Außenkarte 20,6 %. |
+| 17 | dasselbe, alle in den drei Räumen (nachts) | **nicht erreicht** | 86,0 % der 17.011 begehbaren Felder im Park (vier Welten und Betriebshof) in höchstens 60 s. 2.379 Felder liegen darüber, das sind 101 Zellen zu 10,24 m. Höchstwert 82 s (Tempelring 509/173). Median 44 s. Ganze Außenkarte: 19,1 % von 157.381 Feldern, 2.240 Zellen darüber, Höchstwert 271 s (Umland 284/53). Jede dieser Zellen steht unten mit Ort und Zeit. |
 | 17 | dazu: Sanitäter unter 3 Minuten | erreicht im Park | 100 % der 17.011 Felder in höchstens 180 s, Höchstwert 121 s (Hafenrundfahrt 171/217), Median 67 s. Nur zu Fuß, ohne Kart: ebenfalls 100 %, Höchstwert 171 s. Umland: 86,9 % von 138.000 Feldern, ganze Außenkarte 88,5 % von 157.381, Höchstwert 340 s; jede der 399 Zellen darüber steht unten. |
 | 18 | 18 Defibrillatoren, 12 Tourniquet-Spender, 18 Toiletten, 4 Infopunkte, 2 Stationen | erreicht | Aus `PARK` gezählt: 18, 12, 18, 4, 2. Nächster Defibrillator in den vier Welten: Median 33 m, höchstens 82 m (Kesselplatz). Nächste Station: Median 167 m, höchstens 426 m (Hafenrundfahrt). |
 | 21 | Alle Ereignisse laufen bis zum Ende | erreicht | Alle neun Abläufe (die acht aus Kapitel 13 und die vollständige Räumung aus Detailbuch I) laufen vom Auslöser bis zum Abschluss: in Casual, in der Simulation mit Entscheidungen und in der Simulation ohne jede Entscheidung. 28 Tage Casual: 53 von 53 Störfällen aus dem Plan beendet. |
@@ -151,7 +152,7 @@ Testbefehl: `node --test "test/park/*.test.mjs"` (58 Tests, 58 bestanden). `node
 | `raeumung` | `grund?` | Vollständige Räumung: Rot, alle Bahnen gestoppt, alle Tore offen. |
 | `durchsage` | `text` (frei oder Kennung `show`, `schluss`, `wetter`, `ponchos`), `ablauf?` | Durchsage. Nach einem verlorenen Kind wird nie gerufen: Solange eines vermisst wird, geht kein freier Text hinaus, nur die vier festen Durchsagen (`DURCHSAGEN` in `regeln.js`). |
 | `luftrettung` | `ablauf?` | Fordert die Luftrettung für einen laufenden medizinischen Notfall an, auch schon vor dem Befund. |
-| `entscheid` | `ablauf`, `wahl` | Entscheidung in einem Ablauf. Egal von wem der Befehl kommt (Parkleiter, Stellvertreter, Automatik). |
+| `entscheid` | `ablauf`, `wahl`, `schritt`? | Entscheidung in einem Ablauf. Mit `schritt` gilt sie nur, solange der Ablauf dort steht: Eine späte Antwort trifft nicht die nächste Frage. Egal von wem der Befehl kommt (Parkleiter, Stellvertreter, Automatik). |
 | `ausloesen` | `ablauf: Art`, Einzelheiten | Löst einen Ablauf von Hand aus (Übung, Probe, „Ereignisse zum Auslösen“ aus Kapitel 13). Gewitter, Stromausfall, Kälteausfall und Räumung laufen nie doppelt. |
 
 Einzelheiten von `ausloesen` (alle freiwillig, geprüft; was nicht passt, wird mit Grund abgelehnt und ändert nichts): `kind` `sektor`; `bahn` `bahn` (Name oder Kennung); `medizin` `ort { x, y }`, `sektor`, `befund` (`leicht`, `ernst`, `kritisch`);
@@ -192,7 +193,8 @@ Jedes Ereignis trägt `tag`, `minute` (genau, mit Bruchteil), `art`, `schwere`, 
 | `sicherheit-fernstopp`, `sicherheit-freigabe` | `bahnen` | `bahnen` (Namen aus Tabelle C1), `bahnIds`, `grund` |
 | `sicherheit-zeitfenster-neu` | `gaeste` | `bahn`, `bahnId` |
 | `sicherheit-umleitung`, `sicherheit-umleitung-ende` | `gaeste` | `weg`, `wegNr`, `ueber` |
-| `sicherheit-schutz-suchen` | `gaeste` | Gewitter: Gäste in Hallen und Restaurants |
+| `sicherheit-schutz-suchen`, `sicherheit-schutz-ende` | `gaeste` | Gewitter: Gäste in Hallen und Restaurants, danach wieder hinaus |
+| `sicherheit-folge`, `sicherheit-folge-ende` | `betrieb` | `folge` `kuehlware` (verdorbene Frischware) oder `gang` mit `stueck` (gesperrt bis 20:00 Uhr) |
 | `sicherheit-evakuierung`, `sicherheit-park-offen`, `sicherheit-raeumung-ende` | `gaeste` | `ausgaenge` (11), `sammelplaetze` (4 Namen); nach 20 Uhr entfällt `sicherheit-park-offen` |
 | `sicherheit-tor` | `gaeste` | `tore`, `zu` |
 | `sicherheit-stromausfall`, `sicherheit-strom-zurueck`, `sicherheit-rohrbruch`, `sicherheit-rohrbruch-behoben`, `sicherheit-kaelte-ausfall`, `sicherheit-kaelte-zurueck` | `netze` | `stueck`, `anlage` |
@@ -200,7 +202,7 @@ Jedes Ereignis trägt `tag`, `minute` (genau, mit Bruchteil), `art`, `schwere`, 
 
 Für Leitstand und Tagebuch: `sicherheit-<art>` (Beginn), `sicherheit-schritt`, `sicherheit-entscheidung`, `sicherheit-entschieden` (`wahl`, `durch`),
 `sicherheit-eskalation` (`stufe`), `sicherheit-abschluss` (`urteil`), `sicherheit-alarm` (`stufe`), `sicherheit-durchsage`, `sicherheit-luftrettung`,
-`sicherheit-folge`, `sicherheit-meldung`, `sicherheit-uebung`, `sicherheit-drohne`.
+`sicherheit-meldung`, `sicherheit-uebung`, `sicherheit-drohne`.
 
 ## Die beiden Modi
 
@@ -216,7 +218,7 @@ Für Leitstand und Tagebuch: `sicherheit-<art>` (Beginn), `sicherheit-schritt`, 
 - Nachts (22:00 bis 6:30) rücken Prävention, Evakuierungsteam und Sanitäter nicht aus, die Bereitschaft springt ein. Wer um 22 Uhr noch an einem Fall arbeitet, bringt ihn zu Ende.
 
 Routine der Zentrale in beiden Modi: 1:00 Nachtübung von Bereitschaft und Standardsicherheit, 2:00 Drohnenrunde, 5:00 bis 6:30 Poller Ost unten (Anlieferung),
-8:30 alle Sektortore auf, 20:00 Tore zwischen den Welten zu (Hotelgäste bleiben in ihrer Welt), 22:30 Tor zum Eingang zu. Läuft dann eine Räumung, bleibt alles offen; was der Plan geschlossen hätte, schließt nach ihrem Ende.
+7:00 Tore zwischen den Welten auf (die Cafés öffnen für die Hotelgäste), 8:30 auch das Tor zum Eingang, 20:00 Tore zwischen den Welten zu (Hotelgäste bleiben in ihrer Welt), 22:30 Tor zum Eingang zu. Läuft dann eine Räumung, bleibt alles offen; was der Plan geschlossen hätte, schließt nach ihrem Ende.
 
 ## Die neun Abläufe
 
@@ -449,7 +451,9 @@ Folge für morgen, wenn verschleppt (`auflage`): Nach der verschleppten Räumung
 ### Evakuierung der Bahnen gegen die Zeitziele
 
 Gerechnet ab der Anordnung (Annahme S20): Anfahrt des Evakuierungsteams von Sanität · Parkfeuerwehr mit dem Kart, zwei Helferpaare holen die Gäste nacheinander aus den Bügeln,
-der letzte geht über Steg und Treppe. Das Zeitziel geht nicht in die Rechnung ein. **Drei von 14 Fahrgeschäften halten ihr Zeitziel nicht an jeder Stelle.**
+der letzte geht über Steg und Treppe. Das Zeitziel geht nicht in die Rechnung ein. **Mit vier Kräften halten drei von 14 Fahrgeschäften ihr Zeitziel nicht an jeder Stelle** (Tabelle).
+Deshalb fahren dort mehr Kräfte hin (S34), gerechnet: Volldampf an der höchsten Stelle 5,4 Minuten mit 6 Kräften; Die Rache der Inka 5,0 und 5,2 mit 6, an der höchsten Stelle 5,9 mit 10;
+Leuchtturm der Winde 6,0 mit 6, auf halber Höhe 5,3 mit 8, ganz oben 5,8 mit 10: Die Gondel sinkt mit dem Notablass herunter (60 s bis zum Beginn, 0,5 m/s, wie in `bahnen`), statt dass alle die Treppe nehmen.
 
 | Fahrgeschäft | Plätze | Anfahrt | Zeitziel | Minuten je Stelle (Höhe) | Ergebnis |
 |---|---|---|---|---|---|
@@ -468,7 +472,7 @@ der letzte geht über Steg und Treppe. Das Zeitziel geht nicht in die Rechnung e
 | Durch das Eis | 14 | 54 s | 6 | kurz vor der Station 3,5 (2 m), auf halber Strecke 3,8 (6,1 m), an der höchsten Stelle 3,8 (7,1 m) | erreicht |
 | Die Legende des Nordlichts | 14 | 54 s | 6 | kurz vor der Station 3,4 (0 m), auf halber Strecke 3,4 (0 m) | erreicht |
 
-In 6.604 Störfällen (60 Seeds, 28 Tage, beide Modi) gab es 850 Evakuierungen, 139 davon über dem Zeitziel. Der Text des Schritts nennt es dann „nicht gehalten“, die Zufriedenheit sinkt um einen Punkt.
+In 6.604 Störfällen (60 Seeds, 28 Tage, beide Modi) gab es 850 Evakuierungen, 139 davon über dem Zeitziel. Der Text des Schritts nennt es dann „nicht gehalten“, die Zufriedenheit sinkt um einen Punkt. Das war vor S34; mit freiem Team kommt es nicht mehr vor (65 Evakuierungen im Test, 0 darüber).
 
 Gemessen in den Tests: Sanitäter am Notfall nach 64 s. Generator 15 s nach dem Stromausfall, drei Züge geräumt in 6,1 Minuten. Gang beim Rohrbruch 96 Minuten gesperrt, Reparatur 90 Minuten.
 Halle beim Kälteausfall 13 Grad, ohne Reserve und mit zweitem Ausfall 17 Grad. Räumung ab Alarm Rot bis alle draußen sind: 7.225 Gäste (13 Uhr) 11,4 Minuten, 10.000 Gäste 13,2 Minuten; leer gemeldet zehn Minuten später (Zielzeit 25).
@@ -537,7 +541,10 @@ Gemessen, 28 Tage Simulation ohne einen Befehl: 53 Störfälle, alle verschleppt
 | S20 | Evakuierung einer Bahn: Anfahrt des Evakuierungsteams mit dem Kart ab Sanität (54 bis 116 s), dann je Gast und Helferpaar 15 s (liegend 30 s), Steg 30 m mit 0,7 m/s, Treppe 0,25 Höhenmeter je Sekunde; vier Kräfte sind zwei Helferpaare. Ohne freies Team räumt das Bedienpersonal mit einem Paar, ohne Anfahrt. Geräumt wird eine Einheit (Zug, Boot, Gondel) | `regeln.js` `EVAKUIERUNG`, `ablaeufe.js` `evakuierung` |
 | S21 | Zufall kommt aus einem eigenen Generator aus `seed` und Tag, nicht aus `ctx.rng`: So verschiebt weder die Schrittweite noch ein anderes Modul den Plan | `regeln.js` `zufall` |
 | S22 | Die Alarmstufe geht beim Tageswechsel zurück, wenn kein Ablauf sie braucht, auch die von Hand gesetzte | `index.js` `tagesbeginn` |
-| S23 | Torplan: 8:30 auf, 20:00 Welten zu, 22:30 Eingang zu | `index.js` `ROUTINE` |
+| S33 | Zivilstreifen: Der Auftrag lässt die Bereitschaft tagsüber in Zivil arbeiten. Solange der Park offen ist, steht der Trupp mit Kart B jedes Raums an einem gemessenen Punkt: Netzmachergasse 267/253, Pfad der Ahnen 342/198, Eisspalte 516/287. Er läuft zu Fuß los (3 m/s), Köpfe kommen keine dazu. Gemessen je Feld; `eintreff()` nennt je Zelle das schlechteste Feld und liegt in zwei Zellen der Kohlengasse bei 61 und 62 s | `sim_sicherheit.mjs` `STREIFEN`, `index.js` `aufStreife` |
+| S34 | An eine stehende Bahn fahren vier vom Evakuierungsteam, und zwei mehr, solange das Zeitziel sonst nicht hält, höchstens alle zwölf | `ablaeufe.js` `trupp`, `einsatz` |
+| S35 | Räumung: Kontrolliert wird erst, wenn `gaeste` niemanden mehr im Park zählt, spätestens nach 90 Minuten | `regeln.js` `RAEUMUNG_HOECHSTENS_MIN` |
+| S23 | Torplan: 7:00 Welten auf, 8:30 Eingang auf, 20:00 Welten zu, 22:30 Eingang zu | `index.js` `ROUTINE` |
 | S24 | Sektor „Eingang“ ist alles außerhalb der Zonen bis 70 m ums Stahltor; „Servicebereich“ ist der Betriebshof | `geo.js` `sektorVon` |
 | S25 | Zufriedenheit in Punkten: verstrichene Frist −1 (schwer −2), verschleppt −2, falsche Wahl −1 bis −3, Wasser und Snacks +1 | `index.js`, `ablaeufe.js` |
 | S26 | Notfall- und Evakuierungsteam sitzt bei Sanität · Parkfeuerwehr; nachts (22:00 bis 6:30) sind Prävention, Evakuierungsteam und Sanitäter dienstfrei (Detailbuch H: nachts 60 Personen), an ihre Stelle tritt die Bereitschaft, auch am Notarztwagen und bei der Nachtübung | `regeln.js` `DIENST`, `index.js` `imDienst`, `schicke` |
@@ -550,12 +557,12 @@ Gemessen, 28 Tage Simulation ohne einen Befehl: 53 Störfälle, alle verschleppt
 
 ## Was fehlt
 
-- **Punkt 17 ist nicht erreicht** (86,0 %, 101 Zellen über 60 s, höchstens 82 s).
-- **Zeitziele der Evakuierung sind an drei Fahrgeschäften nicht erreicht**, gerechnet mit den Annahmen S20: Leuchtturm der Winde 7,6 bis 12,0 von 6 Minuten, Die Rache der Inka 6,1 bis 8,0 von 6, Volldampf an der höchsten Stelle 6,2 von 6.
+- **Punkt 17 ist nur bei offenem Park erreicht** (S33). Geschlossen, mit allen Trupps in ihren Räumen: 86,0 %, 101 Zellen über 60 s, höchstens 82 s. Das Umland (Parkplätze, Ringstraße, Felder) bleibt zu jeder Zeit über 60 s, höchstens 271 s.
+- **Die Zeitziele der Evakuierung halten nur, wenn genug vom Evakuierungsteam frei ist** (S34). Mit vier Kräften wären drei darüber: Leuchtturm der Winde 7,6 bis 12,0 von 6 Minuten, Die Rache der Inka 6,1 bis 8,0 von 6, Volldampf an der höchsten Stelle 6,2 von 6.
 - Umleitung einer vollen Gasse: Genannt wird der Weg, dessen Verlauf den beiden Enden am nächsten kommt. Bei Kohlengasse (über Ventilgasse, ein Ende 86 m daneben) und Nordlichtgasse (über Gletscherspalte, 106 m) führt er nicht bis ans andere Ende. Die Wegführung der Gäste rechnet `gaeste`.
 - Innenräume sind nicht gemessen (keine Raumpläne in der Karte), nur die Luftlinie ab Zugang im Haus.
 - Die Notgassen fehlen in der Karte: Notarztwagen und Räumung rechnen dort mit Luftlinie mal 1,3.
-- Räumung: Die Dauer ist die Formel S17. Der Gästestrom aus `gaeste` (Abnahmepunkt 19) ist nicht angebunden; das Modul wartet nicht auf „Park leer“ von dort.
+- Räumung: Die genannte Dauer ist die Formel S17. Im Verbund wartet der Schritt dazu, bis `gaeste` niemanden mehr im Park zählt (S35).
 - Die Kopplung an `bahnen`, `netze` und `gaeste` folgt dem Wortlaut des Vertrags (`status`, `ok`, `dichte`, `verschleiss`) und ist in den Tests mit nachgestellten Lagen geprüft. Ein Lauf über fünf Tage mit den Arbeitsständen von `netze`, `betrieb`, `gaeste` und `leitung` lief ohne Abbruch; `bahnen` hat noch keine `index.js`.
 - Die Ist-Besetzung aus `betrieb` wirkt nicht auf die Teams. Die Teams haben immer Sollstärke.
 - Wetter: Es gibt kein Modul. Gewittertage kommen aus dem Seed; liefert später `ctx.lies('wetter').gewitter` einen Wert, gilt der.

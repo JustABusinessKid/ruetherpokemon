@@ -54,7 +54,8 @@ Blöcke halten), evakuierung, wettersperre, fernstopp, notstopp.
   `wartung { sofort }` beginnt in der nächsten Minute, auch während der Wettersperre oder nach einem geräumten Fernstopp. Mit Gästen an Bord, bei einer Störung und bei einem Stopp von außen (Strom, Zentrale) lautet die Antwort nein, mit Grund.
 - **Erst heim, dann prüfen:** Eine Leerfahrt oder Wiederöffnung beginnt, wenn alle Einheiten an ihrem Platz stehen (Achterbahnen 3 bis 4 Minuten, Schmugglergrotte 5, Leuchtturm und Hafenrundfahrt 10, Schweber 11, Sturmbucht 12, die übrigen 3 bis 4).
 - **Beide:** Morgenprüfung ab 7 Uhr (45 Minuten zu zweit, drei Leerfahrten, Freigabe), Öffnung, Schluss. Außenbahnen schließen von selbst, sobald Blitze näher als 20 km sind (Sicherheit geht vor).
-  Wer 15 Minuten nach Schluss noch in einem Zug sitzt, wird von der Nachtschicht herausgeführt.
+  Wer 15 Minuten nach Schluss noch in einem Zug sitzt, wird von der Nachtschicht herausgeführt. Räumt die Zentrale den ganzen Park (Stoppgrund „Räumung“), steigen alle sofort aus;
+  nennt sie „Technik“ oder „…, geräumt“ als Grund, sind die Gäste schon draußen.
 - **Simulation:** Ein Defekt bleibt, bis `neustart`, `technik` oder `evakuierung` kommt. Die Wettersperre fällt nur durch `freigabe` oder am nächsten Morgen. Wartung nur auf Befehl; ab 70 Prozent Verschleiß melden sich die Sensoren, danach steigt die Störungsrate.
 - **Casual:** Technik nach 2 Minuten; dauert die Reparatur über 20 Minuten, werden die Gäste zuerst geräumt. Freigabe nach dem Gewitter und Wartung in der Nacht laufen von selbst.
 - **Weich:** Steht etwas zwei Tage ohne jede Entscheidung, repariert es die Werkstatt in der Nacht (gemessen 2,5 Tage). Das folgt Sebis Vorgabe „Der Park läuft immer weiter“ und begrenzt „bleibt, bis jemand handelt“. Abschaltbar in `P.werkstattNach`.
@@ -75,7 +76,8 @@ Blöcke halten), evakuierung, wettersperre, fernstopp, notstopp.
 
 Sturz der Maschine: 3 Sekunden Halt auf 44,3 m, steilste Stelle 89,7 Grad, Schacht 5,3 m tief. Volldampf: erster Launch 0 auf 72 km/h, Hügel 27,6 m.
 
-**Nicht erreicht:** Der zweite Launch von Volldampf beginnt mit 38,5 statt 45 km/h. Vom Hallenboden (1,8 m) auf die Dächer (12 m) blieben von 72 km/h selbst ohne jede Reibung nur 51 km/h; mit üblicher Rollreibung (0,009) und Luftwiderstand sind es 38,5. Das Endtempo 97 km/h stimmt.
+Zweiter Launch von Volldampf: 45 auf 97 km/h, mit einer Zutat, die der Auftrag nicht nennt. Vom Hallenboden (1,8 m) auf die Dächer (12 m) bleiben von 72 km/h selbst ohne jede Reibung nur 51 km/h; mit üblicher
+Rollreibung (0,009) und Luftwiderstand sind es 38,5. Ein kurzer Schub davor („Dampfstoß vor dem zweiten Launch“, 14,5 m, 2,5 m/s²) bringt den Zug auf die 45 km/h. Strecke, Stützen und Takt sind unverändert.
 
 **6 Lichtraum, Stützen, Blocksicherung – erreicht, mit den Ausnahmen unten.**
 - 4.161 Stellen geprüft: kein fremdes Gebäude im Umkreis von 2,5 m, kleinster Durchgang über begehbaren Feldern 5,06 m, kleinster Abstand zweier Schienenmitten 5,01 m.
@@ -175,7 +177,6 @@ Zusätzliche Antriebe (Reibräder), weil die Energie allein nicht reicht: Flug �
 
 ## Was fehlt
 
-- Zweiter Launch von Volldampf: 38,5 statt 45 km/h Eintrittstempo (siehe Punkt 5).
 - Die Innenräume der Halle (Eiswand, Forschungslager, Eisbar, Dark Ride) haben in `PARK.innen` keine Höhe. Gegen sie ist der Lichtraum von Flug über die Arktis und Durch das Eis nicht geprüft.
 - Muss ein Zug auf freier Strecke am Haltepunkt eines Blocks anhalten, gelten beim Wiederanfahren die Fahrzeiten des Normalbetriebs. Im Stundenlauf kommt das nur einmal beim Einfahren der Züge am Flug über die Arktis vor.
 - Leerfahrt auf der Karte: Zu sehen ist nur die fahrende Einheit (am Seil alle Gondeln). Anfang und Ende der Leerfahrt sind ein Schnitt, ebenso ein Wechsel der Zugzahl im laufenden Betrieb.

@@ -50,6 +50,7 @@ Anführungszeichen ist die Schreibweise des Projekts (README).
 | `oeffnen`, `schliessen` | `betrieb`, `nachPlan?` | Betrieb von Hand öffnen oder schließen, `nachPlan` gibt ihn an die Öffnungszeiten zurück |
 | `aktion` | `portionen?` | Wasser und Snacks für Wartende aus dem Zusatzbestand des Dampfkessels (Detailbuch C16, D), am Tag höchstens der Zusatz (306 Portionen) |
 | `gang` | `stueck`, `offen` | Teilstück eines Servicegangs sperren oder freigeben, löst die Umleitung aus |
+| `verderb` | – | Die Frischware eines Tages in den Küchen ist verdorben und wird verworfen (Folge eines verschleppten Stromausfalls) |
 | `fahrt` | `klasse`, `von`, `nach` | Fahrt unten anmelden (für andere Module): `rettung`, `sicherheit`, `technik`, `ware`, `reinigung` |
 
 Im Modus **Simulation** bestellt niemand von selbst und niemand schickt Springer. Im Modus **Casual** bestellt das Modul bei
@@ -66,7 +67,7 @@ und Zahlen, die keine sind. `schicht` verlangt `zahl`; bei den anderen Befehlen 
 - `lager.zentral[kuehl|tk|trocken|getraenke|reinigung]` und `lager.teil[welt]`: Bestand in Tagen, Soll in Tagen, Artikel unter Meldebestand
 - `artikel[]`: Bestand in Zentrallager, Teillager und Küche, Meldebestand, bestellt, Dauerbestellung
 - `bestellungen[]` (offen, mit Kennzeichen und Lieferschein), `vorschlaege[]` (unter Meldebestand, nicht bestellt)
-- `betriebe[id]`: offen, Zeiten, verkauft, entgangen, ausverkaufte Artikel, `knapp` (heute zu wenig Personal für den Andrang); `warenweg`: Lieferfenster, laufender Schritt, Zähler des Tages
+- `betriebe[id]`: offen, Zeiten, verkauft, entgangen, ausverkaufte Artikel, `knapp` (heute zu wenig Personal für den Andrang), `ohneStrom` (Küche kalt, der Betrieb ist zu), `satz` (0 bis 1: Anteil der Bestellungen der letzten Minute, der auf den Teller kam); `warenweg`: Lieferfenster, laufender Schritt, Zähler des Tages
 - `sauberkeit[welt]` (0 bis 100), `toiletten` (längster Abstand, überfällige Anlagen), `abfall`, `waesche`, `kantine`
 - `verkehr`: gesperrte Stücke, laufende Fahrten mit Ort; `bahnen[id]`: geprüft um, frei; `programm[]`: die 17 Punkte des Tages mit
   `stand` (`offen`, `laeuft`, `erledigt`, `ausgefallen`); `erledigt` ist nur wahr, wenn die Arbeit getan ist
@@ -76,12 +77,12 @@ und Zahlen, die keine sind. `schicht` verlangt `zahl`; bei den anderen Befehlen 
 
 Meldungen (`ctx.melde`, `art` beginnt mit `betrieb-`): `krank`, `unterbesetzt`, `besetzt`, `springer`, `programm`, `rundgang`,
 `bahn-nicht-frei`, `ware-ankunft`, `ware-ausweis`, `ware-wartet`, `ware-zurueck`, `ware-rampe`, `ware-eingelagert`, `nachschub`, `nachschub-wartet`,
-`nachschub-verschoben`, `nachschub-aus`, `rueckfahrt`, `kuechen-holen`, `meldebestand`, `bestellt`, `ausverkauft`, `ohne-personal`, `kueche-knapp`, `umleitung`, `sauberkeit`,
+`nachschub-verschoben`, `nachschub-aus`, `rueckfahrt`, `kuechen-holen`, `meldebestand`, `bestellt`, `ausverkauft`, `ohne-personal`, `kueche-knapp`, `kueche-ohne-strom`, `kueche-wieder-da`, `umleitung`, `sauberkeit`,
 `reinigung-ohne-mittel`, `abfall-voll`, `abfall-liegt`, `abfall-abtransport`, `abfall-abgeholt`, `waesche-fehlt`, `waesche-hotel`,
 `kantine-leer`, `wartung-faellt-aus`, `uebung`, `drohnen-fallen-aus`.
 
 Gelesen aus anderen Modulen, jeweils mit Vorgabe, wenn das Feld fehlt: `gaeste.imPark` (Gäste im Park), `gaeste.bereiche[welt]`
-(Zahl oder `{ personen }`), `gaeste.essen[betrieb]` (Portionen je Minute); `netze.gaengeGesperrt` und `sicherheit.gangSperren`
+(Zahl oder `{ personen }`), `gaeste.essen[betrieb]` (Portionen je Minute); `leitung.hotels[…].belegt` (Hotelwäsche); `netze.ortOhneStrom` (welche Küche keinen Strom hat; die Kohlen-Lore braucht keinen), `netze.gaengeGesperrt` und `sicherheit.gangSperren`
 (Nummern der Teilstücke).
 
 ## Personal in Zahlen
@@ -165,13 +166,16 @@ Abnahmepunkt 15: erreicht. Abnahmepunkt 16: erreicht.
     sobald vor der Öffnung wieder jemand im Lager ist; die Küchen der Welt holen dann sofort. Um 9:00 Uhr fällt er aus.
 20. Hunger über den Tag: mittags dreifach, abends doppelt.
     Leistung: Die volle Mannschaft schafft in jeder Minute das Anderthalbfache des Plans. Zwei Drittel der Köpfe reichen für 10.000 Gäste,
-    darunter sinkt der Verkauf mit der Zahl der Köpfe. Wer Pause hat, zählt mit.
+    darunter sinkt der Verkauf mit der Zahl der Köpfe. Wer Pause hat, zählt mit. Was die Küche in einer Minute nicht schafft, steht bis zu 20 Minuten als Bon an (`KUECHE_WARTET`); erst was
+    darüber hinausgeht, ist entgangen. Bestellungen verteilen sich auf die Artikel nach ihrem Anteil am Plan.
+27. Ware je Betrieb: Im Verbund aßen die Gäste anders als die Planungsannahme. Das Gewicht der Ware folgt deshalb dem gemessenen Zulauf (Kesselhaus 13, Schornstein-Lounge 2, Tempelsaal 8, Dschungelcamp 11,
+    Forschungsstation 8, Eisbar 7, Polarimbiss 4), das Gewicht der Köpfe bleibt.
 
 **Dienste**
 21. Reinigung: 6 Personenminuten je Toilettenanlage, fällig nach 18 Minuten; Schmutz 0,3 Punkte je Minute bei 2.500 Gästen, eine Kraft putzt 0,14.
 22. Gäste ohne Modul `gaeste`: je Welt 23 Prozent, Eingang und Plätze 8 Prozent von 10.000, von 9 bis 20 Uhr.
 23. Abfall: 0,25 kg je Gast und Tag, 0,08 kg je Portion, 0,05 kg je Getränk, 0,3 kg je verworfener Portion; Tonnen 900 kg je Welt, Presse 8.000 kg.
-24. Wäsche: 2,2 Garnituren je Kopf im Fundus, 0,8 Teile je Minute und Kraft, 3 Teile je Hotelzimmer, Vorrat für zwei Tage, Abholung 11:30, Rückgabe 15:00 Uhr.
+24. Wäsche: 2,2 Garnituren je Kopf im Fundus, 0,8 Teile je Minute und Kraft, 3 Teile je belegtem Hotelzimmer (ohne das Modul `leitung`: alle), Vorrat für zwei Tage, Abholung 11:30, Rückgabe 15:00 Uhr.
 25. Verkehr: 0,1 Minuten je Kreuzung, 0,5 Minuten an Treppe und Lastenaufzug (Fahrzeuglift 8 Sekunden, Auftrag Kapitel 9), 78 m je Minute zu Fuß, 0,5 Minuten Halt je Fahrt mit Vorrang, Außenroute mit vierfacher Fahrzeit.
 26. Kantine: ein Essen je Pause zwischen 7 und 23 Uhr, solange dort jemand im Dienst ist.
 

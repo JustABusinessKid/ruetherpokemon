@@ -21,6 +21,11 @@ export const GEHEN = {
   umweg: 1.3,        // Luftlinie mal 1,3 für Wege, die in der Karte fehlen (Notgassen)
   zelle: 8,          // Felder je Zelle (10,24 m)
 };
+/**
+ * Zivilstreifen (Annahme): Der Auftrag lässt die Bereitschaft tagsüber in Zivil arbeiten. Solange der Park offen ist, steht von jedem Raum der Trupp mit Kart B an einem
+ * dieser drei Punkte, der Trupp mit Kart A bleibt im Raum. Die Punkte sind gemessen: Von 101 Stellen auf den Wegen decken diese drei alle Felder des Parks ab.
+ */
+export const STREIFEN = [{ name: 'Netzmachergasse', at: [267, 253] }, { name: 'Pfad der Ahnen', at: [342, 198] }, { name: 'Eisspalte', at: [516, 287] }];
 const ZIEL_BEREIT = 60, ZIEL_SANI = 180;
 
 export function rechne() {
@@ -88,6 +93,8 @@ export function rechne() {
   });
   const raeume = bereitschaft(GEHEN.bereit), bLauf = raeume.map((r) => r.lauf);
 
+  const zLauf = STREIFEN.map((s) => lauf([{ f: naechstesFeld(s.at).f, t: 0 }], () => GEHEN.bereit));   // Streifen gehen zu Fuß los
+
   // 3. Sanitäter: zwei je Station. Zu Fuß über das Gelände oder mit einem Kart ab dem nächsten Zugang der Station (Annahme).
   const stationen = ['medizin-1', 'medizin-2'].map((k) => {
     const o = PARK.orte[k], at = feldMeter(PARK, o.tuer), f = naechstesFeld(at).f;
@@ -140,6 +147,7 @@ export function rechne() {
     return s;
   };
   const beste = (k) => Math.min(bLauf[0].zeit[k], bLauf[1].zeit[k], bLauf[2].zeit[k]);
+  const tags = (k) => Math.min(beste(k), zLauf[0].zeit[k], zLauf[1].zeit[k], zLauf[2].zeit[k]);
   const sani = (k) => Math.min(stationen[0].mit.zeit[k], stationen[1].mit.zeit[k]);
   const saniFuss = (k) => Math.min(stationen[0].fuss.zeit[k], stationen[1].fuss.zeit[k]);
   // Nächster Defibrillator und nächste Station je Zelle: vom Feld mit dem weitesten Weg.
@@ -153,6 +161,7 @@ export function rechne() {
   }
   const schichten = {
     b1: schicht((k) => bLauf[0].zeit[k]), b2: schicht((k) => bLauf[1].zeit[k]), b3: schicht((k) => bLauf[2].zeit[k]),
+    z1: schicht((k) => zLauf[0].zeit[k]), z2: schicht((k) => zLauf[1].zeit[k]), z3: schicht((k) => zLauf[2].zeit[k]),
     s1: schicht((k) => stationen[0].mit.zeit[k], 2), s2: schicht((k) => stationen[1].mit.zeit[k], 2),
     nah, defiWeg: schicht((k) => defi.zeit[k], 2), statWeg: schicht(statWeg, 4),
   };
@@ -233,6 +242,7 @@ export function rechne() {
   }
 
   const mess = {
+    bereitTag: { ziel: ZIEL_BEREIT, park: messe(tags, ZIEL_BEREIT, imPark), vorplatz: messe(tags, ZIEL_BEREIT, vorplatz), umland: messe(tags, ZIEL_BEREIT, umland), karte: messe(tags, ZIEL_BEREIT, () => true), ueberPark: ueber(tags, ZIEL_BEREIT).park.length },
     bereit: { ziel: ZIEL_BEREIT, park: messe(beste, ZIEL_BEREIT, imPark), vorplatz: messe(beste, ZIEL_BEREIT, vorplatz), umland: messe(beste, ZIEL_BEREIT, umland), karte: messe(beste, ZIEL_BEREIT, () => true), jeWelt: NAMEN.slice(0, 5).map((n, i) => ({ name: n, ...messe(beste, ZIEL_BEREIT, (z) => z === i) })), ueber: ueber(beste, ZIEL_BEREIT), mitVorlauf, varianten, hallen },
     sani: { ziel: ZIEL_SANI, park: messe(sani, ZIEL_SANI, imPark), vorplatz: messe(sani, ZIEL_SANI, vorplatz), umland: messe(sani, ZIEL_SANI, umland), karte: messe(sani, ZIEL_SANI, () => true), ueber: ueber(sani, ZIEL_SANI), nurZuFuss: { park: messe(saniFuss, ZIEL_SANI, imPark), vorplatz: messe(saniFuss, ZIEL_SANI, vorplatz) } },
     defi: { welten: messe((k) => defi.zeit[k], Infinity, (z) => z >= 0 && z <= 3), betrieb: messe((k) => defi.zeit[k], Infinity, (z) => z === 4) },
@@ -245,6 +255,7 @@ export function rechne() {
     annahmen: { ...FAHRT, fussBereit: GEHEN.bereit, fussSani: GEHEN.sani, ringKmh: GEHEN.ringKmh, umweg: GEHEN.umweg },
     zugaenge: zugaenge.map(({ f, wegAbZentrale, ...z }) => z),
     raeume: raeume.map(({ _oben, lauf, ...r }) => r),
+    streifen: STREIFEN,
     stationen: stationen.map(({ fuss, mit, ...s }) => s),
     rettungspunkte,
     schichten: Object.fromEntries(Object.entries(schichten).map(([k, s]) => [k, Buffer.from(s).toString('base64')])),
@@ -271,7 +282,7 @@ function kuerzeste(g, vonZugang) {
 export function alsDatei(d) {
   return '// Erzeugt von tools/park/sim_sicherheit.mjs aus tools/park/data/imaginelane-karte.json und js/park/daten.gen.js. Nicht von Hand ändern.\n'
     + '// Zellen zu ' + d.zelle + ' Feldern (' + (d.zelle * d.feld).toFixed(2) + ' m), je Zelle der schlechteste Wert ihrer begehbaren Felder. Schichten: ein Byte je Zelle, 255 = nicht begehbar, 254 = 254 oder mehr (die genaue Zeit steht dann in mess unter ueber).\n'
-    + '// b1 bis b3: Sekunden je Bereitschaftsraum. s1, s2: halbe Sekunden je Sanitätsstation. nah: Nummer des Defibrillators + 32 × Station. defiWeg: Meter / 2. statWeg: Meter / 4.\n'
+    + '// b1 bis b3: Sekunden je Bereitschaftsraum. z1 bis z3: Sekunden je Zivilstreife. s1, s2: halbe Sekunden je Sanitätsstation. nah: Nummer des Defibrillators + 32 × Station. defiWeg: Meter / 2. statWeg: Meter / 4.\n'
     + 'export const EINTREFF = ' + JSON.stringify(d) + ';\nexport default EINTREFF;\n';
 }
 
@@ -295,6 +306,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   d.raeume.forEach((r) => console.log(r.name, 'Kart bei', r.kart.join('/'), 'zum Kart', r.zumKartSek, 's; oben an der Tür (s):', r.obenSek.map((s, i) => d.zugaenge[i].name + ' ' + s).join(', ')));
   console.log('Bereitschaft unter 60 s   Park:', z(m.bereit.park));
   m.bereit.jeWelt.forEach((w) => console.log('   ', w.name + ':', z(w)));
+  console.log('   mit den drei Zivilstreifen:', z(m.bereitTag.park), '; Vorplatz:', z(m.bereitTag.vorplatz), '; ganze Außenkarte:', z(m.bereitTag.karte));
   console.log('                          Vorplatz:', z(m.bereit.vorplatz));
   console.log('                          Umland:', z(m.bereit.umland));
   console.log('   Zellen über 60 s im Park und auf dem Vorplatz:', m.bereit.ueber.park.length, m.bereit.ueber.park.map((e) => `${e[3]} ${e[0]}/${e[1]}: ${e[2]} s`).join('; '));

@@ -7,7 +7,7 @@ import { KANTEN, KNOTEN, ZUGAENGE, knotenBei } from './gaenge.js';
 import { RAEUME } from './wege.gen.js';
 import { neuPersonal, tagesbeginn as tagesbeginnPersonal, besetzung, luecke, leihe, kuerzeLeihen, unterwegsNach, wegZur, ortDer, personal as personalVon } from './personal.js';
 import { neuDienste, tagesbeginnDienste, minuteDienste, TOUR, fahre, angekommen, verkehrLage, reinigungLage, bahnLage, uhrzeit, PROGRAMM, VORRANG } from './dienste.js';
-import { neuWare, tagesbeginnWare, minuteWare, TOUR_WARE, BEFEHL_WARE, betriebOffen, zahlVon, wareLage } from './ware.js';
+import { neuWare, tagesbeginnWare, minuteWare, TOUR_WARE, BEFEHL_WARE, ANSCHLUSS, betriebOffen, zahlVon, wareLage } from './ware.js';
 
 export const MODUL = 'betrieb';
 export const BEFEHLE = {
@@ -20,6 +20,7 @@ export const BEFEHLE = {
   lieferfenster: 'Lieferfenster setzen: { von, bis } in ganzen Minuten oder "HH:MM", frühmorgens vor der Öffnung, mindestens 28 Minuten',
   oeffnen: 'Betrieb öffnen: { betrieb, nachPlan? }; nachPlan gibt ihn an die Öffnungszeiten zurück',
   schliessen: 'Betrieb schließen: { betrieb }',
+  verderb: 'Kühlkette gerissen: {} wirft die Frischware eines Tages aus dem Zentrallager weg (Folge eines verschleppten Stromausfalls)',
   aktion: 'Aktion für Wartende: { portionen? } kostenlos aus dem Zusatzbestand des Dampfkessels, höchstens der Zusatz eines Tages',
   gang: 'Servicegang sperren oder freigeben: { stueck: Nummer des Teilstücks in PARK.gaenge.stuecke, offen }',
   fahrt: 'Fahrt unten anmelden: { klasse: rettung | sicherheit | technik | ware | reinigung, von, nach } mit Zugang, Raum oder [x, y] in Metern',
@@ -38,9 +39,9 @@ function besetzt(z, uhr) {
   if (!s || s.marke !== marke || s.rev !== z.rev) { s = { marke, rev: z.rev, b: besetzung(z.p, marke, z.v.gesperrt) }; stand.set(z, s); }
   return s.b;
 }
-function rechenstand(z, uhr, ctx, gaeste) {
+function rechenstand(z, uhr, ctx, gaeste, hotels) {
   const tag = Math.floor(uhr / 1440) + 1, minute = uhr % 1440, b = besetzt(z, uhr);
-  return { z, ctx, uhr, tag, minute, gaeste, b, casual: ctx.modus === 'casual', ist: id => b.ist[NR[id]], da: id => b.ist[NR[id]] + b.pause[NR[id]],
+  return { z, ctx, uhr, tag, minute, gaeste, belegt: h => Math.min(h.zimmer, hotels?.[h.id]?.belegt ?? h.zimmer), b, casual: ctx.modus === 'casual', ist: id => b.ist[NR[id]], da: id => b.ist[NR[id]] + b.pause[NR[id]],
     melde: (art, schwere, text, mehr) => ctx.melde && ctx.melde({ art: 'betrieb-' + art, schwere, text, tag, minute, ...mehr }) };
 }
 
@@ -63,7 +64,7 @@ function besetzungMelden(u) {
   });
 }
 
-function minuteSchritt(z, uhr, ctx, gaeste) {
+function minuteSchritt(z, uhr, ctx, gaeste, hotels) {
   const tag = Math.floor(uhr / 1440) + 1;
   if (z.tag !== tag) {                                             // Tagesbeginn: Abschluss von gestern, Krankmeldungen von heute
     const erster = z.tag === 0;
@@ -73,8 +74,8 @@ function minuteSchritt(z, uhr, ctx, gaeste) {
     const k = tagesbeginnPersonal(z.p, uhr, ctx.rng);
     ctx.melde && ctx.melde({ art: 'betrieb-krank', schwere: 1, tag, minute: uhr % 1440, krank: k, text: `Krankmeldungen heute: Früh ${k[0]}, Haupt ${k[1]}, Spät ${k[2]}, Nacht ${k[3]}.` });
   }
-  let u = rechenstand(z, uhr, ctx, gaeste);
-  if (u.minute % 5 === 0) { const rev = z.rev; besetzungMelden(u); if (rev !== z.rev) u = rechenstand(z, uhr, ctx, gaeste); }
+  let u = rechenstand(z, uhr, ctx, gaeste, hotels);
+  if (u.minute % 5 === 0) { const rev = z.rev; besetzungMelden(u); if (rev !== z.rev) u = rechenstand(z, uhr, ctx, gaeste, hotels); }
   minuteWare(u);
   minuteDienste(u);
   const touren = z.v.touren;
@@ -94,6 +95,17 @@ function sperren(z, ctx, uhr, eigen = z.v.eigen || []) {
   const text = alle.length ? `Servicegang gesperrt (${mz(alle.length, 'Teilstück', 'Teilstücke')}). Umleitung für ${mz(um, 'Station', 'Stationen')}${aussen ? `, ${aussen} nur über die Außenroute` : ''}.` : 'Alle Servicegänge sind wieder frei.';
   ctx.melde && ctx.melde({ art: 'betrieb-umleitung', schwere: alle.length ? 2 : 1, text, tag: Math.floor(uhr / 1440) + 1, minute: uhr % 1440, gesperrt: alle.slice(), umleitung: um, aussen });
   return text;
+}
+
+// Küchen ohne Strom verkaufen nichts, bis er wieder da ist: aus netze (ortOhneStrom, Kennungen der Verbraucher).
+function kuechenStrom(z, ctx, uhr) {
+  const aus = ctx.lies?.('netze')?.ortOhneStrom ?? [], kalt = BETRIEBE.filter(b => aus.includes(ANSCHLUSS[b.id])).map(b => b.id);
+  if (kalt.join() === z.w.kalt.join()) return;
+  const weg = kalt.filter(k => !z.w.kalt.includes(k)), da = z.w.kalt.filter(k => !kalt.includes(k)), namen = l => l.length > 4 ? `${l.length} Küchen` : l.map(k => BETRIEBE.find(b => b.id === k).name).join(', ');
+  z.w.kalt = kalt; z.rev++;
+  const melde = (art, schwere, l, text) => l.length && ctx.melde?.({ art: 'betrieb-' + art, schwere, text, tag: Math.floor(uhr / 1440) + 1, minute: uhr % 1440, kuechen: l });
+  melde('kueche-ohne-strom', 3, weg, `Ohne Strom: ${namen(weg)}. Die Küche bleibt kalt.`);
+  melde('kueche-wieder-da', 1, da, `Wieder am Strom: ${namen(da)}.`);
 }
 
 // Springt die Uhr weit, wandert der Stand um ganze Tage mit: Die übersprungenen Tage hat es nicht gegeben, alles Laufende (Bestellungen, Fahrten, Leihen) bleibt gleich fern.
@@ -117,9 +129,9 @@ export function tick(z, t, ctx) {
   if (z.uhr >= 0 && (z.uhr - start > 1440 || start - z.uhr > 2880)) verschiebe(z, Math.max(-Math.floor(z.uhr / 1440), Math.floor((start - z.uhr) / 1440)));
   let uhr = z.uhr < 0 ? start - start % 1440 : z.uhr;
   if (uhr >= ende) return;
-  sperren(z, ctx, uhr);
-  const gaeste = ctx.lies ? ctx.lies('gaeste') : null;
-  for (; uhr < ende; uhr++) minuteSchritt(z, uhr, ctx, gaeste);
+  sperren(z, ctx, uhr); kuechenStrom(z, ctx, uhr);
+  const gaeste = ctx.lies ? ctx.lies('gaeste') : null, hotels = ctx.lies?.('leitung')?.hotels;
+  for (; uhr < ende; uhr++) minuteSchritt(z, uhr, ctx, gaeste, hotels);
   z.uhr = ende;
 }
 

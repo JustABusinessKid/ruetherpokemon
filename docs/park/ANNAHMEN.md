@@ -49,6 +49,7 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P10 | Auftrag, Detailbuch und Draufsicht liegen außerhalb des Repos (`D:/GPTDev/ruetherpokemon/park-quelle/`); im Repo stehen die Karten-JSON (`tools/park/data/`), die ausgelesenen Tabellen und daraus Gebautes | – |
 | P11 | Was die Welt an Figuren mit echten Gesichtern zeigt, sind wie überall nur die fünf Rüthers, Moshe und Maita; Personal, Gäste, Kapitän Sturmwind und alle anderen sind gezeichnet | Regel des Spiels |
 | P12 | Was der Auftrag mit **[V]** als Vorschlag kennzeichnet, wird so gebaut und hier nicht noch einmal aufgeführt | Detailbuch |
+| `pk-sim-bund` | Zusammenspiel der sechs Rechenkerne: Tore zwischen den Welten ab 7:00 Uhr offen, weil die Cafés dann öffnen (das Tor zum Eingang ab 8:30 Uhr); solange der Park offen ist, steht je Bereitschaftsraum ein Trupp in Zivil draußen (Abnahmepunkt 17); an eine stehende Bahn fahren vier bis zwölf vom Evakuierungsteam, so viele das Zeitziel braucht; ein kurzer Schub vor dem zweiten Launch von Volldampf bringt den Zug auf die 45 km/h des Auftrags; bei Gewitter fassen die fünf Hallen ein Drittel ihrer Fläche; Ware je Betrieb nach dem gemessenen Zulauf | `docs/park/sim-bund.md`, S33 bis S35, G16 |
 
 ## Offene Punkte, die im Auftrag fehlen
 

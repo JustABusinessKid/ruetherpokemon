@@ -20,10 +20,12 @@ export const ROHR_REPARATUR_MIN = 90;        // Detailbuch I
 export const HALLE_GRAD = 13;                // Auftrag 7, Detailbuch I
 export const DICHTE_GELB = 2, DICHTE_ROT = 4;   // Auftrag 16
 export const RAEUMUNG_ZIEL_MIN = 25;         // Detailbuch I
+export const RAEUMUNG_HOECHSTENS_MIN = 90;   // Annahme: länger wartet die Zentrale nicht auf die Zählung aus gaeste, dann geht das Team die Welten ab
 export const SANI_ZIEL_SEK = 180, BEREIT_ZIEL_SEK = 60;   // Auftrag 11
 export const BESUCHER_TAG = 8500;            // Detailbuch J: Hauptsaison
 export const OEFFNUNG = { auf: 540, zu: 1200, maschinenZu: 1320, hotelZu: 1380 };   // sim.md: 9 bis 20 Uhr, 22 Uhr, 23 Uhr
 export const DIENST = { von: 390, bis: 1320 };   // Auftrag 13, Detailbuch H: Tagdienst von 6:30 (Früh) bis 22:00 Uhr (Spät). Nachts bleiben Sicherheit, Bereitschaft und Zentrale
+export const FRUEHSTUECK = 420;              // Auftrag 13: 7:00 Uhr öffnen die Cafés, die Hotelgäste gehen durch die Tore zwischen den Welten
 export const RUNDGANG = 510;                 // Auftrag 13: 8:30 Uhr geht der Betriebsleiter den Park ab
 export const NOTFALL_HOEHER = 4;             // Auftrag 11: vier im Evakuierungsteam sind höher qualifiziert
 export const ZAUN_M = 2.8;                   // Auftrag 11
@@ -47,6 +49,7 @@ export const PLAN = {
 export const GEHEN = { helfer: 2.5, trage: 1.2, kind: 0.9, raeumung: 1.0 };   // m/s
 // Evakuierung einer Bahn ab der Anordnung: Anfahrt des Teams, dann die Gäste nacheinander aus den Bügeln (je Helferpaar), der letzte geht über Steg und Treppe.
 export const EVAKUIERUNG = { gastSek: 15, liegendSek: 30, stegM: 30, stegMs: 0.7, treppeMs: 0.25 };   // liegend: der Flying Coaster; stegM bis zur nächsten Treppe; treppeMs: Höhenmeter je Sekunde
+export const ABLASS = { nachSek: 60, ms: 0.5 };   // Notablass der Gondel am Leuchtturm: Beginn und Tempo wie NOT.nach und NOT.turm in bahnen/fahrt.js
 export const AUFTRAG_MIN = 60;               // so lange bleibt ein geschicktes Team vor Ort, wenn der Befehl nichts anderes sagt
 export const GRENZEN = { ausMin: [1, 240], dichte: [DICHTE_ROT, 10], minuten: [5, 480] };   // was ein Befehl höchstens verlangen kann: Netz 4 Stunden weg (Batteriepuffer, Detailbuch G5), 10 Personen je m² stehen Schulter an Schulter
 /** Feste Durchsagen. Sie nennen niemanden und sind die einzigen, die hinausgehen, solange ein Kind vermisst wird. */
