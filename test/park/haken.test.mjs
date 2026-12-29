@@ -363,3 +363,10 @@ test('Eigenleben, gesetzt: Liste und Anfang der Figurenkennung kommen aus der We
   mitWelt({ eigenleben: { gewohnheiten: { christian: [H] }, figur: 'hakenprobe-' } }, () => { assert.equal(figVon('micha'), 'hakenprobe-micha'); assert.equal(allein(), 'hakenprobe'); });
   mitWelt({ eigenleben: { gewohnheiten: {} } }, () => { assert.equal(figVon('micha'), 'familie-micha'); assert.equal(allein(), undefined, 'ohne Liste bleibt er stehen'); });
 });
+
+// ---------- 12. Planeintrag nr ----------
+test('Planeintrag nr: genau dieser Platz der Liste; ist er vergeben, gilt die Vorgabe (irgendein freier)', () => {
+  const plan = [{ von: '05:30', ort: 'la-sal', platz: 'sitz', nr: 5 }], l = K.stellen('la-sal', 'sitz'); K.installPaket({ id: 'platzprobe', figuren: [{ id: 'platzprobe-a', name: 'A', tag: plan }, { id: 'platzprobe-b', name: 'B', tag: plan }] });
+  const W = welt().welt.figuren, [a, b] = ['a', 'b'].map(q => F.figur(W, `platzprobe-${q}`).plan[0]);
+  assert.deepEqual([a.x, a.y], [l[5][0], l[5][1]]); assert.ok(b.pi >= 0 && b.pi !== 5);
+});
