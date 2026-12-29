@@ -96,7 +96,10 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P75 | `shops`: Läden 9 bis 20 Uhr, Waren kosten je Stück und nicht je Kopf; die Lieferung dauert eine Stunde | `js/park/shops/laeden.js, bote.js` |
 | P76 | `shops`: Andenken und Fotos kommen immer in die Eigentümersuite 528 im Hafenhotel, sechs Plätze und vier Rahmen | `js/park/shops/suite.js` |
 | P77 | `shops`: Fotodruck nur an den acht Bahnen, deren Karte einen Fotostand hat; ein Abzug kostet 12 € | `js/park/shops/foto.js` |
-| P78 | `shops`: Die vier Karten aus den Läden zeigen die Eingänge der versteckten Unterkünfte als Kreuze im Plan, ohne Namen | `js/park/shops/index.js` |
+| P78 | `shops`: Die vier Karten aus den Läden zeigen die Eingänge der versteckten Unterkünfte als Kreuze im Plan, ohne Namen; im Kästchen, wenn der Eingang unter der Erde oder in einem Haus liegt | `js/park/shops/index.js` |
+| P79 | `kueche`: Die fünfzehn mobilen Stände haben von 12 bis 14 Uhr offen, wie im Rechenkern, je mit einem Menschen dahinter | `js/park/kueche/bau.js, lokale/` |
+| P80 | `kueche`: Wer abends nicht da ist, findet den Eigentümerzettel morgens unter der Tür | `js/park/kueche/zettel.js` |
+| P81 | `kueche`, `shops`: Laune und Ruf gibt es für dieselbe Geste einmal am Tag, die Geste selbst bleibt | `js/park/kueche/bau.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

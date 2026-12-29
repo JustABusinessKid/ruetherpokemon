@@ -8,7 +8,9 @@ import { summe } from '../../js/park/kueche/zettel.js';
 import { cleanShops, stand } from '../../js/park/shops/stand.js';
 import { STAENDE, aufDemBild } from '../../js/park/shops/foto.js';
 import { PLATZ } from '../../js/park/shops/suite.js';
-import { planEbenen } from '../../js/park/shops/index.js';
+import { planEbenen, KREUZE } from '../../js/park/shops/index.js';
+import { stand as kueche } from '../../js/park/kueche/zettel.js';
+import { nutze } from '../../js/ibiza/kleider.js';
 import { kuerzeste } from '../../js/park/shops/laeden.js';
 
 const LAEDEN = ['mechanikerladen', 'schiffskammer', 'tempelwaechter', 'arktisstation'].map(l => `shops-${l}`);
@@ -53,10 +55,12 @@ test('Bote nach Wahl: An der Kasse ins Hotel oder zum Ausgang, Angezogenes und H
 });
 
 test('Kleidung wirkt: Weste in den Tempelsaal, Parka in die Eisbar, Ölzeug hält den Regen ab', () => {
-  const T = welt('18:30'), k = T.welt.kontext(), tempel = 'park-pyramide.tempelsaal', eis = 'park-eisbar', ziel = [tempel, eis].map(o => (ORTE[o] ? o : Object.keys(ORTE).find(x => x.includes(o.split('.').at(-1).replace('park-', '')))));
+  const T = welt('18:30'), k = T.welt.kontext(); kueche(k).tisch = { tag: k.l.tag, um: 1110 }; // der Tisch ist frei: Jetzt entscheidet nur noch die Kleidung
+  const tempel = 'park-pyramide.tempelsaal', eis = 'park-eisbar', ziel = [tempel, eis].map(o => (ORTE[o] ? o : Object.keys(ORTE).find(x => x.includes(o.split('.').at(-1).replace('park-', '')))));
   const art = () => ziel.map(o => zugang(o, T.welt.kontext())); const vorher = art(); wirke({ gib: { 'shops-weste': 5, 'shops-parka': 5 } }, k);
   kleide(T, 'shops-weste'); const mitWeste = art()[0]; kleide(T, 'shops-parka'); const mitParka = art()[1];
   assert.notDeepEqual([mitWeste.ok && vorher[0].ok, mitParka.ok && vorher[1].ok], [true, true], 'ohne kommt man nicht hinein'); assert.ok(mitParka.ok, mitParka.grund);
+  assert.equal(vorher[0].ok, false); assert.match(vorher[0].grund, /etwas Feines|Leihsakko/, 'ohne Weste scheitert es an der Kleidung, nicht am Tisch'); assert.equal(mitWeste.ok, true, mitWeste.grund); assert.equal(art()[0].ok, false, 'der Parka ist nichts Feines'); assert.equal(vorher[1].ok, false);
   assert.ok(!/fein|Kleid|Sakko/i.test(mitWeste.grund || ''), mitWeste.grund);
   const nass = d => { const R = testWelt({ wetter: 'regen' }); R.welt.stelle({ zeit: '12:00', wetter: 'regen' }); R.view('park', 280.5, 420.5); R.vor(1); if (d) kleide(R, d); for (let i = 0; i < 20; i++) R.vor(1); return R.welt.kontext().s.werte.nass; };
   assert.ok(nass() > 60); assert.equal(nass('shops-oelzeug'), 0); assert.equal(nass('shops-parka'), 0);
@@ -79,6 +83,26 @@ test('Grabungskiste braucht das Set, gibt dreimal am Tag etwas her und füllt di
 test('Hinter dem linken Regal im Tempelwächter liegt der Gang ins Herz der Pyramide', () => {
   const T = welt(); assert.match(satz(oeffne(T, 'shops-regal')), /Kratzer/); waehl(T, 'roten Buch'); assert.match(satz(oeffne(T, 'shops-regal')), /steht offen/);
   const t = T.welt.figuren.N.kanten['park-pyramide'].find(q => q.zu === 'park-u-herz-der-pyramide'); assert.ok(Math.hypot(t.x + 0.5 - 28.5, t.y + 0.5 - 13.5) < 1.5, 'die Tür ist da, wo das Regal steht');
+});
+
+test('Jedes Kreuz auf den vier Karten ist eine echte Tür: im Freien ein Kreuz, unten oder im Haus ein Kästchen, und der Text nennt die richtige Zahl', () => {
+  const T = welt(), N = T.welt.figuren.N, ziele = [], ZAHL = ['', 'ein', 'Zwei', 'Drei', 'Vier']; T.view();
+  for (const [d, [name, , l]] of Object.entries(KREUZE)) {
+    for (const [x, y, drin] of l) { const m = drin || 'park', R = ORTE[m.replace('park-', 'park.')]?.rect || [0, 0], tuer = N.kanten[m].filter(e => e.x === x - R[0] && e.y === y - R[1]).map(e => e.zu); assert.equal(tuer.length, 1, `${name} ${x}/${y}: ${tuer}`); assert.match(tuer[0], /^park-u-/); ziele.push(tuer[0]);
+      assert.equal(!!drin, !N.kanten.park.some(e => e.zu === tuer[0] && !e.her), `${tuer[0]}: Kästchen heißt, im Freien gibt es keine Tür`); }
+    const D = REG.dinge.get(d), kaesten = l.filter(p => p[2]).length; assert.match(D.text, new RegExp(`${ZAHL[l.length]} Kreuz`, 'i'), d); assert.equal(/Kästchen/.test(D.text), kaesten > 0, d); assert.ok(kaesten < 2, 'der Text spricht von einem');
+  }
+  assert.deepEqual(ziele.map(z => z.slice(7)).sort(), ['dschungelversteck', 'eishoehle', 'grabkammer', 'kanalgrotte', 'maschinenkammer', 'untergrundgrotte', 'unterwasserkapsel', 'wasserfall', 'wasserfallgrotte', 'wurzelhoehle'], 'keine zweimal, keine leere');
+  wirke({ gib: Object.fromEntries(Object.keys(KREUZE).map(d => [d, 1])) }, T.welt.kontext()); const E = planEbenen('park', T.welt.kontext()); assert.deepEqual(E.map(x => x.punkte.length), [2, 3, 4, 1]); for (const x of E) assert.equal(x.linien.length, x.punkte.length * 2);
+});
+
+test('Andenken sagen, wo sie hinkommen: Text, Aufstellen aus der Tasche in der Suite, unterwegs ein Wegweiser', () => {
+  const T = welt(), alle = ['dampfmaschine', 'dreimaster', 'buddelschiff', 'laterne', 'mumie', 'schneekugel', 'polarlicht', 'eisbaer'].map(w => [`shops-${w}`, REG.dinge.get(`shops-${w}`)]);
+  for (const [id, D] of alle) assert.match(D.text, /Suite 528 im Hafenhotel/, id);
+  for (const z of ['shops-buddelschiff', 'shops-mumie']) { const D = REG.dinge.get(z); assert.equal(D.benutzen.text, 'Aufstellen'); wirke({ gib: z }, T.welt.kontext());
+    T.view('park', 187, 116); T.vor(1); let k = T.welt.kontext(); assert.match(nutze(k, z), /Suite 528, fünfter Stock im Hafenhotel/); assert.equal(hat(k.s, z), 1, 'unterwegs bleibt es in der Tasche');
+    T.view('park-hafenhotel-og5', 8, 137); T.vor(1); k = T.welt.kontext(); assert.match(nutze(k, z), /^Platz gefunden: /); assert.equal(hat(k.s, z), 0); assert.ok(stand(k).regal.includes(z)); }
+  const k = T.welt.kontext(); stand(k).regal = stand(k).regal.map(x => x || 'shops-dreimaster'); wirke({ gib: 'shops-schneekugel' }, k); assert.match(nutze(k, 'shops-schneekugel'), /Alle sechs Plätze sind belegt/); assert.equal(hat(k.s, 'shops-schneekugel'), 1);
 });
 
 test('Postkarten kommen beantwortet zurück, Karten zeichnen Kreuze in den Plan, das Fernrohr liest die Schlangen der Simulation', () => {

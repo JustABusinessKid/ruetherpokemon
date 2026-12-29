@@ -15,9 +15,9 @@ Vier Läden aus Detailbuch E, 9 bis 20 Uhr, je acht bis neun Waren, zwei Leute d
 ## Was die Sachen tun
 
 - **Tragen** (an der Figur zu sehen): `schick` Weste, Kapitänsmütze (Tempelsaal) · `warm` Parka, Troyer, Elchpulli, Fellmütze, Stiefel (Eisbar, draußen Laune) · `regenfest` Ölzeug, Parka (Regen macht nicht nass) · `dienst` Mechanikerhose (einmal am Tag hält euch ein Gast für Personal) · dazu `vintage`, `maritim`, `abenteuer`, `peinlich`, `licht` für andere Pakete.
-- **Hinstellen**: Dampfmaschine (anheizen, dampft eine halbe Stunde), Dreimaster, Buddelschiff, Laterne, Mumie Herbert (Augen leuchten nachts), Schneekugel, Polarlichtfoto (leuchtet), Eisbär Bodo. Jedes einmal am Tag benutzbar; morgens hebt die Einrichtung die Laune.
+- **Hinstellen**: Dampfmaschine (anheizen, dampft eine halbe Stunde), Dreimaster, Buddelschiff, Laterne, Mumie Herbert (Augen leuchten nachts), Schneekugel, Polarlichtfoto (leuchtet), Eisbär Bodo. Jedes einmal am Tag benutzbar; morgens hebt die Einrichtung die Laune. Jeder Warentext nennt den Platz (Suite 528). Aus der Tasche benutzt: In der Suite steht es sofort, unterwegs sagt es, wo es hingehört.
 - **Benutzen**: Taschenuhr (Zeit bis Parkschluss), Fernrohr (kürzeste Schlangen aus dem Kern `gaeste`), Kompass, Zahnrad, Kakaobecher, Handwärmer, zehn Postkarten (Antwort am nächsten Tag).
-- **Karten**: Blaupause, Seekarte, Papyrus, Expeditionskarte. Jede ist eine Ebene im Plan mit Kreuzen an den versteckten Eingängen.
+- **Karten**: Blaupause, Seekarte, Papyrus, Expeditionskarte. Jede ist eine Ebene im Plan. Ein Kreuz ist eine Tür im Freien, ein Kreuz im Kästchen liegt in den Servicegängen (Maschinenkammer, Kanalgrotte) oder in einem Haus (Grabkammer in der Pyramide, Eishöhle in der Polarlichterhalle). Zehn Kreuze, zehn Unterkünfte; Notausgänge und Reserveräume fehlen mit Absicht (`KREUZE` in `index.js`).
 - **Grabungskiste** im Tempelwächter: mit Grabungsset dreimal am Tag, sechs Funde (Sammlung `shops-funde`).
 
 ## Fotodruck

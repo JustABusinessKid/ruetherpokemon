@@ -1,6 +1,6 @@
 // Park-Welt, Paket „shops“: Einkäufe wegbringen lassen. Eine Stunde später liegen sie in der Suite oder im Schließfach am Ausgang. Steht ihr gerade in der Suite, klopft der Bote selbst.
 import { wirke, traeger, REG, MIN_MS } from '../../ibiza/kern.js';
-import { und } from '../kueche/bau.js';
+import { und, einmalig } from '../kueche/bau.js';
 import { stand } from './stand.js';
 
 export const DAUER = 60; // Urlaubsminuten
@@ -12,7 +12,7 @@ export const besitzt = (k, d) => { const S = stand(k); return (k.s.tasche[d] || 
 /** Wirkung: d = ein Ding, das gerade in die Tasche kam (null: alles Sendbare) */
 export const schicke = (d, wo = 'hotel') => k => { const S = stand(k); for (const x of d ? [d] : sendbar(k)) { const n = frei(k, x); if (n <= 0) continue; wirke({ nimm: { [x]: n } }, k); S.pakete.push({ d: x, n, wo, ab: k.l.ms + DAUER * MIN_MS, da: false }); } };
 const da = (k, wo) => stand(k).pakete.filter(p => p.wo === wo && p.da), was = l => und([...new Set(l.map(p => name(p.d)))]);
-const auspacken = wo => k => { const S = stand(k), l = da(k, wo); S.pakete = S.pakete.filter(p => !l.includes(p)); for (const p of l) wirke({ gib: { [p.d]: p.n } }, k); wirke({ laune: 3, zaehle: 'shops-ausgepackt', ton: 'catch' }, k); };
+const auspacken = wo => k => { const S = stand(k), l = da(k, wo); S.pakete = S.pakete.filter(p => !l.includes(p)); for (const p of l) wirke({ gib: { [p.d]: p.n } }, k); wirke([{ zaehle: 'shops-ausgepackt', ton: 'catch' }, einmalig('shops-auspacken', { laune: 3 })], k); };
 export function minute(k) {
   const neu = stand(k).pakete.filter(p => !p.da && p.ab <= k.l.ms); if (!neu.length) return; for (const p of neu) p.da = true;
   const hotel = neu.filter(p => p.wo === 'hotel'), aus = neu.filter(p => p.wo === 'ausgang');
@@ -28,4 +28,4 @@ export const punkte = [
 ];
 export const bote = { id: 'shops-bote', name: 'Bote Lasse', look: { hemd: '#B03B2B', hose: '#28282F', haar: '#C98A3C', hut: 'kappe' }, tags: ['personal'], versatz: 0, zeigName: true,
   tag: [{ von: '05:30', weg: true }, { von: '09:30', ort: 'park.mechanikerladen', platz: 'treff', tut: 'lädt Kartons', als: { hand: 'wagen', handFarbe: '#8A5D36' } }, { von: '12:00', ort: 'park.schiffskammer', platz: 'treff', tut: 'lädt Kartons', als: { hand: 'wagen', handFarbe: '#8A5D36' } }, { von: '15:00', ort: 'park.arktisstation', platz: 'treff', tut: 'lädt Kartons', als: { hand: 'wagen', handFarbe: '#8A5D36' } }, { von: '18:00', ort: 'park-kassen.schliessfaecher', platz: 'spind', i: 0, tut: 'füllt Schließfächer', als: { hand: 'tuete' } }, { von: '21:30', weg: true }],
-  nah: [{ r: 3, sagt: 'Vorsicht, Rollwagen.' }], rede: [{ sagt: k => (stand(k).pakete.length ? `Für 528 habe ich noch: ${was(stand(k).pakete)}. Eine Stunde nach dem Kauf ist es da, ich bin nie zu spät. Nur manchmal kaputt.` : 'Vier Läden, zwei Hotels, ein Wagen. Sagen Sie an der Kasse Bescheid, dann trage ich alles in die Suite oder zum Ausgang.'), wahl: [{ text: 'Was ist das Schwerste?', sagt: 'Herbert. Die Mumie. Und er hilft nie mit.' }, { text: 'Danke, Lasse.', wirkung: { ruf: { shops: 1 } }, sagt: 'Er tippt an die Kappe. Der Wagen quietscht auch danke.' }] }] };
+  nah: [{ r: 3, sagt: 'Vorsicht, Rollwagen.' }], rede: [{ sagt: k => (stand(k).pakete.length ? `Für 528 habe ich noch: ${was(stand(k).pakete)}. Eine Stunde nach dem Kauf ist es da, ich bin nie zu spät. Nur manchmal kaputt.` : 'Vier Läden, zwei Hotels, ein Wagen. Sagen Sie an der Kasse Bescheid, dann trage ich alles in die Suite oder zum Ausgang.'), wahl: [{ text: 'Was ist das Schwerste?', sagt: 'Herbert. Die Mumie. Und er hilft nie mit.' }, { text: 'Danke, Lasse.', wirkung: [einmalig('shops-lasse', { ruf: { shops: 1 } })], sagt: 'Er tippt an die Kappe. Der Wagen quietscht auch danke.' }] }] };

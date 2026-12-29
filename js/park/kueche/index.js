@@ -2,7 +2,7 @@
 // Arbeitsanweisung: docs/park/welt.md, Übergabe: docs/park/kueche.md. Was in einem Lokal steht, beschreibt lokale/*.js; bau.js macht daraus Orte, Karten, Punkte, Personal.
 import { sammle, wirke, REG } from '../../ibiza/kern.js';
 import { lokal, engpaesse } from './bau.js';
-import { on as zettelOn, cleanZettel, schreibeAn, QUITTEK, DING } from './zettel.js';
+import { on as zettelOn, cleanZettel, schreibeAn, nachgereicht, QUITTEK, DING, BERICHT } from './zettel.js';
 import { zustaende, nachher } from './gefuehl.js';
 import bild from '../bild/kueche.js';
 import maschinen, { lounge } from './lokale/maschinen.js';
@@ -18,7 +18,7 @@ export default {
   id: 'kueche',
   zustaende, engpaesse, schichten: [bild],
   orte: einer('orte'), karten: einer('karten'), punkte: alle('punkte'),
-  figuren: [QUITTEK, ...alle('figuren')],
+  figuren: [QUITTEK, ...alle('figuren')], anhang: [...alle('anhang'), BERICHT],
   wachen: EXTRA.flatMap(x => x.wachen || []),
   dinge: { ...DING, ...einer('dinge'),
     'kueche-loesche': { name: 'Tüte Lösche', bild: 'park/kueche/tuete-krokant', stapel: 3, text: 'Gebrannte Mandeln in Kohleoptik. Vertreibt die Zeit in jeder Schlange.', benutzen: { text: 'Naschen', wirkung: { satt: 5, laune: 4, nimm: 'kueche-loesche' }, sagt: 'Knackt. Der vor euch dreht sich um und hätte gern eine.' } },
@@ -31,7 +31,7 @@ export default {
   clean: raw => cleanZettel(raw),
   on: {
     serviert: (k, x) => { zettelOn.serviert(k, x); const st = stempelVon[x.K.id]; if (st) sammle(k.s, 'kueche-stempel', st, k); },
-    tag: k => { for (const [d, euro] of Object.entries(LEIHGABEN)) { const n = k.s.tasche[d]; if (!n) continue; schreibeAn(k, { name: `${REG.dinge.get(d).name}, nicht zurückgebracht`, wo: 'Leihgabe', euro, zahl: n, wer: [] }); wirke({ nimm: { [d]: n }, ruf: { kueche: -2 }, tagebuch: `${n > 1 ? `${n} Leihgaben` : 'Eine Leihgabe'} über Nacht behalten. Heute Morgen abgeholt und angeschrieben.` }, k); } },
+    tag: k => { nachgereicht(k); for (const [d, euro] of Object.entries(LEIHGABEN)) { const n = k.s.tasche[d]; if (!n) continue; schreibeAn(k, { name: `${REG.dinge.get(d).name}, nicht zurückgebracht`, wo: 'Leihgabe', euro, zahl: n, wer: [] }); wirke({ nimm: { [d]: n }, ruf: { kueche: -2 }, tagebuch: `${n > 1 ? `${n} Leihgaben` : 'Eine Leihgabe'} über Nacht behalten. Heute Morgen abgeholt und angeschrieben.` }, k); } },
     minute: k => { zettelOn.minute(k); nachher(k); },
   },
 };
