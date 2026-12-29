@@ -472,7 +472,8 @@ export function createWelt(env0) {
     if (F.stand(W, fig, L)?.karte !== karteId) F.setze(fig, karteId, t.x + 0.5, t.y + 0.5, { tut: x.tut || '', als: x.als });
     geholt = geholt.filter(q => q.fig !== fig); gast = null;
     if (!x.rede) { geholt.push({ fig, bis: Infinity }); gast = { fig, wege: [...(x.runde || [])], tuer: [t.x, t.y], danach: x.danach }; return gastSchritt(); }
-    F.hole(W, fig, L, daneben(u), u.y + 0.2, u); geholt.push({ fig, bis: echt + 60_000 }); blase(fig, text(x.ruft, kx()) || 'Halt!');
+    const zu = F.hole(W, fig, L, daneben(u), u.y + 0.2, u), w = zu?.leg && F.wegVon(W, zu.leg); if (w?.len > 6) zu.start -= zu.leg.ms * (1 - 6 / w.len); // Die Tür liegt weit weg (große Karte): Er hat den Weg schon hinter sich, die letzten sechs Felder sieht man ihn kommen
+    geholt.push({ fig, bis: echt + 60_000 }); blase(fig, text(x.ruft, kx()) || 'Halt!');
     if (akt) brichAb(); ziel = null; if (reise) reiseAus();
     oeffneRede({ id: fig.def.id, name: fig.def.name, bild: fig.def.bild, rede: x.rede, ohneMerk: true }, {}, fig);
   }

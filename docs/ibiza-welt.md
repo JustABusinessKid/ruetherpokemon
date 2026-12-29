@@ -948,7 +948,7 @@ Der Rahmen zählt `erwischt` und `wache:<id>` (nicht bei `nebenbei: true`). Vers
 die Stellen ab (immer zur nächsten) und wieder hinaus; `besuch: { figur, ruft, rede }` = sie kommt zur Gruppe und spricht. So arbeitet der Nachtwächter (`weltlauf/schluss.js`): Wer in ein
 geschlossenes Haus einsteigt, bleibt drin, bis ihn jemand vom Haus wirklich sieht (Wache `weltlauf-eingestiegen`). Erste Runde nach acht Minuten, dann alle zwanzig; im Versteck (`VERSTECK`)
 findet er einen selten. Niemand wird ohne sichtbare Figur hinausgeworfen (Sebi, 28.12.2026). Der Lichtkegel ist `bild/nachtwache.js`. Tests: `schluss.test.mjs`.
-`besuch: { …, frei: true }` kommt nur, wenn gerade nichts läuft und nichts offen ist (der Rufer versucht es später wieder). Führt keine Tür der Karte nach `out` (Park), nimmt sie die nächste.
+`besuch: { …, frei: true }` kommt nur, wenn gerade nichts läuft und nichts offen ist (der Rufer versucht es später wieder). Führt keine Tür der Karte nach `out` (Park), nimmt sie die nächste. Ist die Tür weit weg, sieht man die letzten sechs Felder des Wegs.
 
 ### (18) Bildschirme
 

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { testWelt } from './hilfe.mjs';
 import { schreibeAn } from '../../js/park/kueche/zettel.js';
 import { preis, zugang, stellen, REG } from '../../js/ibiza/kern.js';
+import { stand } from '../../js/ibiza/figuren.js';
 
 test('Rahmen: nurEuro zeigt den Zettel statt Sats, sonst bleibt die Zahl; zu und sonst dürfen mit k rechnen', () => {
   const T = testWelt(); T.view(); const k = T.welt.kontext();
@@ -38,6 +39,8 @@ test('Rahmen: Besuch mit frei kommt nur, wenn nichts offen ist, und im Freien au
   T.welt.zu(); T.vor(2); assert.equal(T.welt.blatt?.name, 'Frau Quittek');
   const l = T.welt.figuren.figs.find(f => f.id === 'kueche-quittek').lokal.leg, d = (x, y) => Math.hypot(x - v.u.x, y - v.u.y);
   assert.ok(d(l.x0, l.y0) <= Math.min(...T.welt.figuren.N.kanten.park.map(q => d(q.x, q.y))) + 3, 'aus der nächsten Tür');
+  const steht = () => { const f = T.welt.figuren.figs.find(q => q.id === 'kueche-quittek'), p = stand(T.welt.figuren, f, T.welt.lage); return d(p.x, p.y); };
+  assert.ok(steht() < 9, `sie ist gleich zu sehen, auch wenn die Tür weit weg ist: ${steht()}`); T.welt.takt(16); T.e.t += 6000; T.welt.takt(16); assert.ok(steht() < 4, `und kommt heran: ${steht()}`);
 });
 
 test('Beschriftung der Figuren: „fi“ bleibt lesbar (der Abstand schaltet die Ligatur der Pixelschrift ab, bevor gemessen wird)', async () => {
