@@ -315,6 +315,8 @@ test('Plan-Ebenen, gesetzt: paket.planEbenen(karte, k) steht im Blatt, die Oberf
   assert.deepEqual(T.welt.blatt.ebenen, [{ id: 'hakenprobe-gaenge', name: 'Gänge', farbe: '#3FC1B0', linien: [[[10, 10], [20, 10], [20, 30]]], punkte: [[20, 30], [40, 44, 'Zugang']] }]); assert.deepEqual(PROBE.gefragt.at(-1), ['out', true]);
   T.welt.zu(); const S = testWelt(); S.view('stadt', 300, 260); S.welt.plan(); assert.equal(PROBE.gefragt.at(-1)[0], 'stadt', 'gefragt wird mit der Karte des Plans'); assert.deepEqual(S.welt.blatt.ebenen.map(e => e.id), ['hakenprobe-rohre'], 'auch auf einer Karte mit eigenem Plan'); S.welt.zu();
   const D = testWelt(); D.view('dach', 112, 112); D.welt.plan(); assert.equal(PROBE.gefragt.at(-1)[0], 'dach'); assert.ok(!('ebenen' in D.welt.blatt), 'ohne Ebenen für diese Karte bleibt das Blatt, wie es war');
+  const planVon = karte => { const H = testWelt(); H.view(karte, 30, 30); H.welt.plan(); return PROBE.gefragt.at(-1)[0]; };
+  assert.equal(planVon('lobby-palace'), 'out', 'ein Raum des Resorts zeigt den Hotelplan'); mitWelt({ haupt: 'lobby-palace' }, () => assert.equal(planVon('lobby-palace'), 'lobby-palace', 'WELT.haupt: Die Hauptkarte einer zweiten Welt hat ihren eigenen Plan'));
   await mitSeite(async ({ made, hoert, dom }) => {
     const plan = schreiber(), neu = document.createElement, cv = Object.assign(dom(), { width: 640, getContext: () => plan.g }); document.createElement = (...a) => Object.assign(neu(...a), { firstChild: cv }); // die Zeichenfläche des Plans schreibt mit
     const { createUi, maleEbenen } = await import('../../js/ibiza/ui.js'), ui = createUi(dom(), dom()), b = { art: 'plan', orte: [], rest: 0, wahl: null, leute: [], b: 224, bilder: {}, ebenen: T.welt.blatt?.ebenen || PROBE.planEbenen('out') };

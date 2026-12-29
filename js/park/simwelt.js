@@ -30,21 +30,24 @@ function ereignis(z, { tag, minute, modul, art, ort, schwere = 1, text = '' }) {
   z.log.push({ tag, minute, modul, art, ort: typeof ort === 'string' ? ort : '', schwere, text }); if (z.log.length > MERKT) z.log.shift();
   if (schwere >= MELDE_AB && lebt.laut) lebt.k.meld.push({ art: 'text', text });
 }
-const gueltig = z => z && Number.isInteger(z.tag0) && Number.isInteger(z.bis);
+const gueltig = z => z && Number.isInteger(z.tag0) && Number.isInteger(z.bis) && z.bis >= 0;
 function schritt(k) { // bis: die nächste Parkminute, die noch zu rechnen ist (gezählt ab Tag 1, 0 Uhr)
   const { s, l } = k; let z = s.pakete.sim;
-  if (!gueltig(z)) z = s.pakete.sim = { v: 1, tag0: l.tag - l.wt, bis: -1, blitz: false, stand: null, log: [] };
+  const um = () => { const p = parkzeit(l, z.tag0); return (p.tag - 1) * TAG + p.minute; };
+  if (!gueltig(z)) { z = s.pakete.sim = { v: 1, tag0: l.tag - l.wt, bis: 0, blitz: false, stand: null, log: [] }; z.bis = um() - um() % TAG; } // erster Besuch: der heutige Tag ab 0 Uhr
   if (lebt?.z !== z) { lebt = { z, S: null, k, laut: false }; lebt.S = starte(z); }
   lebt.k = k;
-  const p = parkzeit(l, z.tag0), heute = (p.tag - 1) * TAG, jetzt = heute + p.minute;
+  // Die Module rechnen nur vorwärts, ein Tag zweimal zählte doppelt. Steht die Uhr hinter dem schon Gerechneten, wartet der Park bis zu einer Stunde, bis sie es einholt
+  // (das Handy stellt seine Uhr nach). Ist es mehr (Event-Datum zurückgestellt), rückt tag0 um ganze Wochen: Es folgt der nächste Parktag mit diesem Wochentag
+  let jetzt = um(); const voraus = z.bis - 1 - jetzt;
+  if (voraus > STUNDE) { z.tag0 -= 7 * Math.ceil(voraus / (7 * TAG)); jetzt = um(); } else if (voraus >= 0) return lebt.S;
   const rechne = ende => { while (z.bis < ende) { // lange Strecken (Schlaf, erster Besuch) in halben Stunden, die letzte Stunde und den Alltag Minute für Minute
     const ab = z.bis, dt = ab % GROB === 0 && jetzt - ab >= STUNDE + GROB ? GROB : 1;
     z.bis += dt; // vor dem Takt: Wirft ein Modul, hängt die Simulation nicht für immer an dieser Minute
     lebt.laut = jetzt - ab < STUNDE; // was im Schlaf geschah, steht im Protokoll und wird nicht durchgesagt
     lebt.S.tick({ tag: Math.floor(ab / TAG) + 1, minute: ab % TAG, dt });
   } };
-  if (z.bis > jetzt) { if (z.bis > jetzt + 1) z.bis = heute; else return lebt.S; } // Uhr zurückgestellt: heute noch einmal; sonst ist diese Minute schon gerechnet
-  if (jetzt - z.bis > TAG) { if (z.stand) rechne(Math.ceil(z.bis / TAG) * TAG); z.bis = heute; } // erster Besuch oder länger als einen Tag weg: den angefangenen Tag zu Ende, dann mit dem heutigen um 0 Uhr weiter
+  if (jetzt - z.bis > TAG) { if (z.stand) rechne(Math.ceil(z.bis / TAG) * TAG); z.bis = jetzt - jetzt % TAG; } // länger als einen Tag weg: den angefangenen Tag zu Ende, dann mit dem heutigen um 0 Uhr weiter
   if (!!l.wetter.gewitter !== z.blitz) { z.blitz = !z.blitz; if (z.blitz) lebt.S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'gewitter' }); } // blitzt es in der Welt, läuft auch der Ablauf der Zentrale
   rechne(jetzt + 1);
   z.stand = lebt.S.speichern();

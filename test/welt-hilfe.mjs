@@ -108,8 +108,9 @@ const bild = (b, was) => { if (b) assert.ok(datei(`art/${b}.png`), `${was}: art/
 // wenn view() nichts nennt; die Karte gilt auch für Punkte ohne Ort), t: Startzeit der Testwelt (echte ms), pfade: id => Dateien, die jedes Paket braucht,
 // gesichter: Kennungen mit echtem Gesicht (sprites/<id>.png), missionen: { '<id>': Mission } für Startpunkte.
 // mission: Karte → Missionskennung der Ansicht (Vorgabe wie karteVon in welt.js), wetterlagen: feste Wetter, bei denen jede Figur eine Stelle haben muss.
+// marken: Muster weiterer Markennamen, die in keinem Text dieser Welt stehen dürfen (MARKEN oben gilt immer).
 // → { datei, testWelt, kleide, ohneZufall, fakeG, verweise, pruefePaket, pruefeNaehte }
-export function weltHilfe({ orte: ORTE, orteDatei = 'dem Ortsverzeichnis der Welt', karten: KARTEN, start: START, t: T0, pfade, gesichter, missionen, mission = karte => `ibiza-${karte}`, wetterlagen = ['schoen', 'regen', 'flut', 'nachflut'] }) {
+export function weltHilfe({ orte: ORTE, orteDatei = 'dem Ortsverzeichnis der Welt', karten: KARTEN, start: START, t: T0, pfade, gesichter, missionen, mission = karte => `ibiza-${karte}`, wetterlagen = ['schoen', 'regen', 'flut', 'nachflut'], marken = null }) {
   const GESICHTER = new Set(gesichter);
   // Ort in Paketdaten: Kennung aus dem Ortsverzeichnis, '@merker' (Verweis) oder 'kind:<art>' / 'tag:<merkmal>' (alle Orte dieser Art)
   const ortDa = id => !!ORTE[id] || /^@[a-z0-9-]+$/.test(id) || (/^(kind|tag):/.test(id) && Object.values(ORTE).some(O => (id.startsWith('kind:') ? O.kind === id.slice(5) : O.tags.includes(id.slice(4)))));
@@ -163,7 +164,7 @@ export function weltHilfe({ orte: ORTE, orteDatei = 'dem Ortsverzeichnis der Wel
       if (['wirkung', 'ein', 'aus', 'zurueck'].includes(k) && (plain(v) || Array.isArray(v)) && !wo.includes('.kostet')) wirkung(v, wo);
       if (k === 'bild' && typeof v === 'string') bild(v, wo);
       if (k === 'effekt') for (const e of arr(v)) assert.ok(EFFEKT_ARTEN.includes(e?.art), `${wo}: Effekt „${e?.art}“ gibt es nicht (${EFFEKT_ARTEN.join(', ')})`);
-      if (typeof v === 'string') assert.ok(!MARKEN.test(v), `${wo}: „${v}“ nennt einen Markennamen`);
+      if (typeof v === 'string') assert.ok(!MARKEN.test(v) && !marken?.test(v), `${wo}: „${v}“ nennt einen Markennamen`);
     });
 
     // Figuren: vollständiger Tag (beginnt um 05:30), bekannte Orte und Plätze, Bedingungen nur aus der Welt, Bilder vorhanden

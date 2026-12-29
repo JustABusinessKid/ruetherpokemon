@@ -19,7 +19,9 @@ Es gelten alle Regeln aus `docs/ibiza-welt.md` („Regeln“). Dazu:
 - **Name.** „Imaginelane“ steht am Tor, wenn die Familie den Park gewinnt. Nach der Übernahme tauft Christian ihn „Rütherland“. Welten und Orte behalten ihre
   Namen. Texte schreiben den Namen nie fest hinein, sie fragen den Merker: `k => (k.s.flags['eigentuemer-umbenannt'] ? 'Rütherland' : 'Imaginelane')`.
   Denselben Merker liest `js/jahr/park.js` für Banner, Event-Screen und Charter-Ziel. Gesetzt wird er nur vom Paket `eigentuemer`.
-- **Keine Marken**, auch keine verfremdeten: keine Freizeitparks, Filmreihen, Bahnhersteller, Getränke, Funkgeräte. `pruefePaket` schlägt bei bekannten an.
+- **Keine Marken**, auch keine verfremdeten: keine Freizeitparks, Filmreihen, Bahnhersteller, Getränke, Funkgeräte. `pruefePaket` liest jeden
+  festen Text des Pakets, der Tageslauf in `rahmen.test.mjs` die Blätter, die Leiste und die Meldungen eines Tages; beide schlagen bei den Namen in `MARKEN` an (`test/park/hilfe.mjs`, dazu die Liste aus `test/welt-hilfe.mjs`).
+  Was dort nicht steht, findet kein Test.
 - **Echte Gesichter** nur für die fünf Rüthers, Moshe und Maita. Personal, Gäste, Stefan, die Rubberts, Jörg, Jana, Finn werden gezeichnet.
 - **Jeder Spieler führt seinen eigenen Park.** Stände werden nicht geteilt, der Vergleich läuft über die Rangliste. Online-Arten hängt der Park noch nicht ein.
 - **Weiche Simulation.** Der Park läuft immer weiter: kein Bankrott, keine Schließung, keine verlorene Partie. Wer nichts entscheidet, bekommt den Stellvertreter.
@@ -82,9 +84,11 @@ Voll beschrieben in `docs/ibiza-welt.md`, „Zweite Welt: Haken“. Für Pakete 
 
 - **Türziel** `'<karte>:<x>,<y>'`: Die Tür führt auf genau dieses Feld der anderen Karte, die Gegenrichtung entsteht von selbst. `'<karte>'` führt an die passende Tür der
   Zielkarte (höchstens vier Felder daneben), `'back'` hinaus. `out` gibt es im Park nicht, die Hauptkarte heißt `park`.
-- **Plan-Ebenen:** `planEbenen(karte, k)` am Paket → `[{ id: '<paket>-…', name, farbe, linien, punkte }]`, je Ebene ein Schalter unter dem Plan.
+- **Plan-Ebenen:** `planEbenen(karte, k)` am Paket → `[{ id: '<paket>-…', name, farbe, linien, punkte }]`, je Ebene ein Schalter unter dem Plan. `karte` ist die Karte, die der Plan
+  zeigt: `'park'`, auch wenn die Gruppe in den Gängen oder in einem Haus steht. `linien` und `punkte` stehen in deren Feldern (die Gänge liegen deckungsgleich darunter).
 - **Stand einer Aktivität:** `stand: k => '86 km/h · 31 m'` ersetzt die Zeile unter dem Balken.
-- **Durchsage:** `k.meld.push({ art: 'text', text })` in `on.minute`; höchstens vier warten in der Reihe.
+- **Durchsage:** `k.meld.push({ art: 'text', text })` in `on.minute`; höchstens vier warten in der Reihe. Meldungen derselben Minute stehen bis zu dritt in einer Zeile,
+  mit ` · ` verbunden: Ein Test sucht den Text in der Zeile (`T.e.gesagt.some(x => x.includes(text))`), nicht als ganze Zeile.
 - **Nicht im Park:** `abfuehren: true` an einer Wache (führt an die Rezeption des Resorts), `STADTPAKETE`, `K.fern`.
 
 ## Feste Kennungen
@@ -238,6 +242,9 @@ vorfaelle(k)                                       // die letzten 60 Ereignisse 
 - **Tag 1 ist ein Montag** wie im Vertrag. `tag0` ist der Montag der Woche, in der die Gruppe den Park zum ersten Mal betritt. Der Wochentag der Simulation ist immer der der Welt.
 - **Wie weit nachgerechnet wird.** Alltag und die letzte Stunde Minute für Minute, längere Strecken (Schlaf, erster Besuch) in halben Stunden. Wer länger als einen Parktag weg war, bekommt den angefangenen
   Tag zu Ende gerechnet, die Tage dazwischen fallen weg, und es geht mit dem heutigen ab 0 Uhr weiter.
+- **Der Park rechnet nur vorwärts.** Wird die Uhr zurückgestellt (Event-Datum im Debug-Menü), rückt `tag0` um ganze Wochen: Der angefangene Parktag läuft zu Ende, dann folgt der nächste mit dem Wochentag der
+  Welt. Die Tagesnummer springt dabei um bis zu sieben, kein Tag wird zweimal gerechnet, der Stand bleibt. Steht die Uhr höchstens eine Stunde zurück, wartet der Park, bis sie ihn einholt. Jeder Takt
+  hält sich an `docs/park/sim.md`: `tag` ab 1, `minute` 0 bis 1439.
 - **Wetter.** Die Module lesen `lies('wetter')` = `{ sorte: 'sonne' | 'regen' | 'gewitter', gewitterKm }` aus der Welt. Beginnt dort ein Gewitter, bekommt die Zentrale einmal den Befehl
   `{ art: 'ausloesen', ablauf: 'gewitter' }`.
 - **Durchsagen.** Ereignisse ab Stufe 3 sagt die Welt an, sofern sie höchstens eine Stunde her sind; mit den sechs echten Modulen sind das rund zehn am Parktag. Alles steht im Protokoll (`vorfaelle`).

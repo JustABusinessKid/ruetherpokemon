@@ -19,7 +19,7 @@ export const KARTEN = {
     '#............................#',
     '#............................#',
     '##############################',
-  ], { g: tuer('Abgang', 'park-gaenge:4,3'), h: tuer('Probehotel', 'park-hafenhotel-og5') }, { frei: true }),
+  ], { g: tuer('Abgang', 'park-gaenge:4,3'), h: tuer('Probehotel', 'park-hafenhotel-og5') }, { frei: true, plan: [['park.probebank', 'Probebank', 'weg'], ['park-hafenhotel-og5.zimmer-528', 'Eigentümersuite', 'haus']] }),
   'park-gaenge': karte('park-gaenge', 'Probegang', 'ibizain', ['####a#########', '#............#', '#..PP........#', '#..PP........#', '##############'], { a: tuer('Aufgang', 'park:5,6') }),
   'park-hafenhotel-og5': karte('park-hafenhotel-og5', 'Probesuite', 'ibizain', ['##########', '#........#', '#........#', '#..PP....#', '#..PP....#', '####x#####'], { x: tuer('Ausgang', 'back') }),
 };

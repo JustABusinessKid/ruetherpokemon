@@ -1687,6 +1687,7 @@ dieser Haken: Ohne sie gilt an jeder Stelle, was bisher galt. Je Haken stehen zw
 | Feld | Lesestelle | Vorgabe (Ibiza) |
 |---|---|---|
 | `id`, `stand` | keine im Rahmen: Angaben für den Einstieg in `js/app.js` (Kennung in der Nutzlast von `emit('welt')`, Schlüssel des Spielstands) | `'ibiza'` |
+| `haupt: '<karte>'` | `welt.js` `inselId` (Plan, goldene Spur), `js/app.js` (Landung, Türen) | `'out'`. Die Hauptkarte einer zweiten Welt zeigt ihren eigenen Plan, auch ohne `welt.hin` und `welt.zurueck` |
 | `phasen: { pool: 'Vormittag' }` | `uhr.js` `phaseName`, darüber `wege.js` `phaseWort` (Kopfzeile, Warten, Test-Blatt) | Namen aus `PHASEN`; die Kennungen bleiben |
 | `mahlzeiten: [[von, bis, Name, Ort]]` | `wege.js` `programm` | drei im La Sal; `[]` = keine, ohne Ort steht der Eintrag ohne „Hin“ im Programm |
 | `themenOrt: [trocken, nass]` | `wege.js` `programm` | `['the-stage', 'lobby-palace.salinas']` |
@@ -1713,7 +1714,7 @@ Schlüssel in `worte`, die der Rahmen liest: `tasche` (Knopf der Leiste und Übe
   der Welt den Ort kennt.
 - **Nicht für eine zweite Welt:** `abfuehren: true` an einer Wache. Es führt an die Rezeption der Lobby (`entdecken/rezeption.js`).
 - **Plan-Ebenen:** `paket.planEbenen(karte, k)` → `[{ id, name, farbe, linien: [[[x, y], …], …], punkte: [[x, y], …] }]` in Feldern der Karte des Plans
-  (`'out'` oder die Karte mit eigenem Plan). `wege.js` `planEbenen` sammelt sie ein, das Blatt `plan` trägt `ebenen` (nur wenn es welche gibt), die
+  (`'out'` oder die Karte mit eigenem Plan, in einer zweiten Welt `WELT.haupt`). `wege.js` `planEbenen` sammelt sie ein, das Blatt `plan` trägt `ebenen` (nur wenn es welche gibt), die
   Oberfläche stellt je Ebene einen Schalter unter den Plan (anfangs aus) und zeichnet sie (`ui.js` `maleEbenen`). Die Kennung beginnt mit `<paket>-`.
 - **Stand einer Aktivität:** `stand: k => 'Text'` an einer Aktivität ersetzt die Zeile unter dem Balken („11:05 Uhr, noch 4 Min.“), in jedem Bild neu gefragt.
   Nicht bei Vorstellungen (`bis`): Dort steht die Nummer.
