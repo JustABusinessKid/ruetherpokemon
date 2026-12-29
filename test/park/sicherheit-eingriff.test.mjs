@@ -40,7 +40,7 @@ test('Fragen, die nur unter Umständen kommen: Räumung ganz oder nur eine Welt,
   for (const wahl of ['evakuieren', 'warten']) {
     const T = welt(), f = los(T, 'strom', { ausMin: 60 }); let treppe = false; entscheide(K(T), f, 'zuege', wahl);
     const a = (() => { for (let i = 0; i < 160; i++) { T.vor(1); const k = K(T); treppe ||= spiel(k, k.l, k.s).dinge.some(o => o.form === 'treppe'); const x = fach(T.e.save).akten.find(q => q.id === f.id); if (x) return x; } })();
-    if (a.wahl.zuege) { assert.equal(a.wahl.zuege, wahl); assert.equal(treppe, wahl === 'evakuieren'); } else assert.ok(!treppe);
+    assert.equal(a.wahl.zuege, wahl); assert.equal(treppe, wahl === 'evakuieren');
   }
   const G = welt(), g = los(G, 'gewitter'); assert.equal(zuEnde(G, g.id).wahl.freigabe, 'freigeben');
 });

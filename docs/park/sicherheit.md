@@ -1,7 +1,48 @@
 # Paket sicherheit: Störfälle
 
-Die neun Abläufe in der Welt: Zentrale, Bereitschaft, Durchsagen, Alarm.
+Die neun Abläufe aus Detailbuch I kommen von selbst (`js/park/sim/sicherheit`, `docs/park/sim-sicherheit.md`), sind auf der Karte zu sehen und lassen sich lenken. Das Paket rechnet keine Regel nach: Es liest
+den Stand, stellt die Leute hin und gibt Befehle ab.
 
-Rechenkern: `js/park/sim/sicherheit/` (`docs/park/sim-sicherheit.md`).
+## Was da ist
 
-Stand: leer. Hier steht die Übergabe, sobald das Paket gebaut ist (Form: `docs/park/welt.md`, „Übergabe“).
+| Teil | Datei |
+|---|---|
+| Fälle lesen, entscheiden (sofort oder vorab), Akten für morgen, Funkmeldungen, Tore bei „Nur diese Welt“ | `lage.js` |
+| Drehbuch: wer, welcher Wagen, welches Ding in jedem Schritt wo steht; Nachspiel; Tag danach | `szene.js` |
+| Bühne: holt Figuren aus dem Vorrat, schickt sie auf echten Wegen, lässt Wagen halten, wenn die Familie davorsteht | `buehne.js` |
+| Zeichnung: Dinge, Fahrzeuge, Hubschrauber, Rauch, Wasser, dunkle Räume, Lagewand, Drohnen | `bild.js` (Bildschicht) |
+| Gespräch am Funk und vor Ort, neun Arten mitzuhelfen, Wachen am Landeplatz und bei Alarmstufe Rot | `funk.js` |
+| Zentrale mit fünf Plätzen rund um die Uhr, drei Bereitschaftsräume (4, 3, 3), zwei Sanitätsstationen, Drohnenpilotin, Plan-Ebenen | `zentrale.js` |
+| Zwei Drohnen: fliegen hin, sehen, melden | `drohnen.js` |
+| Kleidung, Namen, Vorrat (75 Figuren), was Gäste sagen | `figuren.js` |
+| 28 gemalte Bilder, erzeugt von | `art/park/sicherheit/male.py` |
+
+Ablauf für den Spieler: Meldung über Funk, Knopf „Funk: entscheiden“ oben links. Das Gespräch sagt, was geschieht, was als Nächstes zu entscheiden ist und was daraus folgt. „Wir kommen hin“ führt an den Ort.
+Dort steht, wer zuständig ist, führt dasselbe Gespräch und lässt mithelfen. Ohne Antwort entscheidet die Zentrale. Am nächsten Tag (9 bis 18 Uhr) steht am Ort, was davon übrig ist.
+
+## Kennungen für andere
+
+- Ereignisse wie in `welt.md`: `sicherheit-kind`, `-stillstand`, `-notfall`, `-gewitter`, `-stromausfall`, `-rohrbruch`, `-kaelte`, `-gedraenge`, `-raeumung`. Sie gelten, solange der Ablauf läuft.
+- `sicherheit-dunkel` (`ohneStrom`) steht nie in der Lage: `bild.js` gibt es nur der Lichtschicht mit, wenn an einem Ort der Strom fehlt. Wer das abfragen will, nimmt `licht(k, wo)`.
+- Tag `sicherheit` an allen Diensten, `gast` an den Gästen der Bühne, `sicherheit-feuer` an der Feuerwehr.
+- Zähler: `sicherheit-faelle`, `-entschieden`, `-geholfen`, `-streifen`. Mithelfen gibt je einen Punkt Ruf bei Personal und Gästen.
+- Spielstand: `s.pakete.sicherheit` = Vorentscheide, Hilfe, laufende Fälle, höchstens zwölf Akten, geschickte Streifen. `clean` prüft jedes Feld.
+
+## Was es liest
+
+`simwelt.js`: `park`, `stoerfaelle`, `parkzeit`, `licht`, `dichte`. Tabellen aus `PARK.sicherheit` (Tore, Sammelplätze, Defis). Kein anderes Inhalts-Paket.
+
+## Gemessen
+
+- 29 Tests: `test/park/sicherheit-ablaeufe`, `-eingriff`, `-stub`. Jeder Ablauf läuft von selbst zu Ende, jede Wahl jeder Frage kommt in der Simulation an.
+- Firefox, 412 × 780: alle neun Abläufe, alle sechs Tore von beiden Seiten, sechs Orte ohne Strom, Tag danach an fünf Orten, echtes Tippen auf Funk, Figur und Mithelfen. Bild in der vollen Gasse:
+  Mittel 16,7 ms, 95 von 100 Bildern unter 21 ms.
+
+## Fehlt
+
+- Die 20 vom Standarddienst und die 20 in Zivil laufen keine sichtbare Runde. Man sieht sie bei Störfällen, an geschlossenen Toren und wenn der Kameraplatz sie schickt.
+- Die zwei Patrouillenwagen am Zaun, die Poller und die Runde auf der Ringstraße sind nicht gezeichnet.
+- Bei der Evakuierung einer Bahn steigen die Leute an einer Stelle der Strecke über die Treppe ab. Stege und Notausstiege in den Hallen sind nicht einzeln gebaut.
+- Nach einem Zeitsprung kann ein Wagen auf der Familie stehen, bis sie weitergeht. Gäste der Bühne laufen über parkende Löschzüge.
+- Draußen wird es bis zu eine Parkminute nach dem Stromausfall dunkel, in den Räumen sofort.
+- Die Bereitschaftsräume, Stationen und Pulte sind auch im Rechenkern `belegschaft` als Stationen geführt. Stellt das Paket `belegschaft` dort ebenfalls Leute auf, stehen sie doppelt.

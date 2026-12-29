@@ -88,6 +88,12 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P58 | `pk-bau-bild`: Nach Parkschluss liegt das Wasser schwarz und still, ab 7 Uhr wird es wieder blau. Die beiden Wasserfälle bleiben hell | `js/park/bild/licht.js` `ZEITEN.ruhe` |
 | P59 | `pk-bau-bild`: Das Pflaster wird in einer Viertelstunde nass und trocknet in gut einer Stunde. Wo Schnee fällt, ist der Himmel zu: kein Mond, keine Sterne, kein Polarlicht | `js/park/wetter.js` `naesseAm`, `js/park/bild/licht.js` `hell` |
 | P60 | `pk-bau-bild`: Auf den beiden Dachkarten liegt ringsum die Stadt aus der Außenkarte, unscharf und dunkler, weil sie tiefer liegt | `tools/park/wetterkarte.py` `daecher()` |
+| P-sicherheit 1 | `sicherheit`: Eine Entscheidung lässt sich sagen, bevor die Frage dran ist. Die Zentrale wendet sie an, sobald es so weit ist. Schweigt die Familie, entscheidet die Zentrale nach der Vorgabe der Simulation | `js/park/sicherheit/lage.js` `entscheide` |
+| P-sicherheit 2 | `sicherheit`: Nach dem Ende eines Störfalls bleibt die Szene 14 Parkminuten stehen und räumt auf. Am nächsten Tag steht von 9 bis 18 Uhr jemand am Ort, am übernächsten nicht mehr | `js/park/sicherheit/lage.js` `NACH`, `gestern` |
+| P-sicherheit 3 | `sicherheit`: „Nur diese Welt“ schließt bei der Räumung alle Tore der betroffenen Welt. Die Simulation sagt nur, dass es vier Minuten kostet; bei Rot öffnet sie alle Tore wieder | `js/park/sicherheit/lage.js` `toreDerWelt` |
+| P-sicherheit 4 | `sicherheit`: Kurz vor der Landung holt die Feuerwehr die Familie vom Landeplatz, bei Alarmstufe Rot bringt der Sicherheitsdienst sie zum nächsten Sammelplatz. Vom Landeplatz muss sie weg, bei Rot darf sie als Letzte gehen | `js/park/sicherheit/funk.js` `wachen` |
+| P-sicherheit 5 | `sicherheit`: Wagen halten vor der Familie, auch mit Blaulicht | `js/park/sicherheit/buehne.js` `fahre` |
+| P-sicherheit 6 | `sicherheit`: Fünf Plätze in der Zentrale mit Ablösung um 6 und um 18 Uhr. Drohnen fliegen von 9 bis 20 Uhr, nicht bei Gewitter, dichtem Schnee und Nebel | `js/park/sicherheit/zentrale.js`, `drohnen.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
