@@ -4,18 +4,19 @@ import { sammle, wirke, REG } from '../../ibiza/kern.js';
 import { lokal, engpaesse } from './bau.js';
 import { on as zettelOn, cleanZettel, schreibeAn, QUITTEK, DING } from './zettel.js';
 import { zustaende, nachher } from './gefuehl.js';
-import maschinen from './lokale/maschinen.js';
+import bild from '../bild/kueche.js';
+import maschinen, { lounge } from './lokale/maschinen.js';
 import hafen, { extra as hafenExtra } from './lokale/hafen.js';
 import dschungel, { extra as dschungelExtra } from './lokale/dschungel.js';
 import polar, { extra as polarExtra } from './lokale/polar.js';
 
-const LOKALE = [...maschinen, ...hafen, ...dschungel, ...polar], EXTRA = [hafenExtra, dschungelExtra, polarExtra], bau = LOKALE.map(lokal), alle = f => bau.flatMap(b => b[f]), einer = f => Object.assign({}, ...[...bau, ...EXTRA].map(b => b[f]));
+const LOKALE = [...maschinen, ...hafen, ...dschungel, ...polar], EXTRA = [hafenExtra, dschungelExtra, polarExtra], bau = [...LOKALE, lounge].map(lokal), alle = f => bau.flatMap(b => b[f]), einer = f => Object.assign({}, ...[...bau, ...EXTRA].map(b => b[f]));
 const LEIHGABEN = { 'kueche-leihsakko': 40, 'kueche-umhang': 25 }; // was über Nacht nicht zurückkommt, kostet am Morgen so viel Euro
 const stempelVon = Object.fromEntries(LOKALE.flatMap(l => [l.id, `${l.id}-mobil`].map(x => [`kueche-${x}`, `kueche-st-${l.id}`])));
 
 export default {
   id: 'kueche',
-  zustaende, engpaesse,
+  zustaende, engpaesse, schichten: [bild],
   orte: einer('orte'), karten: einer('karten'), punkte: alle('punkte'),
   figuren: [QUITTEK, ...alle('figuren')],
   wachen: EXTRA.flatMap(x => x.wachen || []),
