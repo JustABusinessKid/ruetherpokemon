@@ -5,6 +5,7 @@ import { gang, ohneSim, park } from './gaenge-hilfe.mjs';
 import { fakeG, ORTE } from './hilfe.mjs';
 import { REG, wirke } from '../../js/ibiza/kern.js';
 import * as FIG from '../../js/ibiza/figuren.js';
+import { anlage } from '../../js/park/betriebshof/wc.js';
 import P from '../../js/park/betriebshof/index.js';
 import { lies } from '../../js/park/gaenge/stand.js';
 import { clean, leer, fach, flug, landung, wagen, posten, ANFLUG, STEHT, ABFLUG, jetzt } from '../../js/park/betriebshof/stand.js';
@@ -93,6 +94,13 @@ test('Löschübung: Die Gruppe steht am Übungsplatz, die Übung läuft und zäh
 test('Untersuchung und Wäsche: einmal am Tag, der Kater geht zurück, nasse Sachen werden trocken', () => {
   const T = hin(gang('10:00'), 'park-sanitaet', 5, 4); T.s().werte.kater = 80; zu(T, 'betriebshof-liege'); T.wahl('Einmal durchchecken'); assert.ok(bis(T, () => T.s().einmal['betriebshof-check'] != null)); assert.ok(T.s().werte.kater < 45, `Kater ${T.s().werte.kater}`);
   const U = hin(gang('10:00'), 'park-energie', 15, 4); U.s().werte.nass = 80; zu(U, 'betriebshof-waschmaschine'); U.wahl('Eigene Sachen'); assert.ok(bis(U, () => U.s().einmal['betriebshof-waesche'] != null)); assert.ok(U.s().werte.nass < 5);
+});
+
+test('Toiletten: Die Tür entscheidet, welche der 18 Anlagen es ist; Plan, Türspruch und Wischmopp', () => {
+  const T = hin(gang('14:00'), 'park-wc', 10, 9), tueren = Object.entries(ORTE).filter(([id]) => id.startsWith('park.wc-')); assert.equal(tueren.length, 18); const namen = new Set();
+  for (const [id, o] of tueren) { T.s().her = { karte: 'park', x: o.rect[0], y: o.rect[1] }; assert.equal(anlage(T.k()).id, id.slice(5)); zu(T, 'betriebshof-wc-herren'); T.wahl('Tür zu.'); bis(T, () => /An der Tür/.test(T.welt.blatt?.text || T.e.gesagt.at(-1) || ''), 60); namen.add(anlage(T.k()).name); }
+  assert.equal(namen.size, 18); assert.equal(JSON.stringify(T.s().alben['betriebshof-tuersprueche']).match(/betriebshof-wc-/g).length, 18);
+  T.s().her = { karte: 'park', x: ORTE['park.wc-po'].rect[0], y: ORTE['park.wc-po'].rect[1] }; zu(T, 'betriebshof-wc-plan'); assert.match(T.welt.blatt.text, /Toiletten Polar: alle 20 Minuten/); T.wahl('Eine Kraft mehr'); assert.match(T.welt.blatt.text, /unterwegs|frei|keine/i); zu(T, 'betriebshof-wc-plan'); T.wahl('Selbst wischen'); assert.ok(bis(T, () => T.s().einmal['betriebshof-wischen'] != null));
 });
 
 test('Bildschichten: jede malt in jeder Lage ohne zu werfen, auch ohne Bilder, Bühne und Simulation', () => {
