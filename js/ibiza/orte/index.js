@@ -29,6 +29,20 @@ import o_park_giesshalle from './park-giesshalle.gen.js';
 import o_park_turbinenhalle from './park-turbinenhalle.gen.js';
 import o_park_schornstein_lounge_og1 from './park-schornstein-lounge-og1.gen.js';
 import o_park_warte_dive_og1 from './park-warte-dive-og1.gen.js';
+import o_park_info_ha from './park-info-ha.gen.js';
+import o_park_info_ha_og1 from './park-info-ha-og1.gen.js';
+import o_park_eiskiosk from './park-eiskiosk.gen.js';
+import o_park_rafting_station from './park-rafting-station.gen.js';
+import o_park_kontorhaus from './park-kontorhaus.gen.js';
+import o_park_schiffskammer from './park-schiffskammer.gen.js';
+import o_park_hafenkneipe from './park-hafenkneipe.gen.js';
+import o_park_markthalle from './park-markthalle.gen.js';
+import o_park_kapitaenskajuete from './park-kapitaenskajuete.gen.js';
+import o_park_kapitaenskajuete_og1 from './park-kapitaenskajuete-og1.gen.js';
+import o_park_leuchtturm from './park-leuchtturm.gen.js';
+import o_park_leuchtturm_gondel from './park-leuchtturm-gondel.gen.js';
+import o_park_leuchtturm_og1 from './park-leuchtturm-og1.gen.js';
+import o_park_schmugglergrotte from './park-schmugglergrotte.gen.js';
 export const ZUSATZ_ORTE = {
   ...o_stadt,
   ...o_stadt_club,
@@ -58,4 +72,18 @@ export const ZUSATZ_ORTE = {
   ...o_park_turbinenhalle,
   ...o_park_schornstein_lounge_og1,
   ...o_park_warte_dive_og1,
+  ...o_park_info_ha,
+  ...o_park_info_ha_og1,
+  ...o_park_eiskiosk,
+  ...o_park_rafting_station,
+  ...o_park_kontorhaus,
+  ...o_park_schiffskammer,
+  ...o_park_hafenkneipe,
+  ...o_park_markthalle,
+  ...o_park_kapitaenskajuete,
+  ...o_park_kapitaenskajuete_og1,
+  ...o_park_leuchtturm,
+  ...o_park_leuchtturm_gondel,
+  ...o_park_leuchtturm_og1,
+  ...o_park_schmugglergrotte,
 };
