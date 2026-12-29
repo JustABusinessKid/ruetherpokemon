@@ -117,7 +117,7 @@ export default {
         g.restore();
       }
     }
-    if (im && an(L, MARKT)) for (const s of STAENDE) if (inSicht(v, ...s.at)) stueck(g, im, `stand${s.id}`, s.at[0] - 0.1, s.at[1] + 1.45, { fuss: true }); // unter den Figuren: Wer kauft, steht davor, wer verkauft, einen Schritt dahinter
+    g.globalAlpha = 1; if (im && an(L, MARKT)) for (const s of STAENDE) if (inSicht(v, ...s.at)) stueck(g, im, `stand${s.id}`, s.at[0], s.at[1] + 1.75, { fuss: true }); // unter den Figuren: Wer kauft, steht davor, wer verkauft, einen Schritt dahinter
     const [x0, y0, x1, y1] = WAGENPLATZ;
     if (v.x1 > x0 - 2 && v.x0 < x1 + 2 && v.y1 > y0 - 2 && v.y0 < y1 + 2) { // Kinderwagenparkplatz: Feld mit Buchten, Schild, Wagen
       g.globalAlpha = 0.16; g.fillStyle = '#1F5FA0'; g.fillRect(x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T); g.globalAlpha = 0.85; g.fillStyle = '#F4F2EA';

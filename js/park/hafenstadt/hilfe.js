@@ -13,7 +13,7 @@ export const imBecken = (x, y) => { let q = false; for (let i = 0, j = BECKEN.le
 export const DUESEN = [[179.3, 195.5], [174.5, 198], [171.7, 202.3], [171.7, 207.3], [174.5, 211.5], [179.3, 214], [184.7, 214], [189.5, 211.5], [192.2, 207.3], [192.2, 202.3], [189.4, 198], [184.7, 195.5]];
 export const POLLER = [[163.5, 181.2], [159.9, 184.3], [157.4, 188.5], [156.1, 193.1], [155.8, 198], [155.6, 202.8], [159.2, 215.2], [171.6, 222.1], [176.4, 222.5], [182.3, 177.6], [196.3, 180.8], [200.3, 183.6], [205.2, 191.7], [205.8, 196.5], [205.4, 201.3], [201.8, 210.3], [194.7, 216.7]];
 // Markt am Ostkai: vier gemalte Schirme, darunter von 10 bis 18 Uhr je ein Tisch
-export const STAENDE = [{ id: 'fisch', at: [205.6, 202.5] }, { id: 'tau', at: [203.6, 207.6] }, { id: 'karte', at: [201.6, 213.6] }, { id: 'laterne', at: [197.6, 216.5] }];
+export const STAENDE = [{ id: 'fisch', at: [207, 202.7] }, { id: 'tau', at: [205, 207.7] }, { id: 'karte', at: [203, 213.7] }, { id: 'laterne', at: [199, 216.6] }];
 export const WAGENPLATZ = [155, 219.4, 158.4, 221.8]; // Kinderwagenparkplatz südlich der Tür der Information Hafen
 // Was gerade ins Wasser oder in die Luft flog: Die Bildschicht lässt die Möwen darauf los
 export const FUTTER = { x: 0, y: 0, bis: 0, neu: 0 };

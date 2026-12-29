@@ -186,8 +186,11 @@ def kater(d):
     F, G2 = (226, 146, 70), (190, 110, 46)
     d.ellipse((7, 17, 24, 29), fill=F); [d.line((x, 18, x - 1, 24), fill=G2) for x in (12, 16, 20)]; d.arc((20, 10, 30, 27), 270, 90, fill=F, width=2); d.ellipse((5, 7, 18, 19), fill=F); d.polygon(((5, 10), (6, 3), (10, 8)), fill=F); d.polygon(((13, 8), (17, 3), (18, 10)), fill=F); d.ellipse((8, 13, 15, 18), fill=(250, 240, 226)); d.point((9, 12), fill=INK); d.point((14, 12), fill=INK); d.point((11, 14), fill=(220, 100, 110)); d.rectangle((9, 28, 12, 30), fill=F); d.rectangle((19, 28, 22, 30), fill=F); d.rectangle((13, 10, 17, 13), fill=INK); d.line((6, 8, 17, 10), fill=INK)
 figur('kater', kater)
-def robbe(d):
-    F = (112, 122, 138); d.ellipse((9, 4, 23, 18), fill=F); d.polygon(((8, 14), (24, 14), (27, 27), (5, 27)), fill=F); d.ellipse((11, 16, 21, 27), fill=(150, 160, 174)); d.point((13, 9), fill=INK); d.point((19, 9), fill=INK); d.ellipse((12, 10, 20, 15), fill=(170, 178, 190)); d.rectangle((15, 10, 17, 11), fill=INK); [d.line((a, 13, b, 14), fill=(230, 234, 240)) for a, b in ((12, 6), (20, 26))]; d.polygon(((5, 20), (0, 25), (6, 25)), fill=F); d.polygon(((27, 20), (31, 25), (26, 25)), fill=F); d.rectangle((2, 27, 30, 28), fill=(150, 210, 236)); d.rectangle((5, 29, 26, 29), fill=(210, 240, 250))
+def robbe(d):  # liegt längs, Kopf hoch, Schwanzflosse rechts, Marke am Hals
+    F, HE, DU = (118, 130, 148), (176, 186, 200), (92, 102, 120)
+    d.polygon(((4, 14), (13, 10), (19, 17), (27, 20), (29, 24), (24, 28), (8, 28), (5, 23)), fill=F); d.polygon(((26, 21), (31, 15), (31, 20), (28, 25)), fill=DU); d.polygon(((26, 24), (31, 25), (30, 29), (24, 27)), fill=DU)
+    d.ellipse((2, 3, 15, 16), fill=F); d.polygon(((7, 17), (13, 17), (20, 27), (8, 27)), fill=HE); d.ellipse((1, 9, 9, 15), fill=HE); d.rectangle((2, 9, 4, 10), fill=INK); d.rectangle((7, 7, 8, 9), fill=INK); d.point((7, 7), fill=(255, 255, 255)); d.line((4, 13, 8, 13), fill=INK)
+    d.line((10, 11, 14, 10), fill=(232, 236, 242)); d.line((10, 13, 14, 13), fill=(232, 236, 242)); d.polygon(((13, 21), (18, 23), (15, 29), (9, 29)), fill=DU); d.arc((3, 11, 14, 19), 20, 150, fill=(196, 60, 50), width=2); d.rectangle((8, 18, 10, 20), fill=(242, 201, 76)); [d.point(q, fill=DU) for q in ((18, 20), (21, 22), (23, 25), (20, 26))]
 figur('robbe', robbe)
 # ---------- Dinge für die Tasche 64 x 64 ----------
 def hering(d): d.polygon(((4, 22), (9, 9), (27, 6), (30, 18), (14, 27)), fill=(226, 220, 204)); [d.line((10, 12 + i * 3, 25, 9 + i * 3), fill=(170, 166, 156)) for i in range(4)]; d.ellipse((7, 11, 25, 20), fill=(150, 178, 196)); d.polygon(((23, 15), (30, 10), (30, 21)), fill=(120, 150, 172)); d.rectangle((10, 14, 11, 15), fill=INK); d.line((14, 18, 23, 17), fill=(222, 232, 238))

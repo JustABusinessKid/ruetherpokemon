@@ -10,6 +10,7 @@ import { FUNDE, FERN } from '../../js/park/hafenstadt/funde.js';
 import { SEITEN, WORT, TRUHE } from '../../js/park/hafenstadt/schatz.js';
 import { BUDEN, BAUM, PILZE } from '../../js/park/hafenstadt/winter.js';
 import { ZUSATZ_ORTE as ORTE } from '../../js/park/orte/index.js';
+import { MOTIVE } from '../../js/park/hafenstadt/motive.js';
 import { spiel, H } from './hafenstadt-hilfe.mjs';
 
 setSimulation(null);
@@ -77,4 +78,19 @@ test('Wintertraum: der Merker schaltet Schnee, Baum und Weihnachtsmarkt ein und 
   T.punkt('pilz-0'); T.wahl(/Mai/); T.zeit('17:16'); assert.ok(T.da('baum-an'));
   T.zeit('11:00', { tag: T.welt.lage.tag + 1 }); T.lauf(5100); T.lauf(5100); assert.ok(T.da('wintertraum'), 'auch am nächsten Tag');
   delete T.s().flags['eigentuemer-jahreszeit']; T.lauf(5100); T.lauf(5100); assert.ok(!T.da('wintertraum') && T.da('markt'));
+});
+
+test('Fotostellen: jede liegt frei, wartet auf ihren Augenblick und kommt dann ins Album', () => {
+  const T = spiel({ zeit: '12:00' }); const wo = n => T.punkt(`foto-${n}`);
+  for (const [id, at] of MOTIVE) { assert.ok(G.frei(...at), id); assert.ok(wo(id), id); }
+  for (const [id, zeit, wetter] of [['sonne', '07:00', 'schoen'], ['regen', '12:00', 'regen'], ['blitz', '12:00', 'gewitter'], ['schnee', '12:00', 'schnee'], ['moewen', '12:00', 'schoen'], ['markt', '12:01', 'schoen'], ['bruecke', '12:02', 'schoen'], ['laternen', '18:00', 'schoen'], ['licht', '20:01', 'schoen'], ['turm', '21:30', 'schoen']]) {
+    if (!['moewen', 'markt', 'bruecke'].includes(id)) { T.zeit(id === 'sonne' ? '12:00' : '07:00', { wetter: 'schoen' }); wo(id); assert.ok(!T.kann(/Abdrücken/), `${id} geht zur falschen Zeit`); }
+    T.zeit(zeit, { wetter }); wo(id); T.wahl(/Abdrücken/); assert.ok(T.album(`m-${id}`, 'motive'), id); assert.match(wo(id), /habt ihr/);
+  }
+});
+
+test('Klang: Wellen am Becken, jeder Akt hat seine Musik, die Möwe ruft nur, wer im Hafen steht', () => {
+  const T = spiel({ zeit: '11:00', x: 176.5, y: 176.5 }); T.lauf(3000); assert.ok(T.e.kulisse?.rauschen, 'keine Wellen');
+  for (let i = 0; i < 30; i++) T.lauf(5000); assert.ok(T.e.toene.some(t => Array.isArray(t) && t[0].f2 < t[0].f), 'keine Möwe');
+  const n = T.e.toene.length; T.geh('park-info-ha', 5.5, 6.5); for (let i = 0; i < 30; i++) T.lauf(5000); assert.equal(T.e.toene.slice(n).filter(t => Array.isArray(t)).length, 0);
 });

@@ -4,7 +4,7 @@ import { wirke } from '../../ibiza/kern.js';
 import { H, MARKT, fuettere, w } from './hilfe.js';
 import { FUNDE, BUCH, fund } from './funde.js';
 
-const GEWITTER = { wetter: 'gewitter' }, STEHT = { fisch: [205, 202], tau: [203, 207], karte: [201, 213], laterne: [197, 215] }; // einen Schritt hinter dem Tisch
+const GEWITTER = { wetter: 'gewitter' }, STEHT = { fisch: [205, 203], tau: [203, 208], karte: [201, 214], laterne: [197, 217] }; // links neben dem Tisch
 export const ereignis = { id: MARKT, name: 'Markt am Ostkai', um: '10:00', dauer: 480, ort: 'park.hafenbecken', wenn: { nicht: GEWITTER } };
 const haendler = (id, name, wann, look, rest) => ({ id: H(id), name, zeigName: true, versatz: 0, tags: ['personal', 'haendler'], look,
   tag: [{ von: '05:30', weg: true }, { von: '09:15', ort: 'park-markthalle.stehtische', platz: 'sitz', tut: 'trinkt noch einen Kaffee' }, { von: '18:00', ort: 'park-hafenkneipe.gastraum', platz: 'sitz', tut: 'zählt die Einnahmen' }, { von: '20:30', weg: true },
