@@ -1,5 +1,5 @@
 // Park-Welt, Paket „hotels“: was alle Teile brauchen. Eigener Stand (s.pakete.hotels), Zimmerrechnung, Schlafen und die Rechnung des Morgens.
-import { wirke, rnd, hashStr, satsJeEuro, hat, gib } from '../../ibiza/kern.js';
+import { wirke, rnd, hashStr, satsJeEuro, hat, gib, minuten } from '../../ibiza/kern.js';
 export { ZUSATZ_ORTE as ORT_IST } from '../orte/index.js';
 
 export const SUITE = 'park-hafenhotel-og5.zimmer-528', HAUS = 'park-hafenhotel', POLAR = 'park-polarhotel';
@@ -12,7 +12,7 @@ export const uhr = (von, bis) => (bis >= von ? [von, bis] : bis <= '05:00' ? [vo
 // ---------- Stand ----------
 // auf: Versteck → Urlaubstag, an dem die Tür zum ersten Mal aufging · da: betreten · abend, frueh: Tag, an dem man den Abend bzw. Morgen dort erlebt hat · schlief: Zahl der Nächte
 // nacht: gebuchte Nacht { wo, tag, von } · durch: einmal durch diese Tür { wo, tag, min } · zettel: Zimmerrechnung [{ tag, was, euro }] · bar: Minibar { posten: genommen }
-// wunsch: Gast, der ein Kissen will { ort, tag, dank } · gemacht: Tag, an dem Swantje in der Suite war · hupferl: Tag, an dem es gefunden wurde
+// wunsch: Gast, der gerade auf ein Kissen wartet { ort, tag } · kissen: heute versorgte Zimmer { tag, orte } · gemacht: Tag, an dem Swantje in der Suite war · hupferl: Tag, an dem es gefunden wurde
 const zahl = (v, max = 1e6) => (Number.isFinite(v) ? Math.max(0, Math.min(max, Math.round(v))) : 0);
 const ding = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const jeVersteck = v => Object.fromEntries(VERSTECKE.filter(id => zahl(ding(v)[id])).map(id => [id, zahl(ding(v)[id])]));
@@ -24,7 +24,7 @@ export function clean(raw) {
     nacht: wo(n.wo) ? { wo: n.wo, tag: zahl(n.tag), von: zahl(n.von, 1740) } : null,
     durch: wo(d.wo) ? { wo: d.wo, tag: zahl(d.tag), min: zahl(d.min, 1740) } : null,
     zettel: (Array.isArray(r.zettel) ? r.zettel : []).filter(z => z && typeof z.was === 'string' && zahl(z.euro)).slice(-60).map(z => ({ tag: zahl(z.tag), was: z.was.slice(0, 60), euro: zahl(z.euro, 9999) })),
-    wunsch: ort(w.ort) ? { ort: w.ort, tag: zahl(w.tag), dank: ort(w.dank) } : null, gemacht: zahl(r.gemacht), hupferl: zahl(r.hupferl),
+    wunsch: ort(w.ort) ? { ort: w.ort, tag: zahl(w.tag) } : null, kissen: { tag: zahl(ding(r.kissen).tag), orte: (Array.isArray(ding(r.kissen).orte) ? r.kissen.orte : []).filter(ort).slice(0, 9) }, gemacht: zahl(r.gemacht), hupferl: zahl(r.hupferl),
     bar: Object.fromEntries(Object.entries(ding(r.bar)).filter(([key, v]) => /^hotels-[a-z-]{1,40}$/.test(key) && zahl(v)).slice(0, 20).map(([key, v]) => [key, zahl(v, 9)])),
   };
 }
@@ -48,6 +48,7 @@ export const fuerAlle = id => [{ wirkung: { gib: { [id]: 1 } } }, { wirkung: k =
 // ---------- Schlafen ----------
 export const bucht = (k, wo, um, liegt) => wirke({ schlafe: { um, liegt, vorher: k => { P(k).nacht = { wo, tag: k.l.tag, von: Math.floor(k.l.min) }; } } }, k);
 // Wer hat heute Nacht wo geschlafen? Das Grundpaket gibt jede Nacht 40 Erholung; hier zählt, wie lange und wie gut. ruhe: so viel gibt dieses Bett in einer langen Nacht
+export const nachtVon = (k, l) => l.filter(e => !e.um || minuten(e.um) > P(k).nacht.von); // was um drei geschah, hat nur erlebt, wer da schon lag
 export function ausgeschlafen(k, ruhe) {
   const N = P(k).nacht, h = (1440 - N.von + k.l.min) / 60;
   return { h, plus: Math.round(Math.min(1, h / 7) * ruhe - 40) };

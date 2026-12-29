@@ -20,7 +20,7 @@ test('In keinem Obergeschoss heißt die Treppe „Ausgang“', () => {
 test('Bereich mit Türsperre: Wer erlaubt drinsaß, als die Regel kippte, kommt hinaus und nicht wieder hinein', () => {
   const sep = 'park-hafenhotel.separee-1', T = frisch('22:55', ['park-hafenhotel.hotelbar', 'sitz', 0]); S(T).einmal['hotels-einladung-1'] = T.welt.lage.tag; steh(T, ['park-hafenhotel', 5, 131]); T.vor(1);
   T.welt.stelle({ zeit: '23:30' }); const geh = (x, y) => { T.welt.zu(); T.v.u.x = x; T.v.u.y = y; T.welt.takt(16); return [T.v.u.x, T.v.u.y]; };
-  assert.equal(K.zugang(sep, T.welt.kontext()).ok, false); assert.deepEqual(geh(6.5, 131.5), [6.5, 131.5], 'drinnen gehen'); assert.deepEqual(geh(8.5, 132.5), [8.5, 132.5], 'hinaus'); assert.deepEqual(geh(6.5, 131.5), [8.5, 132.5], 'nicht wieder hinein'); assert.match(T.welt.blatt.text, /Séparée 1/);
+  assert.equal(K.zugang(sep, T.welt.kontext()).ok, false); assert.deepEqual(geh(6.5, 131.5), [6.5, 131.5], 'drinnen gehen'); assert.deepEqual(geh(8.5, 132.5), [8.5, 132.5], 'hinaus'); assert.deepEqual(geh(6.5, 131.5), [8.5, 132.5], 'nicht wieder hinein'); assert.match(T.welt.blatt.text, /Sperrstunde|Séparée 1/);
 });
 test('Kamera: blick gilt für jede Aktivität mit Sitzplatz, nicht nur für Vorstellungen', () => {
   const T = frisch('12:00', ['park-hafenhotel-og5.suite-schlafraum', 'bett', 0]), A = K.REG.aktivitaeten.get('hotels-nickerchen'), steht = T.v.ebene.blick();

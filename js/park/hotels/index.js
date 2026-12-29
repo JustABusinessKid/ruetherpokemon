@@ -14,7 +14,7 @@ for (const t of TEILE) for (const [o, R] of Object.entries(t.orte || {})) { cons
 Object.assign(orte[`${HAUS}.terrasse`] ||= {}, { frei: true }); // unter freiem Himmel, obwohl sie auf der Karte des Erdgeschosses liegt
 
 export default {
-  id: 'hotels', clean, orte, auswege: (o, z, k) => [N, L, PO].flatMap(t => t.auswege(o, z, k)),
+  id: 'hotels', clean, orte, auswege: (o, z, k) => [N, L, PO, bar].flatMap(t => t.auswege(o, z, k)),
   ...Object.fromEntries(['figuren', 'punkte', 'umwelt', 'sprueche', 'schichten', 'daten'].map(key => [key, listen(key)])),
   ...Object.fromEntries(['karten', 'dinge', 'sammlungen', 'zustaende', 'aktivitaeten', 'rufworte'].map(key => [key, tabelle(key)])),
   on: {

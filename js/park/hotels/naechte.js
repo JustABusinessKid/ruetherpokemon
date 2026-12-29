@@ -1,8 +1,8 @@
 // Park-Welt, Paket „hotels“, Idee 6: elf Nächte in elf verborgenen Betten. Was wo geschieht, steht in verstecke.js; hier steht der Ablauf:
 // Schlüsselbrett an der Rezeption → Wäschesack vor dem Versteck (Zettel) → Tür (Handgriff) → Abend → Bett → Nacht → Morgen → Album.
-import { wirke, gilt, hat } from '../../ibiza/kern.js';
-import { VERSTECK, zustaende } from './verstecke.js';
-import { ORT_IST as ORTE, P, HAUS, sag, uhr, bucht, ausgeschlafen, schreibAn } from './gemein.js';
+import { wirke, gilt, hat, stellen, hhmm } from '../../ibiza/kern.js';
+import { VERSTECK, FRUEH, weckzeit, hin, zustaende } from './verstecke.js';
+import { ORT_IST as ORTE, P, HAUS, sag, uhr, bucht, ausgeschlafen, nachtVon, schreibAn } from './gemein.js';
 
 const IDS = Object.keys(VERSTECK), karte = id => `park-u-${id}`, KARTE = Object.fromEntries(IDS.map(id => [karte(id), id]));
 export const ALBUM = 'hotels-naechte', MORGEN = 'hotels-morgen', BUND = 'hotels-schluesselbund';
@@ -32,7 +32,10 @@ const saecke = IDS.map(id => { const V = VERSTECK[id], [k, x, y] = V.sack, mit =
 
 // ---------- Drinnen: der Abend, das Bett, der Morgen ----------
 const stunde = (w, min) => Object.fromEntries(Object.entries(w).map(([g, v]) => [g, v * 60 / min]));
-const aktivitaeten = {}, drinnen = [];
+const aktivitaeten = {}, drinnen = [], STELLE = {}; // STELLE: Beschäftigung → { ort, platz, was, los }
+// Hingehen und dort gleich anfangen: Die Stelle liegt oft nicht im Bild, wenn man davon hört (am Bett, beim Aufwachen)
+const hinUndLos = akt => k => { const { ort, platz, was, los } = STELLE[akt], [x, y] = stellen(ort, platz, was)[0], f = { id: akt, karte: ORTE[ort].map, x, y }; wirke({ reise: { at: { karte: f.karte, x, y }, name: aktivitaeten[akt].name } }, k); wirke({ tun: { frei: true, ...los } }, { ...k, f }); };
+const morgenDa = (k, id) => k.l.min < weckzeit(id) + FRUEH && k.s.einmal[`hotels-frueh-${id}`] !== k.l.tag && P(k).nacht?.wo === id && P(k).nacht.tag === k.l.tag - 1;
 for (const id of IDS) {
   const V = VERSTECK[id], K = karte(id);
   for (const [teil, A] of [['abend', V.abend], ['frueh', V.frueh]]) {
@@ -45,11 +48,13 @@ for (const id of IDS) {
       if (!abend) wirke({ sammle: { [MORGEN]: `hotels-m-${id}` } }, k);
     } };
     const stelle = A.ort != null ? { ort: A.ort ? `${K}.${A.ort}` : K, platz: A.platz, ...(A.was && !A.euro && { was: A.was }) } : { ort: morgenOrt(K), platz: 'morgen' };
-    drinnen.push({ id: akt, ...stelle, name: A.name, zeichen: A.zeichen, wenn: abend ? { zeit: ABEND, einmal: akt } : k => k.l.min < 780 && k.s.einmal[akt] !== k.l.tag && P(k).nacht?.wo === id && P(k).nacht.tag === k.l.tag - 1,
-      ...(A.bringt ? { tun: { wirkung: { komm: ['hotels-butler'], tun: { aktivitaet: akt } } } } : { tun: { aktivitaet: akt } }) });
+    const los = A.bringt ? { wirkung: { komm: ['hotels-butler'], tun: { aktivitaet: akt } } } : { aktivitaet: akt };
+    STELLE[akt] = { ...stelle, los };
+    drinnen.push({ id: akt, ...stelle, name: A.name, zeichen: A.zeichen, wenn: abend ? { zeit: ABEND, einmal: akt } : k => morgenDa(k, id), tun: los });
   }
   drinnen.push({ id: `hotels-bett-${id}`, ort: `${K}.schlafplatz`, platz: 'bett', name: 'Bett', zeichen: 'bett', rede: [
     { wenn: { zeit: NACHT }, sagt: k => `Frisch bezogen. Licht aus und Augen zu, aufgewacht wird um ${V.um}.${k.s.einmal[`hotels-abend-${id}`] === k.l.tag ? '' : ` Vorher gäbe es noch etwas: ${V.abend.name}.`}`, wahl: [
+      { text: V.abend.name, wenn: { einmal: `hotels-abend-${id}` }, wirkung: hinUndLos(`hotels-abend-${id}`) },
       { text: `Hier schlafen (bis ${V.um})`, wirkung: k => bucht(k, id, V.um, { haltung: 'liegt', ort: `${K}.schlafplatz`, platz: 'bett' }) }, { text: 'Noch nicht' }] },
     { sagt: 'Frisch bezogen, wie immer. Zum Schlafen ist es zu früh: Vor acht macht hier keiner die Augen zu.', wahl: [
       { text: 'Eine Stunde hinlegen', tun: { aktivitaet: 'hotels-nickerchen' } }, { text: 'Warten bis 20 Uhr', wirkung: { warte: { bis: '20:00' } } }, { text: 'Später' }] }] });
@@ -62,10 +67,16 @@ const GUT = Object.fromEntries(IDS.map(id => [id, { zustand: { [VERSTECK[id].tag
 export function morgen(k) {
   const p = P(k), N = p.nacht;
   if (N?.tag !== k.l.tag - 1 || !VERSTECK[N.wo]) return;
-  const V = VERSTECK[N.wo], { h, plus } = ausgeschlafen(k, V.ruhe), { text, ...w } = V.nacht[(p.schlief[N.wo] || 0) % V.nacht.length];
+  const V = VERSTECK[N.wo], { h, plus } = ausgeschlafen(k, V.ruhe), l = nachtVon(k, V.nacht), { text, um, ...w } = l[(p.schlief[N.wo] || 0) % l.length];
   p.schlief[N.wo] = (p.schlief[N.wo] || 0) + 1;
   wirke([{ wirkung: { erholung: plus, tagebuch: `${V.name}: ${text}` } }, { wirkung: w }, { wirkung: h >= 6 ? GUT[N.wo] : { tagebuch: 'Zu kurz geschlafen. Das Bett kann nichts dafür.' } }, { wirkung: { sammle: { [ALBUM]: `hotels-n-${N.wo}` } } }], k);
-  wirke({ tagebuch: `Jetzt sofort, bevor es vorbei ist: ${V.frueh.name}.` }, k);
+}
+// Gleich nach dem Aufwachen: was es nur jetzt zu sehen gibt, und hin mit einem Tipp
+export function minute(k) {
+  const id = P(k).nacht?.wo;
+  if (!VERSTECK[id] || k.karte !== karte(id) || k.s.einmal['hotels-morgenruf'] === k.l.tag || !morgenDa(k, id)) return;
+  const V = VERSTECK[id];
+  wirke({ einmal: 'hotels-morgenruf', tun: { frei: true, gleich: true, rede: { name: V.frueh.name, ohneMerk: true, rede: [{ sagt: V.frueh.text, wahl: [{ text: 'Hingehen', wirkung: hinUndLos(`hotels-frueh-${id}`) }, { text: 'Gleich', sagt: `Aber nicht zu lange: Um ${hhmm(weckzeit(id) + FRUEH)} ist es vorbei.` }] }] } } }, k);
 }
 export function betrete(k, ort) {
   const id = KARTE[ort];
@@ -87,8 +98,8 @@ export const BRETT = [
     wahl: [...reiheBrett.map(id => ({ text: k => `${VERSTECK[id].nr}. ${name(k, id)} (${stand(k, id)})`, weiter: `h-${id}` })), { text: 'Schon gut' }] },
   ...IDS.map(id => { const V = VERSTECK[id]; return { id: `h-${id}`, nur: true,
     sagt: k => (P(k).schlief[id] ? `${V.name}, ${V.welt}. Gäste zahlen ${V.preis.toLocaleString('de-DE')} Euro die Nacht. Euch hält man es frei.` : P(k).da[id] ? `${V.name}. Gefunden habt ihr es. Geschlafen hat dort noch keiner von euch.`
-      : P(k).sack[id] ? `Auf dem Zettel stand: „${V.zettel}“` : `Haken ${V.nr}, ${V.welt}, ${V.preis.toLocaleString('de-DE')} Euro die Nacht. Mehr steht hier nicht. Aber der Wäschesack dafür ist schon unterwegs. Er steht direkt vor der Tür, und an ihm hängt ein Zettel.`),
-    wahl: [{ text: 'Hingehen', wenn: k => !!P(k).da[id], wirkung: { reise: karte(id) } }, { text: 'Zum Wäschesack gehen', wenn: k => !P(k).da[id], wirkung: { reise: V.ziel } }, { text: 'Zurück zum Brett', weiter: 'brett' }] }; }),
+      : P(k).sack[id] ? `Auf dem Zettel stand: „${V.zettel}“` : `Haken ${V.nr}, ${V.welt}, ${V.preis.toLocaleString('de-DE')} Euro die Nacht. Mehr steht hier nicht. Aber der Wäschesack dafür steht schon direkt vor der Tür, und an ihm hängt ein Zettel.`),
+    wahl: [{ text: 'Hingehen', wenn: k => !!P(k).da[id], wirkung: { reise: karte(id) } }, { text: 'Zum Wäschesack gehen', wenn: k => !P(k).da[id], wirkung: hin(V.sack[0], ...V.davor, 'Wäschesack') }, { text: 'Zurück zum Brett', weiter: 'brett' }] }; }),
 ];
 const brett = { id: 'hotels-brett', ort: `${HAUS}.rezeption`, platz: 'geraet', was: 'stehpult', name: 'Schlüsselbrett', zeichen: 'ausruf', rede: BRETT };
 const dreizehner = { id: 'hotels-dreizehner-liegt', ort: 'park-gaenge.bahnwerkstatt', platz: 'geraet', was: 'werkbank', name: 'Dreizehner', zeichen: 'hand', wenn: k => !hat(k.s, DREIZEHNER) && !P(k).auf.untergrundgrotte,
@@ -100,7 +111,7 @@ const sammlungen = {
   [ALBUM]: { name: 'Elf Nächte, elf Betten', text: 'Verborgene Unterkünfte, in denen ihr geschlafen habt.', eintraege: eintraege('n', V => `${V.welt}. ${V.preis} Euro die Nacht, für euch nicht.`, V => `${V.welt}. Das Schlüsselbrett an der Rezeption im Hafenhotel weiß mehr.`),
     belohnung: [{ ab: 3, text: 'Drei Betten: Bademantel mit Hausstickerei', wirkung: { gib: { 'hotels-bademantel': 1 } } }, { ab: 6, text: 'Sechs Betten: Das Haus kennt eure Kissen', wirkung: { ruf: { hotel: 12 }, sats: 1100 } },
       { alle: true, text: 'Alle elf: der Schlüsselbund', wirkung: { gib: { [BUND]: 1 }, tagebuch: 'Elf Nächte, elf Betten. An der Rezeption lag ein Bund mit elf Schlüsseln. Frau Petersen hat dazu genickt. Einmal.', effekt: { art: 'steigt', was: 'stern', n: 11, gruppe: true }, ton: 'win' } }] },
-  [MORGEN]: { name: 'Elf Morgen', text: 'Was man nur sieht, wenn man dort aufwacht.', eintraege: eintraege('m', V => V.frueh.text, V => `Im richtigen Bett aufwachen und vor eins hinsehen: ${V.welt}.`),
+  [MORGEN]: { name: 'Elf Morgen', text: 'Was man nur sieht, wenn man dort aufwacht.', eintraege: eintraege('m', V => V.frueh.text, V => `Im richtigen Bett aufwachen und gleich hinsehen: ${V.welt}.`),
     belohnung: [{ alle: true, text: 'Alle elf Morgen gesehen', wirkung: { sats: 2100, ruf: { hotel: 10 } } }] },
 };
 const dinge = {
@@ -111,5 +122,5 @@ const dinge = {
     benutzen: { bleibt: true, sagt: 'Welcher ist es?', wirkung: { tun: { rede: [{ sagt: 'Elf Schlüssel, elf Betten. Durch die Gänge ist man in zehn Minuten da. Wohin?', wahl: [
       ...reiheBrett.map(id => ({ text: VERSTECK[id].name, wirkung: { dauert: 10, versetze: { ort: `${karte(id)}.schlafplatz`, platz: 'bett' }, effekt: { art: 'blende', gruppe: true } } })), { text: 'Einstecken' }] }] } } } },
 };
-export default { daten: [{ wirkung: Object.values(GUT) }, ...Object.values(wahlen).flat()], orte, auswege, punkte: [brett, dreizehner, ...saecke, ...drinnen], aktivitaeten, sammlungen, dinge, zustaende,
+export default { daten: [{ wirkung: Object.values(GUT) }, ...Object.values(wahlen).flat()], orte, auswege, punkte: [brett, dreizehner, ...saecke, ...drinnen], aktivitaeten, sammlungen, dinge, zustaende, minute,
   umwelt: [{ wenn: { ort: karte('eishoehle'), nicht: { traegt: 'hotels-parka' } }, wirkt: { laune: -10, erholung: -6 } }] };

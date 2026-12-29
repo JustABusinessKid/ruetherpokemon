@@ -1,5 +1,5 @@
 // Park-Welt, Paket „hotels“: die Eigentümersuite als Zuhause. Schlafen, umziehen, Minibar, Etagenservice, Abendshow vom Sofa, Swantje und ihr Betthupferl.
-import { HAUS, SUITE, P, schreibAn, bucht, ausgeschlafen, jeTag, fuerAlle } from './gemein.js';
+import { HAUS, SUITE, P, schreibAn, bucht, ausgeschlafen, nachtVon, jeTag, fuerAlle } from './gemein.js';
 import { wirke, hat } from '../../ibiza/kern.js';
 
 const RAUM = n => `${HAUS}-og5.suite-${n}`, SCHILD = 'hotels-schild';
@@ -7,13 +7,13 @@ export const inSuite = k => k.orte.has(SUITE);
 
 // ---------- Schlafen: drei Weckzeiten, jede mit eigenem Morgen ----------
 const schlafen = (um, text) => ({ text, wenn: { zeit: ['20:00', '05:00'] }, wirkung: k => bucht(k, 'suite', um, { haltung: 'liegt', ort: RAUM('schlafraum'), platz: 'bett' }) });
-const NACHT = [{ text: 'Durchgeschlafen. Der Hafen hat geatmet, das Bett hat mitgemacht.', erholung: 4 }, { text: 'Um drei hat Viktor die Minibar gesucht. Im Schrank. Er hat lange gesucht.', laune: 3 }, { text: 'Micha hat im Schlaf geredet. Es ging um eine Achterbahn und eine Tante.', laune: 3 },
-  { text: 'Gegen vier hat unten ein Boot geklopft. Es wollte nichts Bestimmtes.', erholung: -2 }, { text: 'Hildegard hat um halb sechs die Handtücher gefaltet. Alle. Auch die benutzten.', laune: 2 }];
+const NACHT = [{ text: 'Durchgeschlafen. Der Hafen hat geatmet, das Bett hat mitgemacht.', erholung: 4 }, { um: '03:00', text: 'Um drei hat Viktor die Minibar gesucht. Im Schrank. Er hat lange gesucht.', laune: 3 }, { text: 'Micha hat im Schlaf geredet. Es ging um eine Achterbahn und eine Tante.', laune: 3 },
+  { um: '04:00', text: 'Gegen vier hat unten ein Boot geklopft. Es wollte nichts Bestimmtes.', erholung: -2 }, { text: 'Hildegard hat um halb sechs die Handtücher gefaltet. Alle. Auch die benutzten.', laune: 2 }];
 const HUPFERL = ['Auf dem Kopfkissen liegt ein Papierboot aus der Rechnung von gestern.', 'Auf dem Kopfkissen liegt ein Schokotaler mit einem Anker. Christian hat geprüft, ob er echt ist.', 'Auf dem Kopfkissen liegt ein Zettel: „Ihr Haarföhn ist jetzt sauber. Swantje.“', 'Aus zwei Handtüchern ist ein Schwan geworden. Er sieht müde aus.'];
 export function tag(k) {
   const N = P(k).nacht;
   if (N?.tag !== k.l.tag - 1 || N.wo !== 'suite') return;
-  const { h, plus } = ausgeschlafen(k, 46), { text, ...w } = jeTag(k, NACHT, 'suite');
+  const { h, plus } = ausgeschlafen(k, 46), { text, um, ...w } = jeTag(k, nachtVon(k, NACHT), 'suite');
   wirke([{ wirkung: { erholung: plus, tagebuch: `Eigentümersuite: ${text}`, zaehle: 'hotels-suite' } }, { wirkung: w }, { wirkung: h < 6 ? { tagebuch: 'Zu kurz geschlafen. Das Bett hätte noch gekonnt.' } : k.l.min <= 390 ? { zustand: { 'hotels-fruehwach': 300 }, tagebuch: 'Um sechs wach. Unten fegt jemand den ganzen Hafen, allein.' } : k.l.min >= 600 ? { laune: 5, tagebuch: 'Bis zehn geschlafen. Das Frühstück ist vorbei, das Leben nicht.' } : { tagebuch: 'Um acht geht unten das Hafenwasser an. Es klingt wie Applaus, nur nasser.' } }], k);
 }
 
