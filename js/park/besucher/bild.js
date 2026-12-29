@@ -58,12 +58,11 @@ function ordnung(neuDa) { if (neuDa || M.takt >= (M.ordAb || 0)) { M.ordAb = M.t
 export const reihe = id => M.haus?.reihen.find(Q => Q.id === id)?.leute ?? null;
 export const AUS = [18, 35, 3]; // halbe Breite, Höhe über und unter den Füßen: Weiter ragt kein Gast hinaus
 // Firefox braucht für hundert Bilder aus hundert kleinen Leinwänden dreimal so lang wie für den Zuschnitt aus einer. Darum liegen die fertigen Bilder (figuren.js vorrat) hier auf einem Blatt, je Zelle ein
-// Ausschnitt AUS, und kopiert wird nur das Rechteck, in dem etwas ist. Liefert [x, y auf dem Blatt, Breite, Höhe, Versatz zu den Füßen x, y]
+// Ausschnitt AUS. Der Rand wird nicht nachgemessen: Pixel zurückzulesen hielt das Bild auf einem Handy bis zu 140 ms an. Liefert [x, y auf dem Blatt, Breite, Höhe, Versatz zu den Füßen x, y]
 const BLATT = { cv: null, n: 0, wo: new WeakMap() }, BREIT = 2 * AUS[0], HOCH = AUS[1] + AUS[2], JE = 28, ZELLEN = JE * 26;
 function zelle(q) {
-  let b = BLATT.wo.get(q); if (b) return b; BLATT.cv ||= Object.assign(document.createElement('canvas'), { width: JE * BREIT, height: 26 * HOCH }); const X = Math.max(0, q.ox - AUS[0]), Y = Math.max(0, q.oy - AUS[1]), w = Math.min(q.cv.width - X, BREIT), h = Math.min(q.cv.height - Y, HOCH), d = q.cv.getContext('2d').getImageData(X, Y, w, h).data;
-  let x0 = w, y0 = h, x1 = 1, y1 = 1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3]) { if (x < x0) x0 = x; if (x >= x1) x1 = x + 1; if (y < y0) y0 = y; y1 = y + 1; } if (x0 >= x1) x0 = y0 = 0;
-  const px = (BLATT.n % JE) * BREIT, py = Math.floor(BLATT.n++ / JE) * HOCH; BLATT.cv.getContext('2d').drawImage(q.cv, X + x0, Y + y0, x1 - x0, y1 - y0, px, py, x1 - x0, y1 - y0); BLATT.wo.set(q, b = [px, py, x1 - x0, y1 - y0, X + x0 - q.ox, Y + y0 - q.oy]); return b;
+  let b = BLATT.wo.get(q); if (b) return b; BLATT.cv ||= Object.assign(document.createElement('canvas'), { width: JE * BREIT, height: 26 * HOCH }); const X = Math.max(0, q.ox - AUS[0]), Y = Math.max(0, q.oy - AUS[1]), w = Math.min(q.cv.width - X, BREIT), h = Math.min(q.cv.height - Y, HOCH);
+  const px = (BLATT.n % JE) * BREIT, py = Math.floor(BLATT.n++ / JE) * HOCH; BLATT.cv.getContext('2d').drawImage(q.cv, X, Y, w, h, px, py, w, h); BLATT.wo.set(q, b = [px, py, w, h, X - q.ox, Y - q.oy]); return b;
 }
 export default {
   id: 'besucher', karten: ['park', ...KARTEN],

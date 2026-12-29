@@ -53,7 +53,7 @@ function gehe(a, c, x, y) { const { W, L } = c, l = F.hole(W, a.fig, L, x, y); a
 export function takt(c) {
   const { W, L, karte, u, view, echt } = c; if (!W || !u) return;
   if (M?.W !== W || M.karte !== karte) { geht(); M = neu(W, karte); }
-  const gross = GROSS.has(karte), minute = Math.floor(L.min), jetzt = minute !== M.minute;
+  const gross = GROSS.has(karte), minute = Math.floor(L.min + 0.5), jetzt = minute !== M.minute; // eine halbe Minute versetzt: Zur vollen rechnen schon der Park und die Gäste, alles in einem Bild war ein Aussetzer
   if (jetzt) { M.minute = minute; zaehle(M, c, c.kx()); }
   if (jetzt || (gross && echt >= M.ab)) { M.ab = echt + 400; verteile(M, c, jetzt); }
   for (const a of M.an.values()) {

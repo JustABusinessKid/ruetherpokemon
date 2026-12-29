@@ -79,7 +79,7 @@ export const rede = [
 
 // ---------- Er läuft hinterher ----------
 const DRAUSSEN = /^park-(wc|u-)/, PRIVAT = /\.(zimmer-(?!528)|wc|umkleide|suite-(bad|schlafraum))/; // hier wartet er vor der Tür: Toiletten, Verstecke, Zimmer, Bad und Schlafraum der Suite (Zimmer 528 ist die Suite selbst)
-const privat = (karte, u) => Object.entries(ORTE).some(([id, o]) => o.map === karte && PRIVAT.test(id) && u.x >= o.rect[0] && u.x < o.rect[2] + 1 && u.y >= o.rect[1] && u.y < o.rect[3] + 1);
+const STILLE = Object.entries(ORTE).filter(([id]) => PRIVAT.test(id)).map(([, o]) => o), privat = (karte, u) => STILLE.some(o => o.map === karte && u.x >= o.rect[0] && u.x < o.rect[2] + 1 && u.y >= o.rect[1] && u.y < o.rect[3] + 1);
 const punkteAuf = karte => [...REG.punkte.values()].map(p => F.stelleVon(p, ORTE)).filter(s => s?.karte === karte); // wo etwas zum Antippen ist, stellt er sich nicht hin
 const RUFT = { gruss: ['Herr Rüther? Einen Moment, bitte.', 'Entschuldigung, die neuen Eigentümer?'], bericht: ['Der Tagesbericht wäre da.', 'Eine Unterschrift noch, dann ist Feierabend.'], morgens: ['Der Bericht von gestern wäre noch da.', 'Von gestern fehlt eine Unterschrift.'] };
 const UNTERWEGS = [

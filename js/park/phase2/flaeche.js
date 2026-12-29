@@ -23,8 +23,12 @@ export const TEILE = [
   { id: 'essen', name: 'Drei Restaurants', m2: () => ort('kesselhaus') + ort('dschungelcamp') + ort('forschungsstation'), vor: () => 'wie Kesselhaus, Dschungelcamp und Forschungsstation', berg: true },
 ];
 export const planVon = P => ({ hoehe: P?.hoehe === KURZ ? KURZ : HOCH, berg: TEILE.filter(t => t.berg && P?.berg?.includes?.(t.id)).map(t => t.id), geschenkt: Math.max(0, Math.min(99, Math.floor(P?.geschenkt) || 0)) });
+let zuletzt = null; // gefragt wird in jedem Bild, geändert dreimal im Spiel
 export function rechne(P) {
-  const p = planVon(P), teile = TEILE.map(t => ({ id: t.id, name: t.name, vor: t.vor(p.hoehe), innen: p.berg.includes(t.id), m2: Math.round(t.m2(p.hoehe)) })), netto = teile.reduce((s, t) => s + (t.innen ? 0 : t.m2), 0), wege = Math.round(netto * WEGE), braucht = netto + wege, da = DA + p.geschenkt;
+  const p = planVon(P), key = JSON.stringify(p); if (zuletzt?.key !== key) zuletzt = { key, R: rechneNeu(p) }; return zuletzt.R;
+}
+function rechneNeu(p) {
+  const teile = TEILE.map(t => ({ id: t.id, name: t.name, vor: t.vor(p.hoehe), innen: p.berg.includes(t.id), m2: Math.round(t.m2(p.hoehe)) })), netto = teile.reduce((s, t) => s + (t.innen ? 0 : t.m2), 0), wege = Math.round(netto * WEGE), braucht = netto + wege, da = DA + p.geschenkt;
   return { ...p, teile, wege, braucht, da, fehlt: braucht - da };
 }
 export const kurz = R => (R.fehlt > 0 ? `Es fehlen ${zahl(R.fehlt)} Quadratmeter.` : `Es passt, ${zahl(-R.fehlt)} Quadratmeter bleiben übrig.`);
