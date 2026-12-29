@@ -6,6 +6,7 @@ import * as F from '../../js/ibiza/figuren.js';
 import * as K from '../../js/ibiza/kern.js';
 import paket from '../../js/park/dschungel/index.js';
 import { setSimulation } from '../../js/park/simwelt.js';
+import { programm } from '../../js/ibiza/wege.js';
 import { FUNDE } from '../../js/park/dschungel/funde.js';
 import { FOTOS, BLUETEN } from '../../js/park/dschungel/pfad.js';
 import { simulation } from '../../js/park/sim/index.js';
@@ -127,7 +128,7 @@ test('Lagerfeuer: vier Abende, vier Geschichten, der Reihe nach; die Expedition 
 test('Trommeln: dreimal am Tag ziehen die drei zum Tempelplatz, die vierte Trommel ist frei; mitgemacht heißt: der Rhythmus sitzt', () => {
   const alle = T => ['trommler#0', 'trommler#1', 'trommler#2'].map(i => wo(T, i)), Z = start(); hin(Z, 316, 182); Z.welt.stelle({ zeit: '11:05' }); assert.ok(alle(Z).every(p => p.y < 100)); lauf(Z, 127, 500); // ohne Sprung: elf Uhr einunddreißig
   assert.ok(Z.welt.lage.ereignisse.includes(`${D}trommeln`)); assert.deepEqual(alle(Z).map(p => p.y > 175 && !p.geht), [true, true, true], 'zu Beginn stehen alle drei an ihren Trommeln');
-  const T = start(); T.welt.stelle({ zeit: '11:00' }); for (const zeit of ['11:33', '14:33', '17:33']) { T.welt.stelle({ zeit }); T.vor(0.5); assert.ok(T.welt.lage.ereignisse.includes(`${D}trommeln`), zeit); }
+  const T = start(); T.welt.stelle({ zeit: '11:00' }); const prog = programm(T.welt.kontext()).filter(z => z.id.startsWith(D)).map(z => z.id); assert.ok(prog.includes(`${D}trommeln`) && !prog.includes(`${D}aufzug`), `im Tagesprogramm steht die Zeremonie, nicht der Anmarsch: ${prog}`); for (const zeit of ['11:33', '14:33', '17:33']) { T.welt.stelle({ zeit }); T.vor(0.5); assert.ok(T.welt.lage.ereignisse.includes(`${D}trommeln`), zeit); }
   T.vor(3); hin(T, 316, 182); assert.ok(wo(T, 'trommler').y > 175); punkt(T, 'vierte-trommel'); assert.equal(T.welt.akt?.id, `${D}kreis`); akt(T); assert.equal(flag(T, 'takt'), true);
   rede(T, 'trommler'); T.welt.stelle({ zeit: '18:20' }); hin(T, 321, 97); T.vor(4); rede(T, 'trommler'); T.e.toene.length = 0; waehle(T, 'Den Rhythmus vormachen'); assert.equal(T.e.toene.flat().length, 3, 'kurz, kurz, lang ist zu hören');
 });

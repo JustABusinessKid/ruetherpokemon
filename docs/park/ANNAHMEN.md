@@ -88,6 +88,12 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P58 | `pk-bau-bild`: Nach Parkschluss liegt das Wasser schwarz und still, ab 7 Uhr wird es wieder blau. Die beiden Wasserfälle bleiben hell | `js/park/bild/licht.js` `ZEITEN.ruhe` |
 | P59 | `pk-bau-bild`: Das Pflaster wird in einer Viertelstunde nass und trocknet in gut einer Stunde. Wo Schnee fällt, ist der Himmel zu: kein Mond, keine Sterne, kein Polarlicht | `js/park/wetter.js` `naesseAm`, `js/park/bild/licht.js` `hell` |
 | P60 | `pk-bau-bild`: Auf den beiden Dachkarten liegt ringsum die Stadt aus der Außenkarte, unscharf und dunkler, weil sie tiefer liegt | `tools/park/wetterkarte.py` `daecher()` |
+| dschungel 1 | `dschungel`: Im Bild fällt alle vier Parkminuten (20 Sekunden) ein Boot, der Plan der Bahn sagt eins je Minute: Dazwischen sollen Gischt, Regenbogen und Stille zu sehen sein | `js/park/bild/dschungel.js`, `STURZ` |
+| dschungel 2 | `dschungel`: Vor dem Forscherlager steht die „Expedition Morgenthau“ (vier Leute); sie gibt dem Tempelpfad mit dem Forscherbuch einen roten Faden aus fünf Zeichen. Einmalig 1500 Sats, danach einmal am Tag ohne Lohn | `js/park/dschungel/leute.js`, `pfad.js` |
+| dschungel 3 | `dschungel`: Zwölf der dreizehn Tiere sind Figurentechnik, der Spatz ist echt; niemand wird gebissen, die Krokodilzähne sind aus Gummi | `js/park/dschungel/tiere.js` |
+| dschungel 4 | `dschungel`: Zeremonie am Tempelplatz um 11:30, 14:30 und 17:30 Uhr, zwölf Minuten; Lagerfeuer 18:30 bis 20:15 Uhr, nicht bei Regen | `js/park/dschungel/index.js` |
+| dschungel 5 | `dschungel`: In der Information Dschungel sucht ein Kind den Vater, nicht umgekehrt: Der Suchfall mit verlorenem Kind gehört `sicherheit`, und ausgerufen wird auch hier keiner | `js/park/dschungel/haeuser.js` |
+| dschungel 6 | `dschungel`: Die Klimaschleuse beschlägt die Linse, wenn man aus der Kälte kommt: fünf Parkminuten lang gelingt kein Foto | `js/park/dschungel/index.js`, `on.ort` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

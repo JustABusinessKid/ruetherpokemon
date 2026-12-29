@@ -5,6 +5,7 @@ import { schritt, zeigSchritt, hatte, SEITEN } from './gemein.js';
 import { LEUTE, ORTE_DER_LEUTE } from './leute.js';
 import { TIERE, PLAETZE } from './tiere.js';
 import { FUNDE } from './funde.js';
+import { NICHT_IM_PROGRAMM } from '../../ibiza/wege.js';
 import { HAUSLEUTE, HAUSPLAETZE, HAUSPUNKTE, HAUSKLANG, AHNENALBUM } from './haeuser.js';
 import { PUNKTE, AKTIVITAETEN, FOTOS, FARN, BLUETEN, GESCHICHTEN } from './pfad.js';
 
@@ -17,6 +18,8 @@ const TIERTEXT = { // Name, was im Album steht, Hinweis solange es fehlt
 };
 const abmin = k => k.l.tag * 1440 + Math.floor(k.l.min);
 const wald = (laut, x = {}) => ({ rauschen: { laut, hoch: 1800, tief: 6500, welle: 0.13, ...x } }), wasser = (laut, tief = 1500) => ({ rauschen: { laut, tief, welle: 0.08 } }), regen = laut => ({ wenn: { wetter: 'regen' }, rauschen: { laut, hoch: 700, tief: 5200 } });
+
+for (const e of ['aufzug', 'abend', 'beute', 'schnapp', 'papa-da']) NICHT_IM_PROGRAMM.add(`dschungel-${e}`); // stellt nur Figuren um, ist kein Programmpunkt
 
 export default {
   id: 'dschungel',
