@@ -56,10 +56,18 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P15 | `pk-einlass`: Am Spitzentag senken Wetter und Ruf die Besucherzahl nicht, sie zehren höchstens den Überhang auf: Die Karten sind im Vorverkauf weg. Nur ein höherer Preis senkt sie | `js/park/sim/leitung/index.js` `faktor` |
 | P16 | `pk-einlass`: Laufen `gaeste` und `leitung` zusammen, gilt am Stahltor der Stand von `gaeste`, und nur `gaeste` meldet Einlassstopp und Freigabe | `js/park/sim/leitung/index.js` `torJetzt` |
 | P17 | `pk-einlass`: Bei einer Räumung lässt das Personal niemanden in einen Abschnitt mit 3,9 Personen je m² (Rot beginnt bei 4) | `js/park/sim/gaeste/kern.js` `P.raeumDichte` |
+| P18 | `pk-karte`: Fest gezeichnetes ist fest, auch wo die JSON Boden hat: Sebi will nicht über Autos laufen. 12.799 Felder werden auf der Spielkarte `T` (gezählt je Grund in `test/park/karte.test.mjs`). Die Lücke zwischen zwei Autos zählt nicht als Gasse; Sitzplätze an Tischen, Flaches und Kleines auf Feldecken bleiben begehbar | `fest()` in den Zeichnern, `tools/park/festes.py` |
+| P19 | `pk-karte`: Stellplätze liegen im Bild im Zwei-Felder-Raster, die 3.500 Stellen `parkplatz` der JSON bleiben, wo sie sind (höchstens ein Feld daneben ist Boden) | `v_rand_parken._rasten` |
+| P20 | `pk-karte`: Die Gassen der Notausgänge 3 und 4 führen zwischen zwei Häusern des Hafenhotels hindurch, die von Nr. 3 auf einem Steg über den Kanal der Hafenrundfahrt. Die Regel „nie durch einen benannten Ort“ gilt für die anderen acht weiter | `spiel.DURCH` |
+| P21 | `pk-karte`: Fünf der 15 Verkaufsstände stehen bis zu drei Felder neben ihrer Lage in den Tabellen, damit Türen, Bogen und 3,5 m Gasse frei bleiben | `karte.STAND_WEG` |
+| P22 | `pk-karte`: 47 Türen, die in keiner gut sichtbaren Südfassade sitzen, bekommen einen Vorbau mit Bildzeichen; Namen stehen nicht darauf (das Türschild des Spiels nennt sie) | `k_eingang.TUEREN` |
+| P23 | `pk-karte`: Die gröberen Bildstufen runden Farben (Schritt 10, 8, 5, 4) statt einer Palette je Stück: 107,9 statt 88,6 MB, dafür keine Farbsprünge | `bake.RUNDEN` |
+| P24 | `pk-karte`: Ein Kletterturm ist so fest, wie er im Bild hoch ist; der rechte Turm steht dafür ein Feld weiter östlich. Zwischen den äußeren Torpfeilern und den Häusern am Einlass sperren Querstangen, damit niemand am Drehkreuz vorbeigeht | `v_maschinen_orte.py`, `v_rand_vorplatz.SPERRE` |
+| P25 | `pk-karte`: Schlange und Treffpunkt liegen dort, wohin der Läufer der Tür zeigt, nach Norden nur ohne anderen Weg | `karte.hinaus` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
 - Namen: Familienachterbahn („Name noch offen“), „Volldampf“ ist Arbeitstitel. Beide bleiben so stehen.
 - Zwei Höhlenkapseln sind nicht festgelegt: leere Reserveräume.
-- Die zehn Notgassen fehlen in der Karte: geplant zwischen den Kulissenbauten, Verlauf steht nach Stufe 1 in `STAND.md`.
+- Die zehn Notgassen fehlen in der Karte des Auftrags: alle zehn sind gebaut, Verlauf in `docs/park/karte.md`, „Notgassen“.
 - Türlagen der Bauten stehen nicht in den Tabellen: Die Tür liegt an der Seite zum nächsten Weg.

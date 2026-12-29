@@ -12,6 +12,8 @@ import o_dach from './dach.gen.js';
 import o_hinterzimmer from './hinterzimmer.gen.js';
 import o_meer from './meer.gen.js';
 import o_tunnel from './tunnel.gen.js';
+import o_park from './park.gen.js';
+import o_park_gaenge from './park-gaenge.gen.js';
 export const ZUSATZ_ORTE = {
   ...o_stadt,
   ...o_stadt_club,
@@ -24,4 +26,6 @@ export const ZUSATZ_ORTE = {
   ...o_hinterzimmer,
   ...o_meer,
   ...o_tunnel,
+  ...o_park,
+  ...o_park_gaenge,
 };
