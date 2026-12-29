@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { testWelt, fakeG } from './hilfe.mjs';
 import { spiel, F } from './einzug-spiel.mjs';
 import { park, setSimulation } from '../../js/park/simwelt.js';
-import { bilanz, AB } from '../../js/park/einzug/finale.js';
+import { bilanz, bald, AB } from '../../js/park/einzug/finale.js';
 import { FIN } from '../../js/park/einzug/schritt.js';
 import einzug from '../../js/park/einzug/index.js';
 import tor, { DAUER } from '../../js/park/einzug/tor.js';
@@ -45,4 +45,25 @@ test('Bildschicht: Schild alt, Wechsel, neu; Räder, Bühne und Feuerwerk; die K
   assert.equal(male(c({ 'einzug-tor': 1e6 }, 1e6 + 500)).filter(n => /rad/.test(n)).length, 7); assert.ok(male(c({}, 1e6, true, ['einzug-festakt'])).includes('buehne.png'));
   const l = { sonne: [1, 1, 1], schatten: [1, 1, 1], dunkel: 0, lampen: 0 }, fw = c({ 'einzug-feuerwerk': 1e6 }, 1e6 + 6000); male(fw); assert.ok(tor.hell(l, fw.L, 'park').sonne[0] < 0.5); assert.equal(tor.hell(l, { ms: 1e6 + DAUER.feuerwerk + 1 }, 'park'), l);
   for (const d of [0, 500, 3900, 8000, 14000]) assert.doesNotThrow(() => male(c({ 'einzug-tor': 1e6, 'einzug-schild': 1e6, 'einzug-feuerwerk': 1e6 }, 1e6 + d, false, ['einzug-festakt']))); tor.geht(); assert.equal(tor.blick('park'), null);
+});
+test('Bilanz vor dem 28. Tag: Mittel der abgeschlossenen Tage nach Gästen, dieselbe Zahl zu jeder Tageszeit, gedeckelt vom Stellvertreter wie in der Leitung', () => {
+  const T = finale(AB - 6 * 864e5 + 11 * 3600e3), k = () => T.welt.kontext(); for (let d = 0; d < 3; d++) { const tag = T.welt.lage.tag; for (let i = 0; i < 200 && T.welt.lage.tag === tag; i++) { T.vor(20); T.welt.zu(); } T.vor(1); }
+  const tage = park(k()).z.m.leitung.tage, g = tage.reduce((a, t) => a + t.gaeste, 0), je = ['09:05', '12:00', '18:00'].map(zeit => { T.welt.stelle({ zeit }); T.vor(1); return bilanz(k()); });
+  assert.ok(tage.length >= 3 && g > 0); assert.deepEqual(je[1], je[0]); assert.deepEqual(je[2], je[0]); assert.equal(je[0].tage, tage.length); assert.equal(je[0].gaeste, g); assert.ok(Math.abs(je[0].zuf - tage.reduce((a, t) => a + t.zufriedenheit * t.gaeste, 0) / g) < 1e-9);
+  const mit = (tage, L = {}) => { setSimulation(() => ({ z: { m: { leitung: { tage } } }, tick() {}, lies: m => (m === 'leitung' ? { bilanz: null, preise: {}, umsatz: { heute: 5 }, gaeste: { heute: 7 }, zufriedenheit: { heute: 70 }, stoerfaelle: 2, entscheidungen: [], ...L } : null), befehl: () => ({ ok: true }), pruefe: () => [], speichern: () => ({}) })); try { return bilanz(finale(T28).welt.kontext()); } finally { setSimulation(); } };
+  const tag = (gaeste, zufriedenheit, stellvertreter = 0, selbst = 1) => ({ gaeste, zufriedenheit, umsatz: 100, stoerfaelle: 1, selbst, automatik: 0, stellvertreter });
+  assert.equal(mit([tag(100, 100), tag(300, 80)]).zuf, 85); assert.equal(mit([tag(100, 95), tag(100, 95)]).stufe, 0); assert.equal(mit([tag(100, 95, 2, 9), tag(100, 95, 2, 9)]).stufe, 1); assert.equal(mit([tag(100, 95, 5), tag(100, 95, 5)]).stufe, 2);
+  const erster = mit([]); assert.deepEqual([erster.tage, erster.gaeste, erster.zuf], [1, 7, 70]);
+});
+test('Finale: am 28.2. zu jeder Parkstunde; ab dem 26.2. bestellt man die Direktion früher (Mappe), davor nicht', () => {
+  for (const zeit of ['06:10', '23:40']) { const T = testWelt({ t: T28 }); T.view('park', 280, 400); T.welt.stand.flags['eigentuemer-umbenannt'] = true; T.welt.stelle({ zeit }); T.vor(1); T.vor(1); assert.equal(T.welt.stand.flags[FIN], true, zeit); }
+  const mappe = t => { const T = finale(t); T.welt.zu(); T.welt.stand.tasche['einzug-mappe'] = 1; T.welt.benutze('einzug-mappe'); return [T, T.welt.blatt.wahl.findIndex(o => /Direktion schon heute/.test(o.text))]; };
+  assert.equal(mappe(AB - 3 * 864e5 + 3600e3)[1], -1); const [T, i] = mappe(AB - 2 * 864e5 + 11 * 3600e3); assert.ok(i >= 0); assert.ok(bald(T.welt.kontext())); T.welt.waehle(i); assert.equal(T.welt.stand.flags[FIN], true);
+  const l = durch(T).join('\n'); assert.match(l, /26\. Februar\./); assert.match(l, /Früher als ausgemacht/); assert.match(l, /so gut wie vorbei/); assert.equal(T.welt.stand.tasche['einzug-goldschluessel'], 1); assert.match(T.welt.stand.buch.map(x => x.text).join('\n'), /26\. Februar: Schlüssel/);
+  assert.ok(!bald(T.welt.kontext())); assert.deepEqual(einzug.gehoert(T.welt.kontext()), []);
+});
+test('Stahltor: zwei Flügel, zu bis zum Hebel, danach schwenken sie auf und sind weg; wer schon da war, sieht nie einen', () => {
+  const breit = (flags, ms) => { const l = [], G = fakeG(); G.drawImage = (im, ...r) => { if (/torfluegel/.test(im.n)) l.push(r[6]); }; tor.boden(G, { L: { ms, ereignisse: [] }, echt: ms, t: ms, karte: 'park', view: { x0: 270, y0: 380, x1: 290, y1: 395 }, TILE: 32, s: { flags }, v: { img: n => ({ n, width: 110, height: 76 }), loadImg() {} } }); return l.length ? Math.round(l.reduce((a, w) => a + w - 0.6, 0)) : 0; };
+  assert.equal(breit({ 'ankunft-schritt': 7 }, 1e6), 220, 'zwei ganze Flügel'); const auf = [500, 2500, 4000, 5500].map(d => breit({ 'ankunft-schritt': 8, 'einzug-tor': 1e6 }, 1e6 + d)); assert.ok(auf.every((w, i) => w < (i ? auf[i - 1] : 221)), `${auf}`);
+  assert.equal(breit({ 'ankunft-schritt': 8, 'einzug-tor': 1e6 }, 1e6 + 6500), 0); assert.equal(breit({ 'ankunft-schritt': 8, 'einzug-tor': 1e6 }, 1e6 + 9e5), 0); assert.equal(breit({}, 1e6), 0); assert.equal(breit({ 'eigentuemer-umbenannt': true, 'einzug-tor': 1e6 }, 1e6 + 900), 0, 'auch nicht, wenn sich die Räder am 28.2. noch einmal drehen');
 });

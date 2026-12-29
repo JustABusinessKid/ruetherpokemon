@@ -95,11 +95,16 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | E5 | `einzug`: Das Schild hängt unter dem Träger des Stahltors, vorher „Imaginelane“, danach „Rütherland“ | `js/park/einzug/tor.js` |
 | E6 | `einzug`: Vorgabe ohne Wahl ist Casual. Die erste Entscheidung ist der Eintritt für Erwachsene, Kinder und Familien zugleich | `js/park/einzug/stunde.js` |
 | E7 | `einzug`: Die erste Bahn hängt an der gebuchten Welt: Volldampf, Sturmbucht, Familienachterbahn, Flug über die Arktis | `js/park/einzug/schritt.js` `WELTEN` |
-| E8 | `einzug`: Das Finale beginnt am 28.2.2027 nach dem Kalender des Handys, zwischen 9 und 23 Uhr Parkzeit; wer später kommt, bekommt es dann. Zwei Tage vorher steht es unter „Heute“. Von Rost gibt den Schlüssel zurück, der Park läuft weiter | `js/park/einzug/finale.js` |
+| E8 | `einzug`: Das Finale beginnt am 28.2.2027 nach dem Kalender des Handys, zu jeder Parkstunde. Ab dem 26.2. steht es unter „Heute“ und lässt sich über Mappe oder Leitstand früher bestellen. Danach ist der Park zu, eine Nachfrist gibt es nicht. Von Rost gibt den Schlüssel zurück, der Park läuft weiter | `js/park/einzug/finale.js` |
 | E9 | `lounge`: Zurück zum Flughafen fährt Uwe, Detlefs Bruder, vom Haupteingang. Ersetzt P30 | `js/park/lounge/index.js` |
 | E10 | `lounge`: Übergepäck kostet 12 Euro, eine Schicht am Schalter bringt 600 Sats, beide Fahrten dauern 35 Minuten | `js/park/lounge/index.js` |
 | E11 | `lounge`: Eine gebuchte Reisegruppe setzt für den nächsten Tag die Saison der Leitung (Chor: Event, Schulklassen: Hauptsaison, Schaffner: Nebensaison), einmal am Tag | `js/park/lounge/index.js` `GRUPPEN` |
 | E12 | `lounge`: Der Lounge-Zettel ist eine eigene Rechnung, bezahlt bei Detlef oder Uwe, nie Zwang | `lounge-rechnung` |
+| E13 | `einzug`: Ein Stand, der vor diesem Paket schon im Park war, fängt mit dem Auftakt an und landet in der Lounge | `js/park/einzug/auftakt.js` `nachholen` |
+| E14 | `einzug`: Bis zum 28. gerechneten Tag zählen für die Bilanz nur abgeschlossene Tage, mit den Schwellen und dem Stellvertreter-Deckel der Leitung; am ersten Tag der laufende | `js/park/einzug/finale.js` `bilanz` |
+| E15 | `einzug`: Alle fünf Rüthers sind bei jedem Schritt dabei, Moshe ab dem Stahltor. Kleidung im Februar: lange Hosen, lange Ärmel | `js/park/einzug/familie.js` |
+| E16 | `einzug`: Bordkarten gibt es für die fünf Rüthers und jeden, der sonst noch in der Gruppe ist | `js/park/lounge/index.js` `KARTEN_ZAHL` |
+| E17 | `lounge`: Die gebuchte Reisegruppe wartet vor den Drehkreuzen, nicht am Stahltor: Dort stehen Übergabe und Finale | `js/park/lounge/index.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

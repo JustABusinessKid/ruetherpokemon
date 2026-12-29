@@ -3,7 +3,7 @@
 import { rnd, satsJeEuro, wirke } from '../../ibiza/kern.js';
 import { NICHT_IM_PROGRAMM } from '../../ibiza/wege.js';
 import { dichte, offen, park, parkuhr, schlange } from '../simwelt.js';
-import { WELT, WELTEN, geh, gesehen, parkName, redeZu, schritt, weiter } from '../einzug/schritt.js';
+import { PERSONEN, WELT, WELTEN, geh, gesehen, parkName, redeZu, schritt, stunde, weiter } from '../einzug/schritt.js';
 import { RATTERN, auftritt, ruft } from '../einzug/auftakt.js';
 import bild from './bild.js';
 
@@ -51,7 +51,7 @@ const kontingent = (was, wert) => k => { const S = park(k)?.lies('leitung'); con
 const BUCHUNG = { name: 'Frau Sommer, Buchung', bild: B('sommer'), ohneMerk: true, rede: [
   { wenn: k => schritt(k) === 4, sagt: '„Willkommen. Sie sind die mit dem Park? Dann buche ich Ihnen die erste Welt. An der steht nachher jemand, der auf Sie wartet. Welche darf es sein?“', wahl: [
     ...Object.entries({ maschinen: 'Gute Wahl. Bitte nichts Weißes anziehen.', hafen: 'Sehr schön. Wechselsocken haben Sie dabei? Schade.', dschungel: 'Wunderbar. Da ist es warm. Also, wärmer als draußen.', polar: 'Mutig. Im Februar. Die meisten wollen da nur gucken.' }).map(([w, sagt]) => ({ text: `${WELTEN[w].name}: ${WELTEN[w].bahn}`, sagt: `„${sagt}“`, weiter: 'gebucht', wirkung: { flag: { [WELT]: w }, ton: 'tap' } })) ] },
-  { id: 'gebucht', nur: true, sagt: k => `Sie tippt lange. „${WELTEN[k.s.flags[WELT]]?.bahn}, erste Reihe, vermerkt. Suite 528 ist auch frei. Die ist immer frei, die gehört Ihnen ja jetzt. Zum Check-in gegenüber, bitte.“`, wahl: [los(4, 'Zum Check-in')] },
+  { id: 'gebucht', nur: true, sagt: k => `Sie tippt lange. „${WELTEN[k.s.flags[WELT]]?.bahn}, ${WELTEN[k.s.flags[WELT]]?.vorn || 'erste Reihe'}, vermerkt. Suite 528 ist auch frei. Die ist immer frei, die gehört Ihnen ja jetzt. Zum Check-in gegenüber, bitte.“`, wahl: [los(4, 'Zum Check-in')] },
   { wenn: k => schritt(k) > 0 && schritt(k) < 4, sagt: '„Gleich, gleich. Schauen Sie sich erst die Welten an. Sonst buchen Sie wieder das, was Ihr Sohn sagt.“' },
   { sagt: k => `„Der Herr Direktor. ${parkName(k)}, was darf ich buchen?“ Auf ihrem Bildschirm steht morgen noch ziemlich leer da.`, wahl: [
     ...Object.entries({ chor: ['event', 'Kirchenchor, eine Busladung'], schule: ['hauptsaison', 'Drei Schulklassen'], club: ['nebensaison', 'Stammtisch der Schaffner, ruhig'] }).map(([g, [sorte, text]]) => ({ text: `Für morgen: ${text}`, wenn: k => !einmalHeute('gruppe', k), sagt: GRUPPEN[g][1], wirkung: bucht(sorte, g) })),
@@ -72,6 +72,7 @@ const FAELLE = [
 const fall = (k, i) => FAELLE[Math.floor(rnd(k.l.tag, 41) * FAELLE.length + i * 2) % FAELLE.length];
 const schicht = i => ({ id: `gast-${i}`, nur: true, sagt: k => `Gast ${i + 1} von 3. ${fall(k, i)[0]}`, wahl: [1, 3].map(a => ({ text: k => fall(k, i)[a], sagt: k => fall(k, i)[a + 1], weiter: i < 2 ? `gast-${i + 1}` : 'feierabend', wirkung: { ton: 'tap', laune: 2 } })) });
 const BORDKARTE = { gib: { 'lounge-bordkarte': 1 }, flag: { 'lounge-koffer': true }, ton: 'tap' };
+const KARTEN_ZAHL = k => ['Fünf', 'Sechs', 'Sieben', 'Acht'][Math.min(3, (k.alle?.length ? k.alle : k.team).filter(p => p === 'moshe' || !PERSONEN.includes(p)).length)]; // die fünf Rüthers sind immer dabei (familie.js), dazu, wer sonst noch in der Gruppe ist
 const CHECKIN = { name: 'Herr Waage, Check-in', bild: B('waage'), ohneMerk: true, rede: [
   { wenn: k => schritt(k) === 5, sagt: 'Herr Waage heißt wirklich so. „Ein Koffer?“ Er stellt Hildegards Koffer auf das Band. Die Anzeige überlegt. „31 Kilo. Erlaubt sind 23.“', wahl: [
     { text: 'Was ist da drin?', weiter: 'koffer' },
@@ -80,7 +81,7 @@ const CHECKIN = { name: 'Herr Waage, Check-in', bild: B('waage'), ohneMerk: true
   { id: 'koffer', nur: true, sagt: 'Ein Bügeleisen, Stullen für 28 Tage, ein zweites Bügeleisen. „Falls das erste eins braucht“, sagt Hildegard.', wahl: [
     { text: 'Acht Kilo Stullen aufessen', weiter: 'karte', dauert: 6, wirkung: { satt: 60, laune: 4, flag: { 'lounge-gepaeck': 'gegessen' } }, sagt: 'Die ganze Familie isst schweigend neben der Waage. Dann: „23 Kilo.“ Herr Waage bekommt auch eine. „Junger Mann, Sie müssen was essen.“' },
     { text: 'Doch das Übergepäck', weiter: 'karte', wirkung: [{ wirkung: { flag: { 'lounge-gepaeck': 'gezahlt' } } }, { wirkung: k => anschreiben(k, 12 * satsJeEuro(k)) }], sagt: '„Zwölf Euro. Kommt auf den Lounge-Zettel.“' }] },
-  { id: 'karte', nur: true, wirkung: BORDKARTE, sagt: 'Vier Bordkarten für einen Bus. „Der Koffer fährt vor und steht nachher in Suite 528. Der Transfer geht unten an der Glastür. Detlef will die Karten sehen, er sammelt sie.“', wahl: [los(5, 'Zum Transfer')] },
+  { id: 'karte', nur: true, wirkung: BORDKARTE, sagt: k => `${KARTEN_ZAHL(k)} Bordkarten für einen Bus. „Der Koffer fährt vor und steht nachher in Suite 528. Der Transfer geht unten an der Glastür. Detlef will die Karten sehen, er sammelt sie.“`, wahl: [los(5, 'Zum Transfer')] },
   { wenn: k => schritt(k) > 0 && schritt(k) < 5, sagt: '„Erst die Buchung gegenüber, dann der Koffer. Sonst weiß der Koffer nicht, wohin.“' },
   { wenn: k => schritt(k) === 6, sagt: '„Die Karten haben Sie. Detlef steht unten an der Glastür. Er wartet nicht gern. Er wartet aber.“' },
   { sagt: '„Der Herr Direktor. Ich müsste mal kurz weg.“ Er zeigt auf den Schalter. „Drei Leute. Sie sind doch Führungskraft.“', wahl: [
@@ -91,7 +92,9 @@ const CHECKIN = { name: 'Herr Waage, Check-in', bild: B('waage'), ohneMerk: true
 // ---------- 6: Transfer, hin und zurück ----------
 const BUS = [[90, 0.3], [120, 0.4], [150, 0.6]].map(([f, t]) => ({ f, t, type: 'sawtooth', g: 0.12 }));
 const zumPark = k => wirke({ dauert: 35, ton: BUS, versetze: { karte: 'park', at: [282, 420] } }, k), zurLounge = k => wirke({ dauert: 35, ton: BUS, versetze: { karte: L, at: [9, 10] } }, k);
-const zahlen = nach => [{ text: k => `Zettel zahlen, ${zahl(Math.min(offenerBetrag(k), k.env?.sats?.get?.() ?? 0))} Sats`, wenn: k => offenerBetrag(k) > 0, wirkung: zahle, weiter: nach, sagt: '„Stimmt so.“ Er reißt den Zettel durch.' }];
+const konto = k => k.env?.sats?.get?.() ?? 0, reicht = k => konto(k) >= offenerBetrag(k);
+const zahlen = nach => [{ text: k => (reicht(k) ? `Zettel zahlen, ${zahl(offenerBetrag(k))} Sats` : `Zettel zahlen, ${zahl(konto(k))} von ${zahl(offenerBetrag(k))} Sats, mehr ist nicht da`), wenn: k => offenerBetrag(k) > 0 && konto(k) > 0, wirkung: zahle, weiter: nach,
+  sagt: k => (offenerBetrag(k) ? `Er schreibt den Zettel um. „Bleiben ${zahl(offenerBetrag(k))}.“ Dann steckt er ihn wieder ein.` : '„Stimmt so.“ Er reißt den Zettel durch.') }]; // nach dem Buchen gefragt: offen ist, was fehlt
 const DETLEF = { name: 'Detlef, Transfer', bild: B('detlef'), ohneMerk: true, rede: [
   { wenn: k => schritt(k) === 6, sagt: k => `„Bordkarten?“ Detlef stempelt sie einzeln ab, mit einem Gesicht, als würde er etwas unterschreiben, das er bereut.${mitZettel(k)}`, wahl: [
     ...zahlen('los'), { text: 'Kommt aufs Zimmer', wenn: k => offenerBetrag(k) > 0, weiter: 'los', sagt: '„Zimmer 528. Natürlich.“ Er steckt den Zettel wieder ein. Er vergisst ihn nicht.' }, { text: 'Kann losgehen', wenn: k => !offenerBetrag(k), weiter: 'los' }] },
@@ -124,11 +127,18 @@ export const figuren = [
   ...REISENDE.map(([id, name, look, von, bis, ort, at, satz]) => ({ id: `lounge-${id}`, name, look, tag: steht(von, bis, ort, at, 'wartet'), rede: [{ sagt: satz }] })),
   ...[1, 2, 3].map(i => ({ id: `lounge-schlaf-${i}`, name: 'Schläft', look: { hemd: ['#9B6BDF', '#5BB55A', '#BEC4CC'][i - 1], hose: '#28282F', kurz: false, haar: ['#28282F', '#D4C59A', '#8A5D36'][i - 1] }, nachts: true, tag: [{ von: '05:30', ort: `${L}.sitzgruppe-ost`, platz: 'sitz', i, tut: 'schläft' }], rede: [{ sagt: ['Er schläft mit offenem Mund. Auf dem Schoß eine Bordkarte von letztem Dienstag.', 'Sie schläft und hält dabei ihren Kaffee gerade. Respekt.', 'Er murmelt „Gate geändert“ und dreht sich um.'][i - 1], wahl: [{ text: 'Zudecken', wirkung: { laune: 2, zaehle: 'lounge-zugedeckt', effekt: { art: 'steigt', was: 'z', n: 3 } }, sagt: 'Hildegard hat dafür immer eine Decke dabei.' }, { text: 'Schlafen lassen' }] }] })),
   // Die Reisegruppe, die gestern gebucht wurde, ist heute wirklich da
-  ...Array.from({ length: 9 }, (_, i) => ({ id: `lounge-gruppe-${i + 1}`, name: i ? 'Reisegruppe' : 'Reiseleitung', look: { hemd: i ? ['#3FC1B0', '#E0634C', '#F2C94C', '#3F8EF5'][i % 4] : '#F2994A', hose: '#28282F', kurz: i % 3 === 0, haar: ['#5A3A1E', '#BEC4CC', '#F2C94C'][i % 3] }, tag: auftritt('lounge-reisegruppe', 'park.tor', [277 + (i % 3) * 1.6, 389.4 + Math.floor(i / 3) * 1.2], 'wartet auf den Rest'),
+  ...Array.from({ length: 9 }, (_, i) => ({ id: `lounge-gruppe-${i + 1}`, name: i ? 'Reisegruppe' : 'Reiseleitung', look: { hemd: i ? ['#3FC1B0', '#E0634C', '#F2C94C', '#3F8EF5'][i % 4] : '#F2994A', hose: '#28282F', kurz: false, aermel: true, haar: ['#5A3A1E', '#BEC4CC', '#F2C94C'][i % 3] }, tag: auftritt('lounge-reisegruppe', 'park', [276.2 + (i % 3) * 1.3, 406.4 + Math.floor(i / 3) * 1.3] /* auf dem großen Zahnrad vor dem Eingang: Am Tor stehen Übergabe und Finale */, 'wartet auf den Rest'),
     rede: [{ sagt: k => (i ? { chor: '„Mi-mi-mi. Verzeihung. Wir singen uns ein. In der Achterbahn trifft man den hohen Ton von allein.“', schule: '„Herr Lehrer hat gesagt, wir sollen zusammenbleiben. Herr Lehrer ist weg.“', club: '„Abfahrt laut Aushang alle 62 Sekunden. Ich habe 63 gemessen.“' }[k.s.flags['lounge-gruppe']] || '„Wir gehören dazu. Wozu, sagt uns gleich einer.“' : '„Achtunddreißig, neununddreißig. Es waren vierzig. Es sind nie vierzig.“') }] })),
 ];
-export const minute = k => { // am Tag nach der Buchung steht die Gruppe von 9:30 bis 14 Uhr am Tor
+export const minute = k => { // am Tag nach der Buchung steht die Gruppe von 9:30 bis 14 Uhr vor dem Haupteingang
   const f = k.s.flags; if (f['lounge-gruppe-tag'] === k.l.tag - 1 && k.l.min > 570 && k.l.min < 840 && !(k.s.eigen?.['lounge-reisegruppe']?.bis > k.l.min)) wirke({ loese: { 'lounge-reisegruppe': Math.max(5, 840 - k.l.min) } }, k);
+};
+// „Man hört“: Nach der ersten Stunde steht hier immer, was die Lounge gerade hergibt
+const gehoert = k => {
+  if (schritt(k) || stunde(k)) return [];
+  const f = k.s.flags, wer = GRUPPEN[f['lounge-gruppe']]?.[0], tag = f['lounge-gruppe-tag'];
+  return [wer && tag === k.l.tag ? { id: 'lounge-morgen', text: `Morgen ab halb zehn vor dem Haupteingang: ${wer}` } : wer && tag === k.l.tag - 1 && k.l.min < 840 ? { id: 'lounge-heute', jetzt: k.l.min > 570, text: `Vor dem Haupteingang, von halb zehn bis 14 Uhr: ${wer}` }
+    : { id: 'lounge-buchung', jetzt: true, text: k.karte === L ? 'Für morgen ist noch keine Reisegruppe gebucht. Frau Sommer hat Zeit' : 'Für morgen ist noch keine Reisegruppe gebucht. Uwes Bus vor dem Haupteingang fährt zur Lounge am Flughafen', ...(k.karte === L && { ort: `${L}.buchung` }) }];
 };
 NICHT_IM_PROGRAMM.add('lounge-reisegruppe');
 const auskunft = (id, at, name, text) => ({ id: `lounge-${id}`, karte: L, at, name, art: 'ansehen', rede: [{ sagt: text }] });
@@ -148,5 +158,6 @@ export default {
     auskunft('modell', [10, 6], 'Modell des Parks', k => { const u = parkuhr(k); return `${parkName(k)} auf einem Tisch: 560 Schritte lang, 560 breit, hier sind es sieben. ${schritt(k) ? 'Vier Lämpchen, alle aus. Daneben steht: „Leuchtet, wenn offen.“' : u?.offen ? 'Die vier Lämpchen zeigen, wie voll es gerade ist. Grün ist Platz, Rot ist Samstag.' : 'Die Lämpchen sind aus. Im Park ist gerade zu.'}`; }),
     auskunft('waage-koffer', [19, 6], 'Gepäckwaage', 'Micha stellt sich drauf. „Die geht falsch“, sagt Micha.'),
   ],
+  gehoert,
   on: { minute },
 };

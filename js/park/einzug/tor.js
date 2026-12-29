@@ -1,4 +1,4 @@
-// Park-Welt, Paket „einzug“: Bildschicht auf der Parkkarte. Das Namensschild am Stahltor (alt, neu, der Wechsel an Ketten), die sieben Zahnräder, wenn jemand den Hebel umlegt,
+// Park-Welt, Paket „einzug“: Bildschicht auf der Parkkarte. Das Namensschild am Stahltor (alt, neu, der Wechsel an Ketten), die sieben Zahnräder, wenn jemand den Hebel umlegt, dazu die zwei Torflügel,
 // die Bühne am Kesselplatz und das Feuerwerk am 28.2. Die Kamera schaut in diesen Sekunden dorthin. Merker mit der Weltzeit in ms: einzug-tor, einzug-schild, einzug-feuerwerk.
 const T = 32, TOR = [279.47, 384.56], SCHILD = [279.5, 386.72], BUEHNE = [255, 293.1]; // Felder: Nabe des großen Rads, Oberkante des Schilds unter dem Träger, Oberkante der Bühne
 const RAEDER = [['zahnrad-gold', 274.44, 1, -2.4], ['zahnrad-gold', 276.63, 1.16, 2.1], ['zahnrad-gold', 282.28, 1.16, 2.1], ['zahnrad-gold', 284.47, 1, -2.4]].map(([n, x, k, v]) => [n, x, 384.81, k, v]);
@@ -24,6 +24,16 @@ function raeder(g, c, d) {
     g.globalAlpha = a; const s = 6 + q * 22; R(g, '#F4F1E8', x * T + (zufall(j, i) - 0.5) * 30 * q - s / 2, 381.6 * T - q * 78 - s / 2, s, s);
   }
   g.globalAlpha = 1;
+}
+// Zwei Flügel aus Stahl, zu bis zur Übergabe; sie schwenken in sechs Sekunden nach vorn auf. In die Karte ist das offene Tor gebacken: Danach und in jedem anderen Stand malt hier nichts
+const ANGEL = [276.1, 282.9], FLUEGEL_Y = 386.66;
+function fluegel(g, c) {
+  const F = c.s?.flags ?? {}, a = +F['ankunft-schritt'] || 0, d = seit(c, 'tor'); if (!a || (F['einzug-tor'] != null && d < 0)) return;
+  const im = bild(c, 'torfluegel'), q = d < 0 ? 0 : sanft(d / 6000) * Math.PI / 2, b = Math.cos(q), vor = Math.sin(q); if (!im || b < 0.03) return;
+  g.imageSmoothingEnabled = false;
+  for (const [i, x] of ANGEL.entries()) { g.save(); g.translate(Math.round(x * T), Math.round(FLUEGEL_Y * T)); g.scale(i ? -1 : 1, 1);
+    for (let s = 0; s < im.width; s += 2) { const n = s / im.width; g.drawImage(im, s, 0, 2, im.height, s * b, n * vor * 12, 2 * b + 0.6, im.height * (1 + n * vor * 0.14)); } // in Streifen: Was nach vorn kommt, wird größer
+    if (q) { g.globalAlpha = 0.35 * vor; R(g, '#0E1412', 0, 0, im.width * b, im.height); g.globalAlpha = 1; } g.restore(); }
 }
 function schild(g, c, n, runter, wackel = 0) { // an zwei Ketten unter dem Träger
   const im = bild(c, n); if (!im) return;
@@ -73,7 +83,7 @@ export default {
   },
   geht() { Z.blick = Z.vorher = Z.tuch = Z.abend = null; },
   blick: karte => (karte === 'park' ? Z.blick : null),
-  boden(g, c) { if (fest(c) && da(c, 250, 290, 260, 297)) buehne(g, c); },
+  boden(g, c) { if (da(c, 275, 386, 284, 391)) fluegel(g, c); if (fest(c) && da(c, 250, 290, 260, 297)) buehne(g, c); },
   kronen(g, c) {
     if (!da(c, 270, 374, 289, 391)) return;
     const d = seit(c, 'tor'), f = seit(c, 'feuerwerk'); if (d >= 0 || f >= 0) raeder(g, c, d >= 0 ? d : DAUER.tor); schilder(g, c); /* zum Feuerwerk bleiben die Räder bis zum Schluss im Licht */ if (f >= 0) feuerwerk(g, f);

@@ -155,6 +155,25 @@ def _(d):
     for i, c in enumerate((HOLZ_D, GRAU, ORANGE, GOLD)): x, y = 7 + i * 5, 15 - i * 3; r(d, x, y, x + 2, y + 2, HAUT); r(d, x, y - 1, x + 2, y - 1, c); r(d, x - 1, y - 3, x - 1, y, HAUT); r(d, x + 3, y - 3, x + 3, y, HAUT)
 
 
+@bild("einzug/foto-boot")
+def _(d):  # das runde Boot von oben, sechs Köpfe, ringsum Gischt
+    r(d, 3, 4, 28, 27, WEISS); r(d, 5, 6, 26, 21, BLAU_D); o(d, 8, 6, 23, 21, GOLD_D); o(d, 9, 7, 22, 20, DUNKEL); o(d, 13, 11, 18, 16, GRAU_D)
+    for (x, y), c in zip(((14, 7), (19, 9), (19, 15), (14, 18), (9, 15), (9, 9)), (HOLZ_D, GRAU, ORANGE, GOLD, DUNKEL, ROT)): r(d, x, y, x + 2, y + 2, HAUT); r(d, x, y - 1, x + 2, y - 1, c)
+    for x, y in ((6, 8), (7, 17), (24, 7), (25, 15), (6, 13), (23, 19), (10, 20), (21, 6)): r(d, x, y, x + 1, y, WEISS)
+
+
+@bild("einzug/torfluegel", 55, 38, 2, False)
+def _(d):  # ein Flügel des Stahltors, die Angel links: Stahlplatten, Nieten, Strebe, halbes Zahnrad an der freien Kante
+    r(d, 0, 0, 54, 37, (30, 36, 42)); r(d, 1, 1, 53, 36, (72, 80, 90)); r(d, 3, 3, 51, 34, (92, 102, 112))
+    for x in (18, 34): r(d, x, 3, x, 34, (62, 70, 78)); r(d, x + 1, 3, x + 1, 34, (116, 126, 136))
+    p(d, [(3, 34), (8, 34), (47, 3), (42, 3)], (72, 80, 90)); r(d, 1, 17, 53, 20, (72, 80, 90)); r(d, 1, 21, 53, 21, (48, 56, 64))
+    for x in range(3, 52, 6): r(d, x, 1, x, 1, GOLD_D); r(d, x, 35, x, 35, GOLD_D); r(d, x, 18, x, 18, GOLD_D)
+    r(d, 0, 4, 2, 9, GOLD_D); r(d, 0, 28, 2, 33, GOLD_D)
+    for w in range(5): r(d, 42 - (w == 2) * 2, 13 + w * 4, 46, 15 + w * 4, (184, 104, 70))
+    o(d, 44, 12, 65, 33, (184, 104, 70)); o(d, 48, 16, 61, 29, (92, 44, 24)); r(d, 44, 21, 54, 23, (184, 104, 70)); o(d, 51, 19, 58, 26, (56, 62, 68))
+    for y in range(0, 38, 4): r(d, 53, y, 54, y + 1, GOLD)
+
+
 @bild("einzug/goldschluessel")
 def _(d):
     o(d, 3, 9, 15, 21, GOLD); o(d, 6, 12, 12, 18, (0, 0, 0, 0)); r(d, 14, 14, 28, 16, GOLD); r(d, 23, 17, 24, 20, GOLD); r(d, 27, 17, 28, 21, GOLD); r(d, 5, 11, 7, 12, WEISS); r(d, 14, 16, 28, 16, GOLD_D)

@@ -80,3 +80,24 @@ test('Hat das Paket bahnen die Fahrt gebaut, wird sie gefahren; nach dem Ausstei
     for (let i = 0; i < 60 && !/Zum Büro/.test(JSON.stringify(T.welt.blatt?.wahl ?? [])); i++) T.welt.takt(500); const w = T.welt.blatt.wahl; T.welt.waehle(w.findIndex(o => /Zum Büro/.test(o.text))); assert.equal(stunde(T.welt.kontext()), 4);
   } finally { if (!alt) REG.aktivitaeten.delete(id); }
 });
+test('Alter Stand: Wer schon im Park war, bevor es den Auftakt gab, bekommt ihn nach; ein fertiger Stand bleibt, wo er ist', () => {
+  const s = spiel({ alt: true }), T = s.T; assert.equal(schritt(s.k()), 1); for (let i = 0; i < 20 && s.k().karte === 'park'; i++) s.takt(1000);
+  assert.equal(s.k().karte, 'park-lounge'); assert.match(T.e.gesagt.join('\n'), /gehört euch noch gar nicht/); assert.doesNotMatch(T.e.gesagt.join('\n'), /Ohne Gewinn/); T.welt.zu(); assert.equal(T.welt.knoepfe()[0]?.name, 'Weiter: Das Gewinnlos');
+  assert.ok(s.bis(q => !schritt(q.k()))); assert.equal(s.flags()['eigentuemer-umbenannt'], true); assert.equal(T.welt.stand.tasche.generalschluessel, 1);
+  s.flags()['einzug-schritt'] = 0; T.welt.vorlauf(); assert.equal(schritt(s.k()), 0, 'zweites Betreten fängt nicht von vorn an');
+});
+test('Stahltor: Wer vor der Übergabe hindurchläuft, wird zurückgepfiffen; ist der Hebel umgelegt, darf er', () => {
+  const s = spiel(); assert.ok(s.bis(q => schritt(q.k()) === 7)); s.T.welt.zu(); s.v.u.y = 380; for (let i = 0; i < 20 && s.v.u.y < 388; i++) s.takt(1000);
+  assert.ok(s.v.u.y >= 388, 'wieder vor dem Tor'); assert.match(s.T.e.gesagt.join('\n'), /Hiergeblieben/);
+  s.T.welt.zu(); s.flags()['einzug-tor'] = 1; s.v.u.y = 380; for (let i = 0; i < 10; i++) s.takt(1000); assert.equal(s.v.u.y, 380);
+});
+test('Zahlen und Worte: Bordkarten für alle, die mitkommen; auf der Sturmbucht keine Reihe, kein Bügel, ein eigenes Foto', () => {
+  for (const [team, wort] of [[['christian', 'hildegard', 'viktor'], 'Fünf'], [['christian', 'moshe'], 'Sechs']]) { const s = spiel({ team }); assert.ok(s.bis(q => schritt(q.k()) === 6)); assert.ok(s.texte.some(t => t.includes(`${wort} Bordkarten`)), `${team}: ${wort}`); }
+  for (const [w, reihe] of [['hafen', false], ['maschinen', true]]) {
+    setSimulation(null); try {
+      const s = spiel(); assert.ok(s.bis(q => stunde(q.k()) === 4, [new RegExp(`${WELTEN[w].name}:`), /^(Ins nächste Boot|Erste Reihe), sofort/, /Arme hoch/])); const l = s.texte.join('\n'), tasche = s.T.welt.stand.tasche;
+      if (reihe) assert.match(l, /erste Reihe/i); else assert.doesNotMatch(l, /erste Reihe|Bügel(?!eisen)|im Zug|Kette klackt/i);
+      assert.equal(tasche['einzug-foto-boot'] || 0, reihe ? 0 : 1); assert.equal(tasche['einzug-foto'] || 0, reihe ? 1 : 0);
+    } finally { setSimulation(); }
+  }
+});

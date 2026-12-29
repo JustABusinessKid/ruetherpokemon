@@ -6,6 +6,7 @@ import { spiel, F } from './einzug-spiel.mjs';
 import { park, setSimulation } from '../../js/park/simwelt.js';
 import { schritt } from '../../js/park/einzug/schritt.js';
 import bild from '../../js/park/lounge/bild.js';
+import lounge from '../../js/park/lounge/index.js';
 
 const los = (opt = {}, x = 9, y = 9) => { const T = testWelt(opt); T.view('park-lounge', x, y); T.welt.stand.flags['eigentuemer-umbenannt'] = true; T.vor(1); return T; };
 const wahl = (T, m) => { const i = T.welt.blatt.wahl.findIndex(o => !o.aus && m.test(o.text)); assert.ok(i >= 0, `${m} fehlt in ${T.welt.blatt.wahl.map(o => o.text)}`); T.welt.waehle(i); };
@@ -20,7 +21,8 @@ test('Rechnung: Kaffee ist frei, die Brezel kommt auf den Zettel, abgebucht wird
   const T = los({}, 10, 4), S = T.welt.stand; const nimm = id => { T.welt.oeffneKarte('lounge-bar'); T.welt.bestelle(id); for (let i = 0; i < 60 && T.welt.warte; i++) T.welt.takt(1000); T.welt.zu(); };
   nimm('lounge-kaffee'); assert.ok(!S.flags['lounge-rechnung']); nimm('lounge-brezel'); const n = S.flags['lounge-rechnung']; assert.ok(n > 1000); assert.equal(T.e.sats, 5000);
   nimm('lounge-lachs'); assert.ok(S.flags['lounge-rechnung'] > n); const alles = S.flags['lounge-rechnung']; T.e.sats = 50_000; T.welt.sprich('lounge-detlef'); assert.match(T.welt.blatt.text, /Zettel/); wahl(T, /Zettel zahlen/); assert.equal(T.e.sats, 50_000 - alles); assert.ok(!S.flags['lounge-rechnung']);
-  S.flags['lounge-rechnung'] = 9000; T.e.sats = 400; T.welt.zu(); T.welt.sprich('lounge-detlef'); wahl(T, /Zettel zahlen, 400/); assert.equal(T.e.sats, 0); assert.equal(S.flags['lounge-rechnung'], 8600, 'der Rest bleibt stehen');
+  S.flags['lounge-rechnung'] = 9000; T.e.sats = 400; T.welt.zu(); T.welt.sprich('lounge-detlef'); wahl(T, /Zettel zahlen, 400 von 9\.000 Sats/); assert.match(T.welt.blatt.text, /Bleiben 8\.600/); assert.doesNotMatch(T.welt.blatt.text, /Stimmt so|durch/); assert.equal(T.e.sats, 0); assert.equal(S.flags['lounge-rechnung'], 8600, 'der Rest bleibt stehen');
+  T.welt.zu(); T.welt.sprich('lounge-detlef'); assert.ok(!T.welt.blatt.wahl.some(o => /Zettel zahlen/.test(o.text)), 'ohne Geld nichts zu zahlen'); T.welt.zu(); T.e.sats = 8600; T.welt.sprich('lounge-detlef'); wahl(T, /Zettel zahlen, 8\.600 Sats$/); assert.match(T.welt.blatt.text, /Stimmt so/); assert.ok(!S.flags['lounge-rechnung']);
 });
 test('Buchung nach der Ankunft: Die Gruppe steht am nächsten Tag am Tor, die Leitung kennt den Tag; einmal am Tag', () => {
   const T = los(); T.welt.sprich('lounge-sommer'); wahl(T, /Kirchenchor/); T.welt.zu();
@@ -48,4 +50,8 @@ test('Bildschicht: Der Bus steht im Park, verdeckt, wer hinter ihm steht, und li
   const male = (was, x) => { n = []; bild[was](G, x); return n.includes('bus'); };
   assert.ok(male('boden', c('park', 422))); assert.ok(!male('kronen', c('park', 422))); assert.ok(male('kronen', c('park', 418))); assert.ok(!male('boden', c('park', 418))); assert.doesNotThrow(() => male('boden', c('park', 422, false)));
   assert.doesNotThrow(() => { bild.takt(c('park-lounge', 5)); male('boden', c('park-lounge', 5)); });
+});
+test('„Heute“: Die Lounge nennt, was für morgen offen ist, was gebucht ist und wann die Gruppe da ist; bei der Ankunft schweigt sie', () => {
+  const T = los(), hoert = () => lounge.gehoert(T.welt.kontext()); assert.match(hoert()[0].text, /noch keine Reisegruppe/); assert.equal(hoert()[0].ort, 'park-lounge.buchung'); T.welt.stand.flags['einzug-schritt'] = 1; assert.deepEqual(hoert(), []); delete T.welt.stand.flags['einzug-schritt'];
+  T.welt.sprich('lounge-sommer'); wahl(T, /Kirchenchor/); T.welt.zu(); assert.match(hoert()[0].text, /^Morgen ab halb zehn.*Kirchenchor/); morgen(T); T.view('park', 280, 420); T.welt.stelle({ zeit: '10:30' }); T.vor(1); assert.match(hoert()[0].text, /bis 14 Uhr.*Kirchenchor/); T.welt.stelle({ zeit: '15:00' }); T.vor(1); assert.match(hoert()[0].text, /Uwes Bus/); assert.ok(!hoert()[0].ort);
 });
