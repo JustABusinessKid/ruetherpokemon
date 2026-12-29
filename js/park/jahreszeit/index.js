@@ -50,8 +50,8 @@ const SOMMER = { ereignis: ereignis('sommer') }, zug = { id: J('zug'), name: 'La
     { text: 'Schön macht ihr das' }] }] };
 
 // ---------- Halloween: die vierzig Zusatzkräfte. Um fünf in der Maske, ab sechs zu zehnt auf vier Plätzen ----------
-// Ohne platz: Der eine Treff je Ort gehört dem Stammpersonal, und vergeben wird er für das ganze Jahr, auch wenn gerade niemand spukt
-const SPUK = { ereignis: ereignis('halloween') }, zusatz = [['kesselplatz', '#9FC28A', '#4A4038'], ['fabrikhof', '#C9D4DA', '#5A3A6A'], ['tor', '#B7A6D8', '#28282F'], ['verteilerplatz', '#D8CBA0', '#6B2E2E']].map(([ort, haut, hemd], g) => ({
+// Ohne platz: Der eine Treff je Ort gehört dem Stammpersonal und wird für das ganze Jahr vergeben, auch wenn gerade niemand spukt. Hinterhof statt Stahltor: Dort lägen fünf von zehn unter den Zahnrädern
+const SPUK = { ereignis: ereignis('halloween') }, zusatz = [['kesselplatz', '#9FC28A', '#4A4038'], ['fabrikhof', '#C9D4DA', '#5A3A6A'], ['weg-hinterhofgasse-4', '#B7A6D8', '#28282F'], ['verteilerplatz', '#D8CBA0', '#6B2E2E']].map(([ort, haut, hemd], g) => ({
   id: J(`zusatz-${g}`), name: 'Zusatzkraft', n: 10, zusammen: true, abstand: 1.5, versatz: 14, tags: ['personal'], look: { haut, hemd, hose: '#28282F' },
   tag: [{ von: '05:30', weg: true }, { von: '16:45', ort: 'park.verteilerplatz', platz: 'sitz', haltung: 'steht', tut: 'ist in der Maske', wenn: SPUK }, { von: '16:45', weg: true }, { von: '17:40', ort: `park.${ort}`, tut: 'spukt', wenn: SPUK }, { von: '17:40', weg: true }, { von: '23:00', weg: true }],
   nah: [{ wenn: { tut: 'spukt' }, r: 3.5, sagt: ['Buh. Also: BUH.', 'Entschuldigung, wo ist hier die Horrorzone?', 'Ich bin tot. Seit sechs. Bis elf.'], einmal: 'besuch', wirkung: { effekt: { art: 'bebt', ms: 200 } } }, { wenn: { tut: 'ist in der Maske' }, r: 4, sagt: 'Nicht lachen, das reißt.', einmal: 'tag' }],

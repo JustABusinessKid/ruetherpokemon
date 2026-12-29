@@ -25,7 +25,7 @@ export const schicht = {
   id: 'jahreszeit-bild', karten: ['park', 'park-gaenge'],
   boden(g, c) {
     const T = c.TILE, V = c.view, z = jahr(c.s), R = (f, x, y, w, h) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
-    if (c.v.st.mission.id.includes('gaenge')) { // das Jahresrad: fünf Felder, ein Zeiger, eine Kurbel
+    if (c.karte === 'park-gaenge') { // das Jahresrad: fünf Felder, ein Zeiger, eine Kurbel
       if (!drin(V, ...RAD)) return;
       JAHR.slice(1).forEach((q, i) => { if (q.id === z.id) return; const [x, y] = [271.8 + (i % 2) * 1.05, 193.9 - (i >> 1) * 0.75]; bild(g, c, 'kiste', x, y, 32); R(q.farbe, x * T - 5, y * T - 18, 10, 5); }); // vier Kisten: Was gerade läuft, ist ausgepackt
       const x = RAD[0] * T, y = RAD[1] * T, r = 30; R('#3A2A1E', x - 5, y, 10, 38); R('#5E4430', x - 24, y + 34, 48, 7);
@@ -48,7 +48,7 @@ export const schicht = {
     }
   },
   kronen(g, c) {
-    const z = jahr(c.s), T = c.TILE, V = c.view; if (z.id === 'februar' || c.v.st.mission.id.includes('gaenge')) return;
+    const z = jahr(c.s), T = c.TILE, V = c.view; if (z.id === 'februar' || c.karte === 'park-gaenge') return;
     if (z.id === 'winter' && drin(V, WERK[0] + 4, WERK[1], 6)) { if (davor(c)) baum(g, c, true); else { g.save(); g.beginPath(); g.rect(WERK[0] * T, (WERK[1] - 3) * T, 8 * T, 3.2 * T); g.clip(); baum(g, c, true); g.restore(); } } // die Spitze ragt immer über die Schienen
     if (drin(V, ...TUCH, 8)) c.v.label?.(TUCH[0] * T, TUCH[1] * T + 6, z.name, '#FFFFFF', 19);
     if (V.x1 - V.x0 > 46 || (z.id === 'sommer' && !dunkel(c))) return; // von weit oben ist das nur Rauschen; Glühwürmchen gibt es erst in der Dämmerung
@@ -59,7 +59,7 @@ export const schicht = {
     g.globalAlpha = 1;
   },
   licht(c) {
-    const z = jahr(c.s), V = c.view, l = []; if (z.id === 'februar' || c.v.st.mission.id.includes('gaenge') || !dunkel(c)) return l;
+    const z = jahr(c.s), V = c.view, l = []; if (z.id === 'februar' || c.karte === 'park-gaenge' || !dunkel(c)) return l;
     if (drin(V, WERK[0] + 4, WERK[1], 10)) { if (z.id === 'winter') l.push([WERK[0] + 4, WERK[1] + 0.2, 5, [1, 0.88, 0.6], 0.95]); if (z.id === 'sommer' || z.id === 'halloween') werk(c.s, z.id).forEach((_, i) => l.push([...stelle(z.id, i), 2.3, z.id === 'sommer' ? [1, 0.85, 0.5] : [1, 0.62, 0.25], 0.85])); l.push([...TUCH, 5, [1, 0.92, 0.75], 0.7]); }
     if (z.id === 'halloween' && c.L.min >= 1060 && c.L.min < 1380) for (const [x, y] of SPUKPLATZ) if (drin(V, x, y, 12)) for (const [a, b, r] of [[0, 0, 7], [-7, 4, 4.5], [7, -4, 4.5], [5, 7, 4.5], [-6, -6, 4.5]]) l.push([x + a, y + b + Math.sin(c.t / 700 + a) * 0.3, r, [0.62, 1, 0.55], 0.5 + 0.12 * Math.sin(c.t / 430 + a * 3)]);
     if (z.id === 'sommer' && nachtLicht(c)) for (let i = laternen(c) - 1; i >= 0; i--) { const p = schwimmt(c)[i]; if (drin(V, ...p, 2)) l.push([...p, 3, i >= N0 ? [1, 0.6, 0.75] : [1, 0.8, 0.45], 0.85]); }

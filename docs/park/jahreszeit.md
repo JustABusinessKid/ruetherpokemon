@@ -11,7 +11,7 @@ Im Büro des Eigentümers (`park-gaenge.buero`) steht links vom Schreibtisch das
 | fehlt | Februar, wie er ist | 9 bis 20 | – | – |
 | `fruehling` | Frühlingserwachen | 10 bis 18 | Beet | Blütenblätter; drei Schulklassen 10:30 bis 15:30 (Industriegeschichte Kesselplatz, Meeresbiologie Eiskiosk, Ökologie Forschungsstation) |
 | `sommer` | Nachtpark | 10 bis 23 | Lampionleine | Laternen bleiben bis 23 Uhr hell, 64 Lichter auf den Kanälen, Glühwürmchen, 20:15 Laternenzug vom Verteilerplatz zum Leuchtturm; wer dort eine Laterne aufs Wasser setzt, sieht sie jede Sommernacht wieder |
-| `halloween` | Halloween | 10 bis 23 | Kürbisse | vierzig Zusatzkräfte: 16:45 Maske am Verteilerplatz, ab 17:40 je zehn an Kesselplatz, Fabrikhof, Tor, Verteilerplatz; grünes Licht, Laub |
+| `halloween` | Halloween | 10 bis 23 | Kürbisse | vierzig Zusatzkräfte: 16:45 Maske am Verteilerplatz, ab 17:40 je zehn an Kesselplatz, Fabrikhof, Hinterhofgasse, Verteilerplatz; grünes Licht, Laub |
 | `winter` | Wintertraum | 11 bis 22 | Baum | Funkeln, Baum am Verteilerplatz |
 
 Album „Vier Jahreszeiten“ (`jahreszeit-dabei`, acht Einträge).

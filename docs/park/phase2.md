@@ -15,7 +15,7 @@ Code in `js/park/phase2/` (`flaeche.js` Rechnung, `bild.js` Bildschicht und Kame
 
 - Merker **`eigentuemer-phase2`**: `an` = Baustelle; fehlt er oder steht `aus` darin, Feld. Setzen darf ihn jeder, `phase2.on.minute` zieht nach. Ereignis `phase2-bau` läuft, solange gebaut wird.
 - `rechne(s.pakete.phase2)` aus `flaeche.js`: `{ teile, wege, braucht, da, fehlt, hoehe, berg, geschenkt }`.
-- Plan-Ebenen `phase2-plan` und `phase2-luecke`.
+- Plan-Ebenen `phase2-plan` und `phase2-luecke`, erst ab dem Spatenstich.
 - Spielstand `pakete.phase2`: `{ seit, hoehe, berg, geschenkt }`.
 
 ## Fallen

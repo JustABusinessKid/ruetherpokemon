@@ -137,7 +137,7 @@ export const schicht = {
   },
   figuren(g, c) { if (Z?.art === 'lore') c.v.st.units.filter(u => Z.ids.includes(u.id)).forEach((u, i) => bild(g, c, 'lore', loreX(Z.t) + i * 2.1, 302, 64, 48)); },
   kronen(g, c) {
-    const T = c.TILE, V = c.view, da = baut(c.s), im = (x, y, r = 6) => imBild(V, x, y, r), R = rechne(c.s.pakete.phase2);
+    const T = c.TILE, V = c.view, da = baut(c.s), im = (x, y, r = 6) => imBild(V, x, y, r), R = rechne(c.s?.pakete?.phase2);
     if (im(...SCHILD, 5) && Z?.art !== 'ausblick') c.v.label?.(SCHILD[0] * T, (SCHILD[1] + 1.4) * T, da ? (R.fehlt > 0 ? `Fehlt noch: ${zahl(R.fehlt)} m²` : `Passt. ${R.hoehe} Meter hoch, nicht ${HOCH}`) : `Geplant. Es fehlen ${zahl(Math.max(0, R.fehlt))} m²`, R.fehlt > 0 ? '#FFD0C4' : '#CFF5D2', 15);
     if (!da) return;
     for (const [id, x, y, w, h] of STUECKE) if (im(x, y - h / T / 2, Math.max(w, h) / T) && (dahinter(c, y, h) || (id === 'spalt' && Z?.art === 'lore'))) { bild(g, c, id, x, y, w, h); if (id === 'wand') fall(g, c); }
