@@ -11,12 +11,12 @@ const KAUFT = 525, WARTET = 630, ZU = 1020, SCHLUSS = 1110, KLAGE = [600, 840]; 
 const sag = (k, text) => k.meld.push({ art: 'text', text });
 
 // ---------- Stand ----------
-const LEER = { v: 1, tag: 0, naechste: 0, phase: '', ziele: [], wer: [], n: 0, stimmung: 50, fuehrt: '', seit: 0, touren: 0, anteil: '', klage: 0, kommen: [], ohne: false /* sie warteten umsonst */, alt: false };
+const LEER = { v: 1, tage: 0 /* Tage im Park */, tag: 0, naechste: 0, phase: '', ziele: [], wer: [], n: 0, stimmung: 50, fuehrt: '', seit: 0, touren: 0, anteil: '', klage: 0, kommen: [], ohne: false /* sie warteten umsonst */, alt: false };
 const PHASEN = ['', 'kauft', 'wartet', 'laeuft', 'fertig', 'abgesagt', 'verpasst'];
 export const Z = k => { const s = k.s.pakete; return s.bekannte?.v ? s.bekannte : (s.bekannte = clean(null)); };
 export function clean(r) {
   const o = r && typeof r === 'object' && !Array.isArray(r) ? r : {}, zahl = (v, max = 1e6) => (Number.isFinite(v) ? Math.min(max, Math.max(0, Math.round(v))) : 0), aus = (l, erlaubt, n) => [...new Set((Array.isArray(l) ? l : []).filter(x => erlaubt.includes(x)))].slice(0, n);
-  const z = { ...LEER, tag: zahl(o.tag), naechste: zahl(o.naechste), phase: PHASEN.includes(o.phase) ? o.phase : '', ziele: aus(o.ziele, HALTE.map(h => h.id), 4), wer: aus(o.wer, KAEUFER.map(q => q.id), 4), n: zahl(o.n, 4), stimmung: 'stimmung' in o ? zahl(o.stimmung, 100) : 50,
+  const z = { ...LEER, tage: zahl(o.tage), tag: zahl(o.tag), naechste: zahl(o.naechste), phase: PHASEN.includes(o.phase) ? o.phase : '', ziele: aus(o.ziele, HALTE.map(h => h.id), 4), wer: aus(o.wer, KAEUFER.map(q => q.id), 4), n: zahl(o.n, 4), stimmung: 'stimmung' in o ? zahl(o.stimmung, 100) : 50,
     fuehrt: typeof o.fuehrt === 'string' ? o.fuehrt.slice(0, 20) : '', seit: zahl(o.seit), touren: zahl(o.touren), anteil: ['halb', 'offiziell', 'schluss'].includes(o.anteil) ? o.anteil : '', klage: zahl(o.klage), kommen: aus(o.kommen, KAEUFER.map(q => q.id), 2), ohne: o.ohne === true, alt: o.alt === true };
   return z.phase && (z.wer.length < 4 || z.ziele.length < 4) ? { ...z, phase: '' } : z; // ohne Leute kein Verkaufstag
 }
@@ -65,7 +65,7 @@ export function neuerTag(k) {
   z.klage = ['wartet', 'laeuft', 'verpasst'].includes(z.phase) || (z.phase === 'fertig' && z.stimmung < 40) ? t : 0; z.kommen = z.klage ? z.wer.slice(0, 2) : [];
   if (z.klage) z.ohne = z.phase === 'wartet' || z.phase === 'verpasst';
   if (z.phase === 'wartet' || z.phase === 'laeuft') z.naechste = t + 1;
-  z.tag = t; z.phase = ''; z.fuehrt = ''; k.s.flags['bekannte-fuehrung'] = false;
+  z.tag = t; z.tage++; z.phase = ''; z.fuehrt = ''; k.s.flags['bekannte-fuehrung'] = false;
   if (!z.naechste) z.naechste = k.l.min < 900 ? t : t + 1; // der erste Tag im Park zählt, wenn er nicht schon halb um ist
   if (t >= z.naechste) {
     if (z.anteil === 'schluss') { z.anteil = ''; z.alt = true; } // umfirmiert

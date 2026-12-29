@@ -23,7 +23,7 @@ export function figur({ tag, vorweg = [], wahl = [], sonst = '…', ...rest }) {
 // Der Kern kennt an einer Antwort nur weiter: '<knoten>'. Steht hier stattdessen eine wahl an der Antwort, wird daraus der Knoten
 function flach(rede) {
   const neu = new Map(), dazu = [];
-  const antworten = l => l.map(o => { if (!o.wahl) return o; if (!neu.has(o)) { const { sagt, wahl, ...rest } = o, id = `w${dazu.length + 1}`; dazu.push({ id, nur: true, sagt, wahl }); neu.set(o, { ...rest, weiter: id }); } return neu.get(o); });
+  const antworten = l => l.map(o => { if (!o.wahl) return o; if (!neu.has(o)) { const { sagt, wahl, ...rest } = o, K = { id: `w${dazu.length + 1}`, nur: true, sagt }; dazu.push(K); K.wahl = antworten(wahl); neu.set(o, { ...rest, weiter: K.id }); } return neu.get(o); });
   return [...rede.map(e => (e.wahl ? { ...e, wahl: antworten(e.wahl) } : e)), ...dazu];
 }
 export const merkTag = (id, key) => k => { (k.s.merk[id] ||= {})[key] = k.l.tag; };
