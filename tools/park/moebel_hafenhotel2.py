@@ -199,11 +199,23 @@ def panorama(achse="v"):
     return deco
 
 
-def vorhang(farbe=SAMT):
-    """Samtvorhang in einem Durchgang, halb aufgezogen, an einer Messingstange (Deck-Ebene; das Feld bleibt begehbar)"""
+def vorhang(farbe=SAMT, achse="v"):
+    """Samtvorhang in einem Durchgang, halb aufgezogen, an einer Messingstange (Deck-Ebene; das Feld bleibt begehbar). achse wie bei tuerblatt():
+    'v' = man geht senkrecht hindurch, 'h' = waagrecht (Durchgang in einer senkrechten Wand, der Vorhang hängt in Laufrichtung gesehen quer)"""
     def item(room, x, y, w, h):
         a, b, c = x * T, y * T, (x + w) * T
         room.add(b - 900, lambda d, im: d.rectangle([a, b, c - 1, b + T - 1], fill=dark(farbe, 0.7)))
+        if achse == "h":
+            m = a + T // 2
+
+            def quer(d, im):
+                for v0, v1 in ((b - 12, b + 5), (b + T - 14, b + T + 1)):
+                    d.rounded_rectangle([m - 5, v0, m + 5, v1], 3, fill=ALPHA(farbe), outline=ALPHA(dark(farbe, 0.55)))
+                    for q in (m - 2, m + 1): d.line([(q, v0 + 2), (q, v1 - 2)], fill=ALPHA(dark(farbe, 0.8)))
+                    d.line([(m - 5, v1 - 5), (m + 5, v1 - 5)], fill=ALPHA(GOLD), width=2)
+                d.rectangle([m - 1, b - 14, m + 1, b + T - 12], fill=ALPHA(MESSING), outline=ALPHA(MESSING_D))
+                for v in (b - 15, b + T - 12): d.ellipse([m - 3, v - 2, m + 3, v + 4], fill=ALPHA(MESSING_H), outline=ALPHA(MESSING_D))
+            room.top(quer); return
 
         def oben(d, im):
             for x0, x1 in ((a, a + 9), (c - 9, c)):
@@ -299,6 +311,57 @@ def feuerloescher():
     return deco
 
 
+def glasfront():
+    """Glasfront der Hotelbar zur Terrasse (ein Wandfeld je Scheibe, von der Terrasse aus gesehen): hohe Scheiben in Messing, dahinter das warme Licht der Bar"""
+    def deco(room, d, im, px, py, pw, ph):
+        for q in range(int(px), int(px + pw), T):
+            d.rectangle([q, py, q + T - 1, py + ph - 4], fill=(74, 58, 52)); d.rectangle([q + 2, py + 2, q + T - 3, py + ph - 7], fill=(236, 186, 112))
+            d.rectangle([q + 2, py + ph * 0.55, q + T - 3, py + ph - 7], fill=(168, 78, 62)); d.line([(q + 6, py + ph - 9), (q + 14, py + 4)], fill=(255, 236, 190), width=2)
+            d.line([(q + T // 2, py + 1), (q + T // 2, py + ph - 6)], fill=MESSING_D); d.rectangle([q, py, q + 2, py + ph - 4], fill=MESSING, outline=MESSING_D)
+        d.rectangle([px, py + ph - 6, px + pw - 1, py + ph - 3], fill=MESSING, outline=MESSING_D)
+        room.lamp(px + pw / 2, py + ph + 10, 40 + 12 * pw / T, 0.8)
+    return deco
+
+
+def portal():
+    """Zweiter Flügel des Haupteingangs in der Ostwand, von oben gesehen: Bohlen des Stegs laufen herein, der Türflügel steht offen"""
+    def deco(room, d, im, px, py, pw, ph):
+        d.rectangle([px, py, px + pw - 1, py + ph - 1], fill=(186, 148, 100))
+        for q in range(int(px), int(px + pw), 8): d.line([(q, py), (q, py + ph - 1)], fill=(104, 76, 50))
+        d.rectangle([px, py + ph - 6, px + pw - 1, py + ph - 1], fill=MAHAGONI, outline=INK); d.rectangle([px, py - 1, px + 5, py + 4], fill=MAHAGONI, outline=INK); _knauf(d, px + pw - 7, py + ph - 6)
+        d.line([(px + 1, py + 4), (px + 1, py + ph - 7)], fill=MESSING, width=2)
+    return deco
+
+
+def tuer_seite(schild=True):
+    """Tür nach draußen in einer Seitenwand, von oben gesehen. schild: grüner Notausgang, sonst die Haustür der Eigentümer aus Mahagoni"""
+    def deco(room, d, im, px, py, pw, ph):
+        d.rectangle([px + 2, py + 1, px + pw - 3, py + ph - 2], fill=HOLZ_D, outline=INK); d.rectangle([px + 5, py + 4, px + pw - 6, py + ph - 5], fill=(46, 110, 84) if schild else MAHAGONI, outline=INK)
+        if schild: d.rectangle([px + 9, py + 8, px + pw - 10, py + 15], fill=(40, 150, 90), outline=WEISS); d.polygon([(px + 11, py + 11), (px + 16, py + 9), (px + 16, py + 14)], fill=WEISS)
+        else: d.rectangle([px + 9, py + 8, px + pw - 10, py + ph - 9], outline=GOLD)
+        _knauf(d, px + pw - 9, py + ph - 9, 2)
+    return deco
+
+
+def tuer_sued():
+    """Notausgang in einer Südwand des Erdgeschosses: grüne Doppeltür mit Glasfeld und Schild, sie führt ebenerdig hinaus"""
+    def deco(room, d, im, px, py, pw, ph):
+        d.rectangle([px - 3, py - 2, px + pw + 2, py + ph - 1], fill=HOLZ_D, outline=INK)
+        for q in (px + 1, px + pw / 2 + 1): d.rectangle([q, py + 3, q + pw / 2 - 3, py + ph - 3], fill=(46, 110, 84), outline=INK); d.rectangle([q + 3, py + 6, q + pw / 2 - 6, py + ph / 2 + 2], fill=GLAS, outline=INK)
+        d.rectangle([px + 6, py - 11, px + pw - 7, py - 3], fill=(40, 150, 90), outline=INK); d.polygon([(px + 10, py - 7), (px + 15, py - 9), (px + 15, py - 5)], fill=WEISS); d.line([(px + 15, py - 7), (px + 21, py - 7)], fill=WEISS)
+    return deco
+
+
+def schacht():
+    """Schacht des Eigentümeraufzugs in einem Stockwerk, an dem er nicht hält: Mauerkrone, darin Seile und Führungsschienen von oben"""
+    def deco(room, d, im, px, py, pw, ph):
+        a, b, c, e = px + 3, py + 3, px + pw - 4, py + ph - 4
+        d.rectangle([a, b, c, e], fill=(24, 20, 20), outline=MESSING_D)
+        for q in (a + 4, c - 4): d.line([(q, b + 2), (q, e - 2)], fill=(96, 100, 108), width=2)
+        m, n = (a + c) / 2, (b + e) / 2; d.ellipse([m - 5, n - 5, m + 5, n + 5], outline=MESSING, width=2); d.ellipse([m - 1, n - 1, m + 1, n + 1], fill=MESSING_H)
+    return deco
+
+
 def kajuetbad(stelle=None):
     """Kompaktes Bad wie auf einem Schiff (2 x 1 oder 1 x 2 Felder): Dusche, daneben WC und Waschbecken unter einem Spiegel, niedrige Holzwand ringsum.
     stelle: wo man davorsteht (Pixel), wenn nur eines der beiden Felder an den freien Boden grenzt"""
@@ -314,15 +377,15 @@ def kajuetbad(stelle=None):
             for q in range(int(a) + 8, int(c), 8): d.line([(q, b + 1), (q, e - 1)], fill=(196, 212, 214))
             for v in range(int(b) + 8, int(e), 8): d.line([(a + 1, v), (c - 1, v)], fill=(196, 212, 214))
             p, q = x * T, y * T
-            d.rectangle([p + 5, q + 5, p + 27, q + 27], fill=(206, 226, 232), outline=(130, 164, 172)); d.ellipse([p + 13, q + 13, p + 19, q + 19], fill=(150, 156, 160), outline=INK)
+            d.rectangle([p + 5, q + 5, p + 27, q + 27], fill=(206, 226, 232), outline=(130, 164, 172)); d.ellipse([p + 13, q + 18, p + 19, q + 24], fill=(150, 156, 160), outline=INK)
             p, q = zx * T, zy * T
             d.rectangle([p + 4, q + 6, p + 16, q + 12], fill=WEISS, outline=INK); d.ellipse([p + 4, q + 11, p + 16, q + 26], fill=WEISS, outline=INK); d.ellipse([p + 7, q + 14, p + 13, q + 23], fill=(214, 232, 238))
             d.rectangle([p + 19, q + 6, p + 29, q + 18], fill=HOLZ, outline=INK); d.ellipse([p + 20, q + 8, p + 28, q + 16], fill=WEISS, outline=INK); d.rectangle([p + 23, q + 5, p + 25, q + 10], fill=MESSING)
             for u in ((a, b, c, b + 3), (a, b, a + 3, e), (c - 3, b, c, e), (a, e - 3, c, e)): d.rectangle(u, fill=HOLZ, outline=INK)
             if w > h: d.rectangle([x * T + 30, b, x * T + 33, e], fill=HOLZ, outline=INK)
             else: d.rectangle([a, y * T + 30, c, y * T + 33], fill=HOLZ, outline=INK)
+            p, q = x * T, y * T; d.line([(p + 16, q + 3), (p + 16, q + 8)], fill=MESSING_D, width=3); d.ellipse([p + 10, q + 6, p + 22, q + 14], fill=MESSING, outline=INK)      # Brause: bleibt im eigenen Feld
         room.add(e, draw)
-        room.top(lambda d, im: d.ellipse([x * T + 10, y * T - 16, x * T + 22, y * T - 8], fill=MESSING + (255,), outline=INK + (255,)))
     return item
 
 
@@ -422,11 +485,14 @@ WASSER = (52, 92, 112)
 
 
 def gelaender(seite):
-    """Terrassenkante über dem Kanal: Bohlen, Pfosten mit Messingkappen, zwei Taue, dahinter Wasser. seite = wo das Wasser liegt: 'e', 's' oder 'n'"""
+    """Terrassenkante über dem Kanal: Bohlen, Pfosten mit Messingkappen, zwei Taue, dahinter Wasser. seite = wo das Wasser liegt: 'e', 's' oder
+    'n'; 'ecke' = Südostecke mit dem Pfosten, '' = nur Wasser"""
     def deco(room, d, im, px, py, pw, ph):
         c, e = px + pw - 1, py + ph - 1
         d.rectangle([px, py, c, e], fill=WASSER)
-        if seite == "e":
+        if seite in ("ecke", ""):
+            if seite: d.rectangle([px, py, px + 15, py + 12], fill=(190, 154, 106)); d.rectangle([px + 10, py + 6, px + 19, py + 16], fill=HOLZ, outline=INK); d.ellipse([px + 10, py + 2, px + 19, py + 10], fill=MESSING, outline=MESSING_D)
+        elif seite == "e":
             d.rectangle([px, py, px + 15, e], fill=(190, 154, 106))
             for v in range(int(py), int(e), 6): d.line([(px, v), (px + 15, v)], fill=(120, 90, 60))
             d.rectangle([px + 15, py, px + 19, e], fill=dark(HOLZ, 0.7), outline=INK)
@@ -439,15 +505,6 @@ def gelaender(seite):
             m = y1 - 3 if seite == "s" else y0
             for q in (m - 4, m): d.line([(px, q), (c, q)], fill=TAU, width=2)
             for q in (px + 3, px + 19): d.rectangle([q, m - 7, q + 6, m + 4], fill=HOLZ, outline=INK); d.ellipse([q, m - 10, q + 6, m - 5], fill=MESSING, outline=MESSING_D)
-    return deco
-
-
-def tuer_seite():
-    """Notausgang in einer Seitenwand, von oben gesehen: grüne Tür mit Schild"""
-    def deco(room, d, im, px, py, pw, ph):
-        d.rectangle([px + 2, py + 1, px + pw - 3, py + ph - 2], fill=HOLZ_D, outline=INK); d.rectangle([px + 5, py + 4, px + pw - 6, py + ph - 5], fill=(46, 110, 84), outline=INK)
-        d.rectangle([px + 9, py + 8, px + pw - 10, py + 15], fill=(40, 150, 90), outline=WEISS); d.polygon([(px + 11, py + 11), (px + 16, py + 9), (px + 16, py + 14)], fill=WEISS)
-        _knauf(d, px + pw - 9, py + ph - 9, 2)
     return deco
 
 
@@ -468,15 +525,34 @@ def male_umgebung(base, felder, tiefe=5):
     return Image.fromarray(a)
 
 
-def male_steg(im, x0, y0, x1, y1):
-    """Holzsteg über den Kanal (Felder), nach Osten ins Dunkle auslaufend"""
-    lay = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(lay); a, b, c, e = x0 * T, y0 * T, x1 * T, y1 * T
-    for q in range(int(a), int(c), 8):
-        k = 1 if q < (a + c) / 2 else max(0.0, 1 - (q - (a + c) / 2) / ((c - a) / 2)); f = int(255 * k)
-        d.rectangle([q, b, q + 7, e], fill=ALPHA((186, 148, 100) if (q // 8) % 2 else (172, 134, 88), f), outline=ALPHA((104, 76, 50), f))
-        for v in (b - 3, e): d.rectangle([q, v, q + 7, v + 3], fill=ALPHA(HOLZ_D, f))
-        if (q - a) % 40 == 0:
-            for v in (b - 9, e - 5): d.rectangle([q, v, q + 5, v + 10], fill=ALPHA(HOLZ, f), outline=ALPHA(INK, f)); d.ellipse([q, v - 3, q + 5, v + 2], fill=ALPHA(MESSING, f))
+def male_steg(im, weg):
+    """Beleuchteter Weg vor dem Haupteingang bis zum Türfeld der JSON: weg = Eckpunkte in Feldern, je ein Feld breit. Über Wasser und Ufer ein
+    Holzsteg mit Geländer, durch die Häuserzeile (die letzten Felder vor dem Ziel) ein gepflasterter Torweg, am Ziel das Tor."""
+    lay = Image.new("RGBA", im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(lay); zellen = []
+    for (x0, y0), (x1, y1) in zip(weg, weg[1:]):
+        n = max(abs(x1 - x0), abs(y1 - y0)); zellen += [(x0 + (x1 - x0) * k // n, y0 + (y1 - y0) * k // n) for k in range(n + 1)]
+    zellen = list(dict.fromkeys(zellen))[1:]; da = set(zellen) | {weg[0]}; tor = weg[-1][0] - 5                     # ab hier stehen die Kulissenhäuser
+    for x, y in zellen:
+        a, b, c, e = x * T, y * T, x * T + T - 1, y * T + T - 1; haus = x >= tor
+        quer = (x - 1, y) in da or (x + 1, y) in da
+        if haus:
+            d.rectangle([a, b, c, e], fill=ALPHA((112, 106, 96)))
+            for q in range(a, c, 8): d.line([(q, b), (q, e)], fill=ALPHA((90, 84, 76)))
+            for v in range(b, e, 8): d.line([(a, v), (c, v)], fill=ALPHA((90, 84, 76)))
+        else:
+            for q in range(4):
+                u = (a + q * 8, b, a + q * 8 + 7, e) if quer else (a, b + q * 8, c, b + q * 8 + 7)
+                d.rectangle(u, fill=ALPHA((186, 148, 100) if q % 2 else (172, 134, 88)), outline=ALPHA((104, 76, 50)))
+        for dx, dy, u in ((0, -1, (a, b - 3, c, b)), (0, 1, (a, e, c, e + 3)), (-1, 0, (a - 3, b, a, e)), (1, 0, (c, b, c + 3, e))):
+            if (x + dx, y + dy) not in da and (x, y) != weg[-1]: d.rectangle(u, fill=ALPHA((84, 46, 38) if haus else HOLZ_D))
+    for i, (x, y) in enumerate(zellen):
+        if i % 3 != 1: continue
+        for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):                                                   # Pfosten mit Laterne am Geländer
+            if (x + dx, y + dy) in da: continue
+            px, py = x * T + 16 + dx * 17, y * T + 16 + dy * 17
+            d.ellipse([px - 14, py - 14, px + 14, py + 14], fill=(255, 214, 130, 46)); d.rectangle([px - 3, py - 4, px + 3, py + 7], fill=ALPHA(HOLZ), outline=ALPHA(INK)); d.ellipse([px - 4, py - 9, px + 4, py - 1], fill=(255, 226, 150, 255), outline=ALPHA(MESSING_D))
+    x, y = weg[-1]; a, b = x * T, y * T                                                                      # Tor zur Teergasse: das Türfeld der JSON
+    d.rectangle([a, b - 6, a + T - 1, b + T + 5], fill=ALPHA(HOLZ_D), outline=ALPHA(INK)); d.rectangle([a + 4, b, a + T - 5, b + T - 1], fill=(255, 226, 150, 255), outline=ALPHA(MESSING_D)); d.line([(a + 16, b), (a + 16, b + T - 1)], fill=ALPHA(MESSING_D), width=2)
     im.alpha_composite(lay)
     return im
 

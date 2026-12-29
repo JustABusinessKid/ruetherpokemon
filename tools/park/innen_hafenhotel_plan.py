@@ -11,8 +11,11 @@ der Außenwand (jede Feldreihe gleich tief), der Flur läuft dazwischen mit.
   Nordflügel   (Spalten 54 bis 92): Flur von West nach Ost, Zimmer nach Norden (Hofseite) und Süden (Hansaplatz)
   Knick        (Spalten 36 bis 53, Zeilen 22 bis 46): Treppenhalle mit Aufzügen und Haupttreppe, Etagenservice mit Lastenaufzug
   Mittelflügel (Zeilen 47 bis 89): Flur von Nord nach Süd, Zimmer nach Osten (Kanal) und Westen (Hofseite)
-  Taille       (Zeilen 90 bis 120): das Band ist dort nur 5 Felder tief
+  Taille       (Zeilen 87 bis 120): das Band ist dort nur 4 bis 8 Felder tief
   Südflügel    (Zeilen 121 bis 147): Zimmer und Suiten zum Hafenbecken
+
+Erdgeschoss: An der Hofseite läuft hinter Kulissentüren der Personalgang von der Treppenhalle bis in die Küche der Hotelbar (Gepäckraum und
+Kontor gehören dazu), an der Kanalseite der Wandelgang der Gäste von der Lobby zur Bar. Die Terrasse liegt am Hafenende unter den Suiten.
 
 Selbstprüfung: python tools/park/innen_hafenhotel_plan.py   (druckt jedes Geschoss als Zeichenraster und zählt die Zimmer)"""
 import collections, json, pathlib
@@ -226,15 +229,17 @@ def zusammenhang(rows, start):
 
 # ---------- feste Stellen aller Geschosse (Schächte und Treppen stehen übereinander) ----------
 AUFZUG = [(45, 26), (46, 26), (47, 26), (48, 26), (49, 26)]      # fünf Türen der Gästeaufzüge, eine je anderes Geschoss
-TREPPE_AUF, TREPPE_AB = (42, 38), (44, 38)                       # Haupttreppe: hinauf und hinunter, in der Südwand der Treppenhalle
-HALLE_AUS = (46, 38)                                             # daneben der Ausgang x der Obergeschosse (Rettungsweg ins Freie)
+TREPPE_AUF, TREPPE_AB = (42, 38), (44, 38)                       # Haupttreppe: hinauf und hinunter, in der Südwand der Treppenhalle; hinunter ist zugleich der Ausgang x der Obergeschosse
 KULISSE = (47, 32)                                               # Tür zwischen Treppenhalle und Etagenservice (im Erdgeschoss: Kulissentür)
 LASTENAUFZUG = [(51, 30), (52, 30)]                              # Türen des Lastenaufzugs im Etagenservice (Wandschmuck, keine Kartentür)
+KULISSE_WEST = (35, 41)                                          # Kulissentür gegenüber: Hier geht der Personalgang des Erdgeschosses weiter
 FLUCHT_NORD, FLUCHT_SUED, FLUCHT_HAFEN = (94, 13), (7, 102), (9, 148)      # alle in Außenwänden
 FLUCHT_HOF = (12, 77)                                            # Außentreppe zum Hof: verkürzt in den Obergeschossen den Rettungsweg aus der Flurmitte
 FLUCHT_SUITE = (4, 126)                                          # im 5. Stock liegt am Hafenende die Eigentümersuite: Außentreppe am Flur vor ihrer Tür
 PRIVATAUFZUG = (2, 145)                                          # Eigentümeraufzug: Erdgeschoss <-> 5. Stock
-AUSGANG = (36, 62)                                               # Ostwand der Lobby: die Stelle, die dem Türfeld der JSON (50, 68) am nächsten liegt; dazwischen der Kanal
+PRIVATEINGANG = (1, 144)                                         # Westwand der Privatdiele im Erdgeschoss
+AUSGANG, AUSGANG2 = (36, 62), (36, 63)                           # zweiflügliger Haupteingang in der Ostwand der Lobby: die Stelle, die dem Türfeld der JSON (50, 68) am nächsten liegt
+STEG = ((36, 63), (42, 63), (42, 68), (50, 68))                  # gemalter Weg von dort über den Kanal und durch die Häuserzeile bis zum Türfeld der JSON
 
 
 def kern(bau):
@@ -262,26 +267,36 @@ def raum(bau, key, r, art, name, tags=(), boden="."):
     bau.raeume[key] = dict(name=name, art=art, zellen=r["zellen"], tags=list(tags), tuer=r["tuer"], eingang=r["eingang"], quer=r["quer"], seite=r["seite"])
 
 
+def randgang(bau, lo, a0, a1, dazu=()):
+    """Personalgang an der Hofseite: in jeder Zeile das erste Bodenfeld (wo die Außenwand springt, zwei), dahinter eine Reihe Mauer. -> Felder"""
+    z = {(x, a) for a in range(a0, a1 + 1) for x in range(lo[a], lo.get(a - 1, lo[a]) + 1)} | set(dazu)
+    for x, y in z:
+        for c in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if c not in z: bau.mauer(*c, *c)
+    for x, y in z: bau.boden(x, y, "_")
+    return z
+
+
 def erdgeschoss():
-    """Erdgeschoss: Personaltrakt im Nordflügel, Treppenhalle, Lobby als Kontor der Reederei im Mittelflügel, Terrasse in der Taille,
-    Hotelbar mit Küche und drei Séparées im Südflügel."""
+    """Erdgeschoss: Personaltrakt im Nordflügel, Treppenhalle, Lobby als Kontor der Reederei im Mittelflügel, Wandelgang und Personalgang in der
+    Taille, Hotelbar mit Küche, drei Séparées und Terrasse am Hafen im Südflügel."""
     bau = Bau(0)
-    kern(bau)
+    kern(bau); R = bau.raeume
     # ---- Nordflügel: Personaltrakt (hinter der Kulissentür und dem Etagenservice)
     U = Streifen(bau, True, 54, 96, grenze=lambda a, t: t <= 36)
     sued = [("waeschelager", 6, "Wäschelager"), ("personalraum", 6, "Personalraum"), ("umkleide", 5, "Umkleide"), ("hausdame", 4, "Büro der Hausdame"),
             ("lager", 5, "Lager"), ("fundbuero", 4, "Fundbüro")]
     nord = [("direktion", 6, "Hoteldirektion"), ("schreibstube", 6, "Schreibstube"), ("haustechnik", 5, "Haustechnik · Fernwärme"), ("nachtportier", 4, "Zimmer des Nachtportiers"),
-            ("hausmeister", 5, "Werkstatt des Hausmeisters"), ("wand", 5)]
+            ("hausmeister", 5, "Werkstatt des Hausmeisters"), ("trockenraum", 2, "Trockenraum"), ("wand", 2)]
     zs, bs = belege(U, "hi", sued, 54, 90, fluegel="nord")
     zn, bn = belege(U, "lo", nord, 54, 90, fluegel="nord")
     gang = flur(U, 54, 90, bs, bn)
     for x, y in gang: bau.g[y][x] = "_"
     for r in zn + zs: raum(bau, r["art"], r, "personal", r["name"], ("verboten",), "_")
-    bau.raeume["personalflur"] = dict(name="Personalflur", art="personal", zellen=gang, tags=["verboten", "gang"])
-    bau.raeume["treppe-nord"] = dict(name="Fluchttreppe Nord", art="treppe", zellen=bau.flaeche(91, 0, 98, 20, "^"), tags=["rettungsweg"])
+    R["personalflur"] = dict(name="Personalflur", art="personal", zellen=gang, tags=["verboten", "gang"])
+    R["treppe-nord"] = dict(name="Fluchttreppe Nord", art="treppe", zellen=bau.flaeche(91, 0, 98, 20, "^"), tags=["rettungsweg"])
     bau.g[28][54] = "_"; bau.g[27][54] = "#"; bau.g[26][54] = "#"            # Personalflur beginnt hinter einer Tür an der Treppenhalle
-    bau.raeume["personalflur"]["tuer"] = (54, 28)
+    R["personalflur"]["tuer"] = (54, 28)
     # ---- Mittelflügel: Lobby
     Mi = Streifen(bau, False, 41, 120)
     ost = [("wc-damen", 3, "Toiletten Damen"), ("wc-herren", 3, "Toiletten Herren")]
@@ -289,44 +304,46 @@ def erdgeschoss():
     zo, bo = belege(Mi, "hi", ost, 41, 86, fluegel="mitte")
     zw, bw = belege(Mi, "lo", west, 41, 72, fluegel="mitte")
     for a in range(50, 121): bo[a] = None
-    lobby = flur(Mi, 41, 86, bo, bw)
-    for x, y in lobby: bau.g[y][x] = "+"
+    for x, y in flur(Mi, 41, 112, bo, bw) | bau.flaeche(10, 113, 11, 114) | bau.flaeche(11, 115, 13, 120): bau.g[y][x] = "+"
     raum(bau, "wc-damen", zo[0], "wc", "Toiletten Damen", ("wc",), ";"); raum(bau, "wc-herren", zo[1], "wc", "Toiletten Herren", ("wc",), ";")
     raum(bau, "gepaeckraum", zw[0], "gepaeck", "Gepäckraum", ("gepaeck",), "_"); raum(bau, "kontor", zw[1], "personal", "Kontor · Büro der Rezeption", ("verboten", "rezeption"), ".")
-    bau.raeume["kontorhalle"] = dict(name="Kontor der Reederei", art="lobby", zellen={c for c in lobby if c[1] <= 52}, tags=["lobby", "kontor"])
-    bau.raeume["lobby"] = dict(name="Lobby", art="lobby", zellen={c for c in lobby if 53 <= c[1] <= 72}, tags=["lobby", "eingang"])
-    bau.raeume["rezeption"] = dict(name="Rezeption", art="rezeption", zellen={c for c in lobby if c[1] >= 73}, tags=["rezeption", "lobby"])
-    # ---- Taille: Terrasse zum Hafen (nach Osten offen, Geländer statt Wand), darin die Fluchttreppe
-    terr = flur(Mi, 87, 112, {a: None for a in range(87, 121)}, {})
-    for x, y in terr: bau.g[y][x] = "="
-    bau.raeume["terrasse"] = dict(name="Terrasse zum Hafen", art="terrasse", zellen=terr, tags=["terrasse", "hafenblick"])
-    treppenhaus_sued(bau)
-    bau.raeume["terrasse"]["zellen"] = {c for c in terr if bau.g[c[1]][c[0]] == "="}
-    bau.mauer(10, 86, 18, 86); bau.g[86][13] = bau.g[86][14] = "+"          # Glasfront der Lobby mit zweiflügliger Tür zur Terrasse
-    for key in ("lobby", "rezeption"): bau.raeume[key]["zellen"] = {c for c in bau.raeume[key]["zellen"] if bau.g[c[1]][c[0]] == "+"}
-    # ---- Südflügel: Hotelbar. Von Hand gesetzt (das Band steht hier fast gerade)
-    R = bau.raeume
-    R["muellschleuse"] = dict(name="Müllschleuse", art="personal", zellen=bau.flaeche(6, 113, 8, 115, ":"), tags=["verboten", "kueche", "muell"], tuer=(7, 116))
-    R["spuelkueche"] = dict(name="Spülküche", art="personal", zellen=bau.flaeche(6, 117, 8, 119, ":"), tags=["verboten", "kueche"], tuer=(7, 120))
-    gang = bau.flaeche(10, 113, 13, 120, "=")
-    R["terrasse"]["zellen"] |= gang
+    # ---- Personalgang an der Hofseite: Treppenhalle (Kulissentür) - Gepäckraum - Kontor - Fluchttreppe Süd - Küche
+    treppenhaus_sued(bau); lo = Mi.lo
+    g1 = randgang(bau, lo, 42, 52, [(34, 42), (35, 42)]); bau.mauer(36, 41, 36, 41)
+    g2 = randgang(bau, lo, 72, 98); g3 = randgang(bau, {**lo, **{a: 6 for a in range(113, 120)}}, 105, 119)
+    for x, y, ch in (KULISSE_WEST + ("k",), (28, 53, "_"), (24, 61, "_"), (17, 71, "_"), (19, 71, "t"), (9, 99, "_"), (8, 104, "_"), (6, 120, ":")): bau.g[y][x] = ch      # seine Türen; (19, 71) führt vom Kontor hinter den Tresen
+    bau.mauer(12, 86, 17, 86); bau.g[86][14] = bau.g[86][15] = "+"            # Glaswand der Lobby mit zweiflügliger Tür zum Wandelgang
+    gast = lambda a, b: {(x, y) for y in range(a, b + 1) for x in range(bau.W) if bau.g[y][x] == "+"}
+    R["kontorhalle"] = dict(name="Kontor der Reederei", art="lobby", zellen=gast(41, 52), tags=["lobby", "kontor"])
+    R["lobby"] = dict(name="Lobby", art="lobby", zellen=gast(53, 72), tags=["lobby", "eingang"])
+    R["rezeption"] = dict(name="Rezeption", art="rezeption", zellen=gast(73, 85), tags=["rezeption", "lobby"])
+    R["wandelgang"] = dict(name="Wandelgang am Kanal", art="flur", zellen=gast(87, 120), tags=["flur", "galerie", "kanalblick"])
+    gaeste = gast(41, 120); n = 0                                    # Abschnitte des Personalgangs: so lang, dass ihr Rechteck kein Gästefeld enthält
+    for z in (g1, g2, g3):
+        rest = sorted(z, key=lambda c: c[1])
+        while rest:
+            for b in range(rest[-1][1], rest[0][1] - 1, -1):
+                teil = {c for c in rest if c[1] <= b}; xs = [c[0] for c in teil]
+                if not any(min(xs) <= x <= max(xs) and rest[0][1] <= y <= b for x, y in gaeste): break
+            n += 1; R[f"personalgang-{n}"] = dict(name="Personalgang", art="personal", zellen=teil, tags=["verboten", "gang"]); rest = [c for c in rest if c not in teil]
+    # ---- Südflügel: Küche und Hotelbar. Von Hand gesetzt (das Band steht hier fast gerade)
+    mauer, tuer = bau.mauer, lambda ch, *cs: [bau.g[y].__setitem__(x, ch) for x, y in cs]
+    R["muellschleuse"] = dict(name="Müllschleuse", art="personal", zellen=bau.flaeche(8, 114, 8, 115, ":") | bau.flaeche(9, 115, 9, 115, ":"), tags=["verboten", "kueche", "muell"], tuer=(7, 115))
+    R["spuelkueche"] = dict(name="Spülküche", art="personal", zellen=bau.flaeche(8, 117, 9, 119, ":"), tags=["verboten", "kueche"], tuer=(7, 118))
     kueche = bau.flaeche(5, 121, 10, 127, ":")
-    bau.mauer(8, 121, 8, 123); bau.mauer(9, 123, 10, 123)
+    mauer(8, 121, 8, 123); mauer(9, 123, 10, 123)
     kuehl = {(9, 121), (10, 121), (9, 122), (10, 122)}
     R["kuehlzelle"] = dict(name="Kühlzelle", art="personal", zellen=kuehl, tags=["verboten", "kueche", "kalt"], tuer=(9, 123))
-    R["kueche"] = dict(name="Küche der Hotelbar", art="kueche", zellen={c for c in kueche if bau.g[c[1]][c[0]] == ":"} - kuehl, tags=["verboten", "kueche"], tuer=(10, 128))
-    for x, y in ((7, 116), (7, 120), (9, 123), (10, 128), (11, 125)): bau.g[y][x] = ":"      # Türen der Küche und das Abholfenster (11, 125)
-    windfang = bau.flaeche(12, 121, 16, 128, "+")
-    R["abholfenster"] = dict(name="Abholfenster der Hotelbar", art="ausgabe", zellen=windfang, tags=["abholung", "vorbestellung"])
-    bar = bau.flaeche(4, 129, 16, 137, "b")
-    R["hotelbar"] = dict(name="Hotelbar", art="bar", zellen=bar, tags=["bar", "panorama", "abendshow"])
-    for i, x0 in enumerate((4, 8, 12)):
-        z = bau.flaeche(x0 - (i == 0), 139, x0 + 2, 141, "s")
-        bau.g[138][x0 + 1] = "s"
-        R[f"separee-{i + 1}"] = dict(name=f"Séparée {i + 1}", art="separee", zellen=z, tags=["einladung", "bar"], tuer=(x0 + 1, 138))
-    privat = bau.flaeche(2, 143, 14, 147, "p")
-    bau.g[142][3] = "k"                                             # Kulissentür im ersten Séparée: der Weg der Eigentümer von der Bar zu ihrem Aufzug
-    R["privatdiele"] = dict(name="Privatdiele · Eigentümeraufzug", art="privat", zellen=privat, tags=["privat", "eigentuemer", "aufzug"], tuer=(3, 142))
+    R["kueche"] = dict(name="Küche der Hotelbar", art="kueche", zellen={c for c in kueche if bau.g[c[1]][c[0]] == ":"} - kuehl, tags=["verboten", "kueche"], tuer=(8, 128))
+    tuer(":", (7, 115), (7, 118), (9, 123), (8, 128), (11, 125))            # Türen der Küche und das Abholfenster (11, 125)
+    R["abholfenster"] = dict(name="Abholfenster der Hotelbar", art="ausgabe", zellen=bau.flaeche(12, 121, 16, 127, "+") | bau.flaeche(14, 128, 16, 128, "+"), tags=["abholung", "vorbestellung"])
+    R["hotelbar"] = dict(name="Hotelbar", art="bar", zellen=bau.flaeche(8, 129, 15, 141, "b"), tags=["bar", "panorama", "abendshow"])
+    for i, (z, t) in enumerate((((4, 130, 6, 132), (7, 132)), ((4, 134, 6, 136), (7, 135)), ((3, 138, 6, 141), (7, 139)))):
+        R[f"separee-{i + 1}"] = dict(name=f"Séparée {i + 1}", art="separee", zellen=bau.flaeche(*z, "s"), tags=["einladung", "bar"], tuer=t); tuer("s", t)
+    R["privatdiele"] = dict(name="Privatdiele · Eigentümeraufzug", art="privat", zellen=bau.flaeche(2, 143, 5, 146, "p"), tags=["privat", "eigentuemer", "aufzug"], tuer=(3, 142))
+    tuer("k", (3, 142))                                             # Kulissentür im dritten Séparée: der Weg der Eigentümer von der Bar zu ihrem Aufzug
+    R["terrasse"] = dict(name="Terrasse zum Hafen", art="terrasse", zellen=bau.flaeche(7, 143, 14, 147, "="), tags=["terrasse", "hafenblick"])
+    tuer("b", (10, 142), (11, 142))                                 # zweiflüglige Glastür von der Bar auf die Terrasse
     return bau
 
 
@@ -356,7 +373,7 @@ def obergeschoss(stock):
     # ---- Nordflügel
     U = Streifen(bau, True, 54, 96, grenze=lambda a, t: t <= 36)
     sued = [("waeschekammer", 3, "Wäschekammer")] + [("standard", None)] * 7 + ([("standard", None)] if stock in (1, 2, 5) else [("ausguck", 3, "Ausguck")])
-    nord = [("familie", None), ("standard", None), ("standard", None), ("familie", None), ("familie", None), ("standard", None), ("wand", 5)]
+    nord = [("familie", None), ("standard", None), ("standard", None), ("familie", None), ("familie", None), ("standard", None), ("putzkammer", 2, "Putzkammer Nord"), ("wand", 2)]
     zs, bs = belege(U, "hi", sued, 54, 90, fluegel="nord")
     zn, bn = belege(U, "lo", nord, 54, 90, fluegel="nord")
     R["flur-nord"] = dict(name="Flur Nord", art="flur", zellen=flur(U, 54, 90, bs, bn), tags=["flur"])
@@ -385,6 +402,9 @@ def obergeschoss(stock):
         bo[146] = None
         f = flur(L, 121, 146, bo, bw) | bau.flaeche(6, 147, 13, 147, ",")
         Z += zw + zo
+        # Eckzimmer am Hafen neben dem Schacht des Eigentümeraufzugs (2, 144 bis 146), der hier ohne Halt durchläuft
+        zellen = bau.flaeche(2, 140, 5, 143, "b") | bau.flaeche(3, 144, 4, 146, "b"); bau.g[142][6] = "t"
+        R["hafenstube"] = dict(name="Hafenstube", art="lounge", zellen=zellen, tags=["sitzecke", "hafenblick"], tuer=(6, 142), eingang=(5, 142))
     else:
         zo, bo = belege(L, "hi", [("suite", None)], 121, 129, fluegel="sued")
         f = flur(L, 121, 128, bo, {})
@@ -399,7 +419,7 @@ def obergeschoss(stock):
         x, y = z["tuer"]; bau.g[y][x] = "t"
     if stock == 5: gast.append(eigentuemersuite(bau, stock * 100 + len(gast) + 1))
     bau.zimmer = gast
-    SONDER = {"waeschekammer": ("personal", ("verboten", "waesche"), "_"), "ausguck": ("lounge", ("aussicht", "sitzecke"), "+"), "salon": ("lounge", ("salon",), "b"),
+    SONDER = {"waeschekammer": ("personal", ("verboten", "waesche"), "_"), "putzkammer": ("personal", ("verboten", "putzen"), "_"), "ausguck": ("lounge", ("aussicht", "sitzecke"), "+"), "salon": ("lounge", ("salon",), "b"),
               "nische": ("lounge", ("sitzecke", "hafenblick"), "+")}
     for z in Z:
         if z["art"] not in SOLL:
@@ -410,21 +430,27 @@ def obergeschoss(stock):
 
 def tueren(bau):
     """Türen zwischen den Karten. Der Rahmen setzt eine Ankunft an die erste Tür der Zielkarte, die zurücknennt: Darum stehen Treppen vor Aufzügen
-    und der Eigentümeraufzug zuletzt (Reihenfolge hier = Reihenfolge der Legende). enter 'back' führt an welt.tuer, das Türfeld der Parkkarte."""
+    und der Eigentümeraufzug zuletzt (Reihenfolge hier = Reihenfolge der Legende, x steht immer vorn).
+    enter 'back' (= welt.tuer, das Türfeld der Parkkarte) trägt nur der Haupteingang: Jede weitere Tür 'back' wäre im Türnetz (figuren.js, baueNetz)
+    ein Eingang vom Türfeld her, und wer den Park verlässt und das Haus betritt, käme an ihr an (app.js). Notausgänge nennen darum die Karte park:
+    Aus den Stockwerken entsteht daraus keine Kante. Im Erdgeschoss paart der Rahmen die Haustür der Parkkarte mit der ersten Tür nach park, das ist
+    Q, der zweite Flügel des Haupteingangs."""
     st = bau.stock; hoch = lambda n: f"Aufzug · {stockname(n)}"
-    if st: bau.tuer("D", *TREPPE_AB, kennung(st - 1), f"Treppe hinunter · {stockname(st - 1)}")
+    if st == 0: bau.tuer("Q", *AUSGANG2, "park", "Haupteingang")
     if st < 5: bau.tuer("U", *TREPPE_AUF, kennung(st + 1), f"Treppe hinauf · {stockname(st + 1)}")
     for ch, n, (x, y) in zip("ABCEI", [n for n in range(6) if n != st], AUFZUG): bau.tuer(ch, x, y, kennung(n), hoch(n))
     if st == 0:
         gx, gy, name = geo().gang[0]
         bau.tuer("G", gx, gy, "park-gaenge", name)
-        bau.tuer("F", *FLUCHT_HAFEN, "back", "Privateingang der Eigentümer")
-    else: bau.tuer("F", *(FLUCHT_HAFEN if st < 5 else FLUCHT_SUITE), "back", "Notausgang · Fluchttreppe am Hafen")
-    if st: bau.tuer("K", *FLUCHT_HOF, "back", "Notausgang · Außentreppe zum Hof")
-    bau.tuer("M", *FLUCHT_SUED, "back", "Notausgang · Fluchttreppe Süd")
-    bau.tuer("N", *FLUCHT_NORD, "back", "Notausgang · Fluchttreppe Nord")
+        bau.tuer("F", *FLUCHT_HAFEN, "park", "Notausgang · Terrasse")
+        bau.tuer("V", *PRIVATEINGANG, "park", "Privateingang der Eigentümer")
+    else:
+        bau.tuer("F", *(FLUCHT_HAFEN if st < 5 else FLUCHT_SUITE), "park", "Notausgang · Fluchttreppe am Hafen")
+        bau.tuer("K", *FLUCHT_HOF, "park", "Notausgang · Außentreppe zum Hof")
+    bau.tuer("M", *FLUCHT_SUED, "park", "Notausgang · Fluchttreppe Süd")
+    bau.tuer("N", *FLUCHT_NORD, "park", "Notausgang · Fluchttreppe Nord")
     if st in (0, 5): bau.tuer("O", *PRIVATAUFZUG, kennung(5 - st), "Eigentümeraufzug · " + ("Eigentümersuite" if st == 0 else "Privatdiele"))
-    x, y = HALLE_AUS if st else AUSGANG
+    x, y = TREPPE_AB if st else AUSGANG
     bau.g[y][x] = "x"
     for r in bau.raeume.values(): r["zellen"] = {c for c in r["zellen"] if c not in {(t["x"], t["y"]) for t in bau.tueren.values()}}
     for z in bau.zimmer: z["zellen"] = {c for c in z["zellen"] if c not in {(t["x"], t["y"]) for t in bau.tueren.values()}}
@@ -435,9 +461,10 @@ def geschoss(stock):
     return tueren(erdgeschoss() if stock == 0 else obergeschoss(stock))
 
 
-def bereich(zellen, eigene, fremde, boden):
+def bereich(zellen, eigene, fremde, boden, gewicht=1.2):
     """Rechteck eines Raums fürs Ortsverzeichnis: Die Räume sind schief, Rechtecke überlappen darum. Gesucht ist das Rechteck in der Hülle, das
-    möglichst alle eigenen Stellen und Felder enthält und möglichst wenig fremde. zellen/fremde/boden: Feldmengen, eigene: Stellen (Kommazahlen)."""
+    möglichst alle eigenen Stellen und Felder enthält und möglichst wenig fremde. zellen/fremde/boden: Feldmengen, eigene: Stellen (Kommazahlen).
+    gewicht: Abzug je fremdem Bodenfeld (hoch bei verbotenen Räumen: Wer in der Lobby steht, steht nicht im Kontor)."""
     xs, ys = [c[0] for c in zellen], [c[1] for c in zellen]; best = None
     pts = [(int(a), int(b)) for a, b in eigene]
     for x0 in range(min(xs), max(xs) + 1):
@@ -445,9 +472,30 @@ def bereich(zellen, eigene, fremde, boden):
             for y0 in range(min(ys), max(ys) + 1):
                 for y1 in range(y0, max(ys) + 1):
                     drin = lambda c: x0 <= c[0] <= x1 and y0 <= c[1] <= y1
-                    sc = sum(map(drin, zellen)) + 6 * sum(map(drin, pts)) - 9 * sum(map(drin, fremde)) - 1.2 * sum(1 for c in boden if drin(c))
+                    sc = sum(map(drin, zellen)) + 6 * sum(map(drin, pts)) - 9 * sum(map(drin, fremde)) - gewicht * sum(1 for c in boden if drin(c))
                     if best is None or sc > best[0]: best = (sc, (x0, y0, x1, y1))
     return best[1]
+
+
+OFFEN = {frozenset(p) for p in (("kontorhalle", "halle"), ("kontorhalle", "lobby"), ("lobby", "rezeption"), ("wandelgang", "abholfenster"), ("abholfenster", "hotelbar"), ("diele", "halle"), ("diele", "flur-mitte"),
+                                ("flur-mitte", "galerie"), ("galerie", "flur-sued"), ("wandelgang", "treppe-sued"), ("galerie", "treppe-sued"), ("personalflur", "treppe-nord"), ("flur-nord", "treppe-nord"), ("halle", "flur-nord"))}
+
+
+def naehte(bau):
+    """Zwei Räume, die ohne Wand und Tür aneinanderstoßen, obwohl sie nicht zueinander offen sind (OFFEN) -> [(Raum, Raum, Feld, Feld)]. Möbel zählen nicht als Wand."""
+    zu = {}; tueren = {r.get("tuer") for r in bau.raeume.values()}; gang = lambda k: k.startswith("personalgang")
+    for key, r in bau.raeume.items():
+        for c in r["zellen"]:
+            if bau.frei(*c) and c not in tueren: zu.setdefault(c, key)
+    for z in bau.zimmer:
+        for c in z["zellen"] if not z.get("eigen") else (): zu.setdefault(c, f"zimmer-{z['nr']}")
+    return [(a, zu[d], c, d) for c, a in zu.items() for d in ((c[0] + 1, c[1]), (c[0], c[1] + 1)) if d in zu and zu[d] != a and frozenset((a, zu[d])) not in OFFEN and not (gang(a) and gang(zu[d]))]
+
+
+def bloecke(bau):
+    """Felder im Umriss, die weder an Boden oder eine Tür noch an die Außenmauer grenzen: Mauerwerk ohne Raum"""
+    boden = lambda x, y: bau.feld(x, y) not in " #" or (x, y) in {(t["x"], t["y"]) for t in bau.tueren.values()}
+    return [(x, y) for y in range(bau.H) for x in range(bau.W) if bau.C[y][x] and not boden(x, y) and not any(boden(x + a, y + b) for a in (-1, 0, 1) for b in (-1, 0, 1))]
 
 
 def bild(bau):
@@ -471,5 +519,7 @@ if __name__ == "__main__":
             for j, r in enumerate(rows): print(f"{j:3d} {r}")
         rows = b.text(); frei = {(x, y) for y, r in enumerate(rows) for x, c in enumerate(r) if c not in " #"}
         assert zusammenhang(rows, next(iter(b.raeume["halle"]["zellen"]))) == frei, f"{stockname(stock)}: nicht alles hängt zusammen"
+        assert not naehte(b), f"{stockname(stock)}: Wand fehlt {naehte(b)}"
+        print("   Mauerwerk ohne Raum:", bloecke(b))
     print("zusammen", dict(gesamt), "Soll", ANZAHL)
     assert dict(gesamt) == ANZAHL, "Zimmerzahl stimmt nicht mit dem Auftrag"

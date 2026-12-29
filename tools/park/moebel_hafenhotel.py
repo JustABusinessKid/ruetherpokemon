@@ -68,6 +68,43 @@ def _boden(rgb, m, kind, X, Y):
 inroom._floor = _boden
 
 
+class Blatt:
+    """Ersatz für einen Raum: nimmt ein Möbel entgegen und merkt sich nur, was es malt"""
+    wallstyle, shd = "hh-hafen", None
+
+    def __init__(s): s.malt = []
+    def add(s, y, fn): s.malt.append(fn)
+    def top(s, fn): s.malt.append(fn)
+    def spot(s, *a, **k): pass
+    lamp = shadow = spot
+
+
+_masken = {}
+
+
+def maske(fn, w, h):
+    """Welche Pixel ein Möbel (w x h Felder) malt, ohne Schatten -> (Feld aus Wahrheitswerten, dx, dy der linken oberen Ecke gegen seine Felder). Gemessen am gemalten Bild."""
+    key = (fn.__qualname__, w, h, tuple(c.cell_contents if isinstance(c.cell_contents, (str, int)) else getattr(c.cell_contents, "__qualname__", "") for c in fn.__closure__ or ()))
+    if key not in _masken:
+        b = Blatt(); fn(b, 3, 3, w, h); im = Image.new("RGBA", ((w + 6) * T, (h + 6) * T)); d = ImageDraw.Draw(im)
+        for m in b.malt: m(d, im)
+        k = im.getbbox() or (3 * T, 3 * T, 3 * T, 3 * T)
+        _masken[key] = np.asarray(im)[k[1]:k[3], k[0]:k[2], 3] > 0, k[0] - 3 * T, k[1] - 3 * T
+    return _masken[key]
+
+
+def ueberstand(fn, w, h):
+    """So viele Pixel ragt ein Möbel über sein oberstes Feld hinaus: Was dahinter steht, wird so weit verdeckt"""
+    return -maske(fn, w, h)[2]
+
+
+def deckung(a, b):
+    """Gemeinsame Pixel zweier Masken; a, b = (Maske, x, y) in Pixeln des Bildes"""
+    (A, ax, ay), (B, bx, by) = a, b
+    x0, y0, x1, y1 = max(ax, bx), max(ay, by), min(ax + A.shape[1], bx + B.shape[1]), min(ay + A.shape[0], by + B.shape[0])
+    return int((A[y0 - ay:y1 - ay, x0 - ax:x1 - ax] & B[y0 - by:y1 - by, x0 - bx:x1 - bx]).sum()) if x0 < x1 and y0 < y1 else 0
+
+
 class Haus(Room):
     """Raum mit sehr vielen Lampen: Das Licht wird nur im Umkreis jeder Lampe gerechnet (inroom.py rechnet jede Lampe über das ganze Bild)."""
     def lamp(s, px, py, r=70, k=1.0):
@@ -78,7 +115,7 @@ class Haus(Room):
         if getattr(s, "kanal", None):
             from moebel_hafenhotel2 import male_kanal, male_steg, male_umgebung
             base = male_kanal(male_umgebung(base, s.umgebung), s.kanal, s.boote)
-            for u in s.stege: base = male_steg(base, *u)
+            for u in s.stege: base = male_steg(base, u)
         L = s.__dict__.get("licht", [])
         if not L: return base, top
         a = np.asarray(base).astype(np.float32); H, W = a.shape[:2]
@@ -264,9 +301,10 @@ def dusche():
         def draw(d, im):
             d.rectangle([a + 2, b + 2, a + T - 2, b + T - 2], fill=(214, 228, 230), outline=(140, 170, 178))
             for k in range(4): d.line([(a + 6 + k * 6, b + 5), (a + 6 + k * 6, b + T - 5)], fill=(190, 222, 232))
-            d.ellipse([a + 12, b + 12, a + 20, b + 20], fill=(150, 156, 160), outline=INK)
+            d.ellipse([a + 13, b + 20, a + 19, b + 26], fill=(150, 156, 160), outline=INK)
+            d.line([(a + 16, b + 2), (a + 16, b + 7)], fill=MESSING_D, width=3); d.ellipse([a + 9, b + 6, a + 23, b + 15], fill=MESSING, outline=INK)      # Brause: bleibt im eigenen Feld
+            for k in (12, 16, 20): d.point((a + k, b + 10), fill=MESSING_D)
         room.add(b + T, draw)
-        room.top(lambda d, im: (d.line([(a + 16, b - 4), (a + 16, b - 12)], fill=MESSING_D + (255,), width=2), d.ellipse([a + 9, b - 18, a + 23, b - 9], fill=MESSING + (255,), outline=INK + (255,))))
     return item
 
 
@@ -787,15 +825,30 @@ def lastentuer():
 
 
 # ====================== Wandschmuck ======================
-def fenster_hafen(vorhang=None):
-    """Sprossenfenster in der Wandfläche mit Blick auf Wasser und Masten"""
+def fenster_blick(blick="wasser", vorhang=None):
+    """Sprossenfenster in der Wandfläche. blick = was vor dieser Wand wirklich liegt: 'wasser' (Kanal und Masten), 'garten' (Hecke und Bäume der
+    Hofseite), 'daecher' (Kulissenhäuser) oder 'platz' (Pflaster)"""
     def deco(room, d, im, px, py, pw, ph):
         a, b, c, e = px + 3, py + 4, px + pw - 3, py + ph - (18 if ph > T else 8)
         d.rectangle([a - 1, b - 1, c + 1, e + 1], fill=HOLZ_D, outline=INK); d.rectangle([a + 1, b + 1, c - 1, e - 1], fill=(170, 200, 214))
         hz = b + (e - b) * 0.6
-        d.rectangle([a + 1, hz, c - 1, e - 1], fill=(84, 124, 148))
-        for q in range(int(a) + 6, int(c) - 4, 11): d.line([(q, hz + 2 + (q % 3)), (q + 5, hz + 2 + (q % 3))], fill=(150, 190, 208))
-        for q in range(int(a) + 9, int(c) - 5, 19): d.line([(q, b + 3), (q, hz)], fill=(60, 50, 44)); d.line([(q - 4, b + 6), (q + 4, b + 6)], fill=(60, 50, 44)); d.polygon([(q + 1, b + 7), (q + 6, hz - 2), (q + 1, hz - 2)], fill=(232, 226, 210))
+        if blick == "wasser":
+            d.rectangle([a + 1, hz, c - 1, e - 1], fill=(84, 124, 148))
+            for q in range(int(a) + 6, int(c) - 4, 11): d.line([(q, hz + 2 + (q % 3)), (q + 5, hz + 2 + (q % 3))], fill=(150, 190, 208))
+            for q in range(int(a) + 9, int(c) - 5, 19): d.line([(q, b + 3), (q, hz)], fill=(60, 50, 44)); d.line([(q - 4, b + 6), (q + 4, b + 6)], fill=(60, 50, 44)); d.polygon([(q + 1, b + 7), (q + 6, hz - 2), (q + 1, hz - 2)], fill=(232, 226, 210))
+        elif blick == "garten":
+            for q in range(int(a) + 5, int(c) - 2, 9):
+                v = hz - 5 + (q * 7) % 6; g = [(74, 118, 74), (58, 98, 64)][(q // 9) % 2]
+                d.ellipse([max(a + 1, q - 7), max(b + 1, v - 6), min(c - 1, q + 7), v + 8], fill=g)
+            d.rectangle([a + 1, hz + 2, c - 1, e - 1], fill=(52, 84, 56))
+            for q in range(int(a) + 3, int(c) - 2, 5): d.point((q, hz + 4 + (q * 3) % max(2, int(e - hz - 5))), fill=(96, 136, 84))
+        elif blick == "daecher":
+            d.rectangle([a + 1, hz + 1, c - 1, e - 1], fill=(118, 66, 52))
+            for q in range(int(a) + 9, int(c) - 3, 17): d.polygon([(max(a + 1, q - 9), hz + 1), (q, hz - 8), (min(c - 1, q + 9), hz + 1)], fill=(134, 76, 58), outline=(84, 46, 38)); d.rectangle([q + 3, hz - 11, q + 6, hz - 4], fill=(96, 54, 44))
+            for v in range(int(hz) + 3, int(e) - 1, 4): d.line([(a + 1, v), (c - 1, v)], fill=(92, 50, 40))
+        else:
+            d.rectangle([a + 1, hz, c - 1, e - 1], fill=(152, 144, 130)); d.rectangle([a + 1, hz - 3, c - 1, hz], fill=(74, 110, 76))
+            for q in range(int(a) + 4, int(c) - 1, 7): d.line([(q, hz + 1), (q - 2, e - 1)], fill=(120, 112, 100))
         q = a + 1
         while q < c: d.line([(q, b + 1), (q, e - 1)], fill=HOLZ_D); q += max(8, (c - a) / max(1, round((c - a) / 12)))
         d.line([(a + 1, (b + e) / 2), (c - 1, (b + e) / 2)], fill=HOLZ_D)
@@ -942,7 +995,7 @@ if __name__ == "__main__":
     stell(tau(), 1, 11, 2, 1); stell(anker(), 4, 11); stell(taurolle(), 5, 11); stell(kofferstapel(), 6, 11); stell(waescheschacht(), 8, 11); stell(warenaufzug(), 9, 11)
     stell(waermetauscher(), 11, 11, 2, 1); stell(schaltschrank(), 14, 11); stell(werkbank(), 15, 11, 2, 1); stell(abholfenster("s"), 18, 11); stell(tuerblatt("h"), 20, 11); stell(tuerblatt("v"), 21, 11); stell(kulissentuer(), 22, 11)
     stell(tresen(sachen=("glaeser", "flaschen"), hocker="e"), 24, 12, 1, 3)
-    for i, fn in enumerate((fenster_hafen(), fenster_hafen(ROT), schiffsbild(), seekarte(), schluesselbrett(), steuerrad(), rettungsring(), wandlaterne(), gitteraufzug(0), gitteraufzug(3), lastentuer())):
+    for i, fn in enumerate((fenster_blick(), fenster_blick("garten", ROT), schiffsbild(), seekarte(), schluesselbrett(), steuerrad(), rettungsring(), wandlaterne(), gitteraufzug(0), gitteraufzug(3), lastentuer())):
         r.wallart.append((fn, 1 + i * 2, 1, 2 if i < 5 else 1, 2, {}))
     for i, fn in enumerate((treppe("ab"), treppe("auf"), treppe("ab", True), aufzug_seite(), fenster_oben("v"), fenster_oben("h"), blumenkasten("v"), blumenkasten("h"))):
         r.wallart.append((fn, 2 + i * 2, 16, 1, 1, {}))
