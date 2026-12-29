@@ -12,7 +12,7 @@ import { haken } from './haus.js';
 import { BLAETTER } from './app.js';
 import { VIP, schicht as tour } from './vip.js';
 
-const app = { blatt: 'parkapp-app' }, neues = k => st(k).neu > 0 && !FL.fliegt();
+const app = { blatt: 'parkapp-app' }, neues = k => st(k).neu > 0 && !FL.fliegt() && !k.s.in; // am Lenkrad liest keiner
 const alleOrte = k => { const da = new Set(k.s.kennt); for (const [o] of KARTEN.park.welt.plan) if (!da.has(o)) k.s.kennt.push(o); }; // die App kennt jeden Ort, der auf dem Plan steht
 export default {
   id: 'parkapp',
@@ -21,7 +21,7 @@ export default {
   haus: haken,
   zeitText,
   schichten: [FL.schicht, tour],
-  knoepfe: [{ id: 'parkapp-knopf', name: 'App', wenn: k => !neues(k) && !FL.fliegt(), wirkung: app }, { id: 'parkapp-neu', name: 'App: neue Nachricht', wenn: neues, wirkung: { blatt: { id: 'parkapp-app', seite: 'chat' } } }],
+  knoepfe: [{ id: 'parkapp-knopf', name: 'App', wenn: k => !neues(k) && !FL.fliegt() && !k.s.in, wirkung: app }, { id: 'parkapp-neu', name: 'App: neue Nachricht', wenn: neues, wirkung: { blatt: { id: 'parkapp-app', seite: 'chat' } } }],
   figuren: [...F.EINLASS, ...E.ABHOLUNG, ...E.PLATZANWEISER, ...S.FIGUREN, ...VIP],
   punkte: S.PUNKTE,
   karten: E.TISCHKARTEN,

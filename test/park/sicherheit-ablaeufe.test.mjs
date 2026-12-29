@@ -60,7 +60,7 @@ for (const art of ARTEN) test(`Ablauf ${art}: läuft in der Welt von selbst zu E
   }
   assert.ok(akte, 'zu Ende'); assert.equal(akte.urteil, 'sauber');
   const leer = [...gesehen].filter(([, n]) => !n).map(([s]) => s); assert.deepEqual(leer, [], 'in jedem Schritt steht jemand da'); assert.ok(gesehen.size >= Math.min(5, ABLAEUFE[art].schritte.length - 3), [...gesehen.keys()].join());
-  assert.ok(T.e.gesagt.some(t => t.includes('Vorbei')), 'das Ende wird gesagt'); assert.ok(T.e.save.buch.some(b => b.text.startsWith(f0.name)));
+  assert.ok(T.e.gesagt.some(t => t.includes('Vorbei')), 'das Ende wird gesagt'); assert.ok(T.e.save.buch.some(b => b.text.startsWith(akte.name))) /* aus dem Rauchmelder ist inzwischen eine Räumung geworden */;
   T.vor(1); T.vor(1); assert.ok(!T.welt.lage.ereignisse.includes(EREIGNIS[art]) || fall(K(T), art), 'das Ereignis ist vorbei');
   assert.deepEqual(kopie(T.e.save.pakete.sicherheit), clean(kopie(T.e.save.pakete.sicherheit)), 'der Stand übersteht das Laden');
 });

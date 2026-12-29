@@ -199,6 +199,7 @@ function kontext(z, ctx) {
 }
 /** Was als Grund einer Alarmstufe genannt wird: der Melder oder die Anordnung, sonst der Name des Ablaufs. */
 const anlass = (a) => a.daten.anlass ?? ABLAEUFE[a.art].name;
+const nameVon = (a) => (a.art === 'raeumung' && !a.daten.geraeumt ? 'Rauchmelder' : ABLAEUFE[a.art].name); // Räumung heißt es erst, wenn wirklich alle gehen: Neun von zwanzig Meldern haben recht
 const ids = (PARK, namen) => namen.map((n) => fahrgeschaefte(PARK).find((f) => f.name === n)?.id ?? null);
 
 function setzeStufe(z, K, stufe, grund) {
@@ -302,9 +303,9 @@ function beende(z, K, a) {
   if (urteil === 'verschleppt') { K.zuf(-2); z.folgenMorgen.push({ tag: morgen, aus: a.art, ...def.folge(a) }); }
   else if (urteil === 'holprig' && def.schwer) z.folgenMorgen.push({ tag: morgen, aus: a.art, art: 'ruf', wert: -1, text: `${def.name} gestern: Es lief nicht rund. Gäste schreiben darüber.` });
   else if (a.daten.geraeumt && a.daten.echt !== false) z.folgenMorgen.push({ tag: morgen, aus: a.art, art: 'ruf', wert: 1, text: 'Die Räumung gestern lief ruhig. Das spricht sich herum.' });
-  z.archiv.push({ id: a.id, art: a.art, name: def.name, ort: a.ort.name, start: a.start, ende: a.ende, dauerMin: Math.round((a.ende - a.start) * 10) / 10, urteil, eskalation: a.eskalation, fehler: a.fehler, wahl: a.wahl, mess: a.mess, schritte: a.verlauf.map((v) => v.id) });
+  z.archiv.push({ id: a.id, art: a.art, name: nameVon(a), ort: a.ort.name, start: a.start, ende: a.ende, dauerMin: Math.round((a.ende - a.start) * 10) / 10, urteil, eskalation: a.eskalation, fehler: a.fehler, wahl: a.wahl, mess: a.mess, schritte: a.verlauf.map((v) => v.id) });
   z.ablaeufe = z.ablaeufe.filter((x) => x !== a);
-  K.melde({ art: 'sicherheit-abschluss', schwere: 1, ablauf: a.id, urteil, ort: a.ort.name, text: `${def.name} abgeschlossen nach ${Math.round(a.ende - a.start)} Minuten: ${urteil}.` });
+  K.melde({ art: 'sicherheit-abschluss', schwere: 1, ablauf: a.id, urteil, ort: a.ort.name, text: `${nameVon(a)} abgeschlossen nach ${Math.round(a.ende - a.start)} Minuten: ${urteil}.` });
   // Casual: Die Zentrale nimmt die Stufe zurück, sobald kein Ablauf sie mehr braucht.
   fuehreNach(z, K, 'kein Ablauf braucht mehr');
   // Tore, die der Plan während der Räumung geschlossen hätte, schließen jetzt.
@@ -584,7 +585,7 @@ export function lage(z, ctx) {
     const def = ABLAEUFE[a.art], s = schrittVon(a), nr = def.schritte.indexOf(s) + 1, zentrale = K.casual || a.allein, frist = a.offen ? faellig(a, K) : null;
     const wer = a.daten.ersatz ? [...new Set(s.wer.map((w) => (/^(Präventionsteam|Sanitäter|Notfall)/.test(w) ? 'Bereitschaftsteam' : w)))] : s.wer;
     return {
-      id: a.id, art: a.art, name: def.name, schwere: def.schwere, schwer: !!def.schwer, ort: a.ort, start: a.start, seitMin: Math.round(jetzt - a.start),
+      id: a.id, art: a.art, name: nameVon(a), schwere: def.schwere, schwer: !!def.schwer, ort: a.ort, start: a.start, seitMin: Math.round(jetzt - a.start),
       schritt: a.schritt, schrittNr: nr, schritte: def.schritte.length, text: a.verlauf[a.verlauf.length - 1].text, wer, schrittOrt: s.wo?.(a, K) ?? a.ort, bis: a.bis, restMin: a.bis === null ? null : Math.max(0, Math.round((a.bis - jetzt) * 10) / 10),
       entscheidung: a.offen ? { frage: s.frage.text(a, K), optionen: s.frage.optionen(a, K).map((o) => ({ id: o.id, text: o.text })), vorgabe: s.frage.vorgabe(a, K), stufe: a.offen.stufe, frist, restMin: Math.max(0, Math.round((frist - jetzt) * 10) / 10), selbst: zentrale, droht: zentrale ? 'Die Zentrale entscheidet selbst.' : s.frage.verfall[a.offen.stufe] } : null, vonSelbst: a.vonSelbst, allein: a.allein,
       eskalation: a.eskalation, stufeSoll: a.stufeSoll, mess: { ...a.mess }, verlauf: a.verlauf.map((v) => ({ ...v })),
