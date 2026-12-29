@@ -23,7 +23,7 @@ export function tiefe(x, y) {
   return drin ? klemm(d / BLENDE) : 0;
 }
 // Die drei Tore: so dunkel wird es in der Mitte, kalt = dahinter liegt Eis. Rechteck in Feldern, laengs: Achse, auf der man hindurchgeht
-export const TORE = { hafen: { r: [244, 154, 258, 168], laengs: 0, dunkel: 0.4 }, maschinen: { r: [274, 222, 288, 236], laengs: 1, dunkel: 0.42 }, polar: { r: [394, 197, 412, 224], laengs: 1, dunkel: 0.46, kalt: true } };
+export const TORE = { hafen: { r: [244, 154, 258, 168], laengs: 0, dunkel: 0.26 }, maschinen: { r: [274, 222, 288, 236], laengs: 1, dunkel: 0.28 }, polar: { r: [394, 197, 412, 224], laengs: 1, dunkel: 0.34, kalt: true } };
 export function tor(x, y) { // → { id, k: 0 Dschungelseite … 1 drüben } oder null
   for (const [id, G] of Object.entries(TORE)) if (x >= G.r[0] && x <= G.r[2] && y >= G.r[1] && y <= G.r[3]) { const k = G.laengs ? (y - G.r[1]) / (G.r[3] - G.r[1]) : 1 - (x - G.r[0]) / (G.r[2] - G.r[0]); return { id, k: klemm(k) }; }
   return null;
@@ -77,10 +77,10 @@ const MUSTER = { ruhe: 'T..tT...T.ttT...', fest: 'T.tTt.T.TttT.tTt' }, HEILIGTUM
 export const FESTLICH = ['dschungel-trommeln', 'dschungel-erwacht'];
 const abstand = (u, [x, y]) => Math.hypot(u.x - x, u.y - y), leise = (d, r) => 1 / (1 + d / r);
 const RUFE = [[{ f: 1500, f2: 2300, t: 0.16 }, { f: 2300, f2: 1700, t: 0.2 }], [{ f: 900, f2: 620, t: 0.12 }, { f: 900, f2: 620, t: 0.12 }, { f: 940, f2: 560, t: 0.22 }], [{ f: 2600, f2: 3200, t: 0.07 }, { f: 2700, f2: 3300, t: 0.07 }, { f: 2800, f2: 3500, t: 0.1 }], [{ f: 520, f2: 980, t: 0.4 }], [{ f: 1900, f2: 1880, t: 0.3 }, { f: 1500, f2: 1480, t: 0.36 }]], NACHTS = [[{ f: 4300, f2: 4250, t: 0.05 }, { f: 4300, f2: 4250, t: 0.05 }, { f: 4300, f2: 4250, t: 0.05 }], [{ f: 300, f2: 190, t: 0.1, type: 'triangle' }, { f: 280, f2: 170, t: 0.16, type: 'triangle' }], [{ f: 640, f2: 420, t: 0.5 }]];
-const Z = { u: null, tick: -1, ruf: 0, sturz: null, schrei: null, echo: [], faehrt: false, frag: -1e9, warm: 0, dampf: 0, weg: new Map() };
-export const probe = () => Object.assign(Z, { u: null, tick: -1, ruf: 0, sturz: null, schrei: null, echo: [], faehrt: false, frag: -1e9, warm: 0, dampf: 0, weg: new Map() }); // Tests: von vorn
+const Z = { u: null, tick: -1, ruf: 0, sturz: null, schrei: null, echo: [], faehrt: false, frag: -1e9, warm: 0, dampf: 0, ruht: 0, weg: new Map() };
+export const probe = () => Object.assign(Z, { u: null, tick: -1, ruf: 0, sturz: null, schrei: null, echo: [], faehrt: false, frag: -1e9, warm: 0, dampf: 0, ruht: 0, weg: new Map() }); // Tests: von vorn
 function takt(c, dt = 16) {
-  const u = c.u, L = c.L, t = c.echt; Z.u = u ? [u.x, u.y] : null; if (!u) return;
+  const u = c.u, L = c.L, t = c.echt; Z.ruht = u && Z.u && Math.hypot(u.x - Z.u[0], u.y - Z.u[1]) < 0.01 ? Z.ruht + dt : 0; Z.u = u ? [u.x, u.y] : null; if (!u) return;
   if (t - Z.frag > 1000 || t < Z.frag) { Z.frag = t; const k = c.kx?.(); Z.faehrt = !!k && faehrt(k); }
   const n = tiefe(u.x, u.y), G = tor(u.x, u.y), spiel = x => c.kx?.().env?.ton?.(x), auf = L.min >= 540 && L.min < 1200;
   // Wer warm und feucht aus dem Dschungel in die Kälte tritt, dampft eine Weile
@@ -167,6 +167,25 @@ export function amRand(v, [x, y] = SEE) {
   return k >= 1 ? null : [mx + dx * k, my + dy * k, Math.hypot(dx, dy)];
 }
 
+const einwaerts = (v, R) => [Math.max(v.x0 + 1.6, Math.min(v.x1 - 1.6, R[0])), Math.max(v.y0 + 2.6, Math.min(v.y1 - 1.6, R[1]))];
+// Der Aussichtsplatz am See: Wer dort stehen bleibt, sieht den Sturz ins Bild rücken; wer weitergeht, hat die Kamera gleich wieder
+export const AUSBLICK = [346, 192, 366, 200];
+
+// ---------- Forscherbuch: Über dem nächsten Zeichen steht Goldstaub, gelöste Zeichen glimmen weiter ----------
+export const SCHRITT = 'dschungel-schritt', ZIELE = [null, [266.4, 116.3], [266.6, 139.6], [277.8, 140.4], [292.3, 144], [294.4, 106.6]]; // Merker 1 bis 5: Sonne, Frosch, Katze, Trommel, Idol; 6 = es ist wach gewesen
+function zeichen(g, c) {
+  const n = c.s?.flags?.[SCHRITT] || 0; if (!n) return;
+  g.fillStyle = '#FFD75E';
+  for (let z = 1; z <= 5 && z <= n; z++) { const [x, y] = ZIELE[z], jetzt = z === n; if (!da(c.view, x, y, 3)) continue; for (let i = 0; i < (jetzt ? 26 : 5); i++) { const p = sanft() ? rnd(i, z, H + 111) : (c.t / (jetzt ? 2600 : 5200) + rnd(i, z, H + 111)) % 1, r = (jetzt ? 1.1 : 0.7) * (1 - p * 0.6), w = rnd(i, z, H + 112) * TAU + p * 5; g.globalAlpha = (jetzt ? 0.95 : 0.6) * Math.sin(Math.PI * p); g.fillRect(Math.round((x + Math.cos(w) * r) * T) - 2, Math.round((y + 0.6 - p * (jetzt ? 4.2 : 1.8)) * T), 4, 4); } }
+  if (n > 1 && c.L.min > 480 && c.L.min < 1040 && !c.L.wetter.nass && da(c.view, 264, 110, 9)) { g.globalCompositeOperation = 'lighter'; g.fillStyle = '#FFE9A0'; for (let i = 0; i < 60; i++) { const q = i / 60, x = 266.2 - 3.4 * q, y = 116 - 12.4 * q; g.globalAlpha = 0.16 * (0.7 + 0.3 * Math.sin(c.t / 700 + i)); g.fillRect(Math.round(x * T) - 9 - i / 6, Math.round(y * T) - 5, 18 + i / 3, 10); } g.globalCompositeOperation = 'source-over'; } // die Scheibe wirft die Sonne in den Teich
+  if (n > 2 && da(c.view, 266.6, 139.6, 4)) { g.fillStyle = '#D8F6FF'; for (let i = 0; i < 22; i++) { const p = (c.t / 900 + i / 22) % 1; g.globalAlpha = 0.9 * (1 - p * 0.6); g.fillRect(Math.round((266.6 + p * 1.9 + rnd(i, 1, H) * 0.15) * T), Math.round((139 - 2.2 * p + 3.6 * p * p) * T), 4, 4); } } // der Frosch speit Wasser
+}
+function regenbogen(g, c, S) { // mittags in der Sonne steht er im Dunst über dem See
+  const a = S.s - AUFSCHLAG; if (a < 0.4 || a > 5 || !bogen(c.L) || !da(c.view, ...SEE, 10)) return;
+  ['#E0564C', '#F29A3C', '#F2DC5A', '#6CCB6A', '#5AA8E8', '#9A74DC'].forEach((f, n) => { g.fillStyle = f; g.globalAlpha = 0.5 * Math.sin(Math.PI * klemm((a - 0.4) / 4.6)); for (let i = 0; i <= 90; i++) { const w = Math.PI * (1 + i / 90), r = 8.2 - n * 0.24; g.fillRect(Math.round((SEE[0] + Math.cos(w) * r) * T), Math.round((SEE[1] + 5 + Math.sin(w) * r) * T), 9, 9); } });
+}
+export const bogen = L => L.min >= 660 && L.min < 900 && !L.wetter.nass && !L.wetter.schnee && !L.wetter.frost;
+
 // ---------- Vögel ----------
 export function schwarm(L, i, j, frei = 1) { // je Gegend von 36 Feldern und 24 Sekunden höchstens einer: { q 0..1, x, y, w (Richtung), n, art } oder null
   const lauf = L.ms + 24_000 * rnd(i, j, H + 70), nr = Math.floor(lauf / 24_000), s = (lauf % 24_000) / 11_000;
@@ -191,11 +210,11 @@ function uebergaenge(g, c, weit) {
   const v = c.view, h = heller(c), L = c.L, tag = L.min > 480 && L.min < 1060 && !L.wetter.nass;
   const [ax, ay, bx, by] = TORE.polar.r;
   if (v.x1 > ax && v.x0 < bx && v.y1 > ay - 3 && v.y0 < by + 3) { // Klimaschleuse: von oben zieht warmer Dunst herein, von unten kriecht kalte Luft, dazwischen glitzert Reif
-    for (let i = 0; i < (weit ? 7 : 16); i++) { const warm = i % 2 === 0, a = (c.t / (warm ? 9000 : 13_000) + rnd(i, 1, H + 80)) % 1, x = ax + 2 + (bx - ax - 4) * rnd(i, 2, H + 80) + Math.sin(c.t / 2400 + i) * 0.5, y = warm ? ay - 2 + 15 * a : by + 2 - 14 * a, s = 46 + 52 * a; g.globalAlpha = (warm ? 0.36 : 0.5) * Math.sin(Math.PI * a); g.drawImage(ballen('dampf', i % 4, h), Math.round(x * T - s / 2), Math.round(y * T - s * 0.3), Math.round(s), Math.round(s * 0.6)); }
+    for (let i = 0; i < (weit ? 7 : 16); i++) { const warm = i % 2 === 0, a = (c.t / (warm ? 9000 : 13_000) + rnd(i, 1, H + 80)) % 1, x = ax + 2 + (bx - ax - 4) * rnd(i, 2, H + 80) + Math.sin(c.t / 2400 + i) * 0.5, y = warm ? ay - 2 + 15 * a : by + 2 - 14 * a, s = 60 + 70 * a; g.globalAlpha = (warm ? 0.6 : 0.75) * Math.sin(Math.PI * a); g.drawImage(ballen('dampf', i % 4, h), Math.round(x * T - s / 2), Math.round(y * T - s * 0.3), Math.round(s), Math.round(s * 0.6)); }
     if (!weit) { g.fillStyle = '#EAF6FF'; for (let i = 0; i < 46; i++) { const p = c.t / 1300 + rnd(i, 3, H + 80) * 9, n = Math.floor(p), x = ax + (bx - ax) * rnd(i, n, H + 81), y = ay + 9 + (by - ay - 9) * Math.sqrt(rnd(i, n, H + 82)), k = Math.sin(Math.PI * (p - n)); g.globalAlpha = 0.9 * k; g.fillRect(Math.round(x * T), Math.round(y * T), 2, 2); if (k > 0.8) { g.fillRect(Math.round(x * T) - 2, Math.round(y * T), 6, 2); g.fillRect(Math.round(x * T), Math.round(y * T) - 2, 2, 6); } } }
   }
   const M = TORE.maschinen.r;
-  if (v.x1 > M[0] && v.x0 < M[2] && v.y1 > M[1] - 6 && v.y0 < M[3] + 4) for (let i = 0; i < (weit ? 6 : 14); i++) { const a = (c.t / 7000 + rnd(i, 1, H + 83)) % 1, x = M[0] + 2 + (M[2] - M[0] - 4) * rnd(i, 2, H + 83), y = M[3] + 1 - 17 * a, s = 34 + 60 * a; g.globalAlpha = 0.72 * Math.sin(Math.PI * a) * (1 - 0.4 * a); g.drawImage(ballen('dampf', i % 4, h), Math.round(x * T - s / 2), Math.round(y * T - s / 2), Math.round(s), Math.round(s)); } // Dampftunnel: Der Dampf der Maschinen zieht herein und wird im Grünen zu Dunst
+  if (v.x1 > M[0] && v.x0 < M[2] && v.y1 > M[1] - 6 && v.y0 < M[3] + 4) for (let i = 0; i < (weit ? 6 : 14); i++) { const a = (c.t / 7000 + rnd(i, 1, H + 83)) % 1, x = M[0] + 2 + (M[2] - M[0] - 4) * rnd(i, 2, H + 83), y = M[3] + 1 - 17 * a, s = 44 + 80 * a; g.globalAlpha = 0.9 * Math.sin(Math.PI * a) * (1 - 0.3 * a); g.drawImage(ballen('dampf', i % 4, h), Math.round(x * T - s / 2), Math.round(y * T - s / 2), Math.round(s), Math.round(s)); } // Dampftunnel: Der Dampf der Maschinen zieht herein und wird im Grünen zu Dunst
   const W = TORE.hafen.r;
   if (tag && !weit && v.x1 > W[0] && v.x0 < W[2] + 6 && v.y1 > W[1] && v.y0 < W[3]) { // Wurzeltunnel: Licht fällt durch die Ritzen
     g.fillStyle = '#FFF6C8'; for (let i = 0; i < 6; i++) { const x = (W[0] + 1.5 + i * 2.2) * T, k = 0.1 + 0.07 * Math.sin(c.t / 1900 + i * 2.1); g.globalAlpha = k; for (let n = 0; n < 34; n++) g.fillRect(Math.round(x + n * 5), Math.round((W[1] + 1.4) * T + n * 11), 13 + (i % 3) * 7, 11); }
@@ -205,6 +224,10 @@ function uebergaenge(g, c, weit) {
 
 export default {
   id: 'park-dschungel', karten: ['park'], takt,
+  blick(karte) { // Kamera am See: Steht die Gruppe am Geländer, zieht das Bild zum Sturz
+    const u = Z.u; return karte === 'park' && u && Z.faehrt && Z.ruht > 1400 && u[0] > AUSBLICK[0] && u[0] < AUSBLICK[2] && u[1] > AUSBLICK[1] && u[1] < AUSBLICK[3] ? { x: SEE[0] + (u[0] - SEE[0]) * 0.55, y: u[1] - 8, zoom: 1 } : null;
+  },
+  geht() { Z.u = null; Z.ruht = 0; },
   hell(l) { // im Grünen ist das Licht ein wenig grün, in den drei Toren wird es dunkel, in der Schleuse dazu kalt
     if (!Z.u || !l.sonne) return l;
     const n = tiefe(...Z.u), G = tor(...Z.u), m = G ? 1 - TORE[G.id].dunkel * Math.sin(Math.PI * G.k) ** 0.7 : 1; if (!n && m === 1) return l;
@@ -213,7 +236,7 @@ export default {
   },
   boden(g, c) {
     if (!DOM || !inZone(c.view)) return;
-    const v = c.view, a0 = g.globalAlpha, weit = fern(g, 0.45), nk = nachts(c);
+    const v = c.view, a0 = g.globalAlpha, weit = fern(g), nk = nachts(c);
     if (!weit) {
       if (v.x0 < 262 && v.x1 > 252 && v.y0 < 128 && v.y1 > 102) { g.fillStyle = '#E8FBFF'; straehnen(g, c, BACH, 26, 2.6, 7600, 3, 0.4); }
       if (v.x0 < 268 && v.x1 > 256 && v.y0 < 148 && v.y1 > 131) {
@@ -224,7 +247,7 @@ export default {
     if (nk > 0.05) { // Wasser, nachts von unten beleuchtet
       g.globalCompositeOperation = 'lighter';
       for (let i = 0; i < 12; i++) if (da(v, SEE[0], 148 + i * 2, 5)) { g.globalAlpha = 0.34 * nk; g.fillStyle = css(farbe(c.t, i * 0.5), 1); g.fillRect(351.4 * T, (147 + i * 2) * T, 5.9 * T, 2 * T); }
-      for (let i = 0; i < 9; i++) { const [x, y] = aufLinie(FALL, i / 8); if (da(v, x, y, 4)) { g.globalAlpha = 0.3 * nk; g.fillStyle = css(farbe(c.t, i * 0.6 + 2), 1); g.fillRect(Math.round((x - 1.7) * T), Math.round((y - 0.8) * T), Math.round(3.4 * T), Math.round(1.6 * T)); } }
+      for (let i = 0; i < 9; i++) { const [x, y] = aufLinie(FALL, i / 8); if (da(v, x, y, 4)) { g.globalAlpha = 0.18 * nk; g.fillStyle = css(farbe(c.t, i * 0.6 + 2), 1); g.fillRect(Math.round((x - 1.7) * T), Math.round((y - 0.8) * T), Math.round(3.4 * T), Math.round(1.6 * T)); } }
       g.globalCompositeOperation = 'source-over';
     }
     if (Z.faehrt) malBoot(g, c, sturz(c.L));
@@ -239,7 +262,7 @@ export default {
   },
   kronen(g, c) {
     if (!DOM) return;
-    const v = c.view, a0 = g.globalAlpha, still = sanft(), h = heller(c), weit = fern(g, 0.45);
+    const v = c.view, a0 = g.globalAlpha, still = sanft(), h = heller(c), weit = fern(g);
     if (Z.dampf > 0 && !still) for (const q of c.v?.st?.units || []) for (let i = 0; i < 5; i++) { const a = (c.t / 1600 + i / 5 + q.i * 0.3) % 1, s = 10 + 26 * a; g.globalAlpha = 0.55 * (1 - a) * klemm(Z.dampf / 3000); g.drawImage(ballen('dampf', i % 4, h), Math.round(q.x * T + Math.sin(a * 5 + i * 2) * 9 - s / 2), Math.round(q.y * T - 22 - 46 * a - s / 2), Math.round(s), Math.round(s)); } // warm und feucht in die Kälte: Wir dampfen
     if (!inZone(v)) { g.globalAlpha = a0; return; }
     const L = c.L, fr = fruehling(c.s), menge = nebel(L, c.s), w = L.wind || { x: 0.6, y: 0, kraft: 0.2 }, nk = nachts(c), abend = L.min > 1100 || L.min < 380;
@@ -257,7 +280,8 @@ export default {
     }
     if (!weit && !abend && !L.wetter.nass && !still) for (let y = Math.floor(v.y0 / 7); y <= Math.floor(v.y1 / 7); y++) for (let x = Math.floor(v.x0 / 7); x <= Math.floor(v.x1 / 7); x++) if (rnd(x, y, H + 90) < (fr ? 0.75 : 0.22) && tiefe(x * 7 + 3, y * 7 + 3) > 0.4) { const p = c.t / 1000 + 60 * rnd(x, y, H + 91), X = x * 7 + 3.5 + Math.sin(p * 0.7) * 2.6 + Math.sin(p * 2.3) * 0.5, Y = y * 7 + 3.5 + Math.cos(p * 0.53) * 2.2 + Math.sin(p * 3.1) * 0.35; g.globalAlpha = 1; g.drawImage(falter(Math.floor(rnd(x, y, H + 92) * 4), Math.floor(c.t / 110 + x) % 2), Math.round(X * T), Math.round(Y * T)); }
     if (!fern(g)) schwaerme(c, (s, art) => { for (let i = 0; i < s.n; i++) { const [x, y] = mitglied(s, i); if (!da(v, x, y)) continue; g.save(); g.globalAlpha = 1; g.translate(Math.round(x * T), Math.round(y * T)); g.rotate(s.w); g.drawImage(vogel(art < 0 ? -1 : (art + (i % 3 === 2)) % 4, [0, 1, 2, 1][Math.floor(c.t / (art < 0 ? 120 : 75) + i * 1.7) % 4]), -11, -9); g.restore(); } });
-    if (Z.faehrt) gischt(g, c, sturz(L));
+    if (Z.faehrt) { gischt(g, c, sturz(L)); if (!weit) regenbogen(g, c, sturz(L)); }
+    if (!weit) zeichen(g, c);
     // Nebel: Bänke zwischen den Bäumen und Dunst aus den Luftbefeuchtern an den Wegen
     if (!weit) g.imageSmoothingEnabled = false;
     for (let y = Math.floor(v.y0 / 9) - 1; y <= Math.floor(v.y1 / 9); y++) for (let x = Math.floor((v.x0 - 8) / 11) - 1; x <= Math.floor(v.x1 / 11); x++) {
@@ -268,7 +292,7 @@ export default {
     if (!weit && !still && !c.hell?.ohneStrom) for (const [x, y, z] of stellen().duesen) if (da(v, x, y, 5)) { const p = (c.t / 15_000 + z) % 1; if (p < 0.45) for (let i = 0; i < 6; i++) { const a = p / 0.45 * 1.6 - i * 0.1; if (a <= 0 || a >= 1) continue; const s = 12 + 74 * a; g.globalAlpha = Math.min(0.75, 0.25 + menge) * (1 - a) * Math.min(1, a * 7); g.drawImage(ballen('dampf', i % 4, h), Math.round((x + w.x * a * 1.4 + (rnd(i, Math.floor(z * 90), H) - 0.5) * a) * T - s / 2), Math.round((y - 1.3 * a) * T - s / 2), Math.round(s), Math.round(s)); } }
     uebergaenge(g, c, weit);
     const R = amRand(v); // der Sturz von weitem: Am Rand des Bildes, dort wo die Pyramide steht, steigt der Dunst über die Kronen
-    if (R && Z.faehrt && Z.u && tiefe(...Z.u) > 0.1) { const a = sturz(L).s - AUFSCHLAG, k = leise(R[2], 90); if (a > 0 && a < 4.5) for (let i = 0; i < 9; i++) { const q = klemm(a / 4.5 - i * 0.03), s = (34 + 100 * q) * (0.5 + k); g.globalAlpha = 0.8 * k * klemm(a * 3) * (1 - q) ** 1.2; g.drawImage(ballen('dampf', i % 4, h), Math.round((R[0] + (rnd(i, 3, H) - 0.5) * 3.4) * T - s / 2), Math.round((R[1] - 0.6 - 2.6 * q * rnd(i, 4, H)) * T - s / 2), Math.round(s), Math.round(s)); } }
+    if (R && Z.faehrt && Z.u && tiefe(...Z.u) > 0.1) { const a = sturz(L).s - AUFSCHLAG, k = leise(R[2], 160), [ex, ey] = einwaerts(v, R); if (a > 0 && a < 4.5) for (let i = 0; i < 9; i++) { const q = klemm(a / 4.5 - i * 0.03), s = (44 + 110 * q) * (0.5 + k); g.globalAlpha = 0.95 * k * klemm(a * 3) * (1 - q); g.drawImage(ballen('dampf', i % 4, h), Math.round((ex + (rnd(i, 3, H) - 0.5) * 3.4) * T - s / 2), Math.round((ey - 0.6 - 2.6 * q * rnd(i, 4, H)) * T - s / 2), Math.round(s), Math.round(s)); } }
     if (abend && !L.wetter.regen && !weit) { // Glühwürmchen
       g.globalCompositeOperation = 'lighter';
       for (let y = Math.floor(v.y0 / 4); y <= Math.floor(v.y1 / 4); y++) for (let x = Math.floor(v.x0 / 4); x <= Math.floor(v.x1 / 4); x++) if (rnd(x, y, H + 97) < 0.42 && tiefe(x * 4 + 2, y * 4 + 2) > 0.3) { const p = c.t / 1000 * (still ? 0 : 1) + 80 * rnd(x, y, H + 98), a = Math.max(0, Math.sin(p * 1.3)) ** 2, X = Math.round((x * 4 + 2 + Math.sin(p * 0.4) * 1.6) * T), Y = Math.round((y * 4 + 2 + Math.cos(p * 0.31) * 1.4) * T); g.fillStyle = '#C8FF6A'; g.globalAlpha = 0.25 * a; g.fillRect(X - 5, Y - 5, 13, 13); g.globalAlpha = a; g.fillRect(X, Y, 3, 3); }
@@ -289,7 +313,7 @@ export default {
     for (const e of stellen().gruen) if (da(v, e.x, e.y, 5)) out.push([e.x, e.y, 3.4, [0.25, 1, 0.42], 0.5 * k]);
     for (let i = 0; i < 6; i++) if (da(v, SEE[0], 149 + i * 4.4, 7)) out.push([SEE[0], 149 + i * 4.4, 4.6, farbe(t, i * 1.1), 0.85 * k]);
     if (da(v, 355, 181, 14)) for (const [x, y, z] of [[349, 179, 1], [360, 179, 2], [354.5, 186, 3]]) out.push([x, y, 6.5, farbe(t, z), 0.5 * k]);
-    for (let i = 0; i < 4; i++) { const [x, y] = aufLinie(FALL, i / 3); if (da(v, x, y, 5)) out.push([x, y, 3, farbe(t, i * 0.9 + 2), 0.85 * k]); }
+    for (let i = 0; i < 4; i++) { const [x, y] = aufLinie(FALL, i / 3); if (da(v, x, y, 5)) out.push([x, y, 3, farbe(t, i * 0.9 + 2), 0.6 * k]); }
     const R = amRand(v); if (R && R[2] < 140) out.push([R[0], R[1], 5.5, farbe(t), 0.6 * k * leise(R[2], 60)]);
     return out;
   },
