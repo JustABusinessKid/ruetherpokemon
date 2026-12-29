@@ -88,7 +88,7 @@ export const punkte = [
   { id: P('schale'), karte: 'park', at: SCHALEN.map(([x, y]) => [x - 0.5, y - 0.5]), name: 'Feuerschale', zeichen: 'setzen', wenn: k => brennt(k.l), tun: { aktivitaet: P('feuer') } },
   { id: P('schale-kalt'), karte: 'park', at: SCHALEN.map(([x, y]) => [x - 0.5, y - 0.5]), name: 'Feuerschale', zeichen: 'ansehen', klein: true, wenn: k => !brennt(k.l), ohneMerk: true, rede: kaltRede },
   ...[['flug-warte', 0], ['flug-warte', 1], ['legende-warte', 0], ['eis-warte', 0]].map(([o, i]) => ({ id: P(`ofen-${o}-${i}`), ort: `park-polarhalle.${o}`, platz: 'geraet', was: 'ofen', i, name: 'Ofen', zeichen: 'setzen', klein: true, tun: { aktivitaet: P('ofen') } })),
-  { id: P('wagen'), karte: 'park', at: [394, 236], name: 'Schokoladenwagen', zeichen: 'trinken', zeichne: { bild: BILD('wagen') }, wenn: { zeit: ['09:30', '21:00'] }, tun: { karte: P('schokolade') } },
+  { id: P('wagen') /* gezeichnet in js/park/bild/polar.js */, karte: 'park', at: [394, 236], name: 'Schokoladenwagen', zeichen: 'trinken', wenn: { zeit: ['09:30', '21:00'] }, tun: { karte: P('schokolade') } },
 ];
 export const dinge = {
   [UMHANG]: { name: 'Umhang der Eisbar', text: 'Dick, blau, mit Fellrand. Leihgabe: Lauritz an der Klimaschleuse und Runa am Einlass nehmen ihn zurück.', stapel: 5, bild: BILD('umhang'), platz: 'oben', schutz: { [KALT]: 0.1 }, zeichne: { bild: BILD('umhang-an') }, tags: ['warm', 'leihgabe'] },

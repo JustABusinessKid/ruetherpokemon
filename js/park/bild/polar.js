@@ -12,7 +12,7 @@ import { P } from '../polar/grund.js';
 import { park } from '../simwelt.js';
 
 const H = 'park-polarhalle', T = 32, N = hashStr('polar-bild'), klemm = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), DOM = typeof document !== 'undefined';
-const S = { el: null, ab: -1e9, D: null, strom: 'an', stromAb: 0, ruhig: false, koepfe: [], koepfeAb: 0, wegAb: 0, dunkel: 0, glut: 0, zeit: 0 };
+const S = { el: null, ab: -1e9, D: null, strom: 'an', stromAb: 0, ruhig: false, koepfe: [], koepfeAb: 0, wegAb: 0, dunkel: 0, glut: 0, bohrN: 0, bohrAb: 0 };
 const flaeche = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), vorrat = new Map(), hol = (k, f) => { if (!vorrat.has(k)) vorrat.set(k, f()); return vorrat.get(k); };
 
 // ---------- Farben: unten die scharfe helle Kante, nach oben in die nächste Farbe hinein ----------
@@ -108,8 +108,17 @@ function glitzern(g, c) {
   g.globalAlpha = 1;
 }
 
+// ---------- Brunas Wagen auf dem Dorfplatz: Bild, Dampf aus dem Topf ----------
+const WAGEN = [394.5, 236.7], BILD_W = 'art/park/polar/wagen.png';
+function wagen(g, c) {
+  if (c.L.min < 540 || c.L.min >= 1270 || !drin(c.view, ...WAGEN, 3)) return;
+  const im = c.v?.img?.(BILD_W), X = Math.round(WAGEN[0] * T), Y = Math.round(WAGEN[1] * T); if (!im) return void c.v?.loadImg?.(BILD_W);
+  g.globalAlpha = 0.28; g.fillStyle = '#101820'; g.fillRect(X - 38, Y + 30, 78, 8); g.globalAlpha = 1; g.drawImage(im, X - 44, Y - 50, 88, 88);
+  if (!S.ruhig) for (let i = 0; i < 4; i++) { const z = (c.t / 2400 + i / 4) % 1, w = 14 + 26 * z; g.globalAlpha = Math.min(1, Math.sin(Math.PI * z) * 1.1); g.drawImage(wolke(), Math.round(X - 12 + Math.sin(z * 5 + i) * 5 - w / 2), Math.round(Y - 14 - 44 * z), w, w * 0.7); }
+  g.globalAlpha = 1;
+}
 // ---------- Atemwolken ----------
-const wolke = () => hol('atem', () => { const c = flaeche(24, 16), g = c.getContext('2d'); for (const [x, y, r] of [[7, 9, 5], [13, 7, 6], [18, 10, 4]]) { const v = g.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, 'rgba(255,255,255,.9)'); v.addColorStop(0.6, 'rgba(240,248,255,.5)'); v.addColorStop(1, 'rgba(235,246,255,0)'); g.fillStyle = v; g.fillRect(0, 0, 24, 16); } return c; });
+const wolke = () => hol('atem', () => { const c = flaeche(24, 16), g = c.getContext('2d'); for (const [x, y, r] of [[7, 9, 5], [13, 7, 6], [18, 10, 4]]) { const v = g.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, 'rgba(255,255,255,.95)'); v.addColorStop(0.55, 'rgba(226,238,250,.7)'); v.addColorStop(0.85, 'rgba(150,178,206,.4)'); v.addColorStop(1, 'rgba(150,178,206,0)'); g.fillStyle = v; g.fillRect(0, 0, 24, 16); } return c; });
 export function koepfe(c) { // wer gerade atmet: [x, y, Blick, Seed], in Feldern
   const out = [];
   if (c.W) for (const { fig, p } of F.sichtbar(c.W, c.L, c.karte, c.view, { n: 6 })) if (out.length < 40 && (!fig.def.tags?.includes('tier') || fig.def.id === P('frost'))) out.push([p.x, p.y, p.dx < 0 ? -1 : 1, fig.seed || 0]);
@@ -119,9 +128,13 @@ export const kalt = (karte, x, y) => (karte === 'park' ? x > 301 && x < 458 && y
 function atem(g, c) {
   if (!DOM || S.ruhig || !(kalt(c.karte, c.view.x0, c.view.y1) || kalt(c.karte, c.view.x1, c.view.y1) || kalt(c.karte, (c.view.x0 + c.view.x1) / 2, (c.view.y0 + c.view.y1) / 2))) return;
   if (c.echt - S.koepfeAb > 220 || c.echt < S.koepfeAb) { S.koepfeAb = c.echt; S.koepfe = koepfe(c); }
-  const b = wolke(), haucht = (x, y, dx, seed) => { if (!kalt(c.karte, x, y)) return; const t = (c.echt / 3400 + seed * 0.37) % 1; if (t > 0.42) return; const k = t / 0.42, w = 9 + 17 * k; g.globalAlpha = 0.62 * Math.sin(Math.PI * Math.min(1, k * 1.15 + 0.08)) * (1 - k * 0.4); g.drawImage(b, Math.round(x * T + dx * (8 + 15 * k) - w / 2), Math.round(y * T + 1 - 9 * k - w / 3), w, w * 0.66); };
-  for (const q of S.koepfe) haucht(q[0], q[1] - 0.3, q[2], q[3]);
-  for (const u of c.v?.st.units || []) if (!u.down) { const p = c.v.upos(u); haucht(p.x, p.y + 0.1, u.dx < 0 ? -1 : 1, u.i * 1.3 + 0.4); }
+  const b = wolke(), haucht = (x, y, dx, seed, weit, hoch) => { // vom Mund schräg nach oben, dann vergeht es
+    if (!kalt(c.karte, x, y)) return; const t = (c.echt / 3400 + seed * 0.37) % 1; if (t > 0.5) return;
+    const k = t / 0.5, w = 18 + 26 * k; g.globalAlpha = Math.min(1, 1.25 * Math.sin(Math.PI * Math.min(1, k + 0.08))); g.drawImage(b, Math.round(x * T + dx * (weit + 13 * k) - w / 2), Math.round(y * T - hoch - 22 * k - w / 3), w, w * 0.66);
+  };
+  for (const q of S.koepfe) haucht(q[0], q[1] - 0.3, q[2], q[3], 9, -3);
+  const U = (c.v?.st.units || []).filter(u => !u.down).map(u => [u, c.v.upos(u)]);
+  for (const [u, p] of U) if (!U.some(([, q]) => q !== p && Math.abs(q.x - p.x) < 1.2 && p.y - q.y > 0.3 && p.y - q.y < 2)) haucht(p.x, p.y, u.dx < 0 ? -1 : 1, u.i * 1.3 + 0.4, 3, 21); // über den Rahmen hinaus, nie vor ein Gesicht
   g.globalAlpha = 1;
 }
 
@@ -129,7 +142,7 @@ function atem(g, c) {
 const RIPPEN = [198.5, 201.6, 204.7, 207.8, 210.9, 214, 217.1, 220.2, 223.3], mitte = y => 402.7 + Math.sin((y - 196) / 9) * 0.6;
 function gang(g, c) { // Licht im Gang, unter den Figuren: von Bernstein nach tiefem Blau, Feld für Feld
   const v = c.view; if (v.y1 < SCHLEUSE[0] - 1 || v.y0 > SCHLEUSE[1] + 1 || v.x1 < 395 || v.x0 > 410) return;
-  for (let y = Math.max(Math.floor(SCHLEUSE[0]), Math.floor(v.y0)); y < Math.min(SCHLEUSE[1] + 1, v.y1); y++) { const p = anteil(y + 0.5); g.globalAlpha = p < 0.35 ? 0.16 * (1 - p / 0.35) : 0.34 * klemm((p - 0.3) / 0.5); g.fillStyle = p < 0.35 ? '#FFB84A' : '#0C2450'; g.fillRect((mitte(y) - 6) * T, y * T, 12 * T, T); }
+  for (let y = Math.max(Math.floor(SCHLEUSE[0]), Math.floor(v.y0)); y < Math.min(SCHLEUSE[1] + 1, v.y1); y++) { const p = anteil(y + 0.5); g.globalAlpha = p < 0.35 ? 0.16 * (1 - p / 0.35) : 0.34 * klemm((p - 0.3) / 0.5) * klemm((SCHLEUSE[1] - 1.2 - y) / 5) /* zum Dorf hin wird es wieder Tag */; g.fillStyle = p < 0.35 ? '#FFB84A' : '#0C2450'; g.fillRect((mitte(y) - 5.4) * T, y * T, 10.8 * T, T); }
   g.globalAlpha = 1;
 }
 function schleuse(g, c) {
@@ -177,12 +190,15 @@ function kuehlhaus(g, c) {
 const FAEHRTE = [[70.5, 62.6], [66.6, 57], [66, 50], [61, 43], [54, 37.6], [52, 27], [52.6, 16], [47, 14]];
 export const abdruecke = hol('faehrte', () => { const out = []; for (let i = 1; i < FAEHRTE.length; i++) { const [ax, ay] = FAEHRTE[i - 1], [bx, by] = FAEHRTE[i], l = Math.hypot(bx - ax, by - ay); for (let s = 0; s < l; s += 0.9) out.push([ax + (bx - ax) * s / l + ((out.length % 2) - 0.5) * 0.22, ay + (by - ay) * s / l]); } return out; });
 function lagerBoden(g, c) {
+  if (DOM) for (const [x, y, r] of [[74.4, 64.7, 3.4], [70, 65, 1.6], [79, 65, 1.6]]) if (drin(c.view, x, y, 4)) { const R = r * T * (S.ruhig ? 1 : 1 + 0.05 * Math.sin(c.t / 210 + x) + 0.03 * Math.sin(c.t / 87)); g.globalAlpha = 0.6; g.drawImage(rund('glut', [[0, '255,150,60,.9'], [0.45, '255,110,40,.5'], [1, '255,90,30,0']]), x * T - R, y * T - R * 0.7, 2 * R, 1.4 * R); } // Feuerschein im Schnee
+  g.globalAlpha = 1;
   if (c.s?.flags?.[P('fuenfte-da')]) { g.fillStyle = '#DCEBFF'; for (const [x, y] of abdruecke) if (drin(c.view, x, y, 1)) { const X = Math.round(x * T), Y = Math.round(y * T); g.globalAlpha = 0.75; g.fillRect(X - 2, Y, 5, 4); g.fillRect(X - 4, Y - 3, 2, 2); g.fillRect(X - 1, Y - 5, 2, 2); g.fillRect(X + 2, Y - 5, 2, 2); g.fillRect(X + 4, Y - 3, 2, 2); } g.globalAlpha = 1; }
 }
 function lager(g, c) {
   if (!drin(c.view, 74, 65, 12)) return;
-  const L = c.L.ms, rest = zeig.bohrt - L;
-  if (rest > 0 && rest < 10_000) { // die Schnecke dreht, Späne fliegen, zuletzt steigt der Kern
+  if (zeig.bohrt !== S.bohrN) { S.bohrN = zeig.bohrt; S.bohrAb = c.echt; }
+  const L = c.L.ms, rest = 9000 - (c.echt - S.bohrAb);
+  if (zeig.bohrt && rest > 0 && rest <= 9000) { // die Schnecke dreht, Späne fliegen, zuletzt steigt der Kern
     const X = 69.05 * T, Y = 58.4 * T, k = 1 - rest / 9000, dreh = Math.floor(c.t / 60) % 4; g.fillStyle = '#5B6470'; g.fillRect(X - 3, Y - 58, 6, 58); g.fillStyle = '#C8D2DC'; for (let i = 0; i < 7; i++) g.fillRect(X - 7 + ((i + dreh) % 4) * 3, Y - 54 + i * 8, 6, 3);
     for (let i = 0; i < 12; i++) { const z = (c.t / 520 + i / 12) % 1, a = i * 2.4; g.globalAlpha = 1 - z; g.fillStyle = '#E8F7FF'; g.fillRect(X + Math.cos(a) * z * 34, Y + 2 + Math.sin(a) * z * 12 - Math.sin(z * Math.PI) * 14, 4, 4); } g.globalAlpha = 1;
     if (k > 0.72) { const h = (k - 0.72) / 0.28; g.fillStyle = '#16302A'; g.fillRect(X + 13, Y - 6 - 46 * h, 16, 46 * h + 4); g.fillStyle = '#BFE8FA'; g.fillRect(X + 15, Y - 4 - 46 * h, 12, 46 * h); g.fillStyle = '#5E9CC4'; for (let i = 0; i < 4 * h; i++) g.fillRect(X + 15, Y - 10 - i * 11, 12, 2); }
@@ -201,7 +217,7 @@ function glocke(g, c) { if (!drin(c.view, ...GLOCKE, 2)) return; const X = GLOCK
 export default {
   id: 'polar', karten: ['park', H],
   takt(c, dt) {
-    S.zeit = c.echt; if (!c.v) return;
+    if (!c.v) return;
     if (c.echt - S.wegAb > 250 || c.echt < S.wegAb) {
       S.wegAb = c.echt; S.ruhig = sanft();
       const q = c.u; if (c.karte === 'park' && q && ((q.x > 392 && q.x < 412 && q.y > 194 && q.y < 226) || (q.x > 322 && q.x < 356 && q.y > 274 && q.y < 300))) { const k = c.kx(); if (uebergang(k)) c.fertig?.(k); }
@@ -223,8 +239,8 @@ export default {
     return { ...l, sonne: f(l.sonne), schatten: f(l.schatten) };
   },
   licht: c => (c.karte === H ? lichter(c) : []),
-  boden(g, c) { if (c.karte === H) { glitzern(g, c); lagerBoden(g, c); maleDecke(c); } else { gang(g, c); toroeffnung(g, c); } },
+  boden(g, c) { if (c.karte === H) { glitzern(g, c); lagerBoden(g, c); maleDecke(c); } else { gang(g, c); toroeffnung(g, c); wagen(g, c); } },
   figuren(g, c) { if (c.karte === H) { lager(g, c); glocke(g, c); } },
   kronen(g, c) { if (c.karte === H) sterne(g, c); else { schleuse(g, c); schilder(g, c); kuehlhaus(g, c); } atem(g, c); },
-  geht() { S.el?.remove(); S.el = null; S.D = null; S.koepfe = []; S.dunkel = 0; S.glut = 0; zeig.geste = null; zeig.bohrt = 0; },
+  geht() { S.el?.remove(); S.el = null; S.D = null; S.koepfe = []; S.dunkel = 0; S.glut = 0; zeig.geste = null; S.bohrAb = -1e9; },
 };

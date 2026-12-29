@@ -104,7 +104,7 @@ function schritt(c, dt) {
 const GAESTE = [['blau', 0, '#E0634C', '#6B4A2A'], ['violett', 0.35, '#3FC1B0', '#2A2A2A'], ['weiss', 0.6, '#F2C94C', '#C46A2A'], ['blau', 0.55, '#9B6BDF', '#E8CC82']].map(([route, ab, hemd, haar], i) => ({ route, ab, seed: 90 + i, def: { id: `polar-kletterer-${i}`, look: { hemd, haar, hose: '#30384A', hut: 'kappe' } } }));
 export const kletterer = L => (L.min < 545 || L.min > 1185 ? [] : GAESTE.map(G => { const R = ROUTEN[G.route], um = R.dauer * 1.6 + 26, t = ((L.ms / 1000 / um + G.ab) % 1) * um; return { G, ...bei(R, Math.min(t / 1.6, R.dauer)), klettert: t / 1.6 < R.dauer }; }));
 const seil = (g, x, y, ax, ay, farbe = '#E6C45A') => { g.strokeStyle = farbe; g.lineWidth = 1.5; g.beginPath(); g.moveTo(ax * T, ay * T); g.lineTo(x * T, y * T); g.stroke(); };
-const ANKER = { blau: [51.6, 65.9], violett: [60.6, 65.9], weiss: [55.6, 60.8] };
+const ANKER = { blau: [51.6, 65.9], violett: [60.6, 65.9], weiss: [55.6, 60.8] }, anker = (route, x, y) => (route === 'weiss' && x < 53.5 ? [51.5, 56.9] : route === 'violett' && y < 63 ? [60.5, 56.9] : ANKER[route]); // das Seil hängt immer am Turm, an dem man gerade ist
 export default {
   id: P('wand'), karten: [H], takt: schritt,
   blick: (karte, wer) => (lauf?.jetzt && lauf.art !== 'hin' && karte === H && wer === lauf.wer ? { x: lauf.jetzt.x, y: lauf.jetzt.y + (lauf.art === 'haengt' ? 4 : 1) } : null), // die Kamera klettert mit; hängt der Lauf an einer Stelle, liegt unten das Blatt
@@ -115,11 +115,11 @@ export default {
   },
   figuren(g, c) {
     if (c.view.x1 < 46 || c.view.x0 > 65 || c.view.y1 < 53 || c.view.y0 > 78) return;
-    for (const q of kletterer(c.L)) { const wand = q.klettert && q.art === 'wand'; if (wand) seil(g, q.x, q.y, ...ANKER[q.G.route]); F.male(g, q.G, { haltung: q.klettert ? 'geht' : 'steht', geht: q.klettert && q.art !== 'rutsche', dx: wand ? 0 : q.dx }, q.x * T, q.y * T, c.t, c.v, c.US); }
+    for (const q of kletterer(c.L)) { const wand = q.klettert && q.art === 'wand'; if (wand) seil(g, q.x, q.y, ...anker(q.G.route, q.x, q.y)); F.male(g, q.G, { haltung: q.klettert ? 'geht' : 'steht', geht: q.klettert && q.art !== 'rutsche', dx: wand ? 0 : q.dx }, q.x * T, q.y * T, c.t, c.v, c.US); }
   },
   kronen(g, c) {
     const u = lauf && lauf.art !== 'hin' && c.v?.st.units.find(q => q.id === lauf.wer); if (!u) return;
-    const A = ANKER[lauf.route], wand = lauf.art === 'faellt' || lauf.jetzt?.art === 'wand', p = S.fig?.lokal?.p;
+    const A = anker(lauf.route, u.x, u.y), wand = lauf.art === 'faellt' || lauf.jetzt?.art === 'wand', p = S.fig?.lokal?.p;
     if (wand) { seil(g, u.x, u.y - 0.1, A[0], Math.min(A[1], u.y - 0.6)); if (p) seil(g, p.x, p.y, A[0], Math.min(A[1], u.y - 0.6), 'rgba(230,196,90,.6)'); }
     if (lauf.art === 'klettert' && wand) for (let i = 0; i < 3; i++) { const t = (c.t / 700 + i / 3) % 1; g.fillStyle = `rgba(214,240,255,${(1 - t) * 0.9})`; g.fillRect((u.x + (i - 1) * 0.3) * T, (u.y + 0.4 + t * t * 1.6) * T, 3, 3); } // Eis splittert
   },

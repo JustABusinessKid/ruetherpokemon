@@ -4,16 +4,16 @@
 import { rnd, hashStr } from '../../ibiza/kern.js';
 import { tagesart } from '../wetter.js';
 import { stoerfaelle, dichte, parkuhr } from '../simwelt.js';
-import { P, BILD, ALBUM, fund, st, strich, grad, VOLL, wirke } from './grund.js';
+import { P, BILD, ALBUM, FARBEN, fund, st, strich, grad, VOLL, wirke } from './grund.js';
 import { KALT } from './kaelte.js';
-import { stelleDecke } from './decke.js';
+import { decke, stelleDecke } from './decke.js';
 
 const H = 'park-polarhalle', L = `${H}.forschungslager`;
 export const TEILE = ['bohrkern', 'funk', 'krone', 'spurenleser'];
 const NAME = { bohrkern: 'der Bohrkern', funk: 'das Funkgerät', krone: 'das Polarlicht', spurenleser: 'die Spuren' };
 const kann = (k, t) => k.s.alben[ALBUM]?.[P(`e-${t}`)] != null;
 export const offene = k => TEILE.filter(t => !kann(k, t));
-export const zeig = { bohrt: 0, geste: null, gesteAb: 0 }; // was die Bildschicht gerade zeigt (echte ms der Welt, nicht gespeichert)
+export const zeig = { bohrt: 0, geste: null, gesteAb: 0 }; // was die Bildschicht zeigen soll, nicht gespeichert. bohrt: zählt Bohrungen, geste mit gesteAb (ms der Welt)
 
 // ---------- Eisbohrkern ----------
 const KERN = {
@@ -22,7 +22,7 @@ const KERN = {
   3: { m: 'dreißig', jahr: '1.100 Jahre', frage: 'Das Eis ist klar und voller winziger Blasen. Es knistert, wenn man es ans Ohr hält.', wahl: [['Luft von damals, die herauskommt', true, 'Richtig. Tausend Jahre alte Luft. Ihr seid die Ersten, die sie einatmen.'], ['Kohlensäure', false, 'Edda hält das Glas dagegen. „Nein. Aber man kann es so benutzen.“'], ['Es lebt etwas darin', false, 'Alle treten einen Schritt zurück. Edda auch, aus Höflichkeit.']] },
 };
 const heute = k => { const b = st(k).bohrung; if (b.tag !== k.l.tag) { b.tag = k.l.tag; b.tiefe = []; } return b.tiefe; };
-const bohren = n => ({ text: `${{ 1: 'Zwei', 2: 'Neun', 3: 'Dreißig' }[n]} Meter tief bohren${k0(n)}`, wenn: k => !heute(k).includes(n), zeige: 'immer', sperre: 'Das Loch ist heute schon gebohrt.', wirkung: k => { heute(k).push(n); zeig.bohrt = k.l.ms + 9000; wirke({ ton: 'spin', effekt: { art: 'bebt' }, dauert: 6, zaehle: P('gebohrt'), [KALT]: 5 }, k); }, weiter: `kern-${n}` });
+const bohren = n => ({ text: `${{ 1: 'Zwei', 2: 'Neun', 3: 'Dreißig' }[n]} Meter tief bohren${k0(n)}`, wenn: k => !heute(k).includes(n), zeige: 'immer', sperre: 'Das Loch ist heute schon gebohrt.', wirkung: k => { heute(k).push(n); zeig.bohrt++; wirke({ ton: 'spin', effekt: { art: 'bebt' }, dauert: 6, zaehle: P('gebohrt'), [KALT]: 5 }, k); }, weiter: `kern-${n}` });
 function k0(n) { return { 1: ' (geht schnell)', 2: '', 3: ' (dauert)' }[n]; }
 const gedeutet = n => k => { wirke({ flag: P(`kern-${n}`), laune: 4, ton: 'win' }, k); if ([1, 2, 3].every(x => k.s.flags[P(`kern-${x}`)])) wirke(fund('bohrkern'), k); };
 const bohrRede = [
@@ -63,15 +63,17 @@ const geste = (id, text, x, sagt) => ({ text, wirkung: k => {
   if (krone) { folge = []; wirke([{ wirkung: { laune: 8, tagebuch: 'In der Polarhalle eine Krone aus Polarlicht gemacht. Mit den Händen.', effekt: [{ art: 'jubelt', r: 9 }, { art: 'steigt', was: 'stern', gruppe: true, n: 8 }] } }, { wirkung: fund('krone') }], k); }
   k.polarKrone = krone;
 }, sagt: k => (k.polarKrone ? 'Die Vorhänge laufen über euch zusammen, Strahlen in alle Richtungen: eine Krone. Die ganze Halle schaut nach oben. Dann schaut sie zu euch.' : sagt), weiter: 'licht' });
-const lichtRede = [
-  { id: 'licht', sagt: k => (kann(k, 'krone') ? 'Vier Säulen, ein Ring. Über euch wartet die Decke auf die nächste Bewegung.' : 'Vier Säulen, ein Ring am Boden, darüber die Decke. Sie folgt euren Händen. Auf dem Schild steht: „Heben. Wiegen. Beide Arme hoch.“'), wahl: [
-    geste('heben', 'Langsam die Arme heben', { form: 'vorhang' }, 'Die Decke zieht sich hoch, ein Vorhang aus Licht.'),
-    geste('wiegen', 'Hin und her wiegen', { form: 'welle' }, 'Das Licht wiegt mit, eine halbe Sekunde später. Wie ein Tanzpartner, der gut zuhört.'),
-    geste('hoch', 'Beide Arme hoch', { form: 'ruhig' }, 'Alles fließt auseinander und wird still. Da fehlte noch etwas davor.'),
-    geste('gruen', 'An die linken Säulen: Grün', { farbe: 'gruen' }, 'Grün. So sieht es am häufigsten aus, wenn es echt ist.'),
-    geste('blau', 'Zwischen die Säulen: Blau', { farbe: 'blau' }, 'Blau, tief und kalt. Es sieht aus wie das Geräusch von Schnee.'),
-    geste('violett', 'An die rechten Säulen: Violett', { farbe: 'violett' }, 'Violett. Das gibt es selten. Hier gibt es das auf Wunsch.'),
-    { text: 'Hände in die Taschen' }] },
+const FN = { gruen: 'Grün', blau: 'Blau', violett: 'Violett' }, FS = { gruen: 'Grün. So sieht es am häufigsten aus, wenn es echt ist.', blau: 'Blau, tief und kalt. Es sieht aus wie das Geräusch von Schnee.', violett: 'Violett. Das gibt es selten. Hier gibt es das auf Wunsch.' };
+const naechste = k => FARBEN[(FARBEN.indexOf(decke(k.l, st(k).decke).farbe) + 1) % 3];
+const gesten = [
+  geste('heben', 'Langsam die Arme heben', { form: 'vorhang' }, 'Die Decke zieht sich hoch, ein Vorhang aus Licht.'),
+  geste('wiegen', 'Hin und her wiegen', { form: 'welle' }, 'Das Licht wiegt mit, eine halbe Sekunde später. Wie ein Tanzpartner, der gut zuhört.'),
+  geste('hoch', 'Beide Arme hoch', { form: 'ruhig' }, 'Alles fließt auseinander und wird still. Da fehlte noch etwas davor.'),
+  { text: k => `An die nächste Säule fassen: ${FN[naechste(k)]}`, wirkung: k => { const f = naechste(k); folge = []; zeig.geste = f; zeig.gesteAb = k.l.ms; stelleDecke(st(k), k.l, { farbe: f }); k.polarFarbe = f; wirke({ zaehle: P('geste'), ton: 'wave', laune: 1 }, k); }, sagt: k => FS[k.polarFarbe], weiter: 'licht' },
+  { text: 'Hände in die Taschen' }];
+const lichtRede = [ // nach der ersten Bewegung bleibt das Blatt klein: Die Decke soll man sehen
+  { id: 'start', sagt: k => (kann(k, 'krone') ? 'Vier Säulen, ein Ring. Über euch wartet die Decke auf die nächste Bewegung.' : 'Vier Säulen, ein Ring am Boden, darüber die Decke. Sie folgt euren Händen. Auf dem Schild steht: „Heben. Wiegen. Beide Arme hoch.“'), wahl: gesten },
+  { id: 'licht', nur: true, sagt: k => (kann(k, 'krone') || !folge.length ? '' : folge.at(-1) === 'heben' ? 'Und jetzt wiegen.' : folge.slice(-2).join() === 'heben,wiegen' ? 'Und jetzt beide Arme hoch.' : ''), wahl: gesten },
 ];
 
 // ---------- Spuren lesen ----------

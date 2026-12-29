@@ -52,9 +52,10 @@ const M = [
   ['krone', 'Die Krone', 'Zwanzig Minuten lang, dann ist sie weg.', 'Halle, Aussichtspunkt, während die Krone steht.'], ['wand', 'Die Eiswand', 'Mit jemandem drin.', 'Vor dem Kletterpark.'],
   ['rentier', 'Rentier unter Polarlicht', 'Es hat die Augen offen gehabt.', 'Bei den drei Rentieren.'], ['raupe', 'Schneeraupe', 'Rot auf Blau.', 'Vor dem Gletscher.'],
 ];
+const SYMBOL = { schleuse: 'foto-schleuse', kuehlhaus: 'foto-kohle', schokolade: 'schoko', feuer: 'foto-feuer', anzuenden: 'ole', ofen: 't-ofen', frost: 'husky', frierer: 'frierer-1', umhang: 'umhang', skulptur: 't-skulptur', robbe: 't-robbe', rentier: 'foto-rentier', raupe: 'foto-raupe', iglu: 't-iglu', oberlicht: 't-oberlicht', seismograf: 't-seismograf', logbuch: 't-logbuch', wettermast: 't-wettermast', nachtlicht: 'foto-nacht', theodolit: 't-theodolit', kompass: 'foto-kompass', bohrkern: 'bohrkern', funk: 't-funk', kanne: 't-kanne', krone: 'foto-krone', spurenleser: 't-spuren', forscher: 'ausweis', 'wand-blau': 'foto-wand', 'wand-violett': 'foto-wand', 'wand-weiss': 'foto-wand', 'wand-alle': 'sturla', glocke: 't-glocke', bellen: 't-bellen', fuenfte: 't-fuenfte', fuchs: 'fuchs' };
 export const sammlungen = {
   [ALBUM]: { name: 'Polar-Tagebuch', text: 'Was man in der Polarlichterwelt nur findet, wenn man stehen bleibt.', bild: BILD('raute'),
-    eintraege: E.map(([id, name, text, hinweis, geheim]) => ({ id: P(`e-${id}`), name, text, hinweis, von: hinweis, ...(geheim && { geheim: true }), tagebuch: `${name}. ${text}` })),
+    eintraege: E.map(([id, name, text, hinweis, geheim]) => ({ id: P(`e-${id}`), name, text, hinweis, von: hinweis, bild: BILD(SYMBOL[id]), ...(geheim && { geheim: true }), tagebuch: `${name}. ${text}` })),
     belohnung: [
       { ab: 10, text: 'Sturla leiht euch Steigeisen, für immer', wirkung: { gib: { [P('steigeisen')]: 1 }, laune: 6 } },
       { ab: 24, text: 'Ein Kristall vom Rand der Gletscherspalte', wirkung: { gib: { [P('kristall')]: 1 }, laune: 10 } },
