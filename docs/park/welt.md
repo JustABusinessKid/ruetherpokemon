@@ -245,13 +245,13 @@ vorfaelle(k)                                       // die letzten 60 Ereignisse 
 - **Der Park rechnet nur vorwärts.** Wird die Uhr zurückgestellt (Event-Datum im Debug-Menü), rückt `tag0` um ganze Wochen: Der angefangene Parktag läuft zu Ende, dann folgt der nächste mit dem Wochentag der
   Welt. Die Tagesnummer springt dabei um bis zu sieben, kein Tag wird zweimal gerechnet, der Stand bleibt. Steht die Uhr höchstens eine Stunde zurück, wartet der Park, bis sie ihn einholt. Jeder Takt
   hält sich an `docs/park/sim.md`: `tag` ab 1, `minute` 0 bis 1439.
-- **Wetter.** Die Module lesen `lies('wetter')` = `{ sorte: 'sonne' | 'regen' | 'gewitter', gewitterKm }` aus der Welt. Beginnt dort ein Gewitter, bekommt die Zentrale einmal den Befehl
-  `{ art: 'ausloesen', ablauf: 'gewitter' }`.
+- **Wetter.** Die Module lesen `lies('wetter')` = `{ sorte: 'sonne' | 'regen' | 'gewitter', gewitterKm }` aus der Welt, auch wenn es mitten am Tag umschlägt. Beginnt dort ein Gewitter, bekommt die
+  Zentrale einmal den Befehl `{ art: 'ausloesen', ablauf: 'gewitter' }`. Eigene Gewittertage plant sie dann nicht: Kein Ablauf „Gewitter“ ohne Gewitter im Bild.
 - **Durchsagen.** Ereignisse ab Stufe 3 sagt die Welt an, sofern sie höchstens eine Stunde her sind; mit den sechs echten Modulen sind das rund zehn am Parktag. Alles steht im Protokoll (`vorfaelle`).
 - **Stand.** `s.pakete.sim = { v, tag0, bis, blitz, stand, log }`, `stand` ist das JSON der Module (mit allen sechs bis 168 kB). Passt er nach einer Änderung an einem Modul nicht mehr, beginnt die Simulation neu,
   der Rest des Spielstands bleibt.
-- **Module.** `js/park/sim/index.js` nimmt `js/park/sim/bund.js`, wenn die Datei da ist, sonst setzt es zusammen, was es unter `js/park/sim/<modul>/` findet. Fehlende Module sind erlaubt; im Browser steht dann
-  je fehlender Datei ein 404 in der Konsole. Der Stand eines fehlenden Moduls bleibt liegen.
+- **Module.** `js/park/sim/index.js` reicht den Verbund der sechs Rechenkerne durch (`js/park/sim/bund.js`, `docs/park/sim-bund.md`); einen anderen Weg gibt es nicht. Ein Befehl zwischen zwei Minuten steht
+  sofort im Spielstand.
 
 ## Übergabe
 
@@ -272,7 +272,6 @@ was fehlt. Keine Attrappen: Was nicht geht, steht unter „Fehlt“.
 - **Statisten:** Die gemalten Gäste der Ibiza-Karten gibt es im Park nicht. Die Menge kommt aus dem Paket `besucher`.
 - **`quest` und `online`** in Paketen, siehe Aufbau.
 - **Schnee:** Die Wettermaske der Figuren kennt vier Lagen, Schnee ist keine. Die Module verstehen `sorte: 'schnee'`, die Welt liefert es nicht.
-- **Gewitter:** Der Tagesplan des Moduls `sicherheit` legt eigene Gewittertage fest. Beide Quellen laufen nebeneinander: Ein Ablauf aus dem Tagesplan hat dann kein Gewitter im Bild.
 - **Wegsuche:** Zwischen zwei Karten nimmt sie die erste Tür, nicht die nächste. Bei 27 Zugängen zu den Gängen führt das zu Umwegen.
 - **Ladetafel nach der Umbenennung:** Wer über einen Raumcode dazukommt, liest `WELT.worte.ort`, also immer „Imaginelane“.
 - **Am Handy** hat den Park noch niemand gespielt.

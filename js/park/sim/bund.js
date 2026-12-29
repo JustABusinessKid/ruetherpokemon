@@ -16,7 +16,7 @@ export const MODULE = { leitung, netze, sicherheit, betrieb, bahnen, gaeste };
 export const REIHENFOLGE = Object.keys(MODULE);
 
 // Wetter des Tages (Kennung aus leitung) in der Sprache der Netze: Tagesmittel in Grad, Sonne 0 bis 1, Regen in m³ je Stunde in die Zisterne (Februar im Rhein-Main-Gebiet, Annahme).
-export const WETTER = { sonne: { aussen: 4, sonne: 0.8, regen: 0 }, regen: { aussen: 5, sonne: 0.2, regen: 4 }, schnee: { aussen: -1, sonne: 0.3, regen: 1 }, gewitter: { aussen: 7, sonne: 0.3, regen: 6 } };
+export const WETTER = { sonne: { wort: 'Sonne', aussen: 4, sonne: 0.8, regen: 0 }, regen: { wort: 'Regen', aussen: 5, sonne: 0.2, regen: 4 }, schnee: { wort: 'Schnee', aussen: -1, sonne: 0.3, regen: 1 }, gewitter: { wort: 'Gewitter', aussen: 7, sonne: 0.3, regen: 6 } };
 
 /**
  * Was über die Lage läuft: [von, Feld, an, wozu]. Ein Punkt trennt die Ebenen, * steht für jeden Eintrag; ein Feld ohne weitere Ebene steht für alles darunter.
@@ -122,7 +122,7 @@ const kaelte = (e, mehr) => ({ art: 'stoerung', was: 'anlage', anlage: 'kaelte-'
  * Nicht weitergereicht wird, was über die Lage läuft: sicherheit-fernstopp und -freigabe (LESEN: gestoppt). Als Befehl setzte der Stopp eine zweite Sperre von Hand, die niemand löst.
  */
 export const BUND = [
-  ['bund', 'bund-tag', 'netze', (e) => ({ art: 'wetter', ...WETTER[e.wetter] })],
+  ...['bund-tag', 'bund-wetter'].map((art) => ['bund', art, 'netze', ({ wetter }) => { const { aussen, sonne, regen } = WETTER[wetter]; return { art: 'wetter', aussen, sonne, regen }; }]),
   // Der Tag fängt um 0:00 Uhr mit geschlossenen Toren an, ohne dass die Zentrale eines schließt: Beim Einstieg gleicht gaeste sie ab.
   ['bund', 'bund-tag', 'gaeste', (e, { lies }) => { const tor = lies('sicherheit').tore.flatMap((t, i) => (t.zu && !lies('gaeste').tore[i].zu ? [i] : [])); return tor.length ? { art: 'tore', tor, zu: true } : null; }],
   // An die Zentrale geht mit, wer entschieden hat (durch) und bei einem Störfall der Schritt, zu dem gefragt war (anlass: Ablauf#Schritt): Eine späte Antwort trifft nicht die nächste Frage.
@@ -179,22 +179,22 @@ export function neu(PARK, seed = 1) {
 /**
  * Alle sechs Module im Verbund. ctx: { PARK, modus, seed?, stand?, melde?, lies?, zugestellt? }
  * modus wird bei jedem Takt gelesen (umschalten geht jederzeit). stand: ein Speicherstand aus speichern(). melde bekommt jedes Ereignis mit modul, tag und minute.
- * lies: Lagen von außerhalb, heute nur wetter { sorte?, gewitterKm? }. zugestellt: jeder weitergereichte Befehl mit Antwort (Leitstand, Tests).
+ * lies: Lagen von außerhalb, heute nur wetter { sorte?, gewitterKm? }; wer es vorgibt, löst auch den Ablauf Gewitter der Zentrale selbst aus (ihr Plan setzt dann keinen). zugestellt: jeder weitergereichte Befehl mit Antwort (Leitstand, Tests).
  */
 export function alle(ctx) {
-  const { PARK } = ctx, z = ctx.stand ? entpacke(ctx.stand) : neu(PARK, ctx.seed), lagen = {}, C = {}; let t = { tag: z.tag || 1, minute: 0, dt: 1 };
+  const { PARK } = ctx, z = ctx.stand ? entpacke(ctx.stand) : neu(PARK, ctx.seed), lagen = {}, C = {}; let t = { tag: z.tag || 1, minute: z.minute ?? 0, dt: 1 };
   const getaktet = new Set(z.tag ? REIHENFOLGE : []);   // Bevor ein Modul seinen ersten Takt hatte, gibt es keine Lage: Dann gilt bei den anderen die Vorgabe
   // Das Wetter des Tages kommt von außen, sonst aus dem Plan der Zentrale (vier Gewittertage im Monat) oder aus dem Wurf der Leitung.
   const wetter = (leser) => {
     const w = ctx.lies?.('wetter') ?? null, fest = monatsplan(z.seed, Math.floor((t.tag - 1) / 28)).gewitter.includes((t.tag - 1) % 28 + 1), sorte = w?.sorte ?? (fest ? 'gewitter' : leser === 'leitung' ? null : lies('leitung')?.wetter);
-    return sorte || w ? { ...w, sorte, gewitter: sorte === 'gewitter' } : null;
+    return sorte || w ? { ...w, sorte, gewitter: !w && sorte === 'gewitter' } : null;
   };
   const lies = (m, leser) => {
     if (m === 'wetter') return wetter(leser);
     if (!getaktet.has(m)) return null;
     return lagen[m] ??= MODULE[m].lage(z.m[m], C[m]);
   };
-  const melde = (von, e) => { ctx.melde?.({ modul: von, tag: t.tag, minute: t.minute, ...e }); if (ZEILEN.has(von + ' ' + e.art)) z.post.push({ von, e: { ...e } }); };
+  const melde = (von, e) => { ctx.melde?.({ modul: von, tag: t.tag, ...e, minute: Math.floor(e.minute ?? t.minute) }); if (ZEILEN.has(von + ' ' + e.art)) z.post.push({ von, e: { ...e } }); };
   for (const m of REIHENFOLGE) C[m] = {
     PARK, get modus() { return ctx.modus; }, lies: (x) => lies(x, m), melde: (e) => melde(m, e),
     rng() { let a = (z.rz[m] = (z.rz[m] + 0x6D2B79F5) | 0); a = Math.imul(a ^ (a >>> 15), 1 | a); a = (a + Math.imul(a ^ (a >>> 7), 61 | a)) ^ a; return ((a ^ (a >>> 14)) >>> 0) / 4294967296; },
@@ -203,10 +203,14 @@ export function alle(ctx) {
   return {
     z, lies: (m) => lies(m), befehl: gib,
     tick(neuT) {
-      t = { dt: 1, ...neuT };
+      t = { dt: 1, ...neuT }; z.minute = t.minute;
       for (const m of REIHENFOLGE) {
         MODULE[m].tick(z.m[m], t, C[m]); getaktet.add(m); delete lagen[m];
-        if (m === 'leitung' && z.tag !== t.tag) { z.tag = t.tag; melde('bund', { art: 'bund-tag', ort: 'Park', schwere: 1, wetter: lies('wetter').sorte, text: 'Ein neuer Tag beginnt.' }); }
+        if (m !== 'leitung') continue;
+        const wetter = lies('wetter').sorte, neuerTag = z.tag !== t.tag;
+        if (neuerTag) { z.tag = t.tag; melde('bund', { art: 'bund-tag', ort: 'Park', schwere: 1, wetter, text: 'Ein neuer Tag beginnt.' }); }
+        else if (z.wetter !== wetter) melde('bund', { art: 'bund-wetter', ort: 'Park', schwere: 1, wetter, text: `Das Wetter schlägt um: ${WETTER[wetter].wort}.` });
+        z.wetter = wetter;
       }
       return stelleZu(z, { lies: (m) => lies(m), PARK, gib, zugestellt: ctx.zugestellt });
     },

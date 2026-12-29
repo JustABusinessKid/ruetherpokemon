@@ -1,11 +1,11 @@
 // Park-Welt: die Brücke zur Simulation (js/park/sim/, Vertrag docs/park/sim.md), eingehängt als Paket „sim“. Sie rechnet die Parkminute aus der Urlaubszeit,
 // treibt die Simulation in on.minute, hält ihren Stand in s.pakete.sim und sagt in der Welt, was wichtig ist. Pakete fragen sie über:
-//   park(k)            → { lies(modul), befehl(modul, b), z, pruefe() } auf dem Stand dieser Minute (null, wenn es kein Modul gibt)
+//   park(k)            → { lies(modul), befehl(modul, b), z, pruefe() } auf dem Stand dieser Minute (null: keine Simulation, nur in Tests)
 //   modus(k)           → 'casual' | 'simulation' · umschalten mit der Wirkung { flag: { 'sim-modus': 'simulation' } }
 //   vorfaelle(k)       → die letzten Ereignisse [{ tag, minute, modul, art, ort, schwere, text }], das jüngste zuletzt
 //   parkzeit(l, tag0)  → { tag, minute } der Simulation zur Lage l
 import { PARK } from './daten.gen.js';
-import { simulation, MODULE } from './sim/index.js';
+import { simulation } from './sim/index.js';
 
 const TAG = 1440, SEED = 2027, STUNDE = 60, GROB = 30, MELDE_AB = 3, MERKT = 60;
 export const MODUS = 'sim-modus';
@@ -17,13 +17,16 @@ export const modus = k => (k.s.flags[MODUS] === 'simulation' ? 'simulation' : 'c
 export const parkzeit = (l, tag0) => { const m = Math.floor(l.min); return { tag: l.tag - tag0 + 1 + Math.floor(m / TAG), minute: m % TAG }; };
 const wetterVon = ({ regen, gewitter }) => ({ sorte: gewitter ? 'gewitter' : regen ? 'regen' : 'sonne', gewitterKm: gewitter ? 3 : null }); // es gilt das Wetter der Welt (WELT.wetter)
 
-let bauer = Object.keys(MODULE).length ? simulation : null;
-export const setSimulation = f => { bauer = f; lebt = null; }; // Tests: eine andere Simulation (ctx => { z, tick, lies, befehl, pruefe, speichern }), null: keine
+let bauer = simulation;
+export const setSimulation = (f = simulation) => { bauer = f; lebt = null; }; // Tests: eine andere Simulation (ctx => { z, tick, lies, befehl, pruefe, speichern }), null: keine
 let lebt = null; // { z: das Paketfach, zu dem sie gehört, S: die laufende Simulation, k: Kontext des letzten Schritts, laut: jetzt Gerechnetes wird auch gesagt }
 function starte(z) {
   const mit = stand => bauer({ PARK, seed: SEED, stand, get modus() { return modus(lebt.k); }, lies: was => (was === 'wetter' ? wetterVon(lebt.k.l.wetter) : null), melde: e => ereignis(z, e) });
-  if (z.stand) try { return mit(z.stand); } catch (e) { console.warn('Park-Simulation: Der gespeicherte Stand passt nicht mehr, sie beginnt neu.', e); }
-  return mit(null);
+  let S = null;
+  if (z.stand) try { S = mit(z.stand); } catch (e) { console.warn('Park-Simulation: Der gespeicherte Stand passt nicht mehr, sie beginnt neu.', e); }
+  S ??= mit(null);
+  // speichern() packt den Stand zusammen. Ein Befehl ändert ihn zwischen zwei Minuten: Er wird gleich neu gepackt, sonst schriebe die App einen halb alten
+  return { ...S, befehl(modul, b) { const a = S.befehl(modul, b); z.stand = S.speichern(); return a; } };
 }
 function ereignis(z, { tag, minute, modul, art, ort, schwere = 1, text = '' }) {
   if (!text) return;
@@ -35,7 +38,7 @@ function schritt(k) { // bis: die nächste Parkminute, die noch zu rechnen ist (
   const { s, l } = k; let z = s.pakete.sim;
   const um = () => { const p = parkzeit(l, z.tag0); return (p.tag - 1) * TAG + p.minute; };
   if (!gueltig(z)) { z = s.pakete.sim = { v: 1, tag0: l.tag - l.wt, bis: 0, blitz: false, stand: null, log: [] }; z.bis = um() - um() % TAG; } // erster Besuch: der heutige Tag ab 0 Uhr
-  if (lebt?.z !== z) { lebt = { z, S: null, k, laut: false }; lebt.S = starte(z); }
+  if (lebt?.z !== z) { lebt = { z, S: null, k, laut: true }; lebt.S = starte(z); }
   lebt.k = k;
   // Die Module rechnen nur vorwärts, ein Tag zweimal zählte doppelt. Steht die Uhr hinter dem schon Gerechneten, wartet der Park bis zu einer Stunde, bis sie es einholt
   // (das Handy stellt seine Uhr nach). Ist es mehr (Event-Datum zurückgestellt), rückt tag0 um ganze Wochen: Es folgt der nächste Parktag mit diesem Wochentag
@@ -48,9 +51,9 @@ function schritt(k) { // bis: die nächste Parkminute, die noch zu rechnen ist (
     lebt.S.tick({ tag: Math.floor(ab / TAG) + 1, minute: ab % TAG, dt });
   } };
   if (jetzt - z.bis > TAG) { if (z.stand) rechne(Math.ceil(z.bis / TAG) * TAG); z.bis = jetzt - jetzt % TAG; } // länger als einen Tag weg: den angefangenen Tag zu Ende, dann mit dem heutigen um 0 Uhr weiter
-  if (!!l.wetter.gewitter !== z.blitz) { z.blitz = !z.blitz; if (z.blitz) lebt.S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'gewitter' }); } // blitzt es in der Welt, läuft auch der Ablauf der Zentrale
   rechne(jetzt + 1);
   z.stand = lebt.S.speichern();
+  if (!!l.wetter.gewitter !== z.blitz) { z.blitz = !z.blitz; if (z.blitz) lebt.S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'gewitter' }); } // blitzt es in der Welt, läuft auch der Ablauf der Zentrale
   return lebt.S;
 }
 export const park = k => (bauer ? schritt(k) : null);

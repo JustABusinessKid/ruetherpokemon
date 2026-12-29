@@ -1,6 +1,6 @@
 # Park-Simulation: der Verbund (`js/park/sim/bund.js`)
 
-Verdrahtet die sechs Rechenkerne nach dem Vertrag `docs/park/sim.md`. Rein: kein DOM, keine Uhr, kein Zugriff auf die Welt. Zusammensetzen im Spiel (`js/park/sim/index.js`, `js/park/simwelt.js`) macht ein anderes Paket.
+Verdrahtet die sechs Rechenkerne nach dem Vertrag `docs/park/sim.md`. Rein: kein DOM, keine Uhr, kein Zugriff auf die Welt. Im Spiel taktet ihn die Brücke `js/park/simwelt.js` über `js/park/sim/index.js` (`docs/park/welt.md`, „Brücke zur Simulation“).
 
 ## Benutzen
 
@@ -11,7 +11,7 @@ bund.tick({ tag, minute, dt: 1 });                         // einmal je Parkminu
 
 | Aufruf | Wirkung |
 |---|---|
-| `alle(ctx)` | `ctx = { PARK, modus, seed?, stand?, melde?, lies?, zugestellt? }`. `modus` wird bei jedem Takt gelesen, umschalten geht jederzeit (Getter oder Feld ändern). `melde` bekommt jedes Ereignis mit `modul`, `tag`, `minute`. `lies('wetter')` darf `{ sorte, gewitterKm }` liefern, sonst gilt das Wetter der Simulation. `zugestellt` bekommt jeden weitergereichten Befehl mit Antwort |
+| `alle(ctx)` | `ctx = { PARK, modus, seed?, stand?, melde?, lies?, zugestellt? }`. `modus` wird bei jedem Takt gelesen, umschalten geht jederzeit (Getter oder Feld ändern). `melde` bekommt jedes Ereignis mit `modul`, `tag`, `minute`. `lies('wetter')` darf `{ sorte, gewitterKm }` liefern, sonst gilt das Wetter der Simulation; wer es vorgibt, löst auch den Ablauf Gewitter selbst aus. `minute` ist immer ganz. `zugestellt` bekommt jeden weitergereichten Befehl mit Antwort |
 | `bund.tick(t)` | taktet alle sechs, stellt dann zu; Rückgabe: Zahl der Befehle |
 | `bund.lies(modul)` | Lage eines Moduls; `null` vor seinem ersten Takt |
 | `bund.befehl(modul, b)` | Befehl des Spielers, Antwort `{ ok, text }` |
@@ -29,7 +29,7 @@ Deshalb gibt es keine Schleife, und kein Ereignis kommt doppelt an. Eine Wirkung
 
 | Von | Ereignis | An | Befehl |
 |---|---|---|---|
-| `bund` | `bund-tag` (Tagesbeginn) | `netze` | `wetter` nach der Tagessorte (`WETTER`) |
+| `bund` | `bund-tag` (Tagesbeginn), `bund-wetter` (das Wetter schlägt mitten am Tag um) | `netze` | `wetter` nach der Sorte (`WETTER`) |
 | `bund` | `bund-tag` | `gaeste` | `tore`: gleicht Tore ab, die `sicherheit` beim Einstieg schon geschlossen hat |
 | `leitung` | `leitung-befehl` | Zielmodul | der Befehl selbst; an `sicherheit` dazu, wer entschieden hat (`durch`: Parkleiter, Stellvertreter, Betriebsleiter), und bei einem Störfall der Schritt, zu dem gefragt war |
 | `gaeste` | `gaeste-wartende`, `gaeste-fenster` (nur Simulation) | `leitung` | `vorlage`: Wasser verteilen? Zeitfenster neu vergeben? Hat die Zentrale die Bahn gestoppt, fragt ihr eigener Ablauf |
@@ -244,7 +244,6 @@ Casual: Der Tag läuft, gemeldet wird, was geschehen ist. Simulation: im Mittel 
 
 ## Was fehlt
 
-- `js/park/sim/index.js` und `js/park/simwelt.js` benutzen `bund.js` noch nicht; im Spiel ist der Verbund nicht gelaufen. Rechenzeit auf einem Handy ist nicht gemessen.
 - Verschleiß der 14 Fahrgeschäfte wird doppelt geführt: `bahnen` und `netze` haben je eine eigene Akte und einen eigenen Ausfall. Der Strom- oder Antriebsausfall aus `netze` hält die Bahn über `frei`, die Akten gleichen sich nicht ab.
 - `bahnen` und `sicherheit` rechnen die Dauer einer Räumung mit eigenen Annahmen (Volldampf 3,5 gegen 5,4 Minuten). Im Ablauf gilt `sicherheit`.
 - Premium- und VIP-Zugänge verkauft `leitung` nach eigener Formel (Zeile „verkauft“ und Umsatz); wie viele Premium-Gäste kommen, würfelt `gaeste`. Nur die Obergrenze ist dieselbe. Eintritt, Hotels und Parken rechnet `leitung` aus der gemeinsamen Gästezahl.
