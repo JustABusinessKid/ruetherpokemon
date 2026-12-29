@@ -88,6 +88,12 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P58 | `pk-bau-bild`: Nach Parkschluss liegt das Wasser schwarz und still, ab 7 Uhr wird es wieder blau. Die beiden Wasserfälle bleiben hell | `js/park/bild/licht.js` `ZEITEN.ruhe` |
 | P59 | `pk-bau-bild`: Das Pflaster wird in einer Viertelstunde nass und trocknet in gut einer Stunde. Wo Schnee fällt, ist der Himmel zu: kein Mond, keine Sterne, kein Polarlicht | `js/park/wetter.js` `naesseAm`, `js/park/bild/licht.js` `hell` |
 | P60 | `pk-bau-bild`: Auf den beiden Dachkarten liegt ringsum die Stadt aus der Außenkarte, unscharf und dunkler, weil sie tiefer liegt | `tools/park/wetterkarte.py` `daecher()` |
+| P70 | `hafenstadt`: Wintertraum gilt, wenn `eigentuemer-jahreszeit` mit `winter` beginnt; fehlt der Merker, ist normaler Februar. Schalter im Spiel: Frau Petersen, unter dem Tresen der Information Hafen | `js/park/hafenstadt/winter.js` |
+| P71 | `hafenstadt`: Die Schatzsuche der Hafenstadt heißt „Das verlorene Logbuch“ und bleibt im Hafen; die Siegelsuche durch alle vier Welten gehört `parkapp`. Beide beginnen an der Information Hafen, bei verschiedenen Leuten | `js/park/hafenstadt/schatz.js` |
+| P72 | `hafenstadt`: Kein eigener Deckel. Karten tragen `zettel: true` und `euro`, die Rechnung schreibt `kueche` | `js/park/hafenstadt/markt.js`, `winter.js` |
+| P73 | `hafenstadt`: Der Kinderwagenparkplatz liegt südlich der Tür der Information Hafen auf freiem Pflaster (155 bis 158, 219 bis 222), sechs Plätze | `js/park/hafenstadt/hilfe.js` `WAGENPLATZ` |
+| P74 | `hafenstadt`: Während der Abendshow und eine Viertelstunde davor ist das Becken frei von fahrenden Booten; der Leuchtturm ist in der Show aus | `js/park/bild/hafenstadt.js`, `hafenstadt-show.js` |
+| P75 | `hafenstadt`: Im Wintertraum fällt der Markt am Ostkai aus. Der Schnee liegt nur im Umriss der Hafenstadt; fällt im ganzen Park Schnee, gilt der dickere von beiden | `js/park/hafenstadt/winter.js`, `js/park/bild/hafenstadt-winter.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

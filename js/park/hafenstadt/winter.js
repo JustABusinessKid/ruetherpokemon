@@ -1,8 +1,8 @@
-// Park-Welt, Paket „hafenstadt“: Wintertraum. Steht der Merker eigentuemer-jahreszeit auf 'wintertraum', liegt die Hafenstadt im Schnee, auf dem Hansaplatz steht der Baum, und von 14 bis 22 Uhr ist
+// Park-Welt, Paket „hafenstadt“: Wintertraum. Steht der Merker eigentuemer-jahreszeit auf 'winter' (auch 'wintertraum'), liegt die Hafenstadt im Schnee, auf dem Hansaplatz steht der Baum, und von 14 bis 22 Uhr ist
 // Weihnachtsmarkt: drei Buden, Heizpilze, Tassen mit Pfand. Gezeichnet in ../bild/hafenstadt-winter.js. Bezahlt wird über den Eigentümerzettel (Karten mit zettel).
 import { H, WINTER, MARKT, WMARKT, an, w } from './hilfe.js';
 
-export const MERKER = 'eigentuemer-jahreszeit', WERT = 'wintertraum';
+export const MERKER = 'eigentuemer-jahreszeit', winter = s => /^winter/i.test(String(s?.flags?.[MERKER] ?? ''));
 export const BUDEN = [{ id: 'glueh', at: [167.6, 114], wer: [169, 113] }, { id: 'marone', at: [180.5, 110.8], wer: [182, 110] }, { id: 'kerze', at: [176.5, 118.6], wer: [178, 118] }], BAUM = [175, 113.2], PILZE = [[171, 115.6], [179, 113.4], [173.6, 118]];
 const im = { karte: 'park' }, OFFEN = { ereignis: WMARKT };
 export const ereignisse = [
@@ -12,11 +12,16 @@ export const ereignisse = [
 ];
 /** Merker lesen, jede Minute: an heißt den ganzen Urlaubstag an (von 05:30, damit alles, was daran hängt, sofort gilt), aus heißt gleich aus */
 export function minute(k) {
-  const soll = k.s.flags[MERKER] === WERT, ist = an(k.l, WINTER), e = k.s.eigen[WINTER];
+  const soll = winter(k.s), ist = an(k.l, WINTER), e = k.s.eigen[WINTER];
   if (soll && !ist && !(e?.tag === k.l.tag && e.bis > k.l.min)) k.s.eigen = { ...k.s.eigen, [WINTER]: { tag: k.l.tag, von: 330, bis: 1740 } };
   else if (!soll && ist) { const { [WINTER]: _, ...rest } = k.s.eigen; k.s.eigen = rest; }
 }
 
+// Der Schalter dazu liegt bei Frau Petersen unter dem Tresen (leute.js hängt ihn an ihre Auskunft)
+export const schalter = [
+  { text: 'Schade, dass hier kein Schnee liegt', wenn: k => !winter(k.s), sagt: '„Der Wintertraum ging bis Januar. Die Schneekanonen stehen aber noch, und Bente wohnt praktisch in ihrer Bude.“ Sie greift unter den Tresen, zwischen die Pflaster. Klack. „So. Weihnachtsmarkt auf dem Hansaplatz, 14 bis 22 Uhr. Von mir habt ihr das nicht.“', wirkung: { flag: { [MERKER]: 'winter' }, kennt: 'park.hansaplatz', laune: 8, ton: 'glas', tagebuch: 'Frau Petersen hat den Winter eingeschaltet. Der Schalter liegt zwischen den Pflastern.' } },
+  { text: 'Der Schnee kann wieder weg', wenn: k => winter(k.s), sagt: 'Klack. „Bente wird weinen“, sagt sie. „Aber sie weint auch bei Glühwein.“ Ab jetzt taut es.', wirkung: { flagWeg: MERKER } },
+];
 const wirt = (id, i, name, look, sagt, wahl, nah) => ({ id: H(id), name, zeigName: true, versatz: 0, tags: ['personal', 'haendler'], look, tag: [{ von: '05:30', weg: true }, { von: '13:00', ort: 'park-markthalle.stehtische', platz: 'sitz', tut: 'taut die Finger auf' }, { von: '22:00', weg: true },
   { von: '05:30', vorrang: true, wenn: OFFEN, ort: 'park.hansaplatz', at: [BUDEN[i].wer], tut: 'steht an der Bude' }], nah: [{ wenn: OFFEN, r: 3.5, einmal: 'tag', sagt: nah }],
   rede: [{ wenn: { nicht: OFFEN }, sagt: 'Die Bude macht um zwei auf. Bis dahin bin ich ein normaler Mensch.' }, { sagt, wahl }] });

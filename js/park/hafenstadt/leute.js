@@ -5,6 +5,7 @@ import { KAPITAEN, STEG, LAEUFT } from './show.js';
 import { FAHREN } from '../bild/hafenstadt.js';
 import { fund } from './funde.js';
 import { beginn, RAETSEL } from './schatz.js';
+import { schalter } from './winter.js';
 
 const LOGBUCH = H('logbuch'), GEWITTER = { wetter: 'gewitter' }, WEITER = { merke: { teil: '+1' } };
 const teil = (n, sagt, wahl) => ({ wenn: n ? { merk: { teil: n }, nicht: { merk: { teil: n + 1 } } } : { nicht: { merk: { teil: 1 } } }, sagt, wahl });
@@ -71,7 +72,7 @@ const petersen = F('petersen', 'Frau Petersen', { hemd: '#C8402F', hose: '#28282
       { text: 'Regenponchos für alle', wenn: k => !k.s.tasche[H('poncho')], zeige: 'immer', sperre: 'Ihr habt schon welche. Mehr als anziehen kann man sie nicht.', wirkung: { gib: { [H('poncho')]: 5 }, trage: H('poncho') }, sagt: 'Fünf Stück, durchsichtig. Ihr seht jetzt aus wie Resteessen. Aber bei der Abendshow lacht ihr zuletzt.' },
       { text: 'Ein Pflaster', wenn: einmal('pflaster'), wirkung: { einmal: H('pflaster'), erholung: 4, laune: 2 }, sagt: 'Mit Anker drauf. Sie klebt es fest, pustet und sagt: „Bis zur Hochzeit.“ Zu wessen, sagt sie nicht.' },
       { text: 'Wohin mit dem Kinderwagen?', sagt: 'Gleich südlich der Tür, blaues Schild, sechs Plätze. Wagen 14 quietscht, der gehört aber keinem.', wirkung: { flag: { 'ziel-ort': 'park.info-ha' } } },
-      { text: 'Wann ist die Abendshow?', sagt: '19:30 Uhr am Hafenbecken, 15 Minuten. Ab fünf nach sieben stehen die Leute. Ganz vorn steht man nass.', wirkung: { kennt: 'park.hafenbecken', flag: { 'ziel-ort': 'park.hafenbecken' } } }] }] });
+      { text: 'Wann ist die Abendshow?', sagt: '19:30 Uhr am Hafenbecken, 15 Minuten. Ab fünf nach sieben stehen die Leute. Ganz vorn steht man nass.', wirkung: { kennt: 'park.hafenbecken', flag: { 'ziel-ort': 'park.hafenbecken' } } }, ...schalter] }] });
 
 const gesa = F('gesa', 'Gesa, Kinderwarteraum', { hemd: '#F2C94C', hose: '#2F6FB0', haar: '#7A4A2A', kurz: false }, [WEG('05:30'), { von: '08:45', ort: 'park-info-ha-og1.kinderwarteraum', platz: 'personal', was: 'betreuung', tut: 'behält den Überblick' }, WEG('20:00')], {
   rede: [{ sagt: ['Vier Kinder, drei Schiffe, ein Streit. Eltern verlaufen sich hier ständig. Die Kinder warten sehr geduldig, dass sie gefunden werden.', 'Psst. Zwei schlafen, einer tut so.'], wahl: [
@@ -101,7 +102,7 @@ const fiete = F('laternenmann', 'Fiete, Laternenanzünder', { hemd: '#28282F', h
     { sagt: ['Morgens geh ich denselben Weg und mach sie wieder aus. Die Leute fragen, warum. Na, damit ich abends was habe.', 'Die an der Ecke zur Teergasse flackert. Das macht sie, seit sie mal im Theater hing.'] }] });
 
 const rike = F('taucherin', 'Rike, Taucherin', { hemd: '#28282F', hose: '#28282F', haar: '#C98A3C', kurz: true, brille: true }, [WEG('05:30'), { von: '08:00', ort: 'park.leuchtturm', platz: 'treff', tut: 'prüft die Düsen' }, { von: '16:30', ort: 'park-hafenkneipe.gastraum', platz: 'sitz', tut: 'wärmt sich auf' }, WEG('19:00')], {
-  rede: [{ wenn: { tut: 'wärmt sich auf' }, sagt: 'Vier Grad. Das Wasser, nicht ich. Bei mir sind es drei.' }, { wenn: einmal('rike'), sagt: 'Zwölf Düsen, alle frei. Das da lag unten.“ Sie kippt eine Kiste aus: vierzehn Telefone, ein Gebiss, ein Pokal. „Gehört davon was euch?', wahl: [
+  rede: [{ wenn: { tut: 'wärmt sich auf' }, sagt: 'Vier Grad. Das Wasser, nicht ich. Bei mir sind es drei.' }, { wenn: einmal('rike'), sagt: '„Zwölf Düsen, alle frei. Das da lag unten.“ Sie kippt eine Kiste aus: vierzehn Telefone, ein Gebiss, ein Pokal. „Gehört davon was euch?“', wahl: [
     { text: 'Micha sucht sein Telefon', wenn: { team: 'micha' }, sagt: 'Es ist dabei. Es war gar nicht weg, sagt Micha. Es hat nur woanders gelegen. Es zeigt noch 4 Prozent.', wirkung: w(fund('taucherin'), einmal('rike'), { laune: 9, tagebuch: 'Michas Telefon lag im Hafenbecken. Akku: 4 Prozent.' }) },
     { text: 'Den Pokal', sagt: '„Erster Platz im Tieftauchen“. Er lag eins sechzig tief. Rike stellt ihn zurück ins Wasser. Da gehört er hin.', wirkung: w(fund('taucherin'), einmal('rike'), { laune: 6 }) },
     { text: 'Eins davon klingelt', sagt: 'Ihr geht ran. „Mama“ will wissen, ob ihr warm angezogen seid. Rike hält den Daumen hoch. Ihr sagt ja.', wirkung: w(fund('taucherin'), einmal('rike'), { laune: 7 }) }] },

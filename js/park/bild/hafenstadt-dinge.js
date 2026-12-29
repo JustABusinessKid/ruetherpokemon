@@ -28,4 +28,9 @@ export default {
     }
     g.globalAlpha = a0;
   },
+  kronen(g, c) { // das Rohr: außen schwarz, innen rund, ein Messingring
+    const v = c.view; if (!Z.an || !v) return; const x = FERN.x * T, y = FERN.y * T, r = Math.min(v.x1 - v.x0, v.y1 - v.y0) * T * 0.47;
+    g.fillStyle = '#0B0D14'; g.beginPath(); g.rect((v.x0 - 2) * T, (v.y0 - 2) * T, (v.x1 - v.x0 + 4) * T, (v.y1 - v.y0 + 4) * T); g.arc(x, y, r, 0, 7); g.fill('evenodd');
+    g.strokeStyle = '#C9A046'; g.lineWidth = r * 0.04; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke();
+  },
 };

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import paket from '../../js/park/hafenstadt/index.js';
 import * as K from '../../js/ibiza/kern.js';
 import { gitter } from '../../js/ibiza/figuren.js';
-import { KARTEN } from './hilfe.mjs';
+import { KARTEN, fakeG } from './hilfe.mjs';
 import { setSimulation } from '../../js/park/simwelt.js';
 import { FUNDE, FERN } from '../../js/park/hafenstadt/funde.js';
 import { SEITEN, WORT, TRUHE } from '../../js/park/hafenstadt/schatz.js';
@@ -77,7 +77,8 @@ test('Wintertraum: der Merker schaltet Schnee, Baum und Weihnachtsmarkt ein und 
   T.sprich('gluehwirt'); T.wahl(/Karte/); assert.ok(T.welt.blatt);
   T.punkt('pilz-0'); T.wahl(/Mai/); T.zeit('17:16'); assert.ok(T.da('baum-an'));
   T.zeit('11:00', { tag: T.welt.lage.tag + 1 }); T.lauf(5100); T.lauf(5100); assert.ok(T.da('wintertraum'), 'auch am nächsten Tag');
-  delete T.s().flags['eigentuemer-jahreszeit']; T.lauf(5100); T.lauf(5100); assert.ok(!T.da('wintertraum') && T.da('markt'));
+  T.sprich('petersen'); T.wahl(/Auskunft/); T.wahl(/wieder weg/); T.lauf(5100); T.lauf(5100); assert.ok(!T.da('wintertraum') && T.da('markt'));
+  T.sprich('petersen'); T.wahl(/Auskunft/); T.wahl(/kein Schnee/); assert.equal(T.s().flags['eigentuemer-jahreszeit'], 'winter'); T.lauf(5100); T.lauf(5100); assert.ok(T.da('wintertraum'), 'der Schalter unter dem Tresen');
 });
 
 test('Fotostellen: jede liegt frei, wartet auf ihren Augenblick und kommt dann ins Album', () => {
@@ -93,4 +94,13 @@ test('Klang: Wellen am Becken, jeder Akt hat seine Musik, die Möwe ruft nur, we
   const T = spiel({ zeit: '11:00', x: 176.5, y: 176.5 }); T.lauf(3000); assert.ok(T.e.kulisse?.rauschen, 'keine Wellen');
   for (let i = 0; i < 30; i++) T.lauf(5000); assert.ok(T.e.toene.some(t => Array.isArray(t) && t[0].f2 < t[0].f), 'keine Möwe');
   const n = T.e.toene.length; T.geh('park-info-ha', 5.5, 6.5); for (let i = 0; i < 30; i++) T.lauf(5000); assert.equal(T.e.toene.slice(n).filter(t => Array.isArray(t)).length, 0);
+});
+
+test('Schichten Funde und Winter: zeichnen frisch, benutzt, bei Schnee, Nacht, ohne Ansicht, ohne zu werfen; das Fernrohr führt die Kamera und lässt wieder los', () => {
+  const D = paket.schichten.find(q => q.id === 'hafenstadt-dinge'), W = paket.schichten.find(q => q.id === 'hafenstadt-winter'), T = mitTasche({ zeit: '11:00' }), view = { x0: 150, y0: 90, x1: 232, y1: 244 };
+  const c = (x = {}) => ({ L: T.welt.lage, t: 1000, echt: 1000, view, karte: 'park', TILE: 32, s: T.s(), hell: { dunkel: 0.8 }, v: { zoom: 1 }, blase() {}, ...x }), alles = o => { for (const S of [D, W]) for (const was of ['takt', 'boden', 'figuren', 'kronen', 'licht']) S[was]?.(...(was === 'takt' ? [o, 100] : was === 'licht' ? [o] : [fakeG(), o])); };
+  alles(c()); alles(c({ view: undefined })); FERN.neu = 0;
+  for (const F of FUNDE) T.s().flags[H(`t-${F.id}`)] = T.welt.lage.ms - 3000; T.s().flags[H('logbuch')] = 6; alles(c());
+  T.s().flags['eigentuemer-jahreszeit'] = 'wintertraum'; T.zeit('20:30'); T.lauf(5100); T.lauf(5100); for (let i = 0; i < 20; i++) alles(c()); assert.ok(W.licht(c()).length >= 7, 'Baum, Buden, Strahler leuchten');
+  Object.assign(FERN, { x: 300, y: 200, breit: 40, neu: 1 }); alles(c()); assert.equal(D.blick('park').x, 300); assert.equal(D.blick('ibiza'), null); alles(c({ echt: 20000 })); assert.equal(D.blick('park'), null);
 });

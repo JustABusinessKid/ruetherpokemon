@@ -6,7 +6,7 @@ import { rnd, hashStr, REG } from '../../ibiza/kern.js';
 import { ereignisZeiten } from '../../ibiza/uhr.js';
 import { sanft } from './leben.js';
 import { bogen, stueck, inSicht } from './hafenstadt.js';
-import { SHOW, KURZ, WINTER, ZUSCHAUEN, DUESEN, INSEL, an, parkname } from '../hafenstadt/hilfe.js';
+import { H, SHOW, KURZ, WINTER, ZUSCHAUEN, DUESEN, INSEL, an, parkname } from '../hafenstadt/hilfe.js';
 
 const T = 32, S = hashStr('hafenstadt-show'), DOM = typeof document !== 'undefined', klemm = v => Math.max(0, Math.min(1, v)), weich = v => { const q = klemm(v); return q * q * (3 - 2 * q); };
 // Die Akte: [Kennung, Beginn, Dauer] in Minuten der Show; show.js macht daraus die Augenblicke des Ereignisses
@@ -54,7 +54,7 @@ const SCHIFF = p => 144 + p * 78, FAHRT = { fassaden: p => 157 + 46 * weich(p * 
 
 function takt(c, dt = 16) {
   const { L } = c, v = c.view, m = showMinute(L), a = m == null ? null : akt(m), hier = !!v && v.x1 > 118 && v.x0 < 250 && v.y1 > 100 && v.y0 < 262;
-  Z.m = m; Z.a = a; Z.nah = klemm(Z.nah + (hier ? 1 : -1) * dt / 700); Z.name = parkname({ s: c.s });
+  Z.m = m; Z.a = a; Z.nah = klemm(Z.nah + (hier ? 1 : -1) * dt / 700); Z.name = c.s?.flags?.[H('logbuch')] === 7 && Math.floor(m * 6) % 2 ? 'Ahoi, Rüthers!' : parkname({ s: c.s }); // wer dem Kapitän das Logbuch wiedergebracht hat, wird gegrüßt
   if (a?.id !== Z.akt) { Z.akt = a?.id || ''; if (a && hier && a.m < 0.5) c.kx?.().env?.ton?.(MUSIK[a.id]); }
   // Zuschauer: Die Kamera zieht auf und geht am Ende zurück auf den Ausschnitt von vorher
   Z.frage -= dt; if (Z.frage <= 0) { Z.frage = 200; Z.u = m != null && c.v ? c.kx?.().gerade?.().some(q => !q.ids && q.akt?.id === ZUSCHAUEN && q.blatt) : false; }
