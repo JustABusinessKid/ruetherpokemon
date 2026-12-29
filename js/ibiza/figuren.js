@@ -386,7 +386,7 @@ export function baue(karten, ORTE, N = baueNetz(karten)) {
     if (E.weg) continue;
     const G = N.G[E.karte], Q = E.schlange && W.schlangen.get(E.schlange), O = ORTE[E.ort];
     if (Q) { const s = Q.slots[Math.min(Q.slots.length - 1, Q.glieder.findIndex(g => g.E === E))] || Q.slots[0]; E.x = s[0]; E.y = s[1]; }
-    else if (E.fest) { E.x = E.fest[0] + 0.5 + (E.neben && !E.vorrang ? 0.9 : 0); E.y = E.fest[1] + 0.5; }
+    else if (E.fest) { E.x = E.fest[0] + 0.5 + (E.neben && !E.vorrang && !Array.isArray(E.will.at[0]) /* aus einer Liste hat jeder sein eigenes Feld */ ? 0.9 : 0); E.y = E.fest[1] + 0.5; }
     else if (E.pi < 0) {
       const nass = E.im === 'wasser' ? punktIn(G, O.rect, fig.seed, E.ei * 31 + E.ti, G.wasser) : null, b = E.im === 'wasser' && !nass ? stellen(E.ort, 'becken')[0] : null;
       const xy = nass || (b ? [b[0] - 0.5 + (rnd(fig.seed, E.ei, 5) - 0.5) * 2.4, b[1] - 0.5 + (rnd(fig.seed, E.ei, 6) - 0.5) * 1.6] : punktIn(G, O.rect, fig.seed, E.ei * 31 + E.ti, G.frei, fahrbahn(E.karte, G)));

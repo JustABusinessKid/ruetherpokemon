@@ -580,7 +580,7 @@ export function createWelt(env0) {
       if (o === karteId || !K.istDicht(o)) continue;
       const z = K.zugang(o, k);
       if (z.ok) continue;
-      if (letztOk && ORTE[o] && letztOk.x >= ORTE[o].rect[0] && letztOk.x < ORTE[o].rect[2] + 1 && letztOk.y >= ORTE[o].rect[1] && letztOk.y < ORTE[o].rect[3] + 1) continue; // war erlaubt drin, als die Regel kippte (Séparée um elf): Er darf bleiben und hinausgehen, nur nicht wieder hinein
+      if (letztOk && ORTE[o] && letztOk.x >= ORTE[o].rect[0] && letztOk.x < ORTE[o].rect[2] + 1 && letztOk.y >= ORTE[o].rect[1] && letztOk.y < ORTE[o].rect[3] + 1 && !K.zugang(o, { ...k, stehen: () => [[letztOk.x, letztOk.y]] }).ok /* sonst sperrt die Regel nur einen Teil (Bauzaun der Burg) */) continue; // war erlaubt drin, als die Regel kippte (Séparée um elf): Er darf bleiben und hinausgehen, nur nicht wieder hinein
       if (letztOk) { setzeGruppe(letztOk.x, letztOk.y); ziel = null; reise = null; ortNeu(); if (echt >= dichtAb) { dichtAb = echt + 2500; tuerZu(o, z); } }
       return;
     }
