@@ -56,3 +56,8 @@ test('Bildschicht malt jede Jahreszeit am Tag und in der Nacht, der Stand übers
   for (const z of JAHR) for (const zeit of ['14:00', '21:00']) { T.welt.stelle({ flag: { [FLAGGE]: z.id } }); um(T, zeit); for (const [x, y] of [[270, 379], [270, 372], [165, 200], [330, 190]]) { geh(T, 'park', x, y); bild(T); } }
   const c = REG.pakete.get('jahreszeit').clean; assert.deepEqual(c({ an: 'winter', werk: { winter: [0, 2, 9, 'x'], fremd: [1] }, x: 1 }), { an: 'winter', werk: { winter: [0, 2] } }); assert.deepEqual(c(null), { werk: {} }); assert.ok(S.boden && S.kronen); laufe(T, 1);
 });
+test('Jahreszeit und Phase 2 nehmen niemandem den Platz weg, auch wenn ihr Ereignis gar nicht läuft', () => {
+  const lage = () => new Map(neu().welt.figuren.figs.map(f => [f.id, f.plan.map(p => (p.weg ? 'weg' : [p.ort, p.x, p.y, p.pi].join('/')))])), mit = lage(), alle = [...REG.figuren];
+  try { for (const [id, d] of alle) if (['jahreszeit', 'phase2'].includes(d.paket)) REG.figuren.delete(id); for (const [id, plan] of lage()) assert.deepEqual(mit.get(id), plan, id); }
+  finally { REG.figuren.clear(); for (const [id, d] of alle) REG.figuren.set(id, d); }
+});

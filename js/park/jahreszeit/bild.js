@@ -13,6 +13,8 @@ const stelle = (id, i) => (id === 'sommer' ? [WERK[0] + 0.8 + i * 1.05, WERK[1] 
 const LAUB = { fruehling: ['#F7B6CC', '#FFE3EC', '#F28FB0'], halloween: ['#D9772B', '#B5532E', '#E2A33A'], winter: ['#FFFFFF', '#DFF2FF', '#FFE9A8'], sommer: ['#FFF3A0', '#E9FF9A', '#FFE27A'] };
 const N0 = 64, laterne = i => i * 460 / N0 + (i * 37) % 5; // Laternen auf dem Kanal: Meter auf der Runde der Hafenrundfahrt
 const treibt = (c, i) => { const p = fahrt('hafenrundfahrt', (laterne(i) + c.t / 1000 * 0.35) % 460).ort, w = Math.sin(c.t / 1900 + i * 2.3); return [p[0] / FELD + w * 0.5 + (i % 3 - 1) * 0.9, p[1] / FELD + Math.cos(c.t / 2300 + i) * 0.4 + (i % 2 ? 0.7 : -0.7)]; };
+let gemerkt = null; // je Bild einmal gerechnet, Boden und Licht brauchen dieselben Stellen
+const schwimmt = c => (gemerkt?.t === c.t ? gemerkt.l : (gemerkt = { t: c.t, l: Array.from({ length: laternen(c) }, (_, i) => treibt(c, i)) }).l);
 const laternen = c => N0 + werk(c.s, 'wasser').length, nachtLicht = c => c.L.min >= 1110 && c.L.min < 1500;
 
 // Der Baum steht: Wer dahinter steht, wird verdeckt
@@ -31,7 +33,7 @@ export const schicht = {
       g.strokeStyle = '#3A2A1E'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); const a = JAHR.indexOf(z) / 5 * Math.PI * 2; g.save(); g.translate(x, y); g.rotate(a); R('#1E2A22', -3, -26, 6, 30); R('#F4EFE4', -1, -24, 2, 20); g.restore(); R('#C9A24A', x - 5, y - 5, 10, 10); R('#8A5D36', x + 28, y - 3, 14, 5); R('#C9A24A', x + 38, y - 10, 6, 10); return;
     }
     if (z.id === 'februar') return;
-    if (nachtLicht(c) && z.id === 'sommer' && V.x0 < 205 && V.x1 > 118 && V.y0 < 222) for (let i = laternen(c) - 1; i >= 0; i--) { const [x, y] = treibt(c, i); if (!drin(V, x, y, 1)) continue; const X = x * T, Y = y * T, e = i >= N0; R('rgba(255,190,90,.25)', X - 5, Y + 10, 10, 12); R('#5E3A20', X - 9, Y + 6, 18, 4); R(e ? '#FF9EC0' : '#FFD27A', X - 7, Y - 9, 14, 15); R('#FFF6D8', X - 3, Y - 4, 6, 8); R('#8A5D36', X - 8, Y - 11, 16, 2); }
+    if (nachtLicht(c) && z.id === 'sommer' && V.x0 < 205 && V.x1 > 118 && V.y0 < 222) for (let i = laternen(c) - 1; i >= 0; i--) { const [x, y] = schwimmt(c)[i]; if (!drin(V, x, y, 1)) continue; const X = x * T, Y = y * T, e = i >= N0; R('rgba(255,190,90,.25)', X - 5, Y + 10, 10, 12); R('#5E3A20', X - 9, Y + 6, 18, 4); R(e ? '#FF9EC0' : '#FFD27A', X - 7, Y - 9, 14, 15); R('#FFF6D8', X - 3, Y - 4, 6, 8); R('#8A5D36', X - 8, Y - 11, 16, 2); }
     if (!drin(V, WERK[0] + 4, WERK[1], 10)) return;
     const [x, y] = [WERK[0] * T, WERK[1] * T], l = werk(c.s, z.id);
     if (z.id === 'fruehling') { R('#3A2A1E', x, y - 22, 8 * T, 3.1 * T); R('#5B4030', x + 4, y - 18, 8 * T - 8, 3.1 * T - 8); for (let i = 0; i < 26; i++) R(i % 2 ? '#4C3426' : '#6B4C38', x + 10 + (i * 53) % (8 * T - 24), y - 12 + (i * 29) % (3.1 * T - 22), 6, 3); }
@@ -60,7 +62,7 @@ export const schicht = {
     const z = jahr(c.s), V = c.view, l = []; if (z.id === 'februar' || c.v.st.mission.id.includes('gaenge') || !dunkel(c)) return l;
     if (drin(V, WERK[0] + 4, WERK[1], 10)) { if (z.id === 'winter') l.push([WERK[0] + 4, WERK[1] + 0.2, 5, [1, 0.88, 0.6], 0.95]); if (z.id === 'sommer' || z.id === 'halloween') werk(c.s, z.id).forEach((_, i) => l.push([...stelle(z.id, i), 2.3, z.id === 'sommer' ? [1, 0.85, 0.5] : [1, 0.62, 0.25], 0.85])); l.push([...TUCH, 5, [1, 0.92, 0.75], 0.7]); }
     if (z.id === 'halloween' && c.L.min >= 1060 && c.L.min < 1380) for (const [x, y] of SPUKPLATZ) if (drin(V, x, y, 12)) for (const [a, b, r] of [[0, 0, 7], [-7, 4, 4.5], [7, -4, 4.5], [5, 7, 4.5], [-6, -6, 4.5]]) l.push([x + a, y + b + Math.sin(c.t / 700 + a) * 0.3, r, [0.62, 1, 0.55], 0.5 + 0.12 * Math.sin(c.t / 430 + a * 3)]);
-    if (z.id === 'sommer' && nachtLicht(c)) for (let i = laternen(c) - 1; i >= 0; i--) { const p = treibt(c, i); if (drin(V, ...p, 2)) l.push([...p, 3, i >= N0 ? [1, 0.6, 0.75] : [1, 0.8, 0.45], 0.85]); }
+    if (z.id === 'sommer' && nachtLicht(c)) for (let i = laternen(c) - 1; i >= 0; i--) { const p = schwimmt(c)[i]; if (drin(V, ...p, 2)) l.push([...p, 3, i >= N0 ? [1, 0.6, 0.75] : [1, 0.8, 0.45], 0.85]); }
     return l;
   },
   hell(l, L) { // solange offen ist, leuchten die Laternen voll
