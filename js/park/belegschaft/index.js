@@ -1,2 +1,5 @@
-// Park-Welt, Paket „belegschaft“: Personal. Arbeitsanweisung: docs/park/welt.md, Übergabe: docs/park/belegschaft.md
-export default { id: 'belegschaft' };
+// Park-Welt, Paket „belegschaft“: das Personal der Simulation als Figuren. Übergabe: docs/park/belegschaft.md
+import bild, { poolFiguren } from './bild.js';
+import { clean } from './stand.js';
+
+export default { id: 'belegschaft', clean, figuren: [...poolFiguren], schichten: [bild] };
