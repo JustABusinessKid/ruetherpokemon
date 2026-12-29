@@ -6,6 +6,8 @@
 //   parkzeit(l, tag0)  → { tag, minute } der Simulation zur Lage l
 import { PARK } from './daten.gen.js';
 import { simulation, MODULE } from './sim/index.js';
+import { GEWITTER_KM } from './sim/sicherheit/regeln.js';
+import { nochBlitze } from './wetter.js';
 
 const TAG = 1440, SEED = 2027, STUNDE = 60, GROB = 30, MELDE_AB = 3, MERKT = 60;
 export const MODUS = 'sim-modus';
@@ -15,7 +17,7 @@ export const modus = k => (k.s.flags[MODUS] === 'simulation' ? 'simulation' : 'c
 // Tag 1 der Simulation ist ein Montag wie dort (1.2.2027): tag0 ist der Montag der Woche, in der die Gruppe zum ersten Mal da ist. Die halbe Stunde von 05:00 bis
 // 05:30, in der die Anlieferung kommt, gibt es auf der Weltuhr nicht; beim Tageswechsel (04:59 → 05:30) rechnet schritt() sie mit.
 export const parkzeit = (l, tag0) => { const m = Math.floor(l.min); return { tag: l.tag - tag0 + 1 + Math.floor(m / TAG), minute: m % TAG }; };
-const wetterVon = ({ regen, gewitter, schnee, gewitterKm }) => ({ sorte: gewitter ? 'gewitter' : regen ? 'regen' : schnee ? 'schnee' : 'sonne', gewitterKm: gewitterKm ?? (gewitter ? 3 : null) }); // es gilt das Wetter der Welt (WELT.wetter)
+const wetterVon = ({ regen, gewitter, schnee, gewitterKm }) => ({ sorte: gewitter ? 'gewitter' : regen ? 'regen' : schnee ? 'schnee' : 'sonne', gewitterKm: gewitterKm != null ? Math.round(gewitterKm) : gewitter ? 3 : null }); // es gilt das Wetter der Welt (WELT.wetter)
 
 let bauer = Object.keys(MODULE).length ? simulation : null;
 export const setSimulation = f => { bauer = f; lebt = null; }; // Tests: eine andere Simulation (ctx => { z, tick, lies, befehl, pruefe, speichern }), null: keine
@@ -48,7 +50,8 @@ function schritt(k) { // bis: die nächste Parkminute, die noch zu rechnen ist (
     lebt.S.tick({ tag: Math.floor(ab / TAG) + 1, minute: ab % TAG, dt });
   } };
   if (jetzt - z.bis > TAG) { if (z.stand) rechne(Math.ceil(z.bis / TAG) * TAG); z.bis = jetzt - jetzt % TAG; } // länger als einen Tag weg: den angefangenen Tag zu Ende, dann mit dem heutigen um 0 Uhr weiter
-  if (!!l.wetter.gewitter !== z.blitz) { z.blitz = !z.blitz; if (z.blitz) lebt.S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'gewitter' }); } // blitzt es in der Welt, läuft auch der Ablauf der Zentrale
+  const km = wetterVon(l.wetter).gewitterKm, blitzt = km != null && km < GEWITTER_KM; // dieselbe Grenze wie bei den Bahnen: Sie sperren und die Zentrale warnt in derselben Minute
+  if (blitzt !== z.blitz) { z.blitz = blitzt; const blitzMin = !l.fest && nochBlitze(l.tag, l.min); if (blitzt) lebt.S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'gewitter', ...(blitzMin && { blitzMin }) }); }
   rechne(jetzt + 1);
   z.stand = lebt.S.speichern();
   return lebt.S;

@@ -10,6 +10,7 @@ import { TAG0, TAG1 } from '../../js/ibiza/kern.js';
 import { park } from '../../js/park/simwelt.js';
 import { wetter, tagesart, schauer, schneefall, frostmorgen, gewitterZeiten } from '../../js/park/wetter.js';
 import { bei } from '../../js/park/gewitter.js';
+import * as D from '../../js/park/bild/karten.gen.js';
 
 const FEB = U.uhr(Date.UTC(2027, 1, 1)).tag, TAGE = Array.from({ length: 12 * 28 }, (_, i) => FEB + i), um = (tag, min) => wetter(0, { tag, min }), erster = art => TAGE.find(t => tagesart(t) === art);
 const frei = f => { U.setWetter(null); try { return f(); } finally { U.setWetter('schoen'); } };
@@ -21,12 +22,12 @@ test('Jede Woche: ein Gewittertag, drei schöne, dazu Regen und Schnee; die Reih
 });
 
 test('Nichts springt: Schnee, Nebel, Wolken und Regen ändern sich über zwölf Wochen in jeder Minute nur wenig, auch über die Nacht hinweg; Schnee und Regen nie zugleich, nie Hochwasser', () => frei(() => {
-  let alt = null; const gesehen = { regen: 0, schnee: 0, nebel: 0, sonne: 0 };
+  let alt = null; const gesehen = { regen: 0, schnee: 0, nebel: 0, sonne: 0, nass: 0 };
   for (const tag of TAGE.slice(0, 84)) for (let m = TAG0; m < TAG1; m++) {
-    const w = um(tag, m), q = [w.rain, w.dark, w.mehr.faellt, w.mehr.decke, w.mehr.nebel];
+    const w = um(tag, m), q = [w.rain, w.dark, w.mehr.faellt, w.mehr.decke, w.mehr.nebel, w.mehr.naesse];
     for (const v of q) assert.ok(v >= 0 && v <= 1, `Tag ${tag}, ${m}`); assert.equal(w.level, 0); assert.ok(!(w.rain > 0.1 && w.mehr.faellt > 0.1));
-    if (alt) q.forEach((v, i) => assert.ok(Math.abs(v - alt[i]) < (i ? 0.13 : 0.3), `Tag ${tag} (${tagesart(tag)}), Minute ${m}: ${['Regen', 'Wolken', 'Schneefall', 'Schneedecke', 'Nebel'][i]} ${alt[i].toFixed(2)} → ${v.toFixed(2)}`));
-    alt = q; gesehen.regen += w.rain > 0.3; gesehen.schnee += w.mehr.schnee; gesehen.nebel += w.mehr.frost; gesehen.sonne += w.dark < 0.1;
+    if (alt) q.forEach((v, i) => assert.ok(Math.abs(v - alt[i]) < (i ? 0.13 : 0.3), `Tag ${tag} (${tagesart(tag)}), Minute ${m}: ${['Regen', 'Wolken', 'Schneefall', 'Schneedecke', 'Nebel', 'Nässe'][i]} ${alt[i].toFixed(2)} → ${v.toFixed(2)}`));
+    alt = q; gesehen.regen += w.rain > 0.3; gesehen.schnee += w.mehr.schnee; gesehen.nebel += w.mehr.frost; gesehen.sonne += w.dark < 0.1; gesehen.nass += w.mehr.naesse > 0.5; if (w.rain > 0.3 && alt[0] > 0.3) assert.ok(w.mehr.naesse > 0, `Tag ${tag}, ${m}: Regen auf trockenem Pflaster`);
   }
   assert.ok(Object.values(gesehen).every(n => n > 500), JSON.stringify(gesehen));
 }));
@@ -67,6 +68,30 @@ test('Wer irgendwo im Park steht, sieht Bolzen einschlagen: im Mittel vier bis v
   for (const [x] of orte) assert.ok(n[x] / tage.length >= 2.5 && n[x] / tage.length <= 14, `${x}: ${(n[x] / tage.length).toFixed(1)}`); const alle = Object.values(n).reduce((a, b) => a + b, 0) / tage.length / orte.length; assert.ok(alle > 4, alle.toFixed(1));
 }));
 
+test('Der Blitz trifft im selben Gewitter keine Stelle zweimal, selten eine Laterne, und wo er trifft, hängt nicht davon ab, wer von wo zusieht', () => frei(() => {
+  const latern = new Set(); for (let i = 0; i < D.LATERNEN.length; i += 3) latern.add(`${(D.LATERNEN[i] / 32).toFixed(2)},${(D.LATERNEN[i + 1] / 32 + 2).toFixed(2)}`);
+  let alle = 0, lat = 0, gleich = 0; const orte = Array.from({ length: 120 }, (_, i) => [110 + (i * 83) % 350, 70 + (i * 131) % 320]);
+  for (const tag of TAGE.filter(t => tagesart(t) === 'gewitter').slice(0, 6)) { const g = G.imPlan(tag, gewitterZeiten(tag)[0].von + 40), B = G.einschlaege(g); assert.deepEqual(B.map(b => b.nr), B.map((_, i) => i));
+    for (const [x, y] of orte) { const v = (dx, dy) => ({ x0: x - 6.5 + dx, x1: x + 6.5 + dx, y0: y - 12 + dy, y1: y + 12 + dy }), hier = new Set();
+      for (const b of B) { const q = bei(b, v(0, 0), 'park', g.saat); if (!q) continue; const k = q.at.map(n => n.toFixed(2)).join(); assert.ok(!hier.has(k), `Tag ${tag}, ${x}/${y}: zweimal ${k}`); hier.add(k); alle++; lat += latern.has(k); const p = bei(b, v(1, 1), 'park', g.saat); const raus = q.at[0] <= x - 4 || q.at[1] <= y - 5 || q.at[0] >= x + 6 || q.at[1] >= y + 8; gleich += raus || p === q || Math.hypot(p.at[0] - x - 1, p.at[1] - y - 1.5) < Math.hypot(q.at[0] - x - 1, q.at[1] - y - 1.5) + 0.01; } } }
+  assert.ok(alle > 2000, `${alle}`); assert.ok(lat / alle < 0.1, `Laternen: ${(lat / alle * 100).toFixed(0)} %`); assert.equal(gleich, alle, 'einen Schritt weiter schlägt derselbe Blitz an derselben Stelle ein, solange sie im Bild bleibt und kein näherer dazukommt');
+}));
+
+test('Bahnen und Zentrale rechnen mit derselben Blitzortung: Beide handeln in der Minute, in der es näher als 20 Kilometer ist, und frei wird erst 30 Minuten nach dem letzten Blitz', () => frei(() => {
+  const T = testWelt({ wetter: null }), tag = erster('gewitter'), von = gewitterZeiten(tag)[0].von, letzter = von + G.blitze(G.imPlan(tag, von + 40)).at(-1).t / 5000;
+  T.welt.stelle({ zeit: '12:00' }); T.welt.stelle({ versatz: U.versatzVon() + (tag - T.welt.lage.tag) * U.TAG_MS }); assert.equal(T.welt.lage.tag, tag); U.setWetter(null);
+  let zu = null, warnt = null, frei = null; const vorher = park(T.welt.kontext()).lies('bahnen').offen;
+  while (T.welt.lage.min < Math.min(1190, von + 200)) { T.vor(1); const m = Math.floor(T.welt.lage.min), P = park(T.welt.kontext()), b = P.lies('bahnen'), a = P.lies('sicherheit').ablaeufe.find(q => q.art === 'gewitter');
+    if (b.gewitterKm != null && b.gewitterKm < 20) zu ??= m; if (a) warnt ??= m; if (a?.schritt === 'freigabe') frei ??= m;
+    if (m >= zu && zu != null && m <= letzter) assert.ok(Object.values(b.fahrgeschaefte).every(f => !f.aussen || f.status !== 'offen'), `${m}: Eine Bahn im Freien fährt`); }
+  assert.ok(vorher > 9); assert.equal(zu, warnt, `Bahnen ${zu}, Zentrale ${warnt}`); assert.ok(zu > von && zu < von + 10); assert.ok(frei === null ? letzter + 30 > 1185 : frei >= letzter + 30 && frei <= letzter + 33, `letzter Blitz ${letzter.toFixed(1)}, Freigabe ${frei}`);
+}));
+
+test('Was Christian über die stehenden Bahnen sagt, stimmt mit der Simulation überein', () => {
+  const T = testWelt({ wetter: 'schoen' }), n = park(T.welt.kontext()).lies('bahnen'), draussen = Object.values(n.fahrgeschaefte).filter(f => f.aussen).length, satz = PARK.WELT.gewitter.rufe.christian.mittel.find(t => /Bahnen stehen/.test(t));
+  assert.equal(draussen, 9); assert.match(satz, /^Neun Bahnen/);
+});
+
 test('Höchstens drei helle Wechsel je Sekunde, mit prefers-reduced-motion nur ein weiches Aufhellen', () => frei(() => {
   for (const tag of TAGE.filter(t => tagesart(t) === 'gewitter').slice(0, 6)) {
     const g = G.imPlan(tag, gewitterZeiten(tag)[0].von + 40), B = G.blitze(g), ende = g.von.danach;
@@ -79,4 +104,9 @@ test('Die Rüthers kommentieren das Gewitter mit eigenen Sätzen, jeder Satz ein
   const T = testWelt({ wetter: 'schoen' }), k = { ...T.welt.kontext(), l: { ...T.welt.lage, fest: false }, alle: ['viktor', 'christian', 'hildegard', 'micha', 'ramona'], rng: () => 0.5 }, rufe = PARK.WELT.gewitter.rufe;
   for (const p of k.alle) for (const a of ['nah', 'mittel', 'innen', 'dunkel']) for (const t of rufe[p][a]) { assert.ok(t.length < 80, t); assert.doesNotMatch(t, /Hotel|Strand|Insel|Pool|Palme/, t); }
   const s = kommentar(k, 'nah', false); assert.ok(rufe[s.wer].nah.includes(s.text));
+});
+
+test('Der Regen liegt als eigene Fläche über dem Bild (js/park/bild/wetter.js), bei jedem Wetter: Das Bild malt ihn nicht ein zweites Mal', () => {
+  for (const f of ['regen', ...PARK.WELT.festwetter]) { U.setWetter(f); try { assert.equal(wetter(0, { tag: FEB, min: 840 }).ohneRegen, true, f); } finally { U.setWetter('schoen'); } }
+  frei(() => { for (const t of TAGE.slice(0, 28)) for (let m = TAG0; m < TAG1; m += 30) assert.equal(um(t, m).ohneRegen, true, `${t} ${m}`); });
 });

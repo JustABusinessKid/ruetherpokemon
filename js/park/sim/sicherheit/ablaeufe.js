@@ -69,7 +69,7 @@ const EINZELHEITEN = {
   kind: { sektor: WELT },
   bahn: { bahn: [(P, v) => bahnNach(P, v)?.name, 'Name oder Kennung eines Fahrgeschäfts'] },
   medizin: { ort: [ortAus, '{ x, y } in Metern auf begehbarem Gelände'], sektor: WELT, befund: [(P, v) => (Object.hasOwn(BEFUND, v) ? v : undefined), 'leicht, ernst, kritisch'] },
-  gewitter: {},
+  gewitter: { blitzMin: spanne([1, 240]) }, // so lange blitzt es noch, wenn es jemand weiß (die Welt kennt ihren Himmel); sonst schätzt neu()
   strom: { ausMin: spanne(GRENZEN.ausMin) },
   rohrbruch: { stueck: [(P, v) => wasserStuecke(P).find((e) => e.i === v)?.i, 'Nummer eines Gangstücks mit Wasserleitung'] },
   kaelte: { zweite: JANEIN },
@@ -268,8 +268,8 @@ export const ABLAEUFE = {
   // ───────────────────────────── 4. Gewitter ─────────────────────────────
   gewitter: {
     name: 'Gewitter', schwere: 3, schwer: true, einmal: true,   // einmal: trifft den ganzen Park, läuft nie doppelt
-    neu(K, r) {
-      const tempo = zwischen(r, 25, 45), nah = zwischen(r, 0, 8), drin = Math.round(2 * (GEWITTER_KM - nah) / tempo * 60 * (0.6 + 0.4 * r()));
+    neu(K, r, { blitzMin }) {
+      const tempo = zwischen(r, 25, 45), nah = zwischen(r, 0, 8), drin = blitzMin ?? Math.round(2 * (GEWITTER_KM - nah) / tempo * 60 * (0.6 + 0.4 * r()));
       return { ort: punkte(K.PARK).zentrale, tempo, nah, blitzMin: drin, aussen: fahrgeschaefte(K.PARK).filter((f) => f.aussen).map((f) => f.name) };
     },
     folge: () => ({ art: 'auflage', bis: 720, text: 'Nach dem Gewitter von gestern verlangt die Aufsicht doppelte Besetzung bis 12 Uhr.' }),

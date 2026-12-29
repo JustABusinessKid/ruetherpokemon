@@ -114,7 +114,7 @@ export function schattenfigur() { // Schatten eines Menschen im Blitzlicht, von 
 export const HK = 4; // Punkte je Feld
 let karteH = null;
 export function hoehenkarte(G, v = null) { // G = Gitter der Außenkarte → { d: Uint8Array in Zehntel Feldern, w, h, x0, y0: Feld der linken oberen Ecke }; einmal, in einer zweiten Welt (sechsmal so groß) nur die Gegend um v
-  if (v && weltDef().gewitter) return gegend(G, v);
+  if (v && weltDef().gewitter) return weltDef().gewitter.hoehen?.(v) || gegend(G, v); // die Welt bringt eine genaue Karte mit; bis sie da ist, genügt das Raster
   if (karteH?.G === G) return karteH;
   return (karteH = { ...hoehen(G), G });
 }
@@ -174,7 +174,7 @@ export function schattenBild(view, licht) {
   const x0 = Math.floor(view.x0) - 1, y0 = Math.floor(view.y0) - 1, b = Math.ceil(view.x1) + 1 - x0, h = Math.ceil(view.y1) + 1 - y0, r = clamp(Math.floor(170 / b), 1, 8);
   return { x0, y0, r, sicht: { x0, y0, x1: x0 + b, y1: y0 + h }, w: b * r, h: h * r, licht, px: new Uint32Array(b * r * h * r), zeile: 0, cv: null };
 }
-const HELL = (a, k) => ((a << 24) | (255 << 16) | (Math.round(232 + 14 * k) << 8) | Math.round(214 + 34 * k)) >>> 0, SCHWARZ = ((168 << 24) | (34 << 16) | (10 << 8) | 6) >>> 0;
+const HELL = (a, k) => ((a << 24) | (255 << 16) | (Math.round(232 + 14 * k) << 8) | Math.round(214 + 34 * k)) >>> 0, SCHWARZ = ((168 << 24) | (34 << 16) | (10 << 8) | 6) >>> 0, WEICH = ((118 << 24) | (52 << 16) | (22 << 8) | 14) >>> 0; // WEICH: Schatten in einer zweiten Welt, dort liegen sie geglättet (./gewitter.js einschlag)
 export function schattenZeilen(B, K, bis = B.h) {
   const { d, w: W, h: Hh, x0: KX = 0, y0: KY = 0 } = K, { licht: L, r } = B, S = 0.25 * HK, HOCH = 42;
   for (; B.zeile < Math.min(bis, B.h); B.zeile++) for (let i = 0, y = B.y0 + (B.zeile + 0.5) / r; i < B.w; i++) {
@@ -186,7 +186,7 @@ export function schattenZeilen(B, K, bis = B.h) {
     B.px[B.zeile * B.w + i] = dunkel ? SCHWARZ : HELL(Math.round((z > 35 ? 118 : 88) * nah + (L.at ? 96 * clamp(1 - weit / 4.5) : 0)), nah);
   }
   if (B.zeile >= B.h && !B.fertig) { B.fertig = true; glatt(B); kleines(B); }
-  if (B.zeile >= B.h && !B.cv && DOM) { B.cv = flaeche(B.w, B.h); const g = B.cv.getContext('2d'), I = g.createImageData(B.w, B.h); new Uint32Array(I.data.buffer).set(B.px); g.putImageData(I, 0, 0); }
+  if (B.zeile >= B.h && !B.cv && DOM) { B.cv = flaeche(B.w, B.h); const g = B.cv.getContext('2d'), I = g.createImageData(B.w, B.h); new Uint32Array(I.data.buffer).set(weltDef().gewitter ? B.px.map(p => (p === SCHWARZ ? WEICH : p)) : B.px); g.putImageData(I, 0, 0); }
   return B.zeile >= B.h;
 }
 export const imSchatten = (B, x, y) => B.px[Math.floor((y - B.y0) * B.r) * B.w + Math.floor((x - B.x0) * B.r)] === SCHWARZ;

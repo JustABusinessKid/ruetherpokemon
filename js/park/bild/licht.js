@@ -1,19 +1,22 @@
 // Park-Welt: Wann leuchtet was. Die gebackenen Lichter (Lampen und Fenster, je eine Lichtkarte und eine Lage leuchtender Bildpunkte, ./lagen.js) bekommen hier
 // ihre Stärke. js/ibiza/licht.js fragt über weltDef().licht.fest(karte, l) nach den Lichtkarten; die Zeiten stehen in ZEITEN.
-import { NACHT } from './karten.gen.js';
+import { NACHT, DACH } from './karten.gen.js';
 import { REG } from '../../ibiza/kern.js';
 import { tageslicht } from '../../ibiza/licht.js';
 import { park } from '../simwelt.js';
 
 const klemm = v => Math.max(0, Math.min(1, v)), rampe = (m, a, b) => klemm((m - a) / (b - a));
-// Minuten des Urlaubstags (05:30 = 330 … 05:00 = 1740). Laternen und Feuerschalen gehen um 18 Uhr an, nach Parkschluss laufen die Laternen auf niedriger Stufe
-export const ZEITEN = { fensterAn: [985, 1040], fensterAus: [1260, 1420], frueh: [385, 425], hell: [470, 500], laternen: [1080, 1083], niedrig: [1290, 1300], stufe: 0.5, laternenAus: [462, 468] };
-// → { fenster, lampen } 0..1. dunkel: was das Wetter dem Tag an Licht nimmt (0..1): Dann schaltet der Dämmerungsschalter die Laternen, und in den Häusern geht Licht an
+// Minuten des Urlaubstags (05:30 = 330 … 05:00 = 1740). Laternen und Feuerschalen gehen um 18 Uhr an. Nach Parkschluss um 20 Uhr laufen die Laternen auf niedriger Stufe, das Wasser liegt
+// schwarz und still (ruhe), eine halbe Stunde später löscht das Personal die Feuer
+export const ZEITEN = { fensterAn: [985, 1040], fensterAus: [1260, 1420], frueh: [385, 425], hell: [470, 500], laternen: [1080, 1083], niedrig: [1200, 1212], stufe: 0.5, laternenAus: [462, 468], feuer: [1080, 1083], feuerAus: [1230, 1236], ruhe: [1200, 1230], ruheAus: [420, 470] };
+// → { fenster, lampen, feuer, ruhe } 0..1. dunkel: was das Wetter dem Tag an Licht nimmt (0..1): Dann schaltet der Dämmerungsschalter die Laternen, und in den Häusern geht Licht an
 export function zeiten(m, dunkel = 0) {
   const Z = ZEITEN, abend = m > 780, trueb = rampe(dunkel, 0.45, 0.75);
   return {
     fenster: Math.max(abend ? rampe(m, ...Z.fensterAn) * (1 - rampe(m, ...Z.fensterAus)) : 0.55 * rampe(m, ...Z.frueh) * (1 - rampe(m, ...Z.hell)), m > 420 && m < 1300 ? trueb * 0.9 : 0),
-    lampen: Math.max(abend ? rampe(m, ...Z.laternen) * (1 - (1 - Z.stufe) * rampe(m, ...Z.niedrig)) : Z.stufe * (1 - rampe(m, ...Z.laternenAus)), m > 460 && m < 1300 ? trueb : 0),
+    lampen: Math.max(abend ? rampe(m, ...Z.laternen) * (1 - (1 - Z.stufe) * rampe(m, ...Z.niedrig)) : Z.stufe * (1 - rampe(m, ...Z.laternenAus)), m > 460 && m < 1200 ? trueb : 0),
+    feuer: abend ? rampe(m, ...Z.feuer) * (1 - rampe(m, ...Z.feuerAus)) : 0,
+    ruhe: abend ? rampe(m, ...Z.ruhe) : 1 - rampe(m, ...Z.ruheAus),
   };
 }
 // ---------- Strom: Fällt er aus (Simulation: netze.strom, oder ein Ereignis der Welt mit ohneStrom), brennt draußen nur noch Feuer, drinnen das Notlicht ----------
@@ -25,10 +28,14 @@ function takt(c) {
   geschaut = c.echt; const k = c.kx?.(), S = k && park(k)?.lies('netze')?.strom; aus = gestellt ?? (!!S && (!!S.notlicht?.an || S.quelle === 'aus'));
 }
 export const FENSTERLOS = /^park-(gaenge|u-.*|.*-ug)$/; // ohne Fenster: Kunstlicht, Tag und Nacht gleich
+const bedeckt = (c, k) => { const g = (c[0] + c[1] + c[2]) / 3; return c.map((v, i) => v + (g * [0.86, 0.92, 1.02][i] - v) * k); }; // Himmelsfarbe hinter Schneewolken
 export function hell(l, L, karte) {
   if (!/^park(-|$)/.test(karte)) return l;
   const weg = ohneStrom(L), z = zeiten(L.min, l.grau || 0);
-  if (karte === 'park') return { ...l, dunkel: Math.max(l.dunkel || 0, z.lampen * 0.35 * (l.grau || 0)), lampen: weg ? 0 : z.lampen, fenster: weg ? 0 : z.fenster, ohneStrom: weg };
+  if (karte === 'park' || karte in DACH) { // draußen, auch auf den beiden Dächern. Wo Schnee fällt, ist der Himmel zu: kein Mond, keine Sterne, kein Polarlicht (js/ibiza/licht.js: ab grau 0,5)
+    const zu = klemm((L.wetter?.faellt || 0) * 1.3);
+    return { ...l, ...(zu && { grau: Math.max(l.grau || 0, zu), oben: bedeckt(l.oben, zu), horizont: bedeckt(l.horizont, zu) }), dunkel: Math.max(l.dunkel || 0, z.lampen * 0.35 * (l.grau || 0)), lampen: weg ? 0 : z.lampen, fenster: weg ? 0 : z.fenster, feuer: z.feuer, ruhe: z.ruhe, ohneStrom: weg };
+  }
   if (!weg) return FENSTERLOS.test(karte) ? { ...l, sonne: [1, 1, 1], schatten: [1, 1, 1], lampen: 0, dunkel: 0 } : l;
   const n = FENSTERLOS.test(karte) ? 1 : tageslicht(L.min).lampen, f = (tag, nacht) => tag.map((v, i) => v + (nacht[i] - v) * n); // durch die Fenster kommt am Tag noch Licht
   return { ...l, sonne: f([0.74, 0.78, 0.86], [0.20, 0.24, 0.38]), schatten: f([0.66, 0.70, 0.80], [0.15, 0.18, 0.30]), lampen: 0, dunkel: 0.35 + 0.65 * n, drin: true, ohneStrom: true };
@@ -57,4 +64,4 @@ function bild(name) {
   return bilder.get(name);
 }
 // Für js/ibiza/licht.js: null = diese Karte hat keine eigenen Lichtkarten (dann gelten die Orte), sonst [[Bild, Stärke], …]
-export const fest = (karte, l) => (karte !== 'park' ? null : ['lampen', 'fenster'].map(n => [l && l[n] > 0.02 ? bild(n) : null, l?.[n] || 0]));
+export const fest = (karte, l) => (karte !== 'park' ? null : ['lampen', 'fenster', 'feuer'].map(n => [l && l[n] > 0.02 ? bild(n) : null, l?.[n] || 0]));

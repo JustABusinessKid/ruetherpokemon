@@ -76,14 +76,14 @@ function imBild(v, F, K = F?.G) {
   let korn = null; const V0 = { ...v };
   return (ausschnitt = { korn: () => (korn ||= koernerListe(V0, K)), x: v.x0, y: v.y0, b: v.x1 - v.x0, n, F, palmen: palmenVon().map((p, i) => [...p, i]).filter(([x, y]) => da(x / T, y / T) && !getroffenePalme(x, y)).slice(0, 40), baeume: [...palmenVon(), ...kronenVon()].map(([x, y, R], i) => [x, y, R, i]).filter(([x, y]) => da(x / T, y / T)).slice(0, 30), rinnen: F ? F.rinnen.filter(([x, y]) => da(x, y)).slice(0, 16) : [], pf: F ? F.pf.filter(p => da(p.x, p.y)).slice(0, 60) : [] });
 }
-let feld = null; // einmal je Außenkarte: Pfützen, Dachrinnen. Auf der großen Karte einer zweiten Welt nur um den Ausschnitt v
+let feld = null; // einmal je Außenkarte: Pfützen (eine zweite Welt bäckt ihre, js/park/bild/lagen.js), Dachrinnen. Auf der großen Karte einer zweiten Welt nur um den Ausschnitt v
 function felder(G, v) {
   const ganz = daheim(), F = feld; if (F?.G === G && (ganz || (v.x0 >= F.x0 && v.y0 >= F.y0 && v.x1 <= F.x1 && v.y1 <= F.y1))) return F;
   const N = 10, [x0, y0, x1, y1] = ganz ? [2, 2, G.w - 2, 166] : [Math.max(2, Math.floor(v.x0) - N), Math.max(2, Math.floor(v.y0) - N), Math.min(G.w - 2, Math.ceil(v.x1) + N), Math.min(G.h - 2, Math.ceil(v.y1) + N)];
   const pf = [], rinnen = [], haus = (x, y) => { let n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (G.rows[y + b]?.[x + a] === '#') n++; return n; };
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     const c = G.rows[y][x];
-    if ((c === '.' || c === '_' || c === ':' || c === ',') && G.frei(x, y)) { const z = rnd(x, y, H); if (z < (c === ',' ? 0.012 : 0.038) && G.frei(x + 1, y) && G.frei(x - 1, y)) { const b = 0.5 + 1.1 * rnd(x, y, H + 1), zeilen = [], n = 4 + Math.round(b * 3); for (let i = 0; i < n; i++) { const q = (i + 0.5) / n * 2 - 1, w = Math.sqrt(1 - q * q) * b * T * (0.82 + 0.3 * rnd(x + i, y, H + 2)); zeilen.push([Math.round(-w + (rnd(x, y + i, H + 3) - 0.5) * 8), Math.round(2 * w)]); } pf.push({ x: x + 0.5, y: y + 0.5, z: z / 0.038, b, zeilen, s: rnd(x, y, H + 4) }); } }
+    if (ganz && (c === '.' || c === '_' || c === ':' || c === ',') && G.frei(x, y)) { const z = rnd(x, y, H); if (z < (c === ',' ? 0.012 : 0.038) && G.frei(x + 1, y) && G.frei(x - 1, y)) { const b = 0.5 + 1.1 * rnd(x, y, H + 1), zeilen = [], n = 4 + Math.round(b * 3); for (let i = 0; i < n; i++) { const q = (i + 0.5) / n * 2 - 1, w = Math.sqrt(1 - q * q) * b * T * (0.82 + 0.3 * rnd(x + i, y, H + 2)); zeilen.push([Math.round(-w + (rnd(x, y + i, H + 3) - 0.5) * 8), Math.round(2 * w)]); } pf.push({ x: x + 0.5, y: y + 0.5, z: z / 0.038, b, zeilen, s: rnd(x, y, H + 4) }); } }
     else if (c === '#' && (y < 160 || !ganz) && G.frei(x, y + 1) && rnd(x, y, H + 5) < 0.35 && haus(x, y) >= 5) rinnen.push([x + 0.5, y + 1, rnd(x, y, H + 6)]);
   }
   return (feld = { G, pf, rinnen, ...(ganz ? {} : { x0: v.x0 - N, y0: v.y0 - N, x1: v.x1 + N, y1: v.y1 + N }) });
@@ -230,7 +230,7 @@ function einschlag(g, c, G) { // der Platz taghell mit harten Schatten, Funken, 
   if (!B || Z.schnell) return;
   const dt = G.t - B.b.t, e = J && J[0] === B.b ? J[2] : 0;
   if (e > 0.02) {
-    if (B.schatten?.cv && !ruhig()) { const S = B.schatten; g.globalAlpha = clamp(e * 1.1); g.drawImage(S.cv, S.x0 * T, S.y0 * T, S.w / S.r * T, S.h / S.r * T); rest(g, v, S); }
+    if (B.schatten?.cv && !ruhig()) { const S = B.schatten, pixel = g.imageSmoothingEnabled; if (!daheim()) g.imageSmoothingEnabled = true; /* genaue Höhenkarte, weiche Kante */ g.globalAlpha = clamp(e * 1.1); g.drawImage(S.cv, S.x0 * T, S.y0 * T, S.w / S.r * T, S.h / S.r * T); g.imageSmoothingEnabled = pixel; rest(g, v, S); }
     else { g.globalAlpha = (ruhig() ? 0.5 : 0.42) * e; g.fillStyle = '#E4ECFF'; g.fillRect(v.x0 * T, v.y0 * T, (v.x1 - v.x0) * T, (v.y1 - v.y0) * T); }
     g.globalAlpha = 1;
   }

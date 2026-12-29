@@ -2,8 +2,9 @@
 // (weltDef().gewitter): wann es kommt, wo es einschlägt, was die Rüthers dazu sagen. Alles, was getroffen wird, hat einen Blitzableiter: Es kracht, funkt und raucht, kaputt geht
 // und fliegt nichts.
 import { rnd, hashStr } from '../ibiza/kern.js';
-import { QUELLEN, STUETZEN, LATERNEN, FEUER } from './bild/karten.gen.js';
+import { QUELLEN, STUETZEN, LATERNEN, FEUER, ZIELE } from './bild/karten.gen.js';
 import { FENSTERLOS } from './bild/licht.js';
+import { hoehen } from './bild/hoehen.js';
 
 const T = 32, H = hashStr('park-gewitter');
 const Z = (id, name, art, x, y, hoch = 0) => ({ id, name, art, at: [x, y + hoch], hoch }); // x, y: die getroffene Spitze · hoch: so viele Felder darunter steht der Fuß · art dach = kein Brandfleck
@@ -20,41 +21,50 @@ const ziele = {
 const plan = { aufzug: 0, front: 20, hoch: 36, abzug: 68, danach: 84, ende: 98 }; // Parkminuten: Die Karte ist mehr als doppelt so hoch wie das Resort, die Regenwand läuft gleich schnell
 
 // ---------- Einschlag im Bild ----------
-// Der Park misst 717 Meter: Von den acht Gegenden oben hätte man kaum je eine vor sich. Darum verästelt sich jeder Einschlag: In jeder Zelle von 12 mal 12 Feldern entscheidet
-// der Würfel (Gewitter, Blitz, Zelle), ob er auch dort trifft, zuerst Schornsteine und Stützen, sonst eine Laterne oder Feuerschale. Zwei Spieler am selben Ort sehen denselben Bolzen.
-const ZELLE = 12, CHANCE = 0.32;
+// Der Park misst 717 Meter: Von den acht Gegenden oben hätte man kaum je eine vor sich. Darum verästelt sich jeder Einschlag: In jeder Zelle von 12 mal 12 Feldern entscheidet der
+// Würfel (Gewitter, Einschlag, Zelle), ob er auch dort trifft. Womit, steht für das ganze Gewitter fest, egal wer von wo zusieht: Die Stellen der Zelle kommen reihum dran, erst
+// Schornsteine und Stützen, dann Dächer, Wasser und Kronen, danach Laternen und Feuerschalen, auf einem leeren Platz zuletzt das Pflaster. Keine Stelle trifft es im selben Gewitter zweimal.
+const ZELLE = 12, CHANCE = 0.3, ABSTAND = 2.5; // ABSTAND: Näher beieinander gelten zwei Stellen als dieselbe
 let zellen = null;
+const nah = (a, b, d = ABSTAND) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]) < d;
 function zelle(cx, cy) {
   if (!zellen) {
-    zellen = new Map(); const dazu = (x, y, hoch, rang, art = 'dach') => { const k = Math.floor(x / ZELLE) * 100 + Math.floor((y + hoch) / ZELLE), l = zellen.get(k) || zellen.set(k, [[], []]).get(k); l[rang].push({ at: [x, y + hoch], hoch, art }); };
-    for (const z of Object.values(ziele).flat()) dazu(z.at[0], z.at[1] - z.hoch, z.hoch, 0, z.art);
+    zellen = new Map(); const fest = Object.values(ziele).flat(), dazu = (x, y, hoch, rang, art = 'dach') => { const z = { at: [x, y + hoch], hoch, art, rang }, k = Math.floor(x / ZELLE) * 100 + Math.floor(z.at[1] / ZELLE); if (!fest.some(f => nah(f, z))) (zellen.get(k) || zellen.set(k, []).get(k)).push(z); };
     for (const [x, y] of QUELLEN.esse) dazu(x / T, y / T, 1, 0);
     for (const [x, y] of QUELLEN.schlot) dazu(x / T, y / T, 2, 0);
     for (const [x, y] of STUETZEN) dazu(x, y - 1, 1, 0);
-    for (let i = 0; i < LATERNEN.length; i += 3) dazu(LATERNEN[i] / T, LATERNEN[i + 1] / T, 2, 1);
-    for (const [x, y] of FEUER) dazu(x / T, y / T, 0.5, 1);
+    for (let i = 0; i < ZIELE.length; i += 3) dazu(ZIELE[i] / 2, ZIELE[i + 1] / 2, 0, ZIELE[i + 2] === 3 ? 3 : 1, ZIELE[i + 2] === 2 ? 'meer' : 'dach');
+    for (let i = 0; i < LATERNEN.length; i += 3) dazu(LATERNEN[i] / T, LATERNEN[i + 1] / T, 2, 2);
+    for (const [x, y] of FEUER) dazu(x / T, y / T, 0.5, 2);
   }
-  const l = zellen.get(cx * 100 + cy); return l ? (l[0].length ? l[0] : l[1]) : [];
+  return zellen.get(cx * 100 + cy) || [];
+}
+const reihen = new Map(); // Gewitter und Zelle → ihre Stellen in der Reihenfolge, in der es sie trifft
+function reihe(saat, cx, cy) {
+  const key = `${saat}:${cx}:${cy}`; let l = reihen.get(key);
+  if (!l) { l = []; for (const [, z] of zelle(cx, cy).map((z, i) => [z.rang + rnd(saat % 1e6, cx * 640 + cy, H + 100 + i), z]).sort((a, b) => a[0] - b[0])) if (!l.some(q => nah(q, z))) l.push(z); if (reihen.size > 400) reihen.clear(); reihen.set(key, l); }
+  return l;
 }
 export function bei(b, v, karte, saat = 0) {
   if (karte !== 'park' || b.art !== 'einschlag' || !v) return null;
   const x0 = v.x0 + 1.5, x1 = v.x1 - 1.5, y0 = v.y0 + 6, y1 = v.y1 - 5, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, drin = ([x, y]) => x > x0 && x < x1 && y > y0 && y < y1; // oben hängen Wolken und Anzeigen, unten Knöpfe
   if (drin(b.ziel.at)) return b.ziel;
-  let best = null, nah = 1e9; const alle = [];
+  let best = null, am = 1e9;
   for (let cy = Math.floor(y0 / ZELLE); cy <= y1 / ZELLE; cy++) for (let cx = Math.floor(x0 / ZELLE); cx <= x1 / ZELLE; cx++) {
-    const W = i => rnd((saat % 1e6) * 64 + b.n, cx * 640 + cy, H + i), l = zelle(cx, cy); alle.push(...l.filter(z => drin(z.at))); if (W(1) >= CHANCE) continue;
-    const q = l[Math.floor(W(2) * l.length)], d = q && drin(q.at) ? Math.hypot(q.at[0] - mx, q.at[1] - my) : 1e9;
-    if (d < nah) { nah = d; best = q; }
+    const wurf = nr => rnd((saat % 1e6) * 64 + nr, cx * 640 + cy, H + 1) < CHANCE; if (!wurf(b.nr)) continue;
+    let k = 0; for (let nr = 0; nr < b.nr; nr++) if (wurf(nr)) k++;
+    const q = reihe(saat, cx, cy)[k], d = q && drin(q.at) ? Math.hypot(q.at[0] - mx, q.at[1] - my) : 1e9;
+    if (d < am) { am = d; best = q; }
   }
-  return best || (rnd((saat % 1e6) * 64 + b.n, 7, H) < 0.3 && alle[Math.floor(rnd((saat % 1e6) * 64 + b.n, 8, H) * alle.length)]) || null; // wo wenig steht, trifft es öfter das Wenige
+  return best;
 }
 
 // ---------- Was die Rüthers dazu sagen (Form wie RUFE in js/ibiza/chaos/gewitter-welt.js) ----------
 const rufe = {
   viktor: { nah: ['Nicht mal gezuckt.', 'Der Blitz hat ausgeholt. Ich nicht.'], mittel: ['Regen von oben. Zählt nicht als Dusche.', 'So ein Blitz wiegt nichts. Kein Training.'], innen: ['Ein Dach. Mehr verlange ich vom Leben nicht.', 'Draußen Weltuntergang, drinnen eine Bank. Passt.'], dunkel: ['Dunkel. Sitzen geht trotzdem.'] },
-  christian: { nah: ['MEIN SCHORNSTEIN! Ach so. Der kann das.', 'KAUFEN! Äh. DECKUNG!'], mittel: ['Strom für lau. Und keiner fängt ihn auf.', 'So sieht der Kurs aus, wenn man ihn hinlegt.', 'Siebzehn Bahnen stehen. Ich höre das Geld nicht mehr.'], innen: ['Ein Park bei Gewitter: tausend Leute im Laden. Läuft doch.', 'Der Blitzableiter war teuer. Jetzt ist er billig.'], dunkel: ['Kein Strom. Ich bin Parkleiter von einem dunklen Wald.'] },
+  christian: { nah: ['MEIN SCHORNSTEIN! Ach so. Der kann das.', 'KAUFEN! Äh. DECKUNG!'], mittel: ['Strom für lau. Und keiner fängt ihn auf.', 'So sieht der Kurs aus, wenn man ihn hinlegt.', 'Neun Bahnen stehen. Ich höre das Geld nicht mehr.'], innen: ['Ein Park bei Gewitter: tausend Leute im Laden. Läuft doch.', 'Der Blitzableiter war teuer. Jetzt ist er billig.'], dunkel: ['Kein Strom. Ich bin Parkleiter von einem dunklen Wald.'] },
   hildegard: { nah: ['Heilige Mutter! Wer hat das bestellt?', 'Finger weg vom Geländer!'], mittel: ['Bei Gewitter fährt man keine Achterbahn. Bei Sonne auch nicht.', 'Weg von den Laternen! Alle! Auch die Fremden!'], innen: ['Wenn wir schon stehen, können wir auch essen.', 'Schuhe abtreten. Es ist dein Park, aber es ist auch sein Boden.'], dunkel: ['Ich hab Kerzen. Ich hab immer Kerzen.'] },
   micha: { nah: ['DER ROUTER!', 'Das war mein letzter Balken.'], mittel: ['So viel Leistung. Und trotzdem kein Netz.', 'Die Zentrale blinkt rot. Ich auch.'], innen: ['Der Serverraum hat Notstrom. Der Kühlschrank nicht. Falsche Reihenfolge.', 'Grafik eins a. Der Ton kommt zu spät.'], dunkel: ['Notlicht. Sieht aus wie mein Zimmer.'] },
   ramona: { nah: ['Meine Frisur! Sie STEHT!', 'Der hat geblitzt. Hoffentlich von links.'], mittel: ['Gratis Lichtshow. Und keiner klatscht.', 'Zwei Stunden Föhnen. Zwei Sekunden Regen.'], innen: ['Der Laden hat auf und draußen ist Weltuntergang. Endlich mal Zeit.', 'Noch ein Blitz, dann ist das Selfie perfekt.'], dunkel: ['Dunkel steht mir.'] },
 };
-export const gewitter = zeiten => ({ ziele, feldM: 1.28, hoehe: 560, lichthoehe: 13, drin: [0.82, 0.76, 0.72], plan, zeiten, bei, rufe, still: karte => FENSTERLOS.test(karte) }); // zeiten: ./wetter.js · drin: Tönung der Räume, wenn es draußen dunkel wird: Hier brennen immer Lampen · lichthoehe: so viele Felder über dem Boden steht das Licht eines Einschlags (Schornsteine sind höher als Palmen, die Schatten kürzer)
+export const gewitter = zeiten => ({ ziele, feldM: 1.28, hoehe: 560, lichthoehe: 13, drin: [0.82, 0.76, 0.72], plan, zeiten, bei, hoehen, rufe, still: karte => FENSTERLOS.test(karte) }); // zeiten: ./wetter.js · hoehen: ./bild/hoehen.js · drin: Tönung der Räume, wenn es draußen dunkel wird: Hier brennen immer Lampen · lichthoehe: so viele Felder über dem Boden steht das Licht eines Einschlags (Schornsteine sind höher als Palmen, die Schatten kürzer)

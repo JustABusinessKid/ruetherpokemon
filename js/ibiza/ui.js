@@ -2,7 +2,7 @@
 // Karten, Aktivitäten, Missionsstart. Optik „Pixel-Kneipe“ (css/theme.css, css/ibiza/kern.css). Die Welt (welt.js) liefert fertige
 // Modelle (blatt, hud); hier wird nur gezeichnet und geklickt. Pakete fassen diese Datei nie an.
 import { esc } from '../ui.js';
-import { REG, hhmm, TAG1, WT, rufWort, rufName, filterFuer, tonFuer, weltWort } from './kern.js'; // rufWort, rufName: Notausgang liegen · weltWort: feste Wörter, die eine zweite Welt anders nennt
+import { REG, hhmm, TAG1, WT, rufWort, rufName, filterFuer, tonFuer, weltWort, weltDef } from './kern.js'; // rufWort, rufName: Notausgang liegen · weltWort: feste Wörter, die eine zweite Welt anders nennt
 import { PHASEN, WT_NAME, phaseName } from './uhr.js';
 import { ARTEN, male as maleZeichen } from './zeichen.js';
 import { notBild } from './kleider.js';
@@ -99,7 +99,7 @@ export function createUi(stage, welt) {
       <p class="iw-text">${esc(WT_NAME[WT[L.wt]])}, ${esc(L.zeit)} · Tag ${L.tag} · ${esc(L.sig)}</p>
       <div class="iw-fuss">${PHASEN.map(p => `<button data-a="zeit" data-id="${p.von}">${esc(phaseName(p.id))}</button>`).join('')}</div>
       <div class="iw-fuss">${WT.map(w => `<button data-a="tag" data-id="${w}">${w}</button>`).join('')}<button data-a="zeit" data-id="+60">+1 Std</button></div>
-      <div class="iw-fuss">${['schoen', 'regen', 'flut', 'nachflut'].map(w => `<button data-a="wetter" data-id="${w}">${w}</button>`).join('')}<button data-a="wetter" data-id="">Wetter nach Plan</button></div>
+      <div class="iw-fuss">${['schoen', 'regen', 'flut', 'nachflut', ...(weltDef().festwetter || [])].map(w => `<button data-a="wetter" data-id="${w}">${w}</button>`).join('')}<button data-a="wetter" data-id="">Wetter nach Plan</button></div>
       <div class="iw-werte regler">${[...REG.groessen].map(([id, G]) => `<label><b>${esc(G.name)}</b><input type="range" min="0" max="100" value="${Math.round(s.werte[id])}" data-wert="${esc(id)}"></label>`).join('')}</div>
       <div class="iw-fuss"><button data-a="gib">Alle Dinge +1</button><button data-a="band">Bändchen wechseln</button><button data-a="neu">Stand zurücksetzen</button></div>
       ${REG.ereignisse.size ? `<h4>Zum nächsten Ereignis springen</h4><div class="iw-fuss">${[...REG.ereignisse.values()].map(E => `<button data-a="ereignis" data-id="${esc(E.id)}">${esc(E.name || E.id)}</button>`).join('')}</div>` : ''}`; },

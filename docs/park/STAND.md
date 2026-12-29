@@ -13,7 +13,8 @@ Abgehakt wird nur, was gebaut **und** geprüft ist. Nach einer Unterbrechung zue
 - **Bekannte Fehler:** Bereitschaftsteam unter 60 Sekunden nur im Park und nur, solange er offen ist (`docs/park/sim-sicherheit.md`); Verschleiß der Fahrgeschäfte in `bahnen` und `netze` doppelt geführt. Der Verbund der sechs Rechenkerne steht in `js/park/sim/bund.js` (`docs/park/sim-bund.md`), nachgearbeitet am 29.12.2026: eine Zählung von Gästen und Umsatz, eine Öffnungszeit für alle, je Zustellung ein Test; im Spiel ist er noch nicht angeschlossen.
 - **Stand 29.12.2026, Licht, Rand und Wetter (Branch `pk-bau-bild`):** Nachtlicht der vier Welten, Kunstlicht und Notlicht unter der Erde, Wald und Felder rings um die Karte, Rauch, Dampf, Feuer, Wasser,
   Februarwetter mit Schauern, liegendem Schnee, Frostnebel und dem Gewitter in fünf Akten. Die Simulation hört dasselbe Wetter. Übergabe, Bildzeiten und was fehlt: `docs/park/bild.md`.
-  Nach jeder Änderung an der Karte `park` die Lagen neu backen (`python tools/park/wetterkarte.py schnee 3`, `nacht 3`, `stuetzen`, bei Änderungen am Rand `umland 3`), sonst liegt der Schnee auf dem alten Stand.
+  Nach jeder Änderung an der Karte `park` die Lagen neu backen (`tools/park/wetterkarte.py`, Reihenfolge in `docs/park/bild.md`), sonst liegt der Schnee auf dem alten Stand.
+  Nacharbeit nach der Prüfung: Feuer nur von 18:00 bis 20:30 Uhr, Nachtstimmung ab Parkschluss, Pfützen mit Spiegelbild, Schnee auf den benannten Bauten und beiden Dachkarten, eine Blitzortung für Bahnen und Zentrale, kein Blitz zweimal an derselben Stelle.
 - **Wichtige Entscheidungen:** siehe `docs/park/ANNAHMEN.md`.
 - **Fehlt von außen:** nichts. Die JSON kam am 28.12.2026 um 19:11 Uhr nach.
 - **Stand 29.12.2026, Stufe 1 fertig, Stufe 2 als Karte fertig (Branch `pk-karte`):** Die Karte `park` ist gebacken (2.896 Bildstücke, 107,9 MB, `art/ibiza/in-park/`), alle vier Welten, Betriebshof und Umland sind gezeichnet, keine Naht an den Blockgrenzen.

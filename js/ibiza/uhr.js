@@ -9,8 +9,8 @@
 import { REG, TAG0, TAG1, MIN_MS, WT, rnd, hashStr, minuten, hhmm, gilt, weltDef } from './kern.js';
 import { wetterPlan as weatherAt, showers, forceFix } from '../quest/ibiza-weather.js';
 import { windVon } from './wind.js';
-import { himmelIm, imPlan } from './chaos/gewitter.js';
-export { himmelIm, imPlan }; // für den Wetterplan einer zweiten Welt
+import { himmelIm, imPlan, blitze } from './chaos/gewitter.js';
+export { himmelIm, imPlan, blitze }; // für den Wetterplan und die Blitzortung einer zweiten Welt
 
 export const TAG_MS = (TAG1 - TAG0) * MIN_MS;
 // Urlaubstag 0 beginnt hier und ist ein „Montag“ der Welt (eigene Wochentage: 12 Urlaubstage je echtem Tag). So gelegt, dass die Tagesnummern bis August 2027
@@ -58,11 +58,11 @@ const form = (phase, rain, level, nach, storm = 0) => {
 const FEST = { schoen: () => form('clear', 0, 0, 0), regen: () => form('pour', 0.9, 0.1, 0, 0.5), flut: () => form('pour', 1, 0.6, 0, 1), nachflut: () => form('clear', 0, 0, 0.8), aufzug: () => form('build', 0.1, 0, 0) };
 // Tests und Vorschau: Wetter der Welt festhalten ('schoen' | 'regen' | 'flut' | 'nachflut' | 'aufzug'), null = wieder nach Plan.
 // Das Bild der Ansicht geht mit (Regen, Flut, klarer Himmel: forceFix in js/quest/ibiza-weather.js); 'nachflut' zeigt klaren Himmel.
-// Eine zweite Welt kann weitere kennen (weltDef().festwetter = ['schnee', …]): Die rechnet dann ihr Plan, der fragt festWetter()
+// Eine zweite Welt kann weitere kennen (weltDef().festwetter = ['schnee', …]): Dann rechnet ihr Plan alle Lagen von Hand, er fragt festWetter()
 export function setWetter(name) { zwang = FEST[name] || weltDef().festwetter?.includes(name) ? name : null; forceFix(zwang); }
 export const festWetter = () => zwang;
 export function wetter(real = Date.now(), u) { // u: die Uhr der Lage, nur für den Plan einer zweiten Welt (wer geschlafen hat, ist der echten Zeit voraus)
-  if (FEST[zwang]) return FEST[zwang]();
+  if (FEST[zwang] && !weltDef().festwetter) return FEST[zwang](); // eine zweite Welt mit eigenem Festwetter rechnet auch „regen“ selbst: Ihr Pflaster wird nass
   // Zweite Welt: eigener Wetterplan statt Ibizas Unwetter. weltDef().wetter(real, uhr) → { phase, rain, level, storm } wie weatherAt,
   // dazu mehr: { … } = eigene Felder für L.wetter (Schnee, Nebel, …; key hängt sich an die Kennung der Lage).
   // „Nach der Flut“ gibt es dort nicht: Ohne Regen, Hochwasser und Aufzug ist es schön, auch wenn der Plan noch „ease“ oder „drain“ meldet

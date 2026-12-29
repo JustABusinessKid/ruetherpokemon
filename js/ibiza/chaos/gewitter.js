@@ -11,7 +11,7 @@ export const GEWITTER = 'chaos-sturm', AKTE = ['aufzug', 'front', 'hoch', 'abzug
 const H = hashStr('gewitter'), MIN = 5000, SCHALL = 343, STAUCH = 2; // STAUCH: Spielmaß, der Donner braucht nur die halbe Zeit
 export const PLAN = { aufzug: 0, front: 20, hoch: 28, abzug: 60, danach: 76, ende: 90 }, NACH = 45; // Urlaubsminuten nach Beginn; NACH: so lange dampft und tropft es hinterher
 // Eine zweite Welt bringt ihr eigenes Gewitter mit: weltDef().gewitter = { ziele (Form wie ZIELE), feldM, hoehe (Zeilen der Hauptkarte), plan (wie PLAN), zeiten(tag) → [{ von }],
-// bei(b, view, karte) → Einschlag im Bild | null, rufe (wie RUFE in gewitter-welt.js), still(karte) = dort sieht man nichts davon }. Ohne das gilt überall Ibiza
+// bei(b, view, karte) → Einschlag im Bild | null, rufe (wie RUFE in gewitter-welt.js), hoehen(v) → Höhenkarte um den Ausschnitt | null (../bild/gewitter-malen.js hoehenkarte), still(karte) = dort sieht man nichts davon }. Ohne das gilt überall Ibiza
 const eigen = () => weltDef().gewitter, HOEHE = 224;
 export const feldM = () => eigen()?.feldM ?? FELD_M, hoehe = () => eigen()?.hoehe ?? HOEHE, planVon = () => eigen()?.plan ?? PLAN, zieleVon = () => eigen()?.ziele ?? ZIELE;
 const zeiten = tag => { const E = REG.ereignisse.get(GEWITTER); return eigen()?.zeiten(tag) ?? (E ? ereignisZeiten(E, tag) : []); };
@@ -96,7 +96,7 @@ export const nass = G => (!G ? 0 : G.akt === 'aufzug' ? 0 : G.akt === 'front' ? 
 export const koerner = G => (!G?.hagel || G.t < G.hagel[0] ? 0 : ss(0, 9000, G.t - G.hagel[0]) * (G.akt === 'danach' ? 1 - ss(0.05, 0.6, G.q) : 1)); // Hagelkörner am Boden
 
 // ---------- Blitze ----------
-// → [{ n, t (ms seit Beginn, Hauptschlag), art: 'leuchten' | 'himmel' | 'einschlag', m (Entfernung in Metern, am Himmel), x (0..1 am Himmel), nach (Nachzucken 0..2), kraft 0..1, ziel, strom }]
+// → [{ n, t (ms seit Beginn, Hauptschlag), art: 'leuchten' | 'himmel' | 'einschlag', m (Entfernung in Metern, am Himmel), x (0..1 am Himmel), nach (Nachzucken 0..2), kraft 0..1, ziel, strom, nr (der wievielte Einschlag) }]
 export const LEIT = 150, DAUER = 950, ABSTAND = 2600; // ms: Leitblitz vor dem Hauptschlag, sichtbare Dauer, kleinster Abstand zweier Blitze (so bleibt es bei höchstens drei Helligkeitssprüngen je Sekunde)
 const listen = new Map();
 export function blitze(G) {
@@ -112,7 +112,7 @@ export function blitze(G) {
   // Höhepunkt: Einschläge reihum durch die acht Gegenden (24 im Plan, also drei an jedem Hauptplatz), jede Stelle höchstens einmal, dazwischen zuckt der Himmel
   const ZIEL = zieleVon(), GEGEND = Object.keys(ZIEL), len = V.abzug - V.hoch, J = GEGEND.length, n = clamp(Math.floor(len / 6600), J, 4 * J), ab = Math.floor(R(1, 2) * J), je = GEGEND.map((g, j) => ZIEL[g].map((z, i) => [R(40 + j * 8 + i, 3), z]).sort((a, b) => a[0] - b[0]).map(z => z[1]));
   let strom = R(1, 4) < 0.6;
-  for (let i = 0; i < n; i++) { const ziel = je[(i + ab) % J][Math.floor(i / J)], s = strom && ziel.id === 'ableiter'; if (s) strom = false; dazu(V.hoch + (i + 0.25 + 0.5 * R(i, 11)) * len / n, 'einschlag', 0, { ziel, nach: 1 + Math.floor(R(i, 12) * 2), ...(s && { strom: true }) }); }
+  for (let i = 0; i < n; i++) { const ziel = je[(i + ab) % J][Math.floor(i / J)], s = strom && ziel.id === 'ableiter'; if (s) strom = false; dazu(V.hoch + (i + 0.25 + 0.5 * R(i, 11)) * len / n, 'einschlag', 0, { ziel, nr: i, nach: 1 + Math.floor(R(i, 12) * 2), ...(s && { strom: true }) }); }
   streue(V.hoch, V.abzug, 1500, 900, [3600, 6400], 'himmel');
   streue(V.abzug, V.danach + (V.aus - V.danach) * 0.1, 1800, 11_000, [6500, 12_500], 'himmel');
   // Zu dicht beieinander: Der Einschlag bleibt, das Zucken am Himmel fällt weg
