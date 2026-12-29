@@ -5,7 +5,7 @@
 .q-screen.q-welt .q-top { display: none; }
 /* Meldungen der Bühne stehen in der Welt oben (unten liegen die Knopfleiste und die Blätter) */
 .q-screen.q-welt .q-msg { top: 22%; bottom: auto; z-index: 8; }
-.q-screen.q-welt:has(.iw-b-heute, .iw-b-plan, .iw-b-zustaende, .iw-b-buch, .iw-b-album, .iw-b-alben) .q-msg { top: auto; bottom: 12px; } /* ganzer Bildschirm offen: Meldungen unten, nicht mitten im Text */
+.q-screen.q-welt:has(.iw-b-tafel, .iw-b-heute, .iw-b-plan, .iw-b-zustaende, .iw-b-buch, .iw-b-album, .iw-b-alben) .q-msg { top: auto; bottom: 12px; } /* ganzer Bildschirm offen: Meldungen unten, nicht mitten im Text */
 
 /* Wahrnehmung: Zustände färben das Bild (Kater blass und grell, gute Laune satt) und lassen es schwanken (Pegel). */
 .q-screen.q-welt .q-bild { filter: var(--iw-filter, none); }
@@ -126,7 +126,7 @@
 .iw-ikon.blank { height: 38px; border: 0; background: none; }
 .iw-mini { background: linear-gradient(var(--haar) 0 25%, var(--haut) 0 55%, var(--hemd) 0); box-shadow: inset 6px 0 0 var(--paper-2), inset -6px 0 0 var(--paper-2); }
 /* Tagesprogramm, Hotelplan, Befinden: eigene Screens */
-.iw-blatt.iw-b-heute, .iw-blatt.iw-b-plan, .iw-blatt.iw-b-zustaende { top: 6px; max-height: none; }
+.iw-blatt.iw-b-heute, .iw-blatt.iw-b-plan, .iw-blatt.iw-b-zustaende, .iw-blatt.iw-b-tafel { top: 6px; max-height: none; }
 .iw-prog, .iw-orte, .iw-lage { list-style: none; margin: 0; padding: 0; }
 .iw-prog li { display: flex; align-items: center; gap: 6px; padding: 4px 0; border-bottom: 2px dotted var(--paper-2); }
 .iw-prog li > b { flex: none; width: 44px; font: 700 16px/1 var(--font-pixel); }

@@ -648,7 +648,7 @@ karten: {
   `zeichen`: `ausruf`, `frage`, `glas`, `teller`, `kamera`, `stern`, `hand`, `tuch`, `bett`, `lupe`, `tuer`, `dose`, `karte`, `tropfen`,
   `safe`, `pfote`, `ball`, `musik`; oder `bild` (PNG 64×64); oder `zeichne: { form: <Ding-Form>, farbe, gross }` (ein Ding steht da).
   `klein: true` = kleines Zeichen, erst aus der Nähe. `passiv: true` = nicht antippbar (Kulisse). `wenn` = sichtbar.
-- **`tun`:** `{ karte }` · `{ aktivitaet }` · `{ mission }` · `{ platz: [aktivität, i] }` · `{ fahrzeug }` · `{ album: true | '<sammlung>' }` ·
+- **`tun`:** `{ tafel: T }` (eigene Oberfläche eines Pakets über den ganzen Bildschirm, `welt.js` `tafel`) · `{ karte }` · `{ aktivitaet }` · `{ mission }` · `{ platz: [aktivität, i] }` · `{ fahrzeug }` · `{ album: true | '<sammlung>' }` ·
   `{ rede: [ … ] }` · `{ wirkung, sagt }` (benutzen, kaufen, abgeben).
 - **Karte:** `ort` = wo sie gilt (seine Öffnungszeiten und Zugangsregeln; darf `'@zimmer'` sein: die Minibar). `ai: true` = all
   inclusive ab Bändchen `band` (Vorgabe `blau`). **Preis je Posten** in einer von vier Währungen:
