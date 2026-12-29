@@ -11,6 +11,7 @@ import { ALLE, dauer, echtzeit, fahrzeit, karteBei, rate, sekBeiMeter, szeneBei,
 // ---------- Stand der Bahn ----------
 const STEHT = ['stoerung', 'stillstand', 'notstopp', 'fernstopp'];
 export const stopp = x => `bahnen-stopp-${x}`; // Ereignis: Diese Bahn hält an
+export const STOPP = 'Die Bahn steht. Die Technik ist dran.'; // sagen Station, App und App-Einlass gleich
 // Führt die Zentrale den Stillstand (Paket „sicherheit“)? Dann gelten ihre Schritte und Antworten auch an der Bahn: → der Störfall oder null
 export const zentrale = (k, b) => faelle(k).find(f => f.art === 'bahn' && f.d.bahn === b.name) || null; // der Name: Eine Kennung hat dort nicht jede Bahn
 /** Gibt es Wasser für die Schlange? Hält die Bahn von selbst kurz an, immer; führt die Zentrale den Fall, erst wenn der Parkleiter Ja gesagt hat */

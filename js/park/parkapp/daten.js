@@ -4,6 +4,7 @@ import { hhmm, satsJeEuro, REG } from '../../ibiza/kern.js';
 import { park, schlange, offen, dichte } from '../simwelt.js';
 import { cleanBild } from '../bahnen/foto.js';
 import { BAHNEN as FAHRT } from '../bahnen/plan.js';
+import { stopp as haelt, STOPP } from '../bahnen/lauf.js';
 import { AUFTRAG } from '../sim/gaeste/kern.js';
 import { BETRIEBE, ARTIKEL } from '../sim/betrieb/stationen.js';
 
@@ -43,7 +44,7 @@ const fahrt = (k, b) => Object.values(sim(k, 'bahnen')?.fahrgeschaefte ?? {}).fi
 export const parkzeiten = k => { const o = sim(k, 'leitung')?.oeffnung; return o ? [o.von, o.bis] : [AUFTRAG.auf, AUFTRAG.zu]; };
 /** Was die App über eine Bahn weiß: { offen, grund, min (Wartezeit, null ohne Zahl), app (Gäste mit Zeitfenster), groesse, rein (Minuten bis zum ersten freien Zeitfenster) } */
 export function bahnLage(k, b) {
-  const [auf, zu] = parkzeiten(k), m = jetzt(k), stopp = k.l.ereignisse.some(e => e.endsWith(`stopp-${b.id}`)), o = stopp ? { offen: false, grund: 'Hier steht gerade alles. Die Technik ist da.' } : offen(k, `bahnen-${b.id}`) ?? (m >= auf && m < zu ? { offen: true, grund: '' } : { offen: false, grund: `Geöffnet von ${uhr(auf)} bis ${uhr(zu)} Uhr.` });
+  const [auf, zu] = parkzeiten(k), m = jetzt(k), stopp = k.l.ereignisse.includes(haelt(b.id)), o = stopp ? { offen: false, grund: STOPP } : offen(k, `bahnen-${b.id}`) ?? (m >= auf && m < zu ? { offen: true, grund: '' } : { offen: false, grund: `Geöffnet von ${uhr(auf)} bis ${uhr(zu)} Uhr.` });
   const q = schlange(k, `bahnen-${b.id}`), F = fahrt(k, b);
   return { offen: o.offen, grund: o.grund, min: o.offen ? q?.minuten ?? null : null, app: q?.app ?? 0, groesse: F && F.groesse !== 'keine' ? F.groesse : '', rein: Math.max(0, Math.min(240, gast(k, b)?.fensterIn ?? 20)) };
 }

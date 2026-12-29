@@ -50,7 +50,7 @@ test('Zeitfenster: höchstens drei, abgeben, verfallen; steht die Bahn, rückt e
 test('Stehende Bahn: der Einlass sagt es, das Fenster wandert zu einer anderen', () => {
   const T = los(), k = () => T.welt.kontext(); T.app('bahn', { bahn: 'inka' }); const um = T.welt.blatt.slots[0].um; T.tu('fenster', um); T.welt.zu(); T.vor(um - 9 - T.welt.lage.min);
   const b = BAHNEN.find(q => q.id === 'inka'); assert.ok(bahnLage(k(), b).offen);
-  K.installPaket({ id: 'stoppprobe', ereignisse: [{ id: 'stoppprobe-stopp-inka', name: 'Stopp', um: uhr(T.welt.lage.min), dauer: 40 }] }); T.vor(1);
+  T.welt.stand.eigen = { ...T.welt.stand.eigen, 'bahnen-stopp-inka': { tag: T.welt.lage.tag, von: Math.floor(T.welt.lage.min), bis: Math.floor(T.welt.lage.min) + 40 } }; /* das Ereignis der Bahn selbst (Paket bahnen) */ T.vor(1);
   assert.equal(bahnLage(k(), b).offen, false); assert.ok(T.e.gesagt.some(t => /rückt mit/.test(t))); assert.equal(T.st().fenster[0].bahn, 'inka'); for (let i = 0; i < 24; i++) T.vor(1);
   assert.equal(T.st().fenster.length, 1); assert.notEqual(T.st().fenster[0].bahn, 'inka'); assert.ok(T.e.gesagt.some(t => /steht noch immer. Ihr habt jetzt/.test(t)));
 });

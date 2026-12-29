@@ -96,4 +96,5 @@ test('Kamerafahrt: 90 Sekunden, vier Welten, unter die Erde, zurück an die alte
   assert.deepEqual(T.e.versetzt.at(-1), { karte: 'park', x: Math.floor(da[0]), y: Math.floor(da[1]) }); T.bild();
   // Abbruch mitten im Flug
   T.welt.zu(); T.app(); T.tu('flug'); for (let i = 0; i < 40; i++) T.welt.takt(100); assert.equal(T.welt.blatt.form, 'parkapp-flug'); T.tu('flugaus'); assert.equal(T.st().flug, null); for (let i = 0; i < 20; i++) T.welt.takt(100); assert.equal(FL.fliegt(), false); assert.equal(T.welt.stand.zaehler['parkapp-flug'], 1);
+  assert.match(FL.start({ ...T.welt.kontext(), gerade: () => [{ akt: { id: 'bahnen-dive-fahrt' } }] }), /Erst zu Ende/, 'mitten in einer Fahrt führt die Fahrt die Kamera'); assert.equal(FL.fliegt(), false);
 });
