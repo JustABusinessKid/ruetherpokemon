@@ -7,6 +7,7 @@ import { park, setSimulation } from '../../js/park/simwelt.js';
 import { bilanz, bald, AB } from '../../js/park/einzug/finale.js';
 import { FIN } from '../../js/park/einzug/schritt.js';
 import einzug from '../../js/park/einzug/index.js';
+import { stand } from '../../js/jahr/park.js';
 import { aufSeite } from '../../js/park/leitstand/tafel.js';
 import tor, { DAUER } from '../../js/park/einzug/tor.js';
 import { torSoll, torHebel } from '../../js/park/maschinen/takt.js';
@@ -31,9 +32,9 @@ test('Bilanz: jede der vier Wertungen hat ihre Sätze, keine ist ein Scheitern; 
   const titel = ['Parkleiter mit Auszeichnung', 'Solide geführt', 'Der Park lief', 'Der Februar ist geschafft'], saetze = new Set();
   const echt = bilanz(finale(T28).welt.kontext()); assert.ok(echt.umsatz >= 0 && echt.zuf > 0 && echt.stufe >= 0 && echt.stufe < 4);
   for (const t of titel) {
-    const L = { bilanz: { tage: 28, umsatz: 21_400_000, gaeste: 301_000, zufriedenheit: 80, stoerfaelle: 31, entscheidungen: { selbst: 12, stellvertreter: 3 }, wertung: { titel: t } }, preise: { erwachsene: 59 }, listenpreise: { erwachsene: 59 }, umsatz: {}, gaeste: {}, zufriedenheit: {}, entscheidungen: [] };
+    const L = { bilanz: { tage: 28, umsatz: 21_400_000, gaeste: 301_000, zufriedenheit: 80, stoerfaelle: 31, entscheidungen: { selbst: 12, automatik: 40, stellvertreter: 3 }, wertung: { titel: t } }, preise: { erwachsene: 59 }, listenpreise: { erwachsene: 59 }, umsatz: {}, gaeste: {}, zufriedenheit: {}, entscheidungen: [] };
     const T = finale(T28, () => ({ z: {}, tick() {}, lies: m => (m === 'leitung' ? L : null), befehl: () => ({ ok: true }), pruefe: () => [], speichern: () => ({}) })), l = durch(T); setSimulation();
-    assert.match(l.join('\n'), new RegExp(t)); assert.match(l.join('\n'), /21,4 Millionen/); saetze.add(l[2]);
+    assert.match(l.join('\n'), new RegExp(t)); assert.match(l.join('\n'), /21,4 Millionen/); assert.match(l.join('\n'), /in den 28 Tagen, die ausgemacht waren/); assert.match(l.join('\n'), /12 Entscheidungen hat Christian selbst getroffen, 43 Herr Klemm/); saetze.add(l[2]);
   }
   assert.equal(saetze.size, 4);
   const T = finale(T28, null); try { assert.equal(bilanz(T.welt.kontext()), null); assert.ok(durch(T).length > 5); assert.equal(T.welt.stand.tasche['einzug-goldschluessel'], 1); } finally { setSimulation(); }
@@ -52,6 +53,7 @@ test('Bilanz vor dem 28. Tag: Mittel der abgeschlossenen Tage nach Gästen, dies
   const T = finale(AB - 6 * 864e5 + 11 * 3600e3), k = () => T.welt.kontext(); for (let d = 0; d < 3; d++) { const tag = T.welt.lage.tag; for (let i = 0; i < 200 && T.welt.lage.tag === tag; i++) { T.vor(20); T.welt.zu(); } T.vor(1); }
   const tage = park(k()).z.m.leitung.tage, g = tage.reduce((a, t) => a + t.gaeste, 0), je = ['09:05', '12:00', '18:00'].map(zeit => { T.welt.stelle({ zeit }); T.vor(1); return bilanz(k()); });
   assert.ok(tage.length >= 3 && g > 0); assert.deepEqual(je[1], je[0]); assert.deepEqual(je[2], je[0]); assert.equal(je[0].tage, tage.length); assert.equal(je[0].gaeste, g); assert.ok(Math.abs(je[0].zuf - tage.reduce((a, t) => a + t.zufriedenheit * t.gaeste, 0) / g) < 1e-9);
+  T.welt.sichern?.(); const S = stand(T.welt.stand, {}); assert.equal(S.gaeste, g, 'der Februar-Bildschirm (js/jahr/park.js) nennt dieselben Gäste'); assert.equal(S.tage, je[0].tage); assert.ok(Math.abs(S.zuf - je[0].zuf) <= 0.5); assert.ok(S.umsatz >= Math.floor(je[0].umsatz));
   const mit = (tage, L = {}) => { setSimulation(() => ({ z: { m: { leitung: { tage } } }, tick() {}, lies: m => (m === 'leitung' ? { bilanz: null, preise: { erwachsene: 59 }, listenpreise: { erwachsene: 59 }, umsatz: { heute: 5 }, gaeste: { heute: 7 }, zufriedenheit: { heute: 70 }, stoerfaelle: 2, entscheidungen: [], ...L } : null), befehl: () => ({ ok: true }), pruefe: () => [], speichern: () => ({}) })); try { return bilanz(finale(T28).welt.kontext()); } finally { setSimulation(); } };
   const tag = (gaeste, zufriedenheit, stellvertreter = 0, selbst = 1) => ({ gaeste, zufriedenheit, umsatz: 100, stoerfaelle: 1, selbst, automatik: 0, stellvertreter });
   assert.equal(mit([tag(100, 100), tag(300, 80)]).zuf, 85); assert.equal(mit([tag(100, 95), tag(100, 95)]).stufe, 0); assert.equal(mit([tag(100, 95, 2, 9), tag(100, 95, 2, 9)]).stufe, 1); assert.equal(mit([tag(100, 95, 5), tag(100, 95, 5)]).stufe, 2);

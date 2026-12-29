@@ -251,6 +251,7 @@ const uebungen = (c, S, N) => ({ titel: 'Übungen', text: 'Der Park rechnet jede
 
 // ---------- Park und Tag ----------
 const SAISON = { nebensaison: 'Nebensaison', hauptsaison: 'Hauptsaison', event: 'Event', spitze: 'Spitzentag' }, TAGART = { nebensaison: 'neben', hauptsaison: 'haupt', event: 'event', spitze: 'spitze' }, rund = (o, k) => { const l = Object.keys(o); return l[(l.indexOf(k) + 1) % l.length]; };
+const LOUNGE = 'eigentuemer-lounge', zuLounge = c => c.k.s.flags[LOUNGE] === 'zu'; // was daraus folgt, macht das Paket lounge
 function parkSeite(c, L) {
   const o = L.oeffnung, l = (art, mehr) => tu('leitung', { art, ...mehr }), K = L.kontingent, kurs = satsJeEuro(c.k);
   return { titel: 'Park und Tag', zeilen: [
@@ -258,7 +259,8 @@ function parkSeite(c, L) {
     { n: 'Einlassstopp', t: 'Gäste gleichzeitig', w: zahl(L.einlassgrenze), minus: l('einlassgrenze', { wert: L.einlassgrenze - 500 }), plus: l('einlassgrenze', { wert: L.einlassgrenze + 500 }) },
     { n: 'Premium Day', t: `heute ${K.premium.verkauft} verkauft`, w: `${K.premium.plaetze}`, minus: l('kontingent', { was: 'premium', wert: K.premium.plaetze - 20 }), plus: l('kontingent', { was: 'premium', wert: K.premium.plaetze + 20 }) }, { n: 'VIP', t: `heute ${K.vip.verkauft} verkauft`, w: `${K.vip.plaetze}`, minus: l('kontingent', { was: 'vip', wert: K.vip.plaetze - 1 }), plus: l('kontingent', { was: 'vip', wert: K.vip.plaetze + 1 }) },
     { n: 'Saison', t: 'Antippen wechselt den heutigen Tag', w: SAISON[L.saison], tu: tu('leitung', { art: 'saison', sorte: rund(SAISON, L.saison) }, `Heute gilt: ${SAISON[rund(SAISON, L.saison)]}.`) }, { n: 'Ein Euro', t: L.satsJeEuro === kurs ? 'Kurs von heute' : `Kurs von heute: ${zahl(kurs)}. Antippen übernimmt ihn.`, w: `${zahl(L.satsJeEuro)} Sats`, f: L.satsJeEuro === kurs ? '' : 'gelb', tu: l('kurs', { satsJeEuro: kurs }) }],
-    knoepfe: [bestellbar(c.k) && { n: 'Alte Direktion heute bestellen', f: 'gold', tu: c => { bestellen(c.k); return false; } }, { n: 'Planspiel', tu: seite('planspiel') }, SCHALTER().length && { n: 'Umbauten', tu: seite('schalter') }].filter(Boolean) };
+    knoepfe: [bestellbar(c.k) && { n: 'Alte Direktion heute bestellen', f: 'gold', tu: c => { bestellen(c.k); return false; } }, { n: 'Planspiel', tu: seite('planspiel') }, SCHALTER().length && { n: 'Umbauten', tu: seite('schalter') },
+      { n: `Lounge am Flughafen: ${zuLounge(c) ? 'zu' : 'offen'}`, tu: c => { const auf = zuLounge(c); if (auf) delete c.k.s.flags[LOUNGE]; else c.k.s.flags[LOUNGE] = 'zu'; c.zu.sagt = { ok: true, t: auf ? 'Frau Sommer schließt auf. Der Bus fährt wieder.' : 'Frau Sommer schließt ab. Der Bus fährt in die Halle, Uwe bleibt stehen.' }; } }].filter(Boolean) };
 }
 function planspiel(c, L, G) {
   const n = Math.round(G.imPark / 500) * 500, t = Object.keys(TAGART).find(s => TAGART[s] === G.tagart) ?? 'hauptsaison';

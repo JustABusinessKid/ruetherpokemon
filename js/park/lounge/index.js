@@ -7,6 +7,10 @@ import { PERSONEN, WELT, WELTEN, geh, gesehen, parkName, redeZu, schritt, stunde
 import { RATTERN, auftritt, ruft } from '../einzug/auftakt.js';
 import bild from './bild.js';
 
+// Der Leitstand schaltet die Lounge („Park und Tag“): Merker eigentuemer-lounge 'zu'. Dann fährt kein Bus, und dort arbeitet nur noch Detlef, der jeden zurückbringt, der gerade da ist. Die Ankunft betrifft das nie
+export const LOUNGE = 'eigentuemer-lounge', istZu = k => k.s.flags[LOUNGE] === 'zu' && !schritt(k);
+const ZU = 'lounge-zu', FREI = { von: '05:30', weg: true, vorrang: true, wenn: { ereignis: ZU } };
+
 const B = n => `park/lounge/${n}`, R = 'lounge-rechnung', L = 'park-lounge', zahl = n => Math.round(n).toLocaleString('de-DE');
 const los = (von, text) => ({ text, wenn: k => schritt(k) === von, wirkung: k => { weiter(k, von); geh(k); } });
 
@@ -101,18 +105,20 @@ const DETLEF = { name: 'Detlef, Transfer', bild: B('detlef'), ohneMerk: true, re
   { id: 'los', nur: true, sagt: 'Der Bus hat Vorhänge. Draußen Felder, Wald, dann ein Schornstein, der sich dreht. „Schornsteine drehen sich nicht“, sagt Micha. Dieser schon.', wahl: [
     { text: 'Aussteigen', wirkung: [{ wirkung: k => { weiter(k, 6); } }, { wirkung: { nimm: { 'lounge-bordkarte': 1 }, tagebuch: 'Flughafen-Lounge, Bordkarten für einen Bus, 35 Minuten Fahrt. Dann ein Schornstein, der sich dreht.' } }, { wirkung: zumPark }], sagt: 'Endstation Haupteingang. Geradeaus durch das Drehkreuz, dahinter das Stahltor. Davor warten drei Leute in Mänteln.' }] },
   { wenn: k => schritt(k) > 0 && schritt(k) < 6, sagt: '„Ohne Bordkarte fährt hier keiner. Check-in ist da oben rechts.“' },
+  { wenn: istZu, sagt: '„Lounge ist zu, auf Ihre Anordnung. Sommer und Waage sind schon weg. Ich fahre Sie noch zurück, dann ist auch für mich Schluss.“', wahl: [{ text: 'Einsteigen', wirkung: zumPark, sagt: 'Endstation Haupteingang. Der Bus fährt leer weiter, in die Halle.' }, { text: 'Noch nicht' }] },
   { sagt: k => `„Zurück in den Park? ${parkName(k)}, 35 Minuten, wie immer.“${mitZettel(k)}`, wahl: [{ text: 'Einsteigen', wirkung: zumPark, sagt: 'Endstation Haupteingang.' }, ...zahlen('fertig'), { text: 'Noch nicht' }] },
   { id: 'fertig', nur: true, sagt: '„Der Bus steht vor der Tür.“', wahl: [{ text: 'Einsteigen', wirkung: zumPark, sagt: 'Endstation Haupteingang.' }, { text: 'Noch nicht' }] }] };
 const UWE = { name: 'Uwe, Shuttle', bild: B('detlef'), ohneMerk: true, rede: [
   { wenn: k => schritt(k) > 0, sagt: '„Uwe. Nicht Detlef, das ist mein Bruder. Zum Stahltor geradeaus, durch das Drehkreuz. Man wartet auf Sie.“' },
+  { wenn: istZu, sagt: '„Uwe. Nicht Detlef, das ist mein Bruder. Die Lounge ist zu, auf Ihre Anordnung. Der Bus steht in der Halle. Ich stehe hier, das ist mein Platz.“', wahl: [{ text: 'Die Lounge wieder öffnen', wirkung: { flagWeg: LOUNGE, ruf: { personal: 1 } }, sagt: 'Er telefoniert zwei Worte lang. Dann biegt der Bus um die Ecke. Mit Vorhängen.' }, { text: 'Bleibt zu' }] },
   { sagt: k => `„Uwe. Nicht Detlef, das ist mein Bruder. Zum Flughafen, in die Lounge? 35 Minuten.“${mitZettel(k)}`, wahl: [{ text: 'Zur Lounge am Flughafen', wirkung: zurLounge, sagt: 'Der Bus hat immer noch Vorhänge.' }, ...zahlen('danke'), { text: 'Heute nicht' }] },
   { id: 'danke', nur: true, sagt: '„Ich sage es Detlef. Der freut sich. Man sieht es ihm nicht an.“', wahl: [{ text: 'Zur Lounge am Flughafen', wirkung: zurLounge }, { text: 'Heute nicht' }] }] };
 
 for (const [id, r] of [['an-3', k => NISCHEN[naechste(k) || 'maschinen']], ['an-4', BUCHUNG], ['an-5', CHECKIN], ['an-6', DETLEF]]) redeZu(id, r);
 
 // ---------- Leute ----------
-const fest = (id, name, bildName, ort, at, tut, rede, nah = [], vor) => ({ ...(vor && { vor }), id: `lounge-${id}`, name, zeigName: true, nachts: true, tags: ['personal'], bild: B(bildName), tag: [{ von: '05:30', ort, at, tut }], nah, rede });
-const steht = (von, bis, ort, at, tut, mehr) => [{ von: '05:30', weg: true }, { von, ort, at, tut, ...mehr }, { von: bis, weg: true }];
+const fest = (id, name, bildName, ort, at, tut, rede, nah = [], vor) => ({ ...(vor && { vor }), id: `lounge-${id}`, name, zeigName: true, nachts: true, tags: ['personal'], bild: B(bildName), tag: [{ von: '05:30', ort, at, tut }, ...(['uwe', 'detlef'].includes(id) ? [] : [FREI])], nah, rede });
+const steht = (von, bis, ort, at, tut, mehr) => [{ von: '05:30', weg: true }, { von, ort, at, tut, ...mehr }, { von: bis, weg: true }, FREI];
 const REISENDE = [
   ['tasche', 'Mann mit Laptoptasche', { hemd: '#3F5E8C', hose: '#28282F', kurz: false, brille: true, haar: '#5A3A1E' }, '06:00', '20:30', `${L}.checkin`, [16, 8], '„Ich stehe hier seit gestern. Es gibt vorn keinen Schalter für Leute, die stehen.“'],
   ['paar', 'Frau mit zwei Koffern', { hemd: '#F28FB0', hose: '#5A3A1E', haar: '#F2C94C', kurz: false }, '07:10', '19:40', `${L}.checkin`, [17, 8], '„Zwei Koffer, zwei Kilo. Im zweiten ist der erste.“'],
@@ -130,7 +136,9 @@ export const figuren = [
   ...Array.from({ length: 9 }, (_, i) => ({ id: `lounge-gruppe-${i + 1}`, name: i ? 'Reisegruppe' : 'Reiseleitung', look: { hemd: i ? ['#3FC1B0', '#E0634C', '#F2C94C', '#3F8EF5'][i % 4] : '#F2994A', hose: '#28282F', kurz: false, aermel: true, haar: ['#5A3A1E', '#BEC4CC', '#F2C94C'][i % 3] }, tag: auftritt('lounge-reisegruppe', 'park', [276.2 + (i % 3) * 1.3, 406.4 + Math.floor(i / 3) * 1.3] /* auf dem großen Zahnrad vor dem Eingang: Am Tor stehen Übergabe und Finale */, 'wartet auf den Rest'),
     rede: [{ sagt: k => (i ? { chor: '„Mi-mi-mi. Verzeihung. Wir singen uns ein. In der Achterbahn trifft man den hohen Ton von allein.“', schule: '„Herr Lehrer hat gesagt, wir sollen zusammenbleiben. Herr Lehrer ist weg.“', club: '„Abfahrt laut Aushang alle 62 Sekunden. Ich habe 63 gemessen.“' }[k.s.flags['lounge-gruppe']] || '„Wir gehören dazu. Wozu, sagt uns gleich einer.“' : '„Achtunddreißig, neununddreißig. Es waren vierzig. Es sind nie vierzig.“') }] })),
 ];
-export const minute = k => { // am Tag nach der Buchung steht die Gruppe von 9:30 bis 14 Uhr vor dem Haupteingang
+export const minute = k => {
+  if (istZu(k) !== k.l.ereignisse.includes(ZU)) wirke(istZu(k) ? { loese: { [ZU]: 1410 } } : { loeseAus: ZU }, k); // Tagespläne dürfen nur nach Ereignissen fragen
+  // am Tag nach der Buchung steht die Gruppe von 9:30 bis 14 Uhr vor dem Haupteingang
   const f = k.s.flags; if (f['lounge-gruppe-tag'] === k.l.tag - 1 && k.l.min > 570 && k.l.min < 840 && !(k.s.eigen?.['lounge-reisegruppe']?.bis > k.l.min)) wirke({ loese: { 'lounge-reisegruppe': Math.max(5, 840 - k.l.min) } }, k);
 };
 // „Man hört“: Nach der ersten Stunde steht hier immer, was die Lounge gerade hergibt
@@ -138,14 +146,15 @@ const gehoert = k => {
   if (schritt(k) || stunde(k)) return [];
   const f = k.s.flags, wer = GRUPPEN[f['lounge-gruppe']]?.[0], tag = f['lounge-gruppe-tag'];
   return [wer && tag === k.l.tag ? { id: 'lounge-morgen', text: `Morgen ab halb zehn vor dem Haupteingang: ${wer}` } : wer && tag === k.l.tag - 1 && k.l.min < 840 ? { id: 'lounge-heute', jetzt: k.l.min > 570, text: `Vor dem Haupteingang, von halb zehn bis 14 Uhr: ${wer}` }
+    : istZu(k) ? { id: 'lounge-geschlossen', text: 'Die Lounge am Flughafen ist zu. Uwe steht trotzdem vor dem Haupteingang' }
     : { id: 'lounge-buchung', jetzt: true, text: k.karte === L ? 'Für morgen ist noch keine Reisegruppe gebucht. Frau Sommer hat Zeit' : 'Für morgen ist noch keine Reisegruppe gebucht. Uwes Bus vor dem Haupteingang fährt zur Lounge am Flughafen', ...(k.karte === L && { ort: `${L}.buchung` }) }];
 };
-NICHT_IM_PROGRAMM.add('lounge-reisegruppe');
+NICHT_IM_PROGRAMM.add('lounge-reisegruppe').add(ZU);
 const auskunft = (id, at, name, text) => ({ id: `lounge-${id}`, karte: L, at, name, art: 'ansehen', rede: [{ sagt: text }] });
 
 export default {
   id: 'lounge', figuren, schichten: [bild],
-  ereignisse: [{ id: 'lounge-reisegruppe', name: 'Reisegruppe', chance: 0, still: true, dauer: 270 }],
+  ereignisse: [{ id: 'lounge-reisegruppe', name: 'Reisegruppe', chance: 0, still: true, dauer: 270 }, { id: ZU, name: 'Lounge geschlossen', chance: 0, still: true, dauer: 60 }],
   karten: [BAR],
   dinge: {
     'lounge-bordkarte': { name: 'Bordkarte, für einen Bus', text: 'Reihe 1, Fenster. Der Bus hat Vorhänge.', stapel: 4, bild: B('bordkarte') },

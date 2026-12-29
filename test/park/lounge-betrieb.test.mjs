@@ -6,6 +6,7 @@ import { spiel, F } from './einzug-spiel.mjs';
 import { park, setSimulation } from '../../js/park/simwelt.js';
 import { schritt } from '../../js/park/einzug/schritt.js';
 import bild from '../../js/park/lounge/bild.js';
+import { aufSeite } from '../../js/park/leitstand/tafel.js';
 import lounge from '../../js/park/lounge/index.js';
 
 const los = (opt = {}, x = 9, y = 9) => { const T = testWelt(opt); T.view('park-lounge', x, y); T.welt.stand.flags['eigentuemer-umbenannt'] = true; T.vor(1); return T; };
@@ -16,6 +17,15 @@ test('Rückweg: Uwe fährt vom Park in die Lounge, Detlef zurück; beide sind zu
   const T = testWelt(); T.view('park', 280, 420); T.welt.stand.flags['eigentuemer-umbenannt'] = true; T.vor(1); assert.equal(F(T, 'lounge-uwe').karte, 'park');
   T.welt.sprich('lounge-uwe'); wahl(T, /Zur Lounge/); T.welt.takt(100); assert.equal(T.e.versetzt.at(-1).karte, 'park-lounge');
   T.view('park-lounge', 9, 10); T.vor(1); assert.equal(F(T, 'lounge-detlef').karte, 'park-lounge'); T.welt.sprich('lounge-detlef'); wahl(T, /Einsteigen/); T.welt.takt(100); assert.equal(T.e.versetzt.at(-1).karte, 'park');
+});
+test('Leitstand: Unter „Park und Tag“ geht die Lounge zu und wieder auf. Zu heißt: kein Bus, Uwe sagt es, in der Lounge bringt Detlef einen noch zurück; die Ankunft bleibt davon frei', () => {
+  const T = testWelt(); T.view('park', 280, 420); T.welt.stand.flags['eigentuemer-umbenannt'] = true; T.vor(1);
+  const schalte = () => { T.welt.zu(); T.welt.tun({ tafel: aufSeite('park') }); const m = [...T.welt.blatt.html.matchAll(/data-id="(\d+)"[^>]*>([^<]*)</g)].find(q => /^Lounge am Flughafen/.test(q[2])); T.welt.tafel(m[1]); const h = T.welt.blatt.html; T.welt.zu(); T.vor(1); T.vor(1); return h; };
+  const bus = () => { const l = [], G = fakeG(); G.drawImage = im => l.push(im); const c = { karte: 'park', view: { x0: 280, y0: 410, x1: 295, y1: 425 }, TILE: 32, echt: 0, u: { x: 280, y: 422 }, s: T.welt.stand, v: { img: () => ({ width: 200, height: 90 }), loadImg() {} } }; bild.boden(G, c); return l.length + bild.licht(c).length; };
+  assert.equal(bus(), 2); assert.match(schalte(), /Lounge am Flughafen: zu/); assert.equal(bus(), 0); assert.match(JSON.stringify(lounge.gehoert(T.welt.kontext())), /ist zu/);
+  T.welt.sprich('lounge-uwe'); assert.match(T.welt.blatt.text, /Lounge ist zu/); assert.ok(!T.welt.blatt.wahl.some(o => /Zur Lounge/.test(o.text))); T.welt.zu();
+  T.view('park-lounge', 9, 10); T.vor(1); for (const id of ['sommer', 'waage', 'bar', 'tasche']) assert.equal(F(T, `lounge-${id}`), null, id); T.welt.sprich('lounge-detlef'); assert.match(T.welt.blatt.text, /auf Ihre Anordnung/); wahl(T, /Einsteigen/); T.welt.takt(100); assert.equal(T.e.versetzt.at(-1).karte, 'park');
+  T.view('park', 280, 420); T.vor(1); T.welt.sprich('lounge-uwe'); wahl(T, /wieder öffnen/); T.welt.zu(); T.vor(1); T.vor(1); assert.equal(bus(), 2); assert.ok(F(T, 'lounge-sommer')); assert.match(schalte(), /: zu/); assert.match(schalte(), /: offen/);
 });
 test('Rechnung: Kaffee ist frei, die Brezel kommt auf den Zettel, abgebucht wird erst bei Detlef', () => {
   const T = los({}, 10, 4), S = T.welt.stand; const nimm = id => { T.welt.oeffneKarte('lounge-bar'); T.welt.bestelle(id); for (let i = 0; i < 60 && T.welt.warte; i++) T.welt.takt(1000); T.welt.zu(); };
