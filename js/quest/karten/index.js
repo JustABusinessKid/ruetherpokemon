@@ -72,6 +72,16 @@ import k_park_polarhotel from './park-polarhotel.gen.js';
 import k_park_polarhotel_og1 from './park-polarhotel-og1.gen.js';
 import k_park_polarhotel_og2 from './park-polarhotel-og2.gen.js';
 import k_park_polarhotel_og3 from './park-polarhotel-og3.gen.js';
+import k_park_zentrale from './park-zentrale.gen.js';
+import k_park_zentrale_og1 from './park-zentrale-og1.gen.js';
+import k_park_zentrale_og2 from './park-zentrale-og2.gen.js';
+import k_park_kantine from './park-kantine.gen.js';
+import k_park_werkstatt from './park-werkstatt.gen.js';
+import k_park_sanitaet from './park-sanitaet.gen.js';
+import k_park_lager from './park-lager.gen.js';
+import k_park_energie from './park-energie.gen.js';
+import k_park_wc from './park-wc.gen.js';
+import k_park_lounge from './park-lounge.gen.js';
 export const KARTEN = {
   'stadt': k_stadt,
   'stadt-club': k_stadt_club,
@@ -143,4 +153,14 @@ export const KARTEN = {
   'park-polarhotel-og1': k_park_polarhotel_og1,
   'park-polarhotel-og2': k_park_polarhotel_og2,
   'park-polarhotel-og3': k_park_polarhotel_og3,
+  'park-zentrale': k_park_zentrale,
+  'park-zentrale-og1': k_park_zentrale_og1,
+  'park-zentrale-og2': k_park_zentrale_og2,
+  'park-kantine': k_park_kantine,
+  'park-werkstatt': k_park_werkstatt,
+  'park-sanitaet': k_park_sanitaet,
+  'park-lager': k_park_lager,
+  'park-energie': k_park_energie,
+  'park-wc': k_park_wc,
+  'park-lounge': k_park_lounge,
 };

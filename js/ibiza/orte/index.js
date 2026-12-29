@@ -71,6 +71,16 @@ import o_park_polarhotel from './park-polarhotel.gen.js';
 import o_park_polarhotel_og1 from './park-polarhotel-og1.gen.js';
 import o_park_polarhotel_og2 from './park-polarhotel-og2.gen.js';
 import o_park_polarhotel_og3 from './park-polarhotel-og3.gen.js';
+import o_park_zentrale from './park-zentrale.gen.js';
+import o_park_zentrale_og1 from './park-zentrale-og1.gen.js';
+import o_park_zentrale_og2 from './park-zentrale-og2.gen.js';
+import o_park_kantine from './park-kantine.gen.js';
+import o_park_werkstatt from './park-werkstatt.gen.js';
+import o_park_sanitaet from './park-sanitaet.gen.js';
+import o_park_lager from './park-lager.gen.js';
+import o_park_energie from './park-energie.gen.js';
+import o_park_wc from './park-wc.gen.js';
+import o_park_lounge from './park-lounge.gen.js';
 export const ZUSATZ_ORTE = {
   ...o_stadt,
   ...o_stadt_club,
@@ -142,4 +152,14 @@ export const ZUSATZ_ORTE = {
   ...o_park_polarhotel_og1,
   ...o_park_polarhotel_og2,
   ...o_park_polarhotel_og3,
+  ...o_park_zentrale,
+  ...o_park_zentrale_og1,
+  ...o_park_zentrale_og2,
+  ...o_park_kantine,
+  ...o_park_werkstatt,
+  ...o_park_sanitaet,
+  ...o_park_lager,
+  ...o_park_energie,
+  ...o_park_wc,
+  ...o_park_lounge,
 };
