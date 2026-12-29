@@ -1,14 +1,1 @@
-/* Park-Welt, Paket „bahnen“: Fahrgeschäfte. Alle Klassen beginnen mit .pw-bahnen- */
-
-/* Mitfahrt: schmales Blatt, damit man die Strecke sieht */
-.iw-blatt.iw-f-fahrt { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; padding: 8px 10px; }
-.iw-blatt.iw-f-fahrt .iw-kopfzeile { grid-column: 1; margin: 0; }
-.iw-blatt.iw-f-fahrt .iw-kopfzeile b { font-size: 15px; }
-.iw-blatt.iw-f-fahrt .iw-text { grid-column: 1; margin: 0; }
-.iw-blatt.iw-f-fahrt .iw-text:empty { display: none; }
-.iw-blatt.iw-f-fahrt .iw-stand { font: 700 17px/1.25 var(--font-pixel); font-variant-numeric: tabular-nums; }
-.iw-blatt.iw-f-fahrt .iw-anruf { grid-column: 1 / -1; }
-.iw-blatt.iw-f-fahrt .iw-bar { grid-column: 1 / -1; margin: 4px 0 0; }
-.iw-blatt.iw-f-fahrt .iw-fuss { grid-column: 2; grid-row: 1 / span 2; position: static; margin: 0; padding: 0; }
-/* Fotos im Mitfahr-Pass: zur Laufzeit gemalt */
-.iw-foto { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+/* Park-Welt, Paket „bahnen“: keine eigenen Regeln nötig (Fahrtblatt .iw-f-fahrt und gemalte Fotos .iw-foto, .iw-breit gehören zum Rahmen, css/ibiza/kern.css) */

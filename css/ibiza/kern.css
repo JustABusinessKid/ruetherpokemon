@@ -209,3 +209,16 @@ body:has(.q-screen.q-welt.active) .toasts { top: 34%; bottom: auto; }
 @media (max-height: 480px) and (min-width: 640px) { .q-screen.q-welt .q-msg { left: 262px; } .q-screen.q-welt:has(.iw-b-zustaende, .iw-b-rede) .q-msg { top: 8px; bottom: auto; } } /* neben der Uhr und den Zuständen, nicht darauf */
 /* Aktivität: Die Knöpfe bleiben stehen, auch wenn der Text darüber nicht ganz passt (Querformat, Anruf) */
 .iw-b-akt .iw-fuss { position: sticky; bottom: -10px; margin: 2px -10px -10px; padding: 6px 10px 10px; background: var(--paper); }
+/* Fahrt über mehrere Karten (aktivitaet.quer): schmales Blatt, damit man die Strecke sieht */
+.iw-blatt.iw-f-fahrt { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; padding: 8px 10px; }
+.iw-blatt.iw-f-fahrt .iw-kopfzeile { grid-column: 1; margin: 0; }
+.iw-blatt.iw-f-fahrt .iw-kopfzeile b { font-size: 15px; }
+.iw-blatt.iw-f-fahrt .iw-text { grid-column: 1; margin: 0; }
+.iw-blatt.iw-f-fahrt .iw-text:empty { display: none; }
+.iw-blatt.iw-f-fahrt .iw-stand { font: 700 17px/1.25 var(--font-pixel); font-variant-numeric: tabular-nums; }
+.iw-blatt.iw-f-fahrt .iw-anruf { grid-column: 1 / -1; }
+.iw-blatt.iw-f-fahrt .iw-bar { grid-column: 1 / -1; margin: 4px 0 0; }
+.iw-blatt.iw-f-fahrt .iw-fuss { grid-column: 2; grid-row: 1 / span 2; position: static; margin: 0; padding: 0; }
+/* Zur Laufzeit gemalte Bilder: im Album (eintrag.male) und groß über einem Gespräch (quelle.male mit breit) */
+.iw-foto, .iw-breit { display: block; width: 100%; height: auto; }
+.iw-breit { box-sizing: border-box; margin-bottom: 8px; border: 2px solid var(--ink); box-shadow: var(--shadow-sm); }

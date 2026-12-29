@@ -1626,7 +1626,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     camera();
     welt?.licht?.(vw, vh, rt); // ibiza:welt  Tag und Nacht (js/ibiza/licht.js): eigene Ebene zwischen Kronen und Beschriftung
     labels = []; weltBlasen = [];
-    if (zoom >= 0.45) for (const [lx, ly, lt] of st.mission.labels || []) label(lx * TILE, ly * TILE, lt, PAPER, 12); // v21: Ortsnamen (Ibiza-Vorschau), weit weg überlappen sie
+    if (zoom >= 0.45 && !welt?.blick?.()?.ohneSchilder) for (const [lx, ly, lt] of st.mission.labels || []) label(lx * TILE, ly * TILE, lt, PAPER, 12); // v21: Ortsnamen (Ibiza-Vorschau), weit weg überlappen sie
     g = gUnten;
     g.setTransform(1, 0, 0, 1, 0, 0);
     if (mapCv.baked) g.clearRect(0, 0, cv.width, cv.height); else { g.fillStyle = th.bg; g.fillRect(0, 0, cv.width, cv.height); } // gebacken: Boden liegt als Bilder darunter (boden.js)
