@@ -70,6 +70,10 @@ test('Fahrzeuglift: zu Fuß geht die Tür erst nach acht Sekunden Hub auf; mit d
   assert.ok(N.welt.knoepfe().some(k => k.id === 'gaenge-lift'), 'und kann wieder hinunter');
 });
 
+test('Jeder der vier Lifte ist als Ziel zu wählen, das Kart hält so, dass der Knopf „Lift“ da ist', () => {
+  for (const z of ZIELE.filter(q => q.art === 'fahrzeuglift')) { const T = gang(); rein(T); ruhig(); los(z); Object.assign(R.eigen, { s: Math.max(0, R.eigen.weg.len - 8) }); T.sek(12); assert.ok(!R.eigen.faehrt, z.name); assert.ok(T.welt.knoepfe().some(k => k.id === 'gaenge-lift'), `${z.name}: ${R.eigen.x}, ${R.eigen.y}`); }
+});
+
 test('Warnweste: Der Transporter hält mit mehr Abstand vor den Leuten', () => {
   const abstand = weste => { // 40 Felder gerader Gang, ein Mensch auf der Spur
     const w = { pts: [[0, 0, 0], [40, 0, 40]], len: 40, marken: [], stuecke: [] }, f = neu('transporter', 'ware', w, { s: 2, v: ARTEN.transporter.v }), p = stelle(w, 25, RECHTS); for (let i = 0; i < 150; i++) schritt(f, 1 / 30, { andere: [], leute: [[p.x, p.y]], weste }); return p.x - f.x; };

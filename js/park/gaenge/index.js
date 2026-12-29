@@ -25,15 +25,15 @@ const fahrzeuge = Object.fromEntries(IDS.map(id => [id, { name: KARTS[id].name, 
 // Hub in beide Richtungen: acht Sekunden im Schacht, dann erst geht die Tür auf. vorTuer fragt der Rahmen an jeder Tür (js/ibiza/welt.js darfDurch); mit Kart geht es über den Knopf
 const liftTuer = ziel => LIFTE.find(l => ziel === `park:${l.oben[0]},${l.oben[1]}` || new RegExp(`^${UNTEN}:`).test(ziel) && Math.hypot(+ziel.split(/[:,]/)[1] - l.unten[0], +ziel.split(/[:,]/)[2] - l.unten[1]) < 4);
 function vorTuer(k, { ziel, nochmal }) {
-  const l = typeof ziel === 'string' && liftTuer(ziel), u = k.u; if (!l || !nochmal || k.karte !== UNTEN && k.karte !== 'park') return true;
+  const l = typeof ziel === 'string' && liftTuer(ziel); if (!l || !nochmal || k.karte !== UNTEN && k.karte !== 'park') return true;
   if (R.durch === ziel) { R.durch = null; return true; } // der Hub ist vorbei
-  if (!R.hub) hebe({ u }, l, k.karte === UNTEN, () => { R.durch = ziel; nochmal(); });
+  if (!R.hub) hebe(l, k.karte === UNTEN, () => { R.durch = ziel; nochmal(); });
   return false;
 }
 const nachtruhe = k => { const u = parkuhr(k), m = u?.minute ?? k.l.min % 1440; return m < 540 || m >= 1200; }; // Karts fahren oben nur, solange keine Gäste da sind
 const stelle = k => { const u = R.u; return u && amLift(k.karte, u.x, u.y); };
 const liftKnopf = k => { const l = stelle(k), hinauf = k.karte === UNTEN; if (!l) return; if (hinauf && !nachtruhe(k)) return void wirke({ sagt: 'Oben sind Gäste. Karts fahren nur vor neun und nach acht am Abend hinauf. Zu Fuß geht es immer.' }, k);
-  const id = k.s.in; hebe({ u: R.u }, l, hinauf, () => { R.mit = { id, karte: hinauf ? 'park' : UNTEN, w: Math.PI / 2 }; R.weiter = k0 => wirke({ versetze: { karte: hinauf ? 'park' : UNTEN, at: hinauf ? [l.oben[0], l.oben[1] + 1] : l.unten.map(Math.floor) } }, k0); }); };
+  const id = k.s.in; hebe(l, hinauf, () => { R.mit = { id, karte: hinauf ? 'park' : UNTEN, w: Math.PI / 2 }; R.weiter = k0 => wirke({ versetze: { karte: hinauf ? 'park' : UNTEN, at: hinauf ? [l.oben[0], l.oben[1] + 1] : l.unten.map(Math.floor) } }, k0); }); };
 const knoepfe = [
   { id: 'gaenge-wohin', name: 'Wohin?', wenn: k => drin(k) && k.karte === UNTEN, wirkung: k => { wirke({ tun: { rede: { ...fahrzeuge[k.s.in].tun.rede } } }, k); } },
   { id: 'gaenge-lift', name: 'Lift', wenn: k => drin(k) && !R.hub && !!stelle(k), wirkung: liftKnopf },

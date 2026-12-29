@@ -6,7 +6,7 @@ import { linien } from '../sim/netze/index.js';
 import { park } from '../simwelt.js';
 import { KNOTEN, KANTEN, TORE, ZUGAENGE, FELD, stelle, kmh } from '../gaenge/netz.js';
 import { ARTEN, RECHTS } from '../gaenge/fahren.js';
-import { R, takt, geparkt, KARTS, UNTEN, HUB, inKart, LIFTE } from '../gaenge/kart.js';
+import { R, takt, geparkt, KARTS, UNTEN, HUB, inKart, ZIELE } from '../gaenge/kart.js';
 
 const INK = '#1F2A33', T = 32, HAUT = ['#F0C8A0', '#C98F62', '#8A5A3C', '#E2B08A'];
 // ---------- Körper ----------
@@ -115,7 +115,7 @@ export const unten = {
 };
 // Der Hub: Schachtwände ziehen vorbei, die Warnleuchten drehen sich, am Ende wird es hell (hinauf) oder dunkel (hinab)
 function maleHub(g, c, h) {
-  const x = h.x * T, y = h.y * T, p = 1 - h.rest / HUB, B = 2.6 * T, H = 3.4 * T, v = c.view, rand = [[v.x0 * T, v.y0 * T, (v.x1 - v.x0) * T, y - H - v.y0 * T], [v.x0 * T, y + H, (v.x1 - v.x0) * T, v.y1 * T - y - H], [v.x0 * T, y - H, x - B - v.x0 * T, 2 * H], [x + B, y - H, v.x1 * T - x - B, 2 * H]];
+  const x = h.x * T, y = h.y * T, p = 1 - h.rest / HUB, B = 2.4 * T, H = 2.9 * T, v = c.view, rand = [[v.x0 * T, v.y0 * T, (v.x1 - v.x0) * T, y - H - v.y0 * T], [v.x0 * T, y + H, (v.x1 - v.x0) * T, v.y1 * T - y - H], [v.x0 * T, y - H, x - B - v.x0 * T, 2 * H], [x + B, y - H, v.x1 * T - x - B, 2 * H]];
   g.fillStyle = `rgba(10,13,16,${Math.min(0.93, p * 5, (1 - p) * 5 + 0.2)})`; for (const r of rand) g.fillRect(...r); // ringsum dunkel: nur noch der Schacht
   const s = (h.hinauf ? 1 : -1) * (c.t / 9) % 64; for (const q of [x - B - 14, x + B]) { g.fillStyle = '#59636B'; g.fillRect(q, y - H, 14, 2 * H); for (let i = -1; i < 2 * H / 64 + 1; i++) { const a = y - H + i * 64 + ((s + 64) % 64), z0 = Math.max(y - H, a), z1 = Math.min(y + H, a + 32); if (z1 > z0) { g.fillStyle = '#F2C230'; g.fillRect(q + 2, z0, 10, z1 - z0); } } }
   g.strokeStyle = '#F2C230'; g.lineWidth = 5; g.strokeRect(x - B, y - H, 2 * B, 2 * H);
@@ -126,7 +126,7 @@ function maleHub(g, c, h) {
 
 // ---------- Röntgenblick (Karte park) ----------
 export const NETZE = [['strom', 'Strom'], ['daten', 'Daten'], ['wasser', 'Wasser'], ['trinkwasser', 'Trinkwasser'], ['waerme', 'Fernwärme'], ['kaelte', 'Kälte']];
-const RAUM = Object.entries(ORTE).filter(([id, o]) => id.startsWith(`${UNTEN}.`) && !['gang', 'gangstueck', 'kreuzung', 'zugang', 'fahrzeuglift'].includes(o.kind)).map(([, o]) => ({ name: o.name.split(' · ')[0], r: o.rect }));
+const RAUM = ZIELE.filter(z => z.art !== 'zugang' && z.art !== 'fahrzeuglift').map(z => ({ name: z.name, r: ORTE[z.id].rect }));
 let rohre = null, rohreAb = 0;
 export function rohrnetz(k) { const S = park(k); if (!S?.z?.m?.netze) return null; try { const l = linien(S.z.m.netze, { PARK, lies: S.lies }); return NETZE.flatMap(([n], i) => l[n].filter(q => q.art !== 'anschluss').map(q => ({ netz: n, farbe: q.farbe, zustand: q.zustand, i, a: q.punkte[0].map(z => z / FELD), b: q.punkte[1].map(z => z / FELD) }))); } catch { return null; } }
 const strich = (g, a, b, f, d) => { g.strokeStyle = f; g.lineWidth = d; g.beginPath(); g.moveTo(a[0] * T, a[1] * T); g.lineTo(b[0] * T, b[1] * T); g.stroke(); };
@@ -147,4 +147,3 @@ export const roentgen = {
   },
 };
 export default [unten, roentgen];
-export { LIFTE };
