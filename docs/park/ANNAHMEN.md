@@ -189,6 +189,14 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P112 | `hafenstadt`: Hafenkleidung (Streifenhemd, Wollmütze, Tuch) tragen alle, die im Hafen arbeiten; Rike bleibt im Taucheranzug, der Kapitän in Uniform, die Buden am Hansaplatz in Mantel, Schal und Mütze | `js/park/hafenstadt/hilfe.js` `TRACHT` |
 | P113 | `hafenstadt`: Der Wetterschutz am Weihnachtsmarkt ist ein Glasdach auf Holzpfosten (169 bis 173, 114,6 bis 117,2). Es wirkt nur, wenn die ganze Gruppe darunter steht | `js/park/hafenstadt/winter.js` `DACH` |
 | P114 | `hafenstadt`: Bei Räumung steht der Kapitän als Letzter auf dem Steg, bei Gewitter sitzt er in der Kneipe. Die Lichtbilder ab 20:00 Uhr sagt die Räumung nicht ab | `js/park/hafenstadt/show.js`, `leute.js` |
+| P61 | `polar`: Preise am Schokoladenwagen: Schokolade 4,50 Euro, groß 6,50, mit Schuss 7,50, Beerenpunsch 4,90, Waffel 5,50. Bruna schreibt an und kassiert einmal; auf den Deckel passen 14 Striche, wer nichts hat, spült 40 Minuten | `js/park/polar/kaelte.js` `karten` |
+| P62 | `polar`: In der Eisbar sind es minus fünf Grad. Kälte läuft von 0 bis 100: im Dorf nach rund 45 Minuten „Fröstelt“, in der Eisbar nach gut 10; jedes Haus wärmt. Folgen sind nur langsamere Beine, blasseres Bild und weniger Glück an der Wand | `kaelte.js` `umwelt`, `zustaende` |
+| P63 | `polar`: Der Umhang ist eine Leihgabe ohne Pfand. Zurück geht er an Runa oder an Lauritz in der Klimaschleuse, sonst holt ihn die Eisbar über Nacht | `kaelte.js` `runaWahl`, `on.tag` |
+| P64 | `polar`: Das Polarlicht der Halle wechselt alle 20 Minuten Farbe und Form, ab 20 Uhr ruhiger, nach 23 Uhr auf Nachtstufe. Von Hand gestellt hält es 20 Minuten. Die Krone gibt es nur von Hand | `js/park/polar/decke.js` |
+| P65 | `polar`: Die Eiswand kostet nichts und ist von 9 bis 20 Uhr offen. Blau, Violett, Weiß sind leicht, mittel, schwer; wer abrutscht, hängt im Seil und steht wieder unten | `js/park/polar/wand.js` |
+| P66 | `polar`: Alle Mitmachstationen sind frei. Eine falsch gedeutete Schicht lässt sich am nächsten Tag neu bohren. Ausweis und Jacken gibt es nach allen vier Stationen | `js/park/polar/lager.js` |
+| P67 | `polar`: Nachts, wenn alle weg sind, läuft in der Halle ein echter Polarfuchs. Er steht auf keiner Liste | `js/park/polar/figuren.js` |
+| P68 | `polar`: Zum Wärmen gibt es am Dorfplatz vier Feuerschalen und unten am Steg das große Feuer. Die übrigen Feuer der Karte stehen im abgezäunten Schnee oder im Reich der Maschinen und gehören nicht dazu. Fotomotive haben je einen Moment (Tag, Dämmerung, Laternen, Farbe der Decke, jemand in der Wand), der Hinweis nennt ihn | `js/park/polar/grund.js` `SCHALEN`, `album.js` `motive` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
