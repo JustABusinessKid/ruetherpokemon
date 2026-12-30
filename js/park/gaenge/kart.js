@@ -130,7 +130,7 @@ export function takt(c, dt) {
   const leute = f ? [] : c.v.st.units.map(u => [u.x, u.y]), weste = !f && traeger(s, 'gaenge-warnweste').length > 0;
   const steht = geparkt(s, c.L, UNTEN).filter(q => amGang([q.x, q.y]).d < 1.6).map(q => ({ ...q, art: KARTS[q.id].art || 'gruppe', klasse: 'technik', eigen: true, v: 0, still: 99 })); // auf der Fahrbahn abgestellt: Die anderen fahren links vorbei
   for (let i = 0; i < n; i++) {
-    for (const e of R.V.takt(h, { p, min: R.min, eigen: f?.weg ? f : null, steht, leute, weste, zu: nr => R.tor[nr] > 0.25, gesperrt: R.sperren, einsatz: R.einsatz, tore: R.tore })) andere(c, e);
+    for (const e of R.V.takt(h, { p: R.um || p, min: R.min, eigen: f?.weg ? f : null, steht, leute, weste, zu: nr => R.tor[nr] > 0.25, gesperrt: R.sperren, einsatz: R.einsatz, tore: R.tore })) andere(c, e);
     if (f && !f.faehrt) { f.hat = []; f.still = (f.still || 0) + h; } // steht: hält keine Kreuzung mehr frei
     if (!f?.faehrt) continue;
     f.gas = R.gas; f.bremse = R.bremse; f.vmax = z.akku[id].p < MATT ? feld(10) : undefined; const s0 = f.s;

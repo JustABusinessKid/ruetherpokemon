@@ -32,6 +32,12 @@ Schreibtisch und Pult im Büro (`park-gaenge.buero`), Eigentümersuite (`park-ha
 - `aufSeite('<seite>', …)` aus `tafel.js`: dieselbe Tafel, gleich auf einer Seite (`wirkung: { tun: { tafel: aufSeite('preise') } }`). `spruch(v)`, `optionName(e, i)`, `ortVon(c, e)`, `berichtZeilen(B)`, `klar(t)`, `satz(t)`, `ansage(t)`, `euro(n)`, `CHEF`.
 - Merker, die die Tafel setzt: `sim-modus`; auf der Seite „Umbauten“ `eigentuemer-jahreszeit` (`fruehling`, `sommer`, `halloween`, `winter` aus `js/park/jahreszeit/jahr.js`; fehlt er, ist Februar) und `eigentuemer-phase2` (`an`).
 
+## Ansichten
+
+- Investorenflug (`flug.js`): Aktivität und Bildschicht `leitstand-flug`, 90 Sekunden, davon 57 über der Karte `park`, dann `park-gaenge`; Moshe spricht über Funk, mit den Gästezahlen der Simulation. Start: „Park und Tag“ oder „Was zeigst du den
+  Investoren?“ bei Moshe. `lage(t)` sagt, wo die Kamera nach t Sekunden ist. Die Gruppe steht derweil, unten in der Sicherheitszentrale, danach wieder dort, wo sie vorher war. Bei Gewitter nicht (`betriebshof/haus.js` `fliegbar`).
+- Parkplan (`plan.js`): Ebenen `leitstand-namen`, `-masse`, `-wege`, für jeden sichtbar. Rahmen: Eine Plan-Ebene kann `texte: [[x, y, 'Aufschrift', erst herangeholt?]]` tragen (`js/ibiza/ui.js` `maleTexte`).
+
 ## Liest
 
 `js/park/simwelt.js` (alle sechs Module), `ORTE` und `PARK` für Sprungziele. Die Pakete `jahreszeit`, `phase2`, `dschungel` (Frühling), `maschinen` (Halloween) nur daraufhin, ob sie gefüllt sind: Ein leeres Paket bekommt

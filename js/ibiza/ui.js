@@ -38,6 +38,13 @@ export function maleEbenen(g, ebenen, an, k) {
     for (const [x, y] of e.punkte || []) { g.fillStyle = '#1E2A22'; g.fillRect(x * k - 7, y * k - 7, 14, 14); g.fillStyle = c; g.fillRect(x * k - 4, y * k - 4, 8, 8); }
   }
 }
+/** Aufschriften der eingeschalteten Ebenen, über den Zeichen der Orte. e.texte: [[x, y, 'Aufschrift', erst herangeholt?], …], das Wichtigste zuerst; was auf einer anderen läge, bleibt weg */
+export function maleTexte(g, ebenen, an, k, nah, W = Infinity) {
+  const voll = []; for (const e of ebenen || []) if (an.has(e.id)) for (const [x, y, t, erst] of e.texte || []) { if (erst && !nah) continue;
+    g.font = '900 20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(t).width / 2 + 5, X = Math.max(w, Math.min(W - w, x * k)), Y = y * k; if (voll.some(q => Math.abs(q[0] - X) < q[2] + w && Math.abs(q[1] - Y) < 24)) continue;
+    voll.push([X, Y, w]); g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = '#1E2A22'; g.strokeText(t, X, Y); g.fillStyle = farbe(e.farbe); g.fillText(t, X, Y);
+  }
+}
 
 export function createUi(stage, welt) {
   const el = Object.assign(document.createElement('div'), { className: 'iw hidden' });
@@ -147,6 +154,7 @@ export function createUi(stage, welt) {
     maleEbenen(g, b.ebenen, ebenenAn, k);
     for (const o of b.orte) if (o.ort !== b.wahl) kasten(o.x * k, o.y * k, 6, farbe(o.farbe));
     const w = b.orte.find(o => o.ort === b.wahl);
+    maleTexte(g, b.ebenen, ebenenAn, k, planNah, W);
     if (w) { kasten(w.x * k, w.y * k, 11, '#B03B2B'); kasten(w.x * k, w.y * k, 4, '#F2C94C'); }
     b.leute.forEach((l, i) => { kasten(l.x * k, l.y * k, 17, i === b.leute.length - 1 ? '#F2C94C' : '#F4E8C8'); if (im[i]) g.drawImage(im[i], l.x * k - 15, l.y * k - 15, 30, 30); }); // der Gesteuerte liegt oben, golden
     cv.onclick = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * B, y = (e.clientY - r.top) / r.height * B, o = [...b.orte].sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0]; if (o && Math.hypot(o.x - x, o.y - y) < 14) welt.plan(o.ort); };

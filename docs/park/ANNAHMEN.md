@@ -294,6 +294,8 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | essen 4 | `betriebshof`: Eine Kantine, eine Karte. Brömmes Currywurst und Oksanas Suppe stehen darauf, sobald sie entschieden sind (Ort zu belegschaft-4 geändert) | `js/park/betriebshof/arbeit.js` |
 | essen 5 | `kueche`: An Hildegards langen Tisch kommt um sechs ohne Buch und Sakko, wem sie selbst Bescheid gesagt hat; alle anderen bringt Madame Zineb im Leihsakko hin | `js/park/kueche/lokale/dschungel.js` `geladen` |
 | essen 6 | Privat und in Sats bleibt, was kein Lokal verkauft: Moshes und Ramonas Straßenhandel, Forderungen der Rubberts, Opfergabe, Münzen | jeweiliges Paket |
+| rest 1 | Der Investorenflug ist kein Film: Die Kamera wandert neunzig Sekunden durch die laufende Welt, 57 oben, 33 in den Gängen; Moshe spricht dazu | Auftrag Kapitel 17 nennt nur Dauer und Strecke |
+| rest 2 | Namen, Maße und Wege stehen auf dem Parkplan für jeden, die Technikebenen nur mit Generalschlüssel; im ganzen Plan nur Welten und Plätze, der Rest mit „Näher heran“ | 412 Punkte Breite |
 
 ## Offene Punkte, die im Auftrag fehlen
 

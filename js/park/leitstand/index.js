@@ -3,6 +3,8 @@
 import { park } from '../simwelt.js';
 import { stunde } from '../einzug/schritt.js';
 import { TAFEL, aufSeite } from './tafel.js';
+import { FLUG, flug, schicht } from './flug.js';
+import { planEbenen } from './plan.js';
 
 const auf = { tafel: TAFEL }, wand = (id, ort, platz, name, mehr = {}) => ({ id: `leitstand-${id}`, ort, platz, name, zeichen: 'karte', art: 'machen', tun: auf, ...mehr }); // art: Ein Schaltpult probiert man aus, es trägt nicht dasselbe Auge wie die Urkunde daneben
 const offen = k => park(k)?.lies('leitung')?.entscheidungen.length ?? 0;
@@ -10,7 +12,7 @@ const offen = k => park(k)?.lies('leitung')?.entscheidungen.length ?? 0;
 const knopf = (id, name, wenn) => ({ id: `leitstand-${id}`, name, wenn: { alle: [{ hat: 'leitstand-tafel' }, wenn] }, wirkung: { tun: auf } });
 
 export default {
-  id: 'leitstand',
+  id: 'leitstand', aktivitaeten: { [FLUG]: flug }, schichten: [schicht], planEbenen,
   dinge: { 'leitstand-tafel': { name: 'Leitstand-Tafel', text: 'Der ganze Park auf einer Glasplatte. Christian wischt sie öfter ab, als er sie benutzt.', zeichne: { form: 'karte', farbe: '#7FE0F0' }, benutzen: { name: 'Leitstand öffnen', wirkung: { tun: auf }, bleibt: true } } },
   punkte: [
     wand('buero', 'park-gaenge.buero', 'leitstand', 'Leitstand', { wenn: { hat: 'leitstand-tafel' } }),

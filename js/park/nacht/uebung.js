@@ -70,7 +70,7 @@ const RUNDEN = [ // [x, y, was der Schirm meldet, wozu es gehört (Eintrag in �
   [[265.5, 363.5, 'Start vom Verteilerplatz. Akku voll.'], [255, 310, 'Kesselplatz von oben. Die Rohre leuchten im Wärmebild.', 'ventil', 'park.kesselplatz'], [281.5, 231, 'Tunnel zur Schlucht. Der Funk kommt doppelt zurück.', 'echo', 'park.tor-schlucht'], [315.5, 179.5, 'Tempelplatz. Zwei Augen auf dem Tor. Sie blinzeln langsam.', 'eule', 'park.tempelplatz'], [396.5, 237.5, 'Dorfplatz. Alles dunkel, keine Spuren.', 'nordlicht', 'park.dorfplatz'], [418.5, 189.5, 'Familienachterbahn. Steht. Kühlt.'], [430.5, 300, 'Der Rand des Dorfs. Dahinter nur Wald.'], [430.5, 376.5, 'Landeplatz. Hier ist der Himmel am größten.', 'schnuppe', 'park.heli']],
 ];
 const TEMPO = 8.5;
-const laenge = r => r.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - r[i][0], p[1] - r[i][1]), 0);
+export const laenge = r => r.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - r[i][0], p[1] - r[i][1]), 0);
 export function flug(r, d) { // nach d Feldern: Ort, Richtung und die letzte Station
   let i = 0; for (; i < r.length - 2; i++) { const l = Math.hypot(r[i + 1][0] - r[i][0], r[i + 1][1] - r[i][1]); if (d <= l) break; d -= l; }
   const a = r[i], b = r[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]), f = Math.min(1, d / l); return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, r: [(b[0] - a[0]) / l, (b[1] - a[1]) / l], bei: f > 0.92 ? b : a };

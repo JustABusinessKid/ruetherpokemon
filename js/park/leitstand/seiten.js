@@ -11,6 +11,8 @@ import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { FLAGGE, JAHR, jahr } from '../jahreszeit/jahr.js';
 import { baut } from '../phase2/bild.js';
 import { bestellbar, bestellen } from '../einzug/finale.js';
+import { fliegbar } from '../betriebshof/haus.js';
+import { FLUG } from './flug.js';
 import { tageszettel } from '../kueche/zettel.js';
 
 export const euro = n => `${n.toLocaleString('de-DE', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`; // auch auf der Preistafel an den Kassen: eine Zahl, eine Schreibweise
@@ -262,7 +264,7 @@ function parkSeite(c, L) {
     { n: 'Einlassstopp', t: 'Gäste gleichzeitig', w: zahl(L.einlassgrenze), minus: l('einlassgrenze', { wert: L.einlassgrenze - 500 }), plus: l('einlassgrenze', { wert: L.einlassgrenze + 500 }) },
     { n: 'Premium Day', t: `heute ${K.premium.verkauft} verkauft`, w: `${K.premium.plaetze}`, minus: l('kontingent', { was: 'premium', wert: K.premium.plaetze - 20 }), plus: l('kontingent', { was: 'premium', wert: K.premium.plaetze + 20 }) }, { n: 'VIP', t: `heute ${K.vip.verkauft} verkauft`, w: `${K.vip.plaetze}`, minus: l('kontingent', { was: 'vip', wert: K.vip.plaetze - 1 }), plus: l('kontingent', { was: 'vip', wert: K.vip.plaetze + 1 }) },
     { n: 'Saison', t: 'Antippen wechselt den heutigen Tag', w: SAISON[L.saison], tu: tu('leitung', { art: 'saison', sorte: rund(SAISON, L.saison) }, `Heute gilt: ${SAISON[rund(SAISON, L.saison)]}.`) }, { n: 'Ein Euro', t: L.satsJeEuro === kurs ? 'Kurs von heute' : `Kurs von heute: ${zahl(kurs)}. Antippen übernimmt ihn.`, w: `${zahl(L.satsJeEuro)} Sats`, f: L.satsJeEuro === kurs ? '' : 'gelb', tu: l('kurs', { satsJeEuro: kurs }) }],
-    knoepfe: [bestellbar(c.k) && { n: 'Alte Direktion heute bestellen', f: 'gold', tu: c => { bestellen(c.k); return false; } }, { n: 'Planspiel', tu: seite('planspiel') }, SCHALTER().length && { n: 'Umbauten', tu: seite('schalter') },
+    knoepfe: [bestellbar(c.k) && { n: 'Alte Direktion heute bestellen', f: 'gold', tu: c => { bestellen(c.k); return false; } }, { n: 'Planspiel', tu: seite('planspiel') }, SCHALTER().length && { n: 'Umbauten', tu: seite('schalter') }, fliegbar(c.k.l) && { n: 'Investorenflug', tu: c => { c.k.meld.push({ art: 'auftrag', was: 'tun', v: { aktivitaet: FLUG } }); return false; } },
       { n: `Lounge am Flughafen: ${zuLounge(c) ? 'zu' : 'offen'}`, tu: c => { const auf = zuLounge(c); if (auf) delete c.k.s.flags[LOUNGE]; else c.k.s.flags[LOUNGE] = 'zu'; c.zu.sagt = { ok: true, t: auf ? 'Frau Sommer schließt auf. Der Bus fährt wieder.' : 'Frau Sommer schließt ab. Der Bus fährt in die Halle, Uwe bleibt stehen.' }; } }].filter(Boolean) };
 }
 function planspiel(c, L, G) {
