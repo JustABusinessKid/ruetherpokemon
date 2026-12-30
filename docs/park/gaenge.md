@@ -245,8 +245,8 @@ Stand 29.12.2026. 80 Punkte, 49 Figuren, 7 Tätigkeiten, 7 Fahrzeuge, 3 Knöpfe,
 | Verkehr rund um die Gruppe nach Tageszeit; bei Einsatz ein Rettungswagen | `verkehr.js` |
 | Kart: Ziel wählen oder auf den Boden tippen, Gas, Bremse mit Spur, Ladung, Fahrzeuglift, Brandtore. Sechs Viersitzer und eine Kehrmaschine. Rempler zählen nur mit Gas; beim dritten am Tag steigt die Gruppe aus, ein Kollege fährt das Kart heim, den Schlüssel gibt es nach der Unterweisung bei Herrn Radtke | `kart.js`, `css/park/gaenge.css` |
 | Zutritt: Kartenleser an 27 Türen, Streifen als Figuren, Schlupftür, Buch der Durchgänge, offene Türen | `zutritt.js` |
-| Kartenleser: jeden Tag fällt einer der 27 aus, das Ticket geht in derselben Minute raus, Frau Orlowski steht davor; Protokoll 90 Tage, Hand statt Karte freiwillig | `leser.js` |
-| Räume: 6:45 holen acht Leute aus den vier Teillagern, Akte je Anlage am Prüfbuch, lebender Schirm in der Wasseraufbereitung, Zweitsystem, Löschgas, Kälte, Wasser, Laborprobe, Bahnwagen, Lager, Ruheräume, Umkleiden, Kaffee, Personal | `raeume.js` |
+| Kartenleser: jeden Tag fällt einer der 27 aus (23 Türen, vier Fahrzeuglifte), das Ticket geht in derselben Minute raus, Frau Orlowski steht davor; Protokoll 90 Tage, Hand statt Karte freiwillig | `leser.js` |
+| Räume: 6:45 holen acht Leute aus den vier Teillagern, Akten aller 30 Anlagen am Prüfbuch zum Blättern, lebender Schirm in der Wasseraufbereitung, Zweitsystem, Löschgas, Kälte, Wasser, Laborprobe, Bahnwagen, Lager, Ruheräume, Umkleiden, Kaffee, Personal | `raeume.js` |
 | Plan-Ebenen Gänge, Strom, Wasser, Wärme, Daten, Sicherheit, Rettung; ist eine Leitung kaputt, kommt in Rot „Schaden“ dazu | `plan.js` |
 | Bild unten, Röntgenblick oben | `js/park/bild/gaenge.js` |
 

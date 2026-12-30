@@ -11,6 +11,7 @@ import { spiel } from '../../js/park/sicherheit/buehne.js';
 import * as Stege from '../../js/park/sicherheit/stege.js';
 import { ALLE, sekBeiMeter, wagenBei } from '../../js/park/bahnen/plan.js';
 import { haltepunkte } from '../../js/park/bahnen/lauf.js';
+import { TAFEL } from '../../js/park/leitstand/tafel.js';
 
 const R = KARTEN.park.layouts[0].map, was = (x, y) => R[Math.floor(y)]?.[Math.floor(x)];
 test('Streife: Der Ring liegt auf der Straße, hat rund 1,8 km und kommt an neun der zehn Notausgänge vorbei', t => {
@@ -73,4 +74,18 @@ test('Stege: An jedem Haltepunkt jeder Schienenbahn und alle fünfzig Meter an B
   }
   assert.deepEqual(gelaende.sort(), ['dive 646', 'dive 669', 'rafting 72', 'rundfahrt 288'], 'nur hier endet die Treppe auf dem Betriebsgelände statt auf einem Weg');
   let n = 0; for (const e of ['boden', 'kronen']) Stege.default[e]({ fillRect() { n++; } }, { karte: 'park', view: { x0: 0, y0: 0, x1: 560, y1: 560 }, hell: { sonne: [0.3, 0.3, 0.4] } }); assert.ok(n > 500); t.diagnostic(`${l.length} Stege, ${l.length - gelaende.length} Treppen enden auf einem Weg oder Hallenboden, ${gelaende.length} auf dem Gelände der Bahn`);
+});
+test('Zaun und Sichtschutz: Hinaus geht es nur durch Stahltor, zehn Notausgänge und zwei Serviceeingänge; vom Besucherbereich sieht keiner in den Betriebshof', t => {
+  const T = testWelt(); T.view(); const G = T.welt.figuren.N.G.park, tore = Object.entries(ORTE).filter(([id, o]) => o.map === 'park' && (['notausgang', 'serviceeingang'].includes(o.kind) || id === 'park.tor')), start = ORTE['park.verteilerplatz'].spots.treff[0].map(Math.floor); assert.equal(tore.length, 13);
+  const lauf = zu => { const e = new Uint8Array(G.w * G.h), S = [start]; while (S.length) { const [x, y] = S.pop(), i = y * G.w + x; if (x < 0 || y < 0 || x >= G.w || y >= G.h || e[i] || zu(x, y) || !G.frei(x, y)) continue; e[i] = 1; S.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); } return e; }, in_ = l => (x, y) => l.some(([, o]) => x >= o.rect[0] && x <= o.rect[2] && y >= o.rect[1] && y <= o.rect[3]);
+  const innen = lauf(in_(tore)), alles = lauf(() => false), draussen = ([x, y]) => alles[Math.floor(y) * G.w + Math.floor(x)] && !innen[Math.floor(y) * G.w + Math.floor(x)]; assert.ok(St.RING.every(draussen), 'die Ringstraße liegt vor dem Zaun'); assert.ok(innen.reduce((a, b) => a + b, 0) > 10000);
+  // Sichtlinien: jedes siebte Feld des Hofs gegen jedes neunte der Besucherwege, bis 140 Meter
+  const [x0, y0, x1, y1] = ORTE['park.betrieb'].rect, hof = [], gast = []; for (let y = 0; y < G.h; y++) for (let x = 0; x < G.w; x++) { const i = y * G.w + x; if (innen[i]) { assert.ok(!(x >= x0 && x <= x1 && y >= y0 && y <= y1), 'kein Besucherweg im Hof'); if ((x * 7 + y) % 9 === 0) gast.push([x, y]); } else if (alles[i] && x >= x0 && x <= x1 && y >= y0 && y <= y1 && (x * 5 + y) % 7 === 0) hof.push([x, y]); }
+  hof.push(...tore.filter(([, o]) => o.kind === 'serviceeingang').map(([, o]) => [(o.rect[0] + o.rect[2]) >> 1, (o.rect[1] + o.rect[3]) >> 1])); let n = 0; for (const [x, y] of hof) for (const [a, b] of gast) { const d = Math.hypot(a - x, b - y); if (d > 110) continue; n++; let zu = false; for (let q = 0.5; q < d && !zu; q += 0.5) zu = '#T'.includes(was(x + 0.5 + (a - x) * q / d, y + 0.5 + (b - y) * q / d)); assert.ok(zu, `${a}/${b} sieht ${x}/${y}`); }
+  assert.ok(hof.length > 200 && n > 10000, `${hof.length} ${n}`); t.diagnostic(`${n} Sichtlinien, keine offen`);
+});
+test('Personenzählung: Die Zentrale kennt die Zahl im Park, der Leitstand zeigt sie je Welt, und beide zählen dieselben Gäste', () => {
+  const T = testWelt(); T.view(); T.e.save.flags['sim-modus'] = 'simulation'; T.welt.stelle({ zeit: '12:40' }); T.vor(1); const k = T.welt.kontext(), G = park(k).lies('gaeste'), Z = park(k).lies('sicherheit').technik.zaehlung, welten = Object.entries(G.bereiche);
+  assert.ok(welten.length >= 4 && welten.every(([, b]) => b.personen > 0), JSON.stringify(G.bereiche)); assert.ok(Math.abs(Z.gesamt - G.imPark) <= G.imPark * 0.02, `${Z.gesamt} in der Zentrale, ${G.imPark} im Park`); const summe = welten.reduce((n, [, b]) => n + b.personen, 0); assert.ok(Math.abs(summe - G.imPark) <= G.imPark * 0.02, `${summe} in den Welten, ${G.imPark} im Park`);
+  const b = TAFEL.male(k, { neu: true, weg: [['gaeste']] }), text = b.html.replace(/<[^>]*>/g, ' '); for (const [, w] of welten.filter(([id]) => id !== 'eingang' && id !== 'betrieb')) assert.ok(text.includes(w.personen.toLocaleString('de-DE')), `${w.personen} fehlt: ${text}`);
 });
