@@ -1,7 +1,8 @@
 // Park-Welt, Paket „shops“: die vier Läden. Karte, Personal, Waren. Verkauft wird auf den Eigentümerzettel (../kueche/zettel.js), Großes bringt der Bote (./bote.js).
 import { hhmm, rnd, traegt, als } from '../../ibiza/kern.js';
 import { ZETTEL, lage, dienst, und } from '../kueche/bau.js';
-import { park, parkuhr } from '../simwelt.js';
+import { park, parkuhr, oeffnet } from '../simwelt.js';
+import { LADENTAG, uhrwort } from '../oeffnung.js';
 import { schicke, sendbar, besitzt } from './bote.js';
 
 const BILD = 'park/shops/', ZEITEN = [['09:00', '20:00']];
@@ -111,8 +112,8 @@ export function laden(L) {
     dinge,
     stellbar: L.waren.filter(w => w[5].stellt).map(([w, name, , , , x, gross]) => ({ gross, id: `shops-${w}`, bild: BILD + w, name, ...x.stellt })),
     punkte: L.stellen.map((s, i) => ({ id: `${id}-k${i}`, name: s.name || L.name, zeichen: 'karte', klein: i > 0, ...s, tun: { karte: id } })),
-    figuren: L.leute.map(p => ({ id: `${id}-${p.k}`, name: p.name, look: { kurz: false, ...p.look }, tags: ['personal', 'verkauf'], versatz: 0, zeigName: true, tag: dienst(l, p), ...(p.nah && { nah: [{ r: 3, wenn: offenJetzt, sagt: p.nah }] }), ...(p.plausch && { plausch: p.plausch }), rede: [
-      { wenn: k => !offenJetzt(k), sagt: k => `${zu(k)} Aber schauen Sie ruhig. Schauen kostet erst ab neun.` },
+    figuren: L.leute.map(p => ({ id: `${id}-${p.k}`, name: p.name, look: { kurz: false, ...p.look }, tags: ['personal', 'verkauf'], versatz: 0, zeigName: true, tag: dienst(l, p), anker: LADENTAG(L.id, [[540, 1200]]), ...(p.nah && { nah: [{ r: 3, wenn: offenJetzt, sagt: p.nah }] }), ...(p.plausch && { plausch: p.plausch }), rede: [
+      { wenn: k => !offenJetzt(k), sagt: k => `${zu(k)} Aber schauen Sie ruhig. Schauen kostet erst ab ${uhrwort(oeffnet(k.s))}.` },
       { sagt: p.sagt, wahl: [{ text: 'Was gibt es zu kaufen?', tun: { karte: id } }, { text: 'Was raten Sie uns?', sagt: k => empfehle(k, L, p) },
         { text: 'Einkäufe ins Hotel bringen lassen', wenn: k => sendbar(k).length > 0, wirkung: schicke(null, 'hotel'), sagt: k => `${und(sendbar(k, true))}: in einer Stunde in der Suite. Was ihr anhabt, behaltet ihr an.` },
         { text: 'Einkäufe zum Ausgang bringen lassen', wenn: k => sendbar(k).length > 0, wirkung: schicke(null, 'ausgang'), sagt: 'Schließfach 528, im Eingangsgebäude bei den Kassen. Der Bote geht gleich los.' }] }] })),

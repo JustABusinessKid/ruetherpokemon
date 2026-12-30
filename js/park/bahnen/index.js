@@ -2,7 +2,8 @@
 // Höhe und g-Kraft, Stillstand mit dem Team auf dem Steg, Mitfahr-Pass mit Onride-Foto. Teile: plan.js (wo), lauf.js (wann), malen.js (Fahrzeuge), szenen.js (was an der
 // Strecke passiert), foto.js (Bild), worte.js (Personal), ../bild/bahnen.js (Bildschicht). Übergabe: docs/park/bahnen.md
 import { REG, hashStr, hhmm, rnd, wirke } from '../../ibiza/kern.js';
-import { offen, park, schlange, schluss } from '../simwelt.js';
+import { offen, park, schlange, schluss, oeffnet } from '../simwelt.js';
+import { imBetrieb } from '../oeffnung.js';
 import { darfVor, loese } from '../parkapp/fenster.js';
 import bild, { spritze, strahl, tablett, versorge } from '../bild/bahnen.js';
 import { ALLE, ausstieg, dauer, fahrzeit, sekBeiMeter } from './plan.js';
@@ -131,7 +132,7 @@ const punkte = ALLE.flatMap(b => [
 ]).concat([['rafting', 'park-rafting-station.trockner'], ['wildwasser', 'park-pyramide.grabkanal-ausstieg']].map(([x, ort]) => ({ id: N(`trockner-${x}`), ort, platz: 'geraet', was: 'trockner', i: 0, name: 'Trockner', zeichen: 'machen', tun: { aktivitaet: N('trocknen') } })));
 // Mitspritzen: Wer am Ufer der Sturmbucht auf den Knopf drückt, trifft das nächste Boot. Manchmal zielt eines zurück
 const KANONE = { a: [153.2, 246.6], b: [138.7, 259.7] };
-for (const [x, at] of [['a', [154, 249]], ['b', [139, 262]]]) punkte.push({ id: N(`spritze-${x}`), karte: 'park', at, name: 'Wasserkanone', zeichen: 'machen', wenn: { zeit: ['09:00', '20:00'] }, tun: { wirkung: k => {
+for (const [x, at] of [['a', [154, 249]], ['b', [139, 262]]]) punkte.push({ id: N(`spritze-${x}`), karte: 'park', at, name: 'Wasserkanone', zeichen: 'machen', wenn: imBetrieb(), tun: { wirkung: k => {
   const n = (k.s.zaehler[N('getroffen')] || 0) + 1, traf = spritze(KANONE[x]), zurueck = traf && n % 3 === 0; if (zurueck) strahl([KANONE[x][0] - 3, KANONE[x][1] + 2], at);
   wirke({ ton: [{ f: 95, f2: 40, t: 0.5, type: 'sine', g: 0.35 }, { f: 900, f2: 180, t: 0.6, type: 'sawtooth', g: 0.04 }], ...(traf ? { zaehle: N('getroffen'), laune: 2 } : {}), ...(zurueck ? { nass: 35, laune: -2 } : {}),
     sagt: zurueck ? 'Treffer. Aber an Bord haben sie auch eine Kanone. Jetzt seid ihr nass.' : traf ? wuerfel(k, 11, ['Treffer! Sechs Leute kreischen, einer winkt.', 'Volle Breitseite. Die hatten sich gerade getrocknet.', 'Getroffen. Einer ruft nach dem Parkleiter.']) : 'Daneben. Das nächste Boot kommt gleich um die Ecke.' }, k); } } });
@@ -151,5 +152,5 @@ const ereignisse = ALLE.map(b => ({ id: Lauf.stopp(b.x), name: `Stillstand: ${b.
 export default {
   id: 'bahnen', clean, figuren, schlangen, aktivitaeten, punkte, sammlungen, ereignisse, vorfaelle, schichten: [aufruecken, bild],
   rufworte: { [RUF]: { name: 'In der Schlange', stufen: [[8, 'einer von uns'], [0, 'geht so'], [-3, 'Vordrängler'], [-8, 'Buh-Rufe'], [-50, 'untergehakt']] } },
-  gehoert: k => { if (k.l.min < 540 || k.l.min >= 1170) return []; const l = ALLE.filter(b => !imPass(k, b.x) && !zu(k, b)).map(b => ({ b, m: schlange(k, b.id)?.minuten ?? 0 })).sort((a, b) => a.m - b.m)[0]; return l ? [{ jetzt: true, text: `Fehlt noch im Mitfahr-Pass: ${l.b.name}. Wartezeit ${l.m > 1 ? `${l.m} Minuten` : 'eine Minute'}.`, ort: l.b.ein[0] }] : []; },
+  gehoert: k => { if (k.l.min < oeffnet(k.s) || k.l.min >= schluss(k.s) - 30) return []; const l = ALLE.filter(b => !imPass(k, b.x) && !zu(k, b)).map(b => ({ b, m: schlange(k, b.id)?.minuten ?? 0 })).sort((a, b) => a.m - b.m)[0]; return l ? [{ jetzt: true, text: `Fehlt noch im Mitfahr-Pass: ${l.b.name}. Wartezeit ${l.m > 1 ? `${l.m} Minuten` : 'eine Minute'}.`, ort: l.b.ein[0] }] : []; },
 };

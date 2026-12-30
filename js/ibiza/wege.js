@@ -26,7 +26,7 @@ const PLAN_ZUSATZ = new Map();
 export function planDazu(karte, l) { for (const [ort, name, art] of l || []) PLAN_ZUSATZ.set(ort, { ort, name, art: art || 'weg', karte }); }
 export const planVon = karte => [...PLAN_ZUSATZ.values()].filter(p => p.karte === karte);
 export const FARBE = { haus: '#F4E8C8', essen: '#F2C94C', bar: '#F2994A', baden: '#3F8EF5', sport: '#3FC1B0', weg: '#9AA0A6' };
-// Ebenen über dem Plan einer Karte (Gänge, Strecken, Leitungen): paket.planEbenen(karte, k) → [{ id, name, farbe, linien: [[[x, y], …], …], punkte: [[x, y], …], bilder?: [[Datei, x, y, Breite, Höhe], …], immer?: true (ohne Schalter) }] in Feldern dieser Karte.
+// Ebenen über dem Plan einer Karte (Gänge, Strecken, Leitungen): paket.planEbenen(karte, k) → [{ id, name, farbe, linien: [[[x, y], …], …], punkte: [[x, y], …], texte?: [[x, y, 'Aufschrift', erst mit „Näher heran“?], …], bilder?: [[Datei, x, y, Breite, Höhe], …], immer?: true (ohne Schalter) }] in Feldern dieser Karte.
 // Eingesammelt wie paket.auswege unten; welt.js legt sie ins Blatt, ui.js zeichnet sie und stellt je Ebene einen Schalter unter den Plan
 export const planEbenen = (karte, k) => [...REG.pakete.values()].flatMap(p => p.planEbenen?.(karte, k) || []);
 // Orte, die nur gerade auf dem Plan stehen: paket.planOrte(karte, k) → [{ ort (auch eine Punkt-Kennung), name, art, x, y, zeit }]. Sie sind ohne Entdecken bekannt, die Suche findet sie

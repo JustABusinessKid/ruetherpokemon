@@ -233,18 +233,20 @@ function giessdach(g, c) {
 // ---------- Halloween: die Nachtschicht (Merker eigentuemer-jahreszeit) ----------
 const KUERBIS = [[249, 300], [262, 299.5], [244.5, 306], [266.5, 313], [258, 318], [271.5, 340], [252.6, 349.5], [262, 354], [276, 378], [283, 378.5], [205, 303.5], [172, 288.5], [189, 299.5], [233, 312], [262.4, 345.6], [241.8, 321], [193.5, 337.5], [207.5, 345.5]];
 const NETZE = [[276.1, 380.4, 1], [283, 380.4, -1], [246.8, 302, 1], [264.1, 302, -1]], AUGEN = [[237, 318], [262, 326], [243, 343], [259, 341], [231, 306], [214, 311], [198, 298], [274, 334], [281, 352], [247, 377]], BANNER = [[279.5, 379.4], [255.5, 298.6]];
-const NEBEL = Array.from({ length: 26 }, (_, i) => [234 + 50 * rnd(i, 21, H), 296 + 92 * rnd(i, 22, H), rnd(i, 23, H)]);
+const NEBEL = Array.from({ length: 60 }, (_, i) => (i < 9 ? [244 + 22 * rnd(i, 21, H), 295 + 12 * rnd(i, 22, H), rnd(i, 23, H)] : [190 + 98 * rnd(i, 21, H), 292 + 96 * rnd(i, 22, H), rnd(i, 23, H)])); // neun am Kesselplatz unter dem Banner, der Rest im ganzen Reich
 function spukBoden(g, c) {
   const v = c.view; if (!da(v, 165, 276, 296, 392)) return;
   for (const [x, y] of KUERBIS) if (da(v, x - 1, y - 1, x + 1, y + 1)) { const im = bild(c, 'kuerbis'); if (im) g.drawImage(im, Math.round(x * T - 22), Math.round(y * T - 34)); }
+  if (!spukt(c.L, c.s) || fern(g, 0.35)) return; const h = hellstufe(c); // Bodennebel: unter den Leuten, die Gesichter bleiben frei
+  for (const [x, y, z] of NEBEL) { const q = sanft() ? z : (c.t / 46000 + z) % 1, X = x + (q - 0.5) * 14, s = 270 + 130 * z; if (!da(v, X - 6, y - 4, X + 6, y + 4)) continue; g.globalAlpha = 0.6 * Math.sin(Math.PI * q); g.drawImage(ballen('dampf', Math.floor(z * 4), Math.max(5, h)), Math.round(X * T - s / 2), Math.round(y * T - s * 0.3), Math.round(s), Math.round(s * 0.6)); }
+  g.globalAlpha = 1;
 }
 function spukOben(g, c) {
-  const v = c.view, an = spukt(c.L, c.s), h = hellstufe(c); if (!da(v, 165, 276, 296, 392)) return;
+  const v = c.view, an = spukt(c.L, c.s); if (!da(v, 165, 276, 296, 392)) return;
   for (const [x, y, r] of NETZE) { const im = bild(c, 'netz'); if (im && da(v, x - 3, y - 3, x + 3, y + 3)) { g.save(); g.translate(x * T, y * T); g.scale(r, 1); g.drawImage(im, 0, 0); g.restore(); } }
   for (const [x, y] of BANNER) mitte(g, bild(c, 'banner'), x * T, y * T);
   if (!an) return;
   for (const [i, [x, y]] of AUGEN.entries()) { const k = Math.floor(c.L.min / 2) + i * 3, blinkt = Math.floor(c.t / 130 + i * 7) % 29 === 0; if (rnd(k >> 1, i, H) < 0.55 && !blinkt && da(v, x - 1, y - 1, x + 1, y + 1)) { const X = Math.round(x * T), Y = Math.round(y * T); g.fillStyle = 'rgba(255,150,40,0.35)'; g.fillRect(X - 6, Y - 3, 13, 7); g.fillStyle = i & 1 ? '#9CFFD8' : '#FFC23A'; g.fillRect(X - 5, Y - 1, 3, 3); g.fillRect(X + 3, Y - 1, 3, 3); } }
-  if (!fern(g, 0.35)) for (const [x, y, z] of NEBEL) { const q = sanft() ? z : (c.t / 46000 + z) % 1, X = x + (q - 0.5) * 14, s = 210 + 90 * z; if (!da(v, X - 5, y - 4, X + 5, y + 4)) continue; g.globalAlpha = 0.26 * Math.sin(Math.PI * q); g.drawImage(ballen('dampf', Math.floor(z * 4), Math.max(2, h)), Math.round(X * T - s / 2), Math.round(y * T - s * 0.3), Math.round(s), Math.round(s * 0.6)); }
   g.globalAlpha = 1;
 }
 

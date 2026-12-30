@@ -31,20 +31,20 @@ Wo Laub steht, sagt `kronen.gen.js` (`python tools/park/saison.py`, 20 Sekunden,
 
 ## Für andere Pakete
 
-- Merker **`eigentuemer-jahreszeit`**: `fruehling`, `sommer`, `halloween`, `winter`; fehlt er, ist Februar. Ausgeschrieben gilt auch (`fruehlingserwachen`, `nachtpark`, `wintertraum`): `jahr(s)` in `jahr.js` liest beides. Setzen darf ihn jeder; die Öffnungszeit zieht binnen einer Urlaubsminute nach.
+- Merker **`eigentuemer-jahreszeit`**: `fruehling`, `sommer`, `halloween`, `winter`; fehlt er, ist Februar. Ausgeschrieben gilt auch (`fruehlingserwachen`, `nachtpark`, `wintertraum`): `jahr(s)` in `jahr.js` liest beides. Setzen darf ihn jeder; die Öffnungszeit zieht binnen einer Urlaubsminute nach, mit ihr alle Tagespläne, Läden und Termine (`js/park/oeffnung.js`, `docs/park/welt.md` „Andere Öffnungszeiten“).
 - Ereignisse `jahreszeit-<wert>` laufen den ganzen Tag, solange der Merker steht (Bedingung `{ ereignis: 'jahreszeit-winter' }`).
 - Weihnachtsmarkt (Hafenstadt), Horrorzone mit Nebel (Reich der Maschinen) und Blüten (Dschungel) zeigen die Welten selbst.
+- `klang.js` (Schicht `jahreszeit-klang`): Stimmengewirr nach den Gästen im Bild (`ton({ stimmen: 0..1 })`), Einzeltöne je Jahreszeit (`TOENE`), Funk in den Servicegängen (`funkspruch(k, n)`: laufender Störfall zuerst).
 - `werk(s, id)`: was am Beet, an der Leine, auf der Treppe, am Baum hängt.
 
 ## Fallen
 
-- Der Rechenkern lässt nur Öffnung von 8 bis 11 und Schluss von 17 bis 23 Uhr zu. Bestellt sind für den Nachtpark 18 bis 24 und für den Wintertraum 14 bis 22 Uhr; das Paket stellt den nächsten erlaubten Wert ein und sagt es am Rad.
+- Der Rechenkern lässt Öffnung von 8 bis 14 und Schluss von 17 bis 23 Uhr zu. Wintertraum läuft wie bestellt von 14 bis 22 Uhr, der Nachtpark bis 23 statt 24 Uhr: Der Tag der Rechenkerne endet um Mitternacht, Heimweg, Tore und Nachschub brauchen die Stunde davor.
 - Schnee liegt nach dem Wetter, im Wintertraum immer (`hell().schnee` aus `js/park/bild/hafenstadt-winter.js`, gezeigt von `js/park/bild/lagen.js`). Die Lage `schnee` der Uhr meint nur das Wetter.
 - `i` an einem Tagesplan gibt es nicht (nur an Punkten). `mit`, `zusammen` und `n` verteilen eine Gruppe über alle Plätze des Orts, auch dreißig Felder auseinander. Wer beieinanderstehen soll, bekommt je Person einen Eintrag mit festem `at` (`klassen.js`).
 - Schrift in der Welt gehört in `boden` auf die Sache selbst. `v.label` malt auch dort, wo der Horizont die Sache schon verdeckt, dann steht ein Wort am Himmel.
 
 ## Fehlt
 
-- Öffnung bis Mitternacht und erst ab 14 Uhr (Grenze in `js/park/sim/leitung`).
-- Klang je Jahreszeit.
+- Nachtpark von 23 bis 24 Uhr (siehe oben; Umfang: Tageswechsel in `gaeste`, `betrieb`, `sicherheit` und `leitung`).
 - Eine Klasse sind sechs Kinder, keine neunzehn: So viele passen lesbar ins Bild.

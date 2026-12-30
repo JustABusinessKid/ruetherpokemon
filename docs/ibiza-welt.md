@@ -558,6 +558,9 @@ figuren: [
 ],
 ```
 
+- **`anker`** `() => [[Planzeit, Uhrzeit], …] | null` (Minuten) an Figur, Schlange, Ereignis: Der geschriebene Plan wandert, zwischen den Stützpunkten gestreckt, davor und danach verschoben, der Tagesanfang bleibt (`kern.js` `verschoben`,
+  Ereignisse auf fünf Minuten gerundet). Bei einer Figur ziehen `tag`, `nah`, `rede` und jede Bedingung `zeit` darin mit. `null` = wie geschrieben. Wer andere Anker liefert, zählt `REG.stand` hoch. Ibiza benutzt es nicht, der Park für
+  seine Öffnungszeiten (`js/park/oeffnung.js`).
 - **Aussehen:** `gesicht: '<rüther>'` (echtes Gesicht als Kopf; nur Rüthers, Moshe, Maita) oder `bild: 'ibiza-welt/<paket>/<name>'`
   (PNG 64×64 der ganzen Figur: Tiere, besondere Gestalten) oder `look: { haut, haar, hemd, hose, kurz, aermel (true: lang bis zur Hand, für die Winterjacke), hut: 'stroh' | 'kappe', brille,
   hand: <Ding-Form>, handFarbe, rot: 0..1 }` (was fehlt, würfelt der Seed). `als` am Planeintrag überschreibt es für die Dauer, dazu
@@ -608,7 +611,7 @@ rede: [   // der erste Eintrag, dessen wenn gilt, ist dran
 ],
 ```
 Der Rahmen führt je Figur `merk.n` (Zahl der Gespräche) und `merk.tag` (letzter Urlaubstag). `kostet: { sats: 800 }` nimmt Sats
-(`pleite: 'Text'`, wenn es nicht reicht). `sagt` und `text` dürfen Funktionen `k => 'Text'` sein (Christian rechnet um:
+(`pleite: 'Text'`, wenn es nicht reicht). `sagt`, `text`, `sperre` und `pleite` dürfen Funktionen `k => 'Text'` sein, `sperre` und `pleite` auch an Karten, Aktivitäten, Kleidern und Fahrzeugen (Christian rechnet um:
 `import { satsJeEuro } from '../kern.js'`). Auch Gegenstände reden: ein Punkt mit `rede`. `chance.traegt` kennt Ding-Kennungen und
 Merkmale von Kleidung. Solange das Gespräch offen ist, bleibt die Figur stehen.
 
@@ -1726,6 +1729,8 @@ dieser Haken: Ohne sie gilt an jeder Stelle, was bisher galt. Je Haken stehen zw
 | `netz: { nieDurch: ['<karte>', …] }` | `figuren.js` `baueNetz`, `naechste` | die Türfolge mit den wenigsten Türen, je Kartenpaar die erste. Gesetzt: der kürzeste Weg über alle Türen (eine Tür mehr zählt wie 30 Felder), durch die genannten Karten führt kein Weg anderswohin |
 | `deckungsgleich: { '<karte>': '<insel>' }` | `welt.js` `plan` | auf einer Karte ohne eigenen Plan zeigt das Blatt die Tür zu ihr. Gesetzt: Die Karte liegt in denselben Feldern unter der Insel, der Plan zeigt die Gruppe dort, wo sie steht, und misst von da |
 | `eigenleben: { gewohnheiten: { <rüther>: […] }, alle: […], figur: '<paket>-' }` | `eigenleben.js` `alleVon`, `figVon` | `GEWOHNHEITEN`, `FUER_ALLE`, `'familie-'` (Anfang der Kennung des Doppelgängers). Gesetzt gelten die des Resorts nicht mehr; eine Gewohnheit baut `G(id, name, wo, x)` |
+| `mehr()` → `[{ name, tu(el, welt) }]` | `ui.js` Blatt „Mehr“ | keine weiteren Knöpfe |
+| `dichte()` → Zahl | `js/quest/view.js` `resize`, über `welt.dichte` | 2: höchstens zwei Bildpunkte je CSS-Punkt |
 | `worte: { <schlüssel>: Text }` | `weltWort(schlüssel, heutiger Text)` | der heutige Text |
 | `heisst(id, s)` → Name | `heisst(id, Name aus den Daten, s)`: Ortsschild, Titel des Plans, `wege.js` `nameVon` | der Name aus den Daten. Für einen Ort oder eine Karte, die im Lauf der Geschichte umgetauft wird |
 

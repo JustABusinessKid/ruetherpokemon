@@ -68,10 +68,25 @@ Der Stand liegt in `save.park`, in derselben Form wie `save.ibiza` (`neuerStand(
 | `festwetter` | Von Hand zu stellen: `schnee`, `frost`, `gewitter`, zusätzlich zu den Lagen von Ibiza |
 | `gewitter` | Beginn, fünf Akte, Einschlagziele und Sprüche (`js/park/gewitter.js`); gerechnet und gemalt wird es von der Laufzeit |
 | `licht` | Tag von 07:45 bis 17:30, Wasser leuchtet nicht als Schwimmbecken, eigene Lichtkarten (`fest`), Wald am Horizont (`horizont`). Alles zum Bild: `docs/park/bild.md` |
+| `mehr`, `dichte` | Drei Knöpfe im Blatt „Mehr“ (Oberfläche ausblenden, Bildstufe, Bildschirmfoto) und die Auflösung der Bildstufe (`js/park/ansicht.js`) |
 | `worte` | Tasche, Ausweis (statt Bändchen), Parkbuch, Parkplan, die Sätze zu Tageswechsel, Warten und Abreise, `ort` für die Ladetafel |
 | `heisst` | Ortsschild und Plan nennen den Park „Rütherland“, sobald der Merker `eigentuemer-umbenannt` steht |
 
 **Uhr.** Wie auf Ibiza: ein Tag von 05:30 bis 05:00, eine Urlaubsminute dauert fünf echte Sekunden. Der Park öffnet um 9 und schließt um 20 Uhr.
+
+**Andere Öffnungszeiten.** Jahresrad und Leitung stellen sie um (Wintertraum 14 bis 22). Geschrieben wird weiter der Februar; ein Tagesplan, eine Karte, eine Schlange oder ein Termin wandert mit, wenn er `anker` trägt
+(`docs/ibiza-welt.md`, „anker“). Fertige Anker und Helfer stehen in `js/park/oeffnung.js`:
+
+| Export | Für |
+|---|---|
+| `PARKTAG` | Wer kommt, wenn der Park auf ist, und geht, wenn er schließt |
+| `MIT_ABEND` | Dasselbe, aber zur Show um halb acht steht jeder an seinem Platz |
+| `HOTELGAST`, `BIS_SCHLUSS` | Morgens nicht vor dem Öffnen; fester Anfang, Ende mit dem Park |
+| `LADENTAG(id, zeiten)` | Laden oder Lokal mit eigenen Zeiten aus dem Rechenkern |
+| `STANDTAG`, `mittag()` | Mobile Stände |
+| `planzeit(min, anker)`, `heutezeit(min, anker)`, `imBetrieb(von, bis)`, `uhrwort(min)` | Umrechnen von Hand; Bedingung auf die geschriebene Zeit; Uhrzeit als Wort für Sätze |
+
+`zeitenNeu` läuft jede Urlaubsminute und baut die Welt nur neu (`REG.stand`), wenn sich dadurch ein Plan ändert.
 
 ## Grundpaket
 

@@ -118,7 +118,7 @@ export function takt(c, dt) {
   const id = inKart(s);
   if (id !== R.id) { if (R.eigen) { if (s.fzg[R.id]) s.fzg[R.id].w = R.eigen.wBild; if (Math.hypot(R.eigen.x - KARTS[R.id].platz[0], R.eigen.y - KARTS[R.id].platz[1]) < 5) anSaeule(s, c.L, R.id); /* nah am Platz stellt der Rahmen es zurück */ } R.id = id; R.eigen = null; R.ziel = null; R.gas = R.bremse = false; }
   if (!unten) { if (id) { c.v.st.speedMult = 1.1; obenFahren(c, id); } return; }
-  fach(s).unten = true;
+  if (!R.um) fach(s).unten = true; // im Investorenflug ist nur die Kamera hier
   const p = c.u ? [c.u.x, c.u.y] : null; if (!p) return;
   if (id && !R.eigen) { const q = stehtBei(s, c.L, id), nah = Math.hypot(q.x - p[0], q.y - p[1]) < 8, x = nah ? q.x : p[0], y = nah ? q.y : p[1]; R.eigen = { eigen: true, art: KARTS[id].art || 'gruppe', klasse: 'technik', x, y, w: q.w, wBild: q.w, v: 0, s: 0, quer: RECHTS, weg: null, faehrt: false, ab: [0, 0], lage }; for (const a of [fach(s).akku[id] ||= { p: 100, ab: 0 }]) { a.p = ladung(s, c.L, id); a.ab = 0; } if (!fach(s).fahrschule) { fach(s).fahrschule = true; c.sag('Ziel antippen, das Kart fährt hin und hält sich rechts. Gas fährt schneller, als die Schilder erlauben. Bremse hält sofort.', 7000); } }
   const f = R.eigen, z = fach(s), n = Math.max(1, Math.ceil(dt / 0.034)), h = dt / n;
@@ -130,7 +130,7 @@ export function takt(c, dt) {
   const leute = f ? [] : c.v.st.units.map(u => [u.x, u.y]), weste = !f && traeger(s, 'gaenge-warnweste').length > 0;
   const steht = geparkt(s, c.L, UNTEN).filter(q => amGang([q.x, q.y]).d < 1.6).map(q => ({ ...q, art: KARTS[q.id].art || 'gruppe', klasse: 'technik', eigen: true, v: 0, still: 99 })); // auf der Fahrbahn abgestellt: Die anderen fahren links vorbei
   for (let i = 0; i < n; i++) {
-    for (const e of R.V.takt(h, { p, min: R.min, eigen: f?.weg ? f : null, steht, leute, weste, zu: nr => R.tor[nr] > 0.25, gesperrt: R.sperren, einsatz: R.einsatz, tore: R.tore })) andere(c, e);
+    for (const e of R.V.takt(h, { p: R.um || p, min: R.min, eigen: f?.weg ? f : null, steht, leute, weste, zu: nr => R.tor[nr] > 0.25, gesperrt: R.sperren, einsatz: R.einsatz, tore: R.tore })) andere(c, e);
     if (f && !f.faehrt) { f.hat = []; f.still = (f.still || 0) + h; } // steht: hält keine Kreuzung mehr frei
     if (!f?.faehrt) continue;
     f.gas = R.gas; f.bremse = R.bremse; f.vmax = z.akku[id].p < MATT ? feld(10) : undefined; const s0 = f.s;

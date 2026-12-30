@@ -1,7 +1,9 @@
 /* Paket betriebshof: Livebild der Drohne (js/park/betriebshof/drohne.js) */
 .pw-betriebshof-drohne { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: auto; background: #10161c; touch-action: none; user-select: none; -webkit-user-select: none; color: #f6f3ea; }
 .pw-betriebshof-bild, .pw-betriebshof-drohne canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.pw-betriebshof-drohne.waerme .pw-betriebshof-bild { filter: grayscale(1) brightness(0.42) contrast(1.35) sepia(1) hue-rotate(185deg) saturate(2.4); }
+/* Durchscheinend auf Dunkelblau statt Farbfilter: Der Filter kostete in Firefox 107 ms je Bild, so sind es 17 */
+.pw-betriebshof-drohne.waerme { background: #0a1c4a; }
+.pw-betriebshof-drohne.waerme .pw-betriebshof-bild { opacity: 0.27; }
 .pw-betriebshof-kopf { position: absolute; left: 10px; right: 10px; top: calc(12px + env(safe-area-inset-top, 0px)); padding: 7px 12px; background: rgba(14, 20, 26, 0.82); border: 2px solid rgba(246, 243, 234, 0.35); border-radius: 10px; pointer-events: none; }
 .pw-betriebshof-kopf b { display: block; font-size: 17px; line-height: 1.2; }
 .pw-betriebshof-kopf span { font-size: 13px; font-variant-numeric: tabular-nums; opacity: 0.9; }

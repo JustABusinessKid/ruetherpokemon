@@ -4,6 +4,7 @@
 import { rnd, hashStr } from '../../ibiza/kern.js';
 import { tagesart } from '../wetter.js';
 import { stoerfaelle, dichte, parkuhr } from '../simwelt.js';
+import { heutezeit, imBetrieb, uhrwort } from '../oeffnung.js';
 import { P, BILD, ALBUM, FARBEN, fund, st, strich, grad, wirke } from './grund.js';
 import { KALT } from './kaelte.js';
 import { decke, stelleDecke } from './decke.js';
@@ -47,7 +48,7 @@ const funkRede = [
     { text: 'Kanal 1: Zentrale', wirkung: [{ wirkung: gehoert(1) }, { wirkung: allesGehoert }], sagt: meldung, weiter: 'funk' },
     { text: 'Kanal 2: Wetterwarte', wirkung: [{ wirkung: gehoert(2) }, { wirkung: allesGehoert }], sagt: k => `„Wetterwarte. ${MORGEN[tagesart(k.l.tag + 1)]} Ende.“`, weiter: 'funk' },
     { text: 'Kanal 3: Hafen', wirkung: [{ wirkung: gehoert(3) }, { wirkung: allesGehoert }], sagt: k => STURMWIND[k.l.tag % 3], weiter: 'funk' },
-    { text: 'Kanal 4: Bruna, drei heiße Schokoladen', wenn: k => k.l.min >= 560 && k.l.min < 1195, zeige: 'immer', sperre: 'Bruna funkt von 9:20 bis 20 Uhr.', wirkung: [{ wirkung: gehoert(4) }, { wirkung: allesGehoert }, { wirkung: strich('Schokolade ins Lager', 4.5, 3) }, { wirkung: { zaehle: P('schoko'), besuch: { figur: P('nils'), ruft: 'Kanne kommt! Dreimal heiß!', rede: [
+    { text: 'Kanal 4: Bruna, drei heiße Schokoladen', wenn: imBetrieb(570, 1195), zeige: 'immer', sperre: () => `Bruna funkt von ${uhrwort(heutezeit(570))} bis ${uhrwort(heutezeit(1200))}.`, wirkung: [{ wirkung: gehoert(4) }, { wirkung: allesGehoert }, { wirkung: strich('Schokolade ins Lager', 4.5, 3) }, { wirkung: { zaehle: P('schoko'), besuch: { figur: P('nils'), ruft: 'Kanne kommt! Dreimal heiß!', rede: [
       { sagt: 'Bruna sagt, ich soll sagen: Es steht auf dem Deckel. Und dass ihr die Tassen zurückbringt. Das sagt sie immer.', wirkung: { [KALT]: -60, laune: 6, satt: 6, zustand: { [P('aufgewaermt')]: 90 }, ...fund('kanne') }, wahl: [{ text: 'Danke, Nils' }] }] } } }] },
     { text: 'Am Knopf drehen, bis etwas kommt', chance: { kunst: 'technik', basis: 0.4 }, gut: { sagt: 'Ganz unten, zwischen zwei Kanälen: Atmen. Ein Schnuppern. Dann ein kurzes, helles Bellen. Nils schwört, dass da kein Sender ist.', wirkung: { flag: P('bellen'), ...fund('bellen') }, weiter: 'funk' }, schlecht: { sagt: 'Rauschen. Dann Rauschen. Dann eine Frau, die „Vanille“ sagt. Dann Rauschen.', weiter: 'funk' } },
     { text: 'Auflegen' }] },

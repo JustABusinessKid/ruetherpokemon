@@ -36,7 +36,7 @@ mit Frist, Stellvertreter (Simulation) und Automatik (Casual); Sprüche der Fami
 | `preisstufe` | `betrieb`, `stufe` 1 bis 5 | Preisstufe eines Gastronomiebetriebs oder Shops (80, 90, 100, 115, 130 %) |
 | `plus70` | `was?` | Christians Knopf: ein Preis, ein Betrieb oder alles mal 1,7; höchstens 300 %, der Text sagt „begrenzt“ oder „mehr geht nicht“ |
 | `listenpreis` | `was?` | zurück auf den Listenpreis |
-| `oeffnung` | `von`, `bis` in Parkminuten | Park: Öffnung 8 bis 11 Uhr, Schluss 17 bis 23 Uhr |
+| `oeffnung` | `von`, `bis` in Parkminuten | Park: Öffnung 8 bis 14 Uhr, Schluss 17 bis 23 Uhr |
 | `betriebszeit` | `betrieb`, `von?`, `bis?` | Betrieb: zwischen 6 und 23 Uhr, mindestens zwei Stunden; ohne `von` und `bis` nach Plan. Ist er mehr als die Hälfte der geplanten Zeit zu, wird das eine offene Entscheidung (siehe Fristen) |
 | `kontingent` | `was` (`premium`, `vip`), `wert` | 0 bis 400 und 0 bis 10 |
 | `einlassgrenze` | `wert` | 3.500 bis 10.000 Gäste gleichzeitig |

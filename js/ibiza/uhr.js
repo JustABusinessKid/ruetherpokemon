@@ -6,7 +6,7 @@
 // zu spielen. Volle 24 Urlaubsstunden wären 120 Minuten und teilten den echten Tag glatt: Wer immer um dieselbe Zeit spielt, träfe jeden Tag
 // dieselbe Tageszeit an. Darum fehlt die halbe Stunde vor 05:30: So verschiebt sie sich jeden echten Tag um sechs Urlaubsstunden. Das Wetter bleibt an der
 // echten Uhr (js/quest/ibiza-weather.js, die Ansicht zeichnet es so): Ein Schauer dauert dann einen halben Urlaubstag.
-import { REG, TAG0, TAG1, MIN_MS, WT, rnd, hashStr, minuten, hhmm, gilt, weltDef } from './kern.js';
+import { REG, TAG0, TAG1, MIN_MS, WT, rnd, hashStr, minuten, verschoben, hhmm, gilt, weltDef } from './kern.js';
 import { wetterPlan as weatherAt, showers, forceFix } from '../quest/ibiza-weather.js';
 import { windVon } from './wind.js';
 import { himmelIm, imPlan, blitze } from './chaos/gewitter.js';
@@ -106,7 +106,7 @@ function planZeiten(E, tag) {
   }
   if (E.tage && !E.tage.includes(wt)) return out;
   const p = E.chance ?? (E.tage || E.um ? 1 : 0.15);
-  if (E.um != null) (Array.isArray(E.um) ? E.um : [E.um]).forEach((u, i) => { if (rnd(tag, h, 1 + i * 7) < p) out.push({ von: minuten(u), bis: minuten(u) + E.dauer }); });
+  if (E.um != null) { const A = E.anker?.(); (Array.isArray(E.um) ? E.um : [E.um]).forEach((u, i) => { const von = A ? Math.round(verschoben(minuten(u), A) / 5) * 5 : minuten(u); if (rnd(tag, h, 1 + i * 7) < p) out.push({ von, bis: von + E.dauer }); }); } // anker: der Termin wandert mit den Öffnungszeiten (kern.js verschoben)
   else {
     const a = minuten(E.von?.[0] ?? '10:00'), b = minuten(E.von?.[1] ?? '18:00'), n = Math.max(1, E.mal | 0), slot = (b - a) / n;
     for (let i = 0; i < n; i++) if (rnd(tag, h, 1 + i * 7) < p) { const von = Math.round(a + i * slot + rnd(tag, h, 2 + i * 7) * Math.max(0, slot - E.dauer)); out.push({ von, bis: von + E.dauer }); }
@@ -181,6 +181,7 @@ let gesternFach = { tag: null, stand: -1, nr: 0, ids: [] };
 export function lage(ms = Date.now(), real = Date.now(), vor = 0) {
   const u = uhr(ms + vor), L = { ...u, wetter: wetter(real, u), wind: null, thema: null, ereignisse: [], gestern: null, vor: vor + versatz, fest: !!zwang }, G = !zwang && !weltDef().wetter && !L.wetter.flut && himmelIm(L.tag, L.min); // fest: Wetter von Hand gestellt (setWetter); eine zweite Welt hat ihren eigenen Himmel
   if (G) L.wetter = !G.phase ? { ...L.wetter, boe: G.boe } : { ...form(G.phase, Math.max(G.rain, L.wetter.staerke), L.wetter.pegel, 0, G.storm), boe: G.boe }; // das geplante Gewitter bringt sein Wetter mit (chaos/gewitter.js)
+  if (L.wetter.vonHand) L.fest = true; // so gestellt hat es die zweite Welt selbst: Der geplante Himmel von heute schweigt
   L.wind = windVon(L.tag, L.min, L.wetter);
   if (gesternFach.tag !== L.tag || gesternFach.stand !== REG.stand || gesternFach.nr !== eigenNr) gesternFach = { tag: L.tag, stand: REG.stand, nr: eigenNr, ids: gesternAm(L.tag) };
   L.gestern = gesternFach.ids;

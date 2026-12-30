@@ -58,7 +58,7 @@ export default {
   orte: {
     ...HAUSKLANG,
     'park.dschungel': { klang: [regen(0.5), { wenn: { zeit: ['19:00', '05:00'] }, ...wald(0.2, { hoch: 3600, tief: 7800, welle: 0.9 }) }, wald(0.26)] },
-    'park.weg-netzmachergasse-4': { klang: [regen(0.34), wald(0.1)] }, 'park.tor-dschungel': { klang: [wald(0.16, { tief: 3000 })] }, 'park.weg-pfad-der-ahnen-1': { klang: [regen(0.45), wald(0.22)] },
+    'park.weg-netzmachergasse-4': { klang: [regen(0.34), wald(0.15)] }, 'park.tor-dschungel': { klang: [wald(0.16, { tief: 3000 })] }, 'park.weg-pfad-der-ahnen-1': { klang: [regen(0.45), wald(0.22)] },
     'park.weg-der-vergessene-tempel-1': { klang: [wasser(0.5)] }, 'park.weg-der-vergessene-tempel-2': { klang: [wasser(0.26, 2200)] }, 'park.weg-pfad-der-ahnen-2': { klang: [wasser(0.4)] },
     'park.weg-tempelring-2': { klang: [wasser(0.32, 1100)] }, 'park.weg-tempelring-3': { klang: [wasser(0.55, 1100)] }, 'park.weg-tempelring-4': { klang: [wasser(0.32, 1100)] },
     'park.weg-schlucht-1': { klang: [wald(0.17)] }, 'park.tor-schlucht': { klang: [{ rauschen: { laut: 0.2, hoch: 2600, tief: 7000, welle: 0.5 } }] },

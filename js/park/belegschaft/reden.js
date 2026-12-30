@@ -57,7 +57,7 @@ const PLATZ = {
   lager: ['Zwei Tage kühl, vierzehn Tage trocken. Fällt der Lastwagen aus, haben wir noch lange Nudeln.', 'Hier unten ist immer Dezember. Das liegt an der Kühlung.'],
   waescherei: ['Siebenhundert Kostüme. Ich erkenne am Fleck, aus welcher Welt es kommt.', 'Ein Streifenhemd schrumpft genau einmal.'],
   rampe: ['Um fünf stehen die Lastwagen da. Wer um fünf lächelt, kommt mir verdächtig vor.', 'Palette runter, Zettel drauf, Tor zu. Reden tun wir ab sechs.'],
-  einlass: ['Sieben Zahnräder, sechs Sekunden, viel Dampf. Ich sage nur „Guten Morgen“, und es geht auf.', 'Um neun kommen sie alle auf einmal. Um fünf nach fragt der Erste, wo der Ausgang ist.'],
+  einlass: ['Sieben Zahnräder, sechs Sekunden, viel Dampf. Ich sage nur „Guten Morgen“, und es geht auf.', 'Kaum ist das Tor auf, kommen sie alle auf einmal. Fünf Minuten später fragt der Erste, wo der Ausgang ist.'],
 };
 const BEREICH = {
   'Mobile Stände': ['Ich stehe, wo viele laufen. Laufen weniger, werde ich geschoben.', 'Um zwölf machen wir auf. Um fünf nach kennt mich hier jeder.'],

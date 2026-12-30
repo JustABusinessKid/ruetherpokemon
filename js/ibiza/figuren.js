@@ -12,7 +12,7 @@
 //   tag: [{ von: '05:30', ort, platz: 'sitz' | 'theke' | 'liege' | …, was: 'tretboot' (drittes Feld der Stelle), reihe: 1, im: 'wasser',
 //           wenn: Bedingung der Welt, als: { …look, bewegt: 'tanzt' }, tut: 'Text', tags, weg: true (nicht in der Welt), runde: [ort, …] + takt,
 //           schlange: '<schlange>', mit: '<figur>' (tut, was sie tut, neben ihr), legt: { form: 'handtuch', bis: '18:00' }, voll: { ort, platz } }], rede: […] }
-import { REG, MIN_MS, TAG0, SPERRSTUNDE, WT, rnd, hashStr, minuten, gilt, stellen, istGemalt, mitAnhang, aussen, weltDef } from './kern.js';
+import { REG, MIN_MS, TAG0, SPERRSTUNDE, WT, rnd, hashStr, minuten, verschoben, gilt, stellen, istGemalt, mitAnhang, aussen, weltDef } from './kern.js';
 import { tagBeginn, TAG_MS } from './uhr.js';
 import { findPath } from '../quest/path.js';
 
@@ -26,6 +26,15 @@ export function mitNacht(def) {
   let d = NACHTPLAN.get(def);
   if (!d) NACHTPLAN.set(def, d = { ...def, tag: [...def.tag, { von: '00:30', heim: true, ort: def.tags?.includes('personal') ? 'vorfahrt-palace' : `wing-${2 + hashStr(def.id) % 8}000.flur`, tut: 'geht schlafen' }, { von: '01:15', weg: true }] });
   return d;
+}
+// anker (kern.js verschoben): Plan, Zurufe, Gespräche und Schlangenzeiten einer Figur wandern zusammen. Was keine Uhrzeit nennt, bleibt dasselbe Objekt (at einer Gruppe wird an seiner Identität erkannt)
+export function mitUhr(def) {
+  const A = def.anker?.(); if (!A) return def;
+  const um = z => verschoben(minuten(z), A), zeit = z => (Array.isArray(z) ? z.map(zeit) : um(z));
+  const wenn = w => { if (!w || typeof w !== 'object') return w; if (Array.isArray(w)) { const l = w.map(wenn); return l.some((x, i) => x !== w[i]) ? l : w; }
+    let o = w; for (const [n, v] of Object.entries(w)) { const x = n === 'zeit' ? zeit(v) : wenn(v); if (x !== v) o = { ...o, [n]: x }; } return o; };
+  const satz = e => { if (!e || typeof e !== 'object') return e; const w = wenn(e.wenn), l = e.wahl?.map(satz), neu = w !== e.wenn || l?.some((x, i) => x !== e.wahl[i]); return neu ? { ...e, wenn: w, ...(l && { wahl: l }) } : e; };
+  return { ...def, ...(def.tag && { tag: def.tag.map(e => ({ ...e, von: um(e.von), wenn: wenn(e.wenn) })) }), ...(def.nah && { nah: def.nah.map(satz) }), ...(def.rede && { rede: def.rede.map(satz) }), ...(def.ab != null && { ab: zeit(def.ab) }) };
 }
 const FREI = new Set([...',._:=+P']);
 const HALTUNG = { liege: 'liegt', bett: 'liegt', tagesbett: 'liegt', handtuch: 'liegt', sitz: 'sitzt', bank: 'sitzt' };
@@ -250,7 +259,7 @@ export const schirmAn = sp => (sp[3] ? { mass: [sp[3], sp[4]], vor: [sp[5], sp[6
 function roh(def, tiefe = 0, dreh = 0) {
   const zeiten = [...new Set(def.tag.map(e => minuten(e.von)))].sort((a, b) => a - b), out = [];
   def.tag.forEach((e, ei) => {
-    const v0 = minuten(e.von), bis = zeiten.find(z => z > v0) ?? ENDE, A = e.mit && tiefe < 3 && REG.figuren.has(e.mit) ? mitNacht(REG.figuren.get(e.mit)) : null;
+    const v0 = minuten(e.von), bis = zeiten.find(z => z > v0) ?? ENDE, A = e.mit && tiefe < 3 && REG.figuren.has(e.mit) ? mitNacht(mitUhr(REG.figuren.get(e.mit))) : null;
     if (A) { // mit: sie tut in dieser Zeit, was die andere Figur tut, und bleibt neben ihr (gleicher Weg, Nachbarplatz)
       const plan = roh(A, tiefe + 1), t0 = Math.max(-1, ...plan.filter(a => a.von <= v0).map(a => a.von));
       plan.filter(a => a.von === t0 || (a.von > v0 && a.von < bis)).forEach((a, k) => out.push({ ...a, von: Math.max(a.von, v0), bis: Math.min(a.bis, bis), wenn: e.wenn && a.wenn ? { alle: [e.wenn, a.wenn] } : e.wenn || a.wenn,
@@ -311,10 +320,10 @@ function wann(def) {
 export function baue(karten, ORTE, N = baueNetz(karten)) {
   const W = { N, ORTE, figs: [], stand: REG.stand, schlangen: new Map(), ablagen: [], gast: null, sitze: null }, anspruch = [], reihe = new Map();
   netze.set(ORTE, N);
-  for (const def of REG.schlangen.values()) { const Q = baueSchlange(N, ORTE, def); if (Q) W.schlangen.set(def.id, Q); }
+  for (const def of REG.schlangen.values()) { const Q = baueSchlange(N, ORTE, mitUhr(def)); if (Q) W.schlangen.set(def.id, Q); }
   for (const roheDef of REG.figuren.values()) {
     // >>> ibiza:liegen  Warum: Was ein Paket an alle Figuren mit einem Merkmal hängt (kern.js mitAnhang), gilt überall, wo die Figur redet oder reagiert
-    const def = mitNacht(mitAnhang(roheDef));
+    const def = mitNacht(mitUhr(mitAnhang(roheDef)));
     // <<<
     const n = Math.max(1, def.n | 0);
     for (let i = 0; i < n; i++) {

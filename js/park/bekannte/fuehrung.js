@@ -4,11 +4,13 @@
 // mit den Gästen und mit Moshe. Holt sie bis 17 Uhr keiner oder geht es schief, stehen sie am nächsten Tag am Informationspunkt. Stand: s.pakete.bekannte (clean unten).
 import { wirke } from '../../ibiza/kern.js';
 import { park } from '../simwelt.js';
+import { planzeit, heutezeit, uhrwort, MIT_ABEND } from '../oeffnung.js';
 import { schritt } from '../einzug/schritt.js';
 import { bild, dabei, TSCHUESS } from './hilfe.js';
 
 export const MO = 'bekannte-moshe', KASSE = 'park.verteilerplatz', TREFF = 'park.dschungelcamp', INFO = 'park.info-ds', ENDE = 'park.tempelplatz';
 const VORS_TOR = 520, EINLASS = 542, LOS_ZUM_FELS = 605, WARTET = 630, ZU = 1020, SCHLUSS = 1110, KLAGE = [600, 840]; // Minuten: 08:40, 09:02, 10:05, 10:30, 17:00, 18:30 · 10 bis 14 Uhr
+const plan = l => planzeit(l.min, MIT_ABEND()), sagUhr = min => uhrwort(heutezeit(min, MIT_ABEND())); // der Verkaufstag wandert mit den Öffnungszeiten: Alle festen Minuten hier sind die des Februars
 const GELD = 45, HEIM = 1170; // so lange holen sie sich nach einer Absage ihr Geld bei Moshe · spätestens 19:30 sind alle weggefahren
 const sag = (k, text) => k.meld.push({ art: 'text', text });
 
@@ -74,7 +76,7 @@ export function neuerTag(k) {
   if (z.klage) z.ohne = z.phase !== 'fertig' && z.phase !== 'laeuft';
   if (offen) z.naechste = t + 1;
   z.tag = t; z.tage++; z.phase = ''; z.fuehrt = ''; k.s.flags['bekannte-fuehrung'] = false;
-  if (!z.naechste) z.naechste = k.l.min < 900 ? t : t + 1; // der erste Tag im Park zählt, wenn er nicht schon halb um ist
+  if (!z.naechste) z.naechste = plan(k.l) < 900 ? t : t + 1; // der erste Tag im Park zählt, wenn er nicht schon halb um ist
   if (t >= z.naechste) {
     if (z.anteil === 'schluss') { z.anteil = ''; z.alt = true; z.regel = 0; } // umfirmiert: Man kann ihm wieder ins Geschäft reden
     z.ziele = HALTE.map(h => h.id).filter(id => id !== FAELLT_AUS[z.touren % 5]); z.wer = z.ziele.map(id => { const l = KAEUFER.filter(q => q.will === id && !z.kommen.includes(q.id)); return l[(t + z.touren) % l.length].id; });
@@ -86,7 +88,7 @@ export function neuerTag(k) {
 const FELD = { parkplatz: [[277, 432], [278, 430], [280, 432], [281, 430], [278, 434], [281, 434]], tor: [[277, 391], [278, 393], [281, 391], [282, 393], [276, 395], [279, 395]], moshe: [[267, 365], [269, 363], [271, 365], [273, 363]], fels: [[287, 191], [285, 192], [285, 190], [283, 191]],
   info: [[337, 193], [339, 193]], hinten: [[338, 191], [340, 191], [341, 193], [343, 193]], geld: [[311, 184], [312, 187], [315, 188], [317, 186]] };
 export function platzVon(z, id, l) {
-  const m = l.min, i = z.wer.indexOf(id), j = z.kommen.indexOf(id), n = i < 0 ? 4 + j : i, hin = (feld, nr, ort, tut) => ({ at: FELD[feld][nr], ort, tut });
+  const m = plan(l), i = z.wer.indexOf(id), j = z.kommen.indexOf(id), n = i < 0 ? 4 + j : i, hin = (feld, nr, ort, tut) => ({ at: FELD[feld][nr], ort, tut });
   const heim = () => (m < HEIM ? hin('parkplatz', n, 'park.parkplatz', 'geht zum Auto') : null), beiMoshe = tut => (m < LOS_ZUM_FELS ? hin('moshe', i, KASSE, tut) : hin('geld', i, ENDE, tut));
   if ((i < 0 || !z.phase) && !z.kommen.length || (i < 0 && j < 0) || z.phase === 'laeuft' && i >= 0) return null;
   if (m < VORS_TOR) return hin('parkplatz', n, 'park.parkplatz', 'wartet auf dem Parkplatz, bis der Park aufmacht');
@@ -94,11 +96,11 @@ export function platzVon(z, id, l) {
   if (m < EINLASS + n * 2) return hin('tor', n, 'park.tor', 'steht vor dem Tor an');
   if (j >= 0 || !z.phase) return z.klage !== l.tag || m >= KLAGE[1] ? heim() : j >= 0 ? hin('info', j, INFO, 'beschwert sich am Informationspunkt') : hin('hinten', i, INFO, 'steht hinter den anderen und nickt');
   if (z.phase === 'kauft' || z.phase === 'wartet') return m < LOS_ZUM_FELS + i ? hin('moshe', i, KASSE, 'kauft bei Moshe das Paket Diamant') : hin('fels', i, TREFF, 'wartet vor einer Felswand auf die Führung');
-  return z.phase === 'abgesagt' && m < z.seit + GELD ? beiMoshe('holt sich bei Moshe das Geld wieder') : heim();
+  return z.phase === 'abgesagt' && l.min < z.seit + GELD ? beiMoshe('holt sich bei Moshe das Geld wieder') : heim();
 }
 // jede Urlaubsminute (und nach langem Schlaf gleich richtig): was sich am Tag ändert
 export function minute(k) {
-  const z = neuerTag(k), m = k.l.min;
+  const z = neuerTag(k), m = plan(k.l);
   if (z.phase === 'kauft' && m >= WARTET) { z.phase = 'wartet'; } // was los ist, sagt der Zustand „VIP-Gäste warten“ (unten), sobald er gilt
   if (z.phase === 'wartet' && m >= ZU) { z.phase = 'verpasst'; sag(k, 'Die vier vor der Felswand sind gegangen. Einer hat dreimal angeklopft. An den Felsen.'); wirke({ ruf: { gaeste: -2 } }, k); }
   if (z.phase === 'laeuft' && m >= SCHLUSS) { z.stimmung = Math.max(0, z.stimmung - 15); ende(k); sag(k, 'Eure VIP-Gruppe muss zum Bus. Sie winken. Zwei von vier.'); }
@@ -107,7 +109,7 @@ export function minute(k) {
 export const phase = p => k => Z(k).phase === p;
 export const kannReden = k => Z(k).regel !== Z(k).touren + 1; // über das Geschäft wird je Führung einmal entschieden
 export const heisst = id => KAEUFER_VON[id]?.name || '';
-export const klagt = k => { const z = Z(k); return z.klage === k.l.tag && k.l.min >= KLAGE[0] && k.l.min < KLAGE[1]; };
+export const klagt = k => { const z = Z(k); const m = plan(k.l); return z.klage === k.l.tag && m >= KLAGE[0] && m < KLAGE[1]; };
 export const naechster = k => { const z = Z(k); return z.phase === 'laeuft' ? HALT[z.ziele[z.n]] || null : null; };
 const amHalt = k => { const h = naechster(k); return !!h && k.orte.has(h.ort); };
 
@@ -142,11 +144,11 @@ const kaeufer = q => { const dran = p => k => Z(k).phase === p && Z(k).wer.inclu
   rede: [
     { wenn: beschwert, sagt: k => (Z(k).ohne ? 'Wir haben gestern vor einem Felsen gestanden. Für zweihundert Euro. Es war ein schöner Felsen. Aber eben ein Felsen.' : 'Die Führung gestern. Vier Flure und ein Lüfter. Für zweihundert Euro. Wir hätten gern das Geld. Den Lüfter können Sie behalten.'), wahl: KLAGE_WAHL },
     { wenn: k => klagt(k) && !Z(k).phase, sagt: k => `Ich sag nichts. Reden tun ${Z(k).kommen.map(heisst).join(' und ')}, die zwei da vorn. Ich nick nur, wenn es passt.`, wahl: [TSCHUESS] },
-    { wenn: k => Z(k).klage === k.l.tag && Z(k).kommen.includes(q.id), sagt: 'Wir waren gestern Diamant. Heute sind wir Beschwerde. Um zehn am Informationspunkt.', wahl: [TSCHUESS] },
-    { wenn: k => dran('kauft')(k) && k.l.min < EINLASS, sagt: 'Um neun macht der Park auf. Da drin verkauft einer VIP. Diamant! Mein Schwager sagt, das gibt es gar nicht. Der ist nur neidisch.', wahl: [TSCHUESS] },
+    { wenn: k => Z(k).klage === k.l.tag && Z(k).kommen.includes(q.id), sagt: () => `Wir waren gestern Diamant. Heute sind wir Beschwerde. Um ${sagUhr(KLAGE[0])} am Informationspunkt.`, wahl: [TSCHUESS] },
+    { wenn: k => dran('kauft')(k) && plan(k.l) < EINLASS, sagt: () => `Um ${sagUhr(540)} macht der Park auf. Da drin verkauft einer VIP. Diamant! Mein Schwager sagt, das gibt es gar nicht. Der ist nur neidisch.`, wahl: [TSCHUESS] },
     { wenn: dran('kauft'), sagt: k => (Z(k).anteil === 'offiziell' ? 'Eben gekauft. Mit Quittung! ' : 'Eben gekauft. Diamant! Mit Laminat! ') + `Ich darf damit ${HALT[q.will].kauft}. ${q.art}`, wahl: [
-      { text: 'Und wo geht das los?', sagt: 'Um halb elf beim Dschungelcamp, an der Felswand. Da ist eine Tür. Man sieht sie nicht. Das macht es ja so exklusiv.' }, absage('Das gibt es alles gar nicht.', 'Wie, gibt es nicht? … Ach. Ach! Leute! Geld zurück! Alle!'), TSCHUESS] },
-    { wenn: dran('wartet'), sagt: k => (k.l.min > 840 ? 'Sind Sie die Führung? Wir stehen seit halb elf hier. Der Felsen ist sehr schön. Wir kennen ihn jetzt. ' : 'Sind Sie unsere Führung? Wir haben Diamant. ') + `Ich darf ${HALT[q.will].kauft}!`, wahl: START },
+      { text: 'Und wo geht das los?', sagt: () => `Um ${sagUhr(WARTET)} beim Dschungelcamp, an der Felswand. Da ist eine Tür. Man sieht sie nicht. Das macht es ja so exklusiv.` }, absage('Das gibt es alles gar nicht.', 'Wie, gibt es nicht? … Ach. Ach! Leute! Geld zurück! Alle!'), TSCHUESS] },
+    { wenn: dran('wartet'), sagt: k => (plan(k.l) > 840 ? `Sind Sie die Führung? Wir stehen seit ${sagUhr(WARTET)} hier. Der Felsen ist sehr schön. Wir kennen ihn jetzt. ` : 'Sind Sie unsere Führung? Wir haben Diamant. ') + `Ich darf ${HALT[q.will].kauft}!`, wahl: START },
     { wenn: amHalt, sagt: k => naechster(k).frage, wahl: null },
     ...ENDREDE.map(e => ({ ...e, wenn: k => Z(k).phase === 'laeuft' && !naechster(k) && k.orte.has(ENDE) && (!e.wenn || e.wenn(k)) })),
     { wenn: phase('laeuft'), sagt: k => `${Z(k).stimmung >= 70 ? 'Das ist die beste Führung meines Lebens.' : Z(k).stimmung >= 40 ? 'Hier riecht es nach Arbeit. Spannend.' : 'Im Heft sah das größer aus.'} ${q.art} ${hin(k)}`, wahl: [...LOS.wahl, { text: 'Wir brechen das hier ab.', sagt: 'Mitten im Berg? Na, dann. Wir finden raus. Hoffentlich.', wirkung: k => { Z(k).stimmung = 20; ende(k); } }] },

@@ -49,6 +49,6 @@ export const GAST = {
   steht: ['„Es steht. Ich stehe auch. So gesehen passt es.“', '„Das geht gleich weiter, sagt der vor mir. Er sagt es seit zwanzig Minuten.“', '„Hauptsache, die im Zug bleiben sitzen.“', '„Immerhin kommt jemand mit Wasser vorbei.“'],
 };
 // Zuruf aus der Schlange, wenn die Eigentümer an ihr vorbeigehen: je öfter, desto deutlicher
-export const BUH = [['„Ach, SO ist das.“', '„Wir stehen seit neun.“', '„Schönen Tag noch, Herr Direktor.“'], ['„BUUUH!“', '„Hinten ist auch schön!“', '„Schon wieder die!“'], ['„HINTEN ANSTELLEN!“', '„BUUUUH!“', '„Das kommt ins Internet!“']];
+export const BUH = [['„Ach, SO ist das.“', '„Wir stehen, seit das Tor auf ist.“', '„Schönen Tag noch, Herr Direktor.“'], ['„BUUUH!“', '„Hinten ist auch schön!“', '„Schon wieder die!“'], ['„HINTEN ANSTELLEN!“', '„BUUUUH!“', '„Das kommt ins Internet!“']];
 export const DANKE = ['„Die stellen sich an. Wie wir.“', '„Guck, der Direktor. In der Schlange.“', '„Respekt.“'];
 export const NEIN_VIKTOR = ['Viktor bleibt stehen. „Da ist Wasser drin.“', 'Viktor verschränkt die Arme. „Ich hab nur das eine Hemd.“', 'Viktor: „Boote gehen unter. Das ist ihr Beruf.“'];

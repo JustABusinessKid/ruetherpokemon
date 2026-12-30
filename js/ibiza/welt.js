@@ -3,7 +3,7 @@
 //
 // env = { stand: { get, set } (save.ibiza), persist(), sats: { get, add, take }, team() → [Rüther], karten: { out, <raum>: Mission },
 //         orte (orte.gen.js), now() → ms, online: { fach(art), send(art, d), ich() }, startMission(start), versetze({ karte, x, y }) (andere Karte),
-//         klang({ dumpf }), kulisse(daten | null), ton(name | daten), kurs() → Sats je Euro, ui(stage, welt), rng }
+//         klang({ dumpf }), kulisse(daten | null), ton(name | daten), laut(an?) → ob der Ton an ist (mit Wert: stellt ihn; fehlt laut, fehlt der Knopf in „Mehr“), kurs() → Sats je Euro, ui(stage, welt), rng }
 import * as K from './kern.js';
 import * as Leute from './leute.js';
 import { malSpur } from '../quest/spur.js';
@@ -754,12 +754,12 @@ export function createWelt(env0) {
     const Fz = K.REG.fahrzeuge.get(id), k = kx({ f: { id } });
     if (!Fz) return;
     const ok = K.gilt(Fz.wenn, k), z = Fz.kostet ? Object.entries(Fz.kostet).map(([d, n]) => (d === 'sats' ? `${n} Sats` : `${n} ${K.REG.dinge.get(d)?.name || d}`)).join(', ') : '';
-    zeige({ art: 'fahrzeug', id, name: Fz.name, text: ok ? text(Fz.text, k) : Fz.sperre || 'Gerade nicht.', ok, kostet: z, knopf: Fz.knopf || 'Einsteigen' });
+    zeige({ art: 'fahrzeug', id, name: Fz.name, text: ok ? text(Fz.text, k) : text(Fz.sperre, k) || 'Gerade nicht.', ok, kostet: z, knopf: Fz.knopf || 'Einsteigen' });
   }
   function steigEin(id = blatt?.id, { hier = null } = {}) { // hier: true | { x, y }: da, wo die Gruppe steht (bzw. ins Wasser an dieser Stelle), ohne Preis und Bedingung
     const u0 = fuehrer(), Fz = K.REG.fahrzeuge.get(id), s = S(), k = kx({ f: { id } }), o = hier ? u0 && { karte: karteId, x: hier.x ?? u0.x, y: hier.y ?? u0.y } : fzgOrt(id), g = G();
     if (!Fz || !o || o.karte !== karteId || !v || s.in) return false;
-    if (!hier && !K.gilt(Fz.wenn, k)) { sag(Fz.sperre || 'Gerade nicht.'); return false; }
+    if (!hier && !K.gilt(Fz.wenn, k)) { sag(text(Fz.sperre, k) || 'Gerade nicht.'); return false; }
     if (!hier && Fz.kostet && !Object.entries(Fz.kostet).every(([d, n]) => (d === 'sats' ? (env.sats?.get?.() ?? 0) >= n : K.hat(s, d) >= n))) { sag(Fz.pleite || 'Das kannst du dir nicht leisten.'); return false; }
     if (!alleMit(() => steigEin(id, { hier }))) return false;
     for (const [d, n] of Object.entries((!hier && Fz.kostet) || {})) { if (d === 'sats') K.wirke({ sats: -n }, k); else K.nimm(s, d, n); }
@@ -1719,7 +1719,7 @@ export function createWelt(env0) {
     if (reise && !akt) { blatt = { art: 'reise', name: reise.name, zug: reise.art === 'zug' }; ui?.blatt(blatt); }
     if (vorhin) sag(vorhin.t, vorhin.ms);
     vorhin = null; sichern(); // gleich gespeichert: Wer durch eine Tür geht und neu lädt, steht hinter der Tür
-    return { takt, male, schirm, licht, lichtJetzt, blick, tipp, waehleWer, haltung, gaeste, anFigur, umschauen, haus, marken, wort: K.weltWort /* festes Wort der Ansicht: wort(schlüssel, heutiger Text) */, himmel: K.weltDef().wetter && (() => { const { rain = 0, dark = 0, sun = 0, storm = 0, ohneRegen } = K.weltDef().wetter(env.now(), L) || {}, { phase, level, ...G } = himmelJetzt(env.now()) || {} /* das laufende Gewitter malt sein eigenes */; return { rain, dark, sun, storm, ...(ohneRegen && { ohneRegen }), ...G }; }) /* zweite Welt: ihr Wetter im Bild (view.js wxFrame), ohne Phase und Pegel: Die lösen Ibizas Ansagen und die Flut aus */, wer: () => ich.ids, frei: () => !!env.karten[karteId]?.welt?.frei || K.regelnFuer(karteId, false).some(R => R.frei), verlaesst() { sichern(); loesePose(); ui?.aus(); env.klang?.({ dumpf: 0 }); env.kulisse?.(null); kulKey = null; if (v === view) v = null; } };
+    return { takt, male, schirm, licht, lichtJetzt, blick, dichte: K.weltDef().dichte, tipp, waehleWer, haltung, gaeste, anFigur, umschauen, haus, marken, wort: K.weltWort /* festes Wort der Ansicht: wort(schlüssel, heutiger Text) */, himmel: K.weltDef().wetter && (() => { const { rain = 0, dark = 0, sun = 0, storm = 0, ohneRegen } = K.weltDef().wetter(env.now(), L) || {}, { phase, level, ...G } = himmelJetzt(env.now()) || {} /* das laufende Gewitter malt sein eigenes */; return { rain, dark, sun, storm, ...(ohneRegen && { ohneRegen }), ...G }; }) /* zweite Welt: ihr Wetter im Bild (view.js wxFrame), ohne Phase und Pegel: Die lösen Ibizas Ansagen und die Flut aus */, wer: () => ich.ids, frei: () => !!env.karten[karteId]?.welt?.frei || K.regelnFuer(karteId, false).some(R => R.frei), verlaesst() { sichern(); loesePose(); ui?.aus(); env.klang?.({ dumpf: 0 }); env.kulisse?.(null); kulKey = null; if (v === view) v = null; } };
   }
   // Tür: darf die Reisegruppe in diesen Raum? (Öffnungszeiten, Bändchen, Dresscode, Zustand)
   // wer: diese Figur steht an der Tür · nochmal(): derselbe Schritt noch einmal, wenn vorher einer gefragt oder geholt werden muss
@@ -1780,7 +1780,7 @@ export function createWelt(env0) {
     landung = A.ort; s.ort = { ...A.ort }; env.persist?.();
     return A.ort;
   }
-  const api = { anreise, vorlauf, betritt, sichern: () => { if (v) sichern(); }, pflege: () => oeffneRede(pflege), darfDurch, lande: o => { landung = o; }, missionEnde, stelle: stelleWelt, takt, tipp, waehle, weiter, zu, oeffneKarte, bestelle, trinkgeld, tasche, benutze, buch, album, umschauen, heute, merken, plan, zeigWeg, wegWeg, mehr, zustaende, eigenTu, haus, bleibHier, reiseNach, reiseZum, reiseAus: () => reiseAus('Angehalten.'), warteBis: min => warteBis(min, { suche: true }), wartenAus: () => wartenAus(), starteAkt, aktKnopf, platzKnopf, missionLos, tun, tafel: tafelTipp, antworten, steigEin, steigAus: () => aussteigen(false), effekt, versetze, marken, waehleWer, sammle, heimTuer: id => herVon(id) || F.heimTuer(env.karten, id), kam /* js/app.js: hinein durch diese Tür */, tuerAnkunft: (von, at, enter) => F.tuerAnkunft(env.karten, von, at, enter) /* Türziel '<karte>:<x>,<y>' und seine Gegenrichtung (figuren.js) */, wort: K.weltWort, get karte() { return karteId; }, get trupps() { ablegen(ich); return trupps; }, get ich() { return ich; },
+  const api = { laut: env.laut, anreise, vorlauf, betritt, sichern: () => { if (v) sichern(); }, pflege: () => oeffneRede(pflege), darfDurch, lande: o => { landung = o; }, missionEnde, stelle: stelleWelt, takt, tipp, waehle, weiter, zu, oeffneKarte, bestelle, trinkgeld, tasche, benutze, buch, album, umschauen, heute, merken, plan, zeigWeg, wegWeg, mehr, zustaende, eigenTu, haus, bleibHier, reiseNach, reiseZum, reiseAus: () => reiseAus('Angehalten.'), warteBis: min => warteBis(min, { suche: true }), wartenAus: () => wartenAus(), starteAkt, aktKnopf, platzKnopf, missionLos, tun, tafel: tafelTipp, antworten, steigEin, steigAus: () => aussteigen(false), effekt, versetze, marken, waehleWer, sammle, heimTuer: id => herVon(id) || F.heimTuer(env.karten, id), kam /* js/app.js: hinein durch diese Tür */, tuerAnkunft: (von, at, enter) => F.tuerAnkunft(env.karten, von, at, enter) /* Türziel '<karte>:<x>,<y>' und seine Gegenrichtung (figuren.js) */, wort: K.weltWort, get karte() { return karteId; }, get trupps() { ablegen(ich); return trupps; }, get ich() { return ich; },
     get blatt() { return blatt; }, get lage() { return L; }, get stand() { return S(); }, get figuren() { return W; }, get akt() { return akt; }, get warte() { return warte; }, get pose() { return pose; }, get effekte() { return fx; }, get blasen() { return blasen; }, hud, kontext: kx,
     get kulisse() { return kulKey; }, get reise() { return reise; }, get warten() { return warten; }, get raffer() { return raffer; }, get zeichen() { return zeichenL; }, get wachen() { return wach; }, get anliegen() { return anliegen; }, get jagd() { return Vf.laeuft; },
     sprich(id) { const fig = W && F.figur(W, id); if (fig) oeffneFigur(fig); return blatt; }, punkt(id) { const k = kx(), p = allePunkte().find(z => z.id === id), o = p && punktStelle(p, S()), q = p ? o && punktDa(p, o, k) : ((sichtAb = 0), punkteJetzt().find(z => z.p.id === id)); if (q) { sichtAb = 0; oeffnePunkt(q.p, q.x, q.y); } return blatt; } }; // wie ein Tipp: nur, wenn die Stelle gerade da ist

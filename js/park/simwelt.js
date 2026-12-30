@@ -14,6 +14,7 @@ import { S as GAST, zufrieden } from './sim/gaeste/kern.js';
 import { STATIONEN, personal as leute } from './sim/betrieb/index.js';
 import { GEWITTER_KM } from './sim/sicherheit/regeln.js';
 import { jahr } from './jahreszeit/jahr.js';
+import { zeitenNeu } from './oeffnung.js';
 
 const TAG = 1440, SEED = 2027, STUNDE = 60, GROB = 5, MELDE_AB = 3, MERKT = 60;
 export const MODUS = 'sim-modus';
@@ -28,7 +29,7 @@ export const parkzeit = (l, tag0) => { const m = Math.floor(l.min); return { tag
 const wetterVon = ({ regen, gewitter, schnee, gewitterKm }) => ({ sorte: gewitter ? 'gewitter' : regen ? 'regen' : schnee ? 'schnee' : 'sonne', gewitterKm: gewitterKm != null ? Math.round(gewitterKm) : gewitter ? 3 : null }); // es gilt das Wetter der Welt (WELT.wetter)
 
 let bauer = simulation;
-export const setSimulation = (f = simulation) => { bauer = f; lebt = null; }; // Tests: eine andere Simulation (ctx => { z, tick, lies, befehl, pruefe, speichern }), null: keine
+export const setSimulation = (f = simulation) => { bauer = f; lebt = null; zeitenNeu(null); }; // Tests: eine andere Simulation (ctx => { z, tick, lies, befehl, pruefe, speichern }), null: keine
 // Nachholen (erster Besuch, Schlaf, Pause) in Scheiben: So viele Minutentakte rechnet ein Bild höchstens, ein grober Takt kostet wie vier. Ist die Zeit des Bildes vorher um
 // (JE_TAKT ms je Minutentakt), hört es nach dem laufenden Takt auf. Den Rest rechnen die nächsten Bilder (schichten); vor dem Betreten steht die Ladetafel davor, da darf es
 // das Vierfache sein (vorlauf). Ohne Bildschirm (Tests) läuft alles auf einmal. Was herauskommt, hängt nicht davon ab, wo geschnitten wird
@@ -93,9 +94,11 @@ export function park(k) {
   const p = parkzeit(q.l, z.tag0); return lebt.hinten /* holt sie gerade nach, gilt der letzte Stand */ || (p.tag - 1) * TAG + p.minute < z.bis ? lebt.S : schritt(q);
 }
 const nachholen = (k, frei) => { try { schritt(k, frei); } catch (e) { console.warn('Park-Simulation', e); } return !!lebt?.hinten; }; // ein Fehler im Modul hält weder das Betreten noch das Bild an
-const merkeSchluss = () => { lebt.zu = lebt.S?.lies('leitung')?.oeffnung?.bis; };
+const merkeSchluss = () => { const L = lebt.S?.lies('leitung'), o = L?.oeffnung; lebt.zu = o?.bis; lebt.auf = o?.von; zeitenNeu(L, lebt.S?.lies('betrieb')); /* die Tagespläne wandern mit: oeffnung.js */ };
 /** Wann der Park heute zumacht, in Minuten des Urlaubstags: was in der Leitung steht (Jahresrad, Leitstand), ohne Simulation die Zeit der Jahreszeit. Danach richten sich Laternen, Feuer, Maschine und Nachtschicht; der Spielstand genügt */
 export const schluss = s => (lebt && s?.pakete?.sim === lebt.z && lebt.zu) || jahr(s).zeit[1];
+/** Wann er aufmacht, genauso gelesen */
+export const oeffnet = s => (lebt && s?.pakete?.sim === lebt.z && lebt.auf) || jahr(s).zeit[0];
 /** Ist noch Betrieb? Vor dem Schluss und ohne Räumung. Für alles, was nur für Gäste stattfindet (Laternenzug, Spuk) */
 export const betrieb = k => k.l.min < schluss(k.s) && !park(k)?.lies('gaeste')?.raeumung;
 export const vorfaelle = k => k.s.pakete.sim?.log ?? [];

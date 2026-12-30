@@ -1,9 +1,11 @@
 // Park-Welt, Paket „kueche“: Dschungelabenteuer. Tempelsaal (Reservierung, Dresscode), Dschungelcamp, Tempelbar (Losung), Expeditionscafé. Form: ../bau.js
 import { REG, hhmm, rnd, wirke } from '../../../ibiza/kern.js';
 import { po, lage, einmalig } from '../bau.js';
+import { heute, uhrwort } from '../../oeffnung.js';
 import { schick } from '../zettel.js';
 import { tisch, amTisch, tischzeiten, setzeTisch, setzen, RESERVIEREN } from '../vor.js';
 
+const camp = () => heute('dschungelcamp', [[690, 870], [1020, 1200]]); // wann heute gegrillt wird
 // ---------- Tempelsaal: Tisch und Kleidung ----------
 const SAAL = { id: 'tempelsaal', name: 'Tempelsaal', schick: true, wo: 'park-pyramide.tempelsaal', theke: 'park-pyramide.tempelsaal', sim: 'tempelsaal', zeiten: [['17:00', '22:00']] };
 const geladen = k => { const m = k.s.merk['bekannte-hildegard']; return k.l.min >= 1070 && (m?.auftrag === k.l.tag || m?.tisch === k.l.tag); }; // Wem Hildegard heute selbst gesagt hat, dass um sechs Essen ist, den lässt Madame Zineb ohne Buch und ohne Sakko durch
@@ -80,11 +82,11 @@ export default [
       { name: 'Nila', look: { haut: '#A8714A', haar: '#1E1A18', hemd: '#F2994A', hose: '#6B4A2E' }, als: { hand: 'glas', handFarbe: '#F2C94C' }, nah: 'Lassi, kalt! Gegen alles, was Bernd gekocht hat.', sagt: ['Am Tempelring gehen alle im Kreis. Beim zweiten Mal kaufen sie.', 'Mango ist gegen Schärfe. Gegen Christians Witze habe ich nichts da.'] },
       { name: 'Kwame', look: { haut: '#6B4530', haar: '#1E1A18', hemd: '#2E7A6E', hose: '#6B4A2E', hut: 'stroh' }, als: { hand: 'teller' }, nah: 'Ganze Ananas, ein Löffel, kein Mitleid.', sagt: ['Der Tempel heißt vergessen. Mein Karren nicht, dafür sorge ich mit dem Rauch.', 'Eine Ananas am Tag verkaufe ich an Leute, die eigentlich nur nach dem Weg gefragt haben.'] },
       { name: 'Rosalie', look: { haar: '#C98A3C', hemd: '#D9663D', hose: '#6B4A2E', hut: 'stroh' }, als: { hand: 'teller' }, nah: 'Hier riecht es besser als vorn. Kostet dasselbe.', sagt: ['In die Seitengasse kommt nur, wer der Nase nachgeht. Gute Nasen essen den mit Käse.', 'Der Halloumi quietscht so laut, dass ich keine Klingel brauche.'] }] },
-    punkte: [{ id: 'kueche-dschungelcamp-flamme', name: 'Feuerstelle', ort: 'park-dschungelcamp.grillstation', platz: 'buffet', was: 'grill', zeichen: 'ausruf', ohneMerk: true, wenn: { zeit: [['11:30', '14:30'], ['17:00', '20:00']] }, rede: [
+    punkte: [{ id: 'kueche-dschungelcamp-flamme', name: 'Feuerstelle', ort: 'park-dschungelcamp.grillstation', platz: 'buffet', was: 'grill', zeichen: 'ausruf', ohneMerk: true, wenn: k => camp().some(([a, b]) => k.l.min >= a && k.l.min < b), rede: [
       { wenn: { nicht: { einmal: 'kueche-flamme' } }, sagt: 'Bernd zeigt auf eure Augenbrauen. „Einmal am Tag reicht.“' },
       { sagt: 'Grillchef Bernd hält euch die Ölflasche hin. „Ein Spritzer, eine Stichflamme. Wer traut sich?“', wahl: [{ text: 'Ein Spritzer', wirkung: { einmal: 'kueche-flamme', laune: 9, effekt: { art: 'steigt', was: 'rauch', n: 6 }, zaehle: 'kueche-flamme' }, sagt: 'Zwei Meter hoch. Die Hütte ist aus Beton, der wie Bambus aussieht. Deshalb.' }, { text: 'Die halbe Flasche', chance: { basis: 0.4, kunst: 'technik' }, wirkung: { einmal: 'kueche-flamme' }, gut: { sagt: 'Vier Meter. Bernd klatscht. Der Rauchmelder überlegt es sich anders.', wirkung: { laune: 15, ruf: { kueche: 4 } } }, schlecht: { sagt: 'Viktor hat keine Augenbrauen mehr. Er merkt es am Mittwoch.', wirkung: { laune: 3, zustand: { 'kueche-warm': 30 } } } }, { text: 'Lieber zusehen', wirkung: [einmalig('kueche-zusehen', { laune: 3 })], sagt: 'Bernd macht es selbst. Er macht es seit zwanzig Jahren und erschrickt jedes Mal.' }] }] }],
     personal: [
-      { k: 'chef', name: 'Grillchef Bernd', ort: 'park-dschungelcamp.grillstation', was: 'chef', tut: 'grillt über offenem Feuer', look: { hemd: '#7C8A4A', hose: '#6B4A2E', hut: 'stroh', haar: '#C98A3C' }, als: { hand: 'teller' }, nah: 'Heiß hier? Das bin ich.', plausch: [['Spieße sind durch!', 'Welche?', 'Alle. Sehr.']], sagt: ['Mittags halb zwölf bis halb drei, abends fünf bis acht. Dazwischen schläft die Glut, und ich daneben.', 'Drei Flammen auf der Karte heißt: Ich habe geweint, als ich es gekocht habe.'] },
+      { k: 'chef', name: 'Grillchef Bernd', ort: 'park-dschungelcamp.grillstation', was: 'chef', tut: 'grillt über offenem Feuer', look: { hemd: '#7C8A4A', hose: '#6B4A2E', hut: 'stroh', haar: '#C98A3C' }, als: { hand: 'teller' }, nah: 'Heiß hier? Das bin ich.', plausch: [['Spieße sind durch!', 'Welche?', 'Alle. Sehr.']], sagt: [() => `Gegrillt wird ${camp().map(z => z.map(uhrwort).join(' bis ')).join(' und ')}. Dazwischen schläft die Glut, und ich daneben.`, 'Drei Flammen auf der Karte heißt: Ich habe geweint, als ich es gekocht habe.'] },
       { k: 'koch', name: 'Grillkoch', n: 2, dienst: 'kueche', ort: 'park-dschungelcamp.grillstation', was: 'koch', tut: 'dreht Spieße', look: { hemd: '#F4EFE4', hose: '#6B4A2E', hut: 'stroh' }, als: { hand: 'teller', bewegt: 'wippt' }, sagt: ['Ein halber Meter Spieß, zwei Meter Rauch. Meine Frau riecht, was es gab.', 'Wir drehen im Takt. Wenn einer niest, drehen alle neu.'] },
     ] },
 

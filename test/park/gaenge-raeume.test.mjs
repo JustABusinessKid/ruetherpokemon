@@ -88,6 +88,10 @@ test('Plan-Ebenen: sieben Ebenen mit Linien; ein Rohrbruch steht als Punkt; ohne
   ohneSim(() => assert.deepEqual(G.planEbenen('park', gang().k()).map(e => e.name), ['Gänge', 'Sicherheit', 'Rettung'])); nimm(T.s(), 'generalschluessel', 1); assert.deepEqual(G.planEbenen('park', T.k()), []);
 });
 
+test('Röntgenblick: Liegt unter dem Bild kein Gang, zeigt er Richtung und Meter zum nächsten', async () => {
+  const { wegweiser } = await import('../../js/park/bild/gaenge.js'), um = (x, y) => ({ x0: x - 6.5, x1: x + 6.5, y0: y - 12, y1: y + 12 });
+  const w = wegweiser(um(265.5, 363.5), { x: 265.5, y: 363.5 }); assert.ok(w && w.m > 8 && w.m < 90, JSON.stringify(w)); assert.equal(wegweiser(um(367, 368), { x: 367, y: 368 }), null);
+});
 test('Röntgenblick: Wer einmal unten war, hat oben den Knopf; er schaltet um, die Schicht malt Gänge, Rohre und Verkehr', () => {
   const T = gang('10:00', 367, 368, 1, 'park'); assert.ok(!T.welt.knoepfe().some(k => k.id === 'gaenge-roentgen')); fach(T.s()).unten = true; T.welt.knopf('gaenge-roentgen'); assert.ok(T.s().flags['eigentuemer-roentgen']); T.sek(3);
   const male = () => { const g = fakeG(), view = { x0: 355, y0: 350, x1: 380, y1: 380 }; const S = G.schichten.find(s => s.id === 'gaenge-roentgen'); let n = 0; const p = new Proxy(g, { get: (o, k) => (k === 'stroke' || k === 'fillRect' ? (...a) => { n++; return o[k]?.(...a); } : o[k]), set: (o, k, v) => { o[k] = v; return true; } }); S.kronen(p, { L: T.k().l, t: 1000, view, TILE: 32, s: T.s(), u: T.v.u, v: T.v, karte: 'park' }); return n; };

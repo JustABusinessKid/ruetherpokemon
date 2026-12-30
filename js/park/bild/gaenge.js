@@ -141,6 +141,12 @@ let rohre = null, rohreAb = 0;
 export function rohrnetz(k) { const S = park(k); if (!S?.z?.m?.netze) return null; try { const l = linien(S.z.m.netze, { PARK, lies: S.lies }); return NETZE.flatMap(([n], i) => l[n].filter(q => q.art !== 'anschluss').map(q => ({ netz: n, farbe: q.farbe, zustand: q.zustand, i, a: q.punkte[0].map(z => z / FELD), b: q.punkte[1].map(z => z / FELD) }))); } catch { return null; } }
 const strich = (g, a, b, f, d) => { g.strokeStyle = f; g.lineWidth = d; g.beginPath(); g.moveTo(a[0] * T, a[1] * T); g.lineTo(b[0] * T, b[1] * T); g.stroke(); };
 const sichtbar = (v, a, b) => Math.max(a[0], b[0]) > v.x0 - 2 && Math.min(a[0], b[0]) < v.x1 + 2 && Math.max(a[1], b[1]) > v.y0 - 2 && Math.min(a[1], b[1]) < v.y1 + 2;
+/** Steht unter dem Ausschnitt v kein Gang und kein Raum: Richtung und Meter zum nächsten Gang, sonst null */
+export function wegweiser(v, u) {
+  const imBlick = K => { const a = KNOTEN[K.a], b = KNOTEN[K.b]; if (!sichtbar(v, a, b)) return false; for (let s = 0; s <= K.l; s++) if (im(v, a[0] + (b[0] - a[0]) * s / K.l, a[1] + (b[1] - a[1]) * s / K.l, 0)) return true; return false; }; // schräge Gänge: Punkt für Punkt
+  if (KANTEN.some(imBlick) || RAUM.some(q => q.r[2] > v.x0 && q.r[0] < v.x1 && q.r[3] > v.y0 && q.r[1] < v.y1)) return null;
+  const q = amGang([u.x, u.y]); return { w: Math.atan2(q.y - u.y, q.x - u.x), m: Math.round(q.d * FELD) };
+}
 export const roentgen = {
   id: 'gaenge-roentgen', karten: ['park'], takt(c, dt) { takt(c, dt); if (c.s.flags['eigentuemer-roentgen'] && c.u) { R.V.takt(Math.min(dt, 100) / 1000, { p: [c.u.x, c.u.y], min: R.min, leute: [], zu: nr => R.tor[nr] > 0.25, gesperrt: R.sperren, einsatz: R.einsatz, tore: R.tore }); if (c.echt >= rohreAb) { rohreAb = c.echt + 5000; rohre = rohrnetz(c.kx()); } } }, geht() { rohreAb = 0; R.hub = null; },
   figuren(g, c) { if (!c.s) return; const id = inKart(c.s); for (const q of geparkt(c.s, c.L, 'park')) if (im(c.view, q.x, q.y)) maleAuto(g, KARTS[q.id].art || 'gruppe', q.x, q.y, q.w, { farbe: KARTS[q.id].farbe, t: c.t }); const m = id && c.s.fzg[id]; if (m && c.u) maleAuto(g, KARTS[id].art || 'gruppe', c.u.x, c.u.y, m.w || 0, { farbe: KARTS[id].farbe, t: c.t, faehrt: true }); },
@@ -154,6 +160,7 @@ export const roentgen = {
     for (const o of R.V.autos) if (im(v, o.x, o.y)) maleAuto(g, o.art, o.x, o.y, o.w, { farbe: KLASSE[o.klasse], klasse: o.klasse, nr: o.farbe, fahrer: o.fahrer, t: c.t, faehrt: o.v > 0.2 });
     for (const Z of ZUGAENGE) if (im(v, ...Z.at)) { rund(g, Z.at[0] * T, Z.at[1] * T, 11, Z.lift ? '#F2C230' : '#2F8E57'); c.v?.label?.(Z.at[0] * T, Z.at[1] * T - 20, Z.name, '#FFE9A8', 11); }
     for (const t0 of TORE) if (im(v, ...t0.at)) { const w = Math.atan2(t0.dir[1], t0.dir[0]) + Math.PI / 2; strich(g, an(t0.at[0], t0.at[1], w, -1.8, 0), an(t0.at[0], t0.at[1], w, 1.8, 0), R.zu[t0.nr] ? '#FF3B2E' : '#E07A5F', 6); }
+    const w = c.u && wegweiser(v, c.u); if (w) { const [x, y] = [c.u.x * T, c.u.y * T], p = an(x, y, w.w, 74, 0); strich(g, an(c.u.x, c.u.y, w.w, 1.5, 0), an(c.u.x, c.u.y, w.w, 2.4, 0), '#78CDEB', 6); g.fillStyle = '#78CDEB'; g.beginPath(); for (const [i, [a, b]] of [[22, 0], [0, -13], [0, 13]].entries()) g[i ? 'lineTo' : 'moveTo'](...an(...p, w.w, a, b)); g.fill(); c.v?.label?.(x, y - 62, `Hier ist kein Gang. Der nächste: ${w.m} m`, '#CFEFFF', 12); }
   },
 };
 export default [unten, roentgen];

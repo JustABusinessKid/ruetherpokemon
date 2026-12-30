@@ -15,6 +15,10 @@ test('hell().turmAus: Der Leuchtturm geht aus, der Rest leuchtet weiter', () => 
   const an = leben.licht(c({})), aus = leben.licht(c({ turmAus: true }));
   assert.equal(an.length - aus.length, 12, 'zwei Kegel zu sechs Punkten'); assert.deepEqual(leben.licht(c({ ohneStrom: true })), aus);
 });
+test('Leuchtfeuer: Am Dschungeltor streift es noch zweimal je Umdrehung übers Pflaster, dahinter nicht mehr', () => {
+  const mal = (x, y) => { let n = 0, war = false; for (let t = 0; t < 16000; t += 50) { const da = leben.licht({ L: { min: 1180, tag: 3, wetter: {} }, t, view: { x0: x - 6, y0: y - 12, x1: x + 6, y1: y + 12 }, hell: { dunkel: 0.9, feuer: 0 } }).some(p => p[2] === 7 && Math.hypot(p[0] - x, p[1] - y) < 6); if (da && !war) n++; war = da; } return n; };
+  assert.equal(mal(238, 166), 2); assert.equal(mal(251, 161), 2); assert.equal(mal(285, 170), 0);
+});
 test('hell().schnee: Der Wintertraum legt Schnee auf alle Außenkarten, auch ohne Schneewetter; sonst entscheidet das Wetter', () => {
   const Q = readFileSync(new URL('../../js/park/bild/lagen.js', import.meta.url), 'utf8'), decke = new Function(`return ${/decke = (c => [^;]+);/.exec(Q)[1]}`)(), c = (d, k) => ({ L: { wetter: { decke: d } }, hell: k ? { schnee: { k } } : {} }); // eine Zeile der Schicht, sie selbst läuft nur im Browser
   assert.equal(decke(c(0)), 0); assert.equal(decke(c(0.4)), 0.4); assert.equal(decke(c(0, 0.92)), 0.92); assert.equal(decke(c(1, 0.92)), 1);

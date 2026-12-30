@@ -6,13 +6,14 @@
 import { rnd, hashStr } from '../../ibiza/kern.js';
 import { fern } from '../../quest/ibiza-life.js';
 import { schimmer } from '../../ibiza/bild/stadt.js';
-import { schluss } from '../simwelt.js';
+import { oeffnet, schluss } from '../simwelt.js';
+import { mobil } from '../ansicht.js';
 import { OLE, schale } from './licht.js';
 import { QUELLEN, FEUER, BIRNEN, LATERNEN, PFUETZEN } from './karten.gen.js';
 
 const T = 32, KACHEL = 16 * T, H = hashStr('park-leben'), DOM = typeof document !== 'undefined', klemm = v => Math.max(0, Math.min(1, v));
 let frage = null, wessen = null; // einmal fragen, die Antwort bleibt von selbst aktuell
-export const sanft = () => { const f = globalThis.matchMedia; if (f !== wessen) { wessen = f; frage = f?.call(globalThis, '(prefers-reduced-motion: reduce)'); } return frage?.matches === true; };
+export const sanft = () => { if (mobil()) return true; /* Bildstufe „Mobil“ */ const f = globalThis.matchMedia; if (f !== wessen) { wessen = f; frage = f?.call(globalThis, '(prefers-reduced-motion: reduce)'); } return frage?.matches === true; };
 export const KESSELPLATZ = [250, 312], ZISCHT = 20_000, STOSS = 5; // Ventile: echte Zeit; Dampfstoß: Parkminuten
 const TURM = [182, 189.1], FAELLE = [[351.4, 357.3, 147, 171, 1], [216.4, 217.5, 228.7, 234.4, 0.6]]; // Wasserfälle: x von, bis, y von, bis, Tempo
 
@@ -82,7 +83,7 @@ function saeule(g, c, q, art, n, dauer, hoch, von, bis, kraft) {
 }
 // Der Dampfstoß: 0..1 über gut eine Parkminute, sonst null
 export function stoss(L) { const m = L.min % STOSS; return m < 1.4 ? m / 1.4 : null; }
-export const pfiff = (L, s) => (stoss(L) != null && L.min >= 540 && L.min < schluss(s) ? L.tag * 288 + Math.floor(L.min / STOSS) : null); // Nummer des Stoßes, zu dem die Pfeife geht: jeder zu den Öffnungszeiten
+export const pfiff = (L, s) => (stoss(L) != null && L.min >= oeffnet(s) && L.min < schluss(s) ? L.tag * 288 + Math.floor(L.min / STOSS) : null); // Nummer des Stoßes, zu dem die Pfeife geht: jeder zu den Öffnungszeiten
 let gepfiffen = null;
 const PFEIFE = [[587, 612], [740, 770], [880, 916]]; // die Dampfpfeife: drei Töne zugleich, sie ziehen mit dem Druck an
 
@@ -144,6 +145,8 @@ export default {
     for (const f of sicht(v).feuer) { if (out.length >= 40) break; const brennt = glut(f, c); if (brennt > 0.02 && imBild(v, f.x, f.y, 5)) out.push([f.x / T, f.y / T + 0.4, f.r * 1.25, [1, 0.62, 0.28], brennt * (0.18 + (still ? 0 : 0.09 * Math.sin(c.t / 190 + f.z * 30) + 0.05 * Math.sin(c.t / 83 + f.z * 70)))]); }
     if (!c.hell.ohneStrom && !c.hell.turmAus) { // der Kegel des Leuchtturms läuft über Dächer und Wasser
       const [x, y] = TURM, a = still ? 0.5 : c.t / 16000 * Math.PI * 2; if (x > v.x0 - 30 && x < v.x1 + 30 && y > v.y0 - 30 && y < v.y1 + 30) for (const d of [0, Math.PI]) for (let i = 1; i <= 6; i++) out.push([x + Math.cos(a + d) * i * 3.9, y + Math.sin(a + d) * i * 3.1, 1.6 + i * 0.75, [1, 0.95, 0.78], 0.62 - i * 0.075]);
+      const mx = (v.x0 + v.x1) / 2, my = (v.y0 + v.y1) / 2, weg = Math.hypot(mx - x, my - y); // weiter weg streift er nur noch alle acht Sekunden übers Pflaster, bis ans Dschungeltor: das Letzte, was man vom Hafen sieht
+      if (weg > 26 && weg < 80 && mx < 258) for (const d of [0, Math.PI]) { const X = x + Math.cos(a + d) * weg, Y = y + Math.sin(a + d) * weg; if (Math.abs(X - mx) < 14 && Math.abs(Y - my) < 18) out.push([X, Y, 7, [1, 0.95, 0.78], 0.6]); }
     }
     return out;
   },

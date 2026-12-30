@@ -2,6 +2,7 @@
 // jedes Haus, heiße Schokolade und der Umhang der Eisbar. Härte weich: Wer durchgefroren ist, geht langsamer und klettert schlechter, mehr nicht.
 import { P, BILD, fund, deckel, WAGEN, imOrt, stelle, klemm, amFeuer, brennt, feuerAus, SCHALEN, beiMaschinen, grad, wirke } from './grund.js';
 import { ZETTEL } from '../kueche/bau.js';
+import { imBetrieb } from '../oeffnung.js';
 
 export const KALT = P('kaelte'), UMHANG = P('umhang');
 
@@ -89,7 +90,7 @@ export const punkte = [
     { ...p, id: P(`schale-${i}`), zeichen: 'setzen', wenn: k => brennt(k, i), tun: { aktivitaet: P('feuer') } },
     { ...p, id: P(`schale-kalt-${i}`), zeichen: 'ansehen', klein: true, wenn: k => !brennt(k, i), ohneMerk: true, rede: kaltRede }]; }),
   ...[['flug-warte', 0], ['flug-warte', 1], ['legende-warte', 0], ['eis-warte', 0]].map(([o, i]) => ({ id: P(`ofen-${o}-${i}`), ort: `park-polarhalle.${o}`, platz: 'geraet', was: 'ofen', i, name: 'Ofen', zeichen: 'setzen', klein: true, tun: { aktivitaet: P('ofen') } })),
-  { id: P('wagen') /* gezeichnet in js/park/bild/polar.js */, karte: 'park', at: [394, 236], name: 'Schokoladenwagen', zeichen: 'trinken', wenn: { zeit: ['09:30', '21:00'] }, tun: { karte: P('schokolade') } },
+  { id: P('wagen') /* gezeichnet in js/park/bild/polar.js */, karte: 'park', at: [394, 236], name: 'Schokoladenwagen', zeichen: 'trinken', wenn: imBetrieb(570, 1260), tun: { karte: P('schokolade') } },
 ];
 export const dinge = {
   [UMHANG]: { name: 'Umhang der Eisbar', text: 'Dick, blau, mit Fellrand. Leihgabe: Lauritz an der Klimaschleuse und Runa am Einlass nehmen ihn zurück. Wer ihn behält, findet ihn morgen auf dem Zettel.', stapel: 5, bild: BILD('umhang'), platz: 'oben', schutz: { [KALT]: 0.1 }, zeichne: { bild: BILD('umhang-an') }, tags: ['warm', 'leihgabe'] },

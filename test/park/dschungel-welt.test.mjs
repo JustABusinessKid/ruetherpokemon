@@ -9,7 +9,7 @@ import { setSimulation } from '../../js/park/simwelt.js';
 import { programm } from '../../js/ibiza/wege.js';
 import { FUNDE } from '../../js/park/dschungel/funde.js';
 import { FOTOS, BLUETEN } from '../../js/park/dschungel/pfad.js';
-import { ZEREMONIE } from '../../js/park/dschungel/gemein.js';
+import { zeremonien } from '../../js/park/dschungel/gemein.js';
 import { simulation } from '../../js/park/sim/index.js';
 import { sturz, STURZ, ZIELE, KALEBASSE, faehrt } from '../../js/park/bild/dschungel.js';
 
@@ -200,6 +200,6 @@ test('Das Idol wacht nur auf, solange die Trommler da sind; sonst sagt es, wann.
 });
 
 test('Die Trommler nennen die nächste Zeremonie, die noch kommt', () => {
-  const nah = paket.figuren.find(f => f.id === `${D}trommler`).nah.at(-1).sagt.at(-1), um = paket.ereignisse.find(e => e.id === `${D}trommeln`).um; assert.deepEqual(ZEREMONIE.map(([m]) => K.hhmm(m)), um);
-  assert.deepEqual([600, 700, 960, 1140].map(min => nah({ l: { min } })), ['Um halb zwölf wieder am Tempelplatz.', 'Um halb drei wieder am Tempelplatz.', 'Um halb sechs wieder am Tempelplatz.', 'Morgen um halb zwölf wieder am Tempelplatz.']);
+  const nah = paket.figuren.find(f => f.id === `${D}trommler`).nah.at(-1).sagt.at(-1), um = paket.ereignisse.find(e => e.id === `${D}trommeln`).um; assert.deepEqual(zeremonien(3).map(K.hhmm), um);
+  assert.deepEqual([600, 700, 960, 1140].map(min => nah({ l: { min, tag: 3 } })), ['Um halb zwölf wieder am Tempelplatz.', 'Um halb drei wieder am Tempelplatz.', 'Um halb sechs wieder am Tempelplatz.', 'Morgen um halb zwölf wieder am Tempelplatz.']);
 });

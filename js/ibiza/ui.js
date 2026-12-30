@@ -38,6 +38,13 @@ export function maleEbenen(g, ebenen, an, k) {
     for (const [x, y] of e.punkte || []) { g.fillStyle = '#1E2A22'; g.fillRect(x * k - 7, y * k - 7, 14, 14); g.fillStyle = c; g.fillRect(x * k - 4, y * k - 4, 8, 8); }
   }
 }
+/** Aufschriften der eingeschalteten Ebenen, über den Zeichen der Orte. e.texte: [[x, y, 'Aufschrift', erst herangeholt?], …], das Wichtigste zuerst; was auf einer anderen läge, bleibt weg */
+export function maleTexte(g, ebenen, an, k, nah, W = Infinity) {
+  const voll = []; for (const e of ebenen || []) if (an.has(e.id)) for (const [x, y, t, erst] of e.texte || []) { if (erst && !nah) continue;
+    g.font = '900 20px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(t).width / 2 + 5, X = Math.max(w, Math.min(W - w, x * k)), Y = y * k; if (voll.some(q => Math.abs(q[0] - X) < q[2] + w && Math.abs(q[1] - Y) < 24)) continue;
+    voll.push([X, Y, w]); g.lineWidth = 6; g.lineJoin = 'round'; g.strokeStyle = '#1E2A22'; g.strokeText(t, X, Y); g.fillStyle = farbe(e.farbe); g.fillText(t, X, Y);
+  }
+}
 
 export function createUi(stage, welt) {
   const el = Object.assign(document.createElement('div'), { className: 'iw hidden' });
@@ -96,7 +103,7 @@ export function createUi(stage, welt) {
         ${balken(b.werte)}<p class="iw-text iw-traegt">${b.an.length ? `Trägt: ${esc(b.an.join(', '))}` : 'Trägt: das, womit man angekommen ist.'}</p>${lage(b.liste) || '<p class="iw-text">Ganz normal. Verdächtig normal.</p>'}
         <h4>Wir alle</h4>${balken(b.gemein.werte)}${lage(b.gemein.liste)}`; },
     eigen: b => REG.blaetter.get(b.form).html(b, { esc, kopf, fmt }), // Blatt eines Pakets (kern.js blaetter)
-    mehr: () => `${kopf('Mehr')}<div class="iw-wahl"><button data-a="buch">Tagebuch</button><button data-a="alben">Album</button><button data-a="zustaende">Wie geht es uns?</button><button data-a="abreise">${esc(weltWort('abreise', 'Abreisen (zurück zur Karte)'))}</button>${globalThis.__welt ? '<button data-a="test" class="iw-testknopf">Test</button>' : '' /* nur mit ?debug=1 (js/app.js) */}</div>`,
+    mehr: () => `${kopf('Mehr')}<div class="iw-wahl"><button data-a="buch">Tagebuch</button><button data-a="alben">Album</button><button data-a="zustaende">Wie geht es uns?</button>${welt.laut ? `<button data-a="laut" aria-pressed="${!!welt.laut()}">${welt.laut() ? 'Ton ausschalten' : 'Ton einschalten'}</button>` : ''}${(weltDef().mehr?.() || []).map((q, i) => `<button data-a="ansicht" data-id="${i}">${esc(q.name)}</button>`).join('') /* eigene Knöpfe einer zweiten Welt */}<button data-a="abreise">${esc(weltWort('abreise', 'Abreisen (zurück zur Karte)'))}</button>${globalThis.__welt ? '<button data-a="test" class="iw-testknopf">Test</button>' : '' /* nur mit ?debug=1 (js/app.js) */}</div>`,
     wartet: b => `<div class="iw-kopfzeile"><b>${esc(b.name)} bis ${esc(b.bis)}</b></div><p class="iw-text">${esc(b.text)}</p><p class="iw-text iw-stand"></p><div class="iw-bar"><i></i></div><div class="iw-fuss"><button data-a="wartenaus">Aufstehen</button></div>`,
     reise: b => `<div class="iw-kopfzeile"><b>${b.zug ? 'Bummelzug' : 'Unterwegs'}: ${esc(b.name)}</b></div><div class="iw-fuss"><button data-a="reiseaus">${b.zug ? 'Hier aussteigen' : 'Anhalten'}</button></div>`,
     // >>> ibiza:weltlauf  Warum: Der Test-Knopf zeigte nur die ersten 40 Ereignisse; zusammen haben die Pakete mehr, und jedes seltene Ereignis muss anspringbar sein (ohne slice)
@@ -147,6 +154,7 @@ export function createUi(stage, welt) {
     maleEbenen(g, b.ebenen, ebenenAn, k);
     for (const o of b.orte) if (o.ort !== b.wahl) kasten(o.x * k, o.y * k, 6, farbe(o.farbe));
     const w = b.orte.find(o => o.ort === b.wahl);
+    maleTexte(g, b.ebenen, ebenenAn, k, planNah, W);
     if (w) { kasten(w.x * k, w.y * k, 11, '#B03B2B'); kasten(w.x * k, w.y * k, 4, '#F2C94C'); }
     b.leute.forEach((l, i) => { kasten(l.x * k, l.y * k, 17, i === b.leute.length - 1 ? '#F2C94C' : '#F4E8C8'); if (im[i]) g.drawImage(im[i], l.x * k - 15, l.y * k - 15, 30, 30); }); // der Gesteuerte liegt oben, golden
     cv.onclick = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * B, y = (e.clientY - r.top) / r.height * B, o = [...b.orte].sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0]; if (o && Math.hypot(o.x - x, o.y - y) < 14) welt.plan(o.ort); };
@@ -169,7 +177,7 @@ export function createUi(stage, welt) {
     else if (a === 'einsteigen') welt.steigEin(); else if (a === 'antworten') welt.antworten(); else if (a === 'raus') welt.steigAus();
     else if (a === 'test') zeigeTest();
     else if (a === 'heute') welt.heute(); else if (a === 'plan') welt.plan(); else if (a === 'plannah') { planNah = !planNah; welt.plan(plan?.b?.wahl ?? null); } else if (a === 'planort') welt.plan(id); else if (a === 'umschau') welt.umschauen(); else if (a === 'zustaende') welt.zustaende();
-    else if (a === 'mehr') welt.mehr(); else if (a === 'hin') { if (b.dataset.ev) welt.reiseZum(b.dataset.ev, id); else welt.reiseNach(id); } else if (a === 'zeigweg') welt.zeigWeg(id); else if (a === 'wegweg') welt.wegWeg(); else if (a === 'merken') welt.merken(id);
+    else if (a === 'mehr') welt.mehr(); else if (a === 'laut') { welt.laut(!welt.laut()); welt.mehr(); } else if (a === 'ansicht') weltDef().mehr()[id].tu(el, welt); else if (a === 'hin') { if (b.dataset.ev) welt.reiseZum(b.dataset.ev, id); else welt.reiseNach(id); } else if (a === 'zeigweg') welt.zeigWeg(id); else if (a === 'wegweg') welt.wegWeg(); else if (a === 'merken') welt.merken(id);
     else if (a === 'runter') blattEl.scrollTop = 1e6;
     else if (a === 'eigen') welt.eigenTu(id, b.dataset.w ?? null);
     else if (a === 'ebene') { if (!ebenenAn.delete(id)) ebenenAn.add(id); if (plan?.b) zeigeBlatt(plan.b); } // Ebene an oder aus: Schalter und Plan neu

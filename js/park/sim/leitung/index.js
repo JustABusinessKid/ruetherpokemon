@@ -18,7 +18,7 @@ export const BEFEHLE = {
   preisstufe: 'Preisstufe eines Gastronomiebetriebs oder Shops: { betrieb, stufe: 1 bis 5 }; 3 ist der Listenpreis',
   plus70: 'Christians Knopf, plus 70 Prozent: { was } für einen Preis oder Betrieb, ohne was auf alles; höchstens das Dreifache des Listenpreises',
   listenpreis: 'Zurück zum Listenpreis: { was } für einen Preis oder Betrieb, ohne was für alles',
-  oeffnung: 'Öffnungszeit des Parks: { von, bis } in Parkminuten; Öffnung 8 bis 11 Uhr, Schluss 17 bis 23 Uhr',
+  oeffnung: 'Öffnungszeit des Parks: { von, bis } in Parkminuten; Öffnung 8 bis 14 Uhr, Schluss 17 bis 23 Uhr',
   betriebszeit: 'Öffnungszeit eines Betriebs: { betrieb, von, bis } in Parkminuten; zwischen 6 und 23 Uhr, mindestens zwei Stunden; ohne von und bis nach Plan. Ist er mehr als die Hälfte der geplanten Zeit zu, wird das eine offene Entscheidung',
   kontingent: 'Plätze am Tag: { was: premium | vip, wert }; höchstens das Doppelte der Vorgabe',
   einlassgrenze: 'Gäste gleichzeitig, ab denen der Einlass stoppt: { wert }; 3.500 bis 10.000',

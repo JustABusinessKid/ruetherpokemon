@@ -50,7 +50,8 @@ test('Licht, Feuer, Wasser, Maschine und Pfeife richten sich nach dem Parkschlus
 test('Klang: Kein Ort draußen hat zwei Besitzer, und wer von einer Welt in die andere geht, hört nirgends einen Sprung', () => {
   const wer = new Map(); for (const [id, P] of REG.pakete) for (const [o, d] of Object.entries(P.orte || {})) if (d.klang && ORTE[o]?.map === 'park') wer.set(o, [...(wer.get(o) || []), id]);
   assert.deepEqual([...wer].filter(([, l]) => l.length > 1), []);
-  const WEGE = { 'Maschinen, Hafen': [[172, 268], [164, 262], [159, 247], [159, 236], [156, 220], [152, 208]], 'Maschinen, Polar': [[315, 303], [322, 300], [330, 291], [340, 283], [346, 279]], 'Dschungel, Polar': [[392, 187], [401, 193], [402, 200], [402, 210], [402, 222]] };
+  const WEGE = { 'Maschinen, Hafen': [[172, 268], [164, 262], [159, 247], [159, 236], [156, 220], [152, 208]], 'Maschinen, Polar': [[315, 303], [322, 300], [330, 291], [340, 283], [346, 279]], 'Dschungel, Polar': [[392, 187], [401, 193], [402, 200], [402, 210], [402, 222]],
+    'Vorplatz, Eingang, Maschinen': [[279, 410], [279, 385], [272, 368], [262, 350], [252, 325]], 'Hafen, Dschungel': [[222, 172], [238, 166], [251, 161], [268, 162], [290, 172], [312, 180]] };
   for (const zeit of ['11:01', '23:30']) for (const [name, weg] of Object.entries(WEGE)) {
     const T = welt({ zeit }); let war = null;
     for (let i = 1; i < weg.length; i++) for (let j = 0; j < 10; j++) {

@@ -1,9 +1,9 @@
 // Park-Welt, Paket „shops“: Fotodruck an den großen Bahnen, der eine Stand je Ausgang. Auf dem Bildschirm hängt, was die Kameras der Bahn heute von euch gemerkt haben (bahnen/foto.js,
 // dasselbe Bild wie im Mitfahr-Pass und in der App); wer nicht mitgefahren ist, setzt sich in den Pappwagen. Hier wird es Papier: 12 € auf den Zettel, für Fotomappe und Rahmen der Suite.
-import { wirke, rufname } from '../../ibiza/kern.js';
+import { wirke, rufname, hhmm } from '../../ibiza/kern.js';
 import { dienst, und } from '../kueche/bau.js';
 import { schreibeAn } from '../kueche/zettel.js';
-import { park } from '../simwelt.js';
+import { park, oeffnet, schluss } from '../simwelt.js';
 import { bildVon, dasselbe, gText, maleFoto } from '../bahnen/foto.js';
 import { BAHNEN } from '../bahnen/plan.js';
 import { stand } from './stand.js';
@@ -44,10 +44,10 @@ function gross(k, s) {
 }
 const ZEITEN = [['09:00', '20:00']];
 /** Die Stände laufen, solange der Park auf hat, auch wenn die Bahn gerade steht */
-export const auf = k => k.l.min % 1440 >= 540 && k.l.min % 1440 < 1200 && !park(k)?.lies('gaeste')?.raeumung;
+export const auf = k => k.l.min % 1440 >= oeffnet(k.s) && k.l.min % 1440 < schluss(k.s) && !park(k)?.lies('gaeste')?.raeumung;
 function standVon(s) {
   const rede = [
-    { wenn: k => !auf(k), sagt: 'Die Bildschirme sind schwarz. Fotodruck gibt es, solange der Park auf hat: 9 bis 20 Uhr.' },
+    { wenn: k => !auf(k), sagt: k => `Die Bildschirme sind schwarz. Fotodruck gibt es, solange der Park auf hat: ${hhmm(oeffnet(k.s))} bis ${hhmm(schluss(k.s))} Uhr.` },
     { wenn: k => !!aufDemBild(k, s), sagt: k => { const { b, bild } = aufDemBild(k, s); return `Da seid ihr. ${b === s.b ? s.szene : s.szeneAuch} ${beschreibe(bild.wer)}.`; }, wahl: [
       { text: 'Groß ansehen', tun: zeige(s) }, ABZUG(s),
       { text: 'Kann man das löschen?', sagt: 'Nein. Es hängt den ganzen Tag hier oben. Alle haben es schon gesehen, die im Wartebereich zweimal.' }, { text: 'Weiter' }] },

@@ -1,5 +1,6 @@
 // Toiletten: ein Raum für 18 Anlagen. Welche es ist, sagt die Tür, durch die man kam (Spielstand her). Reinigungsplan mit den Zahlen der Simulation, Kabinen mit Türsprüchen, Wischmopp für den Chef.
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
+import { oeffnet, schluss } from '../simwelt.js';
 import { lies, tafel, schalter, zahlText as z } from '../gaenge/stand.js';
 
 const WC = 'park-wc', WISCHEN = 'betriebshof-wischen', ALBUM = 'betriebshof-tuersprueche', B = k => lies(k, 'betrieb'), heute = (k, was) => k.s.einmal[was] === k.l.tag, weiter = { text: 'Weitergehen.' };
@@ -17,7 +18,7 @@ export function anlage(k) {
 }
 const plan = k => {
   const b = B(k), A = anlage(k); if (!b) return 'Ein Klemmbrett ohne Zettel. Keine Verbindung zur Zentrale.';
-  const t = b.toiletten, spaet = t.ueberfaellig.includes(A.name); return `${A.name}: alle ${t.takt} Minuten einmal wischen. ${spaet ? 'Diese Anlage ist überfällig.' : k.l.min < 540 || k.l.min >= 1380 ? 'Jetzt nicht, der Park ist zu.' : 'Hier ist alles im Takt.'} Heute ${z(t.reinigungen)} Reinigungen in ${t.anlagen} Anlagen, längste Pause ${z(t.laengsterAbstand)} Minuten. Sauberkeit der Welt: ${z(b.sauberkeit[A.welt])} von 100.`;
+  const t = b.toiletten, spaet = t.ueberfaellig.includes(A.name); return `${A.name}: alle ${t.takt} Minuten einmal wischen. ${spaet ? 'Diese Anlage ist überfällig.' : k.l.min < oeffnet(k.s) || k.l.min >= schluss(k.s) + 180 ? 'Jetzt nicht, der Park ist zu.' : 'Hier ist alles im Takt.'} Heute ${z(t.reinigungen)} Reinigungen in ${t.anlagen} Anlagen, längste Pause ${z(t.laengsterAbstand)} Minuten. Sauberkeit der Welt: ${z(b.sauberkeit[A.welt])} von 100.`;
 };
 const sauberste = k => { const s = B(k)?.sauberkeit, w = anlage(k).welt; return s && Object.keys(s).filter(q => q !== w).sort((a, b) => s[b] - s[a])[0]; };
 const wischen = { text: 'Selbst wischen (8 Minuten).', wenn: k => !heute(k, WISCHEN), tun: { aktivitaet: WISCHEN } };

@@ -1,6 +1,8 @@
 // Park-Welt, Paket „bekannte“: Moshe im Park. Er verkauft Pakete, die es nicht gibt (fuehrung.js). Witze gehen nur über das Geschäft.
 import { plan, figur, SCHOEN, TSCHUESS, preis, zahl, stoert } from './hilfe.js';
 import { MO, KASSE, ENDE, TREFF, Z, phase, klagt, kannReden, heisst, GESCHAEFT, ENDREDE } from './fuehrung.js';
+import { imAmt } from '../simwelt.js';
+import { FLUG } from '../leitstand/flug.js';
 
 const GELB = '#F2C94C', schild = { hand: 'schild', handFarbe: GELB };
 const DAUER = 'bekannte-moshe-kennt';
@@ -9,6 +11,7 @@ const wahl = [
     { text: 'Der Eigentümer sind wir.', sagt: 'Sehen Sie? Es stimmt sogar. Das ist mir in dreißig Jahren noch nie passiert.' }, { text: 'Das gibt es doch gar nicht.', sagt: 'Noch nicht. Das nennt man Vorverkauf.' }] },
   { text: 'Wo stehen denn deine Käufer?', wenn: phase('wartet'), sagt: 'Beim Dschungelcamp, vor der Felswand. Da ist diese Tür, die aussieht wie Felsen. Ich hab gesagt: Klopfen Sie, bis einer kommt.', wirkung: { flag: { 'ziel-ort': TREFF, [DAUER]: true } }, wahl: [{ text: 'Ich geh hin.', wirkung: { reise: TREFF } }, { text: 'Lass sie klopfen.', sagt: 'Sie haben Nerven. Haben Sie schon mal über eine Karriere nachgedacht?' }] },
   { text: 'Gib mir auch so ein Paket.', wenn: [{ nicht: { hat: 'bekannte-vip-paket' } }, k => Z(k).anteil !== 'schluss'], kostet: { sats: 70 }, zeige: 'immer', pleite: 'Moshe sieht dein Konto an. „Bei dem Stand gibt es nur das Paket Kohle.“', sagt: 'Für Familie nur 70 Sats. Glückwunsch! Sie dürfen ab sofort überall rein, wo Sie schon rein durften.', wirkung: { gib: { 'bekannte-vip-paket': 1 }, merke: { gekauft: 1 }, laune: 2 } },
+  { text: 'Was zeigst du den Investoren?', wenn: imAmt, sagt: 'Alles, und zwar schnell. Neunzig Sekunden mit der Drohne: vier Welten, ein Keller, keine Fragen. Wer blinzelt, hat Anteile.', wahl: [{ text: 'Mitfliegen', tun: { aktivitaet: FLUG } }, { text: 'Später.' }] },
   { text: 'Wir müssen über dein Geschäft reden.', wenn: k => (k.s.flags[DAUER] || Z(k).touren > 0) && ['', 'fertig', 'abgesagt'].includes(Z(k).phase), weiter: 'geschaeft' },
   TSCHUESS,
 ];
@@ -24,7 +27,7 @@ export const moshe = figur({
   id: MO, name: 'Moshe', gesicht: 'moshe', rahmen: GELB, tags: ['verkaeufer'], look: { hemd: '#28282F', hose: '#28282F', kurz: false, hand: 'klemmbrett' }, wahl, sonst: 'Nur heute. Heute ist jeden Tag.',
   tag: plan([
     ['05:30', { weg: true }],
-    ['08:30', { ort: 'park.tor', at: [284, 391], als: schild, tut: 'steht vor dem Tor und übt sein Lächeln', spruch: ['Um neun macht das Tor auf. Ich bin vorher da. Das ist mein ganzer Vorsprung.', 'Die Leute in der Schlange sind noch frisch. Frische Leute stellen Fragen. Ich warte, bis sie drin sind.'] }],
+    ['08:30', { ort: 'park.tor', at: [284, 391], als: schild, tut: 'steht vor dem Tor und übt sein Lächeln', spruch: ['Gleich macht das Tor auf. Ich bin vorher da. Das ist mein ganzer Vorsprung.', 'Die Leute in der Schlange sind noch frisch. Frische Leute stellen Fragen. Ich warte, bis sie drin sind.'] }],
     ['09:00', [{ ort: KASSE, platz: 'treff', als: schild, wenn: AUS, tut: 'steht am Verteilerplatz und verkauft ausdrücklich nichts', spruch: ['Ich firmiere um. Das ist wie Umziehen, nur ohne Möbel.', 'Führungen? Hab ich aufgehört. Ich halte das Schild nur noch, weil es mir steht.'] },
       { ort: KASSE, platz: 'treff', als: schild, wenn: RUHT, tut: 'wirbt am Verteilerplatz für die nächste Führung', spruch: ['Diamant ist für heute ausverkauft. Ausverkauft klingt besser als: Es kommt keiner.', 'Die nächste Führung gibt es bald. Bald ist ein Fachbegriff.', 'Heute berate ich nur. Beraten ist Verkaufen, aber man sitzt gerader.'] },
       { ort: KASSE, platz: 'treff', als: schild, tut: 'verkauft am Verteilerplatz das Paket Diamant', spruch: ['VIP-Paket Diamant! Nur heute! Es sind noch drei da! Das ist eine Zahl, kein Versprechen!', 'Die Kasse verkauft Eintritt. Ich verkaufe das Gefühl, dass man schon drin ist.', 'Gleich hinter dem Tor sind die Leute am glücklichsten. Da muss man stehen. Fachlich gesehen.'] }]],

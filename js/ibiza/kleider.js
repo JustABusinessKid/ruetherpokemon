@@ -55,7 +55,7 @@ export function nutze(k, id, wer = null) {
   if (!B) return wort(D.text);
   const fuer = amLeib(D) ? { ...k, fuer: wen } : k;
   return als(s, wen[0], () => {
-    if (!wen.some(p => als(s, p, () => gilt(B.wenn, k)))) return B.sperre || 'Jetzt nicht.';
+    if (!wen.some(p => als(s, p, () => gilt(B.wenn, k)))) return wort(B.sperre) || 'Jetzt nicht.';
     const n = wer === 'alle' && jeEins(D) ? Math.min(hat(s, id), wen.length) : 1, geteilt = wer === 'alle' && jeEins(D) && n < wen.length;
     if (!B.bleibt) nimm(s, id, n);
     wirke(geteilt ? anteil(B.wirkung, n / wen.length) : B.wirkung, fuer);

@@ -8,9 +8,11 @@ import { ZUSATZ_ORTE as ORTE } from './orte/index.js';
 import { fest } from './bild/licht.js';
 import { horizont } from './bild/himmel.js';
 import { wetter, FEST, gewitterZeiten } from './wetter.js';
+import { mehr, dichte } from './ansicht.js';
 import { gewitter } from './gewitter.js';
 import basis from './basis.js';
 import sim from './simwelt.js';
+import { haengeAn } from './oeffnung.js';
 import einzug from './einzug/index.js';
 import eigentuemer from './eigentuemer/index.js';
 import bahnen from './bahnen/index.js';
@@ -44,6 +46,7 @@ export const WELT = {
   netz: { nieDurch: ['park-gaenge', 'park-wc', ...Object.keys(ZUSATZKARTEN).filter(k => k.startsWith('park-u-'))] }, // Türnetz (figuren.js baueNetz): die nächste Tür statt der ersten; durch Servicegänge, Toiletten und Unterkünfte führt kein Weg anderswohin
   deckungsgleich: { 'park-gaenge': 'park' }, // die Servicegänge liegen in denselben Feldern unter dem Park: Der Plan zeigt, wo man wirklich ist
   // Februar nach eigenem Plan (./wetter.js): Schauer, Schnee, Frostnebel, einmal die Woche das große Gewitter, nie Hochwasser. Das Bild geht mit (welt.js himmel)
+  mehr, dichte, // Blatt „Mehr“: Oberfläche ausblenden, Bildstufe, Bildschirmfoto (./ansicht.js)
   wetter, festwetter: FEST, gewitter: gewitter(gewitterZeiten),
   licht: { becken: false, tag: { auf: 465, unter: 1050 }, fest, horizont, kante: 166 }, // Februar: Aufgang 07:45, Untergang 17:30; der Kanal leuchtet nicht als Schwimmbecken; eigene Lichtkarten, Wald am Horizont
   eigenleben,
@@ -79,7 +82,7 @@ setKarten(ZUSATZKARTEN);
 SCHICHTEN.length = 0; // die Bildschichten des Resorts gehören nicht hierher; ein Park-Paket bringt seine als schichten: […] mit (Form: js/ibiza/bild/index.js)
 for (const p of PAKETE) {
   if (p.quest || p.online) throw new Error(`Park-Paket ${p.id}: quest und online hängt der Park noch nicht ein (docs/park/welt.md, Offen)`); // sonst fehlten sie still
-  installPaket(p);
+  haengeAn(p); installPaket(p);
   SCHICHTEN.push(...(p.schichten || []));
 }
 SCHICHTEN.sort((a, b) => !!a.zuletzt - !!b.zuletzt); // Der Blitz liegt über allem

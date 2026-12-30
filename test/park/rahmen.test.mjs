@@ -89,7 +89,7 @@ test('Plan: Die Hauptkarte zeigt auch ohne welt.hin ihren eigenen Plan; planEben
   try {
     for (const welt of [ohne, { ...ohne, hin: 'Mit der Charter-Haunebu.', zurueck: 'Mit der Charter-Haunebu.' }]) for (const karte of ['park', 'park-gaenge', 'park-hafenhotel-og5']) {
       const T = testWelt({ karten: { park: { ...KARTEN.park, welt } } }), [x, y] = KARTEN[karte].layouts[0].gate; T.view(karte, x, y); T.vor(1); T.welt.plan(); const b = T.welt.blatt;
-      assert.deepEqual([b.art, b.ebenen?.map(e => e.id), b.titel, b.b], ['plan', ['gaenge-probe'], KARTEN.park.welt.name || KARTEN.park.name, KARTEN.park.layouts[0].map[0].length], karte); assert.equal(b.orte.length + b.rest, KARTEN.park.welt.plan.length, `${karte}: die Planorte der Hauptkarte`);
+      assert.deepEqual([b.art, b.ebenen?.map(e => e.id).filter(id => id.startsWith('gaenge')) /* Namen, Maße und Wege hat der Plan immer (Paket leitstand) */, b.titel, b.b], ['plan', ['gaenge-probe'], KARTEN.park.welt.name || KARTEN.park.name, KARTEN.park.layouts[0].map[0].length], karte); assert.equal(b.orte.length + b.rest, KARTEN.park.welt.plan.length, `${karte}: die Planorte der Hauptkarte`);
     }
   } finally { delete P.planEbenen; }
   assert.deepEqual([...new Set(gefragt)], ['park']);

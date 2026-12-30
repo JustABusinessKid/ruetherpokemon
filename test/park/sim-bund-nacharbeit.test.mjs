@@ -67,7 +67,7 @@ test('Eine Zählung: Gäste und Umsatz in leitung sind in jeder Minute die von g
 const zu = (l) => l.tore.map((x) => (x.zu ? 'z' : 'o')).join(''), streife = (b) => zahl(b.lies('sicherheit').teams, (x) => x.aufgabe === 'Streife in Zivil');
 const im = (b, k) => { const s = b.lies('betrieb').stationen[k]; return s.ist + s.pause; };
 test('Öffnungszeit des Parks: Zentrale, Personal, Bahnen und Gäste richten sich nach der Leitung', (t) => {
-  for (const [auf, schluss] of [[480, 1380], [540, 1020], [600, 1080]]) {
+  for (const [auf, schluss] of [[480, 1380], [540, 1020], [600, 1080], [840, 1320]]) {
     const b = bund(); b.ok('leitung', { art: 'oeffnung', von: auf, bis: schluss }); let meist = 0;
     b.bis(1, 1440, (m) => {
       const s = b.lies('sicherheit'), p = b.lies('betrieb'), offen = m >= auf + 2 && m < schluss, wo = `${uhr(auf)} bis ${uhr(schluss)}, ${uhr(m)}`; if (m % 5) return;

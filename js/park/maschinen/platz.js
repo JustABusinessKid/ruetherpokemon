@@ -2,7 +2,7 @@
 // Roten steht. Die Heizerin lässt schippen (danach steigt der Druck doppelt so schnell), Herr Fettig verleiht die Ölkanne (vier Bodenräder drehen sich wieder), Herr Docht
 // zündet um sechs die Feuerschalen an und löscht sie, an der warmen Mauer wird man trocken, und Kater Kolben schläft auf dem Kessel.
 import { M, B, FUNDE, finde, hatFund, hin, warten, wirke, absMin, uhr } from './hilfe.js';
-import { ROHRPOST, davor, druck, ROT, bar, fahrt, schluss, offen, naechsterStoss, OELSTELLEN, geoelt, winkel, totpunkt } from './takt.js';
+import { ROHRPOST, davor, druck, ROT, bar, fahrt, schluss, oeffnet, offen, naechsterStoss, OELSTELLEN, geoelt, winkel, totpunkt } from './takt.js';
 import { SCHICHT, NACHT } from './nacht.js';
 
 const KP = 'park.kesselplatz';
@@ -37,7 +37,7 @@ const bolzenthal = { id: M('obermaschinist'), name: 'Herr Bolzenthal', zeigName:
     { wenn: k => absMin(k.l) - (k.s.flags[M('stoss')] ?? -1e9) < 60, einmal: 'tag', sagt: 'Der war von euch. Hab ich gehört. Hat man in der Hafenstadt gehört.' },
     { sagt: k => (zugelassen(k) ? 'Das Pult ist offen. Der Zeiger sagt, wann, nicht ihr.' : 'Ans Pult darf, wer eine Fabrikmarke bringt. Die prägt die Mini-Fabrik, drüben am Fabrikhof.'), wahl: [
       { text: 'Wie hängt das alles zusammen?', sagt: 'Dampf drückt den Kolben, der Kolben schiebt den Kreuzkopf, der die Pleuelstange, die Pleuelstange die Kurbel. Das Rad hat 48 Zähne, das graue daneben 24, das kupferne 13. Rechnet selbst, wie oft das kleine rennt.', wirkung: { merke: { erklaert: true } } },
-      { text: 'Wann pfeift es wieder?', sagt: k => (offen(k.l, k.s) ? `Um ${uhr(naechsterStoss(k.l))}. Alle fünf Minuten, von neun bis ${uhr(schluss(k.s))}.` : 'Morgen um neun. Nachts schläft sie.') },
+      { text: 'Wann pfeift es wieder?', sagt: k => (offen(k.l, k.s) ? `Um ${uhr(naechsterStoss(k.l))}. Alle fünf Minuten, von ${uhr(oeffnet(k.s))} bis ${uhr(schluss(k.s))}.` : `${k.l.min < oeffnet(k.s) ? 'Um' : 'Morgen um'} ${uhr(oeffnet(k.s))}. Vorher schläft sie.`) },
       { ...hin('park.mini-fabrik', 'Spur zur Mini-Fabrik'), wenn: k => !zugelassen(k) }, { text: 'Weitermachen' }] },
   ] };
 const glutmann = { id: M('heizerin'), name: 'Frau Glutmann', zeigName: true, bild: B('f-heizerin'), tags: ['personal', M('personal')],

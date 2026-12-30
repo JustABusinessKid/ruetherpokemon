@@ -32,6 +32,12 @@ Schreibtisch und Pult im Büro (`park-gaenge.buero`), Eigentümersuite (`park-ha
 - `aufSeite('<seite>', …)` aus `tafel.js`: dieselbe Tafel, gleich auf einer Seite (`wirkung: { tun: { tafel: aufSeite('preise') } }`). `spruch(v)`, `optionName(e, i)`, `ortVon(c, e)`, `berichtZeilen(B)`, `klar(t)`, `satz(t)`, `ansage(t)`, `euro(n)`, `CHEF`.
 - Merker, die die Tafel setzt: `sim-modus`; auf der Seite „Umbauten“ `eigentuemer-jahreszeit` (`fruehling`, `sommer`, `halloween`, `winter` aus `js/park/jahreszeit/jahr.js`; fehlt er, ist Februar) und `eigentuemer-phase2` (`an`).
 
+## Ansichten
+
+- Investorenflug (`flug.js`): Aktivität und Bildschicht `leitstand-flug`, 90 Sekunden, davon 57 über der Karte `park`, dann `park-gaenge`; Moshe spricht über Funk, mit den Gästezahlen der Simulation. Start: „Park und Tag“ oder „Was zeigst du den
+  Investoren?“ bei Moshe. `lage(t)` sagt, wo die Kamera nach t Sekunden ist. Die Gruppe steht derweil, unten in der Sicherheitszentrale, danach wieder dort, wo sie vorher war. Bei Gewitter nicht (`betriebshof/haus.js` `fliegbar`).
+- Parkplan (`plan.js`): Ebenen `leitstand-namen`, `-masse`, `-wege`, für jeden sichtbar. Rahmen: Eine Plan-Ebene kann `texte: [[x, y, 'Aufschrift', erst herangeholt?]]` tragen (`js/ibiza/ui.js` `maleTexte`).
+
 ## Liest
 
 `js/park/simwelt.js` (alle sechs Module), `ORTE` und `PARK` für Sprungziele. Die Pakete `jahreszeit`, `phase2`, `dschungel` (Frühling), `maschinen` (Halloween) nur daraufhin, ob sie gefüllt sind: Ein leeres Paket bekommt
@@ -48,6 +54,11 @@ Die Höhe misst nur der Browser. Firefox, 412 × 780, jede Seite und jeder Knopf
 
 ## Fehlt
 
-- Schalter für die Flughafen-Lounge (Paket `lounge` ist leer).
-- „Nachtpark“ (Sommer) und Phase 2 erscheinen erst mit den Paketen `jahreszeit` und `phase2`.
-- Die Seite „Planspiel“ setzt Wetter für Leitung und Wärmenetz; nach fünf Minuten gilt wieder das Wetter der Welt. So steht es auf der Seite.
+- Die Uhr läuft nur vorwärts (`docs/park/ANNAHMEN.md`, rest 11).
+
+## Planspiel
+
+- **Uhrzeit:** Seite `uhr`. Jede Zeile gibt den Auftrag `warte: { bis }` und macht die Tafel zu; der Rahmen spult vor (`js/ibiza/welt.js` `warteBis`), alle Rechenkerne rechnen jede Minute mit.
+- **Wetter über dem Park:** Merker `leitstand-wetter` = `'<Urlaubstag>:<Lage>'`, Lagen `schoen`, `regen`, `schnee`, `frost`, `gewitter`. `on.minute` reicht ihn an `bestelle(tag, name)` (`js/park/wetter.js`) weiter und nimmt ihn
+  am nächsten Tag weg. Das gilt nur für den Wetterplan des Parks; `setWetter` (Vorschau, Tests) geht vor. Die Leitung bekommt denselben Befehl `wetter`.
+- **Frost** und **milder Tag** für das Wärmenetz gelten weiter fünf Minuten.

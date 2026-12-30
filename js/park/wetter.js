@@ -50,8 +50,10 @@ const VON_HAND = {
   schnee: () => lage({ dark: 0.28 }, { faellt: 1, decke: 1 }), frost: () => lage({ dark: 0.08 }, { nebel: 1, decke: 0.42 }), gewitter: () => lage({ phase: 'pour', rain: 1, dark: 0.9, storm: 1 }, { gewitterKm: 1, boe: 0.86, naesse: 1 }),
 };
 VON_HAND.flut = VON_HAND.regen; // Hochwasser gibt es hier nicht
+let bestellt = null; // Planspiel im Leitstand: { tag, name } gilt bis zum Ende dieses Urlaubstags, danach wieder der Plan. Der Merker steht im Spielstand (leitstand/index.js)
+export const bestelle = (tag, name) => { bestellt = VON_HAND[name] ? { tag, name } : null; };
 export function wetter(real, u = uhr(real)) {
-  const fest = festWetter(); if (fest) return VON_HAND[fest]();
+  const fest = festWetter() || (bestellt?.tag === u.tag && bestellt.name); if (fest) { const w = VON_HAND[fest](); w.mehr.vonHand = true; return w; }
   const { tag, min: m } = u, decke = deckeAm(tag, m), nebel = nebelAm(tag, m), naesse = naesseAm(tag, m), art = tagesart(tag);
   if (art === 'gewitter') {
     const h = himmelIm(tag, m), G = h && imPlan(tag, m), km = ortung(G);

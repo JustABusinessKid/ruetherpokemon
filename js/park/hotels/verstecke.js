@@ -2,7 +2,8 @@
 // sack: [Karte, x, y] des Wäschesacks vor dem Versteck · zettel: was daran hängt (der Hinweis) · davor: Feld neben dem Sack, auf das der Weg vom Brett führt; Sack und Tür sind von dort im Bild
 // tor: Woran man an der Tür scheitert: sonst (Text), wenn (Bedingung, unter der sie auch ohne Handgriff aufgeht), wahl(k) → Handgriffe; auf(k) merkt sich die Tür für immer, durch(k) nur dieses Mal
 // abend, frueh: je eine Beschäftigung mit eigener Stelle · um: Aufwachen; der Morgen dauert von da an FRUEH Minuten, so lange zeigt ihn auch das Bild (bild.js) · ruhe: Erholung einer langen Nacht · nacht: was in der Nacht war (je Nacht eines; um: nur, wenn man da schon lag) · tag: Zustand des Tages danach
-import { wirke, traeger, als, minuten } from '../../ibiza/kern.js';
+import { wirke, traeger, als, minuten, hhmm } from '../../ibiza/kern.js';
+import { oeffnet, schluss } from '../simwelt.js';
 import { P, uhr } from './gemein.js';
 
 export const FRUEH = 90, weckzeit = id => minuten(VERSTECK[id].um);
@@ -89,8 +90,8 @@ export const VERSTECK = {
   dschungelversteck: {
     klang: { rauschen: { laut: 0.2, tief: 900, welle: 0.15 } },
     nr: 8, name: 'Dschungelversteck', welt: 'Dschungelabenteuer', preis: 2000, sack: ['park', 386, 113], davor: [385, 111],
-    zettel: 'Zwei Kissen, Mückennetz, Blätter im Laken. Abgeben: Tempelring, die Ruine mit der Leiter. Nach oben. Nicht vor acht: Sonst wollen alle mit.',
-    tor: { sonst: 'Eine Ruine, darin eine Leiter ins Blätterdach. Davor stehen Gäste und fotografieren. Wer jetzt hinaufsteigt, steigt nicht allein. Um acht schließt der Park.', wenn: { zeit: uhr('20:00', '09:00') }, wahl: id => [warte('20:00'),
+    zettel: 'Zwei Kissen, Mückennetz, Blätter im Laken. Abgeben: Tempelring, die Ruine mit der Leiter. Nach oben. Erst nach Parkschluss: Sonst wollen alle mit.',
+    tor: { sonst: 'Eine Ruine, darin eine Leiter ins Blätterdach. Davor stehen Gäste und fotografieren. Wer jetzt hinaufsteigt, steigt nicht allein. Nach Parkschluss ist hier keiner mehr.', wenn: k => k.l.min >= schluss(k.s) || k.l.min < oeffnet(k.s), wahl: id => [{ text: k => `Warten bis ${hhmm(schluss(k.s))} Uhr`, wirkung: k => wirke({ warte: { bis: hhmm(schluss(k.s)) } }, k) },
       { text: 'Trotzdem hinauf', sagt: 'Zwölf Leute filmen. Ein Kind ruft: „Die dürfen das!“ Oben ist dann Ruhe.', wirkung: durch(id, { laune: -3, tagebuch: 'Vor Publikum ins Dschungelversteck geklettert. Jetzt ist es ein Geheimnis mit Video.' }) }] },
     abend: { name: 'In den Zuber unter den Sternen', text: 'Unten geht der Dschungel schlafen, oben dampft es.', ort: 'deck', platz: 'geraet', was: 'wanne', zeichen: 'tropfen', haltung: 'sitzt', min: 45, wirkt: { erholung: 18, laune: 9 }, ende: k => (k.l.wetter.schnee ? 'Schneeflocken auf dem Kopf, vierzig Grad am Hintern. So wird man alt.' : 'Man hört die Affen. Es sind Lautsprecher. Es ist einem egal.') },
     um: '07:45', ruhe: 47, tag: 'hotels-fruehwach',

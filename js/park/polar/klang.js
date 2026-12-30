@@ -5,7 +5,7 @@ import { P, stelle, klemm, fund, wirke, brennt } from './grund.js';
 import { schritt, inSchleuse } from './kaelte.js';
 import { rauschen as grollen } from '../maschinen/klang.js';
 import { fahrt } from '../maschinen/takt.js';
-import { schluss } from '../simwelt.js';
+import { oeffnet, schluss } from '../simwelt.js';
 
 const H = 'park-polarhalle', TROMMEL = [38, 0, 38, 45, 0, 38, 0, 45, 38, 0, 43, 0, 38, 45, 0, 0];
 const r2 = v => Math.round(v * 100) / 100;
@@ -28,7 +28,7 @@ export const orte = {
   ...Object.fromEntries(['park.tor-kohle', 'park.weg-nordlichtgasse-8'].map(o => [o, { klang: kuehlhaus }])),
   'park.dorfplatz': { klang: [{ wenn: k => brennt(k), rauschen: { laut: 0.3, tief: 2600, hoch: 500, welle: 3.1 } }, { wenn: { wind: 2 }, rauschen: { laut: 0.3, tief: 900, hoch: 200, welle: 0.14 } }, { rauschen: { laut: 0.1, tief: 700, welle: 0.1 } }] },
   [H]: { licht: 0, klang: [{ wenn: k => k.l.min < schluss(k.s), rauschen: { laut: 0.12, tief: 420, welle: 0.07 }, musik: { bpm: 52, noten: GLAS, form: 'sine', laut: 0.3 } }, { rauschen: { laut: 0.07, tief: 320, welle: 0.05 }, musik: { bpm: 40, noten: GLAS, form: 'sine', laut: 0.18 } }] },
-  [`${H}.eiswand`]: { klang: [{ wenn: k => k.l.min >= 540 && k.l.min < schluss(k.s), rauschen: { laut: 0.28, tief: 1700, hoch: 300, welle: 0.4 } }] },
+  [`${H}.eiswand`]: { klang: [{ wenn: k => k.l.min >= oeffnet(k.s) && k.l.min < schluss(k.s), rauschen: { laut: 0.28, tief: 1700, hoch: 300, welle: 0.4 } }] },
   [`${H}.station-funk`]: { klang: [{ rauschen: { laut: 0.4, tief: 5200, hoch: 1800, welle: 1.7 } }] },
   ...Object.fromEntries(['flug-warte', 'legende-warte', 'eis-warte'].map(o => [`${H}.${o}`, { klang: [{ rauschen: { laut: 0.24, tief: 2300, hoch: 700, welle: 4.3 } }] }])), // Ofenknistern
 };
