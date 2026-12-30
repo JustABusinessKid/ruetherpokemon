@@ -4,6 +4,10 @@ import assert from 'node:assert/strict';
 import { KARTEN, testWelt, fakeG } from './hilfe.mjs';
 import * as St from '../../js/park/sicherheit/streife.js';
 import * as F from '../../js/ibiza/figuren.js';
+import { park } from '../../js/park/simwelt.js';
+import { jetzt } from '../../js/park/sicherheit/lage.js';
+import { klein, letzteMeldung } from '../../js/park/sicherheit/klein.js';
+import { spiel } from '../../js/park/sicherheit/buehne.js';
 
 const R = KARTEN.park.layouts[0].map, was = (x, y) => R[Math.floor(y)]?.[Math.floor(x)];
 test('Streife: Der Ring liegt auf der Straße, hat rund 1,8 km und kommt an neun der zehn Notausgänge vorbei', t => {
@@ -26,4 +30,13 @@ test('Streife: Zwei Wagen fahren Tag und Nacht, halten am Notausgang, bremsen vo
   const nach = a.tor, x0 = v.u.x; T.welt.starteAkt('sicherheit-streife-mit'); bild(3000);  assert.ok(Math.hypot(v.u.x - a.q.x, v.u.y - a.q.y) < 1.2 && T.welt.akt, 'sitzt im Wagen'); for (let i = 0; i < 90 && T.welt.akt; i++) bild(1000);
   assert.ok(!T.welt.akt, 'angekommen'); assert.equal(a.zuletzt.name, nach.name); assert.ok(Math.hypot(v.u.x - a.q.x, v.u.y - a.q.y) < 3.2, `steht neben dem Wagen: ${v.u.x}/${v.u.y} und ${a.q.x}/${a.q.y}`); assert.equal(T.welt.stand.zaehler['sicherheit-streife'], 1); assert.ok(T.e.gesagt.some(x => /geprüft/.test(`${x}`)), `${T.e.gesagt.slice(-3)}`);
   t.diagnostic(`von ${x0.toFixed(0)} bis ${nach.name}`);
+});
+test('Kleine Meldungen: Der Rucksack steht auf der Karte, einer schaut, einer in Zivil holt ihn; der Sturz ist ein Kind an seinen Schuhen; der Kameraplatz sagt, was es war', t => {
+  const T = testWelt(); T.view(); T.welt.stelle({ versatz: 0 }); T.welt.stelle({ zeit: '09:10' }); T.vor(1); const gesehen = new Set(), L = () => park(T.welt.kontext()).lies('sicherheit'); let n = 0;
+  for (let i = 0; i < 4 * 1440 && !(gesehen.has('gegenstand') && gesehen.has('sturz')); i++) {
+    if (T.welt.lage.min > 1190) { T.welt.stelle({ zeit: '09:10' }); } T.vor(1); const l = L(), um = jetzt(T.welt.lage, T.e.save), m = l.technik.meldungen.at(-1); if (!m || um - m.zeit > 0.5 || gesehen.has(m.art)) continue; n++;
+    if (m.art === 'gegenstand') { const da = d => klein(L(), m.zeit + d), a = da(0.5), b = da(4), c = da(8); assert.deepEqual([a.dinge.length, a.leute.length, b.dinge.length, b.leute.length, c.dinge.length, c.leute.length], [1, 1, 1, 2, 0, 2]); assert.ok(b.leute.some(q => q.rolle === 'zivil')); const o = a.dinge[0]; assert.ok(o.x > 90 && o.x < 480 && o.y > 40 && o.y < 420, 'im Park'); assert.match(letzteMeldung(l), new RegExp(`Verlassener Gegenstand, ${m.ort}`)); const S = spiel(T.welt.kontext(), T.welt.lage, T.e.save); assert.ok(S.dinge.some(q => q.form === 'rucksack'), 'auf der Bühne'); gesehen.add('gegenstand'); }
+    if (m.art === 'sturz' && m.urteil === 'verworfen') { const a = klein(l, m.zeit + 1); assert.ok(a.leute.some(q => q.rolle === 'kindzwei' && q.haltung === 'sitzt')); assert.match(letzteMeldung(l), /Schuhe/); gesehen.add('sturz'); }
+  }
+  assert.equal(gesehen.size, 2, `${[...gesehen]} nach ${n} Meldungen`); t.diagnostic(`${n} Meldungen gesehen`);
 });

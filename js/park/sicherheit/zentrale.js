@@ -1,5 +1,6 @@
 // Paket sicherheit: Sicherheitszentrale, Bereitschaftsräume, Sanitätsstationen, Drohnendach. Die Lagewand hängt zweimal: im Raum an der Wand (bild.js) und groß im Blatt, wenn man davorsteht.
 // Jeder der fünf Plätze hat eigene Befehle; sie gehen an die Simulation und sind draußen zu sehen (geschlossene Tore, Streifen, stehende Bahnen, Durchsagen).
+import { letzteMeldung } from './klein.js';
 import { PARK } from '../daten.gen.js';
 import { park, dichte, licht } from '../simwelt.js';
 import { DURCHSAGEN, fahrgeschaefte } from '../sim/sicherheit/regeln.js';
@@ -70,7 +71,7 @@ const PULT = {
       { text: 'Wie lief es heute?', sagt: bericht }, { text: 'Den ganzen Park räumen.', wenn: k => !fall(k, 'raeumung'), weiter: 'rot' }, { text: 'Weiter so.' }] },
     { id: 'rot', nur: true, sagt: k => `Das sind ${zahl(lage(k)?.technik.zaehlung.gesamt ?? 0)} Leute. Alle hinaus, alle zählen, alle wieder herein. Ohne Grund steht es morgen in der Zeitung. Wirklich?`, wahl: [knopf('Ja. Alarmstufe Rot.', null, k => gib(k, { art: 'raeumung', grund: 'Anordnung der Parkleitung' }, 'Rot. Alle Bahnen halten, alle Tore gehen auf. Jetzt hört man es.')), { text: 'Nein. War nur eine Frage.', sagt: 'Solche Fragen stellt man hier leise.' }] }] },
   kamera: { name: 'Kameraplatz', tut: ['sieht achtzig Bilder zugleich', 'sieht achtzig leere Wege'], rede: [
-    { id: 'start', sagt: k => { const m = lage(k)?.technik.meldungen.at(-1), v = vollste(k); return `${m?.text ? `Letzte Meldung: ${m.text} ` : ''}Die Kameras melden Stürze, Gedränge und Koffer ohne Besitzer. Entscheiden muss ein Mensch. ${v.d > 0.02 ? `Am vollsten ist es gerade hier: ${v.n}.` : 'Gerade ist es überall leer.'}`; },
+    { id: 'start', sagt: k => { const v = vollste(k); return `${letzteMeldung(lage(k))}Die Kameras melden Stürze, Gedränge und Koffer ohne Besitzer. Entscheiden muss ein Mensch. ${v.d > 0.02 ? `Am vollsten ist es gerade hier: ${v.n}.` : 'Gerade ist es überall leer.'}`; },
       wahl: [...WELT.map(([team, n], i) => knopf(`Streife zum ${n}.`, null, k => { const r = schicke(k, team, PLAETZE[i], n); antwort = r.ok ? `Sind unterwegs zum ${n}. Eine Stunde, dann gehen sie wieder ihre Runde.` : r.text; })), { text: 'Danke.' }] }] },
   funk: { name: 'Funkplatz', tut: ['spricht in zwei Hörer und meint beide', 'hört dem Rauschen zu'], rede: [
     { id: 'start', sagt: k => (fall(k, 'kind') ? 'Ein Kind wird gesucht. Darum geht kein freier Satz über die Lautsprecher, nur die vier festen. Sonst ruft einer den Namen, und der Falsche hört zu.' : 'Vier Durchsagen sind fertig gesprochen. Die Stimme gehört einer Frau, die nie hier war.'), wahl: [
