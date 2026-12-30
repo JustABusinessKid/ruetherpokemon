@@ -39,7 +39,7 @@ const wo = k => { const a = vollste(k); return a ? `${a.name}. ${a.dichte.toLoca
 
 // Kassenhalle: Preise und Karten kommen aus der Leitung, gezählt wird, was wirklich durch das Tor ging
 const preise = k => park(k).lies('leitung').preise, KASSE = { haut: '#F6C9A8', hemd: '#7A1F2B', hose: '#28282F', hut: false, kurz: false }, amSchalter = (n, i, name, look, tut, sagt, wahl) => ({ id: `besucher-${n}`, name, zeigName: true, look: { ...KASSE, ...look }, tags: ['personal', 'kasse'], versatz: 0,
-  tag: [{ von: '05:30', weg: true }, { von: '08:00', ort: n === 'service' ? 'park-kassen.gaesteservice' : 'park-kassen.kasse', platz: 'personal', i, tut }, { von: '19:30', weg: true }], rede: [{ sagt, wahl: [...wahl, ade('Weitermachen.')] }] });
+  tag: [{ von: '05:30', weg: true }, { von: '08:00', ort: n === 'service' ? 'park-kassen.gaesteservice' : 'park-kassen.kasse', platz: 'personal', nr: i, tut }, { von: '19:30', weg: true }], rede: [{ sagt, wahl: [...wahl, ade('Weitermachen.')] }] });
 const tafel = k => { const p = preise(k); return `Erwachsene ${p.erwachsene} Euro, Kinder ${p.kinder}, Familie ${p.familie}. Jahreskarte ${p.jahreskarte}. Premium Day ${p.premium} dazu, VIP ${p.vip}. Parken ${p.parken}.`; };
 const kassen = [
   amSchalter('kasse-1', 0, 'Frau Tiedemann, Kasse eins', { haar: '#D9D2C5', brille: true }, 'zählt Wechselgeld', k => { const g = G(k), P = parkuhr(k); return !g || !P || P.minute < P.auf ? 'Die Kasse stimmt. Noch hat auch keiner daran gerüttelt.' : `${g.gekommen} waren heute hier. Sie zahlen nicht, Sie sind der Chef. Ich schreibe es trotzdem auf.`; }, [o('Was kostet der Eintritt?', tafel), o('Was wird am meisten gefragt?', k => `Ob Oma Kind ist. Oma ist nicht Kind. Oma zahlt ${preise(k).erwachsene}.`)]),
