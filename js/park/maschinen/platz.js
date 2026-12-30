@@ -63,7 +63,7 @@ const fettig = { id: M('schmierer'), name: 'Herr Fettig', zeigName: true, bild: 
   ] };
 const ORT_OEL = ['Kupfer vor der Information', 'Messing drüben an der Turbinenhalle', 'Kupfer gleich am Stahltor', 'Eisen unten links am Verteilerplatz'];
 const docht = { id: M('lampenwaerter'), name: 'Herr Docht', zeigName: true, bild: B('f-docht'), tags: ['personal', M('personal')],
-  tag: [{ von: '05:30', weg: true }, steht('17:30', 246, 319, 'wartet auf sechs'), { von: '17:58', runde: [KP, 'park.verteilerplatz', 'park.tor', 'park.kesselplatz'], takt: 12, tut: 'zündet Feuerschalen an' }, steht('18:46', 246, 319, 'bewacht das Feuer'), { von: '20:28', runde: ['park.tor', 'park.verteilerplatz', KP], takt: 12, tut: 'löscht Feuerschalen' }, { von: '21:10', weg: true }],
+  tag: [{ von: '05:30', weg: true }, steht('17:30', 251, 319, 'wartet auf sechs'), { von: '17:58', runde: [KP, 'park.verteilerplatz', 'park.tor', 'park.kesselplatz'], takt: 12, tut: 'zündet Feuerschalen an' }, steht('18:46', 251, 319, 'bewacht das Feuer'), { von: '20:28', runde: ['park.tor', 'park.verteilerplatz', KP], takt: 12, tut: 'löscht Feuerschalen' }, { von: '21:10', weg: true }],
   nah: [{ wenn: { tut: 'wartet auf sechs' }, r: 4, sagt: 'Punkt sechs. Keine Minute früher.', einmal: 'tag' }],
   rede: [
     { wenn: { tut: 'zündet Feuerschalen an' }, sagt: 'Eine nach der anderen. Wer rennt, dem geht die Lunte aus.' },

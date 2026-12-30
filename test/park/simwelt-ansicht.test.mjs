@@ -1,6 +1,7 @@
 // Park-Welt: Was die Welt von der Simulation zeigt (js/park/simwelt.js, „Was die Welt zeigt“), je Funktion gegen die echte Lage der Rechenkerne geprüft.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { isDeepStrictEqual } from 'node:util';
 import { testWelt, ORTE as WELT_ORTE, PROBE } from './hilfe.mjs';
 import { PARK } from '../../js/park/daten.gen.js';
 import { park, parkuhr, gaeste, dichte, schlange, offen, personal, stoerfaelle, licht, setSimulation } from '../../js/park/simwelt.js';
@@ -30,7 +31,7 @@ test('gaeste und dichte: im Bild steht, was gezählt ist', () => {
 
 test('schlange: Länge und Wartezeit je Fahrgeschäft und Theke', () => {
   const { k, S } = mittag, G = S().lies('gaeste'), F = Object.values(S().lies('bahnen').fahrgeschaefte), namen = new Set();
-  for (const b of BAHNEN) { const s = schlange(k(), b); assert.ok(s, b); const o = G.orte.find(x => x.typ === 'fahrt' && !namen.has(x.name) && x.schlange === s.wartende && x.wartezeit === s.minuten && x.proStunde === s.proStunde); assert.ok(o, b); namen.add(o.name); assert.ok(F.some(f => f.name === o.name)); assert.deepEqual(schlange(k(), o.name), s); }
+  for (const b of BAHNEN) { const s = schlange(k(), b); assert.ok(s, b); const o = G.orte.find(x => x.typ === 'fahrt' && !namen.has(x.name) && x.schlange === s.wartende && x.wartezeit === s.minuten && x.proStunde === s.proStunde && isDeepStrictEqual(schlange(k(), x.name), s) /* zwei Bahnen können gleich lang anstehen */); assert.ok(o, b); namen.add(o.name); assert.ok(F.some(f => f.name === o.name)); assert.deepEqual(schlange(k(), o.name), s); }
   assert.equal(namen.size, 14); assert.equal(schlange(k(), 'park-eiskiosk').wartende, G.orte.find(o => o.name === 'Eiskiosk am Leuchtturm').schlange); assert.equal(schlange(k(), 'park-pyramide'), null, 'dort stehen mehrere'); assert.equal(schlange(k(), 'park-kesselhaus'), null, 'dort gibt es Tische'); assert.equal(schlange(k(), 'park.heli'), null);
 });
 

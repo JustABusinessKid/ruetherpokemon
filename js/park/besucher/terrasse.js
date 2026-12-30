@@ -5,7 +5,7 @@ import { geo, neueGruppe, setzeWeg, richte, querfeldein, losVon, naechsterWeg, i
 
 const H = hashStr('besucher-terrasse'), LOKAL = 'dampfkessel', JE = 5;
 export const TISCHE = [[243, 317], [246, 319], [243, 313], [249, 321], [245, 316], [248, 318], [244, 310], [252, 322]];
-export const HOCKER = TISCHE.map(([x, y]) => Array.from({ length: 10 }, (_, i) => { const a = (i + 0.5) / 10 * 2 * Math.PI; return [x + Math.cos(a) * 1.02, y + Math.sin(a) * 0.86]; }));
+export const HOCKER = TISCHE.map(([x, y]) => Array.from({ length: 10 }, (_, i) => { const a = (i + 0.5) / 10 * 2 * Math.PI; return [x + Math.cos(a) * 0.96, y + Math.sin(a) * 0.82] /* so eng, dass zwischen zwei Tischen 0,5 Felder bleiben */; }));
 const plaetze = () => TISCHE.flatMap(([x, y], t) => [0, 1].map(h => ({ x, y, key: LOKAL, rang: rnd(t, h, H), sitze: HOCKER[t].slice(h * JE, h * JE + JE), g: null })));
 
 /** Je Bild, nach menge.js schritt. soll: Personen im Dampfkessel, sofort: neues Bild, gleich voll besetzt */
