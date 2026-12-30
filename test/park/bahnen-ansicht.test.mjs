@@ -10,7 +10,7 @@ import { park, schlange } from '../../js/park/simwelt.js';
 import * as P from '../../js/park/bahnen/plan.js';
 import { vergiss } from '../../js/park/bahnen/lauf.js';
 import { zustand } from '../../js/park/bild/bahnen.js';
-import { maleWartende, platz, warteplaetze, wegPunkt } from '../../js/park/bahnen/kulisse.js';
+import { LATTEN, gemessen, maleWartende, platz, warteplaetze, wegPunkt } from '../../js/park/bahnen/kulisse.js';
 import { ANSAGE, FALL, STRECKE } from '../../js/park/bahnen/szenen.js';
 import { GAST, RAUS } from '../../js/park/bahnen/worte.js';
 import { maleFoto } from '../../js/park/bahnen/foto.js';
@@ -123,5 +123,14 @@ test('Antippen: An allen 14 Stationen öffnet ein Tipp auf den Einstieg das Gesp
     const B = tipp(ein[0] - 0.5, ein[1] - 0.5); assert.ok(B?.wahl?.some(o => /Hinten anstellen|Was ist das hier/.test(o.text)), `${b.x}: ${B?.text}`);
     const S = STAENDE.find(s => s.b === b.x || s.auch === b.x); assert.equal(!!S, !!b.druck, `${b.x}: ein Stand, genau wenn die Bahn einen verspricht`);
     if (S) { const o = ORTE[S.stelle.ort], f = o.spots[S.stelle.platz][S.stelle.i]; T.v = T.view(o.map, f[0], f[1], 1); T.vor(1); assert.match(tipp(f[0] - 0.5, f[1] - 0.5)?.text || '', /Auf den Bildern seid ihr nicht/, `${b.x}: Fotodruck`); }
+  }
+}));
+test('Messlatten: Jede Bahn mit Mindestgröße hat eine neben der Schlange, gemessen wird richtig, und das Personal nennt die Zahl', mit(() => {
+  assert.deepEqual(Object.keys(LATTEN).sort(), ALLE.filter(b => b.groesse !== 'keine').map(b => b.x).sort());
+  for (const b of ALLE) {
+    const T = an(b); T.welt.sprich(`bahnen-${b.x}-personal`); T.welt.waehle(T.welt.blatt.wahl.findIndex(o => /Was erwartet uns|Was ist das hier/.test(o.text))); assert.match(T.welt.blatt.text, b.groesse === 'keine' ? /Mit darf jeder/ : new RegExp(`ab ${b.groesse}`), b.x); if (!LATTEN[b.x]) continue;
+    const ab = parseInt(b.groesse, 10), [x, y, gemalt] = LATTEN[b.x], M = Array.from({ length: 60 }, (_, i) => gemessen(b.x, ab, i * 12_000)); assert.ok(M.every(m => m.passt === m.cm >= ab)); assert.ok(M.some(m => m.passt) && M.some(m => !m.passt), `${b.x}: immer dasselbe Ergebnis`);
+    if (gemalt) assert.ok(Object.values(ORTE).some(o => o.map === b.halle && (o.spots?.geraet || []).some(p => p[2] === 'messlatte' && weitVon({ x: p[0], y: p[1] }, { x, y }) < 0.5)), `${b.x}: der gemalte Pfosten`);
+    else assert.ok(warteplaetze(ORTE, b.x).filter(p => p.karte === b.halle).every(p => weitVon(p, { x, y }) > 0.9), `${b.x}: Die Latte steht in der Schlange`);
   }
 }));

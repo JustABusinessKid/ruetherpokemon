@@ -65,6 +65,22 @@ export function maleLeute(g, karte, view, t, boote, api, label) {
   }
 }
 
+// ---------- Messlatten: Neun Bahnen haben eine Mindestgröße, und an jeder wird gerade ein Kind gemessen ----------
+// [x, y: Fuß des Pfostens in Feldern, 1: Pfosten steht schon im gebackenen Bild]. Alle zwölf Sekunden stellt sich das nächste darunter
+export const LATTEN = { dive: [13.3, 33.1], mlc: [11.6, 9.8], inka: [18.5, 3.5], familie: [8, 7.4], wildwasser: [38, 39.3], turm: [4.5, 11.9, 1], rafting: [1.5, 9.9, 1], flug: [15.5, 38.9, 1], eis: [6.5, 81.9, 1] };
+const KIND = new Map(), PASST = ['Passt!', 'Passt. Genau.', 'Du darfst.'], ZU_KLEIN = ['Nächstes Jahr!', 'Zehenspitzen zählen nicht.', 'Die Mütze zählt nicht.', 'Noch zweimal schlafen. Oder dreihundertmal.'], hoehe = cm => cm * 0.17; // eine Figur mit 175 cm ist 30 Punkte hoch
+/** Wer gerade unter der Latte der Bahn x steht: { nr, cm, passt, q: 0..1 durch die zwölf Sekunden } */
+export const gemessen = (x, ab, t) => { const z = t / 12_000 + x.length * 0.37, nr = Math.floor(z), cm = Math.round(ab - 13 + rnd(nr, x.charCodeAt(0), ab) * 24); return { nr, cm, passt: cm >= ab, q: z - nr }; };
+export function maleLatte(g, x, ab, view, t, api, label) {
+  const [fx, fy, steht] = LATTEN[x]; if (fx < view.x0 - 2 || fx > view.x1 + 2 || fy < view.y0 - 1 || fy > view.y1 + 3) return;
+  const X = Math.round(fx * T), Y = Math.round(fy * T), h = Math.round(hoehe(ab));
+  if (!steht) { R(g, 'rgba(11,16,22,0.35)', X - 7, Y - 3, 15, 5); R(g, INK, X - 4, Y - 40, 8, 40); for (let i = 0; i < 6; i++) R(g, i % 2 ? '#C8503C' : '#F4E8C8', X - 3, Y - 39 + i * 6.4, 6, 6); R(g, INK, X - 6, Y - 2, 12, 3); R(g, INK, X - 3, Y - h - 4, 22, 5); R(g, '#F2C94C', X - 2, Y - h - 3, 20, 3); }
+  R(g, INK, X - 13, Y - 54, 26, 14); R(g, '#F4E8C8', X - 12, Y - 53, 24, 12); g.fillStyle = INK; g.font = '700 11px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(ab), X, Y - 46.5);
+  const K = gemessen(x, ab, t), da = klemm(Math.min(K.q / 0.16, (1 - K.q) / 0.2)), id = `bahnen-kind#${x}${K.nr % 40}`; let f = KIND.get(id); if (!f) KIND.set(id, f = { id, def: { id: 'bahnen-kind', look: { kurz: true } }, seed: 500 + (K.nr % 40) * 17 + x.charCodeAt(0) });
+  const kx = X + 11 + (1 - da) * 46, froh = K.passt && K.q > 0.4 && K.q < 0.8; g.globalAlpha = Math.min(1, da * 3); maleFigur(g, f, { haltung: 'steht', geht: da < 1, dx: K.q < 0.5 ? -1 : 1, dy: 0, pi: -1, e: { als: froh ? { bewegt: 'jubelt' } : {} } }, kx, Y + 1, t, api, Math.round(K.cm / 175 * 20) / 20); g.globalAlpha = 1;
+  if (K.q > 0.36 && K.q < 0.8) label(X + 12, Y - 66, `${K.cm}. ${(K.passt ? PASST : ZU_KLEIN)[K.nr % (K.passt ? 3 : 4)]}`);
+}
+
 // ---------- Wer ansteht: So viele, wie die Simulation meldet, auf den Wartestellen der Karten ----------
 // Räume je Bahn vom Einstieg nach hinten. In den Karten der Maschinenstadt zählen die Plätze ab dem Eingang (docs/park/innen-maschinen.md), überall sonst ab dem Einstieg
 const AB_EINGANG = new Set(['dive', 'mlc']);

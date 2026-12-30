@@ -1,9 +1,10 @@
 // Park-Welt, Paket „maschinen“: Was man tut, hat die Folge, die da steht. Jede Kette wird so gespielt, wie der Spieler sie spielt: hingehen, antippen, auswählen, warten.
 import test from 'node:test';
-import { assert, K, F, M, REG, ORTE, FUNDE, FOTOS, WELTEN, frisch, stell, uhr, tippe, sprich, waehle, hat, flag, gesagt, nahDran } from './maschinen-hilfe.mjs';
+import { assert, K, F, M, REG, ORTE, FUNDE, FOTOS, WELTEN, frisch, stell, uhr, tippe, sprich, waehle, hat, flag, gesagt, nahDran, erreichbar } from './maschinen-hilfe.mjs';
 import * as U from '../../js/park/maschinen/takt.js';
 import { EINTRAEGE, MOTIVE } from '../../js/park/maschinen/sammeln.js';
 import { VERSTECKE, versteck } from '../../js/park/maschinen/wagen.js';
+import * as KL from '../../js/park/maschinen/klettern.js';
 import { rauschen } from '../../js/park/maschinen/klang.js';
 import { LORE } from '../../js/park/maschinen/gleise.gen.js';
 import bild from '../../js/park/bild/maschinen.js';
@@ -73,7 +74,7 @@ test('Schippen, Mauer, Totpunkt, Ventilorgel, Münze, Kater, Gitter, Schatten, R
   U.VENTILE.forEach((_, n) => tippe(T, `ventil-${n + 1}`)); assert.ok(hat(T, 'orgel')); assert.ok(T.e.toene.some(x => Array.isArray(x) && x.length === 5)); assert.ok(U.absMin(L(T)) - flag(T, 'orgel-klingt') < 1, 'die Bildschicht lässt alle fünf dampfen');
   uhr(T, '14:01'); tippe(T, 'kerbe'); waehle(T, 'Münze hineinlegen'); { const [, h, m] = tippe(T, 'kerbe').text.match(/um (\d\d):(\d\d)/) || [], da = [...Array(21).keys()].map(i => U.lore({ min: h * 60 + +m - 0.5 + i / 20 })); assert.equal(h, '14'); assert.ok(da.some(l => Math.hypot(l.x - U.KERBE[0], l.y - U.KERBE[1]) < 0.6), 'zur angezeigten Zeit ist die Lore an der Kerbe'); assert.equal(U.vorbei(...U.KERBE).length, 2, 'einmal hin, einmal zurück'); } waehle(T, 'Zusehen, bis sie da war'); for (let i = 0; i < 400 && L(T).min < 856; i++) { T.e.t += 250; T.welt.takt(250); } vor(T, 4); tippe(T, 'kerbe'); waehle(T, 'Mitnehmen'); assert.ok(hat(T, 'muenze'));
   uhr(T, '16:00'); sprich(T, 'kolben'); waehle(T, 'Streicheln'); assert.ok(hat(T, 'kater')); tippe(T, 'horchen'); waehle(T, 'Ohr ans Gitter'); assert.ok(hat(T, 'horchen'));
-  tippe(T, 'rutsche'); waehle(T, 'Rutschen'); assert.ok(hat(T, 'rutsche')); uhr(T, '18:30'); tippe(T, 'schatten'); waehle(T, 'Ein Zahnrad'); assert.ok(hat(T, 'schatten'));
+  rutsche(T, 'Blaue Rutsche'); assert.ok(hat(T, 'rutsche')); uhr(T, '18:30'); tippe(T, 'schatten'); waehle(T, 'Ein Zahnrad'); assert.ok(hat(T, 'schatten'));
   uhr(T, '20:30'); const i = [0, 1, 2, 3, 4, 5].find(n => U.wagen(L(T), n)); tippe(T, `letzter-${i + 1}`); waehle(T, 'Bären in der Information abgeben'); assert.ok(hat(T, 'vergessen'));
   stell(T, 'park', 280, 386); T.welt.takt(16); vor(T, 1); assert.ok(hat(T, 'tornacht'));
 });
@@ -165,4 +166,20 @@ test('Dampf und Flamme stehen den Bildschichten der Pakete offen (leben.js)', ()
 
 test('Jeder Fund ist in dieser Datei einmal so vergeben worden, wie ein Spieler ihn bekommt', () => { // zuletzt: braucht die Tests davor
   const da = new Set(WELTEN.flatMap(T => Object.keys(T.welt.stand.alben[FUNDE] || {}))); assert.deepEqual(EINTRAEGE.map(e => e[0]).filter(id => !da.has(M(`e-${id}`))), []);
+});
+
+// Eine Rutsche wählen und bis unten mitgehen → [{ art, x, y }] des Ersten
+function rutsche(T, name) {
+  const b = tippe(T, 'rutsche'), i = b.wahl.findIndex(o => o.text.startsWith(name)); assert.ok(i >= 0, `${name}: ${b.wahl.map(o => o.text).join(' | ')}`); T.welt.waehle(i); T.welt.zu(); const weg = [];
+  for (let n = 0; n < 900 && (KL.lauf || !n); n++) { T.e.t += 50; T.welt.takt(50); if (KL.lauf?.jetzt?.art) weg.push({ ...KL.lauf.jetzt }); } assert.equal(KL.lauf, null, `${name}: unten angekommen`); return weg;
+}
+test('Kletterfabrik: Netz, Decks, Brücken, drei Rutschen; die ganze Gruppe geht den Weg und landet auf freien Feldern; alle drei geben einen Eintrag; drei Kinder turnen mit', () => {
+  const T = frisch(); uhr(T, '14:00');
+  for (const [r, R] of Object.entries(KL.RUTSCHEN)) {
+    const weg = rutsche(T, R.name), arten = new Set(weg.map(q => q.art)); assert.ok(arten.has('netz') && arten.has('rutsche') && (r === 'messing' || arten.has('bruecke')), `${r}: ${[...arten]}`); assert.ok(weg.every((q, i) => !i || Math.hypot(q.x - weg[i - 1].x, q.y - weg[i - 1].y) < 1.2), `${r}: springt`);
+    assert.ok(S(T).flags[M(`rutsche-${r}`)]); for (let i = 0; i < 6; i++) { const x = Math.floor(R.ziel[0] + R.reihe[0] * i), y = Math.floor(R.ziel[1] + R.reihe[1] * i); assert.ok(erreichbar(x, y), `${r}: Platz ${i} bei ${x}/${y} ist verstellt`); }
+    for (const u of T.v.st.units) assert.ok(Math.hypot(u.x - R.ziel[0], u.y - R.ziel[1]) < 4.5, `${r}: ${u.id} steht bei ${u.x}/${u.y}`);
+  }
+  assert.ok(S(T).zaehler[M('gerutscht')] === 3 && /Alle drei Rutschen/.test(gesagt(T)), gesagt(T));
+  const da = [...Array(60).keys()].map(i => KL.turnt({ ...L(T), ms: L(T).ms + i * 700 }, S(T))); assert.ok(da.every(l => l.length === 3)); for (const art of ['netz', 'bruecke', 'rutsche']) assert.ok(da.some(l => l.some(q => q.oben && q.art === art)), `Kinder: ${art}`);
 });

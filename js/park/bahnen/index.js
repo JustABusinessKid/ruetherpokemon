@@ -57,7 +57,7 @@ const rede = b => { const S = STATION[b.x], PLATZ = N(`platz-${b.x}`), WARTE = {
       { text: 'Den Wartenden Kakao ausgeben', wenn: k => (k.s.ruf[RUF] || 0) < 0 && k.s.einmal[N('kakao')] !== k.l.tag, sagt: 'Ein Wagen kommt durch die Reihe, für jeden ein Becher. Ganz vorn klatscht einer, dann noch einer.', wirkung: k => { versorge(b.x); wirke({ einmal: N('kakao'), ruf: { [RUF]: 6 }, laune: 3, effekt: { art: 'jubelt', karte: b.halle, at: b.reihe[1], r: 8 }, tagebuch: 'Der Schlange Kakao ausgegeben. Sie klatscht wieder.' }, k); } },
       { text: 'Was erwartet uns?', weiter: N(`was-${b.x}`) }, SPAETER] },
     { id: N(`stur-${b.x}`), nur: true, sagt: '„Hinten ist Platz. Oder Sie geben einen aus.“', wahl: [WARTE, SPAETER] },
-    { id: N(`was-${b.x}`), nur: true, sagt: `„${S.kurz} ${S.mut}“`, wahl: [{ ...WARTE, wenn: k => !zu(k, b) }, SPAETER] },
+    { id: N(`was-${b.x}`), nur: true, sagt: `„${S.kurz} ${S.mut} ${b.groesse === 'keine' ? 'Mit darf jeder, egal wie groß.' : `Mit darf man ab ${b.groesse}. Gemessen wird an der Latte, ohne Frisur.`}“`, wahl: [{ ...WARTE, wenn: k => !zu(k, b) }, SPAETER] },
     platzwahl(b),
   ]; };
 

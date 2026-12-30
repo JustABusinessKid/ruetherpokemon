@@ -65,9 +65,6 @@ const eltern = { id: M('eltern'), name: 'Eltern auf der Bank', n: 4, versatz: 12
 const punkte = [
   ...RAEDER.map(r => ({ id: M(`rad-${r.n}`), karte: 'park', at: [Math.floor(r.x), Math.floor(r.y)], name: r.name, zeichen: 'hand', wenn: k => auf(k) && rad(k.l, k.s, r.n) < 1.5, tun: { wirkung: andrehen(r) } })),
   { id: M('ausgabe'), karte: 'park', at: [204, 351], name: 'Marke aus der Fabrik', bild: B('d-marke-messing'), wenn: k => da(k) > 0, tun: { wirkung: NEHMEN } },
-  { id: M('rutsche'), karte: 'park', at: [203, 356], name: 'Blaue Rutsche', zeichen: 'hand', klein: true, wenn: auf, rede: [
-    { wenn: { wetter: ['regen', 'schnee'] }, sagt: 'Die Rutsche ist nass. Sie wird schneller, ihr werdet nasser.', wahl: [{ text: 'Trotzdem', wirkung: [{ wirkung: { versetze: { karte: 'park', at: [209, 360] }, nass: 50, laune: 5, zaehle: M('gerutscht'), effekt: { art: 'spritzt', gruppe: true, n: 10 }, sagt: 'Rekordzeit. Hose hin.' } }, { wirkung: finde('rutsche') }] }, { text: 'Lieber nicht' }] },
-    { sagt: 'Vier Meter Blech, oben eng, unten Sand. Ein Schild: „Von 3 bis 99“.', wahl: [{ text: 'Rutschen', wirkung: [{ wirkung: { versetze: { karte: 'park', at: [209, 360] }, laune: 4, zaehle: M('gerutscht'), effekt: { art: 'steigt', was: 'stern', gruppe: true, n: 4 }, sagt: 'Unten steht man auf und tut, als wäre nichts gewesen.' } }, { wirkung: finde('rutsche') }] }, { text: 'Zu alt dafür' }] }] },
   { id: M('waschen'), karte: 'park', at: [199, 366], name: 'Wasserbecken', zeichen: 'tropfen', klein: true, wenn: { zustand: M('russ') }, tun: { wirkung: { ende: M('russ'), nass: 15, effekt: { art: 'spritzt', gruppe: true, n: 6 }, laune: 2 }, sagt: 'Das Wasser wird schwarz, ihr werdet hell. Ein Kind zeigt seiner Mutter, was da eben passiert ist.' } },
 ];
 

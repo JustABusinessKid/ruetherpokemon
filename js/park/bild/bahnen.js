@@ -175,6 +175,7 @@ function zaehleWartende(c) { const kk = c.kx(); trocken = new Map(ALLE.map(b => 
 function maleVolk(g, c) {
   const api = { img: c.v.img, faceFrame: c.v.faceFrame }, F = eigene(c), boote = Z.filter(q => q.b.boot && q.W[0]).map(q => ({ x: q.W[0].x, y: q.W[0].y, eigen: !!q.eigen }));
   K.maleBuehne(g, c.karte, c.view, jetzt, boote, F); K.maleLeute(g, c.karte, c.view, jetzt, boote, api, (x, y, text) => c.v.label(x, y, text, '#F4E8C8', 12));
+  if (c.L.min >= 540 && c.L.min < 1200) for (const b of ALLE) if (b.halle === c.karte && K.LATTEN[b.x]) K.maleLatte(g, b.x, parseInt(b.groesse, 10), c.view, jetzt, api, (x, y, text) => c.v.label(x, y, text, '#F4E8C8', 12));
   if (!wartend.length && trage <= jetzt) return; const belegt = F && F.karte === c.karte ? [] : c.v.st.units.map(u => [u.x, u.y]), G = c.kx()?.gerade?.().map(t => t.akt).find(a => a?.reihe);
   for (const { b, n } of wartend) { // vor der Gruppe stehen so viele, wie ihr Blatt sagt, auch wenn die Simulation gerade einen ganzen Zug voll eingelassen hat
     const wir = b.halle === c.karte && G?.reihe.x === b.x, echte = b.halle !== c.karte ? [] : wir ? [0, 1, 2, 3, 4, 5].map(i => K.platz(b.x, b.halle, i, G.vorne)) : c.W?.schlangen.get(b.id)?.slots.slice(0, 6) || [], W = b.halle === c.karte ? wagen(b) : null;

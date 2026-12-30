@@ -27,7 +27,7 @@ const EINTRAEGE = [
   ['karussell', 'Schneller, schneller', 'Dreimal am Kupferrad gedreht. Vier Kinder sind heiser.', 'Am Karussellrad der Mini-Fabrik nicht aufhören.'],
   ['fontaene', 'Erst drehen, dann nass', 'Das Pumpenrad wirkt sofort. Auch auf den, der daneben steht.', 'Das Pumpenrad der Mini-Fabrik drehen, während einer am Wasser steht.'],
   ['helfer', 'Bezahlt wird in Zucker', 'Ein Kind dreht für uns. Es hat eine Uhr.', 'Emil und Frieda in der Mini-Fabrik arbeiten nicht umsonst.'],
-  ['rutsche', 'Von drei bis neunundneunzig', 'Blaue Rutsche, oben eng, unten Sand.', 'In der Mini-Fabrik gibt es ein Alterslimit. Nach oben.'],
+  ['rutsche', 'Von drei bis neunundneunzig', 'Das Kletternetz hinauf, eine von drei Rutschen hinunter. Unten Sand.', 'In der Mini-Fabrik gibt es ein Alterslimit. Nach oben.'],
   ['lakritz', 'Linksgewinde', 'Eine Lakritzschnecke, gewickelt wie ein Ventil.', 'Die Karte der Kohlen-Lore ganz lesen.'],
   ['kakao', 'Kakao im Schnee', 'Heizerkakao, während die Flocken auf der Lore schmelzen.', 'Bei Schnee an der Kohlen-Lore etwas Heißes bestellen.'],
   ['muenze', 'Plattgefahren', 'Eine Münze auf dem Gleis, dann kam die Kohlen-Lore. Jetzt ist sie doppelt so groß und nichts mehr wert.', 'Auf dem Gleis zwischen Kesselplatz und Drehscheibe hat jemand eine Kerbe gefeilt.'],
