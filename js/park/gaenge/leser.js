@@ -7,7 +7,7 @@ import { fach } from './stand.js';
 import { UNTEN } from './kart.js';
 
 const TECHNIK = 'gaenge-leser-technik', WEG = 8, BAU = 40, HAND = 'gaenge-handflaeche';
-const TUEREN = Object.entries(ORTE).filter(([id]) => /^park-gaenge\.(zugang|lift)-/.test(id)).map(([id, o]) => { const platz = o.spots.treppe ? 'treppe' : 'tuer', [x, y] = o.spots[platz][0]; return { id, platz, name: o.name.replace(/^Zugang /, ''), x, y }; });
+const TUEREN = Object.entries(ORTE).filter(([id]) => /^park-gaenge\.(zugang|lift)-/.test(id)).map(([id, o]) => { const t = o.spots.treppe?.[0], [a, b] = /hafen|polar/.test(id) ? [-2, 0] : [0, -2], [x, y] = t || [o.spots.tuer[0][0] + a, o.spots.tuer[0][1] + b]; /* am Lift steht der Leser zwei Felder davor, dort wo der Gang ist: Über der Schwelle hängen Rohre */ return { id, wo: t ? { platz: 'treppe', i: 0 } : { at: [x - 0.5, y - 0.5] }, name: o.name.replace(/^Zugang /, ''), x, y }; });
 /** Der Ausfall dieses Tages: { id, name, x, y (vor der Tür), ab, bis (Urlaubsminuten), ticket } */
 export const heute = l => { const T = TUEREN[Math.floor(rnd(l.tag, 47) * TUEREN.length)], ab = 560 + Math.floor(rnd(l.tag, 48) * 420); return { ...T, ab, bis: ab + WEG + BAU, ticket: `Z-${(l.tag * 7) % 900 + 100}` }; };
 /** Stand des Tickets: null (noch heil) | 'offen' | 'technik' | 'fertig' */
@@ -17,7 +17,7 @@ const kaputt = k => ['offen', 'technik'].includes(stand(k));
 export const zeile = k => { const d = heute(k.l), s = stand(k); return !s ? 'Alle Leser lesen.' : s === 'fertig' ? `Ticket ${d.ticket}, Leser ${d.name}: erledigt.` : `Leser ${d.name} ausgefallen um ${hhmm(d.ab)}, Ticket ${d.ticket} ging in derselben Sekunde raus. ${s === 'offen' ? 'Die Technik ist unterwegs.' : 'Die Technik steht davor.'}`; };
 const wischen = k => { fach(k.s).leser = k.l.tag; wirke({ ruf: { personal: 1 }, ton: 'tap', zaehle: 'gaenge-leser-gewischt', effekt: { art: 'funken', gruppe: true } }, k); };
 const WISCHEN = 'Erst rot, dann nichts, dann grün. Es war Puderzucker. Im Ticket steht: „Vom Eigentümer behoben“. Das hängen die sich auf.';
-export const punkte = TUEREN.map(t => ({ id: `gaenge-leser-${t.id.split(/\.(?:zugang-)?/)[1]}`, ort: t.id, platz: t.platz, i: 0, name: `Leser defekt: ${t.name}`, zeichen: 'karte', wenn: k => heute(k.l).id === t.id && kaputt(k), rede: [{ id: 'an',
+export const punkte = TUEREN.map(t => ({ id: `gaenge-leser-${t.id.split(/\.(?:zugang-)?/)[1]}`, ort: t.id, ...t.wo, name: `Leser defekt: ${t.name}`, zeichen: 'karte', wenn: k => heute(k.l).id === t.id && kaputt(k), rede: [{ id: 'an',
   sagt: k => { const d = heute(k.l); return `Der Kartenleser blinkt gelb und sagt nichts. Darunter klebt schon ein Zettel: Ticket ${d.ticket}, ${hhmm(d.ab)}. Bis er geht, öffnet die Streife von Hand.`; },
   wahl: [{ text: 'Mit dem Ärmel abwischen.', wirkung: wischen, sagt: WISCHEN }, { text: 'Die Karte noch einmal hinhalten.', sagt: 'Gelb. Noch einmal: Gelb. Er kennt euch, er will nur nicht.', weiter: 'an' }, { text: 'Die Technik machen lassen.' }] }] }));
 export const figuren = [{ id: TECHNIK, name: 'Frau Orlowski', zeigName: true, tags: ['personal'], nachts: true, look: { haut: '#E2B08A', haar: '#6B4A2B', hemd: '#2F6FB0', hose: '#26435F', hut: 'kappe', kurz: false }, tag: [{ von: '05:30', weg: true }], rede: [

@@ -125,7 +125,7 @@ test('Protokoll: Dreißig Türen an einem Tag bleiben alle stehen, nach neunzig 
 test('Leser: An allen 27 Zugängen kann einer ausfallen, auch an den vier Fahrzeugliften; davor ist Platz für Technik und Familie', async () => {
   const L = await import('../../js/park/gaenge/leser.js'), T = gang(), Net = T.welt.figuren.N.G['park-gaenge'], dran = new Map(); assert.equal(L.punkte.length, 27); assert.equal(new Set(L.punkte.map(p => p.id)).size, 27);
   for (let tag = 0; tag < 2000; tag++) { const d = L.heute({ tag }); dran.set(d.id, d); } assert.equal(dran.size, 27); assert.equal([...dran.keys()].filter(id => id.includes('.lift-')).length, 4);
-  for (const d of dran.values()) { const p = L.punkte.find(q => q.ort === d.id); assert.ok(ORTE[d.id].spots[p.platz]?.[0], d.id); const q = L.davor(d, Net); assert.ok(Net.frei(...q) && Math.hypot(q[0] - d.x, q[1] - d.y) > 0.8, `${d.id}: Frau Orlowski steht in der Wand oder auf dem Leser`); }
+  for (const d of dran.values()) { const p = L.punkte.find(q => q.ort === d.id); assert.ok(p.at ? Net.frei(...p.at) && Math.hypot(p.at[0] + 0.5 - d.x, p.at[1] + 0.5 - d.y) < 0.1 : ORTE[d.id].spots[p.platz]?.[0], d.id); const q = L.davor(d, Net); assert.ok(Net.frei(...q) && Math.hypot(q[0] - d.x, q[1] - d.y) > 0.8, `${d.id}: Frau Orlowski steht in der Wand oder auf dem Leser`); }
   assert.ok(!/achthundert/.test(JSON.stringify(L.protokoll)));
 });
 
