@@ -301,3 +301,11 @@ Stand der Arbeit: `docs/park/STAND.md`.
 - Zwei Höhlenkapseln sind nicht festgelegt: leere Reserveräume.
 - Die zehn Notgassen fehlen in der Karte des Auftrags: alle zehn sind gebaut, Verlauf in `docs/park/karte.md`, „Notgassen“.
 - Türlagen der Bauten stehen nicht in den Tabellen: Die Tür liegt an der Seite zum nächsten Weg.
+
+## Abnahme `gaeste` (30.12.2026)
+
+| Nr. | Annahme | Wo |
+|---|---|---|
+| G1 | `gaeste`: Die 80 Außenplätze des Dampfkessels sind zehn Hocker um jeden der acht gemalten Schirme. Dort sitzen so viele, wie die Simulation im Dampfkessel zählt; drinnen hat das Haus wie im Detailbuch keinen Sitzplatz | `js/park/besucher/terrasse.js` |
+| G2 | `gaeste`: Hotelgäste frühstücken beim Aufwachen und sitzen nach Parkschluss mit einem Fünftel je Entscheidung in Kneipe, Bar oder Restaurant ihrer Welt, auf die Zimmerrechnung | `js/park/sim/gaeste/kern.js` (`abendLust`) |
+| G3 | `gaeste`: Die Kapitänskajüte bekommt Ware für Gewicht 6 statt 4, sonst ist sie um 21 Uhr ausverkauft | `js/park/sim/betrieb/stationen.js` |

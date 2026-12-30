@@ -11,6 +11,7 @@ Rechenkern: `js/park/sim/gaeste/` (`docs/park/sim-gaeste.md`). Dieses Paket änd
 | Grüppchen, Wege, Dichte, Ziele, höchstens 160 Köpfe | `js/park/besucher/menge.js` |
 | Schlangen draußen: Bahnen, Kiosk, Stände, Kassen, drei Einlassachsen | `js/park/besucher/schlangen.js` |
 | Gäste in 38 Häusern: Tische, Wartebereiche, Läden, Toiletten | `js/park/besucher/drinnen.js` |
+| Terrasse am Dampfkessel: 80 Hocker, besetzt nach der Simulation | `js/park/besucher/terrasse.js` |
 | Bildschicht: `takt`, `figuren`, `kronen`, `tipp`, `tippEng`, Gedränge aus Ampel und Störfall | `js/park/besucher/bild.js` |
 | Themen, Sätze, Antworten, Merkzettel, Gästebuch | `js/park/besucher/reden.js` |
 | Mitkommen, Beschwerden, Zurufe, Ordner, Klasse, Nachzügler | `js/park/besucher/leben.js` |

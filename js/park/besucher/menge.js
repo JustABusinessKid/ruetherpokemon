@@ -174,6 +174,7 @@ export const naechsterWeg = (x, y) => { let best = null, bd = 1e9; for (let dy =
 
 // Angekommen. Ein Haus: zur Tür und hinein, an einer Bahn hinten an die Schlange. Sonst stehen, schauen, weiter
 function ankunft(M, g, frei) {
+  if (g.kommt) { g.kommt = false; g.z = 'sitzt'; return false; } // an seinem Tisch: ./terrasse.js
   const z = g.ziel, T = z.key && geo().tuer.get(z.key);
   if (z.aus || g.draussen) { g.fort = true; return false; }
   const S = M.schlangen?.get(z.key);
@@ -272,7 +273,7 @@ function vorplatz(M, frei, rein, wo = 0, sicht = null, R = null) { // vor dem To
 }
 // Zu wenige oder zu viele: Wer dazukommt, kommt aus einer Tür oder von außerhalb des Bilds, wer geht, ist schon hinaus
 function ausgleich(M, e, R, sicht) {
-  let n = 0; for (const g of M.gruppen) if (!g.draussen && g.ab !== VORP) n += g.koepfe.length;
+  let n = 0; for (const g of M.gruppen) if (!g.draussen && !g.tisch && g.ab !== VORP) n += g.koepfe.length;
   if (n > M.soll * 1.12) { const g = M.gruppen.find(g => !g.fest && !in_(sicht, g.x, g.y) && !g.draussen && g.ab !== VORP); if (g) M.gruppen.splice(M.gruppen.indexOf(g), 1); }
   const T = M.nahe.length ? geo().tuer.get(aus(M, M.nahe).key) : null; // aus der Tür: so oft, wie dort Leute drin sind
   if (T && n < M.soll * 1.2 && wurf(M) < 0.3 * klemm((M.drin?.get(T.key) || 0) / 60, 0, 1)) { const g = neueGruppe(M); g.quer = 0.3; if (losVon(M, g, e.frei, T.tx, T.ty + 0.01)) { richte(M, g, e.frei, null, 0, true); M.gruppen.push(g); n += g.koepfe.length; } }

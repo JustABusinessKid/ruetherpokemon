@@ -22,7 +22,7 @@ export function clean(raw) {
 // ---------- Was die Leute wissen wollen, aus der Lage ----------
 const meter = (g, T) => Math.max(10, Math.round(Math.hypot(T.x - g.x, T.y - g.y) * 1.28 / 10) * 10);
 export function fakten(M, g, k) {
-  const S = park(k), G = S.lies('gaeste'), L = S.lies('leitung'), T = geo().tuer, haus = M.haus && T.get(M.haus.karte.replace(/^park-/, '').replace(/-(og\d|ug)$/, '')), da = haus || (M.haus && k.s.her?.karte === 'park' ? k.s.her : g);
+  const S = park(k), G = S.lies('gaeste'), L = S.lies('leitung'), T = geo().tuer, haus = T.get(g.tisch?.key) /* Terrasse */ || (M.haus && T.get(M.haus.karte.replace(/^park-/, '').replace(/-(og\d|ug)$/, ''))), da = haus || (M.haus && k.s.her?.karte === 'park' ? k.s.her : g);
   const orte = G.orte.map(o => ({ ...o, z: zielVon(o.name) })).filter(o => o.z?.key && T.has(o.z.key)).map(o => ({ ...o, weit: meter(da, T.get(o.z.key)) })), nah = (l, f = o => o.weit) => l.sort((a, b) => f(a) - f(b))[0] || null;
   const bahnName = g.reihe && (BAHNEN[g.reihe.id?.slice(7)] || g.reihe.bahn), bahn = orte.find(o => o.typ === 'fahrt' && o.name === bahnName) || null;
   const teuer = Object.entries(L.betriebe).find(([, b]) => b.stufe > 3), eintritt = ['familie', 'erwachsene', 'kinder'].find(w => L.preise[w] > L.listenpreise[w]);
@@ -49,7 +49,7 @@ export function thema(M, g, k, f = fakten(M, g, k)) {
   if (draussen && (g.draussen || g.ziel?.aus) && f.G.imPark > f.G.hotelgaeste) return 'abschied'; // sind nur noch Hotelgäste da, sucht keiner mehr sein Auto
   if (g.thema === 'lob' || g.thema === 'stamm' || GILT[g.thema]?.(f)) return g.thema;
   const l = [['lob', 0.6], ['stamm', Math.min(3, stand(k).treue / 10)]], dazu = (t, n) => { if (n > 0 && GILT[t](f)) l.push([t, n]); };
-  if (M.haus) { dazu('teller', 4); dazu('laden', 4); }
+  if (M.haus || g.tisch) { dazu('teller', 4); dazu('laden', 4); }
   else {
     dazu('regen', w.gewitter ? 30 : 6); dazu('kalt', 1.6); if (!g.reihe) { dazu('hunger', f.essen ? (f.G.hunger - 0.25) * 6 : 0); dazu('wc', g.art === 'familie' ? 1.4 : 0); }
     dazu('gedraenge', f.abschnitt?.ampel === 'rot' ? 20 : 9); dazu('zu', 12); dazu('weg', 2); dazu('preis', f.teuer ? 5 : 1);

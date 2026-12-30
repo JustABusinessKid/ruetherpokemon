@@ -16,7 +16,7 @@ export const P = {
   achsen: [8 / 12, 3 / 12, 1 / 12].map(teil => teil * EINLASS_JE_STUNDE / 60),   // Einlass je Minute: Tagestickets, Jahreskarten und Hotel, VIP und Premium
   kurve: [[510, 0], [540, .06], [600, .31], [660, .55], [720, .72], [780, .83], [840, .91], [900, .96], [960, .99], [1020, 1]],   // Anteil der Ankünfte bis zur Minute; am Spitzentag gilt SPITZENTAG.kurve (einlass.js)
   letzterEinlass: 60, geduldVorTor: 60, geduldSchlange: 90, jahreskarte: 0.15, preisDehnung: 1.2, zimmer: 2.2,
-  hungerVoll: 300, wcAlle: 150, pauseAlle: [150, 210, 190], shopAnteil: 0.7, showLust: 0.6, fahrtLust: 0.12,
+  hungerVoll: 300, wcAlle: 150, pauseAlle: [150, 210, 190], shopAnteil: 0.7, showLust: 0.6, fahrtLust: 0.12, abendLust: 0.2,
   zusatz: 1.15, zusatzDauer: 60, premiumAnteil: 0.2, rufTempo: 1.5, reaktion: [2, 3], raeumDichte: 3.9, preisWeg: 300, thekeGeduld: 20, stillWasser: 10, stillGeduld: [20, 40], fensterNeu: 20, fensterGeduld: 60,
   fluchttuer: 2.4, haustuer: 2.4, hallentuer: 40, umleitung: 6, sperre: 50, meiden: 20, einlassWieder: 200, showUmkreis: 70, umweg: 1.3, wiederBis: 900, wiederIn: 60, wiederRest: 60,
   basis: 70, zKurz: 0.04, zLang: 0.25, zStill: 0.5, zTor: 0.1, zGelb: 0.15, zRot: 0.8, zFahrt: 2.5, zEssen: 2, zShow: 3, zShop: 1, zHunger: 1.5, zKeinPlatz: 0.5, zFenster: 3, zPreis: 3, zEintritt: 20, zSauber: 8, zWasser: 3, zFehlt: 8, sauber: 0.9,
@@ -153,7 +153,7 @@ export function tagBeginn(z, t, ctx, U) {
   const premium = Math.min(U.premium, Math.round(soll * U.premium / AUFTRAG.besucher.haupt / 10) * 10), vip = Math.min(U.vip, soll);
   z.pl = { soll, rest: Math.max(0, soll - premium - vip) * (1 - anteilBis(kurve(spitze), t.minute - U.von + AUFTRAG.auf)), ank: 0, premium, vip, spitze };      // beginnt der Lauf mitten am Tag, fehlen die, die schon dagewesen wären
   HOTELS.forEach((h, hi) => { let rest = Math.round(U.zimmer[hi] * P.zimmer); while (rest > 0) { const n = Math.min(P.kohorte, rest), k = neueKohorte(z, rnd(z) < .6 ? 0 : 1, n, 0); rest -= n;
-    k.s = S.HAUS; k.o = h.i; k.ab = h.ab; k.ho = hi + 1; k.tk = 1; k.we = h.welt; ausstatten(z, k, 0, U); k.zp = 0; k.en = 9999; k.bis = 420 + ((rnd(z) * 100) | 0); k.h0 = k.bis - 200; k.w0 = k.bis - 60; k.m0 = k.bis; k.bu *= 1.5; z.oin[h.i] += n; z.n.drin += n; z.n.hotel += n; z.ak.push(k.id); } });
+    k.s = S.HAUS; k.o = h.i; k.ab = h.ab; k.ho = hi + 1; k.tk = 1; k.we = h.welt; ausstatten(z, k, 0, U); k.zp = 0; k.en = 9999; k.bis = 420 + ((rnd(z) * 100) | 0); k.h0 = k.bis - 275 /* hungrig ins Frühstück */; k.w0 = k.bis - 60; k.m0 = k.bis; k.bu *= 1.5; z.oin[h.i] += n; z.n.drin += n; z.n.hotel += n; z.ak.push(k.id); } });
   // Nichts regelt sich von selbst: Was der Parkleiter gesperrt, gestoppt oder geräumt hat, gilt am neuen Tag weiter. In Casual räumt das Personal auf und meldet es.
   // Die Sektortore bleiben in beiden Modi, wie sie stehen: Den Torplan führt die Zentrale (Modul sicherheit).
   z.tore = tore;
@@ -231,7 +231,6 @@ function orteTakt(z, m, U, ctx) {
     if (r > 0) { const vorn = z.opa[i] - z.opb[i]; if (vorn > 0) { const v = Math.min(vorn, r, Math.max(r * P.premiumAnteil, z.opn[i])); z.opb[i] += v; r -= v; } if (z.oan[i] > z.oab[i]) z.oab[i] = Math.min(z.oan[i], z.oab[i] + r); }   // Premium: eigener Zugang mit bis zu einem Fünftel der Plätze; fällt der Durchsatz, mit so vielen, wie die 15 Minuten verlangen
     z.opn[i] = 0;
     if (o.typ !== 'fahrt') continue;
-    if (U.rate[i] > 0 && z.oan[i] - z.oab[i] > AUFTRAG.fenster * U.rate[i]) kuerze(z, i, m, AUFTRAG.fenster * U.rate[i]);
     const v = z.ov[i];                                               // Zeitfenster aufrufen (Nachricht in der App), solange das echte Anstehen bei höchstens 15 Minuten bleibt
     const pm = proMinute(z, i); z.orf[i] = Math.min(z.orf[i] + P.rufTempo * pm, P.kohorte + P.rufTempo * pm);      // gerufen wird gleichmäßig, damit nicht alle zugleich kommen
     for (let p = 0; p < v.length && p < 12 && U.rate[i] > 0 && m < U.bis - AUFTRAG.vorlauf;) { const k = z.ko[v[p]]; if (z.orf[i] < k.n || !voraus(z, i, k.n)) break; if (k.gr >= 0 || k.s === S.ESS && k.bis > m + AUFTRAG.vorlauf + 5) { p++; continue; } v.splice(p, 1); z.ovp[i] -= k.n; k.vz = -1; rufe(z, k, i, m + AUFTRAG.vorlauf); z.orf[i] -= k.n; if (k.s === S.BUM) k.bis = m; }   // wer noch lange beim Essen sitzt, wird übersprungen und bleibt vorn
@@ -321,7 +320,7 @@ const kannShop = (k, U) => { let p = Infinity; for (const o of LAEDEN) if (U.pre
 function naechster(z, k, liste, U, nurWelt) { let b = null, bd = Infinity; const dist = DIST[k.ab]; for (const o of liste) { if (!U.offen[o.i] || o.typ === 'shop' && k.bu < U.preis[o.i] * 1.5 || z.oin[o.i] + z.ores[o.i] + k.n > o.kap || nurWelt && o.welt !== nurWelt) continue; const d = dist[o.ab]; if (d < bd) { bd = d; b = o; } } return b; }
 function essenWahl(z, k, m, U, hunger, nurWelt) {
   let b = null, bs = Infinity; const gross = hunger >= 0.75;
-  for (const o of ESSEN) { const i = o.i; if (!U.offen[i] || nurWelt && o.welt !== nurWelt || k.bu < U.preis[i] * GASTRO_ART[o.art][1]) continue;
+  for (const o of ESSEN) { const i = o.i; if (!U.offen[i] || nurWelt && o.welt !== nurWelt || !nurWelt && k.bu < U.preis[i] * GASTRO_ART[o.art][1]) continue;      // nurWelt: Hotelgäste nach Parkschluss, das geht aufs Zimmer
     if (o.nurHotelBis && m < o.nurHotelBis && !k.ho || o.nurHotelAb && m >= o.nurHotelAb && !k.ho) continue;
     if (o.typ === 'gastro' ? z.oin[i] + z.ores[i] + k.n > o.kap * U.satz[i] : (z.oq[i] + z.ores[i] + k.n) / RATE[i] > P.thekeGeduld * U.satz[i]) continue;      // kommt die Küche nicht nach oder fehlt Ware, bleiben Tische frei
     const satt = GASTRO_ART[o.art][2] >= P.hungerVoll, s = DIST[k.ab][abOrt(z, o)] + (satt === gross ? 0 : 160) + (U.preis[i] / AUFTRAG.gastro - 1) * P.preisWeg + rnd(z) * 80; if (s < bs) { bs = s; b = o; } }
@@ -363,6 +362,7 @@ export function waehle(z, k, m, U, ctx) {
   if (k.sh && !z.schutz && m >= AUFTRAG.show - 30 && m < AUFTRAG.show + 8) { const ab = showPlatz(z); if (ab >= 0 && los(z, k, ab, -2)) return; }
   if (m - k.w0 >= P.wcAlle) { if (zuOrt(z, k, naechster(z, k, WCS, U, eigen))) return; k.w0 += 5; k.zs += .3; }      // alles besetzt: in fünf Minuten noch einmal
   const hunger = (m - k.h0) / P.hungerVoll;
+  if (eigen && m < AUFTRAG.hotelBis - 30 && rnd(z) < P.abendLust && zuOrt(z, k, essenWahl(z, k, m, U, hunger, eigen))) return;      // nach Parkschluss sitzen Hotelgäste in Kneipe, Bar und Restaurant ihrer Welt, auch ohne Hunger
   if (m >= k.hv && hunger >= (m >= 690 && m < 840 ? .5 : m >= 1050 && m < 1170 ? .8 : .9)) { if (zuOrt(z, k, essenWahl(z, k, m, U, hunger, eigen))) return; k.hv = m + 8; if (hunger > 1.1) k.zh += P.zHunger; }   // nichts frei: in acht Minuten noch einmal
   if (m - k.m0 >= P.pauseAlle[k.a]) { k.m0 = m; if (zuOrt(z, k, k.ho && !zu ? HOTELS[k.ho - 1] : k.pr && U.offen[LOUNGE.i] && z.oin[LOUNGE.i] + z.ores[LOUNGE.i] + k.n <= LOUNGE.kap ? LOUNGE : null)) return; }
   if (!zu) {
@@ -474,6 +474,7 @@ export function minute(z, m, U, ctx) {
     if (z.rm && z.rm.leer == null) { const r = z.rm; r.sek += sek; NETZ.ausgaenge.forEach((a, e) => { if (z.pers[a.ab] > r.voll[e]) r.voll[e] = z.pers[a.ab]; const zu = ZUBRINGER[e], d = z.pers[zu] / A[zu].fl; if (d > r.stau[e]) r.stau[e] = d; }); if (z.n.drin === 0) raeumungEnde(z, ctx); }
   }
   if (z.fort) { let w = 0; for (let i = 0; i < ak.length; i++) if (ko[ak[i]].s !== S.WEG) ak[w++] = ak[i]; ak.length = w; z.fort = 0; }   // wer fort ist, wird nicht mehr durchlaufen
+  for (const { i } of FAHRT) if (U.rate[i] > 0 && z.oan[i] - z.oab[i] > AUFTRAG.fenster * U.rate[i]) kuerze(z, i, m, AUFTRAG.fenster * U.rate[i]);      // am Ende der Minute, damit es auch für die gilt, die gerade erst kamen
   ampel(z, m, U, ctx);
   if (z.n.drin > z.n.hoechst) { z.n.hoechst = z.n.drin; z.n.hoechstUm = m; }
   if (m === AUFTRAG.show && m < U.bis && !z.rm) ctx.melde({ art: 'gaeste-show', ort: 'Hafenbecken', schwere: 1, text: z.schutz ? 'Gewitter: Die Abendshow am Hafenbecken fällt aus.' : `Abendshow am Hafenbecken: ${z.ko.reduce((s, k) => s + (k.s === S.SHOW ? k.n : 0), 0)} Gäste schauen zu.` });

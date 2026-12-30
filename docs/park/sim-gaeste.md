@@ -181,9 +181,9 @@ Mit 1.800 je Stunde (der Regler füllte den Park um 12 Uhr auf) waren es 0 und 1
 
 | Störung (längstes Anstehen in Minuten) | alle Gäste | davon Bahn fährt | Premium | davon Bahn fährt |
 |---|---|---|---|---|
-| 15 Minuten Stillstand aller Bahnen | 27 | 14 | 27 | 15 |
+| 15 Minuten Stillstand aller Bahnen | 28 | 14 | 27 | 15 |
 | 35 Minuten Stillstand aller Bahnen | 32 | 14 | 32 | 15 |
-| Durchsatz ab 12 Uhr halbiert | 20 | 20 | 15 | 15 |
+| Durchsatz ab 12 Uhr halbiert | 21 | 21 | 15 | 15 |
 | Durchsatz ab 12 Uhr auf ein Drittel | 27 | 27 | 15 | 15 |
 | mit allen sechs Modulen, 28 Tage, zwei Seeds je Modus | 34 | 20 | 35 | 15 |
 
@@ -243,7 +243,7 @@ Forschungsstation 11:00 bis 23:00 (ab 17:00 nur Hotelgäste), Eisbar 12:00 bis 2
 |---|---|
 | Gäste | `P.kohorte` 28, `P.gruppe` 4/2/7, `P.anteil` 50/22/28 %, `P.budget` 46/58/50 €, `P.bleibt` 400/440/470 min, `P.zimmer` 2,2, `P.jahreskarte` 15 % |
 | Ankunft | `P.kurve`, `P.achsen` 40/15/5 je Minute (Anteile 8/12, 3/12, 1/12 von `EINLASS_JE_STUNDE`), `P.letzterEinlass` 60 min vor Schluss, `P.geduldVorTor` 60 min, `P.geduldSchlange` 90 min, `P.einlassWieder` 200 Plätze, `P.preisDehnung` 1,2 |
-| Bedürfnisse | `P.hungerVoll` 300 min, `P.wcAlle` 150 min, `P.pauseAlle` 150/210/190 min, `P.shopAnteil` 70 %, `P.showLust` 60 %, `P.showUmkreis` 70 m, `P.fahrtLust` 0,12, `P.preisWeg` 300 m je Preisaufschlag von 100 %, `P.thekeGeduld` 20 min |
+| Bedürfnisse | `P.hungerVoll` 300 min, `P.wcAlle` 150 min, `P.pauseAlle` 150/210/190 min, `P.shopAnteil` 70 %, `P.showLust` 60 %, `P.showUmkreis` 70 m, `P.fahrtLust` 0,12, `P.abendLust` 0,2 (Hotelgast nach Parkschluss: Anteil je Entscheidung, der in Kneipe, Bar oder Restaurant seiner Welt sitzt, auf die Zimmerrechnung; ihr Hunger beginnt so, dass sie beim Aufwachen frühstücken), `P.preisWeg` 300 m je Preisaufschlag von 100 %, `P.thekeGeduld` 20 min |
 | Schlangen | `P.premiumAnteil` 20 %, `P.rufTempo` 1,5-facher Durchsatz, `P.zusatz` 1,15, `P.zusatzDauer` 60 min, `P.stillWasser` 10 min, `P.stillGeduld` 20/40 min, `P.fensterNeu` 20 min, `P.fensterGeduld` 60 min |
 | Wege | `P.umleitung` 6-fache Länge, `P.sperre` 50-fache Länge (nur Heimweg und Räumung), `P.meiden` 20 min |
 | Räumung | `P.raeumDichte` 3,9 Personen je m², `P.reaktion` 2/3 min, `P.fluchttuer` 2,4 m, `P.haustuer` 2,4 m, `P.hallentuer` 40 m, `P.umweg` 1,3, `P.wiederBis` 15 Uhr, `P.wiederIn` 60 min, `P.wiederRest` 60 min |
