@@ -20,7 +20,7 @@ const STUECKE = [
 const BERG = [69, 326, 16], TEICH = [[70, 293, 4.6, 2.5], [72, 305, 5, 2.9], [83, 306.6, 2.6, 1.1]], GEYSIR = [61, 291], FEUER = [75.4, 303.2], WINDE = [61, 311.6], SCHIENE = [48.5, 66, 301.7], SCHILD = [92, 330];
 const ERDE = [[89, 269], [87.6, 280], [88.6, 300], [88, 318], [89.4, 333], [84, 340], [70, 338], [58, 339], [47, 326], [45, 306], [46, 285], [52, 273], [66, 268.6], [79, 268.4]];
 const STRASSE = [[84, 268], [75, 276], [75.5, 285], [66, 297], [66.4, 312], [80, 316], [90, 329], [95, 330]];
-const FEST = [...STUECKE.flatMap(s => (s[5] ? [s[5]] : [])), [62, 322, 76, 325]];
+export const FEST = [...STUECKE.flatMap(s => (s[5] ? [s[5]] : [])), [62, 322, 76, 325]];
 // Was auf jeder Baustelle herumliegt: Bild, Fuß, Größe
 const KRAM = [['kies', 66, 277, 128, 64], ['kies', 85, 326, 128, 64], ['kies', 56, 332, 128, 64], ['rohre', 52, 279, 104, 68], ['rohre', 79.5, 330.5, 104, 68], ['rohre', 86.6, 302.5, 104, 68], ['palette', 86, 281, 88, 58], ['palette', 64.4, 307, 88, 58], ['palette', 53, 321, 88, 58], ['palette', 74, 317, 88, 58], ...[[88, 271], [82.4, 268.9], [77, 279], [72.5, 285.5], [68, 298.5], [64.6, 294], [65, 316], [82, 319.5], [87.5, 325], [78.5, 312], [54.5, 291], [60, 306.5]].map(([x, y]) => ['kegel', x, y, 32, 46])], PFUETZEN = [[76, 296.5, 1.1, 0.4], [57, 289.5, 1.5, 0.5], [67, 281, 0.9, 0.35], [80, 313.5, 1.3, 0.45], [60, 323, 1.2, 0.4], [84.5, 293.5, 0.9, 0.35]];
 const LEUTE = [['bau-a', [[55, 288], [63, 284], [66, 290], [56, 294]]], ['bau-b', [[78, 299], [66, 300], [65, 309], [74, 312]]], ['bau-c', [[80, 278], [73, 286], [77, 292], [87, 284]]], ['bau-a', [[60, 318], [58, 328], [70, 330], [80, 322]]], ['bau-b', [[72, 319], [82, 326], [70, 331]]]];
@@ -87,6 +87,12 @@ export function saeule(g, c, x, y, h, kraft) { // Wasser, das hochschießt: ein 
   for (let i = 0; i < 14; i++) { const q = (c.t / 500 + rnd(i, 21)) % 1; g.globalAlpha = kraft * (1 - q); R('#EAF8FD', X + (i - 6.5) * 5 * (1 + q), Y - 6 - Math.sin(q * 3.1) * 26, 8, 8); R('#FFFFFF', X + (i - 6.5) * 4 * (1 + q), Y - H - 8 + q * 22, 9, 9); } g.globalAlpha = 1;
 }
 
+// Dieselben festen Stücke im Wegenetz der Welt: Sonst legt die Spur (und jede Figur) ihren Weg quer durch den Berg
+function netz(N, art) {
+  const G = N?.G.park; if (!G || (G.phase2?.art ?? null) === art) return;
+  if (!G.phase2) { const { frei, feld } = G, P = G.phase2 = { art: null, zu: new Uint8Array(G.w * G.h) }; G.feld = (x, y) => feld(x, y) && !P.zu[y * G.w + x]; G.frei = (x, y) => frei(x, y) && !P.zu[Math.floor(y) * G.w + Math.floor(x)]; }
+  const { zu } = G.phase2; G.phase2.art = art; zu.fill(0); for (const [a, b, e, f] of art === 'bau' ? FEST : art ? FESTFERTIG : []) for (let y = b; y <= f; y++) zu.fill(1, y * G.w + a, y * G.w + e + 1); N.wege.clear();
+}
 export const schicht = {
   id: 'phase2-bild', karten: ['park'], geht() { Z = null; },
   blick(karte) {
@@ -97,7 +103,7 @@ export const schicht = {
     return { x: loreX(t), y: 300.5 };
   },
   takt(c, dt) {
-    const st = c.v.st, da = baustelle(c.s), art = da ? 'bau' : fertig(c.s) ? 'fertig' : null, alt = (st.phase2 ||= { felder: new Map(), art: null, tiles: null });
+    const st = c.v.st, da = baustelle(c.s), art = da ? 'bau' : fertig(c.s) ? 'fertig' : null, alt = (st.phase2 ||= { felder: new Map(), art: null, tiles: null }); netz(c.W?.N, art);
     if (st.tiles && (alt.art !== art || (art && alt.tiles !== st.tiles))) { // Wände: die der Baustelle oder die des fertigen Bergs. Wer gerade dort steht, wo eine Wand hinkommt, geht zur Seite
       if (alt.tiles === st.tiles) for (const [i, t] of alt.felder) st.tiles[i] = t; alt.felder.clear(); alt.art = art; alt.tiles = st.tiles; const fest = art === 'bau' ? FEST : art ? FESTFERTIG : [];
       for (const [a, b, e, f] of fest) for (let y = b; y <= f; y++) for (let x = a; x <= e; x++) { const i = y * st.w + x; if (!alt.felder.has(i)) alt.felder.set(i, st.tiles[i]); st.tiles[i] = 'T'; }

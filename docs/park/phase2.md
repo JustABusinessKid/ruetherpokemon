@@ -30,7 +30,7 @@ Am Bauschild, am Modell (Baubüro, Büro des Eigentümers) und bei Frau Steinhau
 
 ## Fallen
 
-- Feste Stücke (`FEST` in `bild.js`) stehen nur mit Baustelle in `st.tiles`; die Wege der Figuren und die Spur kennen sie nicht. Neue Stücke nicht zwischen Sammelplatz (80/257 bis 90/267) und Tafeln stellen, der Test läuft den Weg ab.
+- Feste Stücke (`FEST` in `bild.js` und `fest.js`) stehen nur mit Baustelle oder am Eröffnungstag in `st.tiles`, und `netz()` trägt sie ins Wegenetz der Welt ein, damit Spur und Figuren außen herum gehen. Neue Stücke nicht zwischen Sammelplatz (80/257 bis 90/267) und Tafeln stellen, der Test läuft den Weg ab.
 - Ein `dauert` lässt den Tag im Zeitraffer laufen; eine Aktivität, die in dieser Sekunde beginnt, ist sofort vorbei.
 - Wer `strecke.js` ändert, bäckt den Berg neu: Schluchten, Tunnel und Schatten hängen an den Punkten.
 - Höhen nie als Zahl in einen Satz schreiben: `hoch(k)` in `index.js`, `Z.hoch` in `bild.js`. Der Test kürzt auf 60 m und sucht in allen Sätzen nach der 75.

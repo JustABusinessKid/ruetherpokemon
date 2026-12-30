@@ -5,10 +5,12 @@ import { REG } from '../../js/park/index.js';
 import { PARK } from '../../js/park/daten.gen.js';
 import { BAHN, beiZeit, beiMeter, wagen, grundflaeche } from '../../js/park/phase2/strecke.js';
 import { rechne, TEILE, F, UMRISS } from '../../js/park/phase2/flaeche.js';
-import { Q, FLAGGE, baut, baustelle, fertig as offen } from '../../js/park/phase2/bild.js';
+import { Q, FLAGGE, baut, baustelle, fertig as offen, TAFEL, FEST as BAUFEST } from '../../js/park/phase2/bild.js';
 import { ORT, RAUM, dauer, zustand, szeneBei, schicht as S } from '../../js/park/phase2/fertig.js';
 import MASSIV from '../../js/park/phase2/massiv.gen.js';
 import { summe as zettelSumme } from '../../js/park/kueche/zettel.js';
+import { FEST as FERTIGFEST } from '../../js/park/phase2/fest.js';
+import { reiseweg, wegVon } from '../../js/ibiza/figuren.js';
 import { LISTE } from '../../js/park/phase2/tag.js';
 import { welt, um, bild, geh, waehle, kann, punkt, sprich, steht, laufe, fertig, hatte } from './nacht-hilfe.mjs';
 
@@ -36,6 +38,12 @@ test('Zu Fuß: Vom Sammelplatz ist jede Station zu erreichen, der Berg steht im 
   const T = neu(), w = 100, h = 412, st = T.v.st; st.w = w; st.h = h; st.tiles = Array(w * h).fill(','); st.paths = new Map(); T.S().flags[FLAGGE] = 'fertig'; T.welt.takt(16); assert.ok(st.tiles.filter(c => c === 'T').length > 2500, 'der Fels ist fest');
   const da = new Set(), q = [[85, 262]]; while (q.length) { const [x, y] = q.pop(), i = y * w + x; if (x < 1 || y < 215 || x >= w || y >= h || da.has(i) || st.tiles[i] === 'T') continue; da.add(i); q.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
   for (const [id, [x, y]] of Object.entries(ORT)) assert.ok(da.has(Math.floor(y) * w + Math.floor(x)), id); for (const F0 of REG.figuren.values()) if (F0.id.startsWith(Q('f-'))) { const [x, y] = F0.tag[1].at; assert.ok(da.has(Math.floor(y) * w + Math.floor(x)), F0.name); } delete T.S().flags[FLAGGE]; T.welt.takt(16); assert.equal(st.tiles.filter(c => c === 'T').length, 0);
+});
+test('Die Spur führt um den Berg herum, an der Baustelle vorbei, und geht danach wieder geradeaus über die Wiese', () => {
+  const T = neu(), W = T.welt.figuren, G = W.N.G.park, fest = { fertig: FERTIGFEST, an: BAUFEST }, durch = (a, b, art) => { const [l] = reiseweg(W, { karte: 'park', x: a[0], y: a[1] }, { karte: 'park', x: b[0], y: b[1] }); assert.ok(l, `Weg nach ${b}`); const w = wegVon(W, l); assert.ok(w.pts.length > 2, 'ein Weg, keine Luftlinie'); return w.pts.filter(([x, y]) => fest[art].some(([p, q, r, s]) => x >= p && x < r + 1 && y >= q && y < s + 1)).length; };
+  let quer = 0; for (const z of Object.values(ORT)) quer += durch([85, 262], z, 'fertig'); assert.ok(quer > 50, 'über die Wiese gibt es nichts zu umgehen');
+  auf(T); for (const [id, z] of Object.entries(ORT)) { assert.equal(durch([85, 262], z, 'fertig'), 0, `Sammelplatz nach ${id}`); if (id !== 'bahn') assert.equal(durch(ORT.bahn, z, 'fertig'), 0, `Bahn nach ${id}`); } assert.ok(!G.frei(42.5, 262.5));
+  T.S().flags[FLAGGE] = 'an'; T.vor(1); T.welt.takt(16); for (const z of Object.values(TAFEL)) assert.equal(durch([85, 262], z, 'an'), 0); delete T.S().flags[FLAGGE]; T.vor(1); T.welt.takt(16); assert.ok(G.frei(42.5, 262.5));
 });
 test('Acht Stationen: jede läuft bis zum Ende, die Gruppe steht danach wieder am Eingang, der nächste Schritt wird angesagt, alles landet auf dem Zettel', () => {
   const T = auf(), h = () => REG.pakete.get('phase2').gehoert(T.welt.kontext())[0]?.ort, ganz = (id, re, tag = id) => { assert.equal(h(), f(id), 'der Stern zeigt dorthin'); punkt(T, f(id)); const U = T.v.st.units.map(u => [u.x, u.y]); T.e.gesagt.length = 0; if (re) waehle(T, re); assert.ok(zustand(), id); const t = T.e.t; laufe(T, 3); assert.ok(T.v.st.units.every(u => u.versteckt), `${id}: gemalt wird die Gruppe in der Fahrt`); bild(T); fertig(T); assert.ok(Math.abs((T.e.t - t) / 1000 - dauer(zustand()?.art || { hotel: 'zimmer', grotte: 'tisch', plateau: 'tisch', hinter: 'tisch' }[id] || id)) < 2, `${id}: ${(T.e.t - t) / 1000} s`); assert.equal(zustand(), null); assert.equal(S.blick('park'), null); assert.deepEqual(T.v.st.units.map(u => [u.x, u.y]), U); assert.ok(T.v.st.units.every(u => !u.versteckt)); assert.ok(hatte(T, TAG, Q(`t-${tag}`)), id); };
