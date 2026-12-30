@@ -22,6 +22,7 @@ test('Terrasse am Dampfkessel: 80 Hocker, mittags sitzen so viele da, wie die Si
   assert.equal(HOCKER.flat().length, 80); const T = testWelt({ wetter: 'schoen' }), am = () => B.M.gruppen.filter(g => g.tisch), koepfe = () => am().reduce((n, g) => n + g.koepfe.length, 0);
   steh(T, 'park', 247, 315, '12:30'); const sim = drin(T, 'Der Dampfkessel'); assert.ok(sim >= 28 && Math.abs(koepfe() - Math.min(80, sim)) <= 12, `${koepfe()} am Tisch, Simulation ${sim}`);
   for (const g of am()) for (const k of g.koepfe) assert.ok(HOCKER.flat().some(([x, y]) => Math.hypot(x - k.sitz[0], y - k.sitz[1]) < 0.01), 'jeder auf einem eigenen Hocker'); assert.equal(new Set(am().flatMap(g => g.koepfe.map(k => k.sitz.join()))).size, koepfe());
+  const S = testWelt({ wetter: 'schoen' }); for (let m = 720; m < 1080; m += 20) { const zeit = `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; steh(S, 'park', 247, 315, zeit); assert.ok(koepfe() >= 6, `${zeit}: ${koepfe()}`); } // Kohorten zu 28: Auch wenn die Zählung kurz auf null steht, ist die Terrasse mittags nicht leer
   steh(T, 'park', 247, 315, '23:30'); assert.equal(koepfe(), 0);
   const G = testWelt({ wetter: 'gewitter' }); steh(G, 'park', 247, 315, '15:30'); assert.ok(G.welt.kontext().l.wetter.gewitter, 'es gewittert'); assert.equal(koepfe(), 0);
 });
