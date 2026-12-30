@@ -7,6 +7,7 @@ import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import bild, { M } from './bild.js';
 import { clean, sammlungen, stand, parkName } from './reden.js';
 import { busWo, klasseWo, BUS } from './leben.js';
+import * as Info from './info.js';
 
 const G = k => park(k)?.lies('gaeste'), o = (text, sagt, wirkung = null, x = {}) => ({ text, sagt, wirkung, ...x }), ade = (text = 'Weiter so.') => ({ text });
 const uhr = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
@@ -36,8 +37,18 @@ export function vollste(k) {
 }
 const wo = k => { const a = vollste(k); return a ? `${a.name}. ${a.dichte.toLocaleString('de-DE', { maximumFractionDigits: 1 })} Leute auf den Quadratmeter. ${a.ampel === 'rot' ? 'Das ist rot. Ein Ordner steht schon da.' : a.ampel === 'gelb' ? 'Das ist gelb. Ein Ordner steht schon da.' : 'Ab zwei wird es gelb. Heute schieben sie nur, wenn sie wollen.'}${a.ort ? ' Den Punkten nach.' : ''}` : 'Nirgends. Man hört die Vögel.'; };
 
+// Kassenhalle: Preise und Karten kommen aus der Leitung, gezählt wird, was wirklich durch das Tor ging
+const preise = k => park(k).lies('leitung').preise, KASSE = { haut: '#F6C9A8', hemd: '#7A1F2B', hose: '#28282F', hut: false, kurz: false }, amSchalter = (n, i, name, look, tut, sagt, wahl) => ({ id: `besucher-${n}`, name, zeigName: true, look: { ...KASSE, ...look }, tags: ['personal', 'kasse'], versatz: 0,
+  tag: [{ von: '05:30', weg: true }, { von: '08:00', ort: n === 'service' ? 'park-kassen.gaesteservice' : 'park-kassen.kasse', platz: 'personal', nr: i, tut }, { von: '19:30', weg: true }], rede: [{ sagt, wahl: [...wahl, ade('Weitermachen.')] }] });
+const tafel = k => { const p = preise(k); return `Erwachsene ${p.erwachsene} Euro, Kinder von drei bis elf ${p.kinder}, darunter frei. Familie ${p.familie}. Jahreskarte ${p.jahreskarte}. Premium Day ${p.premium} dazu, VIP ${p.vip}. Parken ${p.parken}.`; };
+const kassen = [
+  amSchalter('kasse-1', 0, 'Frau Tiedemann, Kasse eins', { haar: '#D9D2C5', brille: true }, 'zählt Wechselgeld', k => { const g = G(k), P = parkuhr(k); return !g || !P || P.minute < P.auf ? 'Die Kasse stimmt. Noch hat auch keiner daran gerüttelt.' : `${g.gekommen} waren heute hier. Sie zahlen nicht, Sie sind der Chef. Ich schreibe es trotzdem auf.`; }, [o('Was kostet der Eintritt?', tafel), o('Was wird am meisten gefragt?', k => `Ob Oma Kind ist. Oma ist nicht Kind. Oma zahlt ${preise(k).erwachsene}.`)]),
+  amSchalter('kasse-2', 1, 'Marten, Kasse zwei', { haar: '#6B4A2A', kurz: true }, 'druckt Karten', ['Karten druckt die Maschine. Ich lächle dazu.', 'Wer online kauft, geht rechts an mir vorbei und winkt. Ich winke zurück.'], [o('Lohnt sich die Jahreskarte?', k => { const p = preise(k); return `${p.jahreskarte} Euro. Ab dem ${Math.floor(p.jahreskarte / p.erwachsene) + 1}. Besuch ist sie geschenkt. Die meisten kommen zweimal und reden vom dritten.`; })]),
+  amSchalter('service', 0, 'Frau Hansen, Gästeservice', { haar: '#A8492A', hand: 'klemmbrett' }, 'öffnet die Post', k => { const n = stand(k).post.length, z = G(k)?.zufriedenheit?.gesamt; return `${n ? `${n === 1 ? 'Ein Brief' : `${n} Briefe`} für Sie. Liegt alles hier auf der Theke.` : 'Keine Post. Das ist die beste Post.'}${z ? ` Zufrieden sind sie zu ${Math.round(z)} von 100.` : ''}`; }, [o('Wie lange warten Beschwerden?', 'Eine Viertelstunde, dann schreiben sie. Auf den Brief haben wir 24 Stunden. Wer vorher hingeht, spart mir den Umschlag.'), o('Was wird am meisten verliehen?', 'Bollerwagen. Zurück kommen sie voll. Mit Kindern.')]),
+];
+
 const fahrer = (id, von, bis, feld, tut, x) => ({ id, name: 'Herr Lüders', zeigName: true, look: FAHRER, tags: ['reisebus'], versatz: 0, text: 'Fährt Reisebus. Sagt nie, wie lange schon.', tag: [{ von: '05:30', weg: true }, { von, ort: 'park.tor', platz: 'treff', tut }, { von: bis, weg: true }, { von, ort: 'park.tor', vorrang: true, at: [feld], tut }], ...x });
-export const figuren = [
+export const figuren = [...kassen, ...Info.figuren,
   { id: 'besucher-einlass', name: 'Herr Dornbusch', zeigName: true, look: MANTEL, tags: ['personal', 'einlass'], nachts: true, versatz: 0, text: 'Steht am Stahltor, seit es das Stahltor gibt.',
     tag: [{ von: '05:30', ort: 'park.tor', platz: 'treff', tut: 'zählt die Gäste' }, { von: '21:30', weg: true }, { von: '05:30', ort: 'park.tor', vorrang: true, at: [[278, 390]] /* vor dem Tor: Darunter sähe man ihn nicht */, tut: 'zählt die Gäste' }],
     nah: [{ r: 4, wenn: { zeit: ['08:00', '09:00'] }, sagt: ['Um neun, Herrschaften. Um neun.', 'Nicht drücken. Das Tor ist aus Stahl.'] }, { r: 4, wenn: { zeit: ['09:00', '09:30'] }, sagt: k => `Willkommen ${parkName(k) === 'Rütherland' ? 'im Rütherland' : 'in Imaginelane'}. Langsam!` }, { r: 4, wenn: { zeit: ['19:00', '21:30'] }, sagt: ['Kommen Sie gut heim.', 'Tschüss. Das Auto steht da, wo es stand.', 'Bis zum nächsten Mal. Der Kleine schläft ja schon.'] }],
@@ -59,13 +70,14 @@ const busFehlt = k => { const P = parkuhr(k); return !!P && !!busWo(P) && !(stan
 
 // ---------- Gästeservice: Wer keine Antwort bekam, hat geschrieben ----------
 const WAS = { warten: q => `Zu lange angestanden: ${q.wo}`, steht: q => `Stand still, und keiner sagte etwas: ${q.wo}`, preis: q => `Zu teuer: ${q.wo}`, hunger: () => 'Nirgends ein freier Tisch', gedraenge: q => `Zu voll: ${q.wo}` };
-const brief = k => stand(k).post[0], fertig = (treue, w) => k => { const p = stand(k), q = p.post.shift(); if (!q) return; p.treue += treue; wirke(w, k); };
+const brief = k => stand(k).post[0], zuSpaet = k => { const q = brief(k), P = parkuhr(k); return !!q && !!P && (P.tag - q.tag) * 1440 + P.minute - q.um > 1440; }; // schriftlich binnen 24 Stunden (Vorgabe des Auftrags)
+const fertig = (treue, w) => k => { const p = stand(k), q = p.post.shift(); if (!q) return; p.treue += treue; wirke(w, k); };
 export const punkte = [{ id: 'besucher-gaesteservice', ort: 'park-kassen.gaesteservice', platz: 'theke', name: 'Post der Gäste', rede: [
-  { id: 'brief', wenn: k => !!brief(k), sagt: k => { const q = brief(k), n = stand(k).post.length; return `${n === 1 ? 'Ein Brief liegt' : `${n} Briefe liegen`} hier. Der oberste, ${TAGE[(q.tag + 6) % 7]}: „${WAS[q.art](q)}. Wir haben eine Viertelstunde auf jemanden gewartet.“`; },
-    wahl: [o('Freikarten schicken.', 'Umschlag zu, Marke drauf. Die kommen wieder.', fertig(4, { laune: 3 })), o('Um Entschuldigung bitten.', 'Zwei Sätze, von Hand. Den zweiten versteht man sogar.', fertig(1, { laune: 1 })), o('Zu den anderen legen.', 'Der Stapel wird höher. Er lehnt schon an der Wand.', fertig(0, { laune: -2 }))] },
+  { id: 'brief', wenn: k => !!brief(k), sagt: k => { const q = brief(k), n = stand(k).post.length; return `${n === 1 ? 'Ein Brief liegt' : `${n} Briefe liegen`} hier. Der oberste, ${TAGE[(q.tag + 6) % 7]}: „${WAS[q.art](q)}. Wir haben eine Viertelstunde auf jemanden gewartet.“ ${zuSpaet(k) ? 'Darunter, in Rot: „Und einen Tag auf Post.“' : 'Antwort binnen 24 Stunden, steht auf dem Umschlag.'}`; },
+    wahl: [o('Freikarten schicken.', 'Umschlag zu, Marke drauf. Die kommen wieder.', k => fertig(zuSpaet(k) ? 2 : 4, { laune: 3 })(k)), o('Um Entschuldigung bitten.', 'Zwei Sätze, von Hand. Den zweiten versteht man sogar.', k => fertig(zuSpaet(k) ? 0 : 1, { laune: 1 })(k)), o('Zu den anderen legen.', 'Der Stapel wird höher. Er lehnt schon an der Wand.', fertig(0, { laune: -2 }))] },
   { sagt: k => `Keine Post. ${stand(k).treue ? `Dafür eine Liste: ${stand(k).treue} Leute, die wiederkommen wollen.` : 'Wer sich im Park beschwert und keine Antwort bekommt, schreibt hierher.'}`, wahl: [ade('Gut so.')] }] }];
 
 export default {
-  id: 'besucher', schichten: [bild], figuren, punkte, sammlungen, clean,
+  id: 'besucher', schichten: [bild], figuren, punkte: [...punkte, ...Info.punkte], dinge: Info.dinge, sammlungen, clean,
   zustaende: { 'besucher-gedraenge': { name: 'Im Gedränge', art: 'schlecht', wenn: k => k.karte === 'park' && !!M.eng, wirkt: { laune: -4 }, tempo: 0.72, erklaert: 'Hier stehen so viele, dass man nur schiebt. Nebenan ist Platz.', sprueche: { alle: ['Wer schiebt?', 'Ich sehe nur Mützen.', 'Nicht stehen bleiben.'] } } },
 };

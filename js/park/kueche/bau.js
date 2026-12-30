@@ -44,7 +44,7 @@ export const VORBESTELLEN = l => ({ text: 'Etwas vorbestellen', wirkung: { blatt
 const uhr = m => hhmm(Math.min(m, 1735)); // der Urlaubstag endet um 05:00
 // Dienstplan aus den festen Zeiten (oder plan: [von, bis] = eigene Zeiten; immer: redet auch außerhalb der Öffnungszeiten): eine Dreiviertelstunde vorher da, dazwischen Pause am Platz, danach wird geputzt
 export function dienst(l, p) {
-  const Z = (p.plan ? [p.plan] : l.zeiten).map(spanne), wo = { ort: p.ort, ...(p.platz !== null && { platz: p.platz ?? 'personal' }), ...(p.was && { was: p.was }), ...(p.i != null && { i: p.i }) }, tag = [{ von: '05:30', weg: true }, { von: uhr(Math.max(335, Z[0][0] - 45)), ...wo, tut: 'bereitet alles vor', als: { hand: 'handtuch' } }];
+  const Z = (p.plan ? [p.plan] : l.zeiten).map(spanne), wo = { ort: p.ort, ...(p.platz !== null && { platz: p.platz ?? 'personal' }), ...(p.was && { was: p.was }), ...(p.i != null && { nr: p.i }) }, tag = [{ von: '05:30', weg: true }, { von: uhr(Math.max(335, Z[0][0] - 45)), ...wo, tut: 'bereitet alles vor', als: { hand: 'handtuch' } }];
   Z.forEach(([a, b], i) => { tag.push({ von: uhr(a), ...(p.runde ? { runde: p.runde, takt: p.takt || 6, ...(p.platz && { platz: p.platz }) } : wo), tut: p.tut, ...(p.als && { als: p.als }) }, { von: uhr(b), ...wo, tut: Z[i + 1] ? 'macht Pause' : 'macht sauber', als: { hand: Z[i + 1] ? 'glas' : 'besen' } }); });
   return [...tag, { von: uhr(Z.at(-1)[1] + 40), weg: true }];
 }

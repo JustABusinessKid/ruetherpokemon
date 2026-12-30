@@ -46,7 +46,5 @@ und Ausschnitt, Infokarten, ganze Kamerafahrt, Abholung, App-Einlass, Tour, Tisc
 
 ## Fehlt
 
-- Die Fahrt am App-Einlass ist ein Warteblatt mit Balken, bis das Paket `bahnen` seine Fahrten liefert.
-- Kameras an der Strecke sind nicht zu sehen; man merkt sie erst am Foto.
 - App-Umfrage mit drei Fragen am Ausgang (Detailbuch, Qualität).
 - Der Familienchat ist nicht zwischen zwei Spielern geteilt. Beide lesen dieselben Fragen am selben Tag, Antworten bleiben auf dem Gerät.

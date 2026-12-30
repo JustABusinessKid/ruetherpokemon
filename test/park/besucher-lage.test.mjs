@@ -21,15 +21,15 @@ const reihen = () => [...(B.M.schlangen?.values() || []), ...(B.M.haus?.reihen |
 const schweber = () => { const t = geo().tuer.get('schweber-station'); return [Math.floor(t.x), Math.floor(t.y) + 2]; };
 
 test('Jedes Thema übersteht jede Lage: anderes Ziel, kein Ziel, zu, Sonne nach Regen; kein Gespräch bricht ab', () => {
-  const alle = ['regen', 'kalt', 'hunger', 'wc', 'weg', 'zu', 'preis', 'gedraenge', 'teller', 'laden', 'lob', 'stamm', 'danke', 'gleich', 'warten', 'steht', 'einlass', 'abschied', 'raeumung'], gesehen = new Set();
-  for (const [zeit, wo, o] of [['13:00', KP, {}], ['14:00', KP, { wetter: 'regen' }], ['18:30', [280, 395], {}], ['08:50', [280, 404], {}], ['13:00', [8, 9], { karte: 'park-kesselhaus' }], ['13:00', [6, 8], { karte: 'park-wc' }]]) {
+  const alle = ['regen', 'kalt', 'hunger', 'wc', 'weg', 'muede', 'fenster', 'budget', 'zu', 'preis', 'gedraenge', 'teller', 'laden', 'lob', 'stamm', 'danke', 'gleich', 'warten', 'steht', 'einlass', 'abschied', 'raeumung'], gesehen = new Set();
+  for (const [zeit, wo, o] of [['13:00', KP, {}], ['16:30', KP, {}], ['14:00', KP, { wetter: 'regen' }], ['18:30', [280, 395], {}], ['08:50', [280, 404], {}], ['13:00', [8, 9], { karte: 'park-kesselhaus' }], ['13:00', [6, 8], { karte: 'park-wc' }]]) {
     const T = auf(zeit, wo, o); if (o.karte === 'park-wc') T.min(4, () => B.M.gruppen.length > 0); const k = T.k(), l = B.M.gruppen.slice(0, 12); for (const S of reihen()) if (S.leute[0]) l.push(L.ausReihe(B.M, S, S.leute[0])); assert.ok(l.length > (o.karte === 'park-wc' ? 0 : 3), `${zeit} ${o.karte}`);
     const Z = B.M.haus ? [null] : [null, zielVon('Ausgang'), zielVon('Abendshow'), zielVon('Kesselplatz'), zielVon('Volldampf'), zielVon('Toiletten Reich der Maschinen'), zielVon('Vogelbeobachtungshütte')].filter((z, i) => !i || z);
     for (const g of l) for (const ziel of Z) for (const th of alle) { const vor = [g.ziel, g.thema]; g.ziel = ziel; g.thema = th; const r = red(T, g); gesehen.add(r.thema);
       for (const e of r.rede) { if (e.sagt) assert.ok(sagt(e, k).length > 3 && !/undefined|NaN|null/.test(sagt(e, k)), `${th} → ${r.thema}: ${sagt(e, k)}`); assert.ok(e.wahl.length, `${r.thema} ohne Antwort`); for (const w of e.wahl) assert.ok(w.text && !/undefined|NaN/.test(w.text + (typeof w.sagt === 'string' ? w.sagt : '')), `${r.thema}: ${w.text} ${w.sagt}`); }
       [g.ziel, g.thema] = vor; }
   }
-  for (const t of ['regen', 'hunger', 'wc', 'weg', 'preis', 'lob', 'abschied', 'teller', 'einlass']) assert.ok(gesehen.has(t), `Thema ${t} nie gefragt`);
+  for (const t of ['regen', 'hunger', 'wc', 'weg', 'muede', 'fenster', 'budget', 'preis', 'lob', 'abschied', 'teller', 'einlass']) assert.ok(gesehen.has(t), `Thema ${t} nie gefragt`);
 });
 
 test('Tippen statt einfrieren: Eine Gruppe wollte zu einer Bahn, hat inzwischen ein anderes Ziel, und der Tipp öffnet trotzdem ein Gespräch', () => {

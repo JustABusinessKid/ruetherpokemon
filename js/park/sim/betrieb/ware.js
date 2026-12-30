@@ -180,7 +180,7 @@ export const ANSCHLUSS = { kesselhaus: 'kesselhaus', dampfkessel: 'dampfkessel',
 export const KUECHE_WARTET = 20;   // Minuten, die eine Bestellung in der Küche liegen darf: Kommt eine Gruppe auf einmal, wird nacheinander gekocht. Was länger bräuchte, geht verloren (eigene Annahme)
 // Was vor dem Schluss bestellt ist, kommt noch auf den Teller: gaeste nennt die Portionen erst in der Viertelstunde danach, und wer am Stand noch ansteht, wird bedient (eigene Annahme: höchstens 45 Minuten).
 export const NACHLAUF = 45;
-const nachlauf = (w, b, minute, g) => g?.essen?.[b.id] > 0 && !w.kalt.includes(b.id) && !w.hand[b.id] && zeitenVon(w, b).some(([, bis]) => minute >= bis && minute < bis + NACHLAUF);
+const nachlauf = (w, b, minute, g) => g?.essen?.[b.id] > 0 && !w.kalt.includes(b.id) && !w.hand[b.id] && zeitenVon(w, b).some(([, bis]) => minute >= bis && minute <= bis + NACHLAUF); // <=: Die Bestellungen einer Minute liest die Küche in der nächsten
 function verbrauch(u) {
   const { z, minute } = u, w = z.w, g = u.gaeste, faktor = typeof g?.imPark === 'number' ? Math.min(GAESTE_MAX, g.imPark / GAESTE_VORGABE) : 1;
   w.satz = {}; const wartet = w.wartet; w.wartet = {};

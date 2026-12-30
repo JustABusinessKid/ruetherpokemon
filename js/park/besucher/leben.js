@@ -6,7 +6,7 @@ import { parkuhr, BAHNEN } from '../simwelt.js';
 import { A, VORP } from '../sim/gaeste/netz.js';
 import { geo, in_, neueGruppe, kopf, schicke, losVon, setzeAuf, setzeWeg, querfeldein, zielVon, naechsterWeg, treffer, aufZeichen, ZEICHEN, wurf, richte, KIND, DRAUSSEN } from './menge.js';
 import { eng } from './abstand.js';
-import { gespraech, stand, thema, fakten, erledigt, lobRuf, FRIST } from './reden.js';
+import { gespraech, stand, thema, fakten, erledigt, lobRuf, passt, FRIST } from './reden.js';
 
 const H = hashStr('besucher-leben'), ENG = 13, NAH = 5; // so weit reicht der Finger: Wer weiter weg tippt, will gehen und nicht reden
 const WESTE = { hemd: '#E8852E', hose: '#28282F', haut: '#EDB48E', haar: '#3A2A1E', hut: 'kappe', brille: false, kurz: false, rot: 0, hand: null }, LEHRERIN = { hemd: '#3C6E47', hose: '#2B3A55', haut: '#F6C9A8', haar: '#B9B4AC', hut: false, brille: true, kurz: false, rot: 0, hand: 'klemmbrett' };
@@ -126,7 +126,7 @@ function wieder(M, q, frei) {
   return naechste(M.gruppen.filter(g => !g.sonder && !g.fest && !g.folgt && !g.dann && !g.draussen)) || null;
 }
 function klagen(M, k, G, e, p, um) {
-  if (p.offen && (um > p.offen.bis || um < p.offen.bis - FRIST - 1)) { const da = M.klage; p.heute.murren++; p.post = [...p.post, { tag: p.heute.tag, art: p.offen.art, wo: p.offen.wo }].slice(-8); p.offen = null; if (da) Object.assign(da, { beschwerde: null, murrt: true, thema: 'lob', S: null, reihe: null, fest: null, bis: 0 }); }
+  if (p.offen && (um > p.offen.bis || um < p.offen.bis - FRIST - 1)) { const da = M.klage; p.heute.murren++; p.post = [...p.post, { tag: p.heute.tag, um: um % 1440, art: p.offen.art, wo: p.offen.wo }].slice(-8); p.offen = null; if (da) Object.assign(da, { beschwerde: null, murrt: true, thema: 'lob', S: null, reihe: null, fest: null, bis: 0 }); }
   if (M.klage && !M.klage.beschwerde) M.klage = null;
   for (const g of M.gruppen) if (!g.beschwerde && g.bis === Infinity && !g.sonder && !g.folgt) { g.spricht = 0; /* sonst stünden sie da, solange die Gruppe danebensteht */ if (g.halt > M.takt) continue; if (g.S) zurueck(M, g); else { g.fest = null; g.bis = 0; } } // Beschwerde beantwortet
   if (p.offen && !M.klage && !M.raus) { const g = wieder(M, p.offen, e.frei); if (g) { steht(M, g, p.offen.art); p.offen.x = g.x; p.offen.y = g.y; } return; }
@@ -139,6 +139,7 @@ function klagen(M, k, G, e, p, um) {
 const KURZ = {
   warten: ['Das dauert.', 'Wir standen schon mal weiter vorn.', 'Bewegt sich da vorn was?', 'Ich kenne jetzt jede Schraube hier.'], steht: ['Steht das jetzt für immer?', 'Fährt da heute noch was?', 'Der Mann da vorn telefoniert. Nicht gut.'], regen: ['Mein Eis wird mehr.', 'Wo ist hier ein Dach?', 'Nass bin ich schon. Nasser geht nicht.'],
   kalt: ['Meine Füße. Weg.', 'Handschuhe sind im Auto.', 'Lauf im Kreis, dann geht es.'], hunger: ['Wo gibt es hier Wurst?', 'Er wird schon komisch.', 'Ich rieche Pommes. Links.'], wc: ['Er muss. Jetzt.', 'Halt aus. Gleich.', 'Nicht hüpfen. Hüpfen hilft nicht.'], weg: ['Links. Nein. Andere Karte.', 'Norden ist da, wo die Waffeln sind.', 'Hier waren wir schon.'],
+  muede: ['Trag mich.', 'Nur kurz sitzen. Nur ganz kurz.', 'Meine Füße haben Feierabend.'], fenster: ['Hat es gebrummt? Es hat gebrummt.', 'Noch nicht. Ich sehe noch mal nach.', 'Wir stehen an. Im Sitzen.'], budget: ['Geguckt wird. Gekauft wird nicht.', 'Das hatten wir schon. Zu Hause.', 'Wer hat noch zwei Euro?'],
   zu: ['Da ist zu. Dafür drei Stunden Fahrt.', 'Zu? Heute?', 'Lies das Schild noch mal.'], gedraenge: ['Hier passt keine Waffel mehr durch.', 'Wer schiebt denn da?', 'Bleibt zusammen!', 'Ich sehe nur Rücken.'], preis: ['Das Kind fährt jetzt alles. Zweimal.', 'Wer hat das bezahlt? Ach ja. Ich.', 'Noch drei Bahnen, dann lohnt es sich.'],
   teller: ['Isst du das noch?', 'Endlich sitzen.', 'Die Serviette, nicht der Ärmel.'], laden: ['Das Kleine reicht auch.', 'Wir haben ein kleines Auto.', 'Hinstellen. Vorsichtig.'], einlass: ['Hast du die Karten? Ich dachte, du.', 'Es geht voran. Ein Schuh weit.', 'Ich sehe schon ein Stück Tor.'], gleich: ['Jetzt umdrehen wäre peinlich.', 'Gleich. Nicht nach oben sehen.', 'Brille in die Tasche. Jetzt.'],
   abschied: ['Wo steht das Auto?', 'Einer schläft schon im Gehen.', 'Haben wir alle? Zähl noch mal.'], danke: ['Das ist der Nette von vorhin.', 'Schau, da ist er. Winken.', 'Der hat uns vorhin geholfen.'], raeumung: ['Ruhig bleiben. Du auch.', 'Nicht rennen.', 'Jacke zu und raus.'], stamm: ['Da ist er wieder.', 'Den kennen wir.', 'Siehst du? Er erkennt uns.'] };
@@ -148,7 +149,7 @@ export function satz(M, l) { const neu = l.filter(t => !gesagt.includes(t)), da 
 export function zurufe(M, c, u) {
   if (M.takt < (M.rufAb ?? 4000)) return; M.rufAb = M.takt + 9000 + 5000 * wurf(M); if (!u) return;
   const nah = g => Math.hypot(g.x - u.x, g.y - u.y) < 6 && Math.hypot(g.x - u.x, g.y - u.y) > 1.2, l = M.gruppen.filter(g => /steht|sitzt|geht/.test(g.z) && !g.sonder && !g.folgt && g.koepfe.length && nah(g) && (g.z !== 'geht' || !eng(g.x, g.y, 0.8)) /* wer geht, bleibt zum Rufen stehen: nicht mitten in anderen */); for (const S of alle(M)) { const k = S.leute.find(nah); if (k) l.push(ausReihe(M, S, k)); }
-  const g = M.klage?.beschwerde && in_(M.view, M.klage.x, M.klage.y) ? M.klage : l[Math.floor(wurf(M) * l.length)]; if (!g) return; const k = c.kx(), th = thema(M, g, k), t = satz(M, th === 'lob' ? lobRuf(M, g, k) : KURZ[th] || []);
+  const g = M.klage?.beschwerde && in_(M.view, M.klage.x, M.klage.y) ? M.klage : l[Math.floor(wurf(M) * l.length)]; if (!g) return; const k = c.kx(), th = thema(M, g, k), t = satz(M, th === 'lob' ? lobRuf(M, g, k) : (KURZ[th] || []).filter(t => passt(g, t)));
   const q = g.koepfe[0], hoch = mitZeichen(g, k) ? (ZEICHEN.unten + ZEICHEN.hoch - 30) / 32 : 0; if (t) { c.blase({ x: q.x, y: q.y - hoch }, t); if (g.z === 'geht') g.halt = Math.max(g.halt, M.takt + 2800); } // hat er ein Zeichen, steht die Blase darüber (welt.js zeichnet sie 34 Punkte über den Füßen). Sie steht fest: Wer geht, bleibt so lange stehen
 }
 /** Über den Köpfen: Beschwerde und die gesuchten Leute. Außerhalb des Bilds steht das Zeichen nicht, dafür die Punkte auf dem Boden */

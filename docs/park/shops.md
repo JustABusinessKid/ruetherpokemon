@@ -7,7 +7,7 @@ Vier Läden aus Detailbuch E, 9 bis 20 Uhr, je acht bis neun Waren, zwei Leute d
 | `js/park/shops/laeden.js` | Mechanikerladen, Schiffskammer, Tempelwächter, Arktisstation: Waren, Personal, Beratung nach Wetter und Kleidung |
 | `js/park/shops/bote.js` | Bote Lasse: Sperriges geht immer in die Suite, der Rest auf Wunsch (an der Kasse fragen) ins Hotel oder in Schließfach 528 am Ausgang, eine Stunde später da |
 | `js/park/shops/suite.js` | Suite 528: sechs Plätze für Andenken, vier Fotorahmen in der Diele |
-| `js/park/shops/foto.js` | acht Fotostände |
+| `js/park/shops/foto.js` | neun Fotostände |
 | `js/park/shops/stand.js` | Spielstand `s.pakete.shops`, `cleanShops` |
 | `js/park/shops/index.js` | Karten im Plan, Grabungskiste, Regal vor dem Geheimgang, Postkarten, Mechanikerhose |
 | `js/park/bild/shops.js` | Riemen, Räder, Globus, Steuerrad, Polarlichtfotos, Fotoschirme, Hingestelltes, das neue Foto groß |
@@ -22,11 +22,11 @@ Vier Läden aus Detailbuch E, 9 bis 20 Uhr, je acht bis neun Waren, zwei Leute d
 
 ## Fotodruck
 
-Acht Stände, je einer am Ausgang: Sturz der Maschine, Volldampf, Rache der Inka, Wildwasserbahn (druckt auch die Grabkammern), Flug über die Arktis, Legende des Nordlichts, Durch das Eis, Schmugglergrotte.
+Neun Stände, je einer am Ausgang: Sturz der Maschine, Volldampf, Rache der Inka, Familienachterbahn (auf dem Ausstieg), Wildwasserbahn (druckt auch die Grabkammern), Flug über die Arktis, Legende des Nordlichts, Durch das Eis, Schmugglergrotte.
 Das Bild gehört dem Paket `bahnen` (`bildVon`, `maleFoto` in `js/park/bahnen/foto.js`); der Schirm zeigt es, wenn es von heute ist, dazwischen andere Wagen mit gezeichneten Gästen. Verkauft wird Papier: `s.pakete.shops.fotos` und `wand` sind Abzüge `{ b, bild }`.
 Der Pappwagen (`bild.pappe`) hat dieselbe Form und die Kulisse `art/park/shops/foto-<bahn>.png`. Gesammelt werden Fahrten nur im Mitfahr-Pass.
 
 ## Fehlt
 
 - Der Rechenkern `betrieb` kennt für die vier Läden keine Artikel: Waren gehen dort nie aus. Bekommt er welche, gehört die Artikelkennung an den Posten und `shops` in die Regel `engpaesse` (`js/park/kueche/bau.js`), die bisher nur `kueche` prüft.
-- Fotostände gibt es nur, wo die Karten einen haben. Familienachterbahn, Dschungel-Schweber, Rafting, Leuchtturm und Hafenrundfahrt haben keinen Platz dafür.
+- Fotostände gibt es nur, wo die Karten einen haben, dazu an der Familienachterbahn. Dschungel-Schweber, Rafting, Leuchtturm und Hafenrundfahrt haben keinen Platz dafür.

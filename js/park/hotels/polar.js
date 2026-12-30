@@ -1,5 +1,5 @@
 // Park-Welt, Paket „hotels“: Polarforschungsstation. Funk, Sternführung, Logbuch, Parkas, und der Gang zur Halle, der um elf zugeht.
-import { POLAR, P, fuerAlle } from './gemein.js';
+import { POLAR, P, fuerAlle, ORT_IST as ORTE } from './gemein.js';
 import { wirke } from '../../ibiza/kern.js';
 
 const HALLE = 'park-polarhalle', GANG = `${POLAR}.gang`, OBS = `${POLAR}-og3.observatorium`;
@@ -23,7 +23,11 @@ const aktivitaeten = { 'hotels-sterne': { form: 'dauer', name: 'Sternführung', 
 
 // Der Gang zur Halle: ab elf steht Ragna davor. Nur dieser Weg in die Halle ist zu, die anderen gehören anderen
 const nachts = k => k.l.min >= 1380 || k.l.min < 360;
-const orte = { [HALLE]: { zugang: [{ wenn: k => k.karte !== POLAR || !nachts(k) || k.s.einmal['hotels-ragna'] === k.l.tag, sonst: 'Elf Uhr. Der Gang zur Halle ist zu. Hausordnung, Absatz vier. Unterschrieben: Rüther.', wer: 'hotels-ragna' }] },
+// In jeder Kabine mit Funkgerät und im Funkraum rauscht es, und alle paar Sekunden morst jemand „Suppe“
+const MORSE = { s: '...', u: '..-', p: '.--.', e: '.' }, morse = [...'suppe'].flatMap(c => [...[...MORSE[c]].flatMap(z => (z === '-' ? [86, 86, 86, 0] : [86, 0])), 0, 0]);
+const FUNKT = { rauschen: { laut: 0.12, hoch: 1500, welle: 0.3 }, musik: { bpm: 300, form: 'sine', laut: 0.1, noten: [...morse, ...Array(60).fill(0)] } };
+const kabinen = Object.fromEntries(Object.entries(ORTE).filter(([id, o]) => id.startsWith(`${POLAR}-og`) && o.spots?.klang?.some(s => s[2] === 'funk')).map(([id]) => [id, { klang: [FUNKT] }]));
+const orte = { ...kabinen, [HALLE]: { zugang: [{ wenn: k => k.karte !== POLAR || !nachts(k) || k.s.einmal['hotels-ragna'] === k.l.tag, sonst: 'Elf Uhr. Der Gang zur Halle ist zu. Hausordnung, Absatz vier. Unterschrieben: Rüther.', wer: 'hotels-ragna' }] },
   [`${POLAR}.aufenthaltsraum`]: { klang: [{ rauschen: { laut: 0.16, hoch: 1400, welle: 0.4 } }], wirkt: { nass: -40, erholung: 2 } }, [`${POLAR}.kartenraum`]: { klang: [{ rauschen: { laut: 0.06, tief: 300 } }] },
   ...Object.fromEntries([1, 2, 3].flatMap(n => ['flur-nord', 'flur-sued'].map((f, i) => [`${POLAR}-og${n}.${f}`, { klang: [{ rauschen: { laut: 0.1, hoch: i ? 1600 : 1100, welle: 0.25 } }] }]))) };
 export function auswege(ort, z, k) {

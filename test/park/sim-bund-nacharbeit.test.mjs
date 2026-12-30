@@ -84,8 +84,8 @@ test('Öffnungszeit des Parks: Zentrale, Personal, Bahnen und Gäste richten sic
     // Auch um 23:15 Uhr fährt der Nachschub noch in derselben Nacht: Ist das Lager heim, fährt die Reinigung der Plätze.
     assert.equal(punkt('nachschub'), schluss + 15); assert.ok(meist <= 30, `Toiletten: ${meist} Minuten`); assert.deepEqual([von(b, 'betrieb-nachschub-verschoben').length, new Set(von(b, 'betrieb-nachschub').map((e) => e.ort)).size, von(b, 'betrieb-nachschub').length], [0, 4, 4], uhr(schluss));
     assert.ok(b.lies('gaeste').eingelassen > 6000);
-    // Am nächsten Morgen sind die Küchen vor der Öffnung in jedem Fall voll.
-    b.bis(2, auf); assert.ok(b.z.m.betrieb.w.nachschub.rest.length === 0 && werte(b.lies('betrieb').lager.teil).every((x) => x.kuechen > 0.9), JSON.stringify(b.lies('betrieb').lager.teil)); assert.deepEqual(von(b, 'betrieb-nachschub-aus'), []);
+    // Am nächsten Morgen sind die Küchen in jedem Fall voll, bevor um acht die Hotelgäste frühstücken.
+    b.bis(2, 480); assert.ok(b.z.m.betrieb.w.nachschub.rest.length === 0 && werte(b.lies('betrieb').lager.teil).every((x) => x.kuechen > 0.9), JSON.stringify(b.lies('betrieb').lager.teil)); assert.deepEqual(von(b, 'betrieb-nachschub-aus'), []);
     b.ok('sicherheit', { art: 'durchsage', text: 'schluss' }); assert.ok(von(b, 'sicherheit-durchsage').at(-1).text.includes(`um ${schluss / 60} Uhr`));
   }
   // Mitten am Tag geändert: früher zu, dann doch noch einmal auf.

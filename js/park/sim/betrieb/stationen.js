@@ -107,7 +107,7 @@ const GA = 'Restaurants, Bars, Cafés';
 // Kesselhaus, Tempelsaal und Eisbar waren sonst jeden Abend leer, Schornstein-Lounge, Dschungelcamp und Forschungsstation blieben auf ihrer Ware sitzen.
 const ZUORDNUNG = {
   'Kesselhaus': ['kesselhaus', { o: 'kesselhaus' }, 11, 13], 'Der Dampfkessel': ['dampfkessel', { o: 'dampfkessel' }, 7], 'Schornstein-Lounge': ['schornstein', { o: 'schornstein-lounge' }, 4, 2],
-  'Die Kohlen-Lore': ['kohlenlore', { o: 'kesselplatz' }, 2], 'Hafenkneipe': ['hafenkneipe', { o: 'hafenkneipe' }, 10], 'Kapitänskajüte': ['kajuete', { o: 'kapitaenskajuete' }, 4],
+  'Die Kohlen-Lore': ['kohlenlore', { o: 'kesselplatz' }, 2], 'Hafenkneipe': ['hafenkneipe', { o: 'hafenkneipe' }, 10], 'Kapitänskajüte': ['kajuete', { o: 'kapitaenskajuete' }, 4, 6],
   'Markthalle am Kai': ['markthalle', { o: 'markthalle' }, 13], 'Eiskiosk am Leuchtturm': ['eiskiosk', { o: 'eiskiosk' }, 5], 'Tempelsaal': ['tempelsaal', { o: 'pyramide', i: 'Tempelsaal' }, 5, 8],
   'Dschungelcamp': ['dschungelcamp', { o: 'dschungelcamp' }, 14, 11], 'Tempelbar': ['tempelbar', { o: 'pyramide', i: 'Tempelbar' }, 2], 'Expeditionscafé': ['expeditionscafe', { o: 'expeditionscafe' }, 9],
   'Forschungsstation': ['forschungsstation', { o: 'forschungsstation' }, 10, 8], 'Eisbar': ['eisbar', { o: 'polarhalle', i: 'Eisbar' }, 3, 7], 'Polarimbiss und Forscherlunch': ['polarimbiss', { o: 'polarimbiss' }, 6, 4],

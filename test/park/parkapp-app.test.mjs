@@ -68,7 +68,7 @@ test('Mitrücken und Neuvergabe legen nie zwei Zeitfenster auf dieselbe Zeit', (
   assert.ok(neu, 'es wurde neu vergeben');
 });
 test('Tickets: Die App nennt, was die Kasse noch hat; ist es weg oder der Park zu, bucht man für morgen, und morgen gilt es', () => {
-  const T = los({ zeit: '10:15' }), Q = art => sim(T.welt.kontext(), 'leitung').kontingent[art]; let h = T.app('tickets'); assert.ok(Q('premium').verkauft > 0 && Q('premium').verkauft < 200);
+  const T = los({ zeit: '10:15' }), Q = art => sim(T.welt.kontext(), 'leitung').kontingent[art]; let h = T.app('tickets'); assert.match(h, /Kinder von 3 bis 11, darunter frei<\/td><td>42/); assert.ok(Q('premium').verkauft > 0 && Q('premium').verkauft < 200);
   assert.equal(T.welt.blatt.premium.frei, Q('premium').plaetze - Q('premium').verkauft); assert.match(h, new RegExp(`Heute noch ${T.welt.blatt.premium.frei} frei`)); T.tu('kaufe', 'premium'); assert.equal(T.st().karte.art, 'premium'); assert.equal(T.welt.blatt.premium.frei, Q('premium').plaetze - Q('premium').verkauft - 1, 'die eigene zählt mit'); assert.doesNotMatch(T.bild(), /Mitternacht/);
   for (const [zeit, satz] of [['12:30', /Für heute ausverkauft/], ['21:00', /Für heute (ausverkauft|ist Schluss)/]]) {
     const T2 = los({ zeit }); h = T2.app('tickets'); assert.match(h, satz); assert.doesNotMatch(h, />Buchen</); assert.match(h, />Für morgen</); T2.tu('kaufe', 'vip'); const zettel = () => T2.kueche()?.posten.length ?? 0; assert.deepEqual([T2.st().karte, T2.st().vor, zettel()], [null, '', 0], 'wer „heute“ antippt, bekommt nicht ungefragt „morgen“'); T2.tu('kaufe', 'vip:morgen'); assert.equal(T2.st().karte, null); assert.equal(T2.st().vor, 'vip'); assert.equal(zettel(), 1); assert.match(T2.bild(), /ab morgen/);

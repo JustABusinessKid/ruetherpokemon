@@ -11,9 +11,12 @@ Rechenkern: `js/park/sim/gaeste/` (`docs/park/sim-gaeste.md`). Dieses Paket änd
 | Grüppchen, Wege, Dichte, Ziele, höchstens 160 Köpfe | `js/park/besucher/menge.js` |
 | Schlangen draußen: Bahnen, Kiosk, Stände, Kassen, drei Einlassachsen | `js/park/besucher/schlangen.js` |
 | Gäste in 38 Häusern: Tische, Wartebereiche, Läden, Toiletten | `js/park/besucher/drinnen.js` |
+| Terrasse am Dampfkessel: 80 Hocker, besetzt nach der Simulation | `js/park/besucher/terrasse.js` |
 | Bildschicht: `takt`, `figuren`, `kronen`, `tipp`, `tippEng`, Gedränge aus Ampel und Störfall | `js/park/besucher/bild.js` |
 | Themen, Sätze, Antworten, Merkzettel, Gästebuch | `js/park/besucher/reden.js` |
 | Mitkommen, Beschwerden, Zurufe, Ordner, Klasse, Nachzügler | `js/park/besucher/leben.js` |
+| Kassenhalle: Frau Tiedemann, Marten, Frau Hansen (Gästeservice) | `js/park/besucher/index.js` |
+| Kostenloses an den Informationen, Kinderwarteräume Maschinen und Polar | `js/park/besucher/info.js` |
 | Herr Dornbusch (Stahltor), Herr Lüders (Bus), Post der Gäste, Zustand im Gedränge | `js/park/besucher/index.js` |
 
 ## Ablauf
@@ -23,7 +26,7 @@ Rechenkern: `js/park/sim/gaeste/` (`docs/park/sim-gaeste.md`). Dieses Paket änd
 - Ein Thema bleibt nur, solange seine Voraussetzung gilt (`GILT` in `reden.js`); sonst wird neu gewählt.
 - Themen kommen aus der Lage dieser Minute: Wartezeit, stehende Bahn samt Grund, freie Tische, Regen, Kälte, Toilette, Weg, Preis, Gedränge, Räumung.
 - Antworten wirken: Die Gruppe geht hin (`schicke`), kommt mit (`folgt`, Punkte auf dem Boden über `ziel-ort`), oder die Simulation bekommt `zusatz`, `wasser`, `umleiten`, `sperren`, `durchsage`, `einlass`, `preisstufe`, `preis`.
-- Beschwerde: rotes Zeichen, 15 Parkminuten. Wer in einer Schlange stand, tritt so lange daneben und geht nach der Antwort auf seinen Platz zurück. Ohne Antwort liegt ein Brief am Gästeservice in der Kassenhalle.
+- Beschwerde: rotes Zeichen, 15 Parkminuten. Wer in einer Schlange stand, tritt so lange daneben und geht nach der Antwort auf seinen Platz zurück. Ohne Antwort liegt ein Brief am Gästeservice in der Kassenhalle; nach 24 Stunden bringt die Antwort nur noch die Hälfte.
 - Gedränge kommt aus zwei Quellen: der Ampel der Abschnitte (`gaeste`) und dem Störfall „Überfüllte Gasse“ der Zentrale (`sicherheit`). Dann meldet es der Funk, im Abschnitt steht ein Pulk, ein Ordner geht hin und redet über Dichte, Umleitung und Sperre. Steht man bei Gelb oder Rot selbst im Pulk (ab 13 Köpfen), gilt `besucher-gedraenge` (Tempo 0,72); bei Grün nie.
 - Umfrage am Ausgang: Jede Gruppe gehört zu einer Kohorte, die die Simulation gerade heimschickt (`heimwaerts`). Wartezeit und Zufriedenheit sind deren Werte.
 - Zurufe: Derselbe Satz kommt erst wieder, wenn acht andere dran waren, zur Not nach zweien. Die Blase steht über dem Zeichen.

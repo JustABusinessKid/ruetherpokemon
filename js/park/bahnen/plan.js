@@ -20,7 +20,7 @@ const LISTE = [
     form: 'lok', wagen: [5, 2.4], zoom: 0.6, schiene: [596, 792] }),
   B('inka', 'bahn-inka', ['park-inka-station', [307, 79]], { ein: ['park-inka-station.einstieg'], aus: ['park-inka-station.ausstieg'], reihe: ['park-inka-station.einstieg', [17.5, 4.5], [-1, 0]], drin: [22, 620], tuer: [323, 92], foto: [136, 385], druck: true,
     form: 'schwinge', wagen: [7, 1.9], zoom: 0.62 }),
-  B('familie', 'bahn-familie', ['park-familien-station', [407, 180]], { ein: ['park-familien-station.einstieg'], aus: ['park-familien-station.ausstieg'], reihe: ['park-familien-station.einstieg', [6.5, 7.5], [-1, 0]], drin: [16, 279], tuer: [418, 190], foto: [118, 206],
+  B('familie', 'bahn-familie', ['park-familien-station', [407, 180]], { ein: ['park-familien-station.einstieg'], aus: ['park-familien-station.ausstieg'], reihe: ['park-familien-station.einstieg', [6.5, 7.5], [-1, 0]], drin: [16, 279], tuer: [418, 190], foto: [118, 206], druck: true,
     form: 'lore', wagen: [10, 1.5], zoom: 0.75 }),
   B('schweber', 'bahn-schweber', ['park-schweber-station', [304, 141]], { ein: ['park-schweber-station.einstieg'], aus: ['park-schweber-station.ausstieg', 'ausstieg', 3], reihe: ['park-schweber-station.wartebereich', [7.5, 5.5], [-1, 0]], drin: [12.7, 314.4], tuer: [306, 152], foto: [120],
     form: 'gondel', wagen: [1, 1.2], zoom: 0.7, raffer: 4 }),

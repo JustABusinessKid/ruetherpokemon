@@ -6,6 +6,7 @@ import { HOECHST, neueMenge, schritt, zielVon, TORPLATZ, naechsterWeg, geo } fro
 import { stelleAn, rueckeAuf, anstehend } from './schlangen.js';
 import { KARTEN, neuesHaus, zahlen, drinnen } from './drinnen.js';
 import { ordne, eng } from './abstand.js';
+import { terrasse, HOCKER } from './terrasse.js';
 import * as Leben from './leben.js';
 import { ROLLPLATZ as R } from '../hafenstadt/hilfe.js';
 
@@ -55,7 +56,7 @@ export function rechne(dt, k = null) {
   if (M.haus) { drinnen(M, Math.min(dt, 100), { frei, einheiten: leute, breit: N.w, hoch: N.h, besetzt, sofort, sieht: (x, y) => x > sicht.x0 - 1 && x < sicht.x1 + 1 && y > sicht.y0 - 1 && y < sicht.y1 + 1 }); sofort = false; if (M.minute) { Leben.minute(M, M.minute, G0, e); M.minute = null; } ordnung(neuDa); return; }
   const R = { x0: sicht.x0 - 6, y0: sicht.y0 - 6, x1: sicht.x1 + 6, y1: sicht.y1 + 6 }, um = M.um; dt = Math.min(dt, 100);
   if (!um || um.x0 !== R.x0 || um.y0 !== R.y0 || um.x1 !== R.x1 || um.y1 !== R.y1) { M.um = R; stelleAn(M, G0, R, frei); if (k) Leben.sonderleute(M, k(), G0, e); }
-  schritt(M, dt, { view: sicht, frei, einheiten: leute, schlange: anstehend(M) }); rueckeAuf(M, dt, frei, leute); if (M.minute) { Leben.minute(M, M.minute, G0, e); M.minute = null; } sofort = false; ordnung(neuDa);
+  const e2 = { frei, einheiten: leute }; schritt(M, dt, { view: sicht, frei, einheiten: leute, schlange: anstehend(M) }); terrasse(M, e2, M.drin.get('dampfkessel') || 0, neuDa); rueckeAuf(M, dt, frei, leute); if (M.minute) { Leben.minute(M, M.minute, G0, e); M.minute = null; } sofort = false; ordnung(neuDa);
 }
 // Dreimal in der Sekunde: Keiner steht in einem anderen (./abstand.js)
 function ordnung(neuDa) { if (neuDa || M.takt >= (M.ordAb || 0)) { M.ordAb = M.takt + 330; ordne(M, figuren(), leute, frei, neuDa, g => { if (M.haus) M.haus.hinaus?.(g); else g.bis = 0; }); } }
@@ -80,6 +81,10 @@ export default {
   },
   tipp: (x, y, k) => (G0 ? Leben.tipp(M, x, y, k, leute?.[0], frei) : null),
   tippEng: (x, y, k) => (G0 ? Leben.tipp(M, x, y, k, leute?.[0], frei, true) : null),
+  boden(g, c) { // die Hocker der Terrasse am Dampfkessel, auch wenn keiner darauf sitzt
+    if (c.karte !== 'park' || c.view.x1 < 241 || c.view.x0 > 254 || c.view.y1 < 308 || c.view.y0 > 324) return; const T = c.TILE, U = T / 32;
+    for (const l of HOCKER) for (const [x, y] of l) { const X = Math.round(x * T), Y = Math.round(y * T + 9 * U); g.fillStyle = 'rgba(16,14,20,.35)'; g.fillRect(X - 6 * U, Y + U, 13 * U, 4 * U); g.fillStyle = '#241C1C'; g.fillRect(X - 5 * U, Y - 3 * U, 10 * U, 7 * U); g.fillStyle = '#8A4B2C'; g.fillRect(X - 4 * U, Y - 3 * U, 8 * U, 4 * U); g.fillStyle = '#C98A3C'; g.fillRect(X - 4 * U, Y - 3 * U, 8 * U, U); }
+  },
   kronen(g, c) { if (G0) Leben.zeichen(M, g, c, c); },
   figuren(g, c) {
     M.gezeichnet = 0; if (!G0) return; const V = c.view, api = { img: c.v.img, faceFrame: c.v.faceFrame }, nass = !M.haus && c.L.wetter.regen, T = c.TILE; let n = 0;

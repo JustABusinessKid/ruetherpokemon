@@ -4,6 +4,7 @@ import { ORT_IST, HAUS, POLAR, SUITE, P, parkName, fuerAlle } from './gemein.js'
 import { summe, zeilen } from '../kueche/zettel.js';
 import { wirke, hat, hashStr } from '../../ibiza/kern.js';
 import { park, stoerfaelle, licht } from '../simwelt.js';
+import { BUTLER } from './naechte.js';
 
 const og = n => `${HAUS}-og${n}`, deck = n => `${POLAR}-og${n}`, nrVon = o => +o.split('-').at(-1);
 const ZIMMER = Object.keys(ORT_IST).filter(o => ORT_IST[o].kind === 'zimmer' && o !== SUITE && ORT_IST[o].spots.bett), hausVon = o => (o.startsWith(HAUS) ? 'hafenhotel' : 'polarhotel');
@@ -118,7 +119,7 @@ const polarPersonal = [
   F('ragna', 'Ragna, Nachtwache', { hemd: '#2B4C7E', hand: 'lampe', hut: 'kappe' }, [da('05:30', `${POLAR}.gang`, null, null, 'steht vor der Tür zur Halle', { platz: 'geraet', i: 1, haltung: 'steht' }), weg('06:00'), da('22:40', `${POLAR}.gang`, null, null, 'steht vor der Tür zur Halle', { platz: 'geraet', i: 1, haltung: 'steht' })], [{ sagt: ['Elf Uhr heißt elf Uhr. Auch auf der Uhr vom Chef.', 'Die Halle schläft. Die Pinguine sind aus Kunststoff. Trotzdem.'] }], { nachts: true }),
   F('kabinenservice', 'Fenja, Kabinenservice', { hemd: '#4A6FA5', hand: 'wagen' }, [WEG, { von: '09:00', runde: [1, 2, 3].flatMap(n => [`${deck(n)}.flur-nord`, `${deck(n)}.flur-sued`]), takt: 40, tut: 'macht die Kabinen' }, weg('14:00')], [{ sagt: ['Felle ausschütteln, Bullauge putzen, Funk leiser drehen. In dieser Reihenfolge.', 'In 217 hat jemand einen Schneemann im Waschbecken. Er hält sich gut.'] }]),
   // Sternführer und Butler, die nur dort stehen, wo man sie braucht
-  F('butler', 'Der Butler', { hemd: '#28282F', hose: '#28282F', haar: '#D9D2C5', hand: 'tablett', kurz: false }, [da('05:30', 'park-u-herz-der-pyramide.butler', 'butler', 0, 'schweigt passend')], [{ wenn: { phase: ['frueh', 'fruehstueck'] }, sagt: 'Guten Morgen.' }, { sagt: ['Sehr wohl.', 'Gewiss.', 'Der Schacht führt heute besonders schönes Wasser, wenn ich das sagen darf.'], wahl: [{ text: 'Seit wann stehen Sie hier?', sagt: 'Seit der Eröffnung. Mit Pausen, von denen Sie nichts gemerkt haben.' }, { text: 'Nichts weiter' }] }], { nachts: true, tags: ['personal', 'hotels-butler'] }),
+  F('butler', 'Der Butler', { hemd: '#28282F', hose: '#28282F', haar: '#D9D2C5', hand: 'tablett', kurz: false }, [da('05:30', 'park-u-herz-der-pyramide.butler', 'butler', 0, 'schweigt passend')], [{ wenn: { phase: ['frueh', 'fruehstueck'] }, sagt: 'Guten Morgen.', wahl: [...BUTLER, { text: 'Guten Morgen' }] }, { sagt: ['Sie wünschen?', 'Zu Diensten.', 'Der Schacht führt heute besonders schönes Wasser, wenn ich das sagen darf.'], wahl: [...BUTLER, { text: 'Seit wann stehen Sie hier?', sagt: 'Seit der Eröffnung. Mit Pausen, von denen Sie nichts gemerkt haben.' }, { text: 'Nichts weiter' }] }], { nachts: true, tags: ['personal', 'hotels-butler'] }),
 ];
 
 const dinge = {

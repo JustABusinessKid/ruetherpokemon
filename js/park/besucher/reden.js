@@ -4,38 +4,40 @@ import { rnd, hashStr, wirke } from '../../ibiza/kern.js';
 import { park, parkuhr, offen, heimwaerts, BAHNEN } from '../simwelt.js';
 import { A } from '../sim/gaeste/netz.js';
 import { geo, zielVon } from './menge.js';
+import { schreibeAn } from '../kueche/zettel.js';
 
 const H = hashStr('besucher-reden');
 export const FRIST = 15;                    // so viele Parkminuten hat man für eine Beschwerde (Vorgabe des Auftrags)
 export const parkName = k => (k.s.flags['eigentuemer-umbenannt'] ? 'Rütherland' : 'Imaginelane');
 const tagLeer = tag => ({ tag, geholfen: 0, murren: 0, umfrage: [] });
-/** Merkzettel: { heute, gestern: { tag, geholfen, murren, umfrage: [{ warten, preis, wieder }] }, treue (Leute, denen geholfen wurde und die wiederkommen), poncho (Tag), klasse (Tag, an dem sie untergebracht wurde), bus: { tag, was: 'sucht' | 'da' | 'weg' }, offen (laufende Beschwerde: Art, Karte, Feld, Frist, Grund), gasse (Störfall, den der Ordner schon über Funk gemeldet hat), ab (frühestens die nächste), post: [{ tag, art, wo }] } */
+/** Merkzettel: { heute, gestern: { tag, geholfen, murren, umfrage: [{ warten, preis, wieder }] }, treue (Leute, denen geholfen wurde und die wiederkommen), poncho (Tag), klasse (Tag, an dem sie untergebracht wurde), bus: { tag, was: 'sucht' | 'da' | 'weg' }, offen (laufende Beschwerde: Art, Karte, Feld, Frist, Grund), gasse (Störfall, den der Ordner schon über Funk gemeldet hat), ab (frühestens die nächste), post: [{ tag, um (Parkminute), art, wo }] } */
 export function stand(k) { const p = (k.s.pakete.besucher ||= clean()), tag = parkuhr(k)?.tag ?? p.heute.tag; if (p.heute.tag !== tag) { p.gestern = p.heute; p.heute = tagLeer(tag); } return p; }
 const zahl = (v, d = 0) => (Number.isFinite(v) ? Math.max(0, Math.floor(v)) : d), ARTEN = ['warten', 'steht', 'preis', 'hunger', 'gedraenge'];
 const tagClean = t => ({ tag: zahl(t?.tag), geholfen: zahl(t?.geholfen), murren: zahl(t?.murren), umfrage: (Array.isArray(t?.umfrage) ? t.umfrage : []).filter(u => u && typeof u === 'object').slice(0, 20).map(u => ({ warten: zahl(u.warten), preis: !!u.preis, wieder: !!u.wieder })) });
 export function clean(raw) {
   raw = raw && typeof raw === 'object' ? raw : {}; const o = raw.offen;
   return { v: 1, heute: tagClean(raw.heute), gestern: tagClean(raw.gestern), treue: zahl(raw.treue), poncho: zahl(raw.poncho), klasse: zahl(raw.klasse), bus: { tag: zahl(raw.bus?.tag), was: ['sucht', 'da', 'weg'].includes(raw.bus?.was) ? raw.bus.was : '' }, ab: zahl(raw.ab), offen: o && ARTEN.includes(o.art) && [o.x, o.y, o.bis].every(Number.isFinite) ? { art: o.art, x: o.x, y: o.y, bis: o.bis, wo: String(o.wo || '').slice(0, 60), karte: String(o.karte || '').slice(0, 60) } : null,
-    post: (Array.isArray(raw.post) ? raw.post : []).filter(q => q && ARTEN.includes(q.art)).slice(-8).map(q => ({ tag: zahl(q.tag), art: q.art, wo: String(q.wo || '').slice(0, 60) })) };
+    post: (Array.isArray(raw.post) ? raw.post : []).filter(q => q && ARTEN.includes(q.art)).slice(-8).map(q => ({ tag: zahl(q.tag), um: zahl(q.um), art: q.art, wo: String(q.wo || '').slice(0, 60) })) };
 }
 
 // ---------- Was die Leute wissen wollen, aus der Lage ----------
 const meter = (g, T) => Math.max(10, Math.round(Math.hypot(T.x - g.x, T.y - g.y) * 1.28 / 10) * 10);
 export function fakten(M, g, k) {
-  const S = park(k), G = S.lies('gaeste'), L = S.lies('leitung'), T = geo().tuer, haus = M.haus && T.get(M.haus.karte.replace(/^park-/, '').replace(/-(og\d|ug)$/, '')), da = haus || (M.haus && k.s.her?.karte === 'park' ? k.s.her : g);
+  const S = park(k), P = parkuhr(k), G = S.lies('gaeste'), L = S.lies('leitung'), T = geo().tuer, haus = T.get(g.tisch?.key) /* Terrasse */ || (M.haus && T.get(M.haus.karte.replace(/^park-/, '').replace(/-(og\d|ug)$/, ''))), da = haus || (M.haus && k.s.her?.karte === 'park' ? k.s.her : g);
   const orte = G.orte.map(o => ({ ...o, z: zielVon(o.name) })).filter(o => o.z?.key && T.has(o.z.key)).map(o => ({ ...o, weit: meter(da, T.get(o.z.key)) })), nah = (l, f = o => o.weit) => l.sort((a, b) => f(a) - f(b))[0] || null;
   const bahnName = g.reihe && (BAHNEN[g.reihe.id?.slice(7)] || g.reihe.bahn), bahn = orte.find(o => o.typ === 'fahrt' && o.name === bahnName) || null;
   const teuer = Object.entries(L.betriebe).find(([, b]) => b.stufe > 3), eintritt = ['familie', 'erwachsene', 'kinder'].find(w => L.preise[w] > L.listenpreise[w]);
   return { S, G, L, teuer: teuer ? { betrieb: teuer[0], name: teuer[1].name } : eintritt ? { was: eintritt, wert: L.listenpreise[eintritt] } : null, haus: M.haus?.karte || null, bahn, da,
     kurz: nah(orte.filter(o => o.typ === 'fahrt' && o.offen && !o.steht && o.name !== bahnName && !(bahn?.offen && !bahn.steht && o.wartezeit + 2 >= bahn.wartezeit)), o => o.wartezeit * 40 + o.weit),
     essen: nah(orte.filter(o => o.typ === 'gastro' && o.offen && o.frei >= 6 && o.z.key !== haus?.key)), warm: nah(orte.filter(o => ['gastro', 'shop', 'frei'].includes(o.typ) && o.offen && (o.frei ?? 9) >= 6 && o.z.key !== haus?.key)),
+    fenster: nah(orte.filter(o => o.typ === 'fahrt' && o.offen && !o.steht && o.gerufen + o.virtuell > 0 && o.fensterIn > 0 && P.minute + o.fensterIn < P.zu)), get knapp() { const l = S.z.m.gaeste.ko.filter(q => q.ein >= 0 && q.tu !== -3 && q.s !== 11 /* fort */ && q.bu < 12); return l[Math.floor(rnd(g.nr, 8, H) * l.length)] || null; } /* Kohorte, der das Geld ausgeht */,
     wc: nah(orte.filter(o => o.typ === 'wc' && o.offen)), info: nah(orte.filter(o => o.typ === 'info')), ziel: (!g.reihe && orte.find(o => o.name === g.ziel?.name)) || null,
-    abschnitt: g.ab >= 0 && !M.haus ? M.voll.get(g.ab) || G.abschnitte[g.ab] : null, betrieb: haus ? Object.entries(L.betriebe).find(([, b]) => orte.some(o => o.z.key === haus.key && o.name === b.name)) : null, wetter: k.l.wetter, uhr: parkuhr(k) };
+    abschnitt: g.ab >= 0 && !M.haus ? M.voll.get(g.ab) || G.abschnitte[g.ab] : null, betrieb: haus ? Object.entries(L.betriebe).find(([, b]) => orte.some(o => o.z.key === haus.key && o.name === b.name)) : null, wetter: k.l.wetter, uhr: P };
 }
 // Was die Lage hergeben muss, damit ein Thema gilt. Gefragt beim Aussuchen und jedes Mal danach: Hat die Gruppe inzwischen ein anderes Ziel oder scheint die Sonne wieder, reden sie von etwas anderem
 const typVon = f => f.G.orte.find(o => o.name === f.betrieb?.[1].name)?.typ, kalt = w => w.schnee || w.frost;
 const GILT = {
-  regen: f => !f.haus && (f.wetter.gewitter || f.wetter.regen), kalt: f => !f.haus && f.warm && kalt(f.wetter), hunger: f => !f.haus, wc: f => !f.haus && f.wc, weg: f => !f.haus && f.ziel?.offen, zu: f => !f.haus && f.ziel && !f.ziel.offen, preis: f => !f.haus,
+  regen: f => !f.haus && (f.wetter.gewitter || f.wetter.regen), kalt: f => !f.haus && f.warm && kalt(f.wetter), hunger: f => !f.haus, wc: f => !f.haus && f.wc, weg: f => !f.haus && f.ziel?.offen, muede: f => !f.haus && f.uhr.offen && f.uhr.minute >= 840 && f.essen, fenster: f => !f.haus && f.fenster, budget: f => !f.haus && f.uhr.offen && f.essen && f.knapp, zu: f => !f.haus && f.ziel && !f.ziel.offen, preis: f => !f.haus,
   gedraenge: f => f.abschnitt && f.abschnitt.ampel !== 'gruen', teller: f => /gastro/.test(typVon(f)), laden: f => typVon(f) === 'shop',
 };
 /** Worum es geht. Dasselbe Grüppchen bleibt bei seinem Thema, bis es erledigt ist oder die Lage es nicht mehr hergibt */
@@ -49,10 +51,10 @@ export function thema(M, g, k, f = fakten(M, g, k)) {
   if (draussen && (g.draussen || g.ziel?.aus) && f.G.imPark > f.G.hotelgaeste) return 'abschied'; // sind nur noch Hotelgäste da, sucht keiner mehr sein Auto
   if (g.thema === 'lob' || g.thema === 'stamm' || GILT[g.thema]?.(f)) return g.thema;
   const l = [['lob', 0.6], ['stamm', Math.min(3, stand(k).treue / 10)]], dazu = (t, n) => { if (n > 0 && GILT[t](f)) l.push([t, n]); };
-  if (M.haus) { dazu('teller', 4); dazu('laden', 4); }
+  if (M.haus || g.tisch) { dazu('teller', 4); dazu('laden', 4); }
   else {
     dazu('regen', w.gewitter ? 30 : 6); dazu('kalt', 1.6); if (!g.reihe) { dazu('hunger', f.essen ? (f.G.hunger - 0.25) * 6 : 0); dazu('wc', g.art === 'familie' ? 1.4 : 0); }
-    dazu('gedraenge', f.abschnitt?.ampel === 'rot' ? 20 : 9); dazu('zu', 12); dazu('weg', 2); dazu('preis', f.teuer ? 5 : 1);
+    dazu('gedraenge', f.abschnitt?.ampel === 'rot' ? 20 : 9); dazu('zu', 12); dazu('weg', 2); if (!g.reihe) { dazu('muede', (f.uhr.minute - 780) / 120); dazu('fenster', 1.6); dazu('budget', 1.2); } dazu('preis', f.teuer ? 5 : 1);
   }
   let n = r(2) * l.reduce((s, x) => s + x[1], 0); for (const [t, x] of l) if ((n -= x) <= 0) return (g.thema = t); return (g.thema = 'lob');
 }
@@ -67,9 +69,11 @@ const PLATZ = (g, n) => g.ab >= 0 && A[g.ab][n], LOB = [
   ['Er hat nichts angefasst. Fast nichts.', 'Nur gucken.', (g, f) => typVon(f) === 'shop'], ['Drei Magnete. Für einen Kühlschrank. Sie sagt, da ist noch Platz.', 'Haben wir so einen nicht schon?', (g, f) => typVon(f) === 'shop'],
   ['Drinnen ist es warm. Von mir aus kann das hier dauern.', 'Hier drin ist es warm.', (g, f) => f.haus && f.haus !== 'park-wc' && !/gastro|shop/.test(typVon(f))], ['Er liest jede Tafel. Jede. Wir kommen nie an.', 'Papa liest wieder.', (g, f) => f.haus && f.haus !== 'park-wc' && !/gastro|shop/.test(typVon(f))],
 ];
-const lobVon = (g, f) => LOB.filter(x => x[2](g, f)), zieh = (g, l) => l[Math.floor(rnd(g.nr, 7, H) * l.length)];
+/** Sätze über das eigene Kind sagt nur, wer eins dabeihat */
+export const passt = (g, t) => g.art === 'familie' || !/\bKind(er)?\b|\b[Dd](er|ie|en) Kleinen?\b|\bPapa\b/.test(t);
+const lobVon = (g, f) => LOB.filter(x => x[2](g, f) && passt(g, x[0])), zieh = (g, l) => l[Math.floor(rnd(g.nr, 7, H) * l.length)];
 /** Zuruf zum Thema „lob“, passend zum Ort */
-export const lobRuf = (M, g, k) => lobVon(g, fakten(M, g, k)).map(x => x[1]);
+export const lobRuf = (M, g, k) => lobVon(g, fakten(M, g, k)).map(x => x[1]).filter(t => passt(g, t));
 
 // ---------- Antworten ----------
 const BUCH = 'besucher-buch';
@@ -78,7 +82,7 @@ export const erledigt = (g, was, laune = 3) => k => { const p = stand(k); p.heut
 const schlecht = g => k => { stand(k).heute.murren++; g.thema = 'lob'; g.murrt = true; wirke({ laune: -1 }, k); };
 /** Rede einer Gruppe: { name, rede }. tu = { hin(g, name, eilt), folge(g, name, was) } aus ./leben.js */
 export function gespraech(M, g, k, tu) {
-  const f = fakten(M, g, k), t = thema(M, g, k, f), v = (...l) => l[Math.floor(rnd(g.nr, 7, H) * l.length)], fam = g.art === 'familie', ich = fam || g.koepfe.length > 1 ? 'Wir' : 'Ich';
+  const f = fakten(M, g, k), t = thema(M, g, k, f), v = (...l) => { l = l.filter(t => passt(g, t)); return l[Math.floor(rnd(g.nr, 7, H) * l.length)]; }, fam = g.art === 'familie', ich = fam || g.koepfe.length > 1 ? 'Wir' : 'Ich';
   const o = (text, sagt, wirkung = null, x = {}) => ({ text, sagt, wirkung, ...x }), ade = (text = 'Schönen Tag noch.') => ({ text }), pl = n => `${n} ${n === 1 ? 'Platz' : 'Plätze'}`, min = n => (n <= 0 ? 'keine Minute' : n === 1 ? 'eine Minute' : `${n} Minuten`);
   const hin = (Z, was, text, sagt) => o(text, sagt, k2 => { erledigt(g, was)(k2); tu.hin(g, Z.name, was === 'wc'); }), melde = b => k2 => { const a = park(k2).befehl(b.modul || 'gaeste', b); g.antwort = a; if (a.ok) erledigt(g, b.buch)(k2); };
   const essenHin = f.essen && hin(f.essen, 'hunger', `${f.essen.name}: ${pl(f.essen.frei)} frei, ${f.essen.weit} Meter.`, v('Frei? Um diese Zeit? Los, bevor es sich herumspricht.', 'Dann hat das Laufen ein Ende. Für heute.', 'Haben die auch was ohne Zwiebeln? Egal. Wir gehen.'));
@@ -111,6 +115,12 @@ export function gespraech(M, g, k, tu) {
     hunger: () => ({ sagt: v(`${ich} ${ich === 'Wir' ? 'laufen' : 'laufe'} ${f.uhr.minute < 660 ? 'seit dem Tor' : 'seit einer Stunde'} einer Wurst hinterher.`, 'Wo man hinkommt, sitzt schon einer.', 'Er wird komisch, wenn er nichts isst. Noch komischer.'), wahl: [essenHin, o('Preise wie überall?', () => `Ein Essen liegt bei ${f.L.preise.gastro} Euro im Schnitt. ${f.L.preise.gastro > 24 ? 'Dafür kocht meine Schwester eine Woche.' : 'Geht noch. Wenn man nicht nachdenkt.'}`, null, { weiter: 'hunger2' }), o('Mitbringen darf man nichts.', 'Habe ich gemerkt. Der Mann am Tor hat jetzt unsere Brote.', schlecht(g))] }),
     wc: () => ({ sagt: v('Er muss. Nicht gleich. Jetzt.', 'Vor fünf Minuten musste sie nicht. Da standen wir davor.', 'Wo sind hier Toiletten? Bitte die kurze Antwort.'), wahl: [hin(f.wc, 'wc', `${f.wc.name}, ${f.wc.weit} Meter.`, 'Das schaffen wir. Vielleicht. Los!'), o('Kommt mit, ich zeige es euch.', 'Schnell. Er macht schon das Gesicht.', k2 => { tu.folge(g, f.wc.name, 'wc'); wirke({ laune: 1 }, k2); }), o('Hinter jeder Ecke ist eine.', 'Wir waren hinter jeder Ecke.', schlecht(g))] }),
     weg: () => ({ sagt: v(`Wo geht es zu „${f.ziel.name}“? Auf dem Plan ist Norden irgendwo anders.`, `Wir suchen „${f.ziel.name}“. Er sagt links. Also wahrscheinlich nicht links.`), wahl: [hin(f.ziel, 'weg', `Da lang, ${f.ziel.weit} Meter.`, v('Also doch rechts. Ich sage nichts.', 'Danke. Er hätte noch eine Stunde nicht gefragt.')), o('Kommt mit, ich bringe euch hin.', 'Persönlich? Das nehmen wir.', k2 => { tu.folge(g, f.ziel.name, 'weg'); wirke({ laune: 1 }, k2); })] }),
+    muede: () => ({ sagt: v('Die Schrittzählerin sagt vierzehntausend. Die Füße sagen mehr.', 'Der Kleine läuft nicht mehr. Er wird getragen. Ich auch gleich.', 'Eine Bank. Mehr will ich vom Leben gerade nicht.'), wahl: [hin(f.essen, 'hunger', `${f.essen.name}: ${pl(f.essen.frei)} zum Sitzen, ${f.essen.weit} Meter.`, v('Sitzen. Das Wort allein hilft schon.', 'So weit noch? Gut. Aber dann stehe ich nicht mehr auf.')),
+      f.ziel?.offen && o('Kommt mit, wir gehen langsam.', 'Langsam ist genau unser Tempo.', k2 => { tu.folge(g, f.ziel.name, 'weg'); wirke({ laune: 1 }, k2); }), f.uhr.zu - f.uhr.minute >= 120 ? o('Es sind nur noch ein paar Stunden.', 'Nur noch. Schönes Wort.', schlecht(g)) : o('Um acht ist Schluss.', 'Bis dahin sitze ich. Irgendwo.', schlecht(g))] }),
+    fenster: () => { const { fenster: F } = f, bis = min(F.fensterIn), bald = F.fensterIn <= 10 /* da hat die App schon gerufen */; return { sagt: v(`Zeitfenster für „${F.name}“, in ${F.fensterIn === 1 ? 'einer Minute' : bis}. Die App ${bald ? 'hat schon gebrummt' : 'brummt zehn Minuten vorher'}. Er sieht trotzdem alle zehn Sekunden nach.`, `Wir stehen an, ohne zu stehen: „${F.name}“, noch ${bis}. ${bald ? 'Es hat gebrummt. Wir üben schon das Losgehen.' : 'Und was macht man so lange?'}`), wahl: [F.fensterIn > 20 && essenHin, hin(F, 'weg', `Schon mal hin: „${F.name}“, ${F.weit} Meter.`, v('Dann sind wir die Ersten, die nicht anstehen.', 'Gute Idee. Da steht bestimmt auch eine Bank.')), ade('Dann viel Spaß.')] }; },
+    budget: () => { const m = f.uhr.minute, n = g.koepfe.length, euro = f.L.preise.gastro, rest = Math.max(0, Math.round(f.knapp.bu)); return { sagt: v(`Noch ${rest} Euro je Nase. ${m < 690 ? 'Und es ist noch nicht mal Mittag' : m < 840 ? 'Es ist erst Mittag' : m < 1080 ? 'Es ist noch lange nicht acht' : 'Bis acht muss das reichen'}.`, `Wir haben Kassensturz gemacht. ${rest} Euro. Ab jetzt wird geguckt, nicht gekauft.`), wahl: [
+      o(`Wir laden euch ein: ${f.essen.name}, ${euro} Euro je Kopf.`, v('Einfach so? Er bestellt jetzt nichts Teures. Ich passe auf.', 'Uns? Kinder, sagt Danke. Lauter.'), k2 => { schreibeAn(k2, { name: 'Essen für Gäste', wo: f.essen.name, euro, zahl: n, wer: [] }); erledigt(g, 'essen', 4)(k2); tu.hin(g, f.essen.name); }),
+      f.fenster && o(`Fahren kostet nichts extra. „${f.fenster.name}“ ist gleich da drüben.`, 'Stimmt. Bezahlt ist bezahlt. Los.', k2 => { erledigt(g, 'weg')(k2); tu.hin(g, f.fenster.name); }), o('Gucken ist umsonst.', v('Das sagt die Kleine auch. Vor jedem Schaufenster.', 'Gucken können wir. Das haben wir heute geübt.'), schlecht(g))] }; },
     zu: () => ({ sagt: v(`Wir wollten zu „${f.ziel.name}“. Da ist zu.`, `„${f.ziel.name}“ hat zu. Deswegen sind wir gekommen. Drei Stunden Fahrt.`), wahl: [o('Warum ist zu?', () => `${offen(k, f.ziel.name)?.grund || 'Gerade ist keiner da.'} Das hätte man uns am Tor sagen können.`, k2 => wirke({ laune: 1 }, k2), { weiter: 'zu2' }), f.ziel.typ === 'gastro' ? essenHin : kurzHin, o('Morgen vielleicht.', 'Morgen sind wir in Bielefeld.', schlecht(g))] }),
     gedraenge: () => ({ sagt: v('Hier passt keine Waffel mehr zwischen uns.', `${f.abschnitt?.personen ? `${f.abschnitt.personen} Leute` : 'Alle'} auf einem Weg. Wir wollten eigentlich nur durch.`), wahl: [f.abschnitt?.sperre === 'frei' && o('Wir leiten um.', () => (g.antwort?.ok ? 'Man merkt es schon. Der Ellbogen ist weg.' : g.antwort?.text), melde({ art: 'umleiten', abschnitt: g.ab, an: true, buch: 'gedraenge' })), o('Durchsage: Bitte die anderen Wege nehmen.', () => (g.antwort?.ok ? 'Die Stimme aus dem Lautsprecher wirkt. Bei meinen Kindern wirkt nie eine.' : g.antwort?.text), melde({ art: 'durchsage', text: `Am ${A[g.ab]?.n} ist es voll. Bitte nehmen Sie die anderen Wege.`, meiden: g.ab, buch: 'gedraenge' })), o('Einfach treiben lassen.', 'Das tun wir. Seit einer Viertelstunde in die falsche Richtung.', schlecht(g))] }),
     preis: () => { const p = f.L.preise; return { sagt: f.teuer ? (f.teuer.betrieb ? `${f.teuer.name}: ${v('Bei den Preisen essen wir den Teller mit.', 'Zwei Portionen, und das Benzin für die Heimfahrt ist weg.')}` : `Der Eintritt ist teurer, als es am Schild steht. ${v('Wir haben das Schild fotografiert.', 'Ich habe nachgerechnet. Zweimal.')}`) : fam ? `${p.familie} Euro für uns alle. ${v('Dafür muss das Kind jetzt alles fahren. Auch zweimal.', 'Mein Mann rechnet seit dem Tor aus, was eine Minute kostet.')}` : `${p.erwachsene} Euro Eintritt. ${v('Ich habe mir vorgenommen, das abzufahren.', 'Das sind acht Bahnen, dann hat es sich gelohnt. Sechs fehlen.')}`, wahl: [o('Und? Lohnt es sich?', f.G.zufriedenheit.gesamt >= 80 ? 'Ja. Aber sagen Sie es nicht dem Chef, sonst wird es teurer.' : 'Fragen Sie mich, wenn ich nicht mehr anstehe.', k2 => { g.dank = true; wirke({ laune: 2, sammle: { [BUCH]: 'preis' } }, k2); }), !f.teuer ? kurzHin : o(f.teuer.betrieb ? `${f.teuer.name}: wieder der normale Preis.` : 'Der Eintritt kostet wieder, was am Schild steht.', () => (g.antwort?.ok ? 'Mit einem Satz? Dann sage ich ab jetzt öfter etwas.' : g.antwort?.text), melde(f.teuer.betrieb ? { modul: 'leitung', art: 'preisstufe', betrieb: f.teuer.betrieb, stufe: 3, buch: 'preis' } : { modul: 'leitung', art: 'preis', was: f.teuer.was, wert: f.teuer.wert, buch: 'preis' })), ade()] }; },

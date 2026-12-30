@@ -64,6 +64,7 @@ test('Beschwerde: hat einen Grund, ein Zeichen und fünfzehn Parkminuten; ohne A
   const p = stand(T.k()), g = B.M.klage; assert.equal(p.offen?.art, 'preis'); assert.equal(g.beschwerde, 'preis'); const r = red(g, T.k()); assert.equal(r.name, 'Beschwerde'); wahl(r, /normale Preis/).wirkung(T.k()); assert.equal(stand(T.k()).offen, null); T.vor(1); assert.equal(park(T.k()).lies('leitung').betriebe.kesselhaus.stufe, 3);
   T = auf('13:00'); teuer(T); for (let i = 0; i < 12 && !stand(T.k()).offen; i++) { T.vor(1); T.lauf(1); } assert.ok(stand(T.k()).offen); for (let i = 0; i < 18; i++) T.vor(1); const q = stand(T.k()); assert.equal(q.post.length, 1); assert.equal(q.heute.murren, 1); assert.equal(q.offen, null);
   const D = T.v = T.view('park-kassen', 8, 4, 1); T.vor(1); T.welt.punkt('besucher-gaesteservice'); assert.match(T.welt.blatt.text, /Zu teuer: Kesselhaus/); T.welt.waehle(T.welt.blatt.wahl.findIndex(o => /Freikarten/.test(o.text))); assert.equal(stand(T.k()).post.length, 0); assert.equal(stand(T.k()).treue, 4); assert.ok(D);
+  T.welt.zu(); const um = parkuhr(T.k()); stand(T.k()).post = [{ tag: um.tag - 2, um: um.minute, art: 'preis', wo: 'Kesselhaus' }]; T.welt.punkt('besucher-gaesteservice'); assert.match(T.welt.blatt.text, /einen Tag auf Post/); T.welt.waehle(T.welt.blatt.wahl.findIndex(o => /Freikarten/.test(o.text))); assert.equal(stand(T.k()).treue, 6, 'nach 24 Stunden kommt nur noch die Hälfte wieder');
 });
 
 test('Am Stahltor: Einlass stoppen und öffnen wirkt, abends Abschied, Bilanz und Umfrage', () => {
@@ -88,4 +89,16 @@ test('Merkzettel übersteht Speichern und Unsinn, das Gästebuch kennt jede Seit
   const quelle = (f => f.map(x => x.toString()).join('\n'))([gespraech, L.angekommen, L.tu]), T = auf('13:00'), k = T.k(); for (const e of sammlungen['besucher-buch'].eintraege) { assert.ok(new RegExp(`'${e.id}'`).test(quelle), `Seite ${e.id}`); const g = nimm(T, 'lob'); erledigt(g, e.id)(k); assert.ok(buch(T, e.id), e.id); g.fest = true; g.art = 'x'; g.fest = null; }
   const p = stand(k); assert.deepEqual(clean(JSON.parse(JSON.stringify(p))), p); assert.deepEqual(clean(undefined), clean({ heute: 'quatsch' })); assert.deepEqual(clean({ post: [{ art: 'quatsch' }], offen: { art: 'preis' }, treue: -4 }).post, []);
   setSimulation(null); try { const U = auf('10:00', [280, 389]); U.welt.sprich('besucher-einlass'); assert.ok(U.welt.blatt.text.length > 5); U.welt.sprich('besucher-busfahrer'); assert.equal(B.M.gruppen.length, 0); } finally { setSimulation(); }
+});
+
+test('Müdigkeit, Budget, Zeitfenster: Uhrzeit und Frist stimmen, vom eigenen Kind redet nur, wer eins dabeihat', () => {
+  const KIND = /\bKind(er)?\b|\b[Dd](er|ie|en) Kleinen?\b|\bPapa\b/, n = {}, alle = r => JSON.stringify(r);
+  for (const zeit of ['09:40', '12:30', '16:30', '18:50', '19:40', '19:52', '21:00']) { const T = auf(zeit), k = T.k(), min = parkuhr(k).minute;
+    for (const g of B.M.gruppen.filter(frei)) for (const th of ['muede', 'budget', 'fenster', 'kalt', 'warten', 'preis', 'lob']) for (let i = 0; i < 3; i++) {
+      const nr = g.nr; g.nr += i * 1000; g.thema = th; const r = red(g, k), t = alle(r), wo = `${zeit} ${g.art} ${t}`; g.nr = nr; g.thema = null; g.dank = false; n[r.thema] = (n[r.thema] || 0) + 1;
+      if (g.art !== 'familie') assert.doesNotMatch(t, KIND, wo); assert.doesNotMatch(t, /undefined|in eine Minute/, wo);
+      if (/noch lange nicht acht/.test(t)) assert.ok(min >= 840 && min < 1080, wo); if (/erst Mittag/.test(t)) assert.ok(min >= 690 && min < 840, wo); if (/ein paar Stunden/.test(t)) assert.ok(min <= 1080, wo); if (/Um acht ist Schluss|Bis acht/.test(t)) assert.ok(min >= 1080 && min < 1200, wo);
+      if (r.thema === 'fenster') { const m = +(/(?:in|noch) (\d+) Minuten/.exec(t)?.[1] || 1); assert.equal(/zehn Minuten vorher|so lange/.test(t), m > 10, wo); assert.ok(min + m < 1200, wo); }
+    } }
+  for (const th of ['muede', 'budget', 'fenster']) assert.ok(n[th] > 20, `${th}: ${n[th]}`);
 });

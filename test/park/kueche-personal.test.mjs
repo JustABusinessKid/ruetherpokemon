@@ -33,7 +33,7 @@ test('Der Shantychor singt nebeneinander: vier Leute auf vier Feldern in der Eck
 });
 
 test('Wer bedient, reicht die Karte des Ortes, an dem er steht; auf dem Dach nur mit Einladung', () => {
-  const falsch = []; for (const f of eigen(REG.figuren)) for (const id of karten(f)) { const K = REG.karten.get(id); assert.ok(K, id); const da = new Set(f.tag.filter(t => t.ort).map(t => ORTE[t.ort].map)), haus = K.ort && ORTE[K.ort].map; if (haus && !da.has(haus) && !f.id.startsWith('kueche-forschungsstation') /* ein Haus, drei Etagen, eine Küche */) falsch.push(`${f.id} auf ${[...da]}: ${id}`);
+  const falsch = []; for (const f of eigen(REG.figuren)) for (const id of karten(f)) { const K = REG.karten.get(id); assert.ok(K, id); const da = new Set(f.tag.filter(t => t.ort).flatMap(t => [ORTE[t.ort].map, t.ort.replace('.', '-') /* die Terrasse vor dem Haus gehört zum Haus */])), haus = K.ort && ORTE[K.ort].map; if (haus && !da.has(haus) && !f.id.startsWith('kueche-forschungsstation') /* ein Haus, drei Etagen, eine Küche */) falsch.push(`${f.id} auf ${[...da]}: ${id}`);
     const hier = eigen(REG.karten).filter(q => f.tag.some(t => t.ort && t.ort === q.ort)).map(q => q.id); if (hier.length && !hier.includes(id)) falsch.push(`${f.id}: ${id} statt ${hier}`); }
   assert.deepEqual(falsch, []);
   const T = testWelt(); T.welt.stelle({ zeit: '18:10', wetter: 'schoen' }); T.view('park-kapitaenskajuete-og1', 7, 7, 3); T.vor(1);

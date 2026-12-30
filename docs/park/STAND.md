@@ -433,32 +433,32 @@ Fassade und Nachtlicht misst kein Test: alle 43 Bauten der Stufen 4 und 5 am 30.
 Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreichbar (`test/park/innen-*.test.mjs`, `rundgang.test.mjs`). Offen steht, wozu noch etwas gehört, das man dort tun kann: Karte, Sortiment, Öffnungszeiten, Einladung.
 
 **Gastronomie (Küche mit Warenaufzug, Spülküche, Kühlzelle, Müllschleuse; Karte laut Detailbuch D)**
-- [ ] Kesselhaus (Maschinen): Burger, Pulled Pork, Steakburger, gefüllte Backkartoffeln; 200 Plätze, bis 2 Stunden nach Parkschluss
-- [ ] Der Dampfkessel (Maschinen): Premium-Sandwiches mit Iberico, Steak, Hähnchen, Ei, Fisch, dazu einfache Sorten; 80 Außenplätze, bis 2 Stunden nach Parkschluss
-- [ ] Schornstein-Lounge (Maschinen): Frühstück, Kaffee, Kuchen, Waffeln; 7 bis 11 Uhr, bis 9 Uhr nur Hotelgäste und Mitarbeiter
-- [ ] Die Kohlen-Lore (Maschinen): Süßes in Kohleoptik; mobile Grubenwagen
-- [ ] Hafenkneipe (Hafen): Seemannskost, Fisch, Bier vom Fass, Barbereich; rustikal
-- [ ] Kapitänskajüte (Hafen): Hummer, Garnelen, Austern, frischer Fisch; abends, Dachrestaurant nur auf Einladung
-- [ ] Markthalle am Kai (Hafen): maritimes Street-Food an kleinen Ständen; offene Markthalle
-- [ ] Eiskiosk am Leuchtturm (Hafen): Getränke und Eis; Kühlung sichtbar im Kanalwasser, hygienisch getrennt
-- [ ] Tempelsaal (Dschungel): Menü mit Hummus und Dukkah, Lamm mit Berbere, Tajine, Sauerbraten nordafrikanisch, Süßwasserfisch, Datteln und Feigen; 180 Plätze, abends, Reservierung und Dresscode
-- [ ] Dschungelcamp (Dschungel): Buffet, Grillstation, Spieße, Currys, ganze Früchte; mittags und abends, offene Hütte
-- [ ] Tempelbar (Dschungel): exotische Cocktails; abends, Katakomben, versteckter Eingang
-- [ ] Expeditionscafé (Dschungel): Frühstück und Snacks; ab 7 Uhr, Forscherlager
-- [ ] Forschungsstation (Polar): Lachs, Rentier, Elch, Kabeljau, Bison, Wurzelgemüse, Ahornglasur, Poutine; 160 Plätze, abends nur Hotelgäste
-- [ ] Eisbar (Polar): arktische Cocktails in Eisgläsern; eigener Kälteraum, Umhänge am Einlass
-- [ ] Polarimbiss und Forscherlunch (Polar): Suppen, Eintöpfe, Tagesgerichte, heiße Schokolade; schnell und warm
-- [ ] Arktisches Café (Polar): Frühstück, Gebäck; ab 7 Uhr, Lounge mit Polarlicht
-- [ ] Hotelbar im Hafenhotel (Hafen): edle Spirituosen, Burger, Austern, Kaviar; drei Séparées nur auf Einladung
-- [ ] Premium-Lounge für 200 Premium-Gäste
-- [ ] App-Vorbestellung mit Abholzeit, Allergene, vegetarisches Gericht in jedem Restaurant
+- [x] Kesselhaus (Maschinen): Burger, Pulled Pork, Steakburger, gefüllte Backkartoffeln; 200 Plätze, bis 2 Stunden nach Parkschluss (abnahme-gaeste „Detailbuch D“: 200 Sitze auf zwei Ebenen, 11 bis 22 Uhr)
+- [x] Der Dampfkessel (Maschinen): Premium-Sandwiches mit Iberico, Steak, Hähnchen, Ei, Fisch, dazu einfache Sorten; 80 Außenplätze, bis 2 Stunden nach Parkschluss (abnahme-gaeste „Terrasse“: 80 Hocker draußen, zu jeder Uhrzeit so viele besetzt, wie die Simulation zählt, 10 bis 22 Uhr)
+- [x] Schornstein-Lounge (Maschinen): Frühstück, Kaffee, Kuchen, Waffeln; 7 bis 11 Uhr, bis 9 Uhr nur Hotelgäste und Mitarbeiter (abnahme-gaeste „Detailbuch D“: 60 Sitze; vor neun sitzen dort nur Hotelgäste: „Hotelgäste“, das Tor öffnet erst dann)
+- [x] Die Kohlen-Lore (Maschinen): Süßes in Kohleoptik; mobile Grubenwagen (kueche-personal „Fünfzehn mobile Stände“; `lokale/maschinen.js`)
+- [x] Hafenkneipe (Hafen): Seemannskost, Fisch, Bier vom Fass, Barbereich; rustikal (abnahme-gaeste „Detailbuch D“; Tresen und Shantychor: kueche-personal)
+- [x] Kapitänskajüte (Hafen): Hummer, Garnelen, Austern, frischer Fisch; abends, Dachrestaurant nur auf Einladung (kueche-lokale „Dach und Séparée nur mit Einladung“, 17 bis 23 Uhr)
+- [x] Markthalle am Kai (Hafen): maritimes Street-Food an kleinen Ständen; offene Markthalle (abnahme-gaeste „Detailbuch D“: vier Stände auf einer Karte)
+- [x] Eiskiosk am Leuchtturm (Hafen): Getränke und Eis; Kühlung sichtbar im Kanalwasser, hygienisch getrennt (Punkt `kueche-eiskiosk-kanal`: Rohr im Kanal, eigener Kreislauf)
+- [x] Tempelsaal (Dschungel): Menü mit Hummus und Dukkah, Lamm mit Berbere, Tajine, Sauerbraten nordafrikanisch, Süßwasserfisch, Datteln und Feigen; 180 Plätze, abends, Reservierung und Dresscode (kueche-lokale „Tempelsaal: Tisch, Sakko, Karte“; 180 Sitze: abnahme-gaeste)
+- [x] Dschungelcamp (Dschungel): Buffet, Grillstation, Spieße, Currys, ganze Früchte; mittags und abends, offene Hütte (abnahme-gaeste „Detailbuch D“; 11:30 bis 14:30 und 17 bis 20 Uhr)
+- [x] Tempelbar (Dschungel): exotische Cocktails; abends, Katakomben, versteckter Eingang (kueche-lokale „Tempelbar: Das Rätsel des Tages“, 18 bis 23 Uhr)
+- [x] Expeditionscafé (Dschungel): Frühstück und Snacks; ab 7 Uhr, Forscherlager (abnahme-gaeste „Detailbuch D“; 7 bis 20 Uhr)
+- [x] Forschungsstation (Polar): Lachs, Rentier, Elch, Kabeljau, Bison, Wurzelgemüse, Ahornglasur, Poutine; 160 Plätze, abends nur Hotelgäste (kueche-lokale „abends nur mit Zimmernummer“; 160 Sitze: abnahme-gaeste)
+- [x] Eisbar (Polar): arktische Cocktails in Eisgläsern; eigener Kälteraum, Umhänge am Einlass (kueche-lokale „Eisbar nur mit Umhang“)
+- [x] Polarimbiss und Forscherlunch (Polar): Suppen, Eintöpfe, Tagesgerichte, heiße Schokolade; schnell und warm (abnahme-gaeste „Detailbuch D“; 10 bis 20 Uhr)
+- [x] Arktisches Café (Polar): Frühstück, Gebäck; ab 7 Uhr, Lounge mit Polarlicht (abnahme-gaeste „Detailbuch D“; 7 bis 20 Uhr)
+- [x] Hotelbar im Hafenhotel (Hafen): edle Spirituosen, Burger, Austern, Kaviar; drei Séparées nur auf Einladung (hotels-haus „Séparées: Butler an der Kordel, nur auf Einladung“)
+- [x] Premium-Lounge für 200 Premium-Gäste (parkapp-essen „Premium und VIP“; 200 Karten je Tag in der Leitung)
+- [x] App-Vorbestellung mit Abholzeit, Allergene, vegetarisches Gericht in jedem Restaurant (parkapp-essen „Vorbestellen“, „Speisekarten … vegetarisches Gericht, Allergene“)
 
 **Shops**
-- [ ] Mechanikerladen: Parkartikel, Zahnräder, Mini-Dampfmaschinen, Vintage-Kleidung; Zahnradwand, laufende Transmissionsriemen unter der Decke
-- [ ] Die Schiffskammer: Modellschiffe, Mützen, Seekarten; Rumpfspanten als Regale [V]
-- [ ] Der Tempelwächter: Abenteuer- und Archäologieartikel; in der Pyramide, ein Regal verdeckt den Geheimgang
-- [ ] Die Arktisstation: warme Kleidung, Souvenirs, Polarlichtfotos; Expeditionslager [V]
-- [ ] Fotodruck an jeder großen Bahn, Einkäufe ins Hotel oder zum Ausgang
+- [x] Mechanikerladen: Parkartikel, Zahnräder, Mini-Dampfmaschinen, Vintage-Kleidung; Zahnradwand, laufende Transmissionsriemen unter der Decke (abnahme-gaeste „Detailbuch E“; laufende Riemen: shops-bild)
+- [x] Die Schiffskammer: Modellschiffe, Mützen, Seekarten; Rumpfspanten als Regale [V] (abnahme-gaeste „Detailbuch E“; shops-laeden)
+- [x] Der Tempelwächter: Abenteuer- und Archäologieartikel; in der Pyramide, ein Regal verdeckt den Geheimgang (shops-laeden „Hinter dem linken Regal … Gang ins Herz der Pyramide“)
+- [x] Die Arktisstation: warme Kleidung, Souvenirs, Polarlichtfotos; Expeditionslager [V] (abnahme-gaeste „Detailbuch E“; Polarlichtbilder: shops-bild)
+- [x] Fotodruck an jeder großen Bahn, Einkäufe ins Hotel oder zum Ausgang (neun Stände, alle sechs Achterbahnen: bahnen-ansicht; Kulisse zu jedem Pappwagen: shops-laeden „Fotodruck“; Bote: shops-laeden „Bote nach Wahl“)
 
 **Innenaufteilung Halle und Pyramide**
 - [x] Eiswand · Kletterpark (536/415, 23 × 30 m)
@@ -472,16 +472,16 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 
 **Hafenhotel, 150 Zimmer**
 - [x] Lobby als Kontor der Reederei, Terrasse zum Hafen
-- [ ] Hotelbar mit Panoramafenster, drei Séparées nur auf Einladung (gebaut, die Einladung fehlt)
+- [x] Hotelbar mit Panoramafenster, drei Séparées nur auf Einladung (hotels-haus „Séparées“, hotels-bild „Abendshow“)
 - [x] 105 Standardzimmer (24 m²), 30 Familienzimmer (34 m², Kojenbetten), 15 Suiten (55 m²)
 - [x] Eigentümersuite mit eigenem Aufzug und Büro
 - [x] Personalflur, Wäscheschacht, Lastenaufzug zum Servicegang
-- [ ] Hotelgäste bis 23 Uhr in der Hafenstadt, Übergänge dann geschlossen
+- [x] Hotelgäste bis 23 Uhr in der Hafenstadt, Übergänge dann geschlossen (abnahme-gaeste „Hotelgäste“; um 21:30 gemessen: alle fünf inneren Sektortore zu, mit Posten davor)
 
 **Polarforschungsstation, 80 Zimmer**
-- [ ] Forscherkabinen: Metallwände, Messgeräte, Funkgeräusche, Bullaugen mit Polarlicht (gebaut, die Geräusche fehlen)
+- [x] Forscherkabinen: Metallwände, Messgeräte, Funkgeräusche, Bullaugen mit Polarlicht (abnahme-gaeste „Polarforschungsstation“: Funk in allen 80 Kabinen)
 - [x] Premiumzimmer mit Polarlicht-Glasdecke
-- [ ] Temperierter Gang zur Halle, bis 23 Uhr Zugang zur Polarlichterwelt (der Gang führt in die Halle, die Uhrzeit fehlt)
+- [x] Temperierter Gang zur Halle, bis 23 Uhr Zugang zur Polarlichterwelt (hotels-haus „ab elf steht Ragna vor dem Gang“)
 - [x] Rettungswege aus jedem Flur ins Freie
 
 **Versteckte Unterkünfte (jede mit zweitem Fluchtweg über den Servicegang, Frischluft, Brandmelder, Notlicht, Notruf)**
@@ -489,7 +489,7 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 - [x] Dschungelversteck (signature, 2000 Euro, 491/150): Baumhaus in den Trägern des Dschungel-Schwebers, Leiter in einer Ruine, Glasfront zur Pyramide, Hängematte.
 - [x] Unterwasserkapsel (signature, 3000 Euro, 215/269): unter dem Hafenbecken, Glasdecke und zwei Glaswände, Holz, Kamin. Tür sieht aus wie ein Lagerraum.
 - [x] Hinter dem Wasserfall (signature, 4000 Euro, 329/181): Raum im Fels, Glasfront hinter der Wasserwand, Steinbadewanne.
-- [ ] Das Herz der Pyramide (signature, 5000 Euro, 454/186): Suite auf halber Höhe, Geheimgang hinter einem Regal im Shop, Glaswand zum Schacht der Wildwasserbahn, Butlerservice. (gebaut, der Butlerservice fehlt)
+- [x] Das Herz der Pyramide (signature, 5000 Euro, 454/186): Suite auf halber Höhe, Geheimgang hinter einem Regal im Shop, Glaswand zum Schacht der Wildwasserbahn, Butlerservice. (abnahme-gaeste „Butlerservice“: Bad, Getränk, Sakkos, Schuhe)
 - [x] Untergrundgrotte (kapsel, 800 Euro, 264/417): hinter drehbarem Werkzeugschrank.
 - [x] Kanalgrotte (kapsel, 1200 Euro, 269/143): Luke im Servicebereich, Bootslaterne.
 - [x] Wurzelhöhle (kapsel, 1000 Euro, 374/186): unter einem riesigen Kunstbaum.
@@ -533,10 +533,10 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 
 ## Stufe 10: Gäste, Personal, Tagesablauf, App
 
-- [ ] Gäste: Familien, Paare, Gruppen mit Zielen, Hunger, Müdigkeit, Budget; buchen Zeitfenster, warten, essen, kaufen, Toilette
-- [ ] Verteilung am Spitzentag: 4.100 Gassen und Plätze, 3.600 Wartebereiche, 900 Fahrgeschäfte, 900 Restaurants, 500 Shops, Hotels, Service (gemessen 6.146, 1.606, 1.002, 740, 485; die Wartebereiche sind mit höchstens 15 Minuten Anstehen nicht zu füllen)
+- [x] Gäste: Familien, Paare, Gruppen mit Zielen, Hunger, Müdigkeit, Budget; buchen Zeitfenster, warten, essen, kaufen, Toilette (sim-gaeste „Zeitfenster“, „Tagesablauf“, „Zufriedenheit und Ausgaben“; im Gespräch: besucher-lage „Jedes Thema“)
+- [ ] Verteilung am Spitzentag: 4.100 Gassen und Plätze, 3.600 Wartebereiche, 900 Fahrgeschäfte, 900 Restaurants, 500 Shops, Hotels, Service (fehlt: 3.600 Wartende; gemessen 6.230, 1.458, 1.040, 705, 546 um 13 Uhr. 10.630 Plätze je Stunde mal 15 Minuten Anstehen ergeben höchstens 2.658, die übrigen warten virtuell und laufen: sim-gaeste „Verteilung“)
 - [x] 10.000 Gäste gleichzeitig um 12 Uhr am Spitzentag, Einlassstopp bei 10.000 und Freigabe ab 200 freien Plätzen (gerechnet, `docs/park/sim-gaeste.md`)
-- [ ] Gedränge: ab 2 Personen pro m² gelb, ab 4 rot, dann Umleitung
+- [x] Gedränge: ab 2 Personen pro m² gelb, ab 4 rot, dann Umleitung (besucher-reden „Gedränge“, besucher-lage „Überfüllte Gasse“; Spitzentag höchstens 1,59 je m²)
 
 **Personal zur Mittagsspitze (395, Detailbuch H)**
 - [ ] Fahrgeschäfte: 68 (6 Achterbahnen × 4, 2 Wasserbahnen × 5, 3 Dark Rides × 3, Turm, Rundfahrt und Schweber × 2, Mini-Fabrik, Eiswand und Tempelpfad × 3, Forschungslager 2, dazu 8 Springer)
@@ -577,16 +577,16 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 - [ ] Verkehr unten: Rechtsverkehr, Vorrang Rettung, Sicherheit, Technik, Ware, Reinigung, Umleitung bei Ausfall
 
 **Service und App**
-- [ ] Vier Informationspunkte mit Kinderwarteraum; kostenlos Pflaster, Sonnencreme, Ladekabel, Regenponchos; Kinderwagenparkplatz (der Kinderwagenparkplatz fehlt an Hafen und Maschinen, er gehört dort auf die Außenkarte)
-- [ ] 18 Toilettenanlagen, Reinigung alle 20 Minuten
-- [ ] 15 mobile Stände von 12 bis 14 Uhr
-- [ ] Virtuelle Warteschlange: Nachricht 10 Minuten vorher, höchstens 15 Minuten echtes Anstehen
-- [ ] Premium Day (45 Euro, 200 Gäste, eigener Zugang, Lounge)
-- [ ] VIP (200 Euro, 5 Plätze, Begleitung, Tour durch Gänge und Zentrale)
-- [ ] App als Bedienfeld: Tickets, Zeitfenster, Live-Wartezeiten, Navigation, Essen vorbestellen, Reservierung, Schatzsuche, Onride-Fotos, Chat
-- [ ] Onride-Kameras an je zwei Punkten jeder großen Achterbahn
-- [ ] Preise: 59, 42, 185, Jahreskarte 150, Parken 6 Euro
-- [ ] Beschwerden: Antwort vor Ort in 15 Minuten
+- [x] Vier Informationspunkte mit Kinderwarteraum; kostenlos Pflaster, Sonnencreme, Ladekabel, Regenponchos; Kinderwagenparkplatz (abnahme-gaeste „Informationspunkte“; Wagenplätze: `hafenstadt/hilfe.js`, `maschinen/takt.js`, `park-info-po.kinderwagen`, `park-info-ds.information`)
+- [x] 18 Toilettenanlagen, Reinigung alle 20 Minuten (sim-betrieb-pruefung „6 · Toiletten“; gemessen 18 Anlagen, längster Abstand 18 Minuten)
+- [x] 15 mobile Stände von 12 bis 14 Uhr (kueche-personal „Fünfzehn mobile Stände“)
+- [x] Virtuelle Warteschlange: Nachricht 10 Minuten vorher, höchstens 15 Minuten echtes Anstehen (parkapp-app „Zeitfenster: buchen, Nachricht zehn Minuten vorher“; sim-gaeste: längstes Anstehen 14 Minuten)
+- [x] Premium Day (45 Euro, 200 Gäste, eigener Zugang, Lounge) (parkapp-essen „Premium und VIP“; App-Einlass neben der Schlange, sim-gaeste: 200 Karten, höchstens 15 Minuten)
+- [x] VIP (200 Euro, 5 Plätze, Begleitung, Tour durch Gänge und Zentrale) (parkapp-essen „Tour mit Begleitung unter die Erde“; fünf Karten je Tag, 0 Minuten Warten)
+- [x] App als Bedienfeld: Tickets, Zeitfenster, Live-Wartezeiten, Navigation, Essen vorbestellen, Reservierung, Schatzsuche, Onride-Fotos, Chat (parkapp-app, -essen, -welt: jede Seite, Schatzsuche, Fotos, Chat)
+- [x] Onride-Kameras an je zwei Punkten jeder großen Achterbahn (abnahme-gaeste „Onride-Kameras“: zwölf Masten, Blitz beim Vorbeifahren)
+- [x] Preise: 59, 42, 185, Jahreskarte 150, Parken 6 Euro (abnahme-gaeste „Kassenhalle“, mit Kinder von drei bis elf, darunter frei; sim-leitung „Zahlen der Dokumente“)
+- [x] Beschwerden: Antwort vor Ort in 15 Minuten (besucher-reden „Beschwerde“: 15 Minuten vor Ort, 24 Stunden schriftlich)
 - [x] Parkplatz: 3.500 Stellplätze, 200 Ladepunkte, Bushalt mit drei Buchten, Hotel- und Personalparkplätze mit Schranke
 
 ## Stufe 11: Sicherheit, Medizin, Rettung, Ereignisse, Leitstand
@@ -698,7 +698,7 @@ Wortlaut des Auftrags, dahinter in Klammern, wie der Punkt in dieser Welt gemess
 - [ ] 10 Alle Räume unten eingerichtet (jeder Raum hat Möbel, Orte und etwas, das man dort tun kann)
 - [x] 11 Beide Hotels mit 150 und 80 Zimmern (gezählte Zimmer im Ortsverzeichnis)
 - [x] 12 Fünf Signature-Unterkünfte und sechs Kapseln versteckt, mit zweitem Fluchtweg (jede Unterkunft hat zwei Türen, eine zum Servicegang)
-- [ ] 13 Alle Restaurants, Bars, Cafés und Shops eingerichtet (jeder Betrieb hat Raum, Karte oder Sortiment und Personal)
+- [x] 13 Alle Restaurants, Bars, Cafés und Shops eingerichtet (jeder Betrieb hat Raum, Karte oder Sortiment und Personal) (abnahme-gaeste „Detailbuch D“ und „E“; 17 Betriebe, 4 Läden, jeder mit Raum, Karte und Personal)
 - [ ] 14 Strom, Notstrom, Wasser, Wärme, Kälte und Daten verbunden, Ausfalltest bestanden (Netze als Graph, Ausfall je Netz durchgespielt)
 - [ ] 15 Warenfluss: Anlieferung, Zentrallager, Teillager, Küche (Ablauf über einen Tag im Test, Bestände je Lager)
 - [ ] 16 Personal arbeitet nach Schichtplan, 24-Stunden-Lauf ohne Fehler (Lauf der Uhr über einen ganzen Tag, Besetzung je Station)
