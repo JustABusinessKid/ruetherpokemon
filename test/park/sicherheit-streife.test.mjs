@@ -1,7 +1,7 @@
 // Paket sicherheit: die zwei Patrouillenwagen auf der Ringstraße
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { KARTEN, testWelt, fakeG } from './hilfe.mjs';
+import { KARTEN, ORTE, testWelt, fakeG } from './hilfe.mjs';
 import * as St from '../../js/park/sicherheit/streife.js';
 import * as F from '../../js/ibiza/figuren.js';
 import { park } from '../../js/park/simwelt.js';
@@ -46,8 +46,20 @@ test('Kleine Meldungen: Der Rucksack steht auf der Karte, einer schaut, einer in
   }
   assert.equal(gesehen.size, 2, `${[...gesehen]} nach ${n} Meldungen`); t.diagnostic(`${n} Meldungen gesehen`);
 });
-test('Stege: An jedem Haltepunkt jeder Schienenbahn liegt ein Steg mit Treppe neben dem Gleis, keiner auf dem Gleis, und er malt', () => {
-  const l = Stege.default.karten.flatMap(k => Stege.stege(k)), bahnen = ALLE.filter(b => b.art === 'schiene'); assert.equal(l.length, bahnen.reduce((n, b) => n + haltepunkte(b).length, 0)); for (const b of bahnen) assert.ok(l.some(s => s.bahn === b.x), b.x);
-  for (const s of l) { const w = wagenBei(ALLE.find(b => b.x === s.bahn), sekBeiMeter(ALLE.find(b => b.x === s.bahn), s.meter))[0], d = Math.min(...s.bretter.map(([x, y]) => Math.hypot(x - w.x, y - w.y))); assert.ok(d > 1 && d < 1.7, `${s.bahn} ${s.meter.toFixed(0)}: ${d.toFixed(1)}`); assert.ok(s.bretter.length > 5, `${s.bahn} ${s.meter.toFixed(0)}: nur ${s.bretter.length} Bretter`); }
-  let n = 0; for (const e of ['boden', 'kronen']) Stege.default[e]({ fillRect() { n++; } }, { karte: 'park', view: { x0: 0, y0: 0, x1: 560, y1: 560 }, hell: { sonne: [0.3, 0.3, 0.4] } }); assert.ok(n > 500);
+test('Stege: An jedem Haltepunkt jeder Schienenbahn und alle fünfzig Meter an Booten, Seil und Themenwagen liegt ein Steg neben der Strecke; jede Treppe endet auf dem Boden', t => {
+  const l = Stege.default.karten.flatMap(k => Stege.stege(k)), N = (T => (T.view(), T.welt.figuren.N))(testWelt()), gelaende = [];
+  for (const b of ALLE) { const n = l.filter(s => s.bahn === b.x).length; if (b.art === 'schiene') assert.deepEqual(l.filter(s => s.bahn === b.x).map(s => Math.round(s.meter)).sort((x, y) => x - y), haltepunkte(b).map(Math.round).sort((x, y) => x - y), b.x); else if (b.art !== 'turm') assert.ok(n >= 2 && b.mess.laenge / n < 62, `${b.x}: ${n} auf ${b.mess.laenge.toFixed(0)} m`); }
+  assert.ok(ORTE['park-leuchtturm.treppe'].spots.tuer.length && ORTE['park-leuchtturm.wartebereich'].spots.tuer.length, 'der Turm hat seine Treppe im Schaft und eine Tür nach draußen');
+  const erreicht = new Uint8Array(N.G.park.w * N.G.park.h), offen = [ORTE['park.verteilerplatz'].spots.treff[0].slice(0, 2).map(Math.floor)]; while (offen.length) { const [x, y] = offen.pop(), i = y * N.G.park.w + x; if (erreicht[i] || !N.G.park.frei(x, y)) continue; erreicht[i] = 1; offen.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
+  for (const s of l) {
+    const wer = `${s.bahn} ${s.meter.toFixed(0)}`, G = N.G[s.karte], b = ALLE.find(q => q.x === s.bahn), w = wagenBei(b, sekBeiMeter(b, s.meter - (b.art === 'schiene' ? 3 : 1.2)) /* Mitte des Zugs */)[0], d = Math.min(...s.bretter.map(([x, y]) => Math.hypot(x - w.x, y - w.y)));
+    if (w.x > 0.4) assert.ok(d > 1 && d < 1.8, `${wer}: ${d.toFixed(1)} Felder vom Gleis`); else assert.ok(Math.min(...s.bretter.map(q => q[0])) < 1, `${wer}: beginnt am Tunnel`); // hinter der Kartenkante
+    assert.ok(s.bretter.length >= (b.art === 'schiene' && w.x > 0.4 ? 8 : 1), `${wer}: ${s.bretter.length} Bretter`); s.bretter.forEach((p, i) => { if (i && Math.hypot(p[0] - s.bretter[i - 1][0], p[1] - s.bretter[i - 1][1]) > 0.8) assert.ok(s.bretter.slice(0, i).some(q => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.9), `${wer}: Lücke`); });
+    // die Treppe von der ersten Stufe bis zum Fuß: überall Boden, auf dem man stehen kann, und unten kommt man weg
+    const lang = Math.hypot(s.fuss[0] - s.treppe[0], s.fuss[1] - s.treppe[1]), stufen = []; for (let q = 0.5; q < lang; q += 0.1) stufen.push([s.treppe[0] + s.r[0] * q, s.treppe[1] + s.r[1] * q]); // ab der ersten Stufe
+    if (G.frei(...s.fuss)) { for (const p of stufen) assert.ok(G.frei(...p), `${wer}: Treppe steht auf ${G.rows[Math.floor(p[1])][Math.floor(p[0])]}`); if (s.karte === 'park') assert.ok(erreicht[Math.floor(s.fuss[1]) * G.w + Math.floor(s.fuss[0])], `${wer}: Sackgasse`); }
+    else { gelaende.push(wer); for (const p of [...stufen, s.fuss]) assert.equal(G.rows[Math.floor(p[1])][Math.floor(p[0])], 'T', `${wer}: weder Weg noch Gelände`); }
+  }
+  assert.deepEqual(gelaende.sort(), ['dive 646', 'dive 669', 'rafting 72', 'rundfahrt 288'], 'nur hier endet die Treppe auf dem Betriebsgelände statt auf einem Weg');
+  let n = 0; for (const e of ['boden', 'kronen']) Stege.default[e]({ fillRect() { n++; } }, { karte: 'park', view: { x0: 0, y0: 0, x1: 560, y1: 560 }, hell: { sonne: [0.3, 0.3, 0.4] } }); assert.ok(n > 500); t.diagnostic(`${l.length} Stege, ${l.length - gelaende.length} Treppen enden auf einem Weg oder Hallenboden, ${gelaende.length} auf dem Gelände der Bahn`);
 });

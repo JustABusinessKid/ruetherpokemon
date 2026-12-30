@@ -134,7 +134,7 @@ export const teamRede = F => ({ id: 'bahnen-team', name: TEAM, ohneMerk: true, r
 export function bleibt(F) {
   if (F.stand === 'steg') return { sagt: 'Ihr seid schon ausgestiegen. Der Steg führt nach unten.' };
   if (F.stand === 'steht' && F.team) return { tun: { rede: teamRede(F) } };
-  if (F.stand === 'steht' || F.stand === 'haelt' || F.not) return { sagt: NOTFAHRT(F.b) ? '„Bitte sitzen bleiben.“ Der Notantrieb holt euch, hier gibt es keinen Steg.' : F.b.boot ? '„Bitte sitzen bleiben.“ Das Team ist schon auf dem Steg.' : '„Die Bügel bleiben zu.“ Das Team ist schon auf der Treppe.', ton: 'warn' };
+  if (F.stand === 'steht' || F.stand === 'haelt' || F.not) return { sagt: NOTFAHRT(F.b) ? `„Bitte sitzen bleiben.“ ${F.b.art === 'turm' ? 'Der Notablass bringt euch hinunter. Nur wenn der klemmt, nehmt ihr die Treppe im Schaft.' : 'Der Notantrieb holt euch. Nur wenn auch der steht, geht es über die Stege an der Strecke.'}` : F.b.boot ? '„Bitte sitzen bleiben.“ Das Team ist schon auf dem Steg.' : '„Die Bügel bleiben zu.“ Das Team ist schon auf der Treppe.', ton: 'warn' };
   return null;
 }
 export const hoehe = F => (F.stand === 'steg' ? F.z.ort[2] * Math.max(0, 1 - F.seit / STEG * 1.15) : F.z.ort[2]);
