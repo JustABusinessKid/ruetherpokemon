@@ -110,7 +110,7 @@ test('Plan auf deckungsgleicher Karte: In den Servicegängen zeigt er, wo die Gr
 });
 
 test('Fahrzeug in einer Nische: Mit reich ist es von weiter weg zu erreichen, ohne bleibt es bei 2,3 Feldern', () => {
-  const T = testWelt(), v = T.view('park-gaenge', 300, 154, 1), u = v.st.units[0], auf = reich => { T.welt.zu(); const F = { id: 'probe-kart', name: 'Probe', karte: 'park-gaenge', at: [Math.floor(u.x) + 3, Math.floor(u.y)], auf: 'land', tempo: 1, zeichne: { form: 'keins' }, reich, tun: { rede: { id: 'probe', name: 'Probe', rede: [{ sagt: 'Da.' }] } } }; K.REG.fahrzeuge.set(F.id, F); K.REG.stand++; try { v.geh = () => {}; T.e.t += 1100; T.welt.takt(1100); T.welt.tipp(F.at[0] + 0.5, F.at[1] + 0.5); T.welt.takt(50); return T.welt.blatt?.name; } finally { K.REG.fahrzeuge.delete(F.id); K.REG.stand++; } };
+  const T = testWelt(), v = T.view('park-gaenge', 300, 154, 1), u = v.st.units[0], auf = reich => { T.welt.zu(); const F = { id: 'probe-kart', name: 'Probe', karte: 'park-gaenge', at: [Math.floor(u.x) + 3, Math.floor(u.y)], auf: 'land', tempo: 1, zeichne: { form: 'keins' }, reich, tun: { rede: { id: 'probe', name: 'Probe', rede: [{ sagt: 'Da.' }] } } }; K.REG.fahrzeuge.set(F.id, F); K.REG.stand++; try { v.geh = () => {}; T.e.t += 1100; T.welt.takt(1100); for (let i = 0; i < 9; i++) { T.e.t += 16; T.welt.takt(16); } /* die Punkte werden in Häppchen je Bild geprüft, das Fahrzeug steht am Ende der Liste */ T.welt.tipp(F.at[0] + 0.5, F.at[1] + 0.5); T.welt.takt(50); return T.welt.blatt?.name; } finally { K.REG.fahrzeuge.delete(F.id); K.REG.stand++; } };
   assert.equal(auf(), undefined); assert.equal(auf(4), 'Probe');
 });
 
