@@ -18,7 +18,8 @@ import { MOTIVE } from '../../js/park/hafenstadt/motive.js';
 import { FAHREN } from '../../js/park/bild/hafenstadt.js';
 import { BAHNEN } from '../../js/park/bahnen/plan.js';
 import * as Lauf from '../../js/park/bahnen/lauf.js';
-import { spiel, H } from './hafenstadt-hilfe.mjs';
+import { existsSync } from 'node:fs';
+import { spiel, H, F } from './hafenstadt-hilfe.mjs';
 
 setSimulation(null);
 const G = gitter(KARTEN.park), gitterVon = k => (k === 'park' ? G : gitter(KARTEN[k]));
@@ -227,8 +228,17 @@ test('Übergang Maschinen → Hafen: Lärm leiser, Salzluft und Möwen dichter, 
   const da = paket.sprueche.filter(q => q.wenn({ orte: new Set(['park.weg-schmugglertor']), s: T.s(), l: T.welt.lage })); assert.equal(da.length, 3); assert.ok(!paket.sprueche.some(q => q.wenn({ orte: new Set(['park.hansaplatz']), s: T.s(), l: T.welt.lage })));
 });
 
-test('Rollstuhlplätze am Westkai: zwei Felder in der ersten Reihe, abends besetzt, kein Stehplatz liegt darauf', async () => {
-  const { ROLLPLATZ: R } = await import('../../js/park/hafenstadt/hilfe.js'), { KAI } = await import('../../js/park/hafenstadt/show.js');
-  assert.ok(!KAI.some(([x, y]) => x + 0.5 > R[0] && x + 0.5 < R[2] && y + 0.5 > R[1] && y + 0.5 < R[3])); const T = spiel({ zeit: '19:20', x: 156.5, y: 199.5 }); T.lauf(60000);
-  for (const i of [0, 1]) { const p = T.fig('rollplatz', i); assert.ok(p && p.haltung === 'sitzt' && p.x > R[0] && p.x < R[2] && p.y > R[1] && p.y < R[3], JSON.stringify(p && [p.x, p.y, p.haltung])); }
+test('Rollstuhlplätze am Westkai: zwei Gäste im Rollstuhl mit Blick aufs Wasser, kein anderer steht oder läuft darauf, von Mittag bis nach der Show', async () => {
+  const { ROLLPLATZ: R } = await import('../../js/park/hafenstadt/hilfe.js'), { KAI, rollis } = await import('../../js/park/hafenstadt/show.js'), B = await import('../../js/park/besucher/bild.js');
+  const drauf = p => p.x > R[0] && p.x < R[2] && p.y + 0.375 > R[1] && p.y + 0.375 < R[3], V = { x0: 142, y0: 186, x1: 170, y1: 226 }; assert.ok(!KAI.some(([x, y]) => drauf({ x: x + 0.5, y: y + 0.5 })));
+  for (const f of rollis) for (const q of [f.bild, f.bilder.geht]) assert.ok(existsSync(new URL(`../../art/${q}.png`, import.meta.url)), q); assert.notEqual(rollis[0].bild, rollis[1].bild);
+  setSimulation(); let koepfe = 0; const fremd = [];
+  for (const zeit of ['12:00', '17:20', '19:28']) { // die laufende Menge eine Minute lang, dazu alle Figuren mit Tagesplan
+    const T = spiel({ zeit, x: 158.5, y: 200.5 }); T.v.st.objs = []; T.v.st.legend = {};
+    for (let i = 0; i < 1200; i++) { T.e.t += 33; if (i % 6 === 0) for (const e of ['boden', 'figuren']) T.v.ebene.male(e, fakeG(), V, T.e.t); T.welt.takt(33); if (i % 20) continue;
+      for (const g of B.M.gruppen) for (const k of g.koepfe) { if (Math.hypot(k.x - 154.2, k.y - 205) < 8) koepfe++; if (drauf(k)) fremd.push(`${T.welt.lage.zeit} Gast ${g.z} ${k.x.toFixed(1)}/${k.y.toFixed(1)}`); }
+      for (const o of F.sichtbar(T.welt.figuren, T.welt.lage, 'park', V, { n: 0 }, T.v.st.units)) if (drauf(o.p) && !rollis.some(f => f.id === o.fig.def.id)) fremd.push(`${T.welt.lage.zeit} ${o.fig.id} ${o.p.x.toFixed(1)}/${o.p.y.toFixed(1)}`); }
+    for (const id of ['rollplatz', 'rollplatz-2']) { const p = T.fig(id); if (zeit === '19:28') assert.ok(p && p.haltung === 'sitzt' && drauf(p), JSON.stringify(p && [p.x, p.y, p.haltung])); else if (zeit === '12:00') assert.equal(p, null); }
+  }
+  assert.ok(koepfe > 300, `${koepfe} Köpfe in der Nähe`); assert.deepEqual([...new Set(fremd)], []);
 });

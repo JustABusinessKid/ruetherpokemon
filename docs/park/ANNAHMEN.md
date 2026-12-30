@@ -299,7 +299,7 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | west 3 | `maschinen`: Turbinen, Lichttore der Abschussgasse und der Zeiger am Kupferkessel hängen am Fahrplan von Volldampf (`bahnen/lauf.js`): Steht die Bahn, stehen sie auch | `js/park/bild/maschinen-innen.js` `abschuss` |
 | west 4 | `maschinen`: Die 21 Zahnradgruppen an den Wänden liegen auf den gemalten Rädern der Karte; ihre Stellen kommen aus `tools/park/v_maschinen_gassen.py` `dinge()`. Ändert sich dort etwas, ziehen sie um | `js/park/bild/maschinen.js` `GRUPPEN` |
 | west 5 | `hafenstadt`: Die Duftdüsen am Übergang sind fünf Fässer. Der Regler am ersten kennt Meer, Fisch, Sturm; die Stellung gilt bis zum Ende des Urlaubstags | `js/park/hafenstadt/hilfe.js` `FAESSER`, `duft` |
-| west 6 | `hafenstadt`: Zwei Rollstuhlplätze für die Abendshow liegen am Westkai in der ersten Reihe. Damit stehen 35 statt 36 Zuschauer, zwei sitzen | `hilfe.js` `ROLLPLATZ`, `show.js` `rollis` |
+| west 6 | `hafenstadt`: Zwei Rollstuhlplätze für die Abendshow liegen am Westkai in der ersten Reihe. Damit stehen 35 statt 36 Zuschauer, zwei sitzen. Das Publikum betritt die Felder nie, auch tagsüber nicht: Es geht auf der Häuserseite vorbei. Nach der Show und bei Gewitter sitzen die beiden in der Hafenkneipe, nach frühem Parkschluss und bei Räumung sind sie weg | `hilfe.js` `ROLLPLATZ`, `show.js` `rollis`, `js/park/besucher/bild.js` `frei` |
 | west 7 | Rahmen: Die Prüfung der Punkte läuft in Häppchen über mehrere Bilder. Wird der Spielstand dazwischen neu geladen, beginnt sie von vorn; sonst rechnete der Park mit dem alten Stand (Test `simwelt-woche`) | `js/ibiza/welt.js` `punkteJetzt` |
 
 ## Offene Punkte, die im Auftrag fehlen

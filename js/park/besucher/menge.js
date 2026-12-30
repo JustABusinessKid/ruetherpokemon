@@ -205,7 +205,7 @@ function richte(M, g, frei, einheiten, dt, sofort = false) {
   else if (g.z === 'sitzt') for (const k of g.koepfe) { k.tx = k.sitz[0]; k.ty = k.sitz[1]; k.schaut = g.mx - k.tx; k.sitzt = Math.abs(k.x - k.tx) + Math.abs(k.y - k.ty) < 0.2; }
   else if (g.z === 'geht') for (const k of g.koepfe) {
     const w = g.quer * g.hb + k.seit, q = spur(g, Math.max(0, g.s - k.hinten), Math.abs(w) * 1.4); let f = 1; while (f > 0 && !frei(q.x + q.nx * w * f, q.y + q.ny * w * f)) f -= 0.25;
-    k.tx = q.x + q.nx * w * f; k.ty = q.y + q.ny * w * f; k.schaut = 0;
+    k.tx = q.x + q.nx * w * f; k.ty = q.y + q.ny * w * f; k.schaut = 0; frei.um?.(k);
   }
   if (sofort) for (const k of g.koepfe) { k.x = k.tx; k.y = k.ty; }
   if (n) { const a = g.koepfe[0]; g.x = Number.isFinite(a.x) ? a.x : a.tx; g.y = Number.isFinite(a.y) ? a.y : a.ty; }

@@ -6,7 +6,7 @@ Gebaut am 29.12.2026. Alles draußen im Hafen, dazu die Information Hafen, der L
 
 | Datei | Inhalt |
 | --- | --- |
-| `js/park/hafenstadt/show.js` | Abendshow: Einlass 19:05, sechs Akte 19:30 bis 19:45, Kapitän auf dem Steg, 35 Zuschauer am Wasser und zwei auf den Rollstuhlplätzen am Westkai (`ROLLPLATZ`), Zuschauen als Aktivität, Absage mit Grund (Gewitterschutz, Räumung, Park geschlossen). Lichtbilder alle 15 Minuten von 20:00 bis 22:45: eine Zeile in „Heute“, fester Platz am Nordufer (182, 175) mit Warten und Ansehen |
+| `js/park/hafenstadt/show.js` | Abendshow: Einlass 19:05, sechs Akte 19:30 bis 19:45, Kapitän auf dem Steg, 35 Zuschauer am Wasser und zwei im Rollstuhl auf den freigehaltenen Plätzen am Westkai (`ROLLPLATZ`; `js/park/besucher/bild.js` hält das Publikum davon weg), Zuschauen als Aktivität, Absage mit Grund (Gewitterschutz; Räumung schon ab Einlass; Park geschlossen ab Parkschluss, frühestens 17:30). Lichtbilder alle 15 Minuten von 20:00 bis 22:45: eine Zeile in „Heute“, fester Platz am Nordufer (182, 175) mit Warten und Ansehen |
 | `js/park/hafenstadt/leute.js` | Hafenleute: Kapitän Sturmwind, Frau Petersen, Sönke (zweite Kraft: Ladekabel, Fundsachen), Gesa und die Kinder, Hafenmeister Brarens, Opa Hein, Fiete, Rike, Kater Bootsmann, Robbe Frau Lüders |
 | `js/park/hafenstadt/markt.js` | Markt am Ostkai 10 bis 18 Uhr: vier Händler, vier Karten, vier Dinge |
 | `js/park/hafenstadt/funde.js` | 25 Funde zum Antippen, Lampenraum, Fernrohr; Sammlung „Hafenbuch“ (35 Einträge) |
@@ -21,7 +21,7 @@ Gebaut am 29.12.2026. Alles draußen im Hafen, dazu die Information Hafen, der L
 ## Feste Kennungen für andere Pakete
 
 - Ereignisse: `hafenstadt-einlass`, `hafenstadt-show`, `hafenstadt-akt-stille|sturm|fontaenen|fassaden|schiff|finale`, `hafenstadt-show-aus` (Gewitter), `hafenstadt-show-raeumung`, `hafenstadt-show-zu`, `hafenstadt-lichtbilder` (der Abend), darin `hafenstadt-projektion` (je vier Minuten), `hafenstadt-markt`, `hafenstadt-wintertraum`, `hafenstadt-weihnachtsmarkt`, `hafenstadt-baum-an`.
-- Figuren: `hafenstadt-sturmwind`, `-petersen`, `-soenke`, `-gesa`, `-kind-1`, `-kind-2`, `-hafenmeister`, `-netzflicker`, `-laternenmann`, `-taucherin`, `-kater`, `-robbe`, `-fischfrau`, `-seiler`, `-kartenfrau`, `-laternenmacher`, `-gluehwirt`, `-maronenmann`, `-kerzenfrau`, `-marktgaeste`, `-zuschauer`, `-rollplatz`.
+- Figuren: `hafenstadt-sturmwind`, `-petersen`, `-soenke`, `-gesa`, `-kind-1`, `-kind-2`, `-hafenmeister`, `-netzflicker`, `-laternenmann`, `-taucherin`, `-kater`, `-robbe`, `-fischfrau`, `-seiler`, `-kartenfrau`, `-laternenmacher`, `-gluehwirt`, `-maronenmann`, `-kerzenfrau`, `-marktgaeste`, `-zuschauer`, `-rollplatz`, `-rollplatz-2`.
 - Merker: `hafenstadt-logbuch` (1 bis 5 = diese Seite fehlt, 6 = alle da, 7 = Truhe offen), `hafenstadt-geloest`.
 - Sammlungen: `hafenstadt-entdeckungen`, `hafenstadt-seiten`, `hafenstadt-motive`.
 

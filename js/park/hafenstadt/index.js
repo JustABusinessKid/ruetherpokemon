@@ -18,7 +18,7 @@ import { H } from './hilfe.js';
 const E = (id, name, text, hinweis) => ({ id: H(`e-${id}`), name, text, hinweis }), VOLL = funde.eintraege.length + leute.eintraege.length + 2;
 export default {
   id: 'hafenstadt', schichten: [leben, dingbild, winterbild, showbild, turmbild, salzbild],
-  figuren: [...leute.figuren, ...markt.figuren, ...winter.figuren, show.zuschauer, show.rollis],
+  figuren: [...leute.figuren, ...markt.figuren, ...winter.figuren, show.zuschauer, ...show.rollis],
   ereignisse: [...show.ereignisse, markt.ereignis, ...winter.ereignisse], aktivitaeten: show.aktivitaeten,
   punkte: [...show.punkte, ...funde.punkte, ...schatz.punkte, ...winter.punkte, ...motive.punkte], orte: klang.orte,
   karten: { ...markt.karten, ...winter.karten }, dinge: { ...markt.dinge, ...schatz.dinge, ...winter.dinge, ...leute.dinge },

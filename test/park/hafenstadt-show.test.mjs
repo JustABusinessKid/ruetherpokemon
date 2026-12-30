@@ -76,6 +76,18 @@ test('Absage: Eine Räumung in der echten Simulation kommt bis an das Schild und
   assert.ok(T.welt.lage.ereignisse.includes(RAEUM) && !T.da('show'), T.welt.lage.zeit); assert.match(T.punkt('show-aus-schild#3'), /geräumt/); assert.match(T.sprich('sturmwind'), /von Bord/); setSimulation(null);
 });
 
+test('Absage: Wer vorn sitzt oder steht, geht mit: bei Gewitter in die Kneipe, nach frühem Parkschluss und bei jeder Räumung nach Hause', () => {
+  const am = (T, ids) => ids.flatMap(id => [...Array(id === 'zuschauer' ? 35 : 1).keys()].map(i => T.fig(i ? `${id}#${i}` : id))).filter(Boolean), vorn = ['rollplatz', 'rollplatz-2'], alle = [...vorn, 'zuschauer'];
+  setSimulation(); let T = spiel({ zeit: '19:20', wetter: 'gewitter' }); T.lauf(60000); assert.deepEqual(am(T, vorn).map(p => `${p.karte} ${p.haltung}`), Array(2).fill('park-hafenkneipe sitzt'), 'Gewitter');
+  T = spiel({ zeit: '19:20' }); T.lauf(3000); assert.ok(am(T, vorn).every(p => p.karte === 'park' && p.haltung === 'sitzt') && am(T, vorn).length === 2); T.zeit('20:30'); T.lauf(3000); assert.ok(am(T, vorn).every(p => p.karte === 'park-hafenkneipe'), 'nach der Show');
+  T = spiel({ zeit: '16:00' }); T.lauf(3000); const S = park(T.welt.kontext()); assert.ok(S.befehl('leitung', { art: 'oeffnung', von: 600, bis: 1080 }).ok); T.zeit('17:45'); T.lauf(3000); assert.equal(am(T, vorn).length, 2, 'bis zum Schluss darf man sitzen');
+  for (const z of ['18:02', '19:20', '19:40']) { T.zeit(z); T.lauf(6000); assert.ok(T.welt.lage.ereignisse.includes(ZU), z); assert.equal(am(T, vorn).length, 0, `${z}, Park seit 18 Uhr zu`); assert.ok(!T.da('einlass') && !T.da('show')); } assert.match(T.punkt('show-aus-schild#3'), /schon geschlossen/);
+  for (const modul of ['sicherheit', 'gaeste']) { // über die Zentrale (so läuft es im Spiel) und die Gäste allein
+    setSimulation(); T = spiel({ zeit: '19:14' }); T.lauf(3000); assert.ok(am(T, alle).length > 30); assert.ok(park(T.welt.kontext()).befehl(modul, { art: 'raeumung' }).ok, modul);
+    for (let i = 0; i < 24; i++) { T.lauf(5000); if (T.welt.blatt) T.welt.zu(); if (i > 1) assert.equal(am(T, alle).filter(p => p.karte === 'park').length, 0, `${modul} ${T.welt.lage.zeit}`); } }
+  setSimulation(null);
+});
+
 test('Lichtbilder: „Hin“ führt vor die bestrahlten Häuser; dort wartet man auf das nächste, und beim Ansehen fährt die Kamera alle ab', () => {
   setSimulation(null); const T = spiel({ zeit: '20:06', x: 182.5, y: 218.5 }), P = LICHTPLATZ.map(q => q + 0.5);
   assert.ok(T.da('lichtbilder') && !T.da('projektion')); T.welt.reiseZum(LICHT, 'park.hafenbecken'); for (let i = 0; i < 400 && T.welt.blatt?.art === 'reise'; i++) T.lauf(250); assert.ok(Math.hypot(T.v.u.x - P[0], T.v.u.y - P[1]) < 1.5, `${T.v.u.x},${T.v.u.y}`);

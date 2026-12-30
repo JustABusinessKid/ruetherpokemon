@@ -32,7 +32,7 @@ export const orte = {
 const TOR = 'park.weg-schmugglertor', riecht = art => ({ wenn: k => k.orte.has(TOR) && duft(k.s, k.l) === art });
 export const sprueche = [ // was die Familie sagt, wenn ihr am Schmugglertor die Salzluft in die Nase steigt
   { ...riecht(0), wer: 'hildegard', sagt: 'Salzluft. Alle tief einatmen. Durch die Nase, Viktor.' }, { ...riecht(0), wer: 'christian', sagt: 'Hier riecht es nach Meer. Ein Meer hab ich gar nicht gekauft.' }, { ...riecht(0), wer: 'micha', sagt: 'Das ist kein Meer. Das ist ein Fass mit Zeitschaltuhr. Respekt.' },
-  { ...riecht(1), wer: 'viktor', sagt: 'Fisch. Endlich. Wo?' }, { ...riecht(1), wer: 'ramona', sagt: 'Wer hat denn da dran gedreht?' }, { ...riecht(2), wer: 'christian', sagt: 'Meine Frisur war teuer.' }, { ...riecht(2), wer: 'daniel', sagt: 'Endlich mal Wetter, das man abstellen kann.' },
+  { ...riecht(1), wer: 'viktor', sagt: 'Fisch. Endlich. Wo?' }, { ...riecht(1), wer: 'ramona', sagt: 'Wer hat denn da dran gedreht?' }, { ...riecht(2), wer: 'christian', sagt: 'Sturm aus dem Fass. Was kostet der im Monat?' }, { ...riecht(2), wer: 'daniel', sagt: 'Endlich mal Wetter, das man abstellen kann.' },
 ];
 /** Jede Urlaubsminute (fünf echte Sekunden) vielleicht ein Möwenruf, nur am Tag und nur, wer im Hafen steht. Am Becken knarrt dazu, auch nachts, das Holz der Stege und Boote */
 export function minute(k) {

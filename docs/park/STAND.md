@@ -344,7 +344,7 @@ Fassaden und Nachtlicht: alle 43 Bauten der Stufen 4 und 5 am 30.12.2026 in Fire
 - [x] Sturmbucht: fünf Stationen (Bootshaus, Piraten mit Wasserkanonen und Mitspritzen vom Rand, Strudel, Sturm, Trockner), 30 Boote (sieben Szenen, 17 Holzkanonen; Tests „Fotodruck, Trockner, Wasserkanone …“ und `sim-bahnen.test.mjs` (30 Boote))
 - [x] Die Schmugglergrotte: sieben Szenen bis zum Showdown Schiff gegen Zollboot (Test „Schmugglergrotte: … Rundkurs auf dem Wasser, an dem die sieben Szenen der Reihe nach liegen“)
 - [x] Hafenrundfahrt: sechs Szenen an den Ufern (Werft, Fischmarkt, Seemannsbraut, Kartograf, Walbeobachter, Heimkehr) (alle sechs als Figuren am Ufer in `bahnen/kulisse.js`; Test „Fahrt: Jede Bahn kommt an, jede Szene …“)
-- [x] Abendshow 19:30 Uhr, 15 Minuten, danach alle 15 Minuten eine kurze Projektion (Tests „Akte: lückenlos 15 Minuten …“ und „Der Abend …“; Lichtbilder 20:00 bis 22:45 alle 15 Minuten; zwei Rollstuhlplätze am Westkai)
+- [x] Abendshow 19:30 Uhr, 15 Minuten, danach alle 15 Minuten eine kurze Projektion (Tests „Akte: lückenlos 15 Minuten …“ und „Der Abend …“; Lichtbilder 20:00 bis 22:45 alle 15 Minuten; zwei Rollstuhlplätze am Westkai, Tests „Rollstuhlplätze am Westkai …“ über die laufende Menge und „Absage: Wer vorn sitzt oder steht …“)
 - [x] Schatzsuche: Start am Infopunkt Hafen, Hinweise, Rätsel, Belohnung am Hafenbecken (Test „Schatzsuche: von der Information über fünf Seiten zur Truhe und zum Kapitän …“)
 - [x] Hafenhotel als Häuserfront des Hafens
 - [x] Klang, Salzluft am Übergang, warme Laternen, Spiegelungen (Tests „Übergang Maschinen → Hafen …“ und „Klang: Wellen am Becken …“ (Möwen, knarrendes Holz); Spiegelbilder in `bild/hafenstadt.js`)

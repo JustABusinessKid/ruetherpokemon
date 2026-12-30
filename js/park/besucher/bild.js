@@ -7,11 +7,16 @@ import { stelleAn, rueckeAuf, anstehend } from './schlangen.js';
 import { KARTEN, neuesHaus, zahlen, drinnen } from './drinnen.js';
 import { ordne, eng } from './abstand.js';
 import * as Leben from './leben.js';
+import { ROLLPLATZ as R } from '../hafenstadt/hilfe.js';
 
 export let M = neueMenge();
 const sicht = { x0: 0, y0: 0, x1: 0, y1: 0 };
 let min = -1, gesamt = null, liste = [], N = null, G0 = null, leute = null, fest = null, wo = null, stand = null, sofort = false, besetzt = null, faellig = null, figuren = () => [];
-export const frei = (x, y) => N.frei(Math.floor(x), Math.floor(y)), sichtAuf = V => { fest = V; }, neu = () => { M = neueMenge(); min = -1; gesamt = G0 = null; }; // Tests: ein anderer Ausschnitt als der um die Gruppe
+// Die zwei Rollstuhlplätze am Westkai sind für das Publikum kein Boden: Keiner steht darauf, keiner läuft darüber (die Füße sind 0,375 Felder unter dem Punkt gemalt).
+// Die Mitte der Gasse liegt genau darauf: Wer geht, schwenkt zwei Felder vorher zur Häuserseite, am Wasser ist kein Platz (menge.js richte)
+const freigehalten = (x, y) => !M.haus && x > R[0] - 0.3 && x < R[2] + 0.3 && y > R[1] - 0.6 && y < R[3];
+export const frei = (x, y) => N.frei(Math.floor(x), Math.floor(y)) && !freigehalten(x, y), sichtAuf = V => { fest = V; }, neu = () => { M = neueMenge(); min = -1; gesamt = G0 = null; }; // Tests: ein anderer Ausschnitt als der um die Gruppe
+frei.um = k => { const v = Math.max(R[1] - 0.6 - k.ty, k.ty - R[3], 0), x = R[0] - 0.45 + v * 1.4; if (!M.haus && v < 2 && k.tx > x && k.tx < R[2] + 0.6) k.tx = x - Math.abs(k.seit); };
 
 // Gedränge. Gerechnet wird es an zwei Stellen: Dichte und Ampel je Abschnitt (gaeste) und der Störfall „Überfüllte Gasse“ der Zentrale (sicherheit), der an sieben von vierzehn Tagen kommt und seine Dichte
 // selbst misst: über 4, bis umgeleitet ist, danach je Minute 0,25 weniger (ablaeufe.js „abfluss“). Ist er vorbei, bleibt der Ordner noch eine halbe Stunde stehen
