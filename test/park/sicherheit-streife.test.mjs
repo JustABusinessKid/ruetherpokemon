@@ -8,6 +8,9 @@ import { park } from '../../js/park/simwelt.js';
 import { jetzt } from '../../js/park/sicherheit/lage.js';
 import { klein, letzteMeldung } from '../../js/park/sicherheit/klein.js';
 import { spiel } from '../../js/park/sicherheit/buehne.js';
+import * as Stege from '../../js/park/sicherheit/stege.js';
+import { ALLE, sekBeiMeter, wagenBei } from '../../js/park/bahnen/plan.js';
+import { haltepunkte } from '../../js/park/bahnen/lauf.js';
 
 const R = KARTEN.park.layouts[0].map, was = (x, y) => R[Math.floor(y)]?.[Math.floor(x)];
 test('Streife: Der Ring liegt auf der Straße, hat rund 1,8 km und kommt an neun der zehn Notausgänge vorbei', t => {
@@ -42,4 +45,9 @@ test('Kleine Meldungen: Der Rucksack steht auf der Karte, einer schaut, einer in
     if (m.art === 'sturz' && m.urteil === 'verworfen') { const a = klein(l, m.zeit + 1); assert.ok(a.leute.some(q => q.rolle === 'kindzwei' && q.haltung === 'sitzt')); assert.match(letzteMeldung(l), /Schuhe/); gesehen.add('sturz'); }
   }
   assert.equal(gesehen.size, 2, `${[...gesehen]} nach ${n} Meldungen`); t.diagnostic(`${n} Meldungen gesehen`);
+});
+test('Stege: An jedem Haltepunkt jeder Schienenbahn liegt ein Steg mit Treppe neben dem Gleis, keiner auf dem Gleis, und er malt', () => {
+  const l = Stege.default.karten.flatMap(k => Stege.stege(k)), bahnen = ALLE.filter(b => b.art === 'schiene'); assert.equal(l.length, bahnen.reduce((n, b) => n + haltepunkte(b).length, 0)); for (const b of bahnen) assert.ok(l.some(s => s.bahn === b.x), b.x);
+  for (const s of l) { const w = wagenBei(ALLE.find(b => b.x === s.bahn), sekBeiMeter(ALLE.find(b => b.x === s.bahn), s.meter))[0], d = Math.min(...s.bretter.map(([x, y]) => Math.hypot(x - w.x, y - w.y))); assert.ok(d > 1 && d < 1.7, `${s.bahn} ${s.meter.toFixed(0)}: ${d.toFixed(1)}`); assert.ok(s.bretter.length > 5, `${s.bahn} ${s.meter.toFixed(0)}: nur ${s.bretter.length} Bretter`); }
+  let n = 0; for (const e of ['boden', 'kronen']) Stege.default[e]({ fillRect() { n++; } }, { karte: 'park', view: { x0: 0, y0: 0, x1: 560, y1: 560 }, hell: { sonne: [0.3, 0.3, 0.4] } }); assert.ok(n > 500);
 });
