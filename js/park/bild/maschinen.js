@@ -7,7 +7,7 @@ import { rnd, gilt } from '../../ibiza/kern.js';
 import * as F from '../../ibiza/figuren.js';
 import { fern } from '../../quest/ibiza-life.js';
 import { sanft, ballen, saeule, flamme, schein } from './leben.js';
-import { M, H, RAEDER, BUCHTEN, BLAU, TOR, winkel, kurbel, greift, druck, handstoss, fahrt, schluss, offen, spukt, spuk, abstich, rad, stanzt, kinderFahren, lore, wagen, torHaelt, torSoll, torHebel, OELSTELLEN, geoelt, absMin, VENTILE, KERBE, ROHRPOST, GITTER, SPIND, KREIDE, HIER, RUTSCHEN, RUTSCHT } from '../maschinen/takt.js';
+import { M, H, RAEDER, BUCHTEN, BLAU, TOR, winkel, kurbel, greift, druck, handstoss, fahrt, schluss, offen, spukt, spuk, abstich, rad, stanzt, kinderFahren, lore, wagen, torHaelt, torSoll, torHebel, OELSTELLEN, geoelt, absMin, VENTILE, KERBE, ROHRPOST, GITTER, SPIND, KREIDE, HIER } from '../maschinen/takt.js';
 import { hatFund, istNacht } from '../maschinen/hilfe.js';
 import { RING } from '../maschinen/gleise.gen.js';
 import { zeiten, ampel, SEITE, WECHSEL } from '../maschinen/tafeln.js';
@@ -105,28 +105,6 @@ function fabrikOben(g, c) {
   if (sanft()) return;
   if (z != null) saeule(g, c, SCHLOT, 'dampf', 12, 900, 120, 10, 58, 0.95); else if (drei) saeule(g, c, SCHLOT, 'schlot', 9, 2400, 110, 9, 44, 0.85); else if (offen(L, s)) saeule(g, c, SCHLOT, 'esse', 4, 5200, 60, 6, 22, 0.5);
   if (z != null) { const a = 0.5 + 0.5 * Math.sin(c.t / 70); g.globalAlpha = 0.5 + 0.5 * a; g.drawImage(flamme(Math.floor(c.t / 90) % 4), TUER[0] - 9, TUER[1] - 14, 18, 24); g.globalAlpha = 1; for (let i = 0; i < 10; i++) { const q = (c.t / 700 + i / 10) % 1; g.fillStyle = i & 1 ? '#FFE08A' : '#FF8A3A'; g.globalAlpha = 1 - q; g.fillRect(Math.round(TUER[0] + Math.sin(i * 2.4) * 34 * q), Math.round(TUER[1] - 8 - 40 * q + 60 * q * q), 3, 3); } g.globalAlpha = 1; }
-}
-
-// Rutschen: Alle paar Sekunden kommt auf jeder ein Kind herunter, hüpft im Sand und rennt zurück unter die Kletterfabrik. Rutscht die Gruppe, gleiten ihre Gesichter eins nach dem anderen
-const RT = 9000, GLEITET = 1250, FOLGT = 420, strecke = (a, b, q) => [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q];
-function rutscht(c) { // Takt: Wer noch oben ist, wird an seinem Platz unten nicht gemalt
-  const U = c.v?.st?.units || []; if (RUTSCHT.neu) { RUTSCHT.neu = false; const r = RUTSCHT.r, l = U.filter(u => Math.hypot(u.x - r.aus[0] - 0.5, u.y - r.aus[1] - 0.5) < 1.5); Z.rutsch = sanft() || !l.length ? null : { r, t0: c.echt, l }; } // echt: die eine Uhr, die Takt und Zeichnen gemeinsam haben
-  if (!Z.rutsch) return; Z.rutsch.l.forEach((u, j) => { u.versteckt = c.echt < Z.rutsch.t0 + j * FOLGT + GLEITET; }); if (c.echt > Z.rutsch.t0 + Z.rutsch.l.length * FOLGT + GLEITET) Z.rutsch = null;
-}
-function rutschen(g, c) {
-  if (sanft() || !da(c.view, 202, 345, 214, 361)) return; const kinder = c.L.min >= 550 && c.L.min < 1140 && offen(c.L, c.s);
-  if (kinder) RUTSCHEN.forEach((r, i) => {
-    if (Z.rutsch?.r === r) return; const t = c.t + i * 3300, q = t % RT, im = bild(c, `f-kind-${(Math.floor(t / RT) + i) % 3 + 1}`); if (!im || q > 3900) return;
-    const unten = [r.aus[0] + 0.4, r.aus[1] + 0.5], rechts = r.nach[0] > r.von[0] + 1 ? 1 : 0;
-    if (q < GLEITET) { const p = strecke(r.von, r.nach, (q / GLEITET) ** 1.5); g.save(); g.translate(Math.round(p[0] * T), Math.round(p[1] * T - 6)); g.rotate(rechts ? -0.45 : -0.12); g.drawImage(im, 0, 20, 64, 36, -16, -10, 32, 18); g.restore(); return; }
-    const laeuft = q > 2100, z = laeuft ? strecke(unten, r.weg, (q - 2100) / 1800) : strecke(r.nach, unten, Math.min(1, (q - GLEITET) / 260)), h = Math.abs(Math.sin(t / (laeuft ? 90 : 135))) * (laeuft ? 2 : 7);
-    g.globalAlpha = Math.min(1, (3900 - q) / 220); g.fillStyle = 'rgba(40,28,12,0.28)'; g.fillRect(Math.round(z[0] * T - 8), Math.round(z[1] * T + 12), 16, 4); g.drawImage(im, Math.round(z[0] * T - 16), Math.round(z[1] * T - 16 - h), 32, 32); g.globalAlpha = 1;
-  });
-}
-function rutschendeGruppe(g, c) {
-  const R = Z.rutsch; if (!R) return; const gr = Math.round(Math.max(27, Math.min(40, 27 / (c.v.zoom || 1))));
-  R.l.forEach((u, j) => { const q = (c.echt - R.t0 - j * FOLGT) / GLEITET; if (q < 0 || q >= 1) return; const src = `sprites/${u.id}.png`, ziel = c.v.upos?.(u) || u, a = q < 0.8 ? strecke(R.r.von, R.r.nach, (q / 0.8) ** 1.5) : strecke(R.r.nach, [ziel.x, ziel.y], (q - 0.8) / 0.2);
-    if (!c.v.img(src)) return; g.save(); g.translate(Math.round(a[0] * T), Math.round(a[1] * T - 6)); g.rotate(q < 0.8 ? -0.35 + 0.1 * Math.sin(c.t / 60 + j) : 0); c.v.faceFrame(g, c.v.img(src), 0, 0, gr, u.rarity, { src }); g.restore(); });
 }
 
 // ---------- Zahnradgruppen in den Höfen und Gassen: gemalt sind sie überall, bei Fahrt drehen sie sich ----------
@@ -287,15 +265,15 @@ function schlagen(c) {
 export default {
   id: 'park-maschinen', karten: ['park'],
   blick: () => (Z.schaut ? { x: 257.6, y: 311 } : null), // am Kreuzkopf steht der Kreuzkopf im Bild, über dem Blatt
-  takt(c) { rutscht(c); Z.schaut = nah(c, 255, 300, 9) > 0 && !!c.kx?.().gerade?.().some(q => q.blatt?.name === 'Kreuzkopf'); HIER.x = c.u?.x ?? null; HIER.y = c.u?.y ?? null; leute(c); pfeifen(c); if (!sanft()) schlagen(c); },
-  geht() { for (const u of Z.rutsch?.l || []) u.versteckt = false; Z.rutsch = null; lasse(); HIER.x = HIER.y = null; Z.schaut = false; },
+  takt(c) { Z.schaut = nah(c, 255, 300, 9) > 0 && !!c.kx?.().gerade?.().some(q => q.blatt?.name === 'Kreuzkopf'); HIER.x = c.u?.x ?? null; HIER.y = c.u?.y ?? null; leute(c); pfeifen(c); if (!sanft()) schlagen(c); },
+  geht() { lasse(); HIER.x = HIER.y = null; Z.schaut = false; },
   boden(g, c) {
     if (!DOM) return; schritt(c); const v = c.view, a0 = g.globalAlpha;
     if (da(v, 246, 301, 265, 317)) maschine(g, c);
     if (da(v, 187, 333, 216, 371)) fabrik(g, c);
-    radgruppen(g, c); kesselzeiger(g, c); rutschen(g, c); leuchttafel(g, c); parkplatz(g, c); for (const r of OELSTELLEN) if (geoelt(c.L, c.s, r.n) && da(v, r.x - 2, r.y - 2, r.x + 2, r.y + 2)) dreh(g, bild(c, r.bild), r.x * T, r.y * T, (r.n & 1 ? 1 : -1) * Z.oel, r.k); if (spuk(c.s)) spukBoden(g, c); stellen(g, c); loreMalen(g, c); torFluegel(g, c); g.globalAlpha = a0;
+    radgruppen(g, c); kesselzeiger(g, c); leuchttafel(g, c); parkplatz(g, c); for (const r of OELSTELLEN) if (geoelt(c.L, c.s, r.n) && da(v, r.x - 2, r.y - 2, r.x + 2, r.y + 2)) dreh(g, bild(c, r.bild), r.x * T, r.y * T, (r.n & 1 ? 1 : -1) * Z.oel, r.k); if (spuk(c.s)) spukBoden(g, c); stellen(g, c); loreMalen(g, c); torFluegel(g, c); g.globalAlpha = a0;
   },
-  figuren(g, c) { if (DOM) { geschoben(g, c); rutschendeGruppe(g, c); } },
+  figuren(g, c) { if (DOM) { geschoben(g, c); } },
   kronen(g, c) {
     if (!DOM) return; const v = c.view, a0 = g.globalAlpha;
     for (const f of [kuehltor, da(v, 238, 290, 272, 326) && abdampf, fabrikOben, kesselpfiff, stellenOben, loreRauch, torRaeder, giessdach, c.hell.dunkel > 0.05 && leuchttafel, spuk(c.s) && spukOben]) if (f) { g.globalAlpha = a0; f(g, c); }

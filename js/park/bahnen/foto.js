@@ -4,6 +4,8 @@
 import { rnd, hashStr, hhmm } from '../../ibiza/kern.js';
 import { BAHNEN } from './plan.js';
 
+/** g-Kraft als Text, mit Komma und echtem Minus: „−0,4 g“ */
+export const gText = g => `${(Math.round(g * 10) / 10 + 0 /* nie -0 */).toFixed(1).replace('.', ',').replace('-', '−')} g`;
 const NAMEN = ['christian', 'hildegard', 'viktor', 'micha', 'ramona'], plain = v => !!v && typeof v === 'object' && !Array.isArray(v), zahl = (v, a, z) => (Number.isFinite(v) ? Math.max(a, Math.min(z, Math.round(v * 10) / 10)) : a);
 /** Ein gemerktes Bild aus einem Spielstand; null, wenn keiner darauf ist */
 export function cleanBild(f) {
@@ -47,7 +49,7 @@ export function maleFoto(cv, x, foto) {
   } else fahrt();
   g.restore();
   g.fillStyle = '#1E2A22'; g.textBaseline = 'top'; const zeile = (t, y, s, fett) => { g.font = `${fett ? '700 ' : ''}${s}px ${SCHRIFT}`; while (g.measureText(t).width > w && s > 6) g.font = `${fett ? '700 ' : ''}${--s}px ${SCHRIFT}`; g.fillText(t, B, y); };
-  const y1 = y0 + h + 4; zeile(b.name, y1, 10, true); zeile(foto.pappe ? 'Pappwagen · 0 km/h' : `${aufnahme.tempo} km/h · ${String(aufnahme.h).replace('-', '−')} m · ${String(aufnahme.g).replace('.', ',')} g`, y1 + 12, 9); if (hoch) zeile(`${hhmm(foto.min)} Uhr${foto.pappe ? '' : `, Sitz ${von}`}`, y1 + 24, 9);
+  const y1 = y0 + h + 4; zeile(b.name, y1, 10, true); zeile(foto.pappe ? 'Pappwagen · 0 km/h' : `${aufnahme.tempo} km/h · ${String(aufnahme.h).replace('-', '−')} m · ${gText(aufnahme.g)}`, y1 + 12, 9); if (hoch) zeile(`${hhmm(foto.min)} Uhr${foto.pappe ? '' : `, Sitz ${von}`}`, y1 + 24, 9);
   g.restore();
   function fahrt() {
   const [oben, unten, art] = GRUND[x], G = g.createLinearGradient(0, 0, 0, h); G.addColorStop(0, oben); G.addColorStop(1, unten); g.fillStyle = G; g.fillRect(0, 0, w, h);

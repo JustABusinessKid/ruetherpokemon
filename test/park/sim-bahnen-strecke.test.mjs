@@ -126,6 +126,19 @@ test('Abnahme 6: keine Stütze auf Wegen, in fremden Gebäuden oder im Wasser', 
   assert.deepEqual(v, []);
 });
 
+// Was auf der Karte zu sehen ist: Der Maler setzt eigene Stützen (tools/park/render.py, v_dschungel_dinge.py), nicht die der Simulation. Neu ausgeben: python tools/park/wetterkarte.py stuetzen
+test('Abnahme 6: auch die gemalten Stützen stehen mit keinem Fuß auf Wegen und Türen, in fremden Gebäuden oder im Wasser', (t) => {
+  const M = lies('data/stuetzen.json'), v = [], zahl = {}; let n = 0, fuesse = 0, groesste = 0;
+  assert.deepEqual(Object.keys(M).sort(), PARK.bahnen.filter((b) => !DURCH[b.id].includes('polarhalle')).map((b) => b.id).sort());
+  for (const [id, l] of Object.entries(M)) for (const [x, y, h, F_] of l) {
+    n++; zahl[id] = (zahl[id] || 0) + 1; assert.equal(F_.length, id === 'bahn-schweber' ? 1 : 2);
+    for (const [fx, fy] of F_) { fuesse++; const c = R[Math.floor(fy)][Math.floor(fx)]; if ('.,:=_+DPW'.includes(c)) v.push(`${id} ${fx}/${fy} steht auf „${c}“`); const o = Object.entries(PARK.orte).find(([k, o]) => o.hoehe && !DURCH[id].includes(k) && drin(fx * F, fy * F, o.umriss)); if (o) v.push(`${id} ${fx}/${fy} steht in ${o[1].name}`); }
+    const P = PARK.bahnen.find((b) => b.id === id).linie.map((p) => [p[0], p[1], 0]), nah = Math.min(...P.map((p, i) => zurStrecke([x * F, y * F, 0], P[i ? i - 1 : P.length - 1], p))); groesste = Math.max(groesste, nah); if (nah > 0.5) /* gemalt ist die Linie des Auftrags, ohne die gemeldeten Verschiebungen */ v.push(`${id} ${x}/${y} trägt nichts, das Gleis ist ${r2(nah)} m weit weg`);
+  }
+  t.diagnostic(`${n} gemalte Stützen mit ${fuesse} Füßen (${Object.entries(zahl).map(([id, k]) => `${id} ${k}`).join(', ')}): ${v.length} Verstöße, höchstens ${r2(groesste)} m neben dem gemalten Gleis`);
+  assert.ok(n >= 155); assert.deepEqual(v, []);
+});
+
 // Abstand eines Orts zur Strecke a–b
 const zurStrecke = (p, a, b) => { const v = b.map((x, k) => x - a[k]), l = v.reduce((s, x) => s + x * x, 0), t = l ? Math.max(0, Math.min(1, v.reduce((s, x, k) => s + (p[k] - a[k]) * x, 0) / l)) : 0; return Math.hypot(...p.map((x, k) => x - a[k] - t * v[k])); };
 

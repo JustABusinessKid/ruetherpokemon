@@ -26,7 +26,13 @@ Alle 14 Fahrgeschäfte zum Zusehen und Mitfahren. Rechenkern: `js/park/sim/bahne
 - **Gewitter während der Fahrt:** Durchsage im Zug, die Runde geht zu Ende, danach steigt keiner mehr ein.
 - **Aussteigen** auf dem Feld des Bahnsteigs neben der Schiene (`ausstieg(b)` in `plan.js`, Feld in `aus[2]`).
 - **Eigenes Boot:** in Bootsbahnen breiter gemalt, damit die Gesichter darin sitzen (`SCHMAL` in `js/park/bild/bahnen.js`).
-- **Leuchtturm** fährt für Hotelgäste auch von 20:30 bis 23 Uhr, bei Gewitter nicht.
+- **Messlatten** (`LATTEN`, `maleLatte` in `kulisse.js`) an den neun Bahnen mit Mindestgröße.
+- **Bootslift:** Der Schacht läuft im Bild nach unten weg (`maleSchacht`), oben gehört das Boot schon zur Außenkarte (`drin[0]` = 73,55 m), die Kamera zieht kurz auf.
+- **Vorladen:** `voraus` holt die Kartenstücke, die die Kamera in den nächsten 4,5 Fahrtsekunden zeigt (`bald`), höchstens 24 auf einmal, die nächsten zuerst. Sonst fährt man bei 90 km/h durch grobe Klötze.
+- **Vorhang:** Vor Leinwand, Schacht und Fenster und im Dunkeln malt `blick().vorhang` das eigene Fahrzeug über alles andere (`deckt`: 1 dunkel, 2 davor, 3 blendendes Licht bis zum Kartenwechsel).
+- **Anzeige:** Tempo, Höhe und g-Kraft auf allen 14 Bahnen, das g mit echtem Minus (`gText` in `foto.js`). Geraffte Fahrten zeigen das sichtbare Tempo (`sichtbar` in `lauf.js`).
+- **Leuchtturm:** Oben zieht die Kamera einmal über alle vier Welten (`ausblick`, `RUNDE`), unten am Fenster steht, welche. Er fährt für Hotelgäste auch von 20:30 bis 23 Uhr, bei Gewitter nicht. Seine Gondel ist geschlossen (`dach`).
+- **Kartenwechsel:** Verfällt er, weil gerade eine andere Karte lädt, bittet die Fahrt alle vier Sekunden noch einmal darum. Schon das erste Bild drüben zeigt die Bahn (`ersterBlick`); die Ansicht lädt dort, wohin die Welt schaut (`js/quest/view.js`).
 
 ## Kennungen für andere
 
@@ -50,12 +56,12 @@ Alle 14 Fahrgeschäfte zum Zusehen und Mitfahren. Rechenkern: `js/park/sim/bahne
 - `eintrag.male(canvas, k)`: Albumbild zur Laufzeit. `unit.versteckt`: eine Bildschicht zeichnet ihn selbst. `blick().zoom`: eigener Ausschnitt.
 - Solange eine Aktivität mit `quer` läuft, trennt sich die Gruppe nicht und reist nicht („Erst ankommen …“). `aktivitaet.darfAb(k)` → `false`: Hier steigt keiner aus, den Grund sagt sie selbst.
 - `schlange.platz(i, gast)` → `[x, y]`: Solange die Gruppe ansteht, bestimmt das Paket, wo der i-te steht. Wer in der Schlange etwas wollte, fragt nach dem Einsteigen nicht weiter.
-- `blick().ohneSchilder`: Raumnamen aus. `quelle.breit`: gemaltes Bild über die ganze Breite des Blatts (768 × 576).
+- `blick().ohneSchilder`: Raumnamen aus. `blick().ohneBlasen`: Sprechblasen aus. `blick().vorhang(g, c)`: malt nach allem anderen; `v.ohneNamen()` leert davor Namen und Blasen der Karte. `quelle.breit`: gemaltes Bild über die ganze Breite des Blatts (768 × 576).
 - Test: `test/park/bahnen-rahmen.test.mjs`, für die Schlange auch `bahnen-mitfahren.test.mjs`.
 
 ## Annahmen
 
-In `ANNAHMEN.md`, Zeilen `bahnen-1` bis `bahnen-22`.
+In `ANNAHMEN.md`, Zeilen `bahnen-1` bis `bahnen-35`.
 
 ## Messwerte
 
@@ -69,7 +75,7 @@ In `ANNAHMEN.md`, Zeilen `bahnen-1` bis `bahnen-22`.
 
 - Die Menge um die fünf Figuren ist gemalt: Man kann sie nicht ansprechen. Becher vom Wagen halten nur die Gemalten.
 - Das Bild im Mitfahr-Pass ist umsonst. Den Stand mit Fotograf und Bildschirm, den Abzug auf Papier und die Rahmen der Suite führt `shops`, die Fotoseite und den Chat `parkapp`; beide lesen `bildVon(k, x)` und malen mit `maleFoto` (`js/park/bahnen/foto.js`).
-- Mini-Fabrik, Eiswand, Tempelpfad und Forschungslager sind keine der 14 Bahnen und hier nicht gebaut.
+- Mini-Fabrik (`js/park/maschinen/fabrik.js`, `klettern.js`), Eiswand (`js/park/polar/wand.js`), Tempelpfad (`js/park/dschungel/pfad.js`) und Forschungslager (`js/park/polar/lager.js`) sind keine der 14 Bahnen und in ihren Welten gebaut.
 - Auf einem echten Handy noch nicht gespielt.
 
 ## Fehler im Rechenkern (nicht geändert)

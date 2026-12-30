@@ -134,7 +134,7 @@ function stoere(r, f, abs, z, U, ctx, imLauf) {
 }
 function beauftrage(r, f, abs, ctx, was) {
   r.auftrag = was; r.rest = r.defekt ? r.defekt.minuten : r.s === 'notstopp' ? P.quittung : 1; r.phase = 'Technik arbeitet';
-  melde(ctx, f, abs, 'technik', 1, `Zwei Techniker sind an ${f.name}: ${r.defekt ? r.defekt.teil : 'Prüfung vor Ort'}, etwa ${r.rest} Minuten.`);
+  melde(ctx, f, abs, 'technik', 1, `${f.name}: Zwei Techniker sind vor Ort. ${r.defekt ? r.defekt.teil : 'Prüfung'}, etwa ${r.rest} Minuten.`);
 }
 
 function minute(z, f, i, abs, U, ctx) {
@@ -198,7 +198,7 @@ function betreibe(z, r, f, i, abs, U, ctx) {
   // Schlange: vom Modul gaeste, sonst Vorgabe aus der Verteilung am Spitzentag (3.600 Wartende, nach Leistung der Fahrgeschäfte)
   if (um.schlange !== null) r.q = um.schlange; else r.q += (WARTEND * f.tabelle / WARTENDE * kurveBei(P.andrang, abs % 1440) * f.tabelle / Math.max(1, l.gaeste) - r.q) / 15;
   const mit = Math.min(je, r.q); r.voll = je ? mit / je : 0; r.gaeste += mit; r.fahrten += l.abfahrten / 60; r.ver = Math.min(1, r.ver + f.jeFahrt * l.abfahrten / 60);
-  if (r.ver >= P.warnung && !r.gemeldet) { r.gemeldet = true; melde(ctx, f, abs, 'wartung-faellig', 1, `Die Sensoren an ${f.name} melden Verschleiß: Vibration ${de(sensoren(r).vibration)} mm/s. Wartung ist fällig.`); }
+  if (r.ver >= P.warnung && !r.gemeldet) { r.gemeldet = true; melde(ctx, f, abs, 'wartung-faellig', 1, `${f.name}: Die Sensoren melden Verschleiß, Vibration ${de(sensoren(r).vibration)} mm/s. Wartung ist fällig.`); }
   const d = Math.max(0, r.ver - 0.5);
   if (wurf(z.wurf, abs, i) < (1 + 30 * d * d) / (P.stoerungTage * (OEFFNUNG.bis - OEFFNUNG.von))) stoere(r, f, abs, z, U, ctx, true);
 }
@@ -253,13 +253,13 @@ function einzeln(z, r, f, b, abs, U, ctx) {
       if (r.wetter && abs - z.blitz < RUHE) { if (!r.fern) return [false, `Der letzte Blitz ist ${abs - z.blitz} Minuten her. Freigabe erst nach ${RUHE} Minuten.`]; } else r.wetter = false;
       r.fern = ''; sperre(r, f, stopp || (r.wetter ? 'Gewitter' : ''), abs, U, ctx); return [true, r.sperre ? `Fernstopp aufgehoben, ${f.name} bleibt zu: ${r.sperre}.` : r.zu ? `Sperre aufgehoben. ${f.name} bleibt geschlossen.` : `${f.name} ist frei.`];
     }
-    case 'notstopp': { if (r.s !== 'offen') return [false, `${f.name} fährt gerade nicht.`]; r.fest = anBord(r, f); setze(r, abs, 'notstopp', 'Notstopp am Bedienstand'); akte(r, abs, 'Notstopp'); melde(ctx, f, abs, 'notstopp', 3, `Notstopp an ${f.name}. ${f.halten}, ${r.fest} Gäste an Bord.`, { festsitzend: r.fest }); return [true, `Notstopp: ${f.name} steht.`]; }
+    case 'notstopp': { if (r.s !== 'offen') return [false, `${f.name} fährt gerade nicht.`]; r.fest = anBord(r, f); setze(r, abs, 'notstopp', 'Notstopp am Bedienstand'); akte(r, abs, 'Notstopp'); melde(ctx, f, abs, 'notstopp', 3, `Notstopp: ${f.name}. ${f.halten}, ${r.fest} Gäste an Bord.`, { festsitzend: r.fest }); return [true, `Notstopp: ${f.name} steht.`]; }
     case 'technik': case 'neustart': {
       if (!steht) return [false, r.s === 'offen' ? `${f.name} läuft.` : r.sperre ? `${f.name} ist gesperrt: ${r.sperre}.` : `${f.name}: Hier ist nichts zu reparieren.`];
       if (r.auftrag) { r.auftrag = b.art; return [true, `Die Technik arbeitet schon, noch ${r.rest} Minuten.`]; }
       beauftrage(r, f, abs, ctx, b.art); return [true, `${r.defekt ? `${r.defekt.teil}: Die Technik braucht ${r.rest} Minuten.` : `Prüfung vor Ort, ${r.rest} Minuten.`}${b.art !== 'neustart' ? '' : r.zu ? ' Danach bleibt sie geschlossen.' : ' Danach fährt die Bahn wieder an.'}`];
     }
-    case 'evakuierung': { if (r.s === 'evakuierung') return [false, `${f.name} wird schon geräumt.`]; if (!r.fest) return [false, `An ${f.name} sitzt niemand fest.`]; raeume(r, f, abs, ctx, 'Notfall- und Evakuierungsteam'); return [true, `Räumung läuft: ${r.fest} Gäste, etwa ${r.rest} Minuten.`]; }
+    case 'evakuierung': { if (r.s === 'evakuierung') return [false, `${f.name} wird schon geräumt.`]; if (!r.fest) return [false, `${f.name}: Hier sitzt niemand fest.`]; raeume(r, f, abs, ctx, 'Notfall- und Evakuierungsteam'); return [true, `Räumung läuft: ${r.fest} Gäste, etwa ${r.rest} Minuten.`]; }
     case 'wartung': { // sofort beginnt sie in der nächsten Minute, auch während der Wettersperre; sonst sagt die Antwort, was vorher kommt
       if (r.s === 'wartung') return [false, `${f.name} wird gerade gewartet.`];
       if (!b.sofort) { r.wart = 'nacht'; return [true, `${f.name}: Wartung in der nächsten Nacht${steht ? ', sobald sie repariert ist' : ''}.`]; }

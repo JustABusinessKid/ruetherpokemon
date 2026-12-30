@@ -2753,6 +2753,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   // >>> ibiza:welt  was die Weltebene von der Ansicht braucht
   const weltApi = { get st() { return st; }, leute: () => leute, rt: () => rt, pegel: () => (wxNass && wx?.level) || 0, waten: (x, y, k) => { if (wx?.level > 0 && wxNass) wadeDraw(g, x * TILE, y * TILE, depthAt(x * TILE, y * TILE, wx.level), rt, k); } /* ibiza:missionen: auch die Figuren der Welt stehen im Wasser */, TILE, stage, el, msg, img, loadImg, faceFrame, upos, label: (x, y, t, c, n) => label(x, y, t, c, n),
     // Platz für eine Sprechblase der Welt (Weltpixel): Namen, die darunter lägen, fallen in diesem Bild weg
+    ohneNamen: () => { labels = []; weltBlasen = []; }, // eine Bildschicht deckt das ganze Bild ab (blick().vorhang): Namen und Blasen darunter gibt es in diesem Bild nicht
     decke: (x0, y0, x1, y1) => { weltBlasen.push({ x: (x0 - cam.x) * zoom + vw / 2, y: (y0 - cam.y) * zoom + vh / 2, w: (x1 - x0) * zoom, h: (y1 - y0) * zoom }); labels = labels.filter(l => { const hw = (l.t.length * l.size * 0.3 + 2) / zoom, hh = (l.size / 2 + 2) / zoom; return l.wx + hw < x0 || l.wx - hw > x1 || l.wy + hh < y0 || l.wy - hh > y1; }); },
     sagt: (i, t, ms) => say({ u: i }, t, ms),
     lichtEl: { licht: $('.q-licht'), himmel: $('.q-himmel') }, get cam() { return cam; }, get zoom() { return zoom; }, wolken: () => (wx ? clamp(wx.dark) : 0),
@@ -2838,7 +2839,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     wxFrame(true); // Wetter und Pegel dieser Karte: Die Regel der Statisten rechnete sonst mit dem Wasser der vorigen
     welt = world?.betritt(st, weltApi) || null; // ibiza:welt
     if (!welt) for (const s of ['.q-licht', '.q-himmel']) $(s).classList.add('hidden'); // die Nacht bleibt auf der Insel
-    if (welt) { sel = welt.wer?.() || st.units.map(u => u.i); const u = st.units[sel[0]]; cam = { x: u.x * TILE, y: u.y * TILE }; /* die Welt hat die Gruppe vielleicht versetzt (Bett, Boot) */ resize(); } // ibiza:welt  im Urlaub geht die Gruppe zusammen. Die Welt blendet Kopf- und Fußleiste aus: Geschah das im selben Bild, merkte der ResizeObserver nichts, und das Bild war gestaucht
+    if (welt) { sel = welt.wer?.() || st.units.map(u => u.i); const u = welt.blick?.() || st.units[sel[0]]; cam = { x: u.x * TILE, y: u.y * TILE }; /* die Welt hat die Gruppe vielleicht versetzt (Bett, Boot) oder schaut gleich woandershin (Fahrt über einen Kartenwechsel): Dort wird geladen und gezeigt */ resize(); } // ibiza:welt  im Urlaub geht die Gruppe zusammen. Die Welt blendet Kopf- und Fußleiste aus: Geschah das im selben Bild, merkte der ResizeObserver nichts, und das Bild war gestaucht
     if (mapCv.baked) { // v23: gröbste Stufe und der Startausschnitt sind da, bevor die Karte erscheint (höchstens 5 s warten, danach füllt es nach)
       const w0 = vw / zoom + 2 * TILE, h0 = vh / zoom + 2 * TILE;
       const bis = performance.now() + 5000;

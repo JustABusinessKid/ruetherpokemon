@@ -63,12 +63,6 @@ export const NACHLAUF = 6; // Parkminuten: dreißig Sekunden, so lange hat man f
 export const rad = (L, s, n) => Math.max(0, (s?.flags?.[M(`rad-${n}`)] ?? 0) - absMin(L)); // so viele Minuten läuft es noch
 export const alleDrei = (L, s) => RAEDER.every(r => rad(L, s, r.n) > 0);
 export const kinderFahren = (L, s) => L.min >= 550 && L.min < 1140 && (Math.floor(L.min / 4) % 2 === 0 || rad(L, s, 2) > 0); // Lorenkarussell: vier Minuten Fahrt, vier Minuten ein- und aussteigen; am Kupferrad gedreht, fährt es weiter
-// Drei Rutschen: at = hier tippt man, von/nach = gemalte Rutschbahn (Felder), aus = hier steht man auf, weg = dahin rennen die Kinder zurück
-export const RUTSCHEN = [
-  { id: 'rutsche', name: 'Blaue Rutsche', at: [203, 356], von: [204.3, 354.8], nach: [208.6, 359.2], aus: [209, 360], weg: [203.6, 357] },
-  { id: 'rutsche-messing', name: 'Messingrutsche', at: [207, 349], von: [206.2, 347], nach: [211.4, 348.1], aus: [212, 348], weg: [210.8, 350.3] },
-  { id: 'rutsche-rot', name: 'Rote Rutsche', at: [209, 355], von: [210.7, 354.6], nach: [211.5, 358.4], aus: [212, 359], weg: [209.4, 355.1] }];
-export const RUTSCHT = { r: null, neu: false }; // wer gerade rutscht: Die Regel (fabrik.js) meldet es, die Bildschicht lässt die Gesichter hinuntergleiten
 export const STANZT = 3; // so lange braucht die Fabrik für eine Marke
 export const stanzt = (L, s) => { const a = absMin(L) - (s?.flags?.[M('fabrik')] ?? -1e9); return a >= 0 && a < STANZT ? a / STANZT : null; };
 

@@ -1,7 +1,7 @@
 """Was das Wetter zur gebackenen Parkkarte braucht. Backt in eigene Ordner und fasst art/ibiza/in-park/ nicht an. Vorher: export PYTHONIOENCODING=utf-8
   python tools/park/wetterkarte.py schnee [prozesse]       liegender Schnee (art/park/karte-lage-schnee/), Rauch- und Dampfquellen, js/park/bild/karten.gen.js
   python tools/park/wetterkarte.py umland [prozesse]       Wald und Felder rings um die Karte (art/park/karte-lage-rand/), js/park/bild/karten.gen.js
-  python tools/park/wetterkarte.py stuetzen                hohe Achterbahnstützen (mit Blitzableiter), js/park/bild/karten.gen.js
+  python tools/park/wetterkarte.py stuetzen                hohe Achterbahnstützen (mit Blitzableiter), js/park/bild/karten.gen.js; alle gemalten Stützen mit ihren Füßen für den Test, tools/park/data/stuetzen.json
   python tools/park/wetterkarte.py feuer [prozesse]        Schalen und Fackeln ohne Flamme, für die Stunden davor und danach (art/park/karte-lage-kalt/), js/park/bild/karten.gen.js; vor nacht
   python tools/park/wetterkarte.py nacht [prozesse]        leuchtende Fenster, Laternen, Schilder, Flammen und die Lichtkarten (art/park/karte-lage-nacht/), js/park/bild/karten.gen.js
   python tools/park/wetterkarte.py ziele                   nur die Einschlagziele noch einmal (macht nass am Ende selbst)
@@ -201,6 +201,17 @@ def _schreibe(**neu):
     alt = _gen(); alt.update(neu); alt.pop("KETTEN", None); GEN.parent.mkdir(parents=True, exist_ok=True)
     GEN.write_text("// Erzeugt von tools/park/wetterkarte.py nicht von Hand ändern.\n// SCHNEE, UMLAND: Bildstücke wie bake (js/quest/boden.js); RAND: so viele Felder reicht das Umland über die Karte hinaus [links und rechts, oben und unten].\n// LATERNEN: x, y, kalt (0 | 1), … · BIRNEN der Lichterketten: x, y, … · FEUER: [x, y, Radius in Feldern, Farbe, 1 = Flamme | 0 = Glut] · PFUETZEN: x, y, halbe Breite, … · ZIELE des Blitzes: x, y in halben Feldern, Art (0 Dach, 1 Krone, 2 Wasser), …\n// QUELLEN: [x, y, Breite] der Öffnung in Weltpunkten: esse (Hausschornstein), schlot (Fabrik), ventil (Dampf)\n"
                    + "".join(f"export const {k} = {json.dumps(v, separators=(',', ':'))};\n" for k, v in sorted(alt.items())), encoding="utf-8", newline="\n"); print(GEN.name, GEN.stat().st_size // 1024, "KB")
+
+
+def gemalte_stuetzen():
+    """{Bahn: [[x, y, Höhe, [[Fuß x, Fuß y], ...]]]} in Feldern: jede Stütze, die k_bahn._stuetze auf die Karte malt (Gerüst und die Felsen des Dschungels)"""
+    import k_bahn as KA, v_dschungel_dinge as DD
+    aus = {}
+    for b in R.FREIE_BAHNEN:
+        seil = KA.FARBEN[b].get("art") == "seil"; aus[b] = []
+        for x, y, w, h in R.stuetzen(b) + (DD._stuetzen(b) if b in ("bahn-inka", "bahn-familie", "bahn-schweber") else []):
+            e = 0 if seil else (KA.SPUR + 14 + min(16, h * .8)) / TP; aus[b].append([round(x, 2), round(y, 2), round(h, 1), [[round(x - math.sin(w) * v, 2), round(y + math.cos(w) * v, 2)] for v in ((0,) if seil else (-e, e))]])
+    return aus
 
 
 def alles(procs=3):
@@ -576,7 +587,7 @@ if __name__ == "__main__":
     elif a and a[0] == "feuer": feuer(int(a[1]) if len(a) > 1 else 3)
     elif a and a[0] == "ziele": _schreibe(ZIELE=ziele())
     elif a and a[0] == "umland": umland(int(a[1]) if len(a) > 1 else 3)
-    elif a and a[0] == "stuetzen": _schreibe(STUETZEN=sorted({(round(x, 1), round(y, 1), round(h)) for b in R.FREIE_BAHNEN for x, y, w, h in R.stuetzen(b) if h >= 9}, key=lambda q: (q[1], q[0])))      # Einschlagziele
+    elif a and a[0] == "stuetzen": (K.ROOT / "tools/park/data/stuetzen.json").write_text("{" + ",\n".join(f"{json.dumps(b)}: {json.dumps(s)}" for b, s in gemalte_stuetzen().items()) + "}\n", encoding="utf-8", newline="\n"); _schreibe(STUETZEN=sorted({(round(x, 1), round(y, 1), round(h)) for b in R.FREIE_BAHNEN for x, y, w, h in R.stuetzen(b) if h >= 9}, key=lambda q: (q[1], q[0])))      # Einschlagziele
     elif a and a[0] == "umlandprobe": _umland_haken(); B.view(*(float(v) for v in a[1:5]), float(a[5]), a[6])
     elif a and a[0] == "probe": probe(*(float(v) for v in a[1:5]), a[5])
     else: print(__doc__)

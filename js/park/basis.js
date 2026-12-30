@@ -53,7 +53,7 @@ export default {
   },
   umwelt: [
     { wenn: { draussen: true, wetter: 'schoen', zeit: ['10:00', '18:00'] }, wirkt: { nass: -60 } },
-    { wenn: { draussen: true, schatten: false, wetter: 'regen' }, wirkt: { nass: 300 } },
+    { wenn: [{ draussen: true, schatten: false, wetter: 'regen' }, k => !k.gerade?.().some(t => t.akt?.fahrt?.b.dach && t.akt.fahrt.wer.includes(k.s.wer))], wirkt: { nass: 300 } },
   ],
   nacht: ibiza.nacht, // der Kater
   figuren, wachen, schichten: [...bild, wcSchild, verstecke, fuge],

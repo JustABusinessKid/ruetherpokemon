@@ -29,7 +29,7 @@ const EINTRAEGE = [
   ['karussell', 'Schneller, schneller', 'Dreimal am Kupferrad gedreht. Vier Kinder sind heiser.', 'Am Karussellrad der Mini-Fabrik nicht aufhören.'],
   ['fontaene', 'Erst drehen, dann nass', 'Das Pumpenrad wirkt sofort. Auch auf den, der daneben steht.', 'Das Pumpenrad der Mini-Fabrik drehen, während einer am Wasser steht.'],
   ['helfer', 'Bezahlt wird in Zucker', 'Ein Kind dreht für uns. Es hat eine Uhr.', 'Emil und Frieda in der Mini-Fabrik arbeiten nicht umsonst.'],
-  ['rutsche', 'Von drei bis neunundneunzig', 'Blaue Rutsche, oben eng, unten Sand.', 'In der Mini-Fabrik gibt es ein Alterslimit. Nach oben.'],
+  ['rutsche', 'Von drei bis neunundneunzig', 'Das Kletternetz hinauf, eine von drei Rutschen hinunter. Unten Sand.', 'In der Mini-Fabrik gibt es ein Alterslimit. Nach oben.'],
   ['rutschen', 'Messing, Blau, Rot', 'Alle drei Rutschen, unten jedes Mal Sand. Die Hose zählt mit.', 'Die Mini-Fabrik hat drei Rutschen. Eine reicht nicht.'],
   ['punkt', 'Ihr steht hier', 'Unter dem roten Punkt ist noch ein roter Punkt.', 'Am Verteilerplatz den gedruckten Plan genau ansehen.'],
   ['kessel', 'Kessel ohne Anschluss', 'Kein Rohr, kein Kabel, kein Feuer. Der Zeiger springt trotzdem, den halben Tag. Es fragt nur nie einer, warum.', 'Neben der Turbinenhalle steht ein kupferner Kessel. Sein Zeiger weiß mehr als die Tafel.'],

@@ -7,7 +7,7 @@ import { darfVor, loese } from '../parkapp/fenster.js';
 import bild, { spritze, strahl, tablett, versorge } from '../bild/bahnen.js';
 import { ALLE, ausstieg, dauer, fahrzeit, sekBeiMeter } from './plan.js';
 import * as Lauf from './lauf.js';
-import { bildVon, cleanBild, maleFoto } from './foto.js';
+import { bildVon, cleanBild, gText, maleFoto } from './foto.js';
 import { ANSAGE } from './szenen.js';
 import { platz } from './kulisse.js';
 import { BUH, DANKE, GAST, NEIN_VIKTOR, RAUS, STATION } from './worte.js';
@@ -57,7 +57,7 @@ const rede = b => { const S = STATION[b.x], PLATZ = N(`platz-${b.x}`), WARTE = {
       { text: 'Den Wartenden Kakao ausgeben', wenn: k => (k.s.ruf[RUF] || 0) < 0 && k.s.einmal[N('kakao')] !== k.l.tag, sagt: 'Ein Wagen kommt durch die Reihe, für jeden ein Becher. Ganz vorn klatscht einer, dann noch einer.', wirkung: k => { versorge(b.x); wirke({ einmal: N('kakao'), ruf: { [RUF]: 6 }, laune: 3, effekt: { art: 'jubelt', karte: b.halle, at: b.reihe[1], r: 8 }, tagebuch: 'Der Schlange Kakao ausgegeben. Sie klatscht wieder.' }, k); } },
       { text: 'Was erwartet uns?', weiter: N(`was-${b.x}`) }, SPAETER] },
     { id: N(`stur-${b.x}`), nur: true, sagt: '„Hinten ist Platz. Oder Sie geben einen aus.“', wahl: [WARTE, SPAETER] },
-    { id: N(`was-${b.x}`), nur: true, sagt: `„${S.kurz} ${S.mut}“`, wahl: [{ ...WARTE, wenn: k => !zu(k, b) }, SPAETER] },
+    { id: N(`was-${b.x}`), nur: true, sagt: `„${S.kurz} ${S.mut} ${b.groesse === 'keine' ? 'Mit darf jeder, egal wie groß.' : `Mit darf man ab ${b.groesse}. Gemessen wird an der Latte, ohne Frisur.`}“`, wahl: [{ ...WARTE, wenn: k => !zu(k, b) }, SPAETER] },
     platzwahl(b),
   ]; };
 
@@ -95,7 +95,7 @@ const nachher = (b, danach) => k => { const F = zuletzt; if (!F) return; const A
   if (danach && F.fertig === 'ziel') { danach(k, F); return; }
   wirke({ sagt: F.fertig === 'steg' ? `Unten. Mit Helm. ${b.boot ? 'Das Boot' : 'Der Zug'} kommt ohne euch nach.` : F.fertig === 'not' ? 'Zurück in der Station, ganz langsam und ohne Strom.' : `${RAUS[b.x]}${!F.fotos.length ? '' : b.druck ? ' Euer Foto hängt am Fotodruck und klebt im Mitfahr-Pass.' : ' Das Foto klebt im Mitfahr-Pass.'}`,
     tagebuch: F.fertig === 'steg' ? `${b.name}: stehen geblieben. Zu Fuß über den Steg zurück.` : `Mitgefahren: ${b.name}.${F.wer.includes('viktor') && b.wasser ? ' Viktor auch. Er redet nicht darüber.' : ''}` }, k); };
-const stand = b => k => { const F = imGang(k); if (!F) return ''; if (F.stand === 'steg') return `Auf dem Steg · noch ${Math.max(0, Math.round(Lauf.hoehe(F)))} m`; const h = `${Math.round(F.z.ort[2])} m`.replace('-', '−'); /* im Schacht des Sturzes geht es unter null */ return F.stand === 'steht' ? `Steht · ${h}${F.team ? '' : ' · Team kommt'}` : `${Math.round(F.tempo)} km/h · ${h}${b.art === 'schiene' || b.x === 'wildwasser' ? ` · ${F.z.g.vertikal.toFixed(1).replace('.', ',')} g` : ''}`; };
+const stand = b => k => { const F = imGang(k); if (!F) return ''; if (F.stand === 'steg') return `Auf dem Steg · noch ${Math.max(0, Math.round(Lauf.hoehe(F)))} m`; const h = `${Math.round(F.z.ort[2])} m`.replace('-', '−'); /* im Schacht des Sturzes geht es unter null */ return F.stand === 'steht' ? `Steht · ${h}${F.team ? '' : ' · Team kommt'}` : `${Math.round(F.tempo)} km/h · ${h} · ${gText(F.z.g.vertikal)}`; };
 
 /** Die Fahrt als Aktivität. nachts(k) → Zusätze der Fahrt { dunkel: ohne Licht, kanister: Wasserkanister statt fremder Gäste, rufe }, danach(k, F): was nach dem Ziel statt des Ausstiegstexts geschieht, heim: wo man aussteigt, ab: Text beim Abbruch */
 export const mitfahrt = (b, { nachts, danach, heim = heimat(b), ab = 'Augen zu bis zum Schluss. Als ihr sie aufmacht, steht ihr am Ausstieg. Den Stempel gibt es nur fürs Hinsehen.', ...x } = {}) => ({

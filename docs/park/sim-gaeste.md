@@ -123,7 +123,7 @@ Meldungen von `sicherheit` mit `ziel: 'gaeste'` gibt `js/park/sim/bund.js` als B
 
 | Punkt | Messung | Wert | Urteil |
 |---|---|---|---|
-| 3 | Gassen und Plätze in den vier Welten | 24.091 m² von 24.600 m² (97,9 %); nach den Umrissen des Auftrags 24.353 m² | **nicht erreicht**, es fehlen 509 m² |
+| 3 | Gassen und Plätze in den vier Welten | 24.091 m² von 24.600 m² (97,9 %); nach den Umrissen des Auftrags 24.353 m² | **nicht erreicht**, es fehlen 509 m². Mit Türfeldern, getrennt an den Sektortoren; `karte.md` zählt ohne Türfelder in den Umrissen der Karte: 24.158 m² |
 | 3 | engste Stelle aller Wege | 3,84 m (Zugang Pyramide, 421,8/211,8) | erreicht |
 | 3 | Durchgänge unter 3,5 m | 0; dazu 17 Nischen mit 53 Feldern (Sackfelder am Rand und vor Türen, kein Durchgang) | erreicht |
 | 4 | 10.000 Gäste (9.979), 60 Minuten, Höchstwert | 1,19 Personen pro m² (Pfad der Ahnen 1); 30 Läufe: 1,1 bis 1,5 | erreicht, kein Abschnitt über 4 |

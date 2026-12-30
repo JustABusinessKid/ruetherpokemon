@@ -126,6 +126,11 @@ test('Fernstopp, Notstopp und die Zentrale des Moduls sicherheit', () => {
   lagen.netze = null; bis(z, ctx, 1, 795, 800); assert.equal(status(z, ctx, 'bahn-eis'), 'offen'); assert.deepEqual(M.pruefe(z, ctx), []);
 });
 
+test('Meldungen: Kein Name steht gebeugt im Satz („an Der Sturz der Maschine“), an keiner der 14 Bahnen', () => {
+  const [z, ctx] = offenUm(700), l = []; for (const bahn of ALLE) for (const art of ['evakuierung', 'notstopp', 'technik', 'neustart']) l.push(M.befehl(z, { art, bahn }, ctx).text); bis(z, ctx, 1, 700, 760); for (const r of Object.values(z.b)) r.ver = 0.9; bis(z, ctx, 1, 760, 840);
+  l.push(...ctx.ereignisse.map((e) => JSON.stringify(e))); for (const t of ['Notstopp: Der Sturz der Maschine.', 'Der Sturz der Maschine: Hier sitzt niemand fest.', 'Der Sturz der Maschine: Zwei Techniker sind vor Ort.', 'Der Sturz der Maschine: Die Sensoren melden Verschleiß']) assert.ok(l.some((q) => q?.includes(t)), `fehlt: ${t}`); for (const t of l) assert.doesNotMatch(t || '', /\b(an|An|in|In|bei|Bei|von|Von|zu|Zu|mit|Mit|auf|Auf) (Der|Die) /);
+});
+
 test('Räumung über Stege hält das Zeitziel (8, 12, sonst 6 Minuten)', (t) => {
   for (const id of ALLE) { const e = M.raeumung(id); t.diagnostic(`${M.FAHRGESCHAEFTE[id].name}: ${e.minuten} Minuten, Ziel ${e.ziel} (${e.wo})`); assert.ok(e.minuten <= e.ziel); }
   assert.equal(M.raeumung('bahn-dive').ziel, 8); assert.equal(M.raeumung('bahn-flug').ziel, 12); assert.equal(M.raeumung('bahn-inka').ziel, 6);
