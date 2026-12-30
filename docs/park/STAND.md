@@ -7,7 +7,7 @@ Abgehakt wird nur, was gebaut **und** geprüft ist. Nach einer Unterbrechung zue
 
 ## Lage
 
-Stand 29.12.2026, die drei Stränge `pk-bau`, `pk-bau-sim` und `pk-bau-bild` sind zusammengeführt. Dieser Abschnitt wird überschrieben, nicht verlängert; was war, steht in den Commits.
+Stand 30.12.2026, 17:30 Uhr: Die sechs Bereiche der Abnahme (`pk-a-bahnen`, `west`, `ost`, `gaeste`, `betrieb`, `rest`) sind gemischt, 531 von 539 Kästchen haben einen Beleg. Tests: 4.611 grün, 0 rot. Firefox ohne Fremdlast: 17 ms Bildabstand im Median, 95 % unter 20 ms in allen vier Welten. Dieser Abschnitt wird überschrieben, nicht verlängert; was war, steht in den Commits.
 
 **Steht und ist geprüft**
 
@@ -23,7 +23,7 @@ Stand 29.12.2026, die drei Stränge `pk-bau`, `pk-bau-sim` und `pk-bau-bild` sin
 - **Bildrate** (30.12.2026, 412 × 780, zweifache Pixeldichte, Rechner zu 85 bis 100 % fremd ausgelastet): Firefox 17 bis 18 ms Bildabstand im Median in allen vier Welten, in den Gängen und in fünf Innenräumen, stehend und beim Laufen; Schneesturm und Gewitter 26 bis 31 ms. Chromium vierfach gedrosselt ohne Grafikkarte schwankt mit der Fremdlast, drei Messungen: 18 bis 31, 11 bis 24 und 23 bis 56 Bilder je Sekunde im Stehen, 6 bis 28, 4 bis 22 und 16 bis 42 beim Laufen (die dritte bei 6 bis 60 % Last, ihr Gewitter 11 und 8), der Pool auf Ibiza in der ersten 21 und 15. Bildstufe „Mobil“ im Wechsel mit „Hoch“ gemessen: Gewitter 34 statt 25, sonst meist 50 bis 60 statt 19 bis 58, ein Ausreißer mit 13.
 - **Inhalt:** die 22 Pakete (`docs/park/welt.md`, „Pakete“) sind eingebaut und gemischt.
 
-**Nächster Schritt:** die offenen Kästchen unten; danach der zweite Durchgang und die Abnahmeliste in Stufe 13.
+**Offen:** acht Kästchen, jedes mit „fehlt: …“. Darunter die Messung am echten Smartphone (Abnahmepunkt 24) und 442 m² Gassenfläche, die das Raster nicht hergibt (Punkt 3).
 
 **Bekannte Fehler und Lücken**
 
@@ -682,8 +682,8 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 
 - [ ] Bildrate auf Laptop und Smartphone gemessen (Firefox), keine Fehler in der Konsole (fehlt: die Messung am echten Smartphone; Firefox am Rechner siehe „Lage“, keine Fehler in der Konsole)
 - [x] Selbsttest mit echten Messwerten als Testlauf (`test/park/`) (30.12.2026: 142 Dateien. Die 123 ohne `sim-`: 1.005 von 1.005 grün; die 19 der Rechenkerne zuletzt am selben Tag vor der Nacharbeit, alle grün)
-- [ ] Abnahmeliste Punkt für Punkt mit „fertig“ oder „fehlt“ (fehlt: die Punkte der fünf Bereiche, die gleichzeitig abgenommen werden; 22 bis 24 stehen)
-- [ ] Zweiter Durchgang: beide Dokumente erneut Zeile für Zeile gegen die Welt (fehlt: alles außer Auftrag Kapitel 14, 16, 17 und Detailbuch B, J, K; diese sind durchgegangen)
+- [x] Abnahmeliste Punkt für Punkt mit „fertig“ oder „fehlt“ (22 fertig; 3 und 24 fehlen, mit Grund)
+- [ ] Zweiter Durchgang: beide Dokumente erneut Zeile für Zeile gegen die Welt (belegt nur für Auftrag Kapitel 14, 16, 17 und Detailbuch B, J, K; fehlt: der Nachweis für die übrigen Kapitel, die Bereiche hatten ihn im Auftrag, nennen ihn im Bericht aber nicht)
 - [x] Abgabe: Startanleitung, Annahmen, Abweichungen, bekannte Schwächen, drei Verbesserungen mit der größten Wirkung (`README.md` und `docs/park/welt.md`, `ANNAHMEN.md`, Übertragungstabelle und „Lage“ oben, Verbesserungen hier)
   - Phase 2 als fertige Bahnen, Hotel und Restaurants statt Probestücken: eigene Karte im Berg, zwei Strecken, drei Betriebe.
   - Park bis Mitternacht: Tageswechsel in vier Rechenkernen auf 05:00 Uhr legen, dann läuft der Nachtpark bis 24 Uhr.
