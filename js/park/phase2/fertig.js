@@ -15,13 +15,14 @@ const klemm = (v, a = 0, z = 1) => Math.max(a, Math.min(z, v)), weich = q => { q
 const zwischen = (S, t) => { let i = 0; while (i < S.length - 2 && t > S[i + 1][0]) i++; const a = S[i], b = S[i + 1], q = weich((t - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, n) => v + (b[n + 1] - v) * q); };
 // Hier wird angetippt; daneben steht, wer dort arbeitet (index.js)
 export const ORT = { boote: [71, 306], ausblick: [77, 311], hotel: [64.6, 301.2], plateau: [60, 309.6], hinter: [49, 303], turm: [46, 301], felsen: [34, 306], grotte: [13.5, 309.2], bahn: [57, 333.2] };
+export const AUF = 510, BIS = 1410, offen = min => min >= AUF && min < BIS; // 08:30 bis 23:30: So lange steht an jeder Station jemand, davor und danach fährt nichts und kocht keiner
 const SCHLOT = MASSIV.schlot;
 const WEGE = [[[81.5, 262], [82, 302], [70, 310.6], [48, 311.6], [30, 311], [20, 312.6], [30, 311], [48, 311.6], [70, 310.6], [82, 302]], [[21, 313], [27, 322], [46, 320.6], [66, 320], [67.5, 311], [52, 311.4], [38, 311]], [[66, 330.4], [49, 330.2], [32, 330.6], [29, 322.5], [47, 321], [66, 320.6]]];
 const gast = (i, look = { kurz: false }) => ({ id: `phase2-gast#${i}`, def: { id: 'phase2-gast', look }, seed: 4100 + i * 137 });
 const LAEUFER = Array.from({ length: 30 }, (_, i) => ({ f: gast(i), P: WEGE[i % 3], ab: Math.floor(i / 6) * 19 + (i % 6 > 2 ? 0.9 : 0) + (i % 3) * 7, dx: (i % 6 > 2 ? 0.7 : 0), dy: rnd(i, 3) * 0.8 - 0.4 }));
 const REIHE = { bahn: [[62, 333.9, -1, 0, 9]], felsen: [[31, 305.2, -1, 0, 6]], turm: [[44.6, 299.6, -1, 0, 5]], boote: [[74.8, 305.4, 1, 0, 6]] }; // Warteschlangen: Kopf, Richtung, Leute
 const WARTET = Object.values(REIHE).flat().flatMap(([x, y, dx, dy, n], r) => Array.from({ length: n }, (_, i) => ({ f: gast(100 + r * 20 + i), x: x + dx * i * 0.85, y: y + dy * i * 0.85 + rnd(r, i) * 0.3 })));
-const KELLNER = gast(200, { hemd: '#F4EFE4', hose: '#20262B', haar: '#3A2A20', hand: 'tablett' });
+const KELLNER = gast(200, { hemd: '#F4EFE4', hose: '#20262B', haar: '#3A2A20', hand: 'tablett' }), GRILL = gast(202, { hemd: '#B8322A', hose: '#33302C', haar: '#E8B23A', hut: 'kappe', hand: 'tablett' }), STILLE = gast(201, { hemd: '#20262B', hose: '#3A4048', haar: '#C9572B', hand: 'tablett' }); // in der Grotte ist es Kiesewetter, am Feuer der Junge von Frau Funke, hinter dem Wasserfall eine, die kein Wort sagt
 FORMEN['phase2-fels'] = { l: 72, b: 50, sitze: [[12, -13], [12, 13], [-14, -13], [-14, 13]], male(g, o) { // Basalt mit Wasseradern, vorn ein Keil aus Fels
   const v = (f, l) => { g.fillStyle = f; g.beginPath(); l.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); }, R = (f, x, y, w, h) => { g.fillStyle = f; g.fillRect(x, y, w, h); };
   v('#3B444E', [[-34, -19], [-28, -24], [24, -24], [33, -14], [33, 14], [24, 24], [-28, 24], [-34, 19]]); v('#5A6672', [[-30, -17], [-26, -21], [22, -21], [28, -13], [-30, -10]]); R('#22282F', -24, -19, 46, 38); R('#3FC1D8', -33, -2, 66, 4); R('#A8ECF4', -20, -1, 12, 2); for (const x of [0, -26]) R('#7A3F2E', x, -20, 6, 40);
@@ -29,19 +30,29 @@ FORMEN['phase2-fels'] = { l: 72, b: 50, sitze: [[12, -13], [12, 13], [-14, -13],
 
 // ---------- was die Gruppe gerade tut ----------
 let geladen = false, Z = null; // { art, t, ids, wo?, von: [[x, y]], m, v }
-export const zustand = () => Z, HOEHLE = 58, SCHUB = 36, ZIMMER = 22, ESSEN = 16, VOR = 2.5;
-export const dauer = art => ({ bahn: VOR + BAHN.bahn.zeit + 1.5, felsen: VOR + BAHN.felsen.zeit + 1.5, turm: SCHUB, boote: HOEHLE, tisch: ESSEN, zimmer: ZIMMER })[art];
+export const zustand = () => Z, HOEHLE = 58, SCHUB = 36, ZIMMER = 22, ESSEN = 16, MAHL = 25, VOR = 2.5;
+export const dauer = (art, wo) => (wo === 'hinter' ? MAHL : ({ bahn: VOR + BAHN.bahn.zeit + 1.5, felsen: VOR + BAHN.felsen.zeit + 1.5, turm: SCHUB, boote: HOEHLE, tisch: ESSEN, zimmer: ZIMMER })[art]);
 export const los = (art, wo = null) => k => { Z = { art, wo, t: 0, m: 0, v: 0, ids: [...k.team], rufe: [] }; return 1; };
 export const aus = () => { if (Z?.units) for (const [u, x, y] of Z.units) { u.x = x; u.y = y; u.versteckt = false; u.path = []; u.goal = null; } Z = null; };
-const drinnen = () => Z?.art === 'boote' || Z?.art === 'zimmer' || Z?.wo === 'hinter';
-export const weit = () => (Z ? Math.min(1, Z.t / dauer(Z.art)) : 1); // das Blatt läuft mit dem Bild, auch wenn das Handy ruckelt
-const GAENGE = [['Suppe, sehr klar', '#D9B45A'], ['Forelle, im Vorbeifallen gefangen', '#C98F7A'], ['Moos. Es ist Petersilie.', '#5F9A4C'], ['Braten, vier Stunden geschmort', '#7A4326'], ['Eis vom Gipfel', '#EAF6FA']], gang = t => Math.max(0, Math.min(4, Math.floor(t / ESSEN * 5)));
-export const anzeige = () => (!Z ? '' : Z.art === 'tisch' ? `${gang(Z.t) + 1}. Gang: ${GAENGE[gang(Z.t)][0]}` : BAHN[Z.art] ? `${Math.round(Z.v * 3.6)} km/h · ${Math.round(Z.h || 0)} m hoch · ${(Z.v ? Z.g : 1).toFixed(1).replace('.', ',')} g` : Z.art === 'turm' ? (Z.t < 8 ? 'im Schacht' : `${Math.round(schubHoehe(Z.t))} m über dem Schlot`) : '');
+const drinnen = () => Z?.art === 'boote' || Z?.art === 'zimmer' || Z?.wo === 'hinter' || Z?.wo === 'grotte';
+export const weit = () => (Z ? Math.min(1, Z.t / dauer(Z.art, Z.wo)) : 1); // das Blatt läuft mit dem Bild, auch wenn das Handy ruckelt
+const GAENGE = [['Suppe, sehr klar', '#D9B45A'], ['Forelle, im Vorbeifallen gefangen', '#C98F7A'], ['Moos. Es ist Petersilie.', '#5F9A4C'], ['Braten, vier Stunden geschmort', '#7A4326'], ['Eis vom Gipfel', '#EAF6FA']], gang = t => Math.max(0, Math.min(4, Math.floor(t / MAHL * 5)));
+// Die Zeile unter dem Balken sagt, was gerade ist; der Satz darüber steht die ganze Fahrt und muss an jeder Stelle stimmen
+const HIER = { einfahrt: 'Hinter euch wird das Tageslicht kleiner', tropfstein: 'Im Tropfsteingang', leuchten: 'Auf dem leuchtenden See', geysire: 'Zwischen den Geysiren', wasserfall: 'Durch den Wasserfall', ausfahrt: 'Vor euch wird es wieder hell' };
+export function anzeige() {
+  if (!Z) return ''; const t = Z.t, B = BAHN[Z.art];
+  if (Z.art === 'tisch') return `${gang(t) + 1}. Gang: ${GAENGE[gang(t)][0]}`; if (Z.art === 'boote') return HIER[szeneBei(t)];
+  if (Z.art === 'turm') { const h = Math.round(schubHoehe(t)); return t < 4.5 ? 'Dunkel. Wasser tropft.' : t < 8 ? 'Unter euch holt jemand Luft.' : t > 28 && h < 2 ? 'Wieder im Schacht.' : `${h} m über dem Schlot${t > 11.4 && t < 15 ? '. Da hinten liegt der Hafen.' : ''}`; }
+  if (!B || t < VOR) return 'Die Bügel gehen zu'; const p = beiMeter(B, Z.m); if (!Z.v) return 'Angekommen';
+  return `${p.i < B.zug[1] ? 'Der Lift klackt · ' : B.imTunnel(p) ? 'Im Tunnel · ' : p.i > B.bremst[0] ? 'Bremse · ' : ''}${Math.round(Z.v * 3.6)} km/h · ${Math.round(p.h)} m hoch · ${p.g.toFixed(1).replace('.', ',')} g`;
+}
 export const schubHoehe = t => zwischen([[0, 0], [8, 0], [9.2, 62], [16.5, 62], [18, 10], [19.2, 46], [20.6, 6], [21.6, 32], [23, 3], [24, 18], [25.4, 1], [28, 9], [30, 0], [99, 0]], t)[0];
-const zug = (B, t, ab) => { const q = (t / 1000 + ab) % (B.zeit + 26); return { m: q < B.zeit ? beiZeit(B, q) : 0, q }; }; // der andere Zug fährt immer seine Runde
-const zuege = c => [['bahn', 0], ['felsen', 9]].map(([id, ab]) => { const B = BAHN[id], eigen = Z?.art === id, m = eigen ? Z.m : zug(B, c.t, ab).m; return { id, B, eigen, m, W: wagen(B, m) }; });
+// Was ohne die Gruppe fährt: Nach Feierabend läuft die angefangene Runde noch zu Ende, dann ruht es bis halb neun. Bei Gewitter steht alles gleich, und danach geht es mit der nächsten Runde weiter
+const ruht = {}, pause = (id, q, bis, c) => { const sturm = !!c.L.wetter?.gewitter; return (ruht[id] = sturm || !offen(c.L.min) ? !!(ruht[id] || sturm || q >= bis || c.L.min < AUF || c.L.min > BIS + 16) : !!(ruht[id] && q < bis)); };
+function zug(B, c, ab) { const q = (c.t / 1000 + ab) % (B.zeit + 26); return pause(B.id, q, B.zeit, c) ? { m: 0, q: B.zeit + 9 } : { m: q < B.zeit ? beiZeit(B, q) : 0, q }; }
+export const zuege = c => [['bahn', 0], ['felsen', 9]].map(([id, ab]) => { const B = BAHN[id], eigen = Z?.art === id, m = eigen ? Z.m : zug(B, c, ab).m; return { id, B, eigen, m, W: wagen(B, m) }; });
 const TAL = BAHN.bahn.taeler.map(i => { const p = beiMeter(BAHN.bahn, BAHN.bahn.nach(i)); return { m: p.m, x: p.x, y: p.y, t: p.t }; });
-const hoch = (c, tal) => { const q = Z?.art === 'bahn' ? Z.t - VOR : zug(BAHN.bahn, c.t, 0).q, d = q - tal.t + 0.5; return d > 0 && d < 3.2 ? Math.min(1, d * 3) * klemm((3.2 - d) / 1.6) : 0; };
+const hoch = (c, tal) => { const q = Z?.art === 'bahn' ? Z.t - VOR : zug(BAHN.bahn, c, 0).q, d = q - tal.t + 0.5; return d > 0 && d < 3.2 ? Math.min(1, d * 3) * klemm((3.2 - d) / 1.6) : 0; };
 const klang = (c, ton) => wirke({ ton }, c.kx()), SPLASH = [{ f: 2200, f2: 300, type: 'sawtooth', t: 0.5, g: 0.05 }, { f: 160, f2: 60, type: 'triangle', t: 0.6, g: 0.14 }];
 
 // ---------- Schienen: Schwellen, zwei Schienen, Stützen bis auf den Fels ----------
@@ -75,7 +86,10 @@ function fall(g, c, [x0, x1, y0, y1], nr, dicht = 1) {
 function glitzern(g, c) { // Lichter auf den Seen und Ringe, wo etwas springt
   const T = c.TILE; MASSIV.seen.forEach(([x, y, a, b], s) => { if (!imBild(c.view, x, y, a + 2)) return; for (let i = 0, n = Math.min(60, a * b / 3); i < n; i++) { const q = (c.t / 2800 + rnd(i, s, 1)) % 1, w = rnd(i, s, 2) * 6.28, r = Math.sqrt(rnd(i, s, 3)) * 0.8; g.globalAlpha = Math.sin(q * Math.PI) * 0.75; g.fillStyle = i % 3 ? '#BFE9F4' : '#FFFFFF'; g.fillRect(Math.round((x + Math.cos(w) * a * r) * T + q * 16), Math.round((y + Math.sin(w) * b * r) * T), 10 + (i % 5) * 4, 2); } }); g.globalAlpha = 1;
 }
-const TISCHE = [TISCH.grotte, TISCH.plateau, [9.9, 302.3], [16.7, 302.1], [66, 307.4], [56.6, 308.4]];
+const TISCHE = [TISCH.plateau, TISCH.grotte, [9.9, 302.3], [16.7, 302.1], [66, 307.4], [56.6, 308.4]]; // am ersten sitzt die Gruppe, an den anderen Gäste
+const ESSER = TISCHE.slice(1).flatMap(([x, y], i) => [-1, 1].map(s => ({ f: gast(220 + i * 2 + (s > 0)), x: x + s * 0.95, y: y + 0.12, dx: -s })));
+const STEINE = [[14.9, 307.3], [14.3, 306.5], [13.9, 305.7]]; // vom Ufer zur mittleren Insel vor der Höhle
+const zuGast = c => c.L.min >= 540 && c.L.min < 1380 && !c.L.wetter?.gewitter; // Gäste kommen eine halbe Stunde nach dem Personal und gehen eine halbe Stunde davor
 const GEYSIRE = [[26, 366, 11, 0], [58, 368, 9, 17], [44, 389, 12, 31], [70, 385, 8, 44]]; // im großen See, reihum
 const geysir = (t, ab) => { const q = (t / 1000 + ab) % 58; return q < 6 ? Math.sin(q / 6 * Math.PI) : 0; };
 
@@ -131,23 +145,41 @@ function vorhang(g, c, t) { // von innen: Fels ringsum, davor fällt das Wasser,
   for (let i = 0; i < 16; i++) { g.globalAlpha = 0.10 + 0.08 * Math.sin(t * 2.4 + i * 1.7); R('#BFE9F4', 40 + rnd(i, 12) * 320 + Math.sin(t + i) * 12, by + 26 + rnd(i, 13) * 130, 40 + rnd(i, 14) * 50, 3); } g.globalAlpha = 1; // das Licht vom Wasser wandert über den Boden
   gesichter(g, c, (i, n) => [(X + (206 + (i - (n - 1) / 2) * Math.min(66, 240 / n)) * m) / T, (Y + (by + 14 - Math.abs(Math.sin(t * 1.1 + i * 2)) * 3) * m) / T], Z.ids, 44 * m);
   R('rgba(6,10,14,.4)', 50, by + 96, 316, 14); R(INK, 56, by + 34, 300, 66); R('#F4EFE4', 59, by + 37, 294, 34); R('#D9D2C2', 59, by + 71, 294, 26); for (let i = 0; i < 12; i++) R('#C9C0AE', 66 + i * 25, by + 73, 3, 22);
-  const n = Z.ids.length; for (let i = 0; i < n; i++) { const x = 206 + (i - (n - 1) / 2) * Math.min(66, 240 / n); R('#FFFFFF', x - 17, by + 46, 34, 14); R('#C9D4D8', x - 17, by + 58, 34, 3); const da = klemm((t * 5 / ESSEN % 1) * 5), weg = klemm((t * 5 / ESSEN % 1) * 2.2 - 1); if (da > 0.3) R(GAENGE[gang(t)][1], x - 10, by + 45, 20 * (1 - weg * 0.8), 9); }
+  const n = Z.ids.length; for (let i = 0; i < n; i++) { const x = 206 + (i - (n - 1) / 2) * Math.min(66, 240 / n); R('#FFFFFF', x - 17, by + 46, 34, 14); R('#C9D4D8', x - 17, by + 58, 34, 3); const p = t * 5 / MAHL % 1, weg = klemm(p * 2.2 - 1); if (p > 0.26) R(GAENGE[gang(t)][1], x - 10, by + 45, 20 * (1 - weg * 0.8), 9); }
   for (const x of [84, 328]) { R('#8F9092', x - 3, by + 28, 6, 22); R('#FFE58A', x - 3, by + 16 - (t * 9 | 0) % 2, 6, 11); g.globalAlpha = 0.12; g.fillStyle = '#FFD27A'; for (const q of [70, 44, 22]) { g.beginPath(); g.arc(X + x * m, Y + (by + 20) * m, q * m, 0, 7); g.fill(); } g.globalAlpha = 1; }
+  const p = t * 5 / MAHL % 1 * 5, rein = weich(p / 1.1), raus = weich((p - 1.9) / 1.1), geht = p < 1.1 || (p > 1.9 && p < 3); if (p < 3) bedient(g, c, STILLE, X + (478 - 122 * (rein - raus)) * m, Y + (by + 108) * m, 2.3 * m, p < 1.9 ? -1 : 1, geht); // jeden Gang bringt sie, stellt ab und ist wieder weg
+}
+const bedient = (g, c, f, x, y, k, dx, geht) => maleFigur(g, f, { haltung: 'steht', geht, dx, dy: 0, pi: -1, e: { als: {} } }, x, y, c.t, { img: c.v.img, faceFrame: c.v.faceFrame }, k);
+function grotte(g, c, t) { // Drinnen: Der Fluss kommt hinten aus dem Fels und läuft durch den Raum, die Tische stehen auf Steininseln. Vom Ufer links sind es vier Steine bis zur größten
+  const { R, hoch: H, m, X, Y } = flaeche(g, c), T = c.TILE, wl = H * 0.3, ty = H * 0.56, oval = (f, x, y, a, b) => { for (let i = -6; i <= 6; i++) { const w = a * Math.sqrt(1 - (i / 6.6) ** 2); R(f, x - w, y + i / 6 * b, w * 2, b / 6 + 1.5); } };
+  R('#2A211B', 0, 0, 413, H + 1); for (let y = 0; y < wl + 10; y += 15) for (let i = 0; i < 10; i++) { const v = rnd(i, y, 7); R(['#3A2E26', '#453729', '#33281F', '#4E3F31'][Math.floor(v * 4)], i * 46 + (y % 30 ? 0 : 20) - 20 + v * 8, y, 42 + v * 6, 13); }
+  R('#120E0B', 150, wl - 96, 116, 100); for (let i = 0; i < 8; i++) { R('#5A4938', 150 + i * 14.5, wl - 104 - Math.sin(i / 7 * 3.14) * 16, 15, 14 + Math.sin(i / 7 * 3.14) * 12); } R('#0E3040', 158, wl - 30, 100, 36); for (let i = 0; i < 16; i++) { const q = (t * 0.7 + rnd(i, 31)) % 1; R(i % 2 ? '#6CC3DA' : '#BFE9F4', 160 + rnd(i, 32) * 90, wl - 30 + q * 34, 7, 3); } // hier kommt er herein
+  R('#123C4E', 0, wl, 413, H - wl + 1); for (let i = 0; i < 90; i++) { const q = (t * (0.10 + rnd(i, 33) * 0.05) + rnd(i, 34)) % 1, y = wl + q * q * (H - wl), w = 0.28 + q * 0.95; g.globalAlpha = Math.min(1, q * 5) * 0.8; R(['#1D5870', '#2F7C97', '#7CC6DA'][i % 3], 206 + (rnd(i, 35) - 0.5) * 470 * w, y, (10 + rnd(i, 36) * 26) * (0.5 + q), 2 + q * 1.5); } g.globalAlpha = 1;
+  for (let i = 0; i < 28; i++) { const a = 22 + rnd(i, 37) * 40 + Math.abs(i - 14) ** 2 * 0.42; R('#1C1511', i * 15 - 4, 0, 16, a); R('#5A4938', i * 15 - 4, a - 5, 16, 5); if (rnd(i, 38) < 0.4) for (let j = 0; j < 5; j++) R('#1C1511', i * 15 - 2 + j, a, 13 - j * 2.4, 6 + j * (3 + rnd(i, 39) * 5)); }
+  const kerze = (x, y, r) => { R('#F4EFE4', x - 2, y - 9, 5, 10); R('#FFD27A', x - 2, y - 17 - (t * 9 + x | 0) % 2, 5, 8); g.fillStyle = '#FFB84D'; for (const q of [1, 0.62, 0.32]) { g.globalAlpha = 0.09; g.beginPath(); g.arc(X + x * m, Y + (y - 10) * m, r * q * m, 0, 7); g.fill(); } g.globalAlpha = 1; };
+  const insel = (x, y, a, b) => { oval('rgba(4,16,22,.45)', x + 4, y + 9, a + 8, b + 5); g.globalAlpha = 0.5 + 0.2 * Math.sin(t * 1.6 + x); oval('#8FD0E2', x, y + 6, a + 6, b + 3); g.globalAlpha = 1; oval('#3E4046', x, y + 7, a, b); oval('#6F7076', x, y, a, b); oval('#85868A', x - a * 0.08, y - b * 0.14, a * 0.82, b * 0.7); for (let i = 0; i < 5; i++) R('#5B5F66', x + (rnd(i, x) - 0.5) * a * 1.2, y + (rnd(i, y) - 0.5) * b, 12, 3); };
+  [[74, H * 0.385, 0], [338, H * 0.40, 2]].forEach(([x, y, n]) => { insel(x, y, 62, 17); for (const s of [-1, 1]) bedient(g, c, ESSER[n + (s > 0)].f, X + (x + s * 32) * m, Y + (y + 5) * m, 1.35 * m, -s, false); R(INK, x - 21, y - 21, 42, 24); R('#E9E1D0', x - 19, y - 19, 38, 9); R('#B7AE9B', x - 19, y - 10, 38, 11); kerze(x, y - 20, 34); }); // andere Gäste, andere Inseln
+  for (let i = 0; i < 7; i++) { const w = 74 - Math.abs(i - 3) * 9 + rnd(i, 41) * 8; R('#4A3C30', 0, ty + 8 + i * 13, w, 14); R('#6B5846', 0, ty + 8 + i * 13, w - 6, 5); } // das Ufer mit der Anrichte
+  R(INK, 0, ty - 26, 44, 40); R('#6E4526', 0, ty - 23, 41, 35); R('#9C6A3A', 0, ty - 23, 41, 7); for (const x of [6, 22]) { R('#F4EFE4', x, ty - 29, 12, 6); R('#B9572E', x + 3, ty - 31, 6, 4); }
+  insel(256, ty + 34, 142, 52); const TRITT = [[84, ty + 50], [104, ty + 40], [84 + 40, ty + 52], [146, ty + 42]].map(([x, y], i) => [x - 4, y, i]); for (const [x, y] of TRITT.slice(0, 3)) { oval('#8FD0E2', x, y + 4, 12, 5); oval('#3E4046', x, y + 4, 10, 4); oval('#9A9BA0', x, y, 10, 4); }
+  gesichter(g, c, (i, n) => [(X + (262 + (i - (n - 1) / 2) * Math.min(58, 206 / n)) * m) / T, (Y + (ty + 2 - Math.abs(Math.sin(t * 1.1 + i * 2)) * 2.5) * m) / T], Z.ids, 42 * m);
+  R('rgba(6,10,14,.35)', 146, ty + 70, 236, 12); R(INK, 144, ty + 20, 236, 54); R('#E9E1D0', 147, ty + 23, 230, 28); R('#B7AE9B', 147, ty + 51, 230, 20); const n = Z.ids.length, da = t > 4.5, weg = klemm((t - 7.5) / 7); for (let i = 0; i < n; i++) { const x = 262 + (i - (n - 1) / 2) * Math.min(58, 206 / n); if (!da) continue; R('#FFFFFF', x - 15, ty + 29, 30, 12); R('#C9D4D8', x - 15, ty + 39, 30, 3); R('#C98F7A', x - 9, ty + 28, 18 * (1 - weg * 0.85), 8); } for (const x of [160, 364]) kerze(x, ty + 26, 58);
+  const lauf = t < 9.4 ? (t < 4 ? klemm((t - 0.5) / 3.3) : 1 - klemm((t - 5.8) / 3.3)) * 4 : 0, W = [[48, ty + 42], ...TRITT.slice(0, 3), [146, ty + 62]], s = Math.min(3, Math.floor(lauf)), q = lauf - s, h = q > 0 && q < 1 ? Math.sin(q * Math.PI) * 13 : 0; bedient(g, c, KELLNER, X + (W[s][0] + (W[s + 1][0] - W[s][0]) * q) * m, Y + (W[s][1] + (W[s + 1][1] - W[s][1]) * q - h) * m, 2 * m, t < 5.8 ? 1 : -1, h > 0); // Kiesewetter kennt die Steine
 }
 
 // ---------- Die Schicht ----------
 export const schicht = {
-  id: 'phase2-fertig', karten: ['park'], geht() { Z = null; },
+  id: 'phase2-fertig', karten: ['park'], geht() { Z = null; for (const id in ruht) delete ruht[id]; },
   blick(karte) {
     if (!Z || karte !== 'park') return null; const t = Z.t, B = BAHN[Z.art];
     if (B) { const w = wagen(B, Z.m)[1], d = Math.hypot(w.rx, w.ry) || 1, v = Z.v * 0.13, z = 1 - 0.5 * klemm((Z.v * 3.6 - 14) / 60) - (Z.art === 'bahn' ? 0.42 * klemm((w.h - 40) / 30) * klemm((16 - Z.v) / 9) : 0.22); return { x: w.x + w.rx / d * v, y: w.y + w.ry / d * v + 1.6 / z, zoom: Math.max(0.42, z), ohneSchilder: true }; }
-    if (Z.art === 'turm') { const h = schubHoehe(t) * JE_M, rund = klemm((t - 9.6) / 1.5) * klemm((16.5 - t) / 1.5); return { x: SCHLOT[0] + Math.sin((t - 9.6) * 0.9) * 16 * rund, y: SCHLOT[1] - h + 2 + rund * 14, zoom: 1 - 0.42 * klemm(h / 8) - 0.28 * rund, ohneSchilder: true }; }
-    if (Z.art === 'tisch' && Z.wo !== 'hinter') { const [x, y] = TISCH[Z.wo]; return { x, y: y + 1.5, zoom: 1.25 }; }
-    if (Z.art !== 'tisch' || t < ESSEN - 0.4) return { x: 50, y: 262, zoom: 1, ohneSchilder: true }; // mitten im Berg: kein Schild und kein Rufer von draußen im Bild
+    if (Z.art === 'turm') { const h = schubHoehe(t) * JE_M, rund = weich((t - 9.3) / 1.4) * weich((16.4 - t) / 1.3), z = 1 - 0.42 * klemm(h / 8), hin = (a, b) => a + (b - a) * rund; return { x: hin(SCHLOT[0], 66 + 150 * Math.sin(Math.PI * klemm((t - 10) / 5.6))), y: hin(SCHLOT[1] - h + 2, 236), zoom: z * (0.12 / z) ** rund, ohneSchilder: true }; } // oben der Rundblick: von der Wiese über die Maschinen bis zum Hafen und zurück
+    if (Z.wo === 'plateau') return { x: 59.6, y: 301.2, zoom: 0.85 }; // Tisch, Feuer rechts daneben und der ganze Wasserfall dahinter
+    if (Z.art !== 'tisch' || t < dauer(Z.art, Z.wo) - 0.4) return { x: 50, y: 262, zoom: 1, ohneSchilder: true }; // mitten im Berg: kein Schild und kein Rufer von draußen im Bild
     return null;
   },
   takt(c, dt) {
-    if (!Z) return; if (!fertig(c.s)) return aus(); const U = c.v.st.units.filter(u => Z.ids.includes(u.id)); Z.units ||= U.map(u => [u, u.x, u.y]); Z.t += dt / 1000; if (Z.t > dauer(Z.art) + 4) return aus();
+    if (!Z) return; if (!fertig(c.s)) return aus(); const U = c.v.st.units.filter(u => Z.ids.includes(u.id)); Z.units ||= U.map(u => [u, u.x, u.y]); Z.t += dt / 1000; if (Z.t > dauer(Z.art, Z.wo) + 4) return aus();
     for (const u of U) u.versteckt = true; // die Welt lässt sie stehen, wo sie eingestiegen sind; gemalt werden sie in Wagen, Boot, Bett oder am Tisch
     if (Z.art === 'tisch') return;
     const B = BAHN[Z.art]; if (B) {
@@ -167,27 +199,28 @@ export const schicht = {
     for (const [cx, cy, w, h] of MASSIV.stuecke) { const x = MASSIV.links + cx * 32, y = MASSIV.oben + cy * 32; if (V.x1 < x || V.x0 > x + w / 16 || V.y1 < y || V.y0 > y + h / 16) continue; const src = `art/park/phase2/massiv-${cx}-${cy}.webp`, im = c.v.img?.(src); if (im) g.drawImage(im, x * T, y * T, w / 16 * T, h / 16 * T); else c.v.loadImg?.(src); }
     glitzern(g, c); MASSIV.faelle.forEach((f, i) => { if (imBild(V, (f[0] + f[1]) / 2, (f[2] + f[3]) / 2, 7)) fall(g, c, f, i); });
     if (imBild(V, 57, 334, 12)) bahnsteig(g, c, 51, 64, 333.7, 48); if (imBild(V, 34, 305, 8)) bahnsteig(g, c, 29.5, 38.5, 304.1, 26);
-    for (const p of ['grotte', 'plateau']) if (imBild(V, ...TISCH[p], 4)) tisch(g, c, TISCH[p], Z?.art === 'tisch' && Z.wo === p && Z.t > 4); for (const p of TISCHE.slice(2)) if (imBild(V, ...p, 3)) tisch(g, c, p, true);
+    for (const [x, y] of STEINE) if (imBild(V, x, y, 3)) { const k = kasten(g, T, x, y); k('#BFE9F4', -13, -3, 26, 11); k('#3E4046', -11, -2, 22, 9); k('#9A9BA0', -11, -5, 22, 7); }
+    const gaeste = zuGast(c); TISCHE.forEach((p, i) => { if (imBild(V, ...p, 4)) tisch(g, c, p, i ? gaeste : Z?.wo === 'plateau' && Z.t > 4); });
     if (imBild(V, ...FEUER, 4)) feuer(g, c, FEUER);
     for (const [x, y] of LAMPEN) if (imBild(V, x, y, 3)) { const k = kasten(g, T, x, y); k('rgba(6,10,14,.3)', -8, -3, 22, 8); k(INK, -5, -42, 10, 44); k('#6B6F76', -3, -40, 6, 40); k(INK, -9, -58, 18, 19); k(nacht(c) ? '#FFE2A0' : '#CFE6EA', -6, -55, 12, 13); }
     const dunkel = c.hell?.dunkel ?? 0; for (const [x, y] of MASSIV.fenster) if (imBild(V, x, y, 2)) { const k = kasten(g, T, x, y); k(INK, -9, -11, 18, 22); k(dunkel > 0.35 || nacht(c) ? '#FFD27A' : '#8FB6C4', -6, -8, 12, 16); k(dunkel > 0.35 || nacht(c) ? '#FFF3C8' : '#CFE6EA', -6, -8, 5, 7); }
   },
   figuren(g, c) {
-    if (!fertig(c.s)) return; const V = c.view; if (V.x0 > 92 || V.y1 < 255 || V.y0 > 340) return; const api = { img: c.v.img, faceFrame: c.v.faceFrame }, T = c.TILE, auf = c.L.min >= 540 && c.L.min < 1380 && !c.L.wetter?.gewitter, L = []; let amTisch = null;
-    if (auf) { for (const q of LAEUFER) { const p = wo(q.P, c.t / 1000 + q.ab), x = p.x + q.dx, y = p.y + q.dy; if (imBild(V, x, y, 2)) L.push([q.f, x, y, !p.steht, p.dx]); } for (const q of WARTET) if (imBild(V, q.x, q.y, 2)) L.push([q.f, q.x, q.y, false, 1]); }
-    if (Z?.art === 'tisch' && Z.wo !== 'hinter') { const [x, y] = TISCH[Z.wo], q = klemm(Z.t / 3.4) - klemm((Z.t - 5.5) / 3.4); amTisch = () => gesichter(g, c, (i, n) => { const a = (i + 0.5) / n * Math.PI; return [x - Math.cos(a) * 1.15, y - 0.45 - Math.sin(a) * 0.75]; }, Z.ids, 30); if (Z.t < 9) L.push([KELLNER, x + 7 - 5.2 * q, y + 2.2 - (Z.wo === 'grotte' ? 0.6 : 0.9) * q, Z.t < 3.4 || Z.t > 5.5, Z.t < 5 ? -1 : 1]); }
-    L.sort((a, b) => a[2] - b[2]).forEach(([f, x, y, geht, dx]) => maleFigur(g, f, { haltung: 'steht', geht, dx, dy: 0, pi: -1, e: { als: {} } }, x * T, y * T, c.t, api, c.US || 1)); amTisch?.();
+    if (!fertig(c.s)) return; const V = c.view; if (V.x0 > 92 || V.y1 < 255 || V.y0 > 340) return; const api = { img: c.v.img, faceFrame: c.v.faceFrame }, T = c.TILE, auf = zuGast(c), L = []; let amTisch = null;
+    if (auf) { for (const q of LAEUFER) { const p = wo(q.P, c.t / 1000 + q.ab), x = p.x + q.dx, y = p.y + q.dy; if (imBild(V, x, y, 2)) L.push([q.f, x, y, !p.steht, p.dx]); } for (const q of WARTET) if (imBild(V, q.x, q.y, 2)) L.push([q.f, q.x, q.y, false, 1]); for (const q of ESSER) if (imBild(V, q.x, q.y, 2)) L.push([q.f, q.x, q.y, false, q.dx, 'sitzt']); }
+    if (Z?.wo === 'plateau') { const [x, y] = TISCH.plateau, q = klemm(Z.t / 3.4) - klemm((Z.t - 5.5) / 3.4); amTisch = () => gesichter(g, c, (i, n) => { const a = (i + 0.5) / n * Math.PI; return [x - Math.cos(a) * 1.15, y - 0.45 - Math.sin(a) * 0.75]; }, Z.ids, 30); if (Z.t < 9) L.push([GRILL, x + 7 - 5.2 * q, y + 2.2 - 0.9 * q, Z.t < 3.4 || Z.t > 5.5, Z.t < 5 ? -1 : 1]); }
+    L.sort((a, b) => a[2] - b[2]).forEach(([f, x, y, geht, dx, haltung = 'steht']) => maleFigur(g, f, { haltung, geht, dx, dy: 0, pi: -1, e: { als: {} } }, x * T, y * T, c.t, api, c.US || 1)); amTisch?.();
   },
   kronen(g, c) {
     if (!fertig(c.s)) return; const T = c.TILE, V = c.view; if (!(V.x0 < 105 && V.y1 > 200 && V.y0 < 412)) return;
     if (Z?.art === 'boote') return hoehle(g, c, Z.t); if (Z?.art === 'zimmer') return zimmer(g, c, Z.t);
-    if (Z?.art === 'tisch' && Z.wo === 'hinter') return vorhang(g, c, Z.t);
+    if (Z?.wo === 'hinter') return vorhang(g, c, Z.t); if (Z?.wo === 'grotte') return grotte(g, c, Z.t);
     for (const [x, y, h, ab] of GEYSIRE) { const q = geysir(c.t, ab); if (q > 0.02 && imBild(V, x, y - h / 2, h)) saeule(g, c, x, y, h * q, Math.min(1, q * 2)); }
     schienen(g, c, 'felsen'); schienen(g, c, 'bahn'); const spritzt = TAL.map(t => [t, hoch(c, t)]).filter(([t, q]) => q > 0.02 && imBild(V, t.x, t.y - 5, 12)); const wand = (dx, dy) => { for (const [t, q] of spritzt) for (const [a, h] of [[-3.1, 0.6], [0, 1], [3.1, 0.7]]) saeule(g, c, t.x + dx + a * 0.55, t.y + dy + Math.abs(a) * 0.12, 11 * q * h, Math.min(1, q * 2)); }; wand(-1.2, -1.5);
     for (const z of zuege(c)) maleZug(g, c, z); wand(1.2, 1.6);
     if (Z?.rufe?.length) for (const r of Z.rufe) { const w = wagen(BAHN[Z.art], Z.m)[r.n], s = 1 / Math.max(0.4, c.v.zoom || 1); c.v.label?.(w.x * T, (w.y - 1.1 * s) * T, r.text, '#FFFFFF', 17); }
     // Schlot: Dampf, und alle vierzig Sekunden eine Gondel mit anderen Leuten; sitzt die Gruppe drin, ist es ihre
-    const [sx, sy] = SCHLOT; if (Z?.art !== 'turm') { const q = c.t / 1000 % 40; if (q > 7.6 && q < 30.5 && imBild(V, sx, sy - 11, 14)) gondel(g, c, schubHoehe(q)); if (imBild(V, sx, sy, 5)) for (let i = 0; i < 8; i++) { const p = (c.t / 2600 + i / 8) % 1; g.globalAlpha = (1 - p) * 0.4; kasten(g, T, sx, sy)('#E6EEF2', Math.sin(i * 2 + p * 3) * 18 - 10, -p * 70, 14 + p * 22, 12 + p * 14); } g.globalAlpha = 1; return; }
+    const [sx, sy] = SCHLOT; if (Z?.art !== 'turm') { const q = c.t / 1000 % 40; if (!pause('turm', q, 30.5, c) && q > 7.6 && q < 30.5 && imBild(V, sx, sy - 11, 14)) gondel(g, c, schubHoehe(q)); if (imBild(V, sx, sy, 5)) for (let i = 0; i < 8; i++) { const p = (c.t / 2600 + i / 8) % 1; g.globalAlpha = (1 - p) * 0.4; kasten(g, T, sx, sy)('#E6EEF2', Math.sin(i * 2 + p * 3) * 18 - 10, -p * 70, 14 + p * 22, 12 + p * 14); } g.globalAlpha = 1; return; }
     const h = schubHoehe(Z.t); if (Z.t > 8) gondel(g, c, h, true);
     if (Z.t < 8.3) { const { R, hoch: H, m, X, Y } = flaeche(g, c), t = Z.t, steigt = weich((t - 4.5) / 3.4); g.globalAlpha = klemm(t * 1.4) * klemm((8.3 - t) / 0.3); R('#05080C', 0, 0, 413, H + 1); for (let y = 0; y < H; y += 26) { const s = Math.sin(y * 0.05) * 9; for (const [x, v] of [[70 + s, 1], [306 + s, -1]]) R(rnd(y, v) < 0.5 ? '#141B22' : '#1C252E', v > 0 ? 0 : x, y, v > 0 ? x : 120, 25); } // im Schacht: nur Tropfen, unten kommt das Wasser
       for (let i = 0; i < 9; i++) { const q = (t * 0.8 + rnd(i, 18)) % 1; R('#7FB9CC', 90 + rnd(i, 19) * 230, q * H * 0.75, 3, 11); } R('#0E3A4C', 60, H * (1 - 0.3 * steigt), 292, H); for (let i = 0; i < 22 * steigt; i++) { const q = (t * 1.5 + rnd(i, 20)) % 1; R(i % 2 ? '#4FA9C6' : '#BFE9F4', 70 + rnd(i, 21) * 270, H * (1 - 0.3 * steigt * (0.3 + q)), 8, 8); }

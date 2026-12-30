@@ -162,7 +162,8 @@ function schleuse(g, c) {
   }
   g.globalAlpha = 1;
 }
-const STRICH = { o: [1, 0, 6, 2], m: [1, 5, 6, 2], u: [1, 10, 6, 2], a: [0, 1, 2, 5], b: [6, 1, 2, 5], c: [0, 6, 2, 5], d: [6, 6, 2, 5] }, LEUCHT = ['oabcdu', 'bd', 'obmcu', 'obmdu', 'abmd', 'oamdu', 'oamcdu', 'obd', 'oabmcdu', 'oabmdu'];
+export const STRICH = { // Leuchtziffern; auch die Flächenzahlen der Phase 2 (phase2/bild.js)
+  o: [1, 0, 6, 2], m: [1, 5, 6, 2], u: [1, 10, 6, 2], a: [0, 1, 2, 5], b: [6, 1, 2, 5], c: [0, 6, 2, 5], d: [6, 6, 2, 5] }, LEUCHT = ['oabcdu', 'bd', 'obmcu', 'obmdu', 'abmd', 'oamdu', 'oamcdu', 'obd', 'oabmcdu', 'oabmdu'];
 const SCHILDER = [199.5, 204, 208.5, 213, 217.5, 222];
 function schilder(g, c) {
   const v = c.view; if (v.y1 < SCHLEUSE[0] || v.y0 > SCHLEUSE[1] + 1 || v.x1 < 395 || v.x0 > 411) return;
