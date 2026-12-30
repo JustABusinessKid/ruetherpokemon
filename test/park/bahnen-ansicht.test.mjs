@@ -9,7 +9,7 @@ import { fahrt } from '../../js/park/sim/bahnen/index.js';
 import { park, schlange } from '../../js/park/simwelt.js';
 import * as P from '../../js/park/bahnen/plan.js';
 import { neueFahrt, vergiss } from '../../js/park/bahnen/lauf.js';
-import { voraus, zustand } from '../../js/park/bild/bahnen.js';
+import { voraus, weltUnten, zustand } from '../../js/park/bild/bahnen.js';
 import { LATTEN, gemessen, maleWartende, platz, warteplaetze, wegPunkt } from '../../js/park/bahnen/kulisse.js';
 import { ANSAGE, FALL, STRECKE } from '../../js/park/bahnen/szenen.js';
 import { GAST, RAUS } from '../../js/park/bahnen/worte.js';
@@ -138,3 +138,8 @@ test('Vorladen: Auf der Fahrt wird das Kartenstück des Wagens geholt, bevor er 
   const b = ALLE.find(q => q.x === 'mlc'), F = neueFahrt(b, ['christian']), url = [], S = KARTEN.park.bake.chunk / 32; F.sek = 60; voraus({ v: { zoom: 1 } }, F, u => url.push(u));
   const w = P.wagenBei(b, 63)[0]; assert.equal(w.karte, 'park'); assert.ok(url.some(u => u.includes(`/base-0-${Math.floor(w.x / S)}-${Math.floor(w.y / S)}.webp`)), url.join(' ')); assert.equal(new Set(url).size, url.length); assert.ok(url.length < 40, `${url.length} Stücke auf einmal`);
 });
+test('Leuchtturm: Oben zieht der Blick einmal über alle vier Welten, ohne Sprung, und am Fuß ist die Kamera wieder am Turm', mit(() => {
+  const T = an(BAHNEN.turm), F = T.los(), unten = new Set(); let alt = null;
+  T.fahre(200, () => { const p = T.v.ebene.blick(); if (!p) return !T.welt.akt; if (alt && T.karte === 'park') assert.ok(weitVon(p, alt) < 9, `springt um ${weitVon(p, alt).toFixed(1)} bei ${F.sek.toFixed(0)} s`); alt = T.karte === 'park' ? { ...p } : null; if (F.z.ort[2] > 57.9) unten.add(weltUnten(p.x, p.y)); else if (F.z.ort[2] < 20 && alt) assert.ok(Math.abs(p.x - 182) < 3); return false; });
+  assert.equal(unten.size, 4, [...unten].join(', '));
+}));
