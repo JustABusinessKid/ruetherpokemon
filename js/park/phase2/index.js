@@ -2,10 +2,12 @@
 // Stück einmal probieren kann, bevor es gebaut wird. Dazu das Modell, an dem ehrlich steht, wie viel Fläche fehlt. Übergabe: docs/park/phase2.md.
 import { wirke, gilt, minuten } from '../../ibiza/kern.js';
 import { rechne, planVon, kurz, zahl, HOCH, KURZ, DA, TEILE, UMRISS } from './flaeche.js';
-import { Q, FLAGGE, baut, stufe, schicht, TAFEL, DAUER, los, aus, grundriss } from './bild.js';
+import { Q, FLAGGE, baut, baustelle, fertig, stufe, schicht, TAFEL, DAUER, los, aus, grundriss } from './bild.js';
+import { ORT, schicht as tagSchicht } from './fertig.js';
+import * as Tag from './tag.js';
 
 const PROBEN = Q('proben'), HELM = Q('helm'), KARTE = Q('einladung'), SCHLUSS = { text: 'Weiter' }, WEST = 'park.sammelplatz-west', hoch = k => planVon(k.s.pakete.phase2).hoehe, P = k => (k.s.pakete.phase2 ||= {}), R = k => rechne(k.s.pakete.phase2);
-const probe = id => ({ sammle: { [PROBEN]: Q(`p-${id}`) } }), hat = (k, id) => !!k.s.alben[PROBEN]?.[Q(`p-${id}`)], tag = key => ({ einmal: Q(key) }), BAUT = k => baut(k.s), STEHT = { flag: FLAGGE }, RUHIG = { nicht: { wetter: 'gewitter' } };
+const probe = id => ({ sammle: { [PROBEN]: Q(`p-${id}`) } }), hat = (k, id) => !!k.s.alben[PROBEN]?.[Q(`p-${id}`)], tag = key => ({ einmal: Q(key) }), BAUT = k => baustelle(k.s), HEUTE = k => !fertig(k.s),  RUHIG = { nicht: { wetter: 'gewitter' } };
 // [Kennung, Name, wo es vom Sammelplatz aus steht, Text im Album]
 const LISTE = [
   ['schlot', 'Launch Tower', 'beim Schacht im Fels, links hinter dem Gerüst', 'Sechs Sekunden im Dunkeln, dann oben.'], ['boote', 'Höhlenfahrt', 'am Probebecken, die Baustraße hinunter', 'Wasser, das leuchtet, wenn man es stört.'],
@@ -29,14 +31,14 @@ const RUECK = { text: 'Alles wieder zumachen', wenn: BAUT, sagt: 'Die Bagger fah
 // ---------- Das Modell: rechnen, ehrlich ----------
 const satz = k => { const r = R(k); return `Da sind ${zahl(r.da)} Quadratmeter. „Die Naturgewalt“ braucht ${zahl(r.braucht)}. ${kurz(r)}`; };
 const legen = t => [
-  { text: `${t.name} in den Berg legen`, wenn: k => !planVon(P(k)).berg.includes(t.id), sagt: `Der Block verschwindet im Gips. Das spart oben ${zahl(t.m2(HOCH))} Quadratmeter, mit Wegen noch etwas mehr.`, wirkung: k => { P(k).berg = [...planVon(P(k)).berg, t.id]; wirke({ sagt: satz(k), ton: [{ f: 300, f2: 200, type: 'square', t: 0.08, g: 0.08 }] }, k); } },
-  { text: `${t.name} wieder daneben stellen`, wenn: k => planVon(P(k)).berg.includes(t.id), sagt: 'Der Block steht wieder daneben. Im Berg bleibt ein Loch, das passt schon.', wirkung: k => { P(k).berg = planVon(P(k)).berg.filter(x => x !== t.id); wirke({ sagt: satz(k) }, k); } }];
+  { text: `${t.name} in den Berg legen`, wenn: k => HEUTE(k) && !planVon(P(k)).berg.includes(t.id), sagt: `Der Block verschwindet im Gips. Das spart oben ${zahl(t.m2(HOCH))} Quadratmeter, mit Wegen noch etwas mehr.`, wirkung: k => { P(k).berg = [...planVon(P(k)).berg, t.id]; wirke({ sagt: satz(k), ton: [{ f: 300, f2: 200, type: 'square', t: 0.08, g: 0.08 }] }, k); } },
+  { text: `${t.name} wieder daneben stellen`, wenn: k => HEUTE(k) && planVon(P(k)).berg.includes(t.id), sagt: 'Der Block steht wieder daneben. Im Berg bleibt ein Loch, das passt schon.', wirkung: k => { P(k).berg = planVon(P(k)).berg.filter(x => x !== t.id); wirke({ sagt: satz(k) }, k); } }];
 const MODELL = { sagt: k => `Ein Berg aus Gips, so groß wie ein Kuchen für zwanzig. Um ihn herum liegen Holzklötze, und nicht alle liegen auf der Platte. ${satz(k)}`, wahl: [
   { text: 'Was braucht wie viel?', sagt: k => { const r = R(k); return `${r.teile.map(t => `${t.name}: ${zahl(t.m2)}, ${t.vor}${t.innen ? ' (liegt im Berg)' : ''}.`).join(' ')} Dazu 15 Prozent für Wege: ${zahl(r.wege)}.`; } },
   ...TEILE.filter(t => t.berg).flatMap(legen),
-  { text: `Achterbahn auf ${KURZ} Meter kürzen`, wenn: k => planVon(P(k)).hoehe === HOCH, sagt: `Der Gipfel lässt sich abnehmen. Kleinerer Grundriss, weniger Fläche. Ab sofort steht auf dem Schild ${KURZ} statt ${HOCH}. Still verkleinert wird hier nichts.`, wirkung: k => { P(k).hoehe = KURZ; wirke({ sagt: satz(k) }, k); } },
+  { text: `Achterbahn auf ${KURZ} Meter kürzen`, wenn: k => HEUTE(k) && planVon(P(k)).hoehe === HOCH, sagt: `Der Gipfel lässt sich abnehmen. Kleinerer Grundriss, weniger Fläche. Ab sofort steht auf dem Schild ${KURZ} statt ${HOCH}. Still verkleinert wird hier nichts.`, wirkung: k => { P(k).hoehe = KURZ; wirke({ sagt: satz(k) }, k); } },
   { text: `Achterbahn wieder auf ${HOCH} Meter`, wenn: k => planVon(P(k)).hoehe === KURZ, sagt: 'Der Gipfel sitzt wieder. Er sah ohne auch traurig aus.', wirkung: k => { delete P(k).hoehe; wirke({ sagt: satz(k) }, k); } },
-  STECHEN, RUECK, SCHLUSS] };
+  ...Tag.SCHALTER, STECHEN, RUECK, SCHLUSS] };
 
 // ---------- Leute ----------
 const etage = k => ['Heute das Fundament. Man sieht nichts. Das ist bei Fundamenten ein gutes Zeichen.', 'Die erste Etage Stahl steht. Höhe: ungefähr Christian mit ausgestrecktem Arm, mal vier.', 'Zwei Etagen, und unten spritzen wir schon Fels. Echter Fels wäre billiger, aber der hört nicht zu.', 'Drei Etagen. Die Dohlen sind eingezogen. Die Dohlen zahlen auch nichts.', `Der Probeberg steht. Acht Meter fünfzig. Bis zum Gipfel fehlen noch ${String(hoch(k) - 8.5).replace('.', ',')}.`][stufe(k.s, k.l)];
@@ -45,12 +47,12 @@ const steinhauer = {
   tag: [{ von: '05:30', weg: true }, { von: '07:30', ort: WEST, platz: 'treff', tut: 'leitet den Bau' }, { von: '17:30', weg: true }],
   nah: [{ wenn: BAUT, r: 5, sagt: ['Helm auf. Alle. Auch die mit Frisur.', 'Nicht auf dem Geysir stehen. Der ist pünktlich.'], einmal: 'tag' }, { r: 5, sagt: 'Vorsicht, hier entsteht etwas. Noch nicht. Aber es entsteht.', einmal: 'tag' }],
   rede: [
-    { wenn: [k => alleSieben(k) && !hat(k, 'hinter'), { nicht: { hat: KARTE } }], sagt: 'Sieben Tafeln, sieben Mal nicht gejammert. Dann gehört das hier euch. Fragt nicht, wo man das kaufen kann.', wahl: [{ text: 'Die Einladung nehmen', wirkung: { gib: { [KARTE]: 1 }, sagt: 'Eine Karte aus schwerem Papier. Hinter dem Probewasserfall ist gedeckt.' } }, { text: 'Später' }] },
+    ...Tag.STEINHAUER, { wenn: [k => alleSieben(k) && !hat(k, 'hinter'), { nicht: { hat: KARTE } }], sagt: 'Sieben Tafeln, sieben Mal nicht gejammert. Dann gehört das hier euch. Fragt nicht, wo man das kaufen kann.', wahl: [{ text: 'Die Einladung nehmen', wirkung: { gib: { [KARTE]: 1 }, sagt: 'Eine Karte aus schwerem Papier. Hinter dem Probewasserfall ist gedeckt.' } }, { text: 'Später' }] },
     { wenn: BAUT, sagt: k => `${etage(k)} ${weiter(k)}`, wahl: [
       { text: 'Wie viel Platz fehlt?', sagt: k => `${satz(k)} Vom Gerüst oben sieht man es am besten. Am Modell könnt ihr schieben.` },
-      { text: 'Was wird das alles?', sagt: 'Nur Fels und Wasser. Keine Geschichte, kein Schild, kein Haus, das man sieht. Achtzig Zimmer sind im Berg, und wer es nicht weiß, klettert drüber.' }, RUECK, SCHLUSS] },
+      ...Tag.SCHALTER, { text: 'Was wird das alles?', sagt: 'Nur Fels und Wasser. Keine Geschichte, kein Schild, kein Haus, das man sieht. Achtzig Zimmer sind im Berg, und wer es nicht weiß, klettert drüber.' }, RUECK, SCHLUSS] },
     { sagt: k => `Steinhauer, Bauleitung. Das hier ist Phase 2, „Die Naturgewalt“. Ich habe ${zahl(DA)} Quadratmeter, einen Container und eine Zahl, die nicht passt.`, wahl: [
-      STECHEN_BEI_IHR, { text: 'Welche Zahl?', sagt: k => satz(k) }, { text: 'Was soll das werden?', sagt: k => `Eine Achterbahn, ${hoch(k)} Meter hoch. Ein Turm, der aus dem Fels schießt. Boote durch Höhlen, eine Bahn durch Spalten, ein Hotel im Berg. Alles Fels, alles Wasser. Heute ist es Gerste.` }, { text: 'Später' }] }],
+      STECHEN_BEI_IHR, ...Tag.SCHALTER, { text: 'Welche Zahl?', sagt: k => satz(k) }, { text: 'Was soll das werden?', sagt: k => `Eine Achterbahn, ${hoch(k)} Meter hoch. Ein Turm, der aus dem Fels schießt. Boote durch Höhlen, eine Bahn durch Spalten, ein Hotel im Berg. Alles Fels, alles Wasser. Heute ist es Gerste.` }, { text: 'Später' }] }],
 };
 const kolonne = { id: Q('kolonne'), name: 'Baukolonne', n: 4, versatz: 6, bild: 'park/phase2/bau-a', tags: ['personal'], tag: [{ von: '05:30', weg: true }, { von: '11:55', ort: WEST, platz: 'treff', tut: 'macht Pause', wenn: { ereignis: Q('bau') } }, { von: '11:55', weg: true }, { von: '12:45', weg: true }],
   rede: [{ sagt: ['Mahlzeit. Der Sammelplatz ist für Notfälle. Hunger ist einer.', 'Den Berg bauen wir von oben nach unten, sagt der Plan. Wir halten den Plan jetzt andersherum.', 'Der Geysir geht alle vierundzwanzig Sekunden. Wir stellen unsere Uhren danach. Und die Kaffeemaschine.'], wahl: [{ text: 'Mahlzeit' }] }] };
@@ -66,10 +68,10 @@ const brinkmeier = {
 };
 
 // ---------- Die Tafeln ----------
-const pt = (id, name, rede, mehr = {}) => ({ id: Q(id), name, karte: 'park', at: TAFEL[id].map(v => v - 0.5), zeichen: 'stern', klein: true, r: 3, wenn: STEHT, ohneMerk: true, rede: [rede], ...mehr });
+const pt = (id, name, rede, mehr = {}) => ({ id: Q(id), name, karte: 'park', at: TAFEL[id].map(v => v - 0.5), zeichen: 'stern', klein: true, r: 3, wenn: BAUT, ohneMerk: true, rede: [rede], ...mehr });
 const akt = (art, text, wenn = RUHIG) => ({ text, wenn, zeige: 'immer', sperre: 'Nicht bei Gewitter. Hier ist alles aus Stahl, nass oder beides.', tun: { aktivitaet: Q(art) } });
 const punkte = [
-  { id: Q('schild'), name: 'Bauschild', karte: 'park', at: [91.5, 331], zeichen: 'stern', r: 3, ohneMerk: true, rede: [{ sagt: k => `„Hier entsteht DIE NATURGEWALT. Fels. Wasser. ${planVon(P(k)).hoehe} Meter.“ Darunter klebt ein Zettel in Handschrift: ${satz(k)}`, wahl: [STECHEN, { text: 'Woher kommt die Zahl?', sagt: k => `Jedes Stück bekommt so viel Platz wie sein Vorbild im Park. Die Achterbahn bekommt den Grundriss vom Sturz der Maschine, von 45 auf ${hoch(k)} Meter vergrößert. Wer größer baut, braucht eben mehr Wiese.` }, { text: 'Zur Bauleitung', wirkung: { flag: { 'ziel-ort': WEST } }, sagt: 'Frau Steinhauer steht am Sammelplatz West, von halb acht bis halb sechs. Den Punkten nach.' }, SCHLUSS] }] },
+  { id: Q('schild'), name: 'Bauschild', karte: 'park', at: [91.5, 331], zeichen: 'stern', r: 3, ohneMerk: true, rede: [{ sagt: k => `„Hier entsteht DIE NATURGEWALT. Fels. Wasser. ${planVon(P(k)).hoehe} Meter.“ Darunter klebt ein Zettel in Handschrift: ${satz(k)}`, wahl: [STECHEN, ...Tag.SCHALTER, { text: 'Woher kommt die Zahl?', sagt: k => `Jedes Stück bekommt so viel Platz wie sein Vorbild im Park. Die Achterbahn bekommt den Grundriss vom Sturz der Maschine, von 45 auf ${hoch(k)} Meter vergrößert. Wer größer baut, braucht eben mehr Wiese.` }, { text: 'Zur Bauleitung', wirkung: { flag: { 'ziel-ort': WEST } }, sagt: 'Frau Steinhauer steht am Sammelplatz West, von halb acht bis halb sechs. Den Punkten nach.' }, SCHLUSS] }] },
   { id: Q('buero'), name: 'Modell Phase 2', karte: 'park-gaenge', at: [276.5, 197], zeichen: 'stern', klein: true, r: 3, ohneMerk: true, rede: [MODELL] },
   pt('modell', 'Modell', MODELL),
   pt('ausblick', 'Aussichtsgerüst', { sagt: 'Vier Treppen, neununddreißig Stufen. Oben hängt eine Tafel: Der Plan in wahrer Größe, einmal über die Wiese gelegt.', wahl: [akt('ausblick', 'Hochsteigen'), SCHLUSS] }),
@@ -99,22 +101,22 @@ const ende = { schub: k => { aus(); wirke([{ wirkung: { nass: 60, laune: 9, erho
 const AKT = { schub: ['Probegondel', 'Dunkel. Wasser tropft. Irgendwo unter euch atmet etwas.'], lore: ['Durch den Spalt', 'Hände in die Lore. Kopf auch.'], schnur: ['Hinterhersehen', 'Rot, klein, kleiner. An der Schnur hängen Fähnchen.'], ausblick: ['Ausblick', 'Der Plan liegt in wahrer Größe auf der Wiese. Und daneben.'] };
 
 const planEbenen = (karte, k) => { if (karte !== 'park' || !baut(k?.s)) return []; // vor dem Spatenstich steht nichts auf dem Plan
-  const G = grundriss(rechne(k?.s?.pakete?.phase2)), zu = P => [...P, P[0]]; return [{ id: Q('plan'), name: 'Phase 2', farbe: '#F2994A', linien: [zu(UMRISS), ...G.teile.map(t => zu(t.form))], punkte: Object.values(TAFEL) }, ...(G.fehlt ? [{ id: Q('luecke'), name: 'Phase 2: was fehlt', farbe: '#D8443A', linien: [zu(G.fehlt)], punkte: [] }] : [])]; };
+  const G = grundriss(rechne(k?.s?.pakete?.phase2)), zu = P => [...P, P[0]]; return [{ id: Q('plan'), name: 'Phase 2', farbe: '#F2994A', linien: [zu(UMRISS), ...G.teile.map(t => zu(t.form))], punkte: Object.values(fertig(k.s) ? ORT : TAFEL) }, ...(G.fehlt ? [{ id: Q('luecke'), name: 'Phase 2: was fehlt', farbe: '#D8443A', linien: [zu(G.fehlt)], punkte: [] }] : [])]; };
 
 // „Man hört“: vor dem Spatenstich das Bauschild und wer darüber etwas weiß, danach das nächste Stück zum Ausprobieren
 const gehoert = k => {
-  const n = naechste(k), [von, bis] = ['07:30', '17:30'].map(minuten), da = k.l.min < bis && { von, jetzt: k.l.min >= von, wann: '07:30 bis 17:30' };
+  if (fertig(k.s)) return Tag.gehoert(k); const n = naechste(k), [von, bis] = ['07:30', '17:30'].map(minuten), da = k.l.min < bis && { von, jetzt: k.l.min >= von, wann: '07:30 bis 17:30' };
   if (!baut(k.s)) return da ? [{ id: Q('h-schild'), ort: WEST, ...da, text: `Auf der Westwiese steht ein Bauschild. ${kurz(R(k))} Frau Steinhauer am Sammelplatz weiß, wofür.` }] : [];
   if (!n) return []; if (n[0] === 'hinter' && !k.s.tasche?.[KARTE]) return da ? [{ id: Q('h-karte'), ort: WEST, ...da, text: 'Frau Steinhauer hat etwas für euch. Es hat mit dem Wasserfall zu tun.' }] : [];
   return [{ id: Q('h-probe'), ort: Q(n[0]), von: 0, jetzt: true, wann: '', text: `Baustelle Naturgewalt: ${n[1]} zum Ausprobieren, ${n[2]}.` }];
 };
 export default {
-  id: 'phase2', gehoert, figuren: [steinhauer, kolonne, brinkmeier], punkte, schichten: [schicht], planEbenen,
-  aktivitaeten: Object.fromEntries(Object.entries(AKT).map(([a, [name, text]]) => [Q(a), { form: 'dauer', name, text, min: DAUER[a] / 5, sek: DAUER[a], merke: los(a), ende: ende[a], abbruch: aus }])),
-  ereignisse: [['bau', 'Baustelle Phase 2'], ['leuchten', 'Das Becken leuchtet'], ['feuer', 'Feuer am Plateau'], ['ballon', 'Ballon über der Westwiese']].map(([id, name]) => ({ id: Q(id), name, still: true, chance: 0, dauer: id === 'bau' ? 1410 : 180 })),
+  id: 'phase2', gehoert, figuren: [steinhauer, kolonne, brinkmeier, ...Tag.figuren], punkte: [...punkte, ...Tag.punkte], karten: Tag.karten, schichten: [schicht, tagSchicht], planEbenen,
+  aktivitaeten: { ...Tag.aktivitaeten, ...Object.fromEntries(Object.entries(AKT).map(([a, [name, text]]) => [Q(a), { form: 'dauer', name, text, min: DAUER[a] / 5, sek: DAUER[a], merke: los(a), ende: ende[a], abbruch: aus }])) },
+  ereignisse: [['bau', 'Baustelle Phase 2'], ['offen', 'Eröffnungstag der Naturgewalt'], ['leuchten', 'Das Becken leuchtet'], ['feuer', 'Feuer am Plateau'], ['ballon', 'Ballon über der Westwiese']].map(([id, name]) => ({ id: Q(id), name, still: true, chance: 0, dauer: id === 'bau' || id === 'offen' ? 1410 : 180 })),
   dinge: { [HELM]: { name: 'Bauhelm', text: 'Gelb. Innen steht „Besuch“. Darunter, durchgestrichen: „Chef“.', stapel: 1, platz: 'kopf', bild: 'park/phase2/d-helm', zeichne: { form: 'kappe', farbe: '#F2C94C' } }, [KARTE]: { name: 'Einladung', text: 'Schweres Papier, ein blauer Tropfen als Siegel. „Hinter dem Wasserfall.“ Kein Datum.', stapel: 1, bild: 'park/phase2/d-einladung' } },
-  sammlungen: { [PROBEN]: { name: 'Die Naturgewalt, Probe', text: 'Acht Tafeln auf der Westwiese. Hinter jeder steht ein Stück, das man anfassen darf.', eintraege: LISTE.map(([id, name, wo, text]) => ({ id: Q(`p-${id}`), name, text, hinweis: `Baustelle Phase 2, ${wo}.` })), belohnung: [{ ab: 4, text: 'Halber Berg', wirkung: { sats: 800, laune: 4 } }, { alle: true, text: 'Probegelaufen', wirkung: { sats: 3000, tagebuch: 'Alle acht Stücke der Naturgewalt probiert. Es wird großartig. Es braucht nur mehr Wiese.' } }] } },
-  daten: [...LISTE.map(([id]) => probe(id)), { gib: { [HELM]: 1, [KARTE]: 1 } }, { flag: { [FLAGGE]: 'an' } }, { loese: { [Q('leuchten')]: 90, [Q('feuer')]: 180, [Q('ballon')]: 240, [Q('bau')]: 1410 } }],
-  on: { minute(k) { const da = baut(k.s), p = P(k); if (da && p.seit == null) p.seit = k.l.tag; if (!da && p.seit != null) { delete p.seit; wirke({ loeseAus: Q('bau') }, k); } if (da && !gilt({ ereignis: Q('bau') }, k)) wirke({ loese: { [Q('bau')]: 1410 } }, k); } }, // auch wenn der Schalter im Leitstand umgelegt wurde
-  clean: r => { const p = planVon(r); return { ...(p.hoehe === KURZ && { hoehe: KURZ }), ...(p.berg.length && { berg: p.berg }), ...(p.geschenkt && { geschenkt: p.geschenkt }), ...(Number.isFinite(r?.seit) && { seit: Math.floor(r.seit) }) }; },
+  sammlungen: { ...Tag.sammlung, [PROBEN]: { name: 'Die Naturgewalt, Probe', text: 'Acht Tafeln auf der Westwiese. Hinter jeder steht ein Stück, das man anfassen darf.', eintraege: LISTE.map(([id, name, wo, text]) => ({ id: Q(`p-${id}`), name, text, hinweis: `Baustelle Phase 2, ${wo}.` })), belohnung: [{ ab: 4, text: 'Halber Berg', wirkung: { sats: 800, laune: 4 } }, { alle: true, text: 'Probegelaufen', wirkung: { sats: 3000, tagebuch: 'Alle acht Stücke der Naturgewalt probiert. Es wird großartig. Es braucht nur mehr Wiese.' } }] } },
+  daten: [...Tag.daten, ...LISTE.map(([id]) => probe(id)), { gib: { [HELM]: 1, [KARTE]: 1 } }, { flag: { [FLAGGE]: 'an' } }, { loese: { [Q('leuchten')]: 90, [Q('feuer')]: 180, [Q('ballon')]: 240, [Q('bau')]: 1410, [Q('offen')]: 1410 } }],
+  on: { serviert: Tag.serviert, minute(k) { const da = baustelle(k.s), p = P(k); if (da && p.seit == null) p.seit = k.l.tag; if (!da && gilt({ ereignis: Q('bau') }, k)) wirke({ loeseAus: Q('bau') }, k); if (!baut(k.s)) delete p.seit; if (!fertig(k.s) && p.vorher) Tag.zurueck(k); if (da && !gilt({ ereignis: Q('bau') }, k)) wirke({ loese: { [Q('bau')]: 1410 } }, k); if (fertig(k.s) !== gilt({ ereignis: Q('offen') }, k)) wirke(fertig(k.s) ? { loese: { [Q('offen')]: 1410 } } : { loeseAus: Q('offen') }, k); } }, // auch wenn der Schalter im Leitstand umgelegt wurde
+  clean: r => { const p = planVon(r); return { ...(p.hoehe === KURZ && { hoehe: KURZ }), ...(p.berg.length && { berg: p.berg }), ...(p.geschenkt && { geschenkt: p.geschenkt }), ...(Number.isFinite(r?.seit) && { seit: Math.floor(r.seit) }), ...(Array.isArray(r?.vorher) && { vorher: planVon({ berg: r.vorher }).berg }), ...(['grotte', 'plateau'].includes(r?.teller) && { teller: r.teller }) }; },
 };

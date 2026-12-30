@@ -156,6 +156,9 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | J4 | `jahreszeit`: Eine Schulklasse sind sechs Kinder und ein Lehrer auf festen Feldern dicht beieinander | `js/park/jahreszeit/klassen.js` |
 | J5 | `jahreszeit`: „Man hört“ nennt das Jahresrad, solange Februar ist und noch nie bei einer Jahreszeit mitgemacht wurde | `js/park/jahreszeit/index.js` |
 | Q5 | `phase2`: Wird die Bahn auf 60 m gekürzt, nennen alle Tafeln und Leute die 60; auf der Tafel der Bahn steht, dass die Zahl überklebt ist | `js/park/phase2/index.js` |
+| Q6 | `phase2`: „Umschaltbar“ heißt drei Zustände: Feld, Baustelle, Eröffnungstag (`eigentuemer-phase2` = `fertig`). Der Eröffnungstag ist ein Blatt Papier, in dem man herumläuft, nur in voller Höhe von 75 m | `js/park/phase2/tag.js` |
+| Q7 | `phase2`: Am Eröffnungstag liegen Boote, Hotel und Restaurants im Berg, es fehlen trotzdem 4.608 m². Dafür fährt die Achterbahn über Platz und Wege, was in echt niemand genehmigt; das sagt Frau Steinhauer | `js/park/phase2/strecke.js` |
+| Q8 | `phase2`: Bei Gewitter stehen Hypercoaster, Felsenbahn und Turm, die Höhlenfahrt fährt weiter. Hinter dem Wasserfall gibt es keine Rechnung, die Zimmer kosten den vollen Preis auch für einen Nachmittag, eins am Tag | `js/park/phase2/tag.js` |
 | bahnen-1 | Die eigene Fahrt bleibt im Mittel jedes zwölfte Mal stehen, nie die erste und nie im Leuchtturm. Schienenbahnen halten kurz vor einem Blockende, dort steht man, bis das Team da ist | `js/park/bahnen/index.js` `klemmt`, `haltBei` |
 | bahnen-2 | Das Team braucht 12 Sekunden bis zum Zug, der Weg über den Steg 14 Sekunden am Bildschirm | `js/park/bahnen/lauf.js` `RUFT`, `STEG` |
 | bahnen-3 | Boote, Gondeln und der Turm laufen zwischen den Szenen schneller: Eine Hafenrundfahrt von acht Minuten dauert am Bildschirm gut zwei. Schienenbahnen fahren in echter Zeit, nur das Ausrollen bis zum Bahnsteig ist gerafft | `js/park/bahnen/plan.js` `raffer` |
