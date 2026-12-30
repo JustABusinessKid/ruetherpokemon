@@ -5,6 +5,7 @@ import { schritt, zeigSchritt, spurZu, naechstes, hatte, SEITEN } from './gemein
 import { LEUTE, ORTE_DER_LEUTE } from './leute.js';
 import { TIERE, PLAETZE } from './tiere.js';
 import { FUNDE } from './funde.js';
+import { schleusenklang } from '../polar/klang.js';
 import { NICHT_IM_PROGRAMM } from '../../ibiza/wege.js';
 import { HAUSLEUTE, HAUSPLAETZE, HAUSPUNKTE, HAUSKLANG, AHNENALBUM } from './haeuser.js';
 import { PUNKTE, AKTIVITAETEN, FOTOS, FARN, BLUETEN, GESCHICHTEN } from './pfad.js';
@@ -61,12 +62,12 @@ export default {
     'park.weg-der-vergessene-tempel-1': { klang: [wasser(0.5)] }, 'park.weg-der-vergessene-tempel-2': { klang: [wasser(0.26, 2200)] }, 'park.weg-pfad-der-ahnen-2': { klang: [wasser(0.4)] },
     'park.weg-tempelring-2': { klang: [wasser(0.32, 1100)] }, 'park.weg-tempelring-3': { klang: [wasser(0.55, 1100)] }, 'park.weg-tempelring-4': { klang: [wasser(0.32, 1100)] },
     'park.weg-schlucht-1': { klang: [wald(0.17)] }, 'park.tor-schlucht': { klang: [{ rauschen: { laut: 0.2, hoch: 2600, tief: 7000, welle: 0.5 } }] },
-    'park.weg-eisspalte-1': { klang: [wald(0.18)] }, 'park.weg-eisspalte-2': { klang: [{ rauschen: { laut: 0.1, tief: 900 } }] }, 'park.weg-eisspalte-3': { klang: [{ rauschen: { laut: 0.05, tief: 420, welle: 0.06 } }] },
+    'park.weg-eisspalte-1': { klang: [{ ...wald(0.18), musik: { ...schleusenklang(0).musik, laut: 0.35 } }] }, // vor der Klimaschleuse: Die Trommeln, die drinnen verklingen, hört man hier zuerst. Ab dem Tor klingt sie nach dem Paket polar
   },
   umwelt: [{ wenn: { ort: 'park.dschungel', draussen: true, nicht: { wetter: 'gewitter' } }, wirkt: { erholung: 2 } }],
   sprueche: [
     { wenn: { ort: 'park.tor-dschungel' }, wer: 'christian', sagt: 'Hier muss mal einer die Wurzeln schneiden.' }, { wenn: { ort: 'park.tor-dschungel' }, wer: 'hildegard', sagt: 'Feucht ist das. Das zieht in die Knie.' },
-    { wenn: { ort: 'park.weg-eisspalte-2' }, wer: 'viktor', sagt: 'Warm, kalt, warm, kalt. Das ist quasi Duschen.' }, { wenn: { ort: 'park.weg-eisspalte-2' }, wer: 'micha', sagt: 'Die Trommeln sind weg. Man hört nichts. Unheimlich.' }, { wenn: { ort: 'park.weg-eisspalte-1' }, wer: 'ramona', sagt: 'Erst die Jacke aus, dann die Jacke an. Typisch.' },
+    { wenn: { ort: 'park.weg-eisspalte-2' }, wer: 'viktor', sagt: 'Warm, kalt, warm, kalt. Das ist quasi Duschen.' }, { wenn: { ort: 'park.weg-eisspalte-3' }, wer: 'micha', sagt: 'Die Trommeln sind weg. Man hört nichts. Unheimlich.' }, { wenn: { ort: 'park.weg-eisspalte-1' }, wer: 'ramona', sagt: 'Erst die Jacke aus, dann die Jacke an. Typisch.' },
     { wenn: { ort: 'park.tor-schlucht' }, wer: 'micha', sagt: 'Hinten Dampf, vorne Vögel. Wer hat das geplant?' }, { wenn: { ort: 'park.tor-schlucht' }, wer: 'christian', sagt: 'Der Dampf ist umsonst. Der Dschungel nicht.' },
     { wenn: { ort: 'park.weg-tempelring-3' }, wer: 'viktor', sagt: 'Da fallen Leute ins Wasser. Freiwillig.' }, { wenn: { ort: 'park.weg-tempelring-3' }, wer: 'christian', sagt: 'Zehn Plätze, alle voll. So fällt man richtig.' },
     { wenn: { ereignis: 'dschungel-erwacht', ort: 'park.dschungel' }, wer: 'hildegard', sagt: 'Kind, was hast du jetzt wieder angefasst?' }, { wenn: { ereignis: 'dschungel-erwacht', ort: 'park.dschungel' }, wer: 'micha', sagt: 'Das lade ich hoch. Das glaubt mir keiner.' },

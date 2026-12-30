@@ -6,7 +6,7 @@ import * as F from '../../js/ibiza/figuren.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { REG } from '../../js/ibiza/kern.js';
 import { park } from '../../js/park/simwelt.js';
-import { menschen, figuren, minute, hier, kantineOffen } from '../../js/park/belegschaft/tag.js';
+import { menschen, figuren, minute, hier } from '../../js/park/belegschaft/tag.js';
 import { NAMEN, id, seit, wahl } from '../../js/park/belegschaft/leute.js';
 import { luecke } from '../../js/park/belegschaft/stellen.js';
 import { clean, fehlt, mein, zettel } from '../../js/park/belegschaft/stand.js';
@@ -83,10 +83,10 @@ test('Unterbesetzt: das Schild steht an der leeren Stelle, ein Springer oder die
   const vor = fehlt(kk, s); p.rede[0].wahl[1].wirkung(kk); assert.match(p.rede[0].wahl[1].sagt(kk), /unterwegs|verteilt/); T.vor(8); assert.ok(fehlt(T.k(), s) <= vor);
   const r = T.welt.stand.ruf.personal || 0; mein(T.k()).tag = T.welt.lage.tag; mein(T.k()).knapp = {}; for (let i = 0; i < 60; i++) minute(T.k()); assert.ok((T.welt.stand.ruf.personal || 0) >= r - 2 && Object.keys(mein(T.k()).knapp).length > 0);
 });
-test('Die Kantine: Tagesgericht je Wochentag, Currywurst nur freitags nach der Entscheidung, Suppe nur nachts nach der Entscheidung', () => {
-  const T = welt('12:30'), K = REG.karten.get(id('kantine')), gibt = () => K.posten.filter(p => p.wenn(T.k())).map(p => p.id.slice(20)); const mittags = gibt(); assert.equal(mittags.filter(n => /^\d$/.test(n)).length, 1); assert.ok(!mittags.includes('wurst') && !mittags.includes('suppe'));
-  sag(T, 'broemme', /Freitag ist Currywurst/); for (let i = 0; i < 7; i++) { const f = T.welt.lage.wt === 4; assert.equal(gibt().includes('wurst'), f); tagWeiter(T, '12:30'); }
-  T.welt.stelle({ zeit: '23:30' }); T.vor(0); assert.equal(kantineOffen(T.k()), false); T.welt.stand.merk[wer('oksana')] = { wahl: 'suppe', seit: T.welt.lage.tag - 1 }; assert.deepEqual(gibt(), ['suppe']);
+test('Die Kantine (eine Ausgabe, geführt vom Betriebshof): Tagesgericht je Wochentag, Currywurst nur freitags nach der Entscheidung, Suppe nur nachts nach der Entscheidung', () => {
+  const T = welt('12:30'), K = REG.karten.get('betriebshof-kantine'), gibt = () => K.posten.filter(p => !p.wenn || p.wenn(T.k())).map(p => p.id.slice(12)), heute = () => K.posten.find(p => p.id === 'betriebshof-gericht').sagt(T.k()); assert.equal([...REG.karten.values()].filter(q => q.ort === 'park-kantine.ausgabe').length, 1); const mittags = gibt(); assert.ok(mittags.includes('gericht') && !mittags.includes('suppe') && !/wurst/.test(heute()));
+  sag(T, 'broemme', /Freitag ist Currywurst/); for (let i = 0; i < 7; i++) { const f = T.welt.lage.wt === 4; assert.equal(/Currywurst/.test(heute()), f); tagWeiter(T, '12:30'); }
+  T.welt.stelle({ zeit: '23:30' }); T.vor(0); assert.deepEqual(gibt(), ['kaffee']); assert.equal(REG.punkte.get('betriebshof-ausgabe').wenn(T.k()), false); T.welt.stand.merk[wer('oksana')] = { wahl: 'suppe', seit: T.welt.lage.tag - 1 }; T.vor(1); assert.deepEqual(gibt(), ['suppe', 'kaffee']); assert.equal(REG.punkte.get('betriebshof-ausgabe').wenn(T.k()), true); { const { figuren: W, lage } = T.welt; assert.equal(F.stand(W, W.figs.find(f => f.id === 'betriebshof-nachttopf'), lage)?.karte, 'park-kantine', 'es steht jemand am Topf'); }
 });
 test('Dienstplan: Fehlt jemand, gibt es einen Springer oder den Weg dorthin; die Palette steht da, wenn geliefert wurde', () => {
   const T = welt('12:30'), k = T.k(), D = REG.punkte.get(id('tafel-kantine')).rede.find(e => e.id === 'dienst'), da = D.wahl.filter(o => !o.wenn || o.wenn(k)); assert.match(D.sagt(k), /Zu wenige|besetzt/); assert.ok(da.length >= 2, D.sagt(k));

@@ -1,6 +1,8 @@
 // Park-Welt, Paket „hafenstadt“: wie der Hafen klingt. Wellen am Becken, Musik zu jedem Akt der Abendshow, Weihnachtsmarkt, und ab und zu ruft eine Möwe. Alles erzeugt (js/audio.js), keine Dateien.
 import { rnd, wirke } from '../../ibiza/kern.js';
 import { H, WMARKT } from './hilfe.js';
+import { HIER } from '../maschinen/takt.js';
+import { rauschen as grollen, misch } from '../maschinen/klang.js';
 
 const akt = (id, musik, rauschen) => ({ vor: true, wenn: { ereignis: H(`akt-${id}`) }, musik, ...(rauschen && { rauschen }) }), WASSER = { laut: 0.6, tief: 2600, hoch: 300, welle: 0.5 };
 const AKTE = [
@@ -13,11 +15,19 @@ const AKTE = [
 ];
 // Bis Drei gezählt: „O Tannenbaum“, eine alte Volksweise
 const BAUMLIED = { vor: true, wenn: { ereignis: WMARKT }, musik: { bpm: 132, form: 'triangle', laut: 0.3, noten: [60, 65, 65, 65, 67, 69, 0, 69, 69, 67, 69, 70, 0, 64, 0, 67, 0, 65, 0, 0] }, rauschen: { laut: 0.35, tief: 1300, hoch: 260, welle: 0.2 } };
-const WELLEN = { rauschen: { laut: 0.5, tief: 760, welle: 0.13 } };
+// Das Wasser: am Becken laut, in den Gassen dahinter ein fernes Schwappen, und nach Süden, zum Schmugglertor hin, geht es Stück für Stück in das Grollen der Maschine über
+const klemm = v => Math.max(0, Math.min(1, v)), achtel = v => Math.round(v * 8) / 8, BECKEN = [163, 184, 199, 209], FERN = { laut: 0.24, tief: 620, hoch: 40, welle: 0.1 }, NAH = { laut: 0.5, tief: 760, hoch: 40, welle: 0.13 };
+let jetzt = null; // kulisse() in welt.js prüft erst wenn und liest dann rauschen
+export function wellen(min, s) {
+  const { x, y } = HIER; if (x == null) return NAH;
+  const weg = Math.hypot(Math.max(BECKEN[0] - x, 0, x - BECKEN[2]), Math.max(BECKEN[1] - y, 0, y - BECKEN[3])), r = misch(grollen(min, s), misch(FERN, NAH, achtel(klemm(1 - weg / 16))), achtel(klemm((226 - y) / 18)));
+  return { laut: Math.round(r.laut * 100) / 100, tief: Math.round(r.tief), hoch: Math.round(r.hoch), welle: Math.round(r.welle * 100) / 100 };
+}
+const WELLEN = { wenn: k => { jetzt = k; return true; }, get rauschen() { return wellen(jetzt?.l.min, jetzt?.s); } };
 export const orte = {
   'park.hafenbecken': { klang: [...AKTE, WELLEN] }, 'park.leuchtturm': { klang: [...AKTE, { rauschen: { laut: 0.6, tief: 1000, welle: 0.17 } }] },
   'park.hansaplatz': { klang: [BAUMLIED, { rauschen: { laut: 0.22, tief: 1500, hoch: 280, welle: 0.15 } }] },
-  'park.hafen': { klang: [...AKTE, { rauschen: { laut: 0.24, tief: 620, welle: 0.1 } }] },
+  'park.hafen': { klang: [...AKTE, WELLEN] },
 };
 /** Jede Urlaubsminute (fünf echte Sekunden) vielleicht ein Möwenruf, nur am Tag und nur, wer im Hafen steht */
 export function minute(k) {

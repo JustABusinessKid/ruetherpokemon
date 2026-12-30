@@ -5,7 +5,7 @@ import { hashStr } from '../../ibiza/kern.js';
 import * as F from '../../ibiza/figuren.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { personal, parkuhr } from '../simwelt.js';
-import { aufstellung } from './stellen.js';
+import { aufstellung, stationBei, zaehltZu } from './stellen.js';
 import { anzug, nameVon } from './kleidung.js';
 import { rede, nah, plausch } from './reden.js';
 import { fehlt, bahn } from './stand.js';
@@ -27,7 +27,7 @@ export function tuer(karte, x, y) {
 
 let M = null;
 const NUMMER = new WeakMap(), nummern = W => NUMMER.get(W) || NUMMER.set(W, new Map()).get(W); // wer welche Stelle hat, gilt über alle Karten: Sonst stünde derselbe in zwei Stockwerken
-const neu = (W, karte) => ({ W, karte, an: new Map(), geher: [], frei: W.figs.filter(f => f.def.pool).reverse(), namhaft: W.figs.filter(f => f.def.station), liste: [], vorher: null, alt: nummern(W), minute: -1, ab: 0 });
+const neu = (W, karte) => ({ W, karte, an: new Map(), geher: [], frei: W.figs.filter(f => f.def.pool).reverse(), namhaft: W.figs.filter(f => !f.def.pool && (f.def.station || f.def.tags?.includes('personal'))), liste: [], vorher: null, alt: nummern(W), minute: -1, ab: 0 });
 export const lage = () => M; // nur Tests
 function frei(M, a) { if (a.fig.lokal) a.fig.lokal = null; a.fig.c = null; WER.delete(a.fig.def.id); M.frei.push(a.fig); }
 export function geht() { if (M) { for (const a of [...M.an.values(), ...M.geher]) frei(M, a); M = null; } }
@@ -37,9 +37,10 @@ function zaehle(M, c, k) {
   const { W, L, karte } = c, u = parkuhr(k); M.vorher = M.liste.length ? new Set(M.liste.map(q => q.p.id)) : null;
   if (!u) { M.liste = []; return; }
   const v = GROSS.has(karte) ? { x0: c.view.x0 - 14, y0: c.view.y0 - 14, x1: c.view.x1 + 14, y1: c.view.y1 + 14 } : null;
-  const je = new Map(), andere = m => je.get(m) || je.set(m, F.sichtbar(W, L, m, m === 'park' ? v : null, { n: 0 }).filter(o => !o.fig.def.pool).map(o => o.p)).get(m), wir = (c.v?.st.units || []).filter(q => !q.path?.length), auf = (l, x, y) => l.some(p => Math.hypot(p.x - x, p.y - y) < 0.5);
+  const je = new Map(), andere = m => je.get(m) || je.set(m, F.sichtbar(W, L, m, m === 'park' ? v : null, { n: 0 }).filter(o => !o.fig.def.pool).map(o => o.p)).get(m), wir = (c.v?.st.units || []).filter(q => !q.path?.length), auf = (l, x, y, r = 0.65) => l.some(p => Math.hypot(p.x - x, p.y - y) < r), da = new Map();
+  for (const f of M.namhaft) { const p = F.stand(W, f, L, { n: 0 }), id = p && (f.def.station || stationBei(p.karte, p.x, p.y)); if (id && zaehltZu(id, f)) da.set(id, (da.get(id) || 0) + 1); }
   M.liste = aufstellung(karte, personal(k), { N: W.N, uhr: u.tag * 1440 + u.minute, alt: M.alt, wc: TOILETTE(c.s), fehlt: id => fehlt(k, id), bahn: id => bahn(k, id),
-    besetzt: (x, y, m) => auf(andere(m), x, y), gruppe: (x, y) => auf(wir, x, y), benannt: id => M.namhaft.filter(f => f.def.station === id && F.stand(W, f, L, { n: 0 })).length });
+    besetzt: (x, y, m, r) => auf(andere(m), x, y, r), gruppe: (x, y) => auf(wir, x, y), benannt: id => da.get(id) || 0 });
 }
 const kleidFuer = q => (['zieht sich um', 'kleider-ausgabe'].includes(q.rolle) ? 'zivil' : q.p.kleid), HAND = { 'kleider-ausgabe': 'handtuch', 'kleider-rueckgabe': 'handtuch', wartet: null };
 const eintrag = q => ({ tut: q.tut, ort: q.ort || null, als: { ...anzug(kleidFuer(q), q.p.id, q.p.station.startsWith('stand-') ? 'verkauf' : q.rolle), ...(q.rolle in HAND && { hand: HAND[q.rolle] }) } });
@@ -52,7 +53,7 @@ function gehe(a, c, x, y) { const { W, L } = c, l = F.hole(W, a.fig, L, x, y); a
 export function takt(c) {
   const { W, L, karte, u, view, echt } = c; if (!W || !u) return;
   if (M?.W !== W || M.karte !== karte) { geht(); M = neu(W, karte); }
-  const gross = GROSS.has(karte), minute = Math.floor(L.min), jetzt = minute !== M.minute;
+  const gross = GROSS.has(karte), minute = Math.floor(L.min + 0.5), jetzt = minute !== M.minute; // eine halbe Minute versetzt: Zur vollen rechnen schon der Park und die Gäste, alles in einem Bild war ein Aussetzer
   if (jetzt) { M.minute = minute; zaehle(M, c, c.kx()); }
   if (jetzt || (gross && echt >= M.ab)) { M.ab = echt + 400; verteile(M, c, jetzt); }
   for (const a of M.an.values()) {
@@ -82,7 +83,7 @@ function verteile(M, c, jetzt) {
       if (weit) { const p = F.stand(W, a.fig, L); if (p && Math.hypot(p.x - q.x, p.y - q.y) < 45) gehe(a, c, q.x, q.y); else stelle(a, W, karte); } else if (anders && !a.da) stelle(a, W, karte);
       continue;
     }
-    const fig = M.frei.pop(); if (!fig) break;
+    const fig = M.frei.pop(); if (!fig) continue; // alle neunzig sind vergeben; wer schon da ist, bekommt trotzdem seinen neuen Platz
     a = { fig, q, e: eintrag(q), da: 0, p: null }; M.an.set(id, a); WER.set(fig.def.id, { ...q.p, rolle: q.rolle, tut: q.tut, ganz: nameVon(q.p.id) });
     fig.def.name = nameVon(q.p.id); fig.look = fig.vorrat = null;
     const T = jetzt && M.vorher && !M.vorher.has(id) && imBild(q, 0) ? tuer(karte, q.x, q.y) : null; // eben erst zum Dienst gekommen: durch die Tür herein

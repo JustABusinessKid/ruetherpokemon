@@ -17,7 +17,7 @@ export default [
       po('kh-malz', 'Malz vom Fass', 4, 'krug-dunkel', 'Dunkel, süß, ohne Alkohol. Sieht aus wie mehr.', { satt: 4, laune: 3, zustand: { 'kueche-zucker': 30 } }, { veg: true, drin: 'Gluten', sagt: 'Der Krug wiegt mehr als sein Inhalt. Das ist Absicht, es soll nach Arbeit aussehen.' }),
       po('kh-schmier', 'Schmieröl 40', 4, 'shot-schwarz', 'Lakritzschnaps in der Ölkanne. Ein Schluck, dann läuft es wieder.', { pegel: 16, laune: 4, kater: 2 }, { veg: true, drin: 'Süßholz', sagt: 'Die Kanne ist echt, das Öl nicht. Hat die Lebensmittelkontrolle zweimal nachgesehen.' }),
     ],
-    abholung: { ort: 'park-kesselhaus.theke', platz: 'abholung' }, kuehl: { ort: 'park-kesselhaus.kuehlzelle', platz: 'kuehlzelle' },
+    abholung: { ort: 'park-kesselhaus.theke', platz: 'abholung', name: 'Uli' }, kuehl: { ort: 'park-kesselhaus.kuehlzelle', platz: 'kuehlzelle' },
     topf: { ort: 'park-kesselhaus.kueche', was: 'bratplatte', name: 'Bratplatte', sagt: 'Sechzig Patties in vier Reihen. Der Koch wendet nach Gehör.', knopf: 'Ein Randstück stehlen', wirkung: { satt: 4, laune: 3 }, danach: 'Heiß. Zu heiß. Gut.' },
     personal: [
       { k: 'theke', name: 'Funda', ort: 'park-kesselhaus.kueche', was: 'bestellung', tut: 'nimmt Bestellungen an', look: { hemd: '#7A3B22', hose: '#28282F', haar: '#1E1A18' }, als: { hand: 'klemmbrett' }, nah: 'Chef. Hunger oder Kontrolle?', plausch: [['Zweimal Kessel, einmal Kartoffel!', 'Läuft. Die Kartoffel auch, aber langsamer.']],
@@ -38,7 +38,7 @@ export default [
       po('dk-kaese', 'Käse und Gurke', 4, 'sandwich-kaese', 'Einfache Sorte. Der Heizer nimmt seit Jahren nichts anderes.', { satt: 16, laune: 1 }, { artikel: 'dampfkessel:einfache-sorten', veg: true, drin: 'Gluten, Milch', sagt: 'Vier Euro, zwei Scheiben, fertig. Christian fragt, woran man daran verdient. Am Iberico.' }),
       po('dk-limo', 'Kesselwasser, Ingwer', 4, 'glas-ingwer', 'Scharfe Limonade. Kommt mit Druck aus dem Hahn.', { laune: 4, kater: -3, zustand: { 'kueche-scharf': 20 } }, { veg: true, drin: 'nichts davon', sagt: 'Es prickelt, dann brennt es, dann ist man wach.' }),
     ],
-    abholung: { ort: 'park-dampfkessel.gastraum', platz: 'abholung' }, kuehl: { ort: 'park-dampfkessel.lager', platz: 'kuehlzelle' },
+    abholung: { ort: 'park-dampfkessel.gastraum', platz: 'abholung', wer: 'presse' }, kuehl: { ort: 'park-dampfkessel.lager', platz: 'kuehlzelle' },
     topf: { ort: 'park-dampfkessel.kueche', was: 'sandwichpresse', name: 'Sandwichpresse', sagt: 'Zwei Stempel, ein Manometer, ein Hebel. Wer pfeift, ist fertig.', knopf: 'Den Hebel ziehen', wirkung: { laune: 5, ton: 'gas' }, danach: 'Es pfeift. Irgendwo bekommt jemand sein Sandwich eine Minute zu früh.' },
     punkte: [{ id: 'kueche-dampfkessel-aktion', name: 'Aktionswagen', ort: 'park-dampfkessel.lager', platz: 'geraet', was: 'aktionswagen', zeichen: 'hand', klein: true, ohneMerk: true, rede: [
       { wenn: { nicht: { einmal: 'kueche-aktion' } }, sagt: 'Der Wagen ist heute schon unterwegs. Morgen wird er neu beladen.' },
@@ -61,7 +61,7 @@ export default [
       po('sl-waffel', 'Zahnradwaffel', 6, 'waffel', 'Heiß aus dem Eisen, Kirschen, Sahne. Zwölf Zähne, alle essbar.', { satt: 18, laune: 9 }, { artikel: 'schornstein:waffeln', veg: true, drin: 'Gluten, Ei, Milch', sagt: 'Micha isst erst die Zähne ab und fragt dann, ob sie noch dreht.' }),
       po('sl-streusel', 'Streusel vom Blech', 4, 'streusel', 'Pflaume, Streusel, Blech. Der Rand ist begehrt.', { satt: 15, laune: 4, ruf: { kueche: 1 } }, { artikel: 'schornstein:kuchen', veg: true, drin: 'Gluten, Milch', sagt: 'Ein Randstück. In der Küche merkt man sich, wer das bekommt.' }),
     ],
-    abholung: { ort: 'park-schornstein-lounge.theke', platz: 'abholung' }, kuehl: { ort: 'park-schornstein-lounge.kueche', platz: 'kuehlzelle' },
+    abholung: { ort: 'park-schornstein-lounge.theke', platz: 'abholung', wer: 'theke' }, kuehl: { ort: 'park-schornstein-lounge.kueche', platz: 'kuehlzelle' },
     topf: { ort: 'park-schornstein-lounge.theke', was: 'waffeleisen', name: 'Waffeleisen', sagt: 'Gusseisen in Zahnradform. Der Teig zischt, wenn man ihn schließt.', knopf: 'Eine Waffel wenden', wirkung: { laune: 4, satt: 3 }, danach: 'Einen Zahn verloren. Aufgegessen, damit es keiner sieht.' },
     personal: [
       { k: 'theke', name: 'Frau Adomeit', ort: 'park-schornstein-lounge.theke', was: 'staff', tut: 'schenkt Kaffee aus', look: { hemd: '#F4EFE4', hose: '#5A3A28', haar: '#C9C4BC', brille: true }, als: { hand: 'glas' },
@@ -70,7 +70,7 @@ export default [
       { k: 'kellner', name: 'Bosse', ort: 'park-schornstein-lounge.gastraum', platz: null, runde: ['park-schornstein-lounge.gastraum', 'park-schornstein-lounge-og1.kamin'], takt: 10, tut: 'räumt ab', look: { hemd: '#F4EFE4', hose: '#28282F' }, als: { hand: 'tablett' }, sagt: ['Noch Kaffee? Das war keine Frage.', 'Oben ist der Kamin an. Unten ist der Kuchen. Man muss sich entscheiden.'] },
     ] },
 
-  { id: 'kohlenlore', name: 'Die Kohlen-Lore', theke: null, wo: 'Die Kohlen-Lore, Wagen 1', sim: 'kohlenlore', zeiten: [['12:00', '14:00']], text: 'Grubenwagen mit Süßem in Kohleoptik. Zwei Stunden am Tag, dann rollen sie zurück.', warte: 1, bringt: false,
+  { id: 'kohlenlore', name: 'Grubenwagen der Kohlen-Lore', theke: null, wo: 'Die Kohlen-Lore, Wagen 1', sim: 'kohlenlore', zeiten: [['12:00', '14:00']], text: 'Fünf Wagen, von Hand geschoben, von zwölf bis zwei in den Gassen. Auf den Gleisen fährt den ganzen Tag Frau Brikett.', warte: 1, bringt: false,
     stellen: WAGEN,
     posten: [
       po('kl-brikett', 'Brikett', 4, 'brikett', 'Schwarzer Biskuit, Kirsche innen. Bricht wie Kohle, schmeckt besser.', { satt: 12, laune: 6 }, { artikel: 'kohlenlore:suesses-in-kohleoptik', veg: true, drin: 'Gluten, Ei, Milch', sagt: 'Schwarze Finger. Die Hose auch. Das gehört dazu.' }),
@@ -81,14 +81,15 @@ export default [
       po('kl-diamant', 'Rohdiamant', 5, 'zuckerkristall', 'Kandis am Stiel. Kohle, nur mit mehr Geduld.', { laune: 8, zustand: { 'kueche-zucker': 25 } }, { artikel: 'kohlenlore:suesses-in-kohleoptik', veg: true, drin: 'nichts davon', sagt: 'Christian hält ihn ins Licht und schätzt ihn. Fünf Euro, sagt der Wagen.' }),
     ],
     personal: WAGEN.map((w, i) => ({ k: `wagen${i}`, name: ['Kumpel Jupp', 'Kumpel Änne', 'Kumpel Schorsch', 'Kumpel Henni', 'Kumpel Atze'][i], ...w, look: { hemd: '#2E2E36', hose: '#2E2E36', hut: 'kappe', haar: '#1E1A18' }, tut: 'verkauft vom Wagen', als: { hand: 'tuete' }, nah: ['Glück auf! Die Kohle von heute ist aus Biskuit.', 'Zwei Stunden, dann rolle ich zurück.', 'Frische Kohle, noch warm!', 'Nicht einatmen, nur kauen.', 'Wer schmutzig wird, hat es richtig gemacht.'][i],
-      sagt: [['Der Wagen wiegt leer dreihundert Kilo. Voll merkt man es an der Steigung.', 'Früher hatte ich Kohle auf der Lore. Jetzt habe ich welche in der Kasse.'], ['Von zwölf bis zwei, wenn alle Hunger haben und keiner sitzen will.', 'Micha war dreimal hier. Er sagt, er vergleicht.'], ['Die Schwarzen sind süß, die anderen sind aus.', 'Mein Vater hat noch richtige gefördert. Er sagt, meine schmecken besser.'],
+      sagt: [['Der Wagen wiegt leer dreihundert Kilo. Voll merkt man es an der Steigung.', 'Früher hatte ich Kohle auf der Lore. Jetzt habe ich welche in der Kasse.', 'Frau Brikett hat das Gleis und den Motor. Wir haben Arme. Zuckerkohle verkauft nur sie.'], ['Von zwölf bis zwei, wenn alle Hunger haben und keiner sitzen will.', 'Micha war dreimal hier. Er sagt, er vergleicht.'], ['Die Schwarzen sind süß, die anderen sind aus.', 'Mein Vater hat noch richtige gefördert. Er sagt, meine schmecken besser.'],
         ['Ich stehe am Ventil. Wenn es zischt, ist der Kakao fertig. Meistens.', 'Der Zucker klebt an den Schienen. Mit Wasser geht das ab, ohne Wasser rolle ich langsamer.'], ['Die Kinder aus der Mini-Fabrik zahlen mit Muttern. Nehme ich. Sammle ich.', 'Fünf Wagen, eine Grube. Mittags sind wir der längste Zug im Park.']][i] })) },
 ];
 
-// Premium-Lounge: zählt nicht zu den siebzehn Lokalen, alles ist im Premium-Eintritt enthalten. Deshalb ohne Preis, ohne Zettel, ohne Stempel; der Ausweis der Rüthers reicht
+// Premium-Lounge: zählt nicht zu den siebzehn Lokalen, alles ist im Premium-Eintritt enthalten. Deshalb ohne Preis, ohne Zettel, ohne Stempel; der goldene Ausweis der Rüthers reicht, sonst Premium oder VIP aus der App
+const premium = { eins: [{ band: 'gold' }, k => k.s.flags['parkapp-premium'] === k.l.tag] };
 export const lounge = { id: 'lounge', name: 'Premium-Lounge', theke: 'park-premium-lounge.bar', wo: 'park-premium-lounge', sim: 'lounge', zeiten: [['09:00', '20:00']], text: 'Im Premium-Eintritt enthalten. Hier steht deshalb kein Preis, nur ein Kamin.',
-  klang: [{ musik: { bpm: 72, noten: [57, 0, 60, 64, 0, 67, 64, 60], form: 'sine', laut: 0.3 }, rauschen: { laut: 0.12, tief: 500 } }], karte: { zettel: null, nurEuro: false, ai: true, band: 'gold', isst: { ort: 'park-premium-lounge.kamin', platz: 'sitz' } }, glas: true,
-  zugang: [{ wenn: { band: 'gold' }, sonst: 'Nur für Premium-Gäste. Das sind zweihundert am Tag, und die haben dafür bezahlt.', wer: 'kueche-lounge-empfang' }],
+  klang: [{ musik: { bpm: 72, noten: [57, 0, 60, 64, 0, 67, 64, 60], form: 'sine', laut: 0.3 }, rauschen: { laut: 0.12, tief: 500 } }], karte: { zettel: null, nurEuro: false, ai: true, isst: { ort: 'park-premium-lounge.kamin', platz: 'sitz' } }, glas: true,
+  zugang: [{ wenn: premium, sonst: 'Nur für Premium-Gäste. Das sind zweihundert am Tag, die Karte gibt es in der App.', wer: 'kueche-lounge-empfang' }],
   stellen: [{ ort: 'park-premium-lounge.bar', platz: 'theke', i: 1, name: 'Getränketheke' }, { ort: 'park-premium-lounge.getraenke', platz: 'buffet', was: 'juice', name: 'Getränkestation' }],
   posten: [
     po('pl-kaffee', 'Kaffee aus der Glaskanne', undefined, 'tasse-kaffee', 'Tropft vor euren Augen. Zeit genug für die Zeitung von gestern.', { kater: -10, zustand: { 'kueche-wach': 90 } }, { drin: 'nichts davon', sagt: 'Ruhig, schwarz, gratis. Hildegard rechnet aus, wie viele Tassen den Eintritt wert sind.' }),

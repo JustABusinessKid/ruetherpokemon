@@ -70,8 +70,8 @@ test('artVon in drei Lagen: ohne Simulation nach der Uhr, mit Simulation nach ih
   const b = P.BAHNEN.mlc, sim = (status, x = {}) => setSimulation(ctx => setzeZusammen(ctx, { bahnen: { ...probe, lage: () => ({ fahrgeschaefte: { [b.sim]: { status, ...x } } }) } }));
   try {
     setSimulation(ctx => setzeZusammen(ctx, { probe })); const k = weltK({}); assert.equal(L.artVon({ ...k, l: { ...k.l, min: 700, ereignisse: [] } }, b), 'faehrt'); assert.equal(L.artVon({ ...k, l: { ...k.l, min: 1300, ereignisse: [] } }, b), 'heim'); assert.equal(L.artVon({ ...k, l: { ...k.l, min: 700, ereignisse: [L.stopp('mlc')] } }, b), 'steht');
-    const l = { ...k, l: { ...k.l, min: 1300, ereignisse: [] } };
-    sim('offen'); assert.equal(L.artVon(l, b), 'faehrt', 'die Simulation entscheidet, nicht die Uhr'); assert.ok(L.faehrt(l, b));
-    sim('stillstand', { anBord: 24 }); assert.equal(L.artVon(l, b), 'steht'); sim('stoerung'); assert.equal(L.artVon(l, b), 'heim'); sim('evakuierung'); assert.equal(L.artVon(l, b), 'raeumt'); sim('pruefung', { phase: 'Leerfahrt' }); assert.equal(L.artVon(l, b), 'leer'); sim('wettersperre'); assert.equal(L.artVon(l, b), 'heim');
+    const spaet = () => { const n = weltK({}); return { ...n, l: { ...n.l, min: 1300, ereignisse: [] } }; }; let l; // je Lage eine neue Welt: Die Brücke rechnet nur bis zur wirklichen Minute, eine schon gerechnete fragt sie nicht noch einmal
+    sim('offen'); l = spaet(); assert.equal(L.artVon(l, b), 'faehrt', 'die Simulation entscheidet, nicht die Uhr'); assert.ok(L.faehrt(l, b));
+    sim('stillstand', { anBord: 24 }); l = spaet(); assert.equal(L.artVon(l, b), 'steht'); sim('stoerung'); l = spaet(); assert.equal(L.artVon(l, b), 'heim'); sim('evakuierung'); l = spaet(); assert.equal(L.artVon(l, b), 'raeumt'); sim('pruefung', { phase: 'Leerfahrt' }); l = spaet(); assert.equal(L.artVon(l, b), 'leer'); sim('wettersperre'); l = spaet(); assert.equal(L.artVon(l, b), 'heim');
   } finally { setSimulation(); }
 });

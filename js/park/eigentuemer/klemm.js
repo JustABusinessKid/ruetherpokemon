@@ -7,20 +7,23 @@ import { park, modus, vorfaelle, MODUS } from '../simwelt.js';
 import { aufSeite, spruch } from '../leitstand/tafel.js';
 import { berichtZeilen, optionName, ortVon, satz, ansage, CHEF } from '../leitstand/seiten.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
+import { FIN, ersteWelt, geh, parkName as parkname, rundgangAus, schritt, stunde, weiterStunde } from '../einzug/schritt.js';
+import { bestellbar, bestellen } from '../einzug/finale.js';
 import { hoert } from './folgen.js';
 
 export const KLEMM = 'eigentuemer-klemm';
-export const parkname = k => (k.s.flags['eigentuemer-umbenannt'] ? 'Rütherland' : 'Imaginelane');
+export { parkname };
 const lage = (k, m) => park(k)?.lies(m) ?? null, L = k => lage(k, 'leitung'), zahl = n => Math.round(n).toLocaleString('de-DE');
 export const offene = k => [...(L(k)?.entscheidungen ?? [])].sort((a, b) => a.frist - b.frist);
-const angekommen = k => !(Object.keys(REG.pakete.get('einzug') || {}).length > 1) || k.s.einmal['ankunft-da'] != null; // die Ankunft gehört dem Paket einzug, er wartet sie ab
+// Ankunft, erste Stunde und Finale führt das Paket einzug: Er wartet, bis er dran ist (Schritt 2, am Leitstand der Suite). Danach lässt er die Gruppe den Rest des Tages in Ruhe, solange der Rundgang noch läuft
+const ruhe = k => !!(schritt(k) || k.s.flags[FIN] || (stunde(k) && (stunde(k) < 3 || k.s.einmal['eigentuemer-gruss'] === k.l.tag)));
 // Der Tagesbericht gilt von 23 Uhr bis zur Öffnung am nächsten Morgen; danach liegt er im Leitstand unter „Tagesbericht“, und niemand läuft ihm hinterher
 const neuerBericht = k => { const l = L(k), b = l?.bericht; return b && b.tag > (+k.s.flags['eigentuemer-bericht'] || 0) && (b.tag === l.tag || (b.tag === l.tag - 1 && l.minute < l.oeffnung.von)) ? b : null; };
 const rest = e => (e.frist <= 1 ? 'Noch eine Minute' : `Noch ${e.frist} Minuten`);
 
 // Was er gerade von der Gruppe will: gruss (stellt sich vor) · offen (eine Entscheidung) · bericht · folgt (läuft mit) · null (er hat seinen eigenen Tag)
 export function anlass(k) {
-  if (!L(k) || !angekommen(k)) return null;
+  if (!L(k) || ruhe(k)) return null;
   if (!k.s.flags['eigentuemer-da']) return 'gruss';
   if (modus(k) === 'simulation' && offene(k).length) return 'offen';
   if (modus(k) === 'simulation' && neuerBericht(k)) return 'bericht'; // in Casual hebt er ihn auf, bis ihn jemand anspricht
@@ -56,13 +59,21 @@ const rundgang = k => { const r = lage(k, 'betrieb')?.rundgang; return !r ? 'Der
 const kurz = B => berichtZeilen(B).slice(0, 3).map(z => `${z.n} ${z.w}`).join(', ');
 const gelesen = k => { const b = L(k)?.bericht; if (b) k.s.flags['eigentuemer-bericht'] = b.tag; };
 const fuehre = m => ({ flag: { [MODUS]: m, 'eigentuemer-folgt': '' } });
+const stellt = m => [fuehre(m), { flag: { 'eigentuemer-da': 'ja' }, einmal: 'eigentuemer-gruss' }, k => { weiterStunde(k, 2); }]; // die Frage ist beantwortet: Er ist vorgestellt, und der Rundgang geht weiter
 const tafel = { text: 'Leitstand zeigen', wirkung: [{ wenn: { nicht: { hat: 'leitstand-tafel' } }, wirkung: { gib: { 'leitstand-tafel': 1 } } }, { tun: { tafel: aufSeite('start') } }] };
 
+const FUEHRT = [{ text: 'Casual: Machen Sie das, wir gehen spazieren', weiter: 'gefuehrt', wirkung: stellt('casual'), sagt: 'Gern. Preise, Personal, Störungen: Sie merken davon nichts. Das ist der Sinn der Sache.' },
+  { text: 'Simulation: Wir führen den Park selbst', weiter: 'gefuehrt', wirkung: stellt('simulation'), sagt: k => `Dann laufe ich mit${stunde(k) ? ', sobald Sie sich umgesehen haben' : ''}. Wenn etwas zu entscheiden ist, halte ich Ihnen das Klemmbrett hin. Zumachen kann der Park nicht, keine Sorge.` }];
+const ALLEIN = { text: 'Ab hier finden wir allein weiter', wirkung: k => { rundgangAus(k); }, sagt: 'Dann lasse ich Sie laufen. Was heute los ist, steht unter „Heute“.' }; // der Rundgang ist aus, der Knopf oben auch
 export const rede = [
-  { wenn: k => anlass(k) === 'gruss' || !k.s.flags['eigentuemer-da'], wirkung: { flag: { 'eigentuemer-da': 'ja' }, gib: { 'leitstand-tafel': 1 } },
+  // Er stellt sich genau einmal vor und fragt genau einmal, wer den Park führt: am Leitstand der Suite, oder, wer den Rundgang ausgelassen hat, wo man ihn trifft. Umschalten geht danach jederzeit
+  { wenn: k => stunde(k) === 1, sagt: 'Klemm, Betriebsleiter. Gleich. Erst das Bett, dann der Park. Frau Polster steht in der Diele und hat eine Liste.', wahl: [{ text: 'Bis gleich' }] },
+  { wenn: k => !k.s.flags['eigentuemer-da'] || stunde(k) === 2, wirkung: [{ wenn: { nicht: { hat: 'leitstand-tafel' } }, wirkung: { gib: { 'leitstand-tafel': 1 } } }],
     sagt: 'Klemm, Betriebsleiter. Ihnen gehört das jetzt alles, ich habe es gezählt. Auf dieser Tafel sehen Sie den ganzen Park. Eine Frage: Führen Sie ihn selbst, oder soll ich?',
-    wahl: [{ text: 'Machen Sie das. Wir gehen spazieren.', wirkung: fuehre('casual'), sagt: 'Gern. Sie merken davon nichts. Das ist der Sinn der Sache.' },
-      { text: 'Wir führen den Park selbst', wirkung: fuehre('simulation'), sagt: 'Dann laufe ich mit. Wenn etwas zu entscheiden ist, halte ich Ihnen das Klemmbrett hin. Zumachen kann der Park nicht, keine Sorge.' }] },
+    wahl: [...FUEHRT, { text: 'Was macht der rote Knopf?', weiter: 'rot' }] },
+  { id: 'rot', nur: true, sagt: 'An dem Knopf klebt ein Zettel: „Nein.“ Christians Finger schwebt darüber. Hildegard: „Junge.“ Der Finger schwebt weg. Herr Klemm atmet aus. „Also: Sie oder ich?“', wahl: FUEHRT },
+  { id: 'gefuehrt', nur: true, sagt: k => (stunde(k) ? 'Die Tafel gehört jetzt in Ihre Tasche. Wechseln können Sie jederzeit, bei mir oder dort unter „Führung“. Und jetzt fahren Sie erst mal Bahn.' : 'Die Tafel gehört jetzt in Ihre Tasche. Wechseln können Sie jederzeit, bei mir oder dort unter „Führung“.'), wahl: [
+    { text: k => `Zur ersten Fahrt: ${ersteWelt(k).bahn}`, wenn: k => stunde(k) === 3, wirkung: k => { geh(k); } }, { ...ALLEIN, wenn: k => stunde(k) === 3 }, { text: 'Gleich', wenn: k => stunde(k) > 0 }, { text: 'Weitermachen', wenn: k => !stunde(k) }] },
   { wenn: k => modus(k) === 'simulation' && offene(k).length > 0, ...entscheidung },
   { wenn: k => !!neuerBericht(k), sagt: k => { const B = neuerBericht(k) ?? L(k)?.bericht; return `Der Tagesbericht, Tag ${B.tag}. ${kurz(B)}.${B.satz ? ` Auf der Rückseite steht: „${B.satz.text}“ Unterschrift: ${B.satz.name}.` : ''}`; },
     wahl: [{ text: 'Gut gemacht, sagen Sie das allen', wirkung: [gelesen, { ruf: { personal: 2 }, laune: 2 }], sagt: 'Ich hänge es an die Kantinentür. Neben den Speiseplan. Da lesen sie es.' },
@@ -71,15 +82,15 @@ export const rede = [
     wahl: [{ text: 'Wie war der Rundgang?', wenn: { zeit: ['09:00', '20:00'] }, sagt: rundgang },
       { text: 'Kommen Sie mit', wenn: k => anlass(k) !== 'folgt', wirkung: { flag: { 'eigentuemer-folgt': 'ja' } }, sagt: 'Zwei Schritte dahinter. Wie immer.' },
       { text: 'Gehen Sie ruhig vor', wenn: k => anlass(k) === 'folgt', wirkung: { flag: { 'eigentuemer-folgt': 'nein' } }, sagt: 'Dann mache ich meine Runde. Wenn etwas ist, bin ich da, bevor Sie rufen.' },
-      { text: 'Zur Urkunde im Büro', wenn: { nicht: { flag: { 'eigentuemer-umbenannt': true } } }, sagt: 'Unten in den Gängen, neben der Sicherheitszentrale. Der Stift liegt daneben.', wirkung: { reise: 'park-gaenge.buero' } },
       tafel, { text: 'Ab jetzt führen wir selbst', wenn: k => modus(k) === 'casual', wirkung: fuehre('simulation'), sagt: 'Dann halte ich Ihnen ab jetzt das Klemmbrett hin.' },
-      { text: 'Führen Sie den Park, Herr Klemm', wenn: k => modus(k) === 'simulation', wirkung: fuehre('casual'), sagt: 'Ich übernehme. Sie merken davon nichts.' }, { text: 'Weitermachen' }] },
+      { text: 'Führen Sie den Park, Herr Klemm', wenn: k => modus(k) === 'simulation', wirkung: fuehre('casual'), sagt: 'Ich übernehme. Sie merken davon nichts.' },
+      { ...ALLEIN, wenn: k => stunde(k) > 0 }, { text: 'Die alte Direktion schon heute bestellen', wenn: bestellbar, wirkung: bestellen }, { text: 'Weitermachen' }] },
   { id: 'nochwas', nur: true, sagt: k => (offene(k).length ? frage(k) : 'Das war alles. Für jetzt.'), wahl: [...optionen, zumOrt, { text: 'Weitergehen' }] },
 ];
 
 // ---------- Er läuft hinterher ----------
 const DRAUSSEN = /^park-(wc|u-)/, PRIVAT = /\.(zimmer-(?!528)|wc|umkleide|suite-(bad|schlafraum))/; // hier wartet er vor der Tür: Toiletten, Verstecke, Zimmer, Bad und Schlafraum der Suite (Zimmer 528 ist die Suite selbst)
-const privat = (karte, u) => Object.entries(ORTE).some(([id, o]) => o.map === karte && PRIVAT.test(id) && u.x >= o.rect[0] && u.x < o.rect[2] + 1 && u.y >= o.rect[1] && u.y < o.rect[3] + 1);
+const STILLE = Object.entries(ORTE).filter(([id]) => PRIVAT.test(id)).map(([, o]) => o), privat = (karte, u) => STILLE.some(o => o.map === karte && u.x >= o.rect[0] && u.x < o.rect[2] + 1 && u.y >= o.rect[1] && u.y < o.rect[3] + 1);
 const punkteAuf = karte => [...REG.punkte.values()].map(p => F.stelleVon(p, ORTE)).filter(s => s?.karte === karte); // wo etwas zum Antippen ist, stellt er sich nicht hin
 const RUFT = { gruss: ['Herr Rüther? Einen Moment, bitte.', 'Entschuldigung, die neuen Eigentümer?'], bericht: ['Der Tagesbericht wäre da.', 'Eine Unterschrift noch, dann ist Feierabend.'], morgens: ['Der Bericht von gestern wäre noch da.', 'Von gestern fehlt eine Unterschrift.'] };
 const UNTERWEGS = [
@@ -132,11 +143,18 @@ export const folge = {
 };
 
 // ---------- Was er selbst entschieden hat ----------
-let gesehen = null, lagen = new Map(); // letzte Meldung, die schon verarbeitet ist; was vor einer Minute offen war und was er davon nimmt (Anlass → Antwort)
+// Den Störfall führt der Funk (Paket sicherheit): Klemm wiederholt die Frage nicht, er sagt nur, wo und was. Alltag (es fehlt jemand, das Lager, die Wartung) kommt einmal am Tag als Tafel, alles Weitere steht im Leitstand unter „Meldungen“
+let gesehen = null, lagen = new Map(); // letzte Meldung, die schon verarbeitet ist; was vor einer Minute offen war und was er davon nimmt (Anlass → { nahm, sorte, ort })
+function frist(k, was, { nahm, sorte, ort } = {}) {
+  const s = k.s.einmal, alltag = !!nahm && sorte !== 'stoerfall' && sorte !== 'bahn'; if (alltag && s['eigentuemer-alltag'] === k.l.tag) return; if (alltag) s['eigentuemer-alltag'] = k.l.tag;
+  const wo = sorte === 'stoerfall' && ort, um = `Die Frist war um, ich habe ${nahm ? `entschieden: ${nahm}` : 'entschieden'}.`;
+  k.meld.push({ art: 'text', text: `Herr Klemm: „${wo ? `${wo}. ${um}` : `${satz(was)} ${um}`}“${alltag ? ' Was er heute sonst noch entscheidet, steht im Leitstand unter „Meldungen“.' : ''}` });
+}
 export function nachricht(k) {
-  const l = vorfaelle(k), letzte = l.at(-1), vorhin = lagen, uhr = L(k); lagen = new Map(offene(k).map(e => [e.text, optionName(e, 0)])); if (!letzte) return;
+  const l = vorfaelle(k), letzte = l.at(-1), vorhin = lagen, uhr = L(k); lagen = new Map(offene(k).map(e => [e.text, { nahm: optionName(e, 0), sorte: e.sorte, ort: e.ort.split(' · ')[0] /* beim Störfall der Name der Stelle */ }])); if (!letzte) return;
+  if (schritt(k)) { gesehen = letzte; return; } // in Frankfurt und vor dem Festakt hört man vom Betrieb noch nichts
   for (const v of gesehen && l.includes(gesehen) ? l.slice(l.indexOf(gesehen) + 1) : l.filter(v => v.tag === uhr?.tag && v.minute >= uhr.minute - 2)) { // nach einem Zeitsprung oder dem Laden: nur, was gerade eben war (ein Befehl steht mit seiner Minute im Protokoll, da ist die Uhr schon zwei weiter)
-    if (v.art === 'leitung-stellvertreter') { const was = v.text.replace(/^Frist abgelaufen, der Stellvertreter hat entschieden: /, ''), nahm = vorhin.get(was); k.meld.push({ art: 'text', text: `Herr Klemm: „${satz(was)} Die Frist war um, ich habe ${nahm ? `entschieden: ${nahm}` : 'entschieden'}.“` }); }
+    if (v.art === 'leitung-stellvertreter' && !ruhe(k)) { const was = v.text.replace(/^Frist abgelaufen, der Stellvertreter hat entschieden: /, ''); frist(k, was, vorhin.get(was)); }
     if (/-durchsage$/.test(v.art)) { // die Lautsprecher: ein Gong, der Satz, und wer ihn hört, sagt etwas dazu
       k.meld.push({ art: 'auftrag', was: 'ton', v: [{ f: 659, t: 0.28 }, { f: 523, t: 0.45 }] }); hoert(v.text);
       if (lage(k, 'sicherheit')?.alarmstufe !== 'rot') k.meld.push({ art: 'text', text: ansage(v.text) }); // bei Rot steht auf der Tafel der Zentrale schon, wohin es geht: eine zweite liest keiner

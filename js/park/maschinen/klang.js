@@ -15,7 +15,7 @@ export const UEBERGANG = {
   hafen: { teil: () => rampe(HIER.y, 278, 220) * rampe(HIER.x, 215, 185), klang: { laut: 0.14, tief: 640, hoch: 110, welle: 0.16 } }, // zum Hafen hin langsames Wasser
   polar: { teil: () => rampe(HIER.x, 322, 349) * rampe(HIER.y, 320, 305), klang: { laut: 0.12, tief: 2600, hoch: 900, welle: 0.09 } } }; // zur Kälte hin dünner Wind
 const teil = id => (HIER.x == null ? 0 : UEBERGANG[id].teil());
-const misch = (a, b, q) => Object.fromEntries(Object.keys(a).map(n => [n, a[n] + (b[n] - a[n]) * q]));
+export const misch = (a, b, q) => Object.fromEntries(Object.keys(a).map(n => [n, a[n] + (b[n] - a[n]) * q]));
 const STILL = { laut: 0.1, tief: 420, hoch: 60, welle: 0.06 }; // die Maschine steht: Wind in den Rohren
 const FERN = { laut: 0.18, tief: 700, hoch: 90, welle: 0.3 }, NAH = { laut: 0.5, tief: 1100, hoch: 45, welle: 0.6 };
 export function rauschen(min = 720, s) {
@@ -29,7 +29,7 @@ const REICH = { klang: [SPUK, { wenn: k => { jetzt = k; return true; }, get raus
 
 export default {
   orte: {
-    'park.maschinen': REICH, 'park.weg-schmugglertor': REICH, 'park.weg-nordlichtgasse-8': REICH, 'park.weg-dampfgasse-1': REICH,
+    'park.maschinen': REICH, 'park.weg-schmugglertor': REICH, 'park.weg-dampfgasse-1': REICH, // im Kühlhaustor legt das Paket polar sein Stampfen über dieselbe Kulisse, im Hafen mischt das Paket hafenstadt das Wasser hinein
     'park-giesshalle': { klang: [{ wenn: laeuft, rauschen: { laut: 0.6, tief: 520, hoch: 35, welle: 0.4 } }, { rauschen: { laut: 0.18, tief: 300, hoch: 35, welle: 0.1 } }] },
     'park-turbinenhalle': { klang: [{ wenn: laeuft, rauschen: { laut: 0.45, tief: 900, hoch: 180, welle: 2.2 }, musik: { bpm: 60, noten: [[38, 45]], form: 'sine', laut: 0.35 } }, { rauschen: { laut: 0.12, tief: 400, hoch: 60, welle: 0.1 } }] },
   },

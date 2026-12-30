@@ -7,6 +7,8 @@ import { sanft } from './leben.js';
 import { LATERNEN } from './karten.gen.js';
 import BOGEN from '../hafenstadt/bogen.gen.js';
 import { KANAL, RING } from '../hafenstadt/fahrrinne.gen.js';
+import { BAHNEN, wagenLage } from '../bahnen/plan.js';
+import * as Lauf from '../bahnen/lauf.js';
 import { BECKEN, INSEL, POLLER, STAENDE, WAGENPLATZ, FUTTER, MARKT, an, imBecken } from '../hafenstadt/hilfe.js';
 
 const T = 32, S = hashStr('hafenstadt'), DOM = typeof document !== 'undefined', PFAD = 'art/park/hafenstadt/bogen.png', klemm = v => Math.max(0, Math.min(1, v));
@@ -27,15 +29,22 @@ const BRUECKEN = [[[172, 171.1], [176.8, 171.1], [179.9, 178.7], [172.9, 178.7]]
 const TAGS = ['kahn', 'ruder', 'barkasse', 'kahn', 'fischer'], FRUEH = ['fischer', 'ruder', 'kahn'], SPAET = ['lichtboot', 'barkasse'];
 // Welches Boot zur Minute m unter der Beckenbrücke losfährt: im Kanal bis 22:50 Uhr, im Becken nicht während der Abendshow (es wäre um 19:24 noch draußen)
 const imKanal = (m, n) => (m < 420 || m > 1370 ? null : m < 600 ? FRUEH[n % 3] : m < 1080 ? TAGS[n % 5] : SPAET[n % 2]);
-const imRing = (m, n) => (m < 450 || (m > 1140 && m < 1190) || m > 1365 ? null : m < 600 ? 'fischer' : m < 1080 ? ['barkasse', 'ruder', 'fischer'][n % 3] : SPAET[n % 2]);
+const imRing = (m, n) => (m < 450 || (m > 1140 && m < 1190) || m > 1365 ? null : m < 600 ? 'fischer' : m < 1080 ? ['kahn', 'ruder', 'fischer'][n % 3] : SPAET[n % 2]);
 // Die Abstände sind gesucht: Wo sich zwei Boote begegnen, ist der Kanal breit genug (test/park/hafenstadt-wasser.test.mjs)
 const FAHRTEN = [[KANAL, [0, 0.27, 0.65], imKanal], [RING, [0, 0.2], imRing]];
 export const punkt = (P, s) => { const n = P.length / 2, i = Math.floor(s) % n, q = s - Math.floor(s), z = j => ((i + j) % n + n) % n * 2, a = z(-1), b = z(2), p = z(0), r = z(1); return [P[p] + (P[r] - P[p]) * q, P[p + 1] + (P[r + 1] - P[p + 1]) * q, Math.atan2(P[b + 1] - P[a + 1], P[b] - P[a])]; };
+// Vorfahrt: Die Barkassen der Hafenrundfahrt (Paket „bahnen“) kreuzen die Runde im Becken dreimal. Wer dort einer zu nahe käme, bleibt unter der Brücke liegen. Entschieden wird einmal je Runde
+const RF = BAHNEN.rundfahrt, ABSTAND = 5, frei = new Map();
+function hatVorfahrt(P, q, wer) {
+  if (P !== RING || !Lauf.uhr(RF)) return true; if (frei.has(wer)) return frei.get(wer); let ja = true;
+  for (let d = 0, n = P.length / 2; ja && q + d * TEMPO < n; d += 1.5) { const [x, y] = punkt(P, q + d * TEMPO); ja = !Lauf.einheiten(RF, d).some(z => { if (!z.faehrt) return false; const w = wagenLage(RF, z)[0]; return Math.hypot(w.x - x, w.y - y) < ABSTAND; }); }
+  if (frei.size > 20) frei.clear(); frei.set(wer, ja); return ja;
+}
 export function boote(L, t) {
   const o = [];
   for (const [P, phasen, wann] of FAHRTEN) for (const ph of phasen) {
     const n = P.length / 2, s = t / 1000 * TEMPO + ph * n, runde = Math.floor(s / n), q = s - runde * n, art = wann(L.min - q / TEMPO / 5, runde + Math.round(ph * 10));
-    if (art) { const [x, y, a] = punkt(P, q); o.push({ art, x, y, a, P, q }); }
+    if (art && hatVorfahrt(P, q, `${ph}|${runde}`)) { const [x, y, a] = punkt(P, q); o.push({ art, x, y, a, P, q }); }
   }
   return o;
 }
@@ -88,12 +97,13 @@ export const lampen = () => (W ||= (() => { // Laternen und Fenster, die im Beck
 const spiegel = () => (vorrat ||= [[255, 214, 138], [255, 190, 112], [255, 236, 190]].map((f, n) => { const c = Object.assign(document.createElement('canvas'), { width: 16, height: 80 }), g = c.getContext('2d'); for (let y = 0; y < 80; y += 2) { const k = (1 - y / 80) ** 1.1, b = 1.5 + 5 * rnd(y, n, S); g.fillStyle = `rgba(${f},${(0.8 * k * (0.35 + 0.65 * rnd(y, n + 3, S))).toFixed(2)})`; g.fillRect(Math.round(8 - b + 3 * (rnd(y, n + 6, S) - 0.5)), y, Math.max(2, Math.round(b * 1.8)), rnd(y, n + 9, S) < 0.5 ? 1 : 2); } return c; }));
 
 const wagen = L => { const m = L.min; return m < 540 || m > 1290 ? [2] : [0, 1, 2, 3, 4, 5].filter(i => rnd(i, Math.floor(m / 45), S + 5) < (m < 1200 ? 0.75 : 0.35)); }; // einer bleibt über Nacht stehen
-export const FAHREN = { n: 0 }; // so viele Boote fahren gerade (der Hafenmeister fragt danach): in jedem Bild frisch gezählt, auch wenn sie nicht im Ausschnitt sind; bei Gewitter liegen alle fest
-let da = 1; // Boote ziehen sich bei Gewitter zurück (0..1)
+export const FAHREN = { n: 0 }; // so viele Boote fahren gerade, die Barkassen der Rundfahrt eingerechnet (der Hafenmeister fragt danach): in jedem Bild frisch gezählt, auch wenn sie nicht im Ausschnitt sind; bei Gewitter liegen alle fest
+let frag = -1e9, da = 1; // Boote ziehen sich bei Gewitter zurück (0..1)
 
 export default {
   id: 'hafenstadt', karten: ['park'],
-  takt(c, dt = 16) { da = klemm(da + (c.L.wetter?.gewitter ? -1 : 1) * dt / 3500); FAHREN.n = da > 0 ? boote(c.L, c.echt).length : 0; moewen(c); if (DOM) ruft(c); },
+  takt(c, dt = 16) { da = klemm(da + (c.L.wetter?.gewitter ? -1 : 1) * dt / 3500); if (Math.abs(c.echt - frag) > 1000) { frag = c.echt; const k = c.kx?.(); if (k) Lauf.bis(RF, c.L.ms, k); } else Lauf.bis(RF, c.L.ms);
+    FAHREN.n = (da > 0 ? boote(c.L, c.echt).length : 0) + Lauf.einheiten(RF).filter(z => z.faehrt).length; moewen(c); if (DOM) ruft(c); },
   boden(g, c) {
     const v = c.view; if (!v || !hier(v)) return;
     const im = bogen(c), { echt: t, L } = c, a0 = g.globalAlpha, weit = fern(g, 0.45), tw = sanft() ? 0 : t;

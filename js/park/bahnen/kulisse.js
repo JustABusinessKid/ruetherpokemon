@@ -109,6 +109,7 @@ export function maleWartende(g, ORTE, x, karte, view, n, min, belegt, t, api, be
 // ---------- Wer etwas ausgibt, kommt mit dem Wagen durch die Reihe ----------
 const KELLNER = { id: 'bahnen-wagen', def: { id: 'bahnen-wagen', look: { hemd: '#E8E2D0', hose: '#2B3440', hut: 'kappe', kurz: false } }, seed: 777 };
 const malBecher = (g, x, y, t, f = '#F4E8C8') => { R(g, INK, x - 1, y - 1, 7, 8); R(g, f, x, y, 5, 6); R(g, '#6B4526', x, y, 5, 2); const k = (t / 1100) % 1; g.globalAlpha = 0.6 * (1 - k); R(g, '#FFFFFF', x + 1 + Math.sin(k * 6) * 2, y - 3 - k * 9, 2, 3); g.globalAlpha = 1; };
+export function maleBecher(g, koepfe, becher, t) { if (becher) koepfe.forEach((k, i) => { if (becher(i)) malBecher(g, Math.round(k.x * T) + 8, Math.round(k.y * T), t + i * 300); }); } // den Gästen des Pakets besucher in die Hand
 export function maleTablett(g, x, y, t) { R(g, INK, x - 17, y - 1, 34, 5); R(g, '#C99A3A', x - 16, y, 32, 3); for (let i = 0; i < 4; i++) malBecher(g, x - 14 + i * 8, y - 7, t + i * 270); }
 export const RUNDE = 13_000, NACHKLANG = 22_000; // ms: So lange geht der Wagen durch die Halle, so lange haben die Leute danach noch ihren Becher in der Hand
 // t: ms seit dem Start · hin: true = er pendelt, solange die Bahn steht → { s: Stelle auf dem Weg, becher(i) } oder null

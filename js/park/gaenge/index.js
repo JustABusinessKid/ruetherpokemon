@@ -1,14 +1,13 @@
 // Paket gaenge: hinter den Kulissen, 6 m unter dem Park (docs/park/gaenge.md). Zutritt, Streifen, Lifte mit Hubzeit, Brandtore, Kart fahren, Räume, Röntgenblick, Plan-Ebenen
-import { hat, wirke } from '../../ibiza/kern.js';
+import { wirke } from '../../ibiza/kern.js';
 import { parkuhr } from '../simwelt.js';
 import schichten from '../bild/gaenge.js';
-import { fach, clean } from './stand.js';
+import { fach, clean, roentgen } from './stand.js';
 import { orte, figuren as streifen, wachen, punkte as tueren, amLeser } from './zutritt.js';
 import { punkte as raeume, figuren as leute, karten, aktivitaeten, dinge, sammlungen } from './raeume.js';
 import { planEbenen } from './plan.js';
 import { R, KARTS, IDS, ZIELE, LIFTE, GEGEND, UNTEN, fahreNach, amLift, hebe, inKart, ladung } from './kart.js';
 
-const ROENTGEN = 'eigentuemer-roentgen';
 // ---------- Kart ----------
 // Blatt am Kart: einsteigen, und wer drin sitzt, wählt sein Ziel nach Gegend. Danach fährt es
 const faehrt = z => ({ text: z.name, wirkung: () => { const heim = z.id === `${UNTEN}.kart-depot` && KARTS[R.id]?.platz; fahreNach(heim || z.p, z.name, heim || null); } });
@@ -36,7 +35,7 @@ const liftKnopf = k => { const l = stelle(k), hinauf = k.karte === UNTEN; if (!l
 const knoepfe = [
   { id: 'gaenge-wohin', name: 'Wohin?', wenn: k => drin(k) && k.karte === UNTEN, wirkung: k => { wirke({ tun: { rede: { ...fahrzeuge[k.s.in].tun.rede } } }, k); } },
   { id: 'gaenge-lift', name: 'Lift', wenn: k => drin(k) && !R.hub && !!stelle(k), wirkung: liftKnopf },
-  { id: 'gaenge-roentgen', name: 'Röntgenblick', wenn: k => k.karte === 'park' && !k.s.in && fach(k.s).unten && hat(k.s, 'generalschluessel'), wirkung: k => { const an = k.s.flags[ROENTGEN]; wirke(an ? { flagWeg: ROENTGEN } : { flag: { [ROENTGEN]: true }, ...(k.s.einmal['nie:gaenge-roentgen'] == null && { nie: 'gaenge-roentgen', sagt: 'Durch den Boden gesehen: Gänge, Räume, Rohre und was unten fährt. Rot blinkt, was kaputt ist.' }) }, k); } },
+  { id: 'gaenge-roentgen', name: 'Röntgenblick', wenn: roentgen.kann, wirkung: roentgen.schalte }, // auch am Generalschlüssel in der Tasche (../basis.js)
 ];
 
 export default {

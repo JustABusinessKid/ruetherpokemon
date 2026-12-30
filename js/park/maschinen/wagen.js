@@ -3,6 +3,7 @@
 // Danach steht er in Bucht eins, bis die Suche zu Ende ist: Dann geht sie, und der Wagen geht mit (takt.js wagen).
 import { rnd } from '../../ibiza/kern.js';
 import { M, B, finde, wirke } from './hilfe.js';
+import { ANKUNFT } from '../einzug/schritt.js';
 import { H, wagen, BUCHTEN, BUCHT_FREI, BLAU, SUCHE, HIER } from './takt.js';
 
 const WEG = M('schieben'), IM = 'park.info-ma';
@@ -39,6 +40,6 @@ export default {
   aktivitaeten: { [WEG]: { form: 'weg', name: 'Kinderwagen zurückschieben', text: 'Blau, leer, Bremse locker. Er gehört vor die Information Maschinen, in Bucht eins. Den goldenen Spuren nach.', knopf: 'Schieben', start: { flag: { [M('schiebt')]: true, [ZIEL]: IM, 'ziel-ort': IM }, kennt: [IM], loese: { [SUCHE]: 120 } /* solange jemand schiebt, wartet sie */, ton: [{ f: 1400, f2: 1700, type: 'sine', t: 0.15, g: 0.06 }], zaehle: M('geschoben') }, ziel: `@${ZIEL}`, tempo: 0.8, // Merker schiebt: die Bildschicht malt ihn vor der Gruppe
     geschafft: [{ wirkung: { flagWeg: [M('schiebt'), 'ziel-ort'], sats: 700, laune: 6, ruf: { personal: 2 }, effekt: { art: 'jubelt', ort: IM, r: 8 }, tagebuch: 'Den blauen Kinderwagen zurückgeschoben. Er quietscht hinten links.' } }, { wirkung: k => { k.s.flags[M('wagen-da')] = k.l.tag; wirke({ loese: { [SUCHE]: 45 } }, k); } }, { wirkung: finde('wagen') }], geschafftText: 'Bucht eins, Bremse fest. Das Kind liegt drin, bevor jemand „danke“ sagen kann. Es schläft sofort.',
     abbruch: { flagWeg: [M('schiebt'), 'ziel-ort'], sagt: 'Ihr stellt den Wagen ab. Er rollt dahin zurück, wo er hergekommen ist.' } } },
-  ereignisse: [{ id: SUCHE, name: 'Kinderwagen gesucht', text: 'Durchsage der Information Maschinen: Ein blauer Kinderwagen wird vermisst. Ohne Kind.', chance: 0.55, von: ['09:45', '16:30'], dauer: 170, tagebuch: 'Bei der Information Maschinen fehlt ein Kinderwagen, blau.' }],
+  ereignisse: [{ id: SUCHE, name: 'Kinderwagen gesucht', text: 'Durchsage der Information Maschinen: Ein blauer Kinderwagen wird vermisst. Ohne Kind.', chance: 0.55, von: ['09:45', '16:30'], dauer: 170, wenn: { nicht: { ereignis: [ANKUNFT, 'einzug-suite', 'einzug-leitstand'] } } /* nicht in Übergabe und Einzug hinein */, tagebuch: 'Bei der Information Maschinen fehlt ein Kinderwagen, blau.' }],
   minute(k) { if (schiebt(k) && HIER.x != null && BUCHTEN.some(([x, y]) => Math.hypot(HIER.x - x, HIER.y - y) < 4)) wirke(abstellen, k); },
 };

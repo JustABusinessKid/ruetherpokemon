@@ -34,7 +34,7 @@ test('Der Shantychor singt nebeneinander: vier Leute auf vier Feldern in der Eck
 
 test('Wer bedient, reicht die Karte des Ortes, an dem er steht; auf dem Dach nur mit Einladung', () => {
   const falsch = []; for (const f of eigen(REG.figuren)) for (const id of karten(f)) { const K = REG.karten.get(id); assert.ok(K, id); const da = new Set(f.tag.filter(t => t.ort).map(t => ORTE[t.ort].map)), haus = K.ort && ORTE[K.ort].map; if (haus && !da.has(haus) && !f.id.startsWith('kueche-forschungsstation') /* ein Haus, drei Etagen, eine Küche */) falsch.push(`${f.id} auf ${[...da]}: ${id}`);
-    const hier = eigen(REG.karten).filter(q => f.tag.some(t => t.ort && t.ort === q.ort)).map(q => q.id); if (hier.length && !hier.includes(id) && !hier.includes(id.replace('-vor-', '-'))) falsch.push(`${f.id}: ${id} statt ${hier}`); }
+    const hier = eigen(REG.karten).filter(q => f.tag.some(t => t.ort && t.ort === q.ort)).map(q => q.id); if (hier.length && !hier.includes(id)) falsch.push(`${f.id}: ${id} statt ${hier}`); }
   assert.deepEqual(falsch, []);
   const T = testWelt(); T.welt.stelle({ zeit: '18:10', wetter: 'schoen' }); T.view('park-kapitaenskajuete-og1', 7, 7, 3); T.vor(1);
   for (const id of ['kueche-kajuete-sommelier', 'kueche-kajuete-tammo']) { T.welt.sprich(id); assert.match(satz(T.welt.blatt), /Levke/, id); assert.ok(!T.welt.blatt.wahl.some(w => /Karte/.test(w.text)), id); T.welt.zu(); }
@@ -78,7 +78,7 @@ test('Laune und Ruf gibt es für dieselbe Geste nur einmal am Tag: Wer alles vie
   const quellen = [...eigen(REG.punkte), ...eigen(REG.figuren)].filter(q => q.rede), endlos = new Set(), gesehen = new Set(), text = (o, k) => (typeof o.text === 'string' ? o.text : o.text(k)), ding = Object.fromEntries([...REG.dinge].filter(([id, d]) => EIGEN.includes(d.paket) && id !== 'kueche-einladung').map(([id]) => [id, 2]));
   for (const [zeit, karte, x, y] of [['10:30', 'park-hafenkneipe', 8, 11], ['12:30', 'park', 187, 116], ['16:20', 'park-hafenhotel-og5', 8, 137], ['18:40', 'park-kapitaenskajuete-og1', 7, 7], ['19:40', 'park-hafenkneipe', 8, 11], ['22:40', 'park-hafenhotel', 20, 20]]) for (const voll of [0, 1, 2]) {
     const T = testWelt(); T.welt.stelle({ zeit, wetter: 'schoen' }); T.view(karte, x, y); T.vor(1); const k = T.welt.kontext();
-    if (voll) { wirke([{ gib: { ...ding, 'kueche-einladung': 1 } }, { flag: { 'kueche-separee': 'ja' }, ruf: { kueche: 40, shops: 40 } }], k); for (const { b } of STAENDE_FOTO) laden(k).fahrt[b] = { t: k.l.tag, w: [...k.team] };
+    if (voll) { wirke([{ gib: { ...ding, 'kueche-einladung': 1 } }, { ruf: { kueche: 40, shops: 40 } }], k); for (const { b } of STAENDE_FOTO) laden(k).fahrt[b] = { t: k.l.tag, w: [...k.team] };
       laden(k).regal = STELLBAR.slice(voll === 1 ? 0 : -6); laden(k).pakete = ['hotel', 'ausgang'].map(wo => ({ d: 'shops-becher', n: 1, wo, ab: 0, da: true })); }
     for (const q of quellen) { k.f = q; k.s.einmal = {}; for (let runde = 1; runde <= 4; runde++) for (const e of q.rede) for (const o of e.wahl || []) {
       if (q.rede.find(z => gilt(z.wenn, k)) !== e || !gilt(o.wenn, k) || !gilt(q.wenn, k) || o.kostet) continue; gesehen.add(`${q.id}|${text(o, k)}`);

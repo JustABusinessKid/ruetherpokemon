@@ -5,11 +5,12 @@ import { lies, zahlText as z } from '../gaenge/stand.js';
 import { fach, jetzt, landung, flug, wagen, STEHT, FARBEN, posten } from '../betriebshof/stand.js';
 import { F, takt as drohnenTakt } from '../betriebshof/drohne.js';
 import { kiste, an, schatten, hell, raeder } from './gaenge.js';
+import { sanft as ruhig } from './leben.js';
 
 const T = 32, INK = '#1F2A33', src = n => `art/park/betriebshof/${n}.png`, klemm = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), R = (g, f, x, y, w, h) => { g.fillStyle = f; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
 const kreis = (g, f, x, y, r, rand = 0) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); if (rand) { g.strokeStyle = INK; g.lineWidth = rand; g.stroke(); } };
 const bild = (c, n) => { const im = c.v?.img?.(src(n)); if (!im) c.v?.loadImg?.(src(n)); return im || null; };
-const ruhig = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, blinkt = (t, v = 0) => ruhig() || Math.floor(t / 340 + v) % 2 === 0;
+const blinkt = (t, v = 0) => ruhig() || Math.floor(t / 340 + v) % 2 === 0;
 const sicht = (c, x, y, r) => x > c.view.x0 - r && x < c.view.x1 + r && y > c.view.y0 - r && y < c.view.y1 + r;
 
 // Über den Kronen liegt das Nachtlicht nicht mehr (welt.js): Was dort gemalt wird, dunkelt hier selbst ab, auf einer Zwischenfläche in Weltpixeln

@@ -352,7 +352,10 @@ export function createWelt(env0) {
   // Antworten auf einen Tipp (sag) gehen vor. Ohne Ansicht (Tests) kommt alles sofort.
   let ansagenL = [], redetBis = 0;
   // anlage: was das Haus (oder die Stadt) nur dort durchsagt, wo die Gruppe gerade ist. Steht es noch an, wenn sie die Seite wechselt (Bus in die Stadt, zurück ins Hotel), verfällt es
+  // weltDef().ruhe (Weltminuten): So lange wiederholt sich ein Satz der Anlage nicht (22 Pakete im Park melden sich mit derselben Uhr) · stumm(stand): solange das gilt, sagt sie gar nichts
+  const durch = new Map(), ohneAltes = t => { const R = K.weltDef().ruhe; if (K.weltDef().stumm?.(S())) return ''; return !R ? t : t.split(' · ').filter(q => !(Math.abs(L.ms - (durch.get(q) ?? -Infinity)) < R * K.MIN_MS) && durch.set(q, L.ms)).join(' · '); };
   const durchsage = (t, ms, zuerst = false, anlage = false) => {
+    if (anlage && t) t = ohneAltes(t);
     if (!t || !env.ui) return sag(t, ms);
     if (ansagenL.some(a => a.t.includes(t))) return;
     const rest = ansagenL.filter(a => !t.includes(a.t) && !(zuerst && a.zuerst)), neu = { t, ms: zuerst ? Math.max(ms, t.length * 45) : ms, um: L.ms, zuerst, seite: anlage ? K.fern(karteId) : null };
@@ -514,9 +517,18 @@ export function createWelt(env0) {
 
   // ---------- Lage, Ort des Spielers ----------
   const jeOrt = new Map(), auf = karte => jeOrt.get(karte) || jeOrt.set(karte, Object.entries(ORTE).filter(([, O]) => O.map === karte)).get(karte); // Orte einer Karte (ortNeu fragt je Trupp und Bild)
+  // Steht ein Flügel schräg (Hafenhotel), ragt das Rechteck eines Zimmers in den Flur. Platz „zimmertuer“ sagt, wo die Tür ist: Was davor liegt und aus dem Rechteck hinausführt, gehört nicht zum Zimmer
+  const flure = new Map(), imFlur = (id, O, u) => {
+    const g = O.kind === 'zimmer' && O.spots.zimmertuer && G(); if (!g) return false;
+    if (!flure.has(id)) { const [x0, y0, x1, y1] = O.rect, drin = (x, y) => x >= x0 && x <= x1 && y >= y0 && y <= y1, flur = new Set(O.spots.zimmertuer.map(q => `${Math.floor(q[0])},${Math.floor(q[1])}`)), da = new Set(flur);
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { if (da.has(`${x},${y}`) || !g.frei(x, y)) continue; const l = [[x, y]]; let raus = false; da.add(`${x},${y}`);
+        for (const [a, b] of l) for (const [c, d] of [[a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]]) if (!drin(c, d)) raus ||= g.frei(c, d) && !flur.has(`${c},${d}`); else if (!da.has(`${c},${d}`) && g.frei(c, d)) { da.add(`${c},${d}`); l.push([c, d]); }
+        if (raus) for (const q of l) flur.add(q.join()); }
+      flure.set(id, flur); }
+    return flure.get(id).has(`${Math.floor(u.x)},${Math.floor(u.y)}`); };
   function ortNeu() {
     const u = fuehrer(), neu = new Set();
-    if (u) for (const [id, O] of auf(karteId)) if ((id === karteId || (u.x >= O.rect[0] && u.x < O.rect[2] + 1 && u.y >= O.rect[1] && u.y < O.rect[3] + 1))) neu.add(id);
+    if (u) for (const [id, O] of auf(karteId)) if ((id === karteId || (u.x >= O.rect[0] && u.x < O.rect[2] + 1 && u.y >= O.rect[1] && u.y < O.rect[3] + 1 && !imFlur(id, O, u)))) neu.add(id);
     // Wer für eine Aktivität auf einer Stelle des Orts sitzt oder liegt, ist an diesem Ort, auch wenn sie ein Stück über seinen Rand ragt (184 Stellen tun
     // das): Dort brach das Sonnen sonst sofort mit „Abgebrochen“ ab
     const A = akt && pose?.fuer === 'akt' && (akt.ort || K.REG.aktivitaeten.get(akt.id)?.ort), hier = A && K.ortRef(A, { s: S() });
@@ -890,7 +902,7 @@ export function createWelt(env0) {
     const an = m.K.isst, u0 = um || fuehrer(); // isst: { ort, platz } = Die Karte gehört zur Theke, gegessen wird an diesen Plätzen, sobald einer in der Nähe ist
     if (an) { if (u0 && pose?.fuer !== 'blatt' && K.stellen(an.ort, an.platz).some(p => Math.hypot(p[0] - u0.x, p[1] - u0.y) < 5)) poseAus({ haltung: 'sitzt', ...an }, um, 'blatt'); }
     else if ((m.K.platz || m.K.haltung) && !(pose?.fuer === 'blatt')) poseAus(m.K, um, 'blatt'); // am Tresen, am Tisch: Die Gruppe sitzt (an den freien Plätzen neben der Stelle), solange die Karte offen ist
-    blatt = { art: 'karte', id, name: m.K.name, text: sagt || m.K.text || '', ruf: m.ruf, trinkgeld: !!m.K.ruf, posten: m.posten.map(q => ({ id: q.p.id, name: q.p.name, text: q.p.text || '', bild: q.p.bild || null, sats: q.sats, euro: q.euro, nimmt: q.nimmt, rechnung: q.rechnung, aus: q.aus, grund: q.grund, neu: q.neu })) };
+    blatt = { art: 'karte', id, name: m.K.name, text: sagt || m.K.text || '', ruf: m.ruf, trinkgeld: !!m.K.ruf && (m.K.trinkgeld?.text || true), posten: m.posten.map(q => ({ id: q.p.id, name: q.p.name, text: q.p.text || '', bild: q.p.bild || null, sats: q.sats, euro: q.euro, nimmt: q.nimmt, rechnung: q.rechnung, aus: q.aus, grund: q.grund, neu: q.neu })) };
     ui?.blatt(blatt);
   }
   function bestelle(pid) {
@@ -1043,15 +1055,16 @@ export function createWelt(env0) {
     waehlbar(l, 'Umschauen', ortName ? `${ortName}. Antippen geht hin.` : 'Antippen geht hin.');
   }
   function heute() { // Tagesprogramm: Wer es liest, kennt danach die Orte darin
-    const k = kx(), l = Wege.programm(k).filter(z => Wege.hier(z, k)), s = S(); // nur die eigene Seite (Anlage oder Ibiza-Stadt)
+    const k = kx(), s = S(); let l = Wege.programm(k).filter(z => Wege.hier(z, k)); const alles = l.length; // nur die eigene Seite (Anlage oder Ibiza-Stadt)
     // >>> ibiza:missionen  Warum: Wo es etwas zu erleben gibt, erfuhr man nur, wenn man zufällig daran vorbeilief. paket.gehoert(k) → [{ jetzt, text, wann, ort }]
     const alle = [...K.REG.pakete.values()].flatMap(p => (p.gehoert?.(k) || []).map(g => ({ id: `${p.id}-gehoert`, paket: p.id, ...g }))); // ohne eigene Kennung trägt der Eintrag die seines Pakets
     // Erst die eigene Seite (zuerst, was auf dieser Karte liegt), dann der Weg hinüber und zurück (Paket ausflug), im Hotel dazu höchstens zwei Hinweise auf die Stadt
     const drueben = alle.filter(g => !Wege.hier(g, k)), weit = g => (ORTE[K.ortRef(g.ort, k)]?.map === karteId ? 0 : 1);
-    const gehoert = [...alle.filter(g => Wege.hier(g, k)).sort((a, b) => weit(a) - weit(b)), ...drueben.filter(g => g.paket === 'ausflug'), ...(K.fern(karteId) ? [] : drueben.filter(g => g.paket !== 'ausflug').slice(0, 2))];
+    let gehoert = [...alle.filter(g => Wege.hier(g, k)).sort((a, b) => weit(a) - weit(b)), ...drueben.filter(g => g.paket === 'ausflug'), ...(K.fern(karteId) ? [] : drueben.filter(g => g.paket !== 'ausflug').slice(0, 2))];
+    if (K.weltDef().heute) ({ gehoert, l } = Wege.eineSeite(gehoert, l, K.weltDef().heute));
     Wege.lerne(s, [...l, ...gehoert].map(z => z.ort).filter(Boolean));
     // <<<
-    zeige({ art: 'heute', gehoert: gehoert.map(g => ({ ...g, wo: Wege.nameVon(g.ort, s) })), tag: WT_NAME[K.WT[L.wt]], zeit: L.zeit, wetter: `${strandDa() && sonnig(L) && L.wind?.st === 2 ? 'Sonne · ' : ''}${WETTER_NAME(L)}` /* „nur bei Sonne“ steht gleich darunter und gilt auch bei Wind */, punkte: l.map(z => ({ id: z.id, von: K.hhmm(z.von), bis: K.hhmm(z.bis), name: z.name, wo: z.ort ? Wege.nameVon(z.ort, s) : '', ort: z.ort, laeuft: z.laeuft, aus: z.ausfall?.art === 'aus', ausfall: Wege.ausfallText(z.ausfall), merkt: s.einmal[`merken:${z.id}`] === L.tag })), warten: Wege.warteZiele(k) });
+    zeige({ art: 'heute', spaeter: K.weltDef().heute ? alles - l.reduce((n, z) => n + 1 + (z.auch?.length || 0), 0) : 0, gehoert: gehoert.map(g => ({ ...g, wo: Wege.nameVon(g.ort, s) })), tag: WT_NAME[K.WT[L.wt]], zeit: L.zeit, wetter: `${strandDa() && sonnig(L) && L.wind?.st === 2 ? 'Sonne · ' : ''}${WETTER_NAME(L)}` /* „nur bei Sonne“ steht gleich darunter und gilt auch bei Wind */, punkte: l.map(z => ({ id: z.id, von: K.hhmm(z.von), bis: K.hhmm(z.bis), name: z.name, wo: z.ort ? Wege.nameVon(z.ort, s) : '', ort: z.ort, laeuft: z.laeuft, aus: z.ausfall?.art === 'aus', auch: z.auch?.map(K.hhmm).join(', '), ausfall: Wege.ausfallText(z.ausfall), merkt: s.einmal[`merken:${z.id}`] === L.tag })), warten: Wege.warteZiele(k) });
   }
   function merken(id) { const s = S(), key = `merken:${id}`; if (s.einmal[key] === L.tag) delete s.einmal[key]; else s.einmal[key] = L.tag; heute(); }
   function plan(wahl = null) {
@@ -1212,7 +1225,7 @@ export function createWelt(env0) {
     if (t.fahrzeug) return fahrzeugBlatt(t.fahrzeug);
     if (t.heute) return heute();
     if (t.album) return album(t.album === true ? null : t.album);
-    if (t.rede) return oeffneRede({ id: quelle?.id, name: quelle?.name, gesicht: quelle?.gesicht, bild: quelle?.bild, ...(Array.isArray(t.rede) ? { rede: t.rede } : t.rede) });
+    if (t.rede) { const R = Array.isArray(t.rede) ? { rede: t.rede } : t.rede, selbst = !R.name || R.name === quelle?.name; return oeffneRede({ id: quelle?.id, ...(selbst && { name: quelle?.name, gesicht: quelle?.gesicht, bild: quelle?.bild }) /* wer unter eigenem Namen spricht, bekommt nicht das Gesicht des anderen */, ...R }); }
     if (t.nimm) { // etwas nehmen, das eine Figur hingelegt hat: heute ist es weg, die Folgen stehen an ihrem Planeintrag (legt.nimm)
       const a = t.nimm, k = kx({ f: a.fig.def });
       S().einmal[`ab:${a.id}`] = L.tag; sichtAb = 0;
@@ -1541,7 +1554,7 @@ export function createWelt(env0) {
     if (!i) { R(INK, 12, -16, 8, 14); R('#F2C94C', 14, -14, 4, 4); }
   }
   // Was eine Bildschicht (js/ibiza/bild) wissen muss
-  const bildC = (view, t) => ({ L, t, echt, view, TILE: v?.TILE || 32, US: v?.st.mission.unitScale || 1, karte: karteId, s: S(), hell: lichtJetzt(), freie, u: fuehrer(), v, W, ORTE, kx, effekt, fertig, sag, blase: (p, text) => blase({ art: 'steht', x: p.x * (v?.TILE || 32), y: p.y * (v?.TILE || 32) - (karteId === 'out' ? 12 : 0) }, text) });
+  const bildC = (view, t) => ({ L, t, echt, view, TILE: v?.TILE || 32, US: v?.st.mission.unitScale || 1, karte: karteId, s: S(), hell: lichtJetzt(), freie, u: fuehrer(), v, reise: !!reise, W, ORTE, kx, effekt, fertig, sag, blase: (p, text) => blase({ art: 'steht', x: p.x * (v?.TILE || 32), y: p.y * (v?.TILE || 32) - (karteId === 'out' ? 12 : 0) }, text) });
   function male(ebene, g, view, t) {
     const TILE = v.TILE, US = v.st.mission.unitScale || 1, s = S();
     if (ebene === 'boden') {
@@ -1666,7 +1679,7 @@ export function createWelt(env0) {
       return { i: u.i, id: u.id, name: nameVon(u), an: vorn, fort: !!T.fort, not: T.fort ? null : Kleider.drang(s, u.id, K.aussen(karteId)), ruf: !vorn && (!!T.fort || !!T.tuer || (!!T.blatt && !['akt', 'warte', 'reise'].includes(T.blatt.art))), schl: K.aktivVon(s, u.id).includes('zimmer-eingenickt'), geht: !vorn && !T.pose && !!(T.reise || T.ziel || u.path?.length), k: T.akt ? Math.round((T.akt.fig ? 1 - aktStand(T.akt) : aktStand(T.akt)) * 10) * 10 /* aufgehalten: läuft ab */ : T.warte ? Math.round((L.ms - T.warte.von) / (T.warte.bis - T.warte.von) * 10) * 10 : null }; });
     for (const l of leute) { const T = trupps.find(t => t.ids.includes(l.i)); l.bleib = !!T?.bleib; l.tut = l.an || !T ? null : leben.zeichen(T); } // Eigenleben: das Zeichen unten links am Gesicht
     return { leute, zeit: L.zeit, tag: WT_NAME[K.WT[L.wt]], phase: los?.name || Wege.phaseWort(L.phase, karteId) /* in der Stadt die Tageszeit statt „Poolzeit“, kein Alarm und kein Themenabend der Anlage */, los: !!los, thema: stadt ? '' : Object.values(K.REG.themen).find(t => t.id === L.thema)?.name || '', wetter: karteId === 'out' && strandDa() && sonnig(L) && kx().schatten(s.wer) ? 'Schatten' : WETTER_NAME(L), ort: ortName,
-      zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z && zielHier(K.ortRef(z, kx())) ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '', jagd: Vf.jagt(ich.ids) ? Vf.hud() : null, knoepfe: api.knoepfe().map(x => x.name).join() /* ändert sich nur ein Knopf, baut ui.js ihn trotzdem gleich neu */ };
+      zust: l.map(id => ({ id, name: K.REG.zustaende.get(id).name, art: K.REG.zustaende.get(id).art || '' })), neu, naechstes: n ? `${K.hhmm(n.von)} ${n.name}` : '', ziel: z && !K.REG.knoepfe?.some(x => x.ort?.(kx()) === z && K.gilt(x.wenn, kx())) /* Knopf mit ort: Er führt schon dorthin */ && zielHier(K.ortRef(z, kx())) ? Wege.nameVon(z, s) : '', akt: akt ? K.REG.aktivitaeten.get(akt.id).name : '', band: s.band, fzg: s.in ? K.REG.fahrzeuge.get(s.in)?.name || '' : '', jagd: Vf.jagt(ich.ids) ? Vf.hud() : null, knoepfe: api.knoepfe().map(x => x.name).join() /* ändert sich nur ein Knopf, baut ui.js ihn trotzdem gleich neu */ };
   }
   // Die Ansicht meldet eine Ibiza-Karte: Weltebene für diese Karte (null = keine Ibiza-Karte)
   function betritt(st, view) {
@@ -1770,7 +1783,9 @@ export function createWelt(env0) {
     get kulisse() { return kulKey; }, get reise() { return reise; }, get warten() { return warten; }, get raffer() { return raffer; }, get zeichen() { return zeichenL; }, get wachen() { return wach; }, get anliegen() { return anliegen; }, get jagd() { return Vf.laeuft; },
     sprich(id) { const fig = W && F.figur(W, id); if (fig) oeffneFigur(fig); return blatt; }, punkt(id) { const k = kx(), p = allePunkte().find(z => z.id === id), o = p && punktStelle(p, S()), q = p ? o && punktDa(p, o, k) : ((sichtAb = 0), punkteJetzt().find(z => z.p.id === id)); if (q) { sichtAb = 0; oeffnePunkt(q.p, q.x, q.y); } return blatt; } }; // wie ein Tipp: nur, wenn die Stelle gerade da ist
   // >>> ibiza:tauchen  Warum: Knöpfe der Pakete im Kopf der Welt (kern.js knoepfe). knoepfe() = die jetzt gültigen, knopf(id) drückt einen. Gibt eine wirkung-Funktion eine Funktion zurück, läuft die nach den Aufträgen (also nach dem Versetzen)
-  api.knoepfe = () => { if (!v || blatt) return []; const k = kx(); return (K.REG.knoepfe || []).filter(x => K.gilt(x.wenn, k)).map(x => ({ id: x.id, name: text(x.name, k) })); }; // name: Text oder k => Text („Weiter: Check-in“)
+  // weltDef().knoepfe { hoechstens, reihe: [Kennung …] }: Gelten mehr auf einmal, stehen nur die vordersten der Reihe da (was nicht darin steht, kommt danach)
+  const vorderste = (l, R = K.weltDef().knoepfe) => { if (!R) return l; const rang = x => (R.reihe.indexOf(x.id) + 1 || 1e3); return [...l].sort((a, b) => rang(a) - rang(b)).slice(0, R.hoechstens); };
+  api.knoepfe = () => { if (!v || blatt) return []; const k = kx(); return vorderste((K.REG.knoepfe || []).filter(x => K.gilt(x.wenn, k))).map(x => ({ id: x.id, name: text(x.name, k) })); }; // name: Text oder k => Text („Weiter: Check-in“)
   api.knopf = id => { const k = kx(), x = (K.REG.knoepfe || []).find(q => q.id === id); if (!x || !v || !K.gilt(x.wenn, k)) return false; const nach = typeof x.wirkung === 'function' ? x.wirkung(k) : void K.wirke(x.wirkung, k); fertig(k); if (typeof nach === 'function') nach(kx()); sichern(); ui?.hud(hud()); return true; };
   // <<<
   return api;

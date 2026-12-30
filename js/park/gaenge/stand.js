@@ -1,5 +1,5 @@
 // Servicegänge: das Fach des Pakets im Spielstand (s.pakete.gaenge) und die Fragen an die Simulation, die mehrere Dateien des Pakets stellen
-import { wirke } from '../../ibiza/kern.js';
+import { hat, wirke } from '../../ibiza/kern.js';
 import { park } from '../simwelt.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { TORE, FELD } from './netz.js';
@@ -17,6 +17,10 @@ export function clean(raw) {
 }
 /** Durchgang am Kartenleser: Die Zentrale sieht die letzten zwölf */
 export function buche(s, l, wo) { const z = fach(s), a = z.log.at(-1); if (a?.wo === wo && a.tag === l.tag && l.min - a.min < 3) return; z.log.push({ tag: l.tag, min: Math.floor(l.min), wo, wer: 'Karte 0001, Eigentümer' }); if (z.log.length > LOG) z.log.shift(); }
+
+// Röntgenblick: durch den Boden in die Gänge sehen, für den, der schon unten war und den Generalschlüssel hat
+const ROENTGEN = 'eigentuemer-roentgen';
+export const roentgen = { kann: k => k.karte === 'park' && !k.s.in && fach(k.s).unten && hat(k.s, 'generalschluessel'), schalte: k => { const an = k.s.flags[ROENTGEN]; wirke(an ? { flagWeg: ROENTGEN } : { flag: { [ROENTGEN]: true }, ...(k.s.einmal['nie:gaenge-roentgen'] == null && { nie: 'gaenge-roentgen', sagt: 'Durch den Boden gesehen: Gänge, Räume, Rohre und was unten fährt. Rot blinkt, was kaputt ist.' }) }, k); } };
 
 export const lies = (k, modul) => { try { return park(k)?.lies(modul) ?? null; } catch { return null; } }; // null: keine Simulation oder ihr Modul fehlt
 // Ein Leitungsstück heißt im Rechenkern nach seinen Enden in Metern ('408/249-448/206'). Für Menschen: der Gang, in dem es liegt

@@ -9,7 +9,7 @@ import { anteil, SCHLEUSE, aussenGrad, gradSchleuse } from '../polar/kaelte.js';
 import { glut, uebergang } from '../polar/klang.js';
 import { zeig } from '../polar/lager.js';
 import { P, beiMaschinen } from '../polar/grund.js';
-import { park } from '../simwelt.js';
+import { park, schluss } from '../simwelt.js';
 
 const H = 'park-polarhalle', T = 32, N = hashStr('polar-bild'), klemm = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), DOM = typeof document !== 'undefined';
 const S = { el: null, ab: -1e9, D: null, strom: 'an', stromAb: 0, fuchs: null, ruhig: false, koepfe: [], koepfeAb: 0, wegAb: 0, dunkel: 0, glut: 0, bohrN: 0, bohrAb: 0 };
@@ -236,7 +236,7 @@ export default {
       if (c.karte === H) { const n = c.kx && park(c.kx())?.lies('netze')?.strom; S.strom = c.hell?.ohneStrom ? (n?.notlicht?.an ? 'notlicht' : 'aus') : 'an'; }
     }
     if (c.karte === H) fuchs(c);
-    if (c.karte === H) S.D = decke(c.L, c.s?.pakete?.polar?.decke, S.strom);
+    if (c.karte === H) S.D = decke(c.L, c.s?.pakete?.polar?.decke, S.strom, schluss(c.s));
     const q = c.u, k = Math.min(1, dt / 900), im = c.karte === 'park' && q && q.x > 394 && q.x < 411, p = im ? (q.y - SCHLEUSE[0]) / (SCHLEUSE[1] - SCHLEUSE[0]) : 0; // Augen gewöhnen sich: in der Mitte am dunkelsten, im Dorf wieder Tag
     S.dunkel += ((im && p > 0 && p < 1.15 ? Math.sin(Math.PI * klemm(p / 1.15)) ** 1.3 : 0) - S.dunkel) * k;
     S.glut += ((c.karte === 'park' && q && q.x > 322 && q.x < 348 && q.y > 276 && q.y < 300 ? glut(q.x, q.y) : 0) - S.glut) * k;

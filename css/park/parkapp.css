@@ -67,6 +67,7 @@
 .pw-parkapp-code { flex: none; width: 78px; height: 78px; padding: 5px; background: #fff; fill: #111; }
 .pw-parkapp-preise { width: 100%; border-collapse: collapse; }
 .pw-parkapp-preise td { padding: 4px 2px; border-bottom: 2px dotted var(--paper-2); vertical-align: top; }
+.pw-parkapp-preise td small { display: block; opacity: 0.75; }
 .pw-parkapp-preise td:last-child { text-align: right; font-weight: 800; white-space: nowrap; }
 .pw-parkapp-preise.bon { margin-bottom: 8px; padding: 6px; background: #FFFDF4; outline: 2px solid var(--ink); }
 .pw-parkapp-preise.bon td { padding: 5px 8px; }
@@ -105,7 +106,7 @@
 .pw-parkapp-warm.s4 i:nth-child(5) { background: #D8392B; }
 
 /* Fotos, Chat */
-.pw-parkapp canvas { display: block; width: 100%; height: auto; image-rendering: pixelated; background: #15161A; }
+.pw-parkapp canvas { display: block; width: 100%; height: auto; background: #F4E8C8; }
 .pw-parkapp-fotos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
 .iw .pw-parkapp-fotos button { display: block; padding: 5px 5px 6px; background: #fff; }
 .pw-parkapp-fotos canvas { margin-bottom: 4px; }

@@ -9,7 +9,7 @@ eine Wache, sieben Bildschichten. Quelle: Auftrag Kapitel 11 und 12, Detailbuch 
 |---|---|
 | Zahlenwand (Zufriedenheit, Auslastung, Gäste, Beschwerden), Lagerunde um 11 Uhr: vier Weltleitungen berichten, danach **eine** Anweisung (Springer, solange einer frei ist, Reinigung, Wasser und Snacks) als echter Befehl | `js/park/betriebshof/haus.js` |
 | Zwei Dachdrohnen: abheben, Livebild über den ganzen Park mit den Gästegruppen der Simulation, ziehen fliegt, Wärmebild, Sprung zum Störfall, zwei Minuten Ladung. Nicht bei Gewitter, Regen, dichtem Nebel, Schneetreiben | `drohne.js` |
-| Kantine 7 bis 23 Uhr, kostenlos: Tablett, Tisch, Rückgabe; Speiseplan je Wochentag, freitags nach Christians Entscheidung bei Küchenchef Brömme | `arbeit.js` |
+| Kantine 7 bis 23 Uhr, kostenlos: Tablett, Tisch, Rückgabe; nach Oksanas Entscheidung ab 23 Uhr Suppe bei Frau Petkova; Speiseplan je Wochentag, freitags nach Christians Entscheidung bei Küchenchef Brömme | `arbeit.js` |
 | Werkstatt: Steuerpult bewegt die Animatronikfigur, zwei Kulissen behalten die gewählte Farbe, Bahnwagen in Arbeit | `arbeit.js` |
 | Energie: Leitpult mit Lastabwurf, zwei Trafos, zwei Generatoren mit Probelauf, Tank; Wäscherei mit Zahlen des Wäscheumlaufs | `arbeit.js` |
 | Sanität: Untersuchung (senkt den Kater), Blaulicht, Löschübung an der brennenden Tonne vor der Halle | `hof.js` |

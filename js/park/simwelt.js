@@ -13,9 +13,12 @@ import { ORTE, sichtbar } from './sim/gaeste/index.js';
 import { S as GAST, zufrieden } from './sim/gaeste/kern.js';
 import { STATIONEN, personal as leute } from './sim/betrieb/index.js';
 import { GEWITTER_KM } from './sim/sicherheit/regeln.js';
+import { jahr } from './jahreszeit/jahr.js';
 
 const TAG = 1440, SEED = 2027, STUNDE = 60, GROB = 5, MELDE_AB = 3, MERKT = 60;
 export const MODUS = 'sim-modus';
+/** Führen die Rüthers den Park schon? Bis zum Hebel am Stahltor (Paket einzug, Merker ankunft-schritt) meldet sich der Betrieb nicht bei ihnen */
+export const imAmt = k => !k.s.flags['ankunft-schritt'];
 export const modus = k => (k.s.flags[MODUS] === 'simulation' ? 'simulation' : 'casual'); // Casual: Der Park führt sich selbst, bis jemand ihn übernimmt
 
 // Ein Urlaubstag geht von 05:30 bis 05:00 (Minuten 330 bis 1740), ein Parktag von 0 bis 24 Uhr: Ab Mitternacht zählt die Simulation schon den nächsten Tag.
@@ -39,23 +42,25 @@ function starte(z) {
   if (z.stand) try { S = mit(z.stand); } catch (e) { console.warn('Park-Simulation: Der gespeicherte Stand passt nicht mehr, sie beginnt neu.', e); }
   if (!S) { S = mit(null); z.blitz = false; } // eine neue Zentrale weiß noch nichts von dem Gewitter, das gerade läuft
   // speichern() packt den Stand zusammen. Ein Befehl ändert ihn zwischen zwei Minuten: Er wird gleich neu gepackt, sonst schriebe die App einen halb alten
-  return { ...S, befehl(modul, b) { const a = S.befehl(modul, b); z.stand = S.speichern(); sageAn(); return a; } };
+  return { ...S, befehl(modul, b) { const a = S.befehl(modul, b); z.stand = S.speichern(); merkeSchluss(); return a; } };
 }
 function ereignis(z, { tag, minute, modul, art, ort, schwere = 1, text = '' }) {
   if (!text) return;
   z.log.push({ tag, minute, modul, art, ort: typeof ort === 'string' ? ort : '', schwere, text }); if (z.log.length > MERKT) z.log.shift();
-  if (schwere >= MELDE_AB && lebt.laut) lebt.laute.push({ schwere, text });
+  if (modul === 'betrieb' && modus(lebt.k) === 'casual') return; // Dienstplan und Lager: Führt Herr Klemm den Park, geht das die Familie nichts an
+  if (schwere >= MELDE_AB && lebt.laut) lebt.laute.push({ schwere, text: art === 'sicherheit-eskalation' && ort && ort !== 'Park' && !text.includes(ort) ? `${ort.split(' · ')[0]}: ${text}` : text }); // „Die Fahrgäste werden unruhig.“ Welche?
 }
-// Das Wichtigste zuerst: Alarm und Räumung stehen vor allem anderen und kommen gleich dran (vorn). Mehr als drei Tafeln zu drei Sätzen liest keiner, der Rest steht im Protokoll
-function sageAn() {
-  for (const { schwere, text } of lebt.laute.splice(0).sort((a, b) => b.schwere - a.schwere).slice(0, 9)) lebt.k.meld.push({ art: 'text', text, ...(schwere > MELDE_AB && { vorn: true }) });
+// Das Wichtigste zuerst: Alarm und Räumung stehen vor allem anderen und kommen gleich dran (vorn). Mehr als drei Tafeln zu drei Sätzen liest keiner, der Rest steht im Protokoll.
+// Gesagt wird nur in on.minute: Dessen Meldungen zeigt die Welt sicher. Die Minute rechnet oft schon eher ein anderer (eine Tür, eine Bildschicht, ein Befehl), und dessen Kontext wirft sie weg
+function sageAn(k) {
+  for (const { schwere, text } of lebt?.laute.splice(0).sort((a, b) => b.schwere - a.schwere).slice(0, 9) ?? []) if (imAmt(k)) k.meld.push({ art: 'text', text, ...(schwere > MELDE_AB && { vorn: true }) });
 }
 const gueltig = z => z && Number.isInteger(z.tag0) && Number.isInteger(z.bis) && z.bis >= 0;
 function schritt(k, frei = scheibe) { // bis: die nächste Parkminute, die noch zu rechnen ist (gezählt ab Tag 1, 0 Uhr)
   const { s, l } = k; let z = s.pakete.sim;
   const um = () => { const p = parkzeit(l, z.tag0); return (p.tag - 1) * TAG + p.minute; };
   if (!gueltig(z)) { z = s.pakete.sim = { v: 1, tag0: l.tag - l.wt, bis: 0, blitz: false, stand: null, log: [] }; z.bis = um() - um() % TAG; } // erster Besuch: der heutige Tag ab 0 Uhr
-  if (lebt?.z !== z) { lebt = { z, S: null, k, laut: true, laute: [], hinten: false, dran: false }; lebt.S = starte(z); }
+  if (lebt?.z !== z) { lebt = { z, S: null, k, laut: true, laute: [], hinten: false, dran: false }; lebt.S = starte(z); merkeSchluss(); }
   lebt.k = k;
   // Die Module rechnen nur vorwärts, ein Tag zweimal zählte doppelt. Steht die Uhr hinter dem schon Gerechneten, wartet der Park bis zu einer Stunde, bis sie es einholt
   // (das Handy stellt seine Uhr nach). Ist es mehr (Event-Datum zurückgestellt), rückt tag0 um ganze Wochen: Es folgt der nächste Parktag mit diesem Wochentag
@@ -75,7 +80,7 @@ function schritt(k, frei = scheibe) { // bis: die nächste Parkminute, die noch 
   const km = wetterVon(l.wetter).gewitterKm, blitzt = km != null && km < GEWITTER_KM;
   if (z.bis === jetzt && blitzt !== z.blitz) { z.blitz = blitzt; if (blitzt) lebt.S.befehl('sicherheit', { art: 'ausloesen', ablauf: 'gewitter' }); }
   rechne(jetzt + 1);
-  z.stand = lebt.S.speichern(); lebt.hinten = z.bis <= jetzt; lebt.dran = true; sageAn();
+  z.stand = lebt.S.speichern(); merkeSchluss(); lebt.hinten = z.bis <= jetzt; lebt.dran = true;
   return lebt.S;
 }
 // Den Takt gibt nur on.minute. Wer sonst fragt, kommt manchmal mit einer anderen Zeit: „Hat das in einer Stunde noch offen?“ (js/ibiza/wege.js) stellt die Minute
@@ -84,9 +89,15 @@ const wirklich = k => { const min = TAG0 + (k.l.ms - tagBeginn(k.l.tag)) / MIN_M
 export function park(k) {
   if (!bauer) return null;
   const z = k.s.pakete.sim, q = wirklich(k); if (lebt?.z !== z || !gueltig(z)) return schritt(q);
+  lebt.k = q; // Wetter und Modus gelten von jetzt, auch wenn die Minute schon gerechnet ist
   const p = parkzeit(q.l, z.tag0); return lebt.hinten /* holt sie gerade nach, gilt der letzte Stand */ || (p.tag - 1) * TAG + p.minute < z.bis ? lebt.S : schritt(q);
 }
 const nachholen = (k, frei) => { try { schritt(k, frei); } catch (e) { console.warn('Park-Simulation', e); } return !!lebt?.hinten; }; // ein Fehler im Modul hält weder das Betreten noch das Bild an
+const merkeSchluss = () => { lebt.zu = lebt.S?.lies('leitung')?.oeffnung?.bis; };
+/** Wann der Park heute zumacht, in Minuten des Urlaubstags: was in der Leitung steht (Jahresrad, Leitstand), ohne Simulation die Zeit der Jahreszeit. Danach richten sich Laternen, Feuer, Maschine und Nachtschicht; der Spielstand genügt */
+export const schluss = s => (lebt && s?.pakete?.sim === lebt.z && lebt.zu) || jahr(s).zeit[1];
+/** Ist noch Betrieb? Vor dem Schluss und ohne Räumung. Für alles, was nur für Gäste stattfindet (Laternenzug, Spuk) */
+export const betrieb = k => k.l.min < schluss(k.s) && !park(k)?.lies('gaeste')?.raeumung;
 export const vorfaelle = k => k.s.pakete.sim?.log ?? [];
 
 // ---------- Was die Welt zeigt ----------
@@ -183,7 +194,7 @@ let gemerkt = { stand: null, leute: [] };
 /** Laufende Störfälle: [{ id, ereignis ('sicherheit-kind' …), name, schwere, ort, bei (wo der Schritt gerade spielt), schritt, nr, von, text, wer, rest (Minuten), frage }] */
 export const stoerfaelle = k => (frag(k, 'sicherheit')?.ablaeufe ?? []).map(a => {
   const o = q => ({ ...feld([q.x, q.y], q.sektor === 'service' && !HAEUSER.has(q.name)), name: q.name });
-  return { id: a.id, ereignis: `sicherheit-${EREIGNIS[a.art]}`, name: a.name, schwere: a.schwere, ort: o(a.ort), bei: o(a.schrittOrt ?? a.ort), schritt: a.schritt, nr: a.schrittNr, von: a.schritte, text: a.text, wer: a.wer, rest: a.restMin, frage: a.entscheidung };
+  return { id: a.id, ereignis: `sicherheit-${a.art === 'raeumung' && !a.geraeumt ? 'rauchmelder' : EREIGNIS[a.art]}`, name: a.name, schwere: a.schwere, ort: o(a.ort), bei: o(a.schrittOrt ?? a.ort), schritt: a.schritt, nr: a.schrittNr, von: a.schritte, text: a.text, wer: a.wer, rest: a.restMin, frage: a.entscheidung };
 });
 /** Strom und Licht in einem Haus, einem Raum, auf einem Platz oder in einer Welt: { strom, licht ('an' | 'notlicht' | 'aus') }; draußen brennen die Laternen nur, wenn es dunkel ist */
 export function licht(k, wo) {
@@ -195,8 +206,8 @@ export function licht(k, wo) {
 const zahl = (v, d = 0) => (Number.isFinite(v) ? v : d), wort = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
 export default {
   id: 'sim',
-  on: { minute: k => { if (bauer && !(lebt?.hinten && lebt.z === k.s.pakete.sim)) schritt(k); } },
-  schichten: [{ id: 'sim', takt: c => { if (lebt?.hinten && !lebt.dran) { const k = c.kx(); nachholen(k); c.fertig(k); } if (lebt) lebt.dran = false; } }],
+  on: { minute: k => { if (!bauer) return; if (!(lebt?.hinten && lebt.z === k.s.pakete.sim)) schritt(k); sageAn(k); } },
+  schichten: [{ id: 'sim', takt: c => { if (lebt?.hinten && !lebt.dran) nachholen(c.kx()); if (lebt) lebt.dran = false; } }],
   vorlauf: k => !!bauer && nachholen(k, 4 * scheibe), // die Welt ruft es vor dem Betreten, bis nichts mehr fehlt; durchgesagt wird davon nichts
   // Der Stand der Module gehört der Simulation: Passt er nicht, beginnt sie neu (starte). Geprüft wird hier nur die Hülle
   clean(raw) {

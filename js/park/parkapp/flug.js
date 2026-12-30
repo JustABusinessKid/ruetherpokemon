@@ -51,6 +51,7 @@ export const fliegt = () => !!lauf;
 export const stelle = t => { if (lauf) { lauf.t = t; lauf.kap = -1; } }; // Tests: an eine Stelle springen
 export function start(k) {
   if (lauf) return '';
+  if (k.gerade?.().some(T => T.akt)) return 'Erst zu Ende bringen, dann fliegen.'; // sonst zögen zwei an der Kamera: die eigene Fahrt und dieser Flug
   if (k.team.length < k.alle.length) return 'Für die Kamerafahrt müssen alle zusammenstehen. „Alle“ am rechten Rand holt sie.';
   const u = k.stehen()[0]; if (!u) return '';
   st(k).flug = { karte: k.karte, x: Math.floor(u[0]), y: Math.floor(u[1]) };

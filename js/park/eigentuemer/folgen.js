@@ -1,11 +1,10 @@
 // Park-Welt, Paket „eigentuemer“: Was Christian an den Preisen dreht, sieht man draußen. Die Simulation rechnet (js/park/sim/leitung, gaeste), hier wird nur gezeigt:
-// Preistafel an den Kassen, Gesichter über den Gästen, „Frei“ auf den leeren Tischen teurer Lokale, der Name am Tor.
+// Preistafel an den Kassen, Gesichter über den Gästen, „Frei“ auf den leeren Tischen teurer Lokale. Das Namensschild am Stahltor gehört dem Paket einzug (tor.js).
 import * as F from '../../ibiza/figuren.js';
 import { rnd, hashStr } from '../../ibiza/kern.js';
 import { park, dichte } from '../simwelt.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { euro, CHEF } from '../leitstand/seiten.js';
-import { parkname } from './klemm.js';
 
 export const TEUER = 1.25, BILLIG = 0.75;
 const lage = (k, m) => park(k)?.lies(m) ?? null, klemme = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -36,7 +35,7 @@ function male(g, was, x, y) { // Sprechblase mit Zeichen, Unterkante bei y
   BILD[was].forEach((z, j) => { for (let i = 0; i < 9; i++) if (z[i] !== '.') { g.fillStyle = z[i] === '#' ? INK : FARBE[was]; g.fillRect(x - 9 + i * 2, y - 25 + j * 2, 2, 2); } });
 }
 const text = (g, t, x, y, gr, farbe, wo = 'center') => { g.font = `800 ${gr}px sans-serif`; g.textAlign = wo; g.textBaseline = 'middle'; g.fillStyle = farbe; g.fillText?.(t, x, y); };
-const TAFEL = [256.9, 386.4, 6, 3.7], SCHILD = [280.5, 380.7, 9.4]; // Felder auf der Karte park: Preistafel neben den Kassen, Name über dem Stahltor
+const TAFEL = [256.9, 386.4, 6, 3.7]; // Felder auf der Karte park: Preistafel neben den Kassen
 const drin = (v, x, y, b, h) => x + b > v.x0 && x < v.x1 && y + h > v.y0 && y < v.y1, GAST = f => !f.tags?.some(t => ['personal', 'familie', 'security', 'tier'].includes(t)) && !f.gesicht;
 // Eine Durchsage hört der ganze Park: Eine knappe Minute lang sagen die Gäste im Bild etwas dazu, einer nach dem anderen
 const DAZU = [[/schließt jetzt/, ['Wir gehen. Nicht rennen.', 'Alle da? Durchzählen.', 'Dem Mann mit der Weste nach.']], [/Abendshow/, ['Da will ich vorne stehen.', 'Erst Pommes, dann Show.', 'Das schaffen wir, wenn keiner mehr muss.']], [/Der Park schließt/, ['Einmal noch. Nur einmal.', 'Wo stand unser Auto?', 'Dann los, bevor alle wollen.']],
@@ -46,15 +45,7 @@ let ohr = null; // { l: was sie sagen, n: der Wievielte, bis, ab }
 export const hoert = t => { ohr = { l: DAZU.find(([q]) => (q.test ? q.test(t) : q(t)))[1], n: 0, bis: null, ab: 0 }; };
 let liste = [], ab = 0, tische = { karte: '', um: 0, l: [] }, preise = null;
 
-// Der Name am Tor, mit Glühbirnen. Liegt über den Stahlträgern des Tors, die über allen Figuren gemalt sind
-function schild(g, c, T) {
-  const [sx, sy, sb] = SCHILD; if (!drin(c.view, sx - sb / 2, sy, sb, 2)) return;
-  const X = Math.round((sx - sb / 2) * T), Y = Math.round(sy * T), B = sb * T, H = 1.5 * T, n = parkname({ s: c.s });
-  g.fillStyle = INK; g.fillRect(X, Y, B, H); g.fillStyle = n === 'Rütherland' ? '#8A2B1F' : '#2B4C5E'; g.fillRect(X + 3, Y + 3, B - 6, H - 6); g.fillStyle = '#F2C94C'; g.fillRect(X + 6, Y + 6, B - 12, 2); g.fillRect(X + 6, Y + H - 8, B - 12, 2); text(g, n.toUpperCase(), X + B / 2, Y + H / 2 + 1, 27, '#FFE9A8');
-  for (let i = 0; i < 12; i++) { g.fillStyle = (Math.floor(c.t / 420) + i) % 3 ? '#FFD978' : '#8C6A2A'; g.fillRect(X + 10 + i * (B - 24) / 11, Y - 2, 4, 4); }
-}
-
-// Die Urkunde auf ihrer Staffelei im Büro, zwei Felder rechts vom Leitstand: mit freier Zeile und Stift, später gerahmt
+// Die Urkunde auf ihrer Staffelei im Büro, zwei Felder rechts vom Leitstand: mit freier Zeile und Stift, nach dem Festakt (Paket einzug) gerahmt
 export const STAFFELEI = [275, 195.4]; // das Zeichen sitzt an ihrem Fuß, damit die Überschrift frei bleibt
 function urkunde(g, c, T) {
   const [x, y] = STAFFELEI; if (!drin(c.view, x - 1, y - 2, 3, 3)) return;
@@ -87,7 +78,7 @@ export const folgen = {
       if (klebt) { g.fillStyle = INK; g.fillRect(X + B - 46, Y - 12, 58, 24); g.fillStyle = '#D23B32'; g.fillRect(X + B - 44, Y - 10, 54, 20); text(g, klebt, X + B - 17, Y + 1, 14, '#FFFFFF'); } }
   },
   kronen(g, c) {
-    const T = c.TILE; if (c.karte === 'park') schild(g, c, T);
+    const T = c.TILE;
     for (const { fig, was } of liste) { if ((Math.floor(c.t / 1500) + (fig.seed ?? 0)) % 5 > 2) continue; const p = F.stand(c.W, fig, c.L, { n: 0 }); if (p?.karte === c.karte && drin(c.view, p.x - 1, p.y - 2, 2, 3)) male(g, was, Math.round(p.x * T), Math.round((p.y - 1.05) * T)); }
   },
 };

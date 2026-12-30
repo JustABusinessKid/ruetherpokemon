@@ -158,7 +158,7 @@ function steh(M, g, bis, frei) { // im Kreis, Gesicht zueinander
 }
 export function schicke(M, g, ziel, frei, eilt = false) { // „Da lang“: Die Gruppe geht sofort los
   g.ziel = ziel; g.halt = 0; g.eilt = eilt; g.fest = null; g.dann = null;
-  if (!g.pts.length) { g.z = 'geht'; return losVon(M, g, frei, g.x, g.y, ziel); }
+  if (!g.pts.length) { if (!losVon(M, g, frei, g.x, g.y, ziel)) return false; g.z = 'geht'; return true; } // ohne Weg bleibt sie stehen
   g.z = 'geht'; g.hbZiel = geo().halb[g.ab] || 1;
   if (g.ab === ziel.ab) return ankunft(M, g, frei);
   const e = einstieg(g.ab, wegtabelle(M, ziel.ab).kn[g.ab], g.x, g.y); if (!e) return false;
@@ -187,9 +187,21 @@ function ankunft(M, g, frei) {
 }
 
 // ---------- Bewegung ----------
+/** Wo der i-te steht, wenn die Gruppe um (mx, my) herumsteht */
+export function kreis(g, i, mx, my, frei = null) {
+  const n = g.koepfe.length; if (frei) { let R = g.ring; if (!R || R.mx !== mx || R.my !== my || R.n !== n) g.ring = R = { mx, my, n, l: ring(g, mx, my, frei) }; return R.l[i]; }
+  const a = i / n * 6.283 + g.nr, r = n < 2 ? 0 : n < 3 ? 0.42 : 0.55 + n * 0.07; return [mx + Math.cos(a) * r, my + Math.sin(a) * r * 0.72];
+}
+function ring(g, mx, my, frei) { // Steht wo eine Wand, ein Beet oder ein Tisch im Weg, rückt der an die nächste freie Stelle im Kreis, und keiner steht im anderen
+  const l = g.koepfe.map((k, i) => { const p = kreis(g, i, mx, my); return frei(...p) ? p : null; }); for (let i = 0; i < l.length; i++) if (!l[i]) {
+    let best = null; for (let r = 0.5; r < 2.6 && !best; r += 0.4) for (let j = 0; j < 12 && !best; j++) { const a = g.nr + i + j * 0.524, x = mx + Math.cos(a) * r, y = my + Math.sin(a) * r * 0.8; if (frei(x, y) && l.every(q => !q || Math.hypot(q[0] - x, q[1] - y) >= 0.55)) best = [x, y]; }
+    l[i] = best || [mx, my];
+  }
+  return l;
+}
 function richte(M, g, frei, einheiten, dt, sofort = false) {
   const n = g.koepfe.length;
-  if (g.z === 'steht') g.koepfe.forEach((k, i) => { const a = i / n * 6.283 + g.nr, r = n < 3 ? 0.42 : 0.55 + n * 0.07; k.tx = g.mx + Math.cos(a) * r; k.ty = g.my + Math.sin(a) * r * 0.72; if (!frei(k.tx, k.ty)) { k.tx = g.mx; k.ty = g.my; } k.schaut = g.mx - k.tx; });
+  if (g.z === 'steht') g.koepfe.forEach((k, i) => { [k.tx, k.ty] = kreis(g, i, g.mx, g.my, frei); k.schaut = g.mx - k.tx; });
   else if (g.z === 'sitzt') for (const k of g.koepfe) { k.tx = k.sitz[0]; k.ty = k.sitz[1]; k.schaut = g.mx - k.tx; k.sitzt = Math.abs(k.x - k.tx) + Math.abs(k.y - k.ty) < 0.2; }
   else if (g.z === 'geht') for (const k of g.koepfe) {
     const w = g.quer * g.hb + k.seit, q = spur(g, Math.max(0, g.s - k.hinten), Math.abs(w) * 1.4); let f = 1; while (f > 0 && !frei(q.x + q.nx * w * f, q.y + q.ny * w * f)) f -= 0.25;

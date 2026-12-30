@@ -8,6 +8,10 @@ import { SCHICHTEN } from '../sim/betrieb/index.js';
 import { AUFTRAG } from '../sim/gaeste/kern.js';
 import { PARK } from '../daten.gen.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
+import { FLAGGE, JAHR, jahr } from '../jahreszeit/jahr.js';
+import { baut } from '../phase2/bild.js';
+import { bestellbar, bestellen } from '../einzug/finale.js';
+import { tageszettel } from '../kueche/zettel.js';
 
 export const euro = n => `${n.toLocaleString('de-DE', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`; // auch auf der Preistafel an den Kassen: eine Zahl, eine Schreibweise
 const zahl = n => Math.round(n).toLocaleString('de-DE'), mio = n => (n >= 1e6 ? `${(n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mio.` : zahl(n));
@@ -250,6 +254,7 @@ const uebungen = (c, S, N) => ({ titel: 'Übungen', text: 'Der Park rechnet jede
 
 // ---------- Park und Tag ----------
 const SAISON = { nebensaison: 'Nebensaison', hauptsaison: 'Hauptsaison', event: 'Event', spitze: 'Spitzentag' }, TAGART = { nebensaison: 'neben', hauptsaison: 'haupt', event: 'event', spitze: 'spitze' }, rund = (o, k) => { const l = Object.keys(o); return l[(l.indexOf(k) + 1) % l.length]; };
+const LOUNGE = 'eigentuemer-lounge', zuLounge = c => c.k.s.flags[LOUNGE] === 'zu'; // was daraus folgt, macht das Paket lounge
 function parkSeite(c, L) {
   const o = L.oeffnung, l = (art, mehr) => tu('leitung', { art, ...mehr }), K = L.kontingent, kurs = satsJeEuro(c.k);
   return { titel: 'Park und Tag', zeilen: [
@@ -257,7 +262,8 @@ function parkSeite(c, L) {
     { n: 'Einlassstopp', t: 'Gäste gleichzeitig', w: zahl(L.einlassgrenze), minus: l('einlassgrenze', { wert: L.einlassgrenze - 500 }), plus: l('einlassgrenze', { wert: L.einlassgrenze + 500 }) },
     { n: 'Premium Day', t: `heute ${K.premium.verkauft} verkauft`, w: `${K.premium.plaetze}`, minus: l('kontingent', { was: 'premium', wert: K.premium.plaetze - 20 }), plus: l('kontingent', { was: 'premium', wert: K.premium.plaetze + 20 }) }, { n: 'VIP', t: `heute ${K.vip.verkauft} verkauft`, w: `${K.vip.plaetze}`, minus: l('kontingent', { was: 'vip', wert: K.vip.plaetze - 1 }), plus: l('kontingent', { was: 'vip', wert: K.vip.plaetze + 1 }) },
     { n: 'Saison', t: 'Antippen wechselt den heutigen Tag', w: SAISON[L.saison], tu: tu('leitung', { art: 'saison', sorte: rund(SAISON, L.saison) }, `Heute gilt: ${SAISON[rund(SAISON, L.saison)]}.`) }, { n: 'Ein Euro', t: L.satsJeEuro === kurs ? 'Kurs von heute' : `Kurs von heute: ${zahl(kurs)}. Antippen übernimmt ihn.`, w: `${zahl(L.satsJeEuro)} Sats`, f: L.satsJeEuro === kurs ? '' : 'gelb', tu: l('kurs', { satsJeEuro: kurs }) }],
-    knoepfe: [{ n: 'Planspiel', tu: seite('planspiel') }, SCHALTER().length && { n: 'Umbauten', tu: seite('schalter') }].filter(Boolean) };
+    knoepfe: [bestellbar(c.k) && { n: 'Alte Direktion heute bestellen', f: 'gold', tu: c => { bestellen(c.k); return false; } }, { n: 'Planspiel', tu: seite('planspiel') }, SCHALTER().length && { n: 'Umbauten', tu: seite('schalter') },
+      { n: `Lounge am Flughafen: ${zuLounge(c) ? 'zu' : 'offen'}`, tu: c => { const auf = zuLounge(c); if (auf) delete c.k.s.flags[LOUNGE]; else c.k.s.flags[LOUNGE] = 'zu'; c.zu.sagt = { ok: true, t: auf ? 'Frau Sommer schließt auf. Der Bus fährt wieder.' : 'Frau Sommer schließt ab. Der Bus fährt in die Halle, Uwe bleibt stehen.' }; } }].filter(Boolean) };
 }
 function planspiel(c, L, G) {
   const n = Math.round(G.imPark / 500) * 500, t = Object.keys(TAGART).find(s => TAGART[s] === G.tagart) ?? 'hauptsaison';
@@ -267,9 +273,9 @@ function planspiel(c, L, G) {
 }
 // Umbauten: Schalter für Pakete, die es schon gibt. Ein leeres Paket bekommt keinen Schalter, der nichts täte
 const voll = p => Object.keys(REG.pakete.get(p) || {}).length > 1;
-const JAHR = { winter: ['Wintertraum'], fruehling: ['Frühlingserwachen', 'dschungel'], sommer: ['Nachtpark', 'jahreszeit'], halloween: ['Halloween', 'maschinen'] }; // Wert des Merkers: Name, Paket, das ihn zeigt
-const SCHALTER = () => { const l = Object.entries(JAHR).filter(([, [, p]]) => !p || voll(p) || voll('jahreszeit')).map(([w, [n]]) => [w, n]); return [l.length > 1 && ['eigentuemer-jahreszeit', 'Jahreszeit', Object.fromEntries(l)], voll('phase2') && ['eigentuemer-phase2', 'Phase 2', { aus: 'geplant', an: 'gebaut' }]].filter(Boolean); };
-const schalter = c => ({ titel: 'Umbauten', zeilen: SCHALTER().map(([flag, n, o]) => { const w = c.k.s.flags[flag] || Object.keys(o)[0]; return { n, w: o[w] ?? w, tu: c => { const neu = rund(o, w); if (neu === Object.keys(o)[0]) delete c.k.s.flags[flag]; else c.k.s.flags[flag] = neu; } }; }) });
+// Merker, Name, Werte (der erste heißt: kein Merker), Wert jetzt. Dieselben Jahreszeiten wie am Jahresrad im Büro (Paket jahreszeit); was daraus folgt, macht dort on.minute, bei Phase 2 das Paket phase2
+const SCHALTER = () => [voll('jahreszeit') && [FLAGGE, 'Jahreszeit', Object.fromEntries(JAHR.map(z => [z.id, z.name])), s => jahr(s).id], voll('phase2') && ['eigentuemer-phase2', 'Phase 2 auf der Westwiese', { aus: 'Feld', an: 'Baustelle' }, s => (baut(s) ? 'an' : 'aus')]].filter(Boolean);
+const schalter = c => ({ titel: 'Umbauten', zeilen: SCHALTER().map(([flag, n, o, jetzt]) => { const w = jetzt(c.k.s); return { n, w: o[w], tu: c => { const neu = rund(o, w); if (neu === Object.keys(o)[0]) delete c.k.s.flags[flag]; else c.k.s.flags[flag] = neu; } }; }) });
 const fuehrung = c => { const s = modus(c.k) === 'simulation', wechsel = m => c => { c.k.s.flags[MODUS] = m; c.zu.sagt = { ok: true, t: m === 'simulation' ? 'Ab jetzt liegt alles bei euch. Der Betriebsleiter kommt mit.' : 'Der Betriebsleiter übernimmt. Der Park läuft von selbst.' }; };
   return { titel: 'Wer führt den Park?', text: s ? 'Simulation: Jede Entscheidung kommt zu euch, mit Frist. Wer sie verstreichen lässt, bekommt den Stellvertreter. Zumachen kann der Park nie.' : 'Casual: Der Betriebsleiter führt den Park. Ihr geht spazieren. Alle Knöpfe funktionieren trotzdem.', zeilen: [], knoepfe: [{ n: s ? 'Simulation (an)' : 'Simulation: selbst führen', f: s ? 'gold' : '', tu: wechsel('simulation') }, { n: s ? 'Casual: nur spazieren' : 'Casual (an)', f: s ? '' : 'gold', tu: wechsel('casual') }] }; };
 
@@ -279,7 +285,7 @@ export function berichtZeilen(B) { // sieben Zeilen, auch der Betriebsleiter lie
   return [{ n: 'Gäste', w: zahl(B.gaeste), t: `höchstens ${zahl(B.gleichzeitig)} gleichzeitig${B.abgewiesen ? `, ${zahl(B.abgewiesen)} abgewiesen` : ''}` }, { n: 'Umsatz', w: euro(Math.round(B.umsatz)), t: `${mio(B.sats)} Sats${B.rekord ? ' · Rekord' : ''}`, f: B.rekord ? 'gruen' : '' }, { n: 'Zufriedenheit', w: `${Math.round(B.zufriedenheit)} von 100`, f: B.zufriedenheit >= 75 ? 'gruen' : B.zufriedenheit >= 60 ? 'gelb' : 'rot', t: Object.values(B.umfrage ?? []).length ? `Umfrage ${B.umfrage.map(x => komma(x)).join(' / ')}` : '' },
     { n: 'Entscheidungen', w: B.modus === 'casual' ? `${E.automatik} vom Betriebsleiter` : `${E.selbst} selbst`, t: B.modus === 'casual' ? '' : `${mz(E.stellvertreter, 'Mal', 'Mal')} sprang der Stellvertreter ein${B.abzugStellvertreter ? `, minus ${B.abzugStellvertreter} Punkte` : ''}`, f: E.stellvertreter > E.selbst ? 'gelb' : '' }, { n: 'Störfälle', w: `${B.stoerfaelle}`, t: B.stoerfaelle ? 'Alle nach Hause gegangen.' : 'Ein ruhiger Tag.' }, { n: 'Beschwerden', w: `${B.beschwerden.anzahl}`, t: `${B.beschwerden.inFrist} rechtzeitig beantwortet` }, { n: 'Hotels', w: `${B.hotels.hafenhotel + B.hotels.polarhotel} Zimmer`, t: `${B.hotels.unterkuenfte.length} Verstecke belegt` }];
 }
-const bericht = (c, L) => { const B = L.bericht; return B ? { titel: `Tagesbericht: Tag ${B.tag}`, text: B.satz ? `${B.satz.name}: „${B.satz.text}“` : '', zeilen: berichtZeilen(B) } : { titel: 'Tagesbericht', text: 'Der erste Bericht kommt heute Abend um 23 Uhr. Der Betriebsleiter schreibt ihn von Hand.', zeilen: [] }; };
+const bericht = (c, L) => { const B = L.bericht; return B ? { titel: `Tagesbericht: Tag ${B.tag}`, text: B.satz ? `${B.satz.name}: „${B.satz.text}“` : '', zeilen: berichtZeilen(B), chips: [tageszettel(c.k)].filter(Boolean).map(n => ({ n })) } : { titel: 'Tagesbericht', text: 'Der erste Bericht kommt heute Abend um 23 Uhr. Der Betriebsleiter schreibt ihn von Hand.', zeilen: [] }; };
 const meldungen = c => ({ titel: 'Meldungen', zeilen: [...vorfaelle(c.k)].reverse().filter(v => v.schwere >= 2 || /-(spruch|durchsage)$/.test(v.art)).map(v => ({ n: hhmm(v.minute), t: /-durchsage$/.test(v.art) ? ansage(v.text) : klar(v.text), f: v.schwere >= 4 ? 'rot' : v.schwere === 3 ? 'gelb' : '' })), text: vorfaelle(c.k).length ? '' : 'Noch nichts passiert.' });
 
 const L = 'leitung', B = 'bahnen', G = 'gaeste', P = 'betrieb', N = 'netze', S = 'sicherheit';

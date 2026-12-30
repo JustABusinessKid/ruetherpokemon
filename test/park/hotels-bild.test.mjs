@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KARTEN } from './hilfe.mjs';
 import { K, S, frisch, waehle, punkt, buch } from './hotels-hilfe.mjs';
-import bild, { showBei, frueh } from '../../js/park/hotels/bild.js';
+import bild, { showIn, frueh } from '../../js/park/hotels/bild.js';
 import { VERSTECK, FRUEH, weckzeit } from '../../js/park/hotels/verstecke.js';
 import { lichtFuer } from '../../js/ibiza/licht.js';
 
@@ -21,7 +21,7 @@ test('Jede der elf Unterkünfte bewegt sich, hat abends Lampen und wird nachts d
 });
 test('Hafenhotel: Regen und Schnee fallen auf die Terrasse, um halb acht springt das Wasser, danach jede Viertelstunde Licht bis elf', () => {
 
-  assert.deepEqual([1169, 1170, 1184.9, 1186, 1200, 1203, 1379, 1380].map(x => { const s = showBei(x); return s && `${s.akt}${s.hoch}`; }), [null, '01', '31', null, '20', null, null, null]);
+  assert.deepEqual([[1169], [1170, 'show'], [1184.9, 'show'], [1186], [1200, 'projektion'], [1203.9, 'projektion'], [1205], [1365, 'projektion'], [1380]].map(([min, e]) => { const s = showIn({ min, tag: 2, wetter: {}, ereignisse: e ? [`hafenstadt-${e}`] : [] }); return s && `${s.akt}${s.hoch}${s.motiv ? 'm' : ''}`; }), [null, '01', '31', null, '20m', '20m', null, '20m', null], 'dieselbe Show wie am Hafenbecken');
   const view = { x0: 4, y0: 138, x1: 17, y1: 150 }, zahl = (z, wetter, karte = 'park-hafenhotel') => { const T = frisch(z, ['park-hafenhotel.terrasse', 'treff', 0], { wetter }), g = flaeche(); hafen.kronen(g, c(T, karte, view)); assert.equal(g.tiefe, 0); return g.l.length; };
   assert.equal(zahl('14:00', 'schoen'), 0); assert.ok(zahl('14:00', 'regen') > 60 && zahl('14:00', 'schnee') > 100); assert.ok(zahl('19:35', 'schoen') > 200); assert.ok(zahl('19:35', 'schoen', 'park-hafenhotel-og5') > 200, 'aus der Suite');
   assert.ok(zahl('14:00', 'schnee', 'park-hafenhotel-og5') < zahl('14:00', 'schnee'), 'oben gibt es keine Terrasse');
@@ -43,9 +43,9 @@ test('Züge und Boote fahren nur, solange der Park offen ist, und zur Leerfahrt 
 });
 test('Abendshow nach dem Detailbuch: Leuchtturm aus und Sturmwind, Sturm, Schiff über den Häusern, warmes Ende; aus der Suite alles über dem Blatt', () => {
   const view = { x0: 11, y0: 128, x1: 24, y1: 152 }, akt = (z, karte = 'park-hafenhotel-og5') => gemalt(hafen, z, karte, view, { wetter: 'schoen' }), zahl = (l, f) => l.filter(q => q[0] === f && q[1] > 0.1).length;
-  const [vor, a0, a1, a2, a3, spaet] = ['19:27', '19:32', '19:35', '19:39', '19:44', '20:01'].map(z => akt(z)), KEGEL = '#FFF0B0', BART = '#F1F6FF', RUMPF = '#8A5A34', FENSTER = '#FFD98A';
+  const [vor, a0, a1, a2, a3, spaet] = ['19:27', '19:32', '19:35', '19:42', '19:44', '20:01'].map(z => akt(z)), KEGEL = '#FFF0B0', BART = '#F1F6FF', RUMPF = '#8A5A34', FENSTER = '#FFD98A';
   assert.deepEqual([vor, a0, a1, a2, a3, spaet].map(l => zahl(l, KEGEL) > 0), [true, false, false, false, true, true], 'der Leuchtturm erlischt und geht am Ende wieder an');
-  assert.deepEqual([vor, a0, a1, a2, a3, spaet].map(l => zahl(l, BART) > 0), [false, true, false, false, false, false], 'Kapitän Sturmwind'); assert.deepEqual([vor, a0, a1, a2, a3, spaet].map(l => zahl(l, RUMPF) > 0), [false, false, false, true, false, true], 'das Schiff, danach alle Viertelstunde');
+  assert.deepEqual([vor, a0, a1, a2, a3, spaet].map(l => zahl(l, BART) > 0), [false, true, false, false, false, false], 'Kapitän Sturmwind'); assert.deepEqual([vor, a0, a1, a2, a3, spaet].map(l => zahl(l, RUMPF) > 0), [false, false, false, true, false, false], 'das Schiff, nur einmal'); assert.ok(showIn({ min: 1201, tag: 2, wetter: {}, ereignisse: ['hafenstadt-projektion'] }).motiv, 'danach alle Viertelstunde ein Lichtbild wie unten am Ufer');
   assert.ok(zahl(vor, FENSTER) > 0 && zahl(a1, FENSTER) === 0 && zahl(a3, FENSTER) > 0, 'Fenster'); const hoch = l => Math.max(...l.filter(q => q[0] === '#FFFFFF' && q[4] === 2).map(q => q[5])); assert.ok(hoch(a1) > 1.4 * hoch(a3), 'im Sturm springt das Wasser am höchsten');
   // Handy 412 × 780: Das Kartenende steht 76 Punkte über dem unteren Rand, das Blatt beginnt bei 576: sichtbar ist alles oberhalb von Feld 146
   for (const [l, f] of [[a0, BART], [a2, RUMPF], [a3, KEGEL]]) assert.ok(l.filter(q => q[0] === f).every(q => q[3] / 32 > 128 && (q[3] + q[5]) / 32 < 146 && q[2] / 32 > 11), `${f} liegt im Bild`);

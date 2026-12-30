@@ -1,6 +1,7 @@
 // Park-Welt, Paket „kueche“: Hafenstadt. Hafenkneipe, Kapitänskajüte (mit Dachrestaurant), Markthalle, Eiskiosk, Hotelbar im Hafenhotel (mit Séparées). Form: ../bau.js
 import { wirke } from '../../../ibiza/kern.js';
 import { po, ZETTEL, lage, istAus, einmalig } from '../bau.js';
+import { empfang, RESERVIEREN } from '../vor.js';
 
 const heuteGegessen = karte => k => (k.s.heute.n[`karte:${karte}`] || 0) > 0;
 const getauft = k => k.s.einmal['kueche-hummer'] === k.l.tag;
@@ -8,6 +9,7 @@ const NAMEN = ['Detlef', 'Uwe', 'Kapitän Zange', 'Frau Schulte'];
 const hummerName = k => NAMEN[(k.s.flags['kueche-hummer'] || 0) % NAMEN.length];
 const dachGast = { eins: [{ hat: 'kueche-einladung' }, { nicht: { einmal: 'kueche-dach' } }] };
 const amDach = k => (k.l.wetter?.regen || k.l.wind?.st > 2 ? { offen: false, grund: 'Bei dem Wetter bleibt das Dach zu. Tische fliegen weiter, als man denkt.' } : lage(k, DACH));
+const KAJUETE = { id: 'kajuete', name: 'Kapitänskajüte', tisch: true, theke: 'park-kapitaenskajuete.gastraum' };
 const DACH = { id: 'dach', wo: 'park-kapitaenskajuete', sim: 'kajuete', zeiten: [['17:00', '23:00']] };
 
 export default [
@@ -23,7 +25,7 @@ export default [
       po('hk-grog', 'Grog, steif', 5, 'becher-grog', 'Rum muss, Zucker kann, Wasser braucht nicht.', { pegel: 20, laune: 5, zustand: { 'kueche-seebeine': 60, 'kueche-warm': 60 } }, { artikel: 'hafenkneipe:bier-vom-fass', veg: true, drin: 'nichts davon', sagt: 'Der Boden wird gerade. Oder ihr schief genug.' }),
       po('hk-tee', 'Ostfriesentee, drei Tassen', 4, 'tasse-tee', 'Kluntje, Sahnewolke, nicht umrühren. Umrühren ist hier Meuterei.', { kater: -12, erholung: 6, laune: 2, zustand: { 'kueche-klar': 90 } }, { veg: true, drin: 'Milch', sagt: 'Micha hat umgerührt. Die Kneipe war kurz still.' }),
     ],
-    abholung: { ort: 'park-hafenkneipe.abholfenster', platz: 'abholung' }, kuehl: { ort: 'park-hafenkneipe.kueche', platz: 'kuehlzelle' },
+    abholung: { ort: 'park-hafenkneipe.abholfenster', platz: 'abholung', name: 'Kemal' }, kuehl: { ort: 'park-hafenkneipe.kueche', platz: 'kuehlzelle' },
     topf: { ort: 'park-hafenkneipe.kueche', was: 'herd', name: 'Pfanne des Smutjes', sagt: 'Eine Pfanne, so groß wie ein Steuerrad. Der Smutje dreht sie auch so.', knopf: 'Eine Kartoffel klauen', wirkung: { satt: 3, laune: 3 }, danach: 'Heiß, knusprig, gestohlen. Das Gestohlene schmeckt man am längsten.' },
     punkte: [
       { id: 'kueche-hafenkneipe-shanty', name: 'Shanty-Ecke', ort: 'park-hafenkneipe.shanty', platz: 'buehne', was: 'shanty', zeichen: 'musik', ohneMerk: true, rede: [
@@ -44,7 +46,7 @@ export default [
       { k: 'chor', name: 'Shantychor „Achterdeck“', n: 4, dienst: 'kueche', ort: 'park-hafenkneipe.shanty', platz: null, felder: [[7, 13], [8, 13], [8, 14], [9, 14]], tut: 'singt', look: { hemd: '#2F4A6B', hose: '#F4EFE4', hut: 'kappe' }, plan: ['19:00', '22:00'], als: { bewegt: 'wippt', hand: 'krug', handFarbe: '#E8B04A' }, nah: 'Hey, ho!', sagt: ['Wir sind zu viert. Gehört werden wir bis zum Leuchtturm.', 'Tenor gesucht. Bass gefunden. Bier vorhanden.'] },
     ] },
 
-  { id: 'kajuete', name: 'Kapitänskajüte', raum: 'park-kapitaenskajuete', theke: 'park-kapitaenskajuete.gastraum', wo: 'park-kapitaenskajuete', sim: 'kajuete', zeiten: [['17:00', '23:00']], text: 'Fünfzehn Plätze, weißes Leinen, Austernbar. Der Fisch kommt vom Kai, zwanzig Schritte.', klang: [{ musik: { bpm: 60, noten: [57, 64, 69, 64, 60, 67, 72, 67], form: 'sine', laut: 0.2 } }],
+  { ...KAJUETE, raum: 'park-kapitaenskajuete', wo: 'park-kapitaenskajuete', sim: 'kajuete', zeiten: [['17:00', '23:00']], text: 'Fünfzehn Plätze, weißes Leinen, Austernbar. Der Fisch kommt vom Kai, zwanzig Schritte.', klang: [{ musik: { bpm: 60, noten: [57, 64, 69, 64, 60, 67, 72, 67], form: 'sine', laut: 0.2 } }],
     sitzt: ['park-kapitaenskajuete.gastraum', 'sitz'], warte: 4, stellen: [{ ort: 'park-kapitaenskajuete.gastraum', platz: 'tisch', i: 0, name: 'Tisch am Fenster' }, { ort: 'park-kapitaenskajuete.gastraum', platz: 'tisch', i: 2 }, { ort: 'park-kapitaenskajuete.austernbar', platz: 'theke', i: 1, name: 'Austernbar' }],
     posten: [
       po('ka-hummer', 'Hummer, halb', 33, 'hummer', 'Mit Kräuterbutter und Zange. Man muss arbeiten für sein Glück.', { satt: 28, laune: 14, zustand: { 'kueche-edel': 150 } }, { artikel: 'kajuete:hummer', drin: 'Krebstiere, Milch', wenn: k => !getauft(k), sperre: 'Heute nicht. Ihr habt ihm einen Namen gegeben.', sagt: 'Die Zange knackt. Der Nachbartisch auch, mit dem Kiefer.' }),
@@ -55,7 +57,7 @@ export default [
       po('ka-sekt', 'Glas Schaumwein', 13, 'glas-sekt', 'Trocken, kalt, vorbei.', { pegel: 12, laune: 9 }, { veg: true, drin: 'Sulfite', sagt: 'Es prickelt, bis die Rechnung kommt. Die kommt nie. Christian prickelt noch.' }),
       po('ka-sorbet', 'Zitronensorbet', 6, 'sorbet', 'Räumt auf. Im Mund und mit dem Abend.', { satt: 3, laune: 5, zustand: { 'kueche-klar': 60 }, ende: 'kueche-scharf' }, { veg: true, drin: 'nichts davon', sagt: 'Sauer, kalt, wach. Man könnte noch mal von vorn anfangen.' }),
     ],
-    abholung: { ort: 'park-kapitaenskajuete.abholfenster', platz: 'abholung' }, kuehl: { ort: 'park-kapitaenskajuete.kueche', platz: 'kuehlzelle' },
+    abholung: { ort: 'park-kapitaenskajuete.abholfenster', platz: 'abholung', wer: 'empfang' }, kuehl: { ort: 'park-kapitaenskajuete.kueche', platz: 'kuehlzelle' },
     topf: { ort: 'park-kapitaenskajuete.kueche', was: 'herd', name: 'Fonds auf dem Herd', sagt: 'Krustentierfond, seit gestern. Küchenchefin Levke rührt nicht, sie hört zu.', knopf: 'Mit dem Löffel probieren', wirkung: { satt: 2, laune: 6, ruf: { kueche: 1 } }, danach: '„Salz?“ Ihr sagt Nein. Das war die richtige Antwort.' },
     punkte: [
       { id: 'kueche-hummerbecken', name: 'Hummerbecken', ort: 'park-kapitaenskajuete.hummerbecken', platz: 'geraet', zeichen: 'lupe', ohneMerk: true, rede: [
@@ -67,7 +69,7 @@ export default [
     ],
     personal: [
       { k: 'empfang', name: 'Frau Harmsen', ort: 'park-kapitaenskajuete.gastraum', was: 'empfang', tut: 'empfängt Gäste', look: { hemd: '#28304A', hose: '#28304A', haar: '#3A2A1E' }, als: { hand: 'klemmbrett' }, nah: 'Guten Abend. Fünfzehn Plätze, einer davon wackelt. Den bekommt Christian.',
-        sagt: ['Fünfzehn Plätze, zwanzig Meter Leinen. Suchen Sie sich einen Tisch.', 'Ohne Reservierung, ja. Mit Benehmen, bitte.'], wahl: [
+        rede: empfang(KAJUETE), sagt: ['Fünfzehn Plätze, zwanzig Meter Leinen. Suchen Sie sich einen Tisch.', 'Ohne Reservierung, ja. Mit Benehmen, bitte.'], wahl: [RESERVIEREN(KAJUETE),
           { text: 'Was ist oben auf dem Dach?', wenn: { nicht: dachGast }, sagt: k => (heuteGegessen('kueche-kajuete')(k) ? 'Die Einladung fehlt Ihnen noch, das Essen nicht mehr. Gehen Sie in die Küche zu Levke, sie schreibt die Karten selbst.' : 'Zwölf Plätze, nur auf Einladung. Die Einladung schreibt Küchenchefin Levke, und die schreibt nur für Gäste, die heute unten gegessen haben. Also erst ein Tisch hier, dann die Küche.') },
           { text: 'Wir haben eine Einladung.', wenn: { hat: 'kueche-einladung' }, sagt: 'Tatsächlich. Der Aufzug ist links am Hummerbecken, oben wartet Herr Tammo.' }] },
       { k: 'kellner', name: 'Joris', ort: 'park-kapitaenskajuete.gastraum', was: 'kellner', tut: 'zerlegt Fisch', look: { hemd: '#FFFFFF', hose: '#28282F' }, als: { hand: 'tablett' }, sagt: ['Der Fisch von heute war heute Morgen noch ein Problem der Möwen.', 'Austern kaut man nicht. Außer Ihre Mutter.'] },
@@ -96,7 +98,7 @@ export default [
       ['mh-pommes', 'Kai-Kartoffeln', 4, 'pommes', 'Dick geschnitten, mit Essig. Aus der Tüte.', { satt: 18, laune: 5 }, { veg: true, drin: 'nichts davon', sagt: 'Hildegard nimmt nur eine. Neunmal.' }],
       ['mh-tee', 'Sanddorntee', 4, 'tasse-tee', 'Heiß, sauer, orange.', { erholung: 5, kater: -6, laune: 2, zustand: { 'kueche-warm': 45 } }, { veg: true, drin: 'nichts davon', sagt: 'Zieht alles zusammen. Auch die Gedanken.' }],
     ].map(([id, n, e, b, t, w, x], i) => po(id, n, e, b, t, w, { ...(i !== 6 && { artikel: 'markthalle:maritimes-street-food-an-kleinen-staenden' }), ...x })),
-    abholung: { ort: 'park-markthalle.abholung', platz: 'abholung' }, kuehl: { ort: 'park-markthalle.kueche', platz: 'kuehlzelle' },
+    abholung: { ort: 'park-markthalle.abholung', platz: 'abholung', wer: 'backfisch' }, kuehl: { ort: 'park-markthalle.kueche', platz: 'kuehlzelle' },
     topf: { ort: 'park-markthalle.kueche', was: 'herd', name: 'Suppentopf', sagt: 'Vierzig Liter. Der Löffel hat einen eigenen Haken.', wirkung: { satt: 4, laune: 2, zustand: { 'kueche-warm': 20 } }, danach: 'Fenchel. Eindeutig Fenchel. Und ein bisschen Kai.' },
     mobil: { name: 'Fischkarren', posten: ['mh-broetchen', 'mh-backfisch', 'mh-algen', 'mh-tee'], stellen: ['park.hafenrundfahrt', 'park.hansaplatz', 'park.weg-seitengasse-hafenstadt-1', 'park.weg-lotsengang'].map(ort => ({ ort, platz: 'stand' })), leute: [
       { name: 'Gesche', look: { hemd: '#2F4A6B', hose: '#28282F', haar: '#D8B25A', hut: 'kappe' }, als: { hand: 'broetchen' }, nah: 'Fischkarren! Die Boote warten, das Brötchen nicht.', sagt: ['Die einen kommen seekrank vom Boot, die anderen wollen erst noch rauf. Ich verkaufe beiden Tee.', 'Bei Wellengang rollt der Karren mit. Ich nenne das Lieferservice.'] },
@@ -124,12 +126,12 @@ export default [
       po('ek-rhabarber', 'Rhabarberschorle', 4, 'glas-rosa', 'Kalt aus dem Kanalrohr. Nicht aus dem Kanal.', { laune: 4, kater: -6, erholung: 2 }, { artikel: 'eiskiosk:getraenke', veg: true, drin: 'nichts davon', sagt: 'Sauer, süß, sauber. Der Kiosk legt Wert auf das letzte Wort.' }),
       po('ek-milch', 'Eismilch, Vanille', 4, 'glas-milch', 'Milch, Vanille, zwei Grad.', { satt: 8, laune: 3, erholung: 2, ende: 'kueche-scharf' }, { artikel: 'eiskiosk:getraenke', veg: true, drin: 'Milch', sagt: 'Löscht alles. Durst, Chili, Streit.' }),
     ],
-    abholung: { ort: 'park-eiskiosk.abholfenster', platz: 'abholung' },
+    abholung: { ort: 'park-eiskiosk.abholfenster', platz: 'abholung', wer: 'eis' },
     punkte: [{ id: 'kueche-eiskiosk-kanal', name: 'Kanalkühlung', ort: 'park-eiskiosk.kanalkuehlung', platz: 'geraet', zeichen: 'lupe', klein: true, ohneMerk: true, rede: [{ sagt: 'Kanalwasser rein, sechs Grad. Kanalwasser raus, neun Grad. Dazwischen friert Vanille. Beide Kreise berühren sich nie, das steht auf vier Schildern.', wahl: [{ text: 'Rohr anfassen', wirkung: [{ zaehle: 'kueche-rohr' }, einmalig('kueche-rohr', { laune: 3 })], sagt: 'Kalt. Klebt kurz. Lässt wieder los. Fünftes Schild wäre gut.' }, { text: 'Ohr dranhalten', wirkung: [einmalig('kueche-ohr', { laune: 2 })], sagt: 'Es gluckert. Es klingt zufrieden.' }] }] }],
     personal: [{ k: 'eis', name: 'Lütje', ort: 'park-eiskiosk.kueche', platz: 'kuehlzelle' /* an der Theke steht der Posten des Hauses */, tut: 'holt Nachschub aus der Kälte', look: { hemd: '#F4C6D0', hose: '#2F4A6B', hut: 'kappe' }, als: { hand: 'eis', handFarbe: '#6FA8DC' }, nah: 'Eis? Im Februar? Richtig so.', plausch: [['Eine Kugel Teer!', 'Kein Problem. Löffel oder Spachtel?']], sagt: ['Im Februar kommen nur die Echten. Und Christian.', 'Mutprobe steht unten auf der Karte. Der Rekord liegt bei anderthalb Kugeln.'], wahl: [{ text: 'Friert Ihnen nie?', sagt: 'Drinnen sind es vier Grad, draußen drei. Ich komme zum Aufwärmen her.' }] }] },
 
   { id: 'hotelbar', name: 'Hotelbar im Hafenhotel', theke: 'park-hafenhotel.hotelbar', wo: 'park-hafenhotel.hotelbar', sim: 'hotelbar', zeiten: [['16:00', '23:00']], text: 'Leder, Messing, ein Pianist. Drei Séparées hinter der Kordel, nur auf Einladung.', glas: true,
-    klang: [{ wenn: { zeit: ['18:00', '23:00'] }, musik: { bpm: 72, noten: [60, 64, 67, 71, 69, 67, 64, 0, 62, 65, 69, 72, 71, 69, 65, 0], form: 'sine', laut: 0.3 } }], sitzt: ['park-hafenhotel.hotelbar', 'theke'], stellen: [{ ort: 'park-hafenhotel.hotelbar', platz: 'theke', i: 2, name: 'Tresen' }, { ort: 'park-hafenhotel.hotelbar', platz: 'tisch', i: 0 }, { ort: 'park-hafenhotel.hotelbar', platz: 'tisch', i: 3 }],
+    sitzt: ['park-hafenhotel.hotelbar', 'theke'], stellen: [{ ort: 'park-hafenhotel.hotelbar', platz: 'theke', i: 2, name: 'Tresen' }, { ort: 'park-hafenhotel.hotelbar', platz: 'tisch', i: 0 }, { ort: 'park-hafenhotel.hotelbar', platz: 'tisch', i: 3 }],
     posten: [
       po('hb-whisky', 'Whisky, achtzehn Jahre', 33, 'glas-whisky', 'Älter als Michas erstes Passwort.', { pegel: 15, laune: 10, zustand: { 'kueche-edel': 90 } }, { artikel: 'hotelbar:edle-spirituosen', veg: true, drin: 'nichts davon', sagt: 'Man riecht erst. Dann nickt man. Dann trinkt man, wenn keiner schaut.' }),
       po('hb-negroni', 'Lotsenfeuer', 13, 'glas-rot', 'Gin, Bitter, Wermut, Orangenschale in Flammen.', { pegel: 17, laune: 8, satt: -2 }, { artikel: 'hotelbar:edle-spirituosen', veg: true, drin: 'Sulfite', sagt: 'Die Schale brennt einmal kurz. Der Barkeeper tut, als wäre das normal.' }),
@@ -141,27 +143,14 @@ export default [
     ],
     topf: { ort: 'park-hafenhotel.kueche', was: 'herd', name: 'Hotelküche', sagt: 'Kupfer an der Wand, Ruhe am Herd. Hier schreit keiner. Das ist unheimlich.', wirkung: { satt: 3, laune: 4 }, danach: 'Trüffel. Oder der Topf war teuer.' },
     punkte: [
-      { id: 'kueche-hotelbar-klavier', name: 'Flügel', ort: 'park-hafenhotel.hotelbar', platz: 'buehne', was: 'klavier', zeichen: 'musik', ohneMerk: true, rede: [
-        { wenn: { nicht: { zeit: ['18:00', '23:00'] } }, sagt: 'Der Deckel ist zu. Herr Amadi spielt ab sechs.' },
-        { wenn: { nicht: { einmal: 'kueche-klavier' } }, sagt: 'Herr Amadi nickt euch zu. Euer Stück war schon dran, jetzt kommt seins.' },
-        { sagt: 'Herr Amadi spielt, ohne hinzusehen. „Ein Wunsch? Ich kann alles, außer schnell.“', wahl: [
-          { text: 'Etwas Rheinisches', wirkung: { einmal: 'kueche-klavier', laune: 9, dauert: 5, ruf: { kueche: 2 } }, sagt: 'Er spielt es so langsam, dass Hildegard weint. Danach singt der Tresen mit.' },
-          { text: 'Etwas Trauriges', wirkung: { einmal: 'kueche-klavier', laune: 4, erholung: 8, dauert: 5 }, sagt: 'Christian denkt an 2022. Man sieht es ihm an.' },
-          { text: 'Micha darf auch mal', wenn: { team: 'micha' }, chance: { basis: 0.4, kunst: 'technik' }, wirkung: { einmal: 'kueche-klavier', dauert: 5 }, gut: { sagt: 'Micha spielt den Startton seines alten Rechners. Mehrstimmig. Der Tresen klatscht.', wirkung: { laune: 14, ruf: { kueche: 4 } } }, schlecht: { sagt: 'Es klingt wie ein Update. Herr Amadi übernimmt wieder und entschuldigt sich beim Flügel.', wirkung: { laune: 3 } } }] }] },
-      ...[1, 2, 3].map(n => ({ id: `kueche-separee-k${n}`, name: `Séparée ${['Backbord', 'Steuerbord', 'Mittschiffs'][n - 1]}`, ort: `park-hafenhotel.separee-${n}`, platz: 'tisch', zeichen: 'glas', klein: n > 1, tun: { karte: `kueche-separee-${n}` } })),
+      ...[1, 2, 3].map(n => ({ id: `kueche-separee-k${n}`, name: `Séparée ${n}`, ort: `park-hafenhotel.separee-${n}`, platz: 'tisch', zeichen: 'glas', klein: n > 1, tun: { karte: `kueche-separee-${n}` } })),
     ],
-    personal: [
-      { k: 'bar', name: 'Barkeeperin Solveig', ort: 'park-hafenhotel.hotelbar', was: 'barkeeper', tut: 'rührt Drinks', look: { hemd: '#28282F', hose: '#28282F', haar: '#D8B25A' }, als: { hand: 'glas', handFarbe: '#C87A2E' }, nah: 'Guten Abend. Das Übliche? Dann erfinden wir ein Übliches.', plausch: [['Gerührt?', 'Geschüttelt wird draußen, auf der Sturmbucht.']],
-        sagt: ['Hier wird gerührt, nicht geredet. Geredet wird drüben in den Séparées.', 'Der Whisky ist achtzehn. Er darf jetzt überall rein.'], wahl: [
-          { text: 'Was ist hinter der Kordel?', wenn: { nicht: { flag: 'kueche-separee' } }, sagt: k => (separeeReif(k) ? 'Drei Séparées, je ein Butler. Eigentlich nur auf Einladung. Uneigentlich: Sie benehmen sich. Ich sage Bescheid.' : 'Drei Séparées, je ein Butler, nur auf Einladung. Eingeladen wird, wer in den Küchen bekannt ist oder heute fein gegessen hat. Sie sehen hungrig aus, das zählt nicht.'), wirkung: k => { if (separeeReif(k)) wirke({ flag: 'kueche-separee', laune: 5, tagebuch: 'Eingeladen in die Séparées der Hotelbar. Hinter der Kordel gibt es noch eine Kordel.' }, k); } }] },
-      { k: 'kellner', name: 'Corvin', ort: 'park-hafenhotel.hotelbar', was: 'kellner', tut: 'serviert', look: { hemd: '#FFFFFF', hose: '#28282F' }, als: { hand: 'tablett' }, sagt: ['Ich bringe das Eis einzeln. Mit Zange. Der Würfel hat einen Namen verdient.', 'Zimmer 528, ich weiß. Ich wusste es vor Ihnen.'] },
-      { k: 'pianist', name: 'Herr Amadi', dienst: 'kueche', plan: ['18:00', '23:00'], ort: 'park-hafenhotel.hotelbar', platz: 'buehne', was: 'klavier', tut: 'spielt', look: { haut: '#6B4530', haar: '#1E1A18', hemd: '#28282F', hose: '#28282F' }, als: { bewegt: 'wippt' }, sagt: ['Ich habe auf vier Schiffen gespielt. Keins ist gesunken, solange ich spielte.', 'Wünsche nehme ich an. Kritik auch, aber langsamer.'] },
-      ...[1, 2, 3].map(n => ({ k: `butler${n}`, name: `Butler ${['Arved', 'Benedikt', 'Cornelius'][n - 1]}`, ort: `park-hafenhotel.separee-${n}`, was: 'butler', dienst: 'separee', karte: `kueche-separee-${n}`, tags: [`kueche-d-separee-${n}`], tut: 'wartet auf einen Wunsch', look: { hemd: '#28304A', hose: '#28282F', haar: ['#C9C4BC', '#6B4226', '#1E1A18'][n - 1] }, als: { hand: 'tablett' }, nah: [{ r: 3, wenn: { nicht: { flag: 'kueche-separee' } }, sagt: ['Verzeihung. Die Kordel hängt hier nicht zur Zierde.', 'Verzeihung. Man sieht Sie nicht auf meiner Liste.', 'Verzeihung. Hinter mir wird geflüstert. Das soll so bleiben.'][n - 1] }, { r: 3, wenn: { flag: 'kueche-separee' }, sagt: ['Willkommen zurück. Das Kissen ist vorgewärmt.', 'Man hat Sie erwartet. Man erwartet Sie immer.', 'Die Tür ist zu. Was hier gesagt wird, bleibt hier. Außer es ist lustig.'][n - 1] }], rede: [
-          { wenn: { flag: 'kueche-separee' }, sagt: ['Ich sehe nichts, ich höre nichts, ich schenke nach.', 'Das ist das ruhigste Zimmer des Parks. Deshalb kostet die Stille extra. Scherz.', 'Es gibt eine Karte. Es gibt auch Dinge, die nicht daraufstehen. Die gibt es nicht.'][n - 1], wahl: [{ text: 'Die Karte, bitte.', tun: { karte: `kueche-separee-${n}` } }, { text: 'Was erzählt man sich so?', wirkung: [einmalig(`kueche-geruecht-${n}`, { laune: 3 })], sagt: k => ['Ein Gast hat letzte Woche dreimal Kaviar bestellt und dreimal geweint. Ich nenne keinen Namen, er hat keinen genannt.', 'Unter dem Hotel gibt es Gänge. Behauptet der Zimmerservice, der immer zu schnell da ist.', 'Man sagt, der neue Eigentümer isst abends allein in der Küche. Man sagt auch, er schreibt es selbst an.'][(k.l.tag + n) % 3] }] },
-          { sagt: 'Dieses Séparée ist für geladene Gäste. Die Einladung spricht Solveig aus, am Tresen. Fragen Sie nach der Kordel.' }], sagt: 'Bitte.' })),
-    ], },
+    // Wer hier steht, spielt und einlädt (Corvin, Nantje, Herr Clausen, die drei Butler), gehört dem Hotel: js/park/hotels/bar.js. Von hier kommen Karte, Ware und Zettel
+    zu: k => (k.l.min >= 1380 || k.l.min < 300 ? 'Sperrstunde. Ab elf bleibt der Hahn zu.' : ''),
+    karte: { bringt: ['kueche-d-hotelbar'], ruf: 'hotel', sammlung: 'kueche-barkarte' }, personal: [] },
 ];
-function separeeReif(k) { return (k.s.ruf.kueche || 0) >= 5 || (k.s.zust['kueche-edel'] || 0) > k.l.ms; }
+/** In den Küchen bekannt oder heute fein gegessen: Dann lädt der Barkeeper hinter die Kordeln ein (js/park/hotels/bar.js) */
+export function separeeReif(k) { return (k.s.ruf.kueche || 0) >= 5 || (k.s.zust['kueche-edel'] || 0) > k.l.ms; }
 
 // Zwei eigene Karten neben denen aus dem Baukasten: das Dach der Kajüte und die Séparées
 const SEPAREE = [
@@ -175,7 +164,6 @@ const SEPAREE = [
 export const extra = {
   orte: {
     'park-kapitaenskajuete-og1.dachrestaurant': { offen: k => amDach(k).offen, zu: k => amDach(k).grund, zugang: [{ wenn: dachGast, sonst: 'Nur auf Einladung. Unten in der Kajüte essen, dann in der Küche mit Levke reden, sie schreibt die Karten.', wer: 'kueche-kajuete-tammo' }], klang: [{ rauschen: { laut: 0.3, tief: 500, welle: 0.15 } }] },
-    ...Object.fromEntries([1, 2, 3].map(n => [`park-hafenhotel.separee-${n}`, { offen: k => lage(k, { wo: 'park-hafenhotel.hotelbar', sim: 'hotelbar', zeiten: [['16:00', '23:00']] }).offen, zu: 'Um diese Zeit poliert der Butler das Silber. Ab 16 Uhr wieder.', zugang: [{ wenn: { flag: 'kueche-separee' }, sonst: 'Für geladene Gäste. Die Einladung spricht Barkeeperin Solveig am Tresen aus.', wer: `kueche-hotelbar-butler${n}` }] }])),
   },
   karten: {
     'kueche-dach': { name: 'Dachrestaurant', ort: 'park-kapitaenskajuete-og1.dachrestaurant', wo: 'Dachrestaurant', text: 'Zwölf Plätze, ein Leuchtturm, kein Wind. Meistens kein Wind.', warte: 4, warteText: 'Levke kocht. Unten, für oben.', ruf: 'kueche', ...ZETTEL, bringt: ['kueche-d-kajuete'], platz: 'sitz', haltung: 'sitzt', posten: [
@@ -186,7 +174,7 @@ export const extra = {
       po('da-kaese', 'Käse vom Brett', 13, 'kaesebrett', 'Sieben Sorten, eine davon warnt vor sich selbst.', { satt: 20, laune: 8, zustand: { 'kueche-haelt': 240 } }, { veg: true, drin: 'Milch, Nüsse', sagt: 'Der siebte bleibt liegen. Er schaut zurück.' }),
       po('da-kaffee', 'Kaffee zum Sonnenuntergang', 5, 'tasse-kaffee', 'Untergang um halb sechs. Kaffee danach auch noch.', { kater: -8, laune: 6, erholung: 4, zustand: { 'kueche-wach': 120 } }, { veg: true, drin: 'nichts davon', sagt: 'Der Leuchtturm geht an. Alle tun, als hätten sie es bestellt.' }),
     ] },
-    ...Object.fromEntries([1, 2, 3].map(n => [`kueche-separee-${n}`, { name: `Séparée ${['Backbord', 'Steuerbord', 'Mittschiffs'][n - 1]}`, ort: `park-hafenhotel.separee-${n}`, wo: 'Séparée', text: 'Hinter der Kordel. Der Butler weiß, was ihr wollt, fragt aber aus Höflichkeit.', warte: 2, warteText: 'Man hört den Butler nicht gehen.', ruf: 'kueche', ...ZETTEL, bringt: [`kueche-d-separee-${n}`], platz: 'sitz', haltung: 'sitzt', posten: SEPAREE.map(p => ({ ...p, id: p.id.replace('kueche-sp', `kueche-sp${n}`) })) }])),
+    ...Object.fromEntries([1, 2, 3].map(n => [`kueche-separee-${n}`, { name: `Séparée ${n}`, ort: `park-hafenhotel.separee-${n}`, wo: 'Séparée', text: 'Hinter der Kordel. Der Butler weiß, was ihr wollt, fragt aber aus Höflichkeit.', warte: 2, warteText: 'Man hört den Butler nicht gehen.', ruf: 'kueche', ...ZETTEL, bringt: [`kueche-d-separee-${n}`], platz: 'sitz', haltung: 'sitzt', posten: SEPAREE.map(p => ({ ...p, id: p.id.replace('kueche-sp', `kueche-sp${n}`) })) }])),
   },
   dinge: { 'kueche-einladung': { name: 'Einladung aufs Dach', bild: 'park/kueche/einladung', stapel: 1, text: 'Dachrestaurant der Kapitänskajüte. Handgeschrieben von Levke, mit Fettfleck. Gilt jeden Abend, an dem es nicht regnet.' } },
 };

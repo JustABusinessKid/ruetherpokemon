@@ -1,7 +1,7 @@
 // Park-Welt, Paket „hafenstadt“: die Abendshow am Hafenbecken (19:30 Uhr, 15 Minuten, sechs Akte) und die kurzen Projektionen danach. Was man sieht, zeichnet ../bild/hafenstadt-show.js;
 // hier stehen Ereignisse, Zuschauer, Zusehen (Aktivität mit Kamera) und was passiert, wenn die Zentrale absagt.
 import { hhmm, wirke } from '../../ibiza/kern.js';
-import { park } from '../simwelt.js';
+import { park, schluss } from '../simwelt.js';
 import { AKTE } from '../bild/hafenstadt-show.js';
 import { H, SHOW, KURZ, LICHT, SCHAU, SHOWAUS, RAEUM, ZU, AUS, ZUSCHAUEN, an, w } from './hilfe.js';
 
@@ -22,7 +22,8 @@ export const ereignisse = [
 
 // Sagt die Zentrale ab (Gewitter in der Nähe, Räumung), fällt die Show auch hier aus. Ohne Simulation entscheidet das Wetter allein
 export function minute(k) {
-  const { l } = k; if (l.min < SHOWZEIT || l.min >= SHOWENDE || AUS.some(id => an(l, id))) return;
+  const { l } = k; if (l.min >= SHOWZEIT - 26 && l.min < SHOWZEIT && schluss(k.s) <= SHOWZEIT && !an(l, ZU)) return wirke({ loese: { [ZU]: Math.ceil(SHOWENDE - l.min) } }, k); // im Frühling ist um sechs Schluss: Dann stellt sich um fünf nach sieben auch keiner an
+  if (l.min < SHOWZEIT || l.min >= SHOWENDE || AUS.some(id => an(l, id))) return;
   const S = park(k), b = S?.lies('betrieb'); if (an(l, SHOW) && !(b && b.minute >= SHOWZEIT && b.minute < SHOWENDE /* die Zentrale rechnet bis zu einer Minute voraus */ && !b.abendshow)) return;
   const id = S?.lies('gaeste')?.raeumung ? RAEUM : b?.offen === false ? ZU : SHOWAUS;
   wirke({ loese: { [id]: Math.ceil(SHOWENDE - l.min) }, ton: 'warn' }, k);
@@ -63,7 +64,7 @@ export const aktivitaeten = {
 };
 export const naechstes = L => 1200 + 15 * Math.max(0, Math.ceil((L.min + 0.5 - 1200) / 15)); // die Minute, zu der das nächste Lichtbild anfängt; das letzte um 22:45
 
-const ABEND = { zeit: ['17:30', '19:30'], nicht: { eins: [GEWITTER, { ereignis: AUS }] } };
+const ABEND = { alle: [k => schluss(k.s) > SHOWZEIT, { zeit: ['17:30', '19:30'], nicht: { eins: [GEWITTER, { ereignis: AUS }] } }] };
 export const LICHTPLATZ = [182, 175]; // von hier stehen die bestrahlten Häuser genau vor einem
 const GEHT = { text: 'Weitergehen' };
 export const punkte = [

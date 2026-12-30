@@ -40,13 +40,19 @@ export const WELT = {
   id: 'park', stand: 'park', haupt: 'park', // stand: Schlüssel im Spielstand (save.park), haupt: Kennung der Hauptkarte (js/app.js)
   // Die Kennungen bleiben (phase: 'pool' in Bedingungen); hier heißen sie nach der Tageszeit. Der Park öffnet um 9 und schließt um 20 Uhr
   phasen: { frueh: 'Früher Morgen', fruehstueck: 'Morgen', pool: 'Vormittag', mittag: 'Mittag', siesta: 'Nachmittag', nachmittag: 'Später Nachmittag', abendessen: 'Abend', show: 'Feierabend', nacht: 'Nacht', tief: 'Tiefe Nacht' },
-  mahlzeiten: [], themenOrt: [null, null],
+  mahlzeiten: [], themenOrt: [null, null], fern: ['park-lounge'] /* Frankfurt: Was der Park durchsagt, hört man dort nicht */,
   netz: { nieDurch: ['park-gaenge', 'park-wc', ...Object.keys(ZUSATZKARTEN).filter(k => k.startsWith('park-u-'))] }, // Türnetz (figuren.js baueNetz): die nächste Tür statt der ersten; durch Servicegänge, Toiletten und Unterkünfte führt kein Weg anderswohin
   deckungsgleich: { 'park-gaenge': 'park' }, // die Servicegänge liegen in denselben Feldern unter dem Park: Der Plan zeigt, wo man wirklich ist
   // Februar nach eigenem Plan (./wetter.js): Schauer, Schnee, Frostnebel, einmal die Woche das große Gewitter, nie Hochwasser. Das Bild geht mit (welt.js himmel)
   wetter, festwetter: FEST, gewitter: gewitter(gewitterZeiten),
   licht: { becken: false, tag: { auf: 465, unter: 1050 }, fest, horizont, kante: 166 }, // Februar: Aufgang 07:45, Untergang 17:30; der Kanal leuchtet nicht als Schwimmbecken; eigene Lichtkarten, Wald am Horizont
   eigenleben,
+  // Zweiundzwanzig Pakete, eine Handyseite (docs/park/welt.md „Was gleichzeitig zu sehen ist“). Knöpfe im Kopf neben den festen: höchstens zwei, das Dringende zuerst.
+  // Was dahinter zurücksteht, geht auch anders: App, Leitstand und Röntgenblick liegen in der Tasche
+  knoepfe: { hoechstens: 2, reihe: ['gaenge-lift', 'gaenge-wohin', 'sicherheit-entscheiden', 'einzug-weiter', 'leitstand-dringend', 'sicherheit-funk', 'parkapp-neu', 'leitstand-offen', 'parkapp-knopf', 'gaenge-roentgen'] },
+  heute: { zeilen: 25, breite: 33, vorn: ['einzug'] },
+  ruhe: 180, // derselbe Satz kommt frühestens nach drei Parkstunden wieder
+  stumm: s => !!s.flags['ankunft-schritt'], // in der Lounge am Flughafen hört man die Durchsagen des Parks nicht
   worte: {
     tasche: 'Tasche', band: 'Ausweis', tagebuch: 'Parkbuch', plan: 'Parkplan', neuerTag: 'Ein neuer Tag im Park.',
     'programm-leer': 'Feste Termine stehen heute keine mehr an. Der Park läuft trotzdem.', warteorte: 'Auf einer Bank, einem Stuhl oder am Tresen.', 'kein-warteort': 'Zum Warten fehlt ein Platz: Bank, Stuhl oder Tresen.',

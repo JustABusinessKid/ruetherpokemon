@@ -24,8 +24,9 @@ test('Ein Verkaufstag: erst stehen die vier bei Moshe, ab halb elf vor der Felsw
   assert.equal(T.z().phase, 'kauft'); assert.equal(T.z().wer.length, 4);
   for (const id of T.z().wer) { const p = T.fig(kurz(id)); assert.ok(p && p.karte === 'park' && Math.hypot(p.x - 265.5, p.y - 363.5) < 9, `${id} steht bei Moshe`); assert.match(T.sprich(kurz(id)), /Diamant/); }
   assert.match(T.sprich('moshe'), /Diamant|Gefühl|Tor/); T.wahl(/Was ist im/); assert.match(T.text(), /Modul eins/);
-  T.zeit('10:40'); T.geh('park', 288, 196);
-  assert.equal(T.z().phase, 'wartet'); assert.ok(T.zustaende().includes('bekannte-wartet')); assert.ok(T.gesagt(/Felswand/));
+  T.zeit('10:28'); T.geh('park', 288, 196); for (let i = 0; i < 6; i++) { T.vor(1); T.lauf(600); }
+  assert.equal(T.e.gesagt.filter(t => /Felswand/.test(t)).length, 1, 'einmal gesagt'); T.zeit('10:40'); T.geh('park', 288, 196);
+  assert.equal(T.z().phase, 'wartet'); assert.ok(T.zustaende().includes('bekannte-wartet'));
   for (const id of T.z().wer) { const p = T.fig(kurz(id)); assert.ok(p && p.karte === 'park' && Math.hypot(p.x - 287, p.y - 191.5) < 4, `${id} steht vor dem Felsen`); }
 });
 test('Die ganze Führung: vier Halte, die Gruppe läuft im Gänsemarsch mit, oben gibt es Trinkgeld und die Entscheidung über Moshes Geschäft', () => {

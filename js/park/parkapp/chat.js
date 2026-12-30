@@ -36,17 +36,18 @@ const ANLASS = {
 };
 const VOLL = 40;
 /** Eine Nachricht in den Chat: ungelesen, solange er nicht offen ist */
-export function post(k, wer, text, x = {}) { const s = st(k); s.chat.push({ nr: neu(k), wer, text: text.slice(0, 240), tag: k.l.tag, min: jetzt(k), foto: 0, wahl: '', ...x }); if (s.chat.length > VOLL) s.chat.splice(0, s.chat.length - VOLL); if (wer !== 'ich') s.neu++; }
-export function schreibt(k, anlass, x = {}) { const l = ANLASS[anlass]?.(x); if (l) post(k, ...l[Math.floor(rnd(k.l.tag, jetzt(k), anlass.length) * l.length)], anlass === 'foto' ? { foto: x.foto } : {}); }
+export function post(k, wer, text, x = {}) { const s = st(k); s.chat.push({ nr: neu(k), wer, text: text.slice(0, 240), tag: k.l.tag, min: jetzt(k), foto: null, wahl: '', ...x }); if (s.chat.length > VOLL) s.chat.splice(0, s.chat.length - VOLL); if (wer !== 'ich' && wer !== 'park') s.neu++; } // der Parkfunk ist zum Nachlesen da: Den Störfall sagt die Zentrale an, dafür blinkt kein zweiter Knopf
+export function schreibt(k, anlass, x = {}) { const l = ANLASS[anlass]?.(x); if (l) post(k, ...l[Math.floor(rnd(k.l.tag, jetzt(k), anlass.length) * l.length)]); }
 const text = (t, k) => (typeof t === 'function' ? t(k) : t);
 /** Welche Fragen heute kommen: sechs aus dem Vorrat, jede zu ihrer Zeit, dazu die zum Wetter */
 export function heute(tag) {
   const fest = VORRAT.filter(q => !q.wenn || typeof q.wenn === 'function').map(q => ({ q, r: rnd(tag, hashStr(q.id), 5) })).sort((a, b) => a.r - b.r).slice(0, 6).map(x => x.q);
   return [...fest, ...VORRAT.filter(q => q.wenn && typeof q.wenn !== 'function')].map(q => ({ q, um: Math.floor(q.ab + rnd(tag, hashStr(q.id), 9) * (q.bis - q.ab)) })).sort((a, b) => a.um - b.um);
 }
+const anfang = t => (t.length <= 70 ? t : `${t.slice(0, 70).replace(/[\s,.:;?!]*\s\S*$/, '')} …`); // die ersten Worte, den Rest zeigt die App
 export function takt(k) {
   const m = jetzt(k), e = k.s.einmal;
-  for (const { q, um } of heute(k.l.tag)) if (m >= um && m < Math.min(um + 60, q.bis) && e[`parkapp-chat-${q.id}`] !== k.l.tag && gilt(q.wenn, k)) { e[`parkapp-chat-${q.id}`] = k.l.tag; post(k, q.wer, text(q.text, k), { wahl: q.id }); sag(k, `Familienchat: ${NAME[q.wer]} schreibt.`); break; } // eine je Minute
+  for (const { q, um } of heute(k.l.tag)) if (m >= um && m < Math.min(um + 60, q.bis) && e[`parkapp-chat-${q.id}`] !== k.l.tag && gilt(q.wenn, k)) { e[`parkapp-chat-${q.id}`] = k.l.tag; post(k, q.wer, text(q.text, k), { wahl: q.id }); sag(k, `Familienchat, ${NAME[q.wer]}: „${anfang(text(q.text, k))}“`); break; } // eine je Minute
   for (const a of stoerfaelle(k)) { const key = `parkapp-stoer-${String(a.id).slice(0, 24)}`; if (e[key] !== k.l.tag) { e[key] = k.l.tag; post(k, 'park', `${a.name}${a.ort?.name ? `, ${a.ort.name}` : ''}. ${a.text}`); } }
 }
 /** Die offenen Antworten auf eine Nachricht */

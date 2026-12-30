@@ -7,7 +7,7 @@ import { rnd, gilt } from '../../ibiza/kern.js';
 import * as F from '../../ibiza/figuren.js';
 import { fern } from '../../quest/ibiza-life.js';
 import { sanft, ballen, saeule, flamme, schein } from './leben.js';
-import { M, H, RAEDER, BUCHTEN, BLAU, TOR, winkel, kurbel, greift, druck, handstoss, fahrt, schluss, offen, spukt, spuk, abstich, rad, stanzt, kinderFahren, lore, wagen, OELSTELLEN, geoelt, absMin, VENTILE, KERBE, ROHRPOST, GITTER, SPIND, KREIDE, HIER } from '../maschinen/takt.js';
+import { M, H, RAEDER, BUCHTEN, BLAU, TOR, winkel, kurbel, greift, druck, handstoss, fahrt, schluss, offen, spukt, spuk, abstich, rad, stanzt, kinderFahren, lore, wagen, torHaelt, torSoll, torHebel, OELSTELLEN, geoelt, absMin, VENTILE, KERBE, ROHRPOST, GITTER, SPIND, KREIDE, HIER } from '../maschinen/takt.js';
 import { hatFund, istNacht } from '../maschinen/hilfe.js';
 import { RING } from '../maschinen/gleise.gen.js';
 
@@ -23,15 +23,15 @@ const hellstufe = c => Math.round(klemm((c.hell.sonne[0] + c.hell.sonne[1] + c.h
 const Z = { ux: 0, uy: 0, ur: 1, t: 0, karussell: 0, platte: [0, 0, 0], ring: 0, oel: 0, tor: 0, torOffen: null, tempo: 0, W: null, figs: null, schlag: null, schaut: false };
 function schritt(c) {
   const dt = Math.min(0.1, Math.max(0, (c.t - Z.t) / 1000)); Z.t = c.t;
+  const s = c.s, auf = offen(c.L, s), soll = torSoll(s, auf, nah(c, TOR.x, TOR.y, 8) > 0); if (Z.torOffen == null || sanft() || torHaelt(s)) Z.torOffen = soll;
   if (sanft() || !dt) return;
-  const auf = offen(c.L, c.s), s = c.s, ziel = !auf ? 0 : rad(c.L, s, 2) > 0 ? 1.9 : kinderFahren(c.L, s) ? 0.5 : 0; // zum Ein- und Aussteigen steht es
+  const ziel = !auf ? 0 : rad(c.L, s, 2) > 0 ? 1.9 : kinderFahren(c.L, s) ? 0.5 : 0; // zum Ein- und Aussteigen steht es
   Z.tempo += (ziel - Z.tempo) * Math.min(1, dt * 0.8); Z.karussell = (Z.karussell + Z.tempo * dt) % TAU;
   RAEDER.forEach((r, i) => { const n = rad(c.L, s, r.n); if (n > 0) Z.platte[i] = (Z.platte[i] + dt * (0.5 + Math.min(4, n) * 0.55) * (i === 1 ? -1 : 1)) % TAU; }); // läuft aus: je weniger Minuten, desto langsamer
   if (auf) Z.ring = (Z.ring + dt * (stanzt(c.L, s) != null ? 4.2 : 1.7)) % RINGLANG;
   Z.oel = (Z.oel + dt * 0.8) % TAU;
-  const soll = auf || nah(c, TOR.x, TOR.y, 8) > 0 ? 1 : 0; if (Z.torOffen == null) Z.torOffen = soll;
   const v = Math.sign(soll - Z.torOffen) * dt / TOR.sek; if (v) { Z.torOffen = klemm(Z.torOffen + v); if (Math.abs(soll - Z.torOffen) < 0.002) Z.torOffen = soll; }
-  Z.tor += dt * ((auf ? 0.06 : 0) + (v ? 0.9 * Math.sign(v) : 0));
+  Z.tor += dt * ((auf ? 0.06 : 0) + 0.9 * (Math.sign(v) || (torHebel(s, c.L.ms) ? 1 : 0)));
 }
 
 // ---------- Podest der Schaltzentrale ----------
@@ -219,7 +219,7 @@ function spukOben(g, c) {
 
 // ---------- Pfeife, wenn leben.js schweigt: von Hand gezogen, und zu Halloween nach acht ----------
 function pfeifen(c) {
-  const hand = c.s.flags[M('stoss')] ?? null, spaet = spuk(c.s) && c.L.min >= 1200 && c.L.min < 1380 ? Math.floor(c.L.min / 5) : null, nr = `${hand}/${spaet}`;
+  const hand = c.s.flags[M('stoss')] ?? null, spaet = spuk(c.s) && c.L.min >= 1200 && c.L.min < schluss(c.s) ? Math.floor(c.L.min / 5) : null, nr = `${hand}/${spaet}`;
   const war = Z.pfiff; Z.pfiff = nr; if (war == null || war === nr || nah(c, 255, 309, 30) <= 0 || (hand == war.split('/')[0] && spaet == null)) return;
   const ton = c.kx?.().env?.ton; ton?.('gas'); for (const f of [587, 740, 880]) ton?.({ f, f2: f * 1.04, type: 'triangle', t: 1.3, g: 0.07 });
 }

@@ -28,6 +28,10 @@ export const storniere = (k, nr) => { const s = st(k), f = s.fenster.find(q => q
 const zeigHin = (k, b) => { if (!k.s.flags['ziel-ort'] && !k.orte.has(b.einlass)) k.s.flags['ziel-ort'] = b.einlass; }; // die goldene Spur, sofern sie nicht gerade woanders hinführt
 /** Das Fenster, das jetzt offen ist (VORLAUF zählt mit: Wer früher da ist, steht schon richtig) */
 export const offenes = (k, id) => st(k).fenster.find(f => f.bahn === id && jetzt(k) >= f.um && jetzt(k) <= f.um + FENSTER) ?? null;
+/** Darf die Gruppe jetzt an der Schlange vorbei? 'fenster' | 'vip' | '' (fragt auch das Personal an der Station, Paket bahnen) */
+export const darfVor = (k, id) => (offenes(k, id) ? 'fenster' : hatKarte(k, 'vip') ? 'vip' : '');
+/** Wer einsteigt, hat sein Fenster gebraucht */
+export function loese(k, id) { const f = offenes(k, id); if (!f && !hatKarte(k, 'vip')) return; if (f) storniere(k, f.nr); wirke({ zaehle: 'parkapp-eingeloest' }, k); }
 const kommt = (k, id) => st(k).fenster.find(f => f.bahn === id) ?? null;
 
 /** Jede Minute: rufen, öffnen, mitrücken, neu vergeben, verfallen */
@@ -58,19 +62,17 @@ function vergib(k, f) { // die offene Bahn mit der kürzesten Wartezeit, für di
 
 // ---------- Der App-Einlass: an jeder Bahn eine Figur mit Lesegerät ----------
 const HEMD = { maschinen: '#8A4B2A', hafen: '#2B4F8A', dschungel: '#A08A58', polar: '#4F8FA8' }, NAMEN = ['Rolf', 'Gitta', 'Enno', 'Swantje', 'Piet', 'Hauke', 'Ines', 'Bodo', 'Carla', 'Anton', 'Yara', 'Kirsten', 'Lars', 'Smilla'];
-const eigene = b => REG.aktivitaeten.has(`bahnen-${b.id}-fahrt`); // das Paket bahnen fährt selbst; solange es fehlt, die kurze Fahrt der App
-const los = b => [{ wirkung: k => { storniere(k, offenes(k, b.id)?.nr); wirke({ zaehle: 'parkapp-eingeloest' }, k); } }, { wenn: () => eigene(b), wirkung: k => wirke({ tun: { aktivitaet: `bahnen-${b.id}-fahrt` } }, k) }, { wenn: () => !eigene(b), wirkung: { tun: { aktivitaet: `parkapp-${b.id}-fahrt` } } }];
+// Hinter dem Einlass wartet derselbe Platz wie am Ende der Schlange: Reihe wählen, Viktor überreden, einsteigen (Paket bahnen)
+const los = b => k => wirke({ tun: { rede: REG.aktivitaeten.get(`bahnen-${b.id}-anstehen`).dran.rede } }, k);
 export const EINLASS = BAHNEN.map((b, i) => ({
   id: `parkapp-einlass-${b.id}`, name: `${NAMEN[i]} · App-Einlass`, zeigName: true, tags: ['personal'], look: { hemd: HEMD[b.welt], hut: 'kappe', hand: 'klemmbrett' },
   tag: [{ von: '05:30', weg: true }, { von: '08:40', ort: b.einlass, tut: 'prüft Zeitfenster' }, { von: '20:10', weg: true }],
   nah: [{ wenn: k => !!offenes(k, b.id), r: 5, sagt: 'App-Gäste? Hierher, an der Schlange vorbei.', einmal: 'besuch' }],
   rede: [
-    { wenn: k => !!offenes(k, b.id) && bahnLage(k, b).offen, sagt: k => `Piep. ${uhr(offenes(k, b.id).um)} Uhr, ${b.name}, alles grün. Rein mit euch${b.nass ? ', und nichts Teures in der Hosentasche' : ''}.`, wahl: [{ text: 'Einsteigen', wirkung: los(b), sagt: 'Viel Spaß. Festhalten ist freiwillig, der Bügel nicht.' }, { text: 'Gleich' }] },
-    { wenn: k => hatKarte(k, 'vip') && bahnLage(k, b).offen, sagt: 'Goldener Streifen auf der Karte. Sofortzugang, ohne Fenster.', wahl: [{ text: 'Einsteigen', wirkung: los(b), sagt: 'Bitte durchgehen. Die anderen schauen nur so.' }, { text: 'Später' }] },
+    { wenn: k => !!offenes(k, b.id) && bahnLage(k, b).offen, sagt: k => `Piep. ${uhr(offenes(k, b.id).um)} Uhr, ${b.name}, alles grün. Rein mit euch${b.nass ? ', und nichts Teures in der Hosentasche' : ''}.`, wahl: [{ text: 'Durchgehen', tun: { wirkung: los(b) } }, { text: 'Gleich' }] },
+    { wenn: k => hatKarte(k, 'vip') && bahnLage(k, b).offen, sagt: 'Goldener Streifen auf der Karte. Sofortzugang, ohne Fenster.', wahl: [{ text: 'Durchgehen', tun: { wirkung: los(b) } }, { text: 'Später' }] },
     { wenn: k => !bahnLage(k, b).offen, sagt: k => `${bahnLage(k, b).grund} ${kommt(k, b.id) ? 'Euer Zeitfenster geht nicht verloren, die App rückt es nach.' : 'Schaut in die App, da steht, wann es weitergeht.'}` },
     { wenn: k => !!kommt(k, b.id), sagt: k => `Ihr seid um ${uhr(kommt(k, b.id).um)} Uhr dran. Bis dahin lässt mich das Gerät hier nicht grün sehen.`, wahl: [{ text: 'App öffnen', wirkung: { blatt: 'parkapp-app' } }, { text: 'Bis gleich' }] },
     { sagt: k => { const q = bahnLage(k, b); return `Hier geht es mit Zeitfenster rein. Kostet nichts, bucht man in der App.${q.min != null ? ` Ohne steht ihr gerade ${q.min} Minuten.` : ''}`; }, wahl: [{ text: 'Zeitfenster buchen', wirkung: { blatt: { id: 'parkapp-app', seite: 'bahn', bahn: b.id } } }, { text: 'Danke' }] },
   ],
 }));
-// Die kurze Fahrt, solange das Paket „bahnen“ keine eigene hat
-export const FAHRTEN = Object.fromEntries(BAHNEN.map(b => [`parkapp-${b.id}-fahrt`, { form: 'dauer', name: b.name, text: b.text, ort: b.einlass, haltung: 'steht', min: 4, sek: 7, ende: { laune: 10, ...(b.nass && { nass: 45 }), tagebuch: `${b.name} gefahren, mit Zeitfenster.` }, abbruch: { laune: -1 } }]));

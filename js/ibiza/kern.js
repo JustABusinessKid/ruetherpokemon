@@ -55,7 +55,7 @@ export const REG = {
 };
 // ---------- Zweite Welt: Weltregeln als Daten (docs/ibiza-welt.md „Zweite Welt: Haken“) ----------
 // Dieselbe Laufzeit trägt eine zweite Füllung. Deren Einstiegsdatei ruft setWelt(def), die Ibiza-Welt ruft es nie. Jede Lesestelle fragt weltDef().<feld> und hält
-// als Vorgabe, was heute gilt: Ohne Aufruf ändert sich nichts. Felder: id, stand (für js/app.js), phasen: { <phase>: Name }, mahlzeiten: [[von, bis, Name, Ort]], themenOrt: [trocken, nass],
+// als Vorgabe, was heute gilt: Ohne Aufruf ändert sich nichts. Felder: id, stand (für js/app.js), phasen: { <phase>: Name }, mahlzeiten: [[von, bis, Name, Ort]], themenOrt: [trocken, nass], fern: [Karten, auf denen die Anlage nicht zu hören ist],
 // wetter(real) → { phase, rain, level, storm }, licht: { becken: false, tag: { auf, unter } }, worte: { <schlüssel>: Text }, heisst(id, s) → Name
 let WELTDEF = {};
 export function setWelt(def) { WELTDEF = plain(def) ? def : {}; }
@@ -79,7 +79,7 @@ export function setKarten(karten) { for (const [id, m] of Object.entries(karten 
 export const karteWelt = id => WELT[id] || null;
 export const aussen = id => id === 'out' || !!WELT[id]?.frei;                      // wie draußen: Tageslicht und Nacht, Regen, Wind, Sonne (die Flut gibt es nur auf 'out')
 export const massstab = id => WELT[id]?.massstab ?? (id === 'out' ? 2.5 : 1.2);    // Meter je Feld (Anzeigen)
-export const fern = id => /^stadt(-|$)/.test(id || '');                            // nicht auf der Anlage (Ibiza-Stadt und ihre Räume): Dort sagt das Hotel nichts durch
+export const fern = id => /^stadt(-|$)/.test(id || '') || !!WELTDEF.fern?.includes(id);                            // nicht auf der Anlage (Ibiza-Stadt und ihre Räume): Dort sagt das Hotel nichts durch
 export const kartenName = id => WELT[id]?.name ?? (id === 'out' ? 'Playa Rüther' : KARTE_HEISST[id] || ''); // ohne welt.name heißt eine Zusatzkarte wie ihre Karte (Souvenir Imperio) // Ortsname, wenn man in keinem Ort des Verzeichnisses steht
 export function stellen(id, art, was = null) {
   const key = `${id}|${art}|${was == null ? '' : arr(was).join(',')}`;
@@ -157,7 +157,7 @@ export function installPaket(p) {
   for (const x of p.vorfaelle || []) { eigen(p, x.id, 'Vorfall'); REG.vorfaelle.push({ ...x, paket: p.id }); }
   for (const x of p.anhang || []) REG.anhang.push({ ...x, paket: p.id }); // siehe mitAnhang
   for (const x of p.engpaesse || []) REG.engpaesse.push({ ...x, paket: p.id }); // siehe karte
-  // >>> ibiza:tauchen  Warum: Abtauchen muss überall gehen, wo man schwimmt, nicht an einer festen Stelle. knoepfe: [{ id, name, wenn, wirkung }] = Knopf im Kopf der Welt neben „Aussteigen“, solange wenn gilt (welt.js knoepfe, knopf)
+  // >>> ibiza:tauchen  Warum: Abtauchen muss überall gehen, wo man schwimmt, nicht an einer festen Stelle. knoepfe: [{ id, name, wenn, wirkung, ort? }] = Knopf im Kopf der Welt (ort(k): Dahin führt er; solange er dasteht, entfällt „Weg: …“ für dasselbe Ziel) neben „Aussteigen“, solange wenn gilt (welt.js knoepfe, knopf)
   for (const x of p.knoepfe || []) { eigen(p, x.id, 'Knopf'); (REG.knoepfe ||= []).push({ ...x, paket: p.id }); }
   // <<<
   // blaetter: { '<paket>-…': { baue(k, x) → Modell (reine Daten), html(Modell, { esc, kopf, fmt }) → Text, tu(k, was, wert, x) → neues x | null (zu), male(el, Modell) } }: ein Blatt mit eigenem
@@ -785,8 +785,10 @@ export function verzehr(id, pid) {
 // Trinkgeld: Sats gegen Ruf im Kreis der Karte (100 Sats = 1 Punkt, höchstens 5 je Gabe)
 export function trinkgeld(id, sats, k) {
   const K = REG.karten.get(id);
-  if (!K?.ruf || !(sats > 0) || (k.env?.sats?.get?.() ?? 0) < sats) return false;
-  k.env.sats.take(sats);
+  if (!K?.ruf || !(sats > 0)) return false;
+  if (K.trinkgeld) K.trinkgeld.wirkt(k, K); // steht auf dem Zettel statt aus der Tasche (Park)
+  else if ((k.env?.sats?.get?.() ?? 0) < sats) return false;
+  else k.env.sats.take(sats);
   wirke({ ruf: { [K.ruf]: Math.min(5, sats / 100) }, zaehle: 'trinkgeld', laune: 2 }, k);
   return true;
 }

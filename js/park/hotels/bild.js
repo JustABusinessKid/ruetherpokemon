@@ -4,6 +4,8 @@ import { rnd, hashStr, stellen } from '../../ibiza/kern.js';
 import { tageslicht } from '../../ibiza/licht.js';
 import { wetter } from '../wetter.js';
 import { sanft } from '../bild/leben.js';
+import { bogen, stueck } from '../bild/hafenstadt.js';
+import { showMinute, bildLauf, motivVon, ruht } from '../bild/hafenstadt-show.js';
 import { HAUS, P } from './gemein.js';
 import { VERSTECK, FRUEH, weckzeit } from './verstecke.js';
 
@@ -77,12 +79,12 @@ const raeume = {
 // ---------- Hafenhotel: Wetter über der Terrasse und draußen vor den Scheiben, Abendshow auf dem Wasser ----------
 const DRAUSSEN = [[17, 126, 9, 10], [16, 136, 10, 7], [14.6, 143, 12, 7], [2, 148.1, 12.6, 2], [0, 126, 2, 24]].map(r => r.map(v => v * T)); // vor dem Haus auf derselben Karte
 const TERRASSE = [7, 143, 7.6, 5].map(v => v * T), WASSER = [[15, 145, 7.4, 5], [18, 126, 6, 3.6]].map(r => r.map(v => v * T));
-// Abendshow 19:30 bis 19:45 in vier Akten (docs/park, Detailbuch C17: Der Leuchtturm erlischt, Kapitän Sturmwind ruft den Sturm; Fontänen und Projektionen auf den
-// Fassaden; ein Schiff fährt über die Häuser; ruhiges Finale mit warmem Licht), danach bis elf jede Viertelstunde das Schiff, ohne Fontänen. p: wie weit der Akt ist, 0..1
+// Die Abendshow des Pakets hafenstadt, von hier oben (docs/park, Detailbuch C17): Aus ihren sechs Akten werden vier Bilder. Der Leuchtturm erlischt, Kapitän Sturmwind ruft den Sturm;
+// Fontänen und Projektionen auf den Fassaden; ein Schiff fährt über die Häuser; ruhiges Finale mit warmem Licht. Danach dieselben Lichtbilder wie unten am Ufer. p: wie weit das Bild ist, 0..1
 const AKT = [['#6AA8FF', '#CFE6FF', '#3E6FC8'], ['#FFFFFF', '#CFE6FF', '#6AA8FF'], ['#FFFFFF', '#9FD8FF', '#F2C230'], ['#F2C230', '#FFB054', '#FF8A4A']];
-const showIn = L => (L.wetter.gewitter ? null : showBei(L.min)); // bei Gewitter fällt sie aus
 const SCHEIN = ['#3E6FC8', '#6AA8FF', '#5A9AF0', '#E0883A']; // so färbt sich das Wasser
-export const showBei = m => { const q = (m - 1170) / 3.75, a = Math.min(3, Math.floor(q)); return m >= 1170 && m < 1185 ? { akt: a, hoch: 1, p: q - a } : m >= 1200 && m < 1380 && m % 15 < 2 ? { akt: 2, hoch: 0, p: (m % 15) / 2 } : null; };
+const AB = [0, 4.5, 10.5, 13, 15]; // Minuten der Show: Stille und Sturm, Fontänen und Fassaden, Schiff, Finale
+export function showIn(L) { const m = showMinute(L), K = m == null && bildLauf(L); if (K) return { akt: 2, hoch: 0, p: K.m / (K.m + K.rest), motiv: motivVon(L, K.von) }; if (m == null) return null; const a = AB.findIndex((_, i) => m < AB[i + 1]); return { akt: a, hoch: 1, p: (m - AB[a]) / (AB[a + 1] - AB[a]) }; }
 // Die Leinwand: Kontorhäuser am Nordufer, daneben der Leuchtturm. Maße ab der linken Uferkante. Von oben (Suite, Galerien) sieht man über das Becken hinweg, das Ufer
 // liegt dort weiter nördlich; unten verdeckte sonst das Blatt die ganze Vorstellung
 const oben = karte => karte !== HAUS, uferY = karte => (oben(karte) ? 139.6 : 144.9) * T, BX = 16.1 * T, BB = 206;
@@ -112,7 +114,16 @@ function schiff(g, t, y0, p) { // Dreimaster als Projektion, fährt von links na
   for (let i = 0; i < 9; i++) Z('#5A3A22', 0.95, 112 + i * 3, -24 - i * 2, 4, 2); // Bugspriet
   for (let i = 0; i < 26; i++) Z(i % 2 ? '#BFE2FF' : '#6AA8FF', 0.8, -8 + i * 5.4, 1 + Math.sin(t / 260 + i) * 2, 6, 4);
 }
-function show(g, t, S, karte) {
+// Nach der Show: dasselbe Lichtbild wie am Nordufer (MOTIVE in ../bild/hafenstadt-show.js), klein auf den Kontorhäusern gegenüber
+const WAS = { wale: ['pwal', 2, 1.5], fische: ['pfisch1', 12, 1.2], quallen: ['pqualle', 9, 1.1], sterne: ['pstern', 26, 0.8], kompass: ['pkompass', 3, 1.5], anker: ['panker', 7, 1.2], flocken: ['pflocke', 22, 0.8] };
+function lichtbild(g, c, S, t, y0) {
+  const [was, n, gross] = WAS[S.motiv], im = bogen(c), k = Math.min(1, S.p * 8, (1 - S.p) * 8); if (!im) return;
+  g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.35 * k; R(g, '#2A6FB4', BX, y0 - 112, 180, 112);
+  for (let i = 0; i < n; i++) { const p = (t / (9000 + 5000 * rnd(i, 150, H)) + rnd(i, 151, H)) % 1, faellt = 'flocken anker'.includes(S.motiv), x = faellt || S.motiv === 'kompass' ? rnd(i, 152, H) * 178 : p * 220 - 20, y = faellt ? p * 112 : 12 + rnd(i, 153, H) * 84; g.globalAlpha = 0.9 * k; stueck(g, im, was, (BX + x) / T, (y0 - 110 + y) / T, { gross, flip: !faellt, dreh: S.motiv === 'kompass' ? t / 2600 : 0 }); }
+  g.restore();
+}
+function show(g, c, t, S) {
+  const { karte } = c;
   const y0 = uferY(karte), hoch = oben(karte), dy = hoch ? y0 - 144.9 * T : 0, F = AKT[S.akt], f = i => F[((i % F.length) + F.length) % F.length], takt = Math.floor(t / 1400), still = sanft(), Z = (c, a, x, y, b, h) => { g.globalAlpha = a; R(g, c, BX + x, y0 + y, b, h); };
   (hoch ? [[BX - 2, y0 + 4, 330, 340]] : WASSER).forEach(([x, y, b, h], j) => kasten(g, [[x, y, b, h]], () => { g.globalAlpha = 0.24 + 0.06 * Math.sin(t / 800); R(g, SCHEIN[S.akt], x, y, b, h); for (let i = 0; i < 46; i++) { g.globalAlpha = 0.7 * Math.max(0, 0.4 + 0.6 * Math.sin(t / 500 + i * 1.9)); R(g, f(i + takt), x + rnd(i, 90 + j, H) * b, y + rnd(i, 92 + j, H) * h, 10 + 16 * rnd(i, 94, H), 2 + (i % 2)); } }));
   if (!hoch) { g.globalAlpha = 0.1 + 0.05 * Math.sin(t / 800); R(g, f(takt), ...TERRASSE); } // der Schein fällt auf die Terrasse
@@ -125,7 +136,7 @@ function show(g, t, S, karte) {
     if (a > 0) { Z('#0A1230', 0.55 * a, 28, -110, 122, 108); KAPITAEN.forEach((z, r) => [...z].forEach((c, i) => { if (c !== '.' && !(c === 'O' && !ruft)) Z(FARBE[c], a * (r % 2 ? 0.96 : 0.88), 30 + i * 5, -107 + r * 5 + (c === 'T' ? hebt : 0), 5, 5); }));
       if (ruft) for (let j = 0; j < 3; j++) { const q = still ? j / 3 : (t / 900 + j / 3) % 1; Z('#FFFFFF', a * (1 - q), 142 + q * 40, -62 - q * 14 + hebt, 3, 12 + q * 28); } }
   }
-  if (S.akt === 2) kasten(g, [[BX - 4, y0 - 122, 184, 126]], () => { if (S.hoch) Z('#0A1230', 0.4, 0, -84, 178, 84); schiff(g, t, y0, still ? 0.5 : S.p); });
+  if (S.akt === 2) kasten(g, [[BX - 4, y0 - 122, 184, 126]], () => { if (S.motiv) return lichtbild(g, c, S, t, y0); Z('#0A1230', 0.4, 0, -84, 178, 84); schiff(g, t, y0, still ? 0.5 : S.p); });
   // ---- Sturm: Regen und weiches Wetterleuchten, nie ein hartes Flackern ----
   const sturm = S.akt === 1 ? 1 - klemm((S.p - 0.85) * 7) : S.akt === 0 ? klemm((S.p - 0.6) * 3) : 0;
   if (sturm > 0) { for (let i = 0; i < 90 * sturm; i++) { const q = rnd(i, 130, H), y = (rnd(i, 131, H) * 250 + t * (0.4 + 0.25 * q)) % 250; Z('#BFD8F2', 0.5, (rnd(i, 132, H) * 250 - y * 0.25 + 250) % 250 - 6, -128 + y, 1, 12); } if (!still) kasten(g, hoch ? [[BX - 2, 120 * T, 10 * T, 31 * T]] : DRAUSSEN, () => Z('#CFE2FF', 0.2 * sturm * Math.max(0, Math.sin(t / 1300)) ** 14, -20 * T, -20 * T, 40 * T, 40 * T)); }
@@ -152,7 +163,11 @@ function regnet(g, t, [x0, y0, b, h], r, unten) {
     if (i % 2 === 0) { const z = t / 420 + q, a = z % 1, m = Math.floor(z) % 997; g.globalAlpha = 0.6 * (1 - a); R(g, '#E6F2FF', x0 + rnd(i, m, H) * b - 5 * a, y0 + rnd(i, m + 1000, H) * h, 10 * a, 1); } // Ringe, wo ein Tropfen aufschlägt
   }
 }
+const AUF = { an: false, breit: 412 };
 const hafen = {
+  // In der Suite reicht Stehenbleiben: Ist unten Show, zieht das Bild auf und rückt zum Fenster (ruht in ../bild/hafenstadt-show.js)
+  takt(c, dt) { AUF.an = c.karte === `${HAUS}-og5` && ruht(c, dt) > 2000 && c.u.x > 7 && showMinute(c.L) != null; if (c.view && c.v) AUF.breit = (c.view.x1 - c.view.x0) * c.v.zoom; },
+  blick: karte => (AUF.an && karte === `${HAUS}-og5` ? { x: 16.6, y: 140.5, zoom: AUF.breit / 15 } : null),
   id: 'hotels-hafen', karten: [HAUS, `${HAUS}-og1`, `${HAUS}-og2`, `${HAUS}-og3`, `${HAUS}-og4`, `${HAUS}-og5`],
   kronen(g, c) {
     if (c.view.y1 < 125 || c.view.x0 > 26) return;
@@ -163,7 +178,7 @@ const hafen = {
       if (!unten) { for (let i = 0; i < 12; i++) { g.globalAlpha = dunkel * (i + 1) / 13; R(g, '#0C1A38', 16 * T, (125.5 + i / 2) * T, 10 * T, T / 2); } g.globalAlpha = dunkel; for (const [x, y, b, h] of [[16, 131.5, 10, 19], [15, 143, 1, 7]]) R(g, '#0C1A38', x * T, y * T, b * T, h * T); if (w.klar || w.schoen) for (let i = 0; i < 40; i++) { g.globalAlpha = dunkel * (0.45 + 0.35 * Math.sin(t / 900 + i * 2.1)); R(g, '#DCE8FF', (16.2 + rnd(i, 140, H) * 8) * T, (125.8 + rnd(i, 141, H) * 9) * T, 1 + (i % 5 === 0), 1 + (i % 5 === 0)); } g.globalAlpha = 1; wellen(g, t, [16 * T, y0 + 6, 320, 200], 26, '#4A78B0', 0.5 * dunkel); }
       ufer(g, t, y0, dunkel, S); g.globalAlpha = 1;
     }
-    if (S) show(g, t, S, c.karte);
+    if (S) show(g, c, t, S);
     if (S?.hoch && c.karte.endsWith('-og5') && c.kx().gerade?.().some(q => q.akt?.id === 'hotels-abendshow')) { g.globalAlpha = 0.5; R(g, '#0A1230', 0, 125 * T, 15 * T, 26 * T); R(g, '#0A1230', 15 * T, 125 * T, T, 18 * T); g.globalAlpha = 1; } // in der Suite ist für die Vorstellung das Licht aus
     if (f < 0.02 && r < 0.02) return;
     const x0 = c.view.x0 * T, y0 = Math.max(c.view.y0, 125) * T, feld = [x0, y0, Math.min(c.view.x1, 26) * T - x0, c.view.y1 * T - y0];

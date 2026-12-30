@@ -1,6 +1,7 @@
 // Park-Welt, Paket „hotels“: wer in den beiden Hotels arbeitet und wohnt. Personal mit Dienstplan, dreißig Gäste mit eigenem Zimmer und Tageslauf,
 // bewohnte Zimmer (Zahl aus der Simulation), Klopfen und der Zimmerservice, den ihr selbst macht.
-import { ORT_IST, HAUS, POLAR, SUITE, P, parkName, rechnung, inSats, bezahle, fuerAlle } from './gemein.js';
+import { ORT_IST, HAUS, POLAR, SUITE, P, parkName, fuerAlle } from './gemein.js';
+import { summe, zeilen } from '../kueche/zettel.js';
 import { wirke, hat, hashStr } from '../../ibiza/kern.js';
 import { park, stoerfaelle, licht } from '../simwelt.js';
 
@@ -76,12 +77,11 @@ const F = (id, name, look, tag, rede, x) => ({ id: `hotels-${id}`, name, zeigNam
 const auslastung = k => { const h = haeuser(k)?.hafenhotel; return h ? `Heute sind ${h.belegt} von ${h.zimmer} Zimmern belegt.` : 'Das Haus ist gut gebucht.'; };
 const petersen = [
   { wenn: k => licht(k, HAUS)?.licht === 'notlicht', sagt: 'Der Strom ist weg, Herr Direktor. Ich habe Kerzen, ein Gästebuch aus Papier und keine Angst.', wahl: [{ text: 'Weitermachen' }] },
-  { sagt: k => { const S = stoerfaelle(k)[0], e = rechnung(k); return [k.l.min < 660 ? 'Guten Morgen, Familie Rüther.' : k.l.min < 1080 ? 'Guten Tag, Familie Rüther.' : 'Guten Abend, Familie Rüther.', S ? `Draußen im Park läuft gerade etwas: ${S.name}. Im Haus ist alles ruhig.` : auslastung(k), e ? `Auf Ihrer Zimmerrechnung stehen ${e} Euro.` : ''].filter(Boolean).join(' '); }, wahl: [
-    { text: k => `Rechnung bezahlen (${rechnung(k)} Euro, ${inSats(k, rechnung(k)).toLocaleString('de-DE')} Sats)`, wenn: k => rechnung(k) > 0, wirkung: bezahle },
-    { text: 'Was steht drauf?', wenn: k => rechnung(k) > 0, sagt: k => P(k).zettel.slice(-8).map(z => `${z.was}, ${z.euro} Euro.`).join(' '), weiter: 'petersen' },
-    { text: 'Das Hotel gehört uns doch', wenn: k => rechnung(k) > 0, sagt: 'Das stimmt. Die Bar auch. Die Buchhaltung gehört niemandem.', weiter: 'petersen' },
+  { sagt: k => { const S = stoerfaelle(k)[0], e = summe(k); return [k.l.min < 660 ? 'Guten Morgen, Familie Rüther.' : k.l.min < 1080 ? 'Guten Tag, Familie Rüther.' : 'Guten Abend, Familie Rüther.', S ? `Draußen im Park läuft gerade etwas: ${S.name}. Im Haus ist alles ruhig.` : auslastung(k), e ? `Ihr Zettel steht bei ${e.toLocaleString('de-DE')} Euro.` : ''].filter(Boolean).join(' '); }, wahl: [
+    { text: 'Was steht auf unserem Zettel?', wenn: k => summe(k) > 0, sagt: k => `${zeilen(k).slice(-8).join('. ')}. Alles aus dem ganzen Park, nicht nur von hier. Den Rest macht abends Frau Quittek.`, weiter: 'petersen' },
+    { text: 'Das Hotel gehört uns doch', wenn: k => summe(k) > 0, sagt: 'Das stimmt. Die Bar auch. Die Buchhaltung gehört niemandem.', weiter: 'petersen' },
     { text: 'Was ist das für ein Schlüsselbrett?', sagt: 'Elf Haken, elf Betten. In keinem Plan. Der Architekt fand das lustig. Das Brett hängt am Stehpult, sehen Sie es sich an.' }, { text: 'Danke, das war alles' }] },
-  { id: 'petersen', nur: true, sagt: 'Sonst noch etwas?', wahl: [{ text: 'Rechnung bezahlen', wenn: k => rechnung(k) > 0, wirkung: bezahle }, { text: 'Nein, danke' }] },
+  { id: 'petersen', nur: true, sagt: 'Sonst noch etwas?', wahl: [{ text: 'Nein, danke' }] },
 ];
 const personal = [
   F('petersen', 'Frau Petersen', { hemd: uniform, haar: '#D9D2C5', brille: true }, [WEG, da('05:45', `${HAUS}.rezeption`, 'rezeption', 0, 'führt das Gästebuch'), weg('22:05')], petersen),

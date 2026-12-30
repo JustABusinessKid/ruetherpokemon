@@ -12,7 +12,7 @@ Gebaut am 29.12.2026. Alles draußen im Hafen, dazu die Information Hafen, der L
 | `js/park/hafenstadt/funde.js` | 24 Funde zum Antippen, Lampenraum, Fernrohr; Sammlung „Hafenbuch“ (34 Einträge) |
 | `js/park/hafenstadt/schatz.js` | „Das verlorene Logbuch“: fünf Rätsel, fünf Seiten, Truhe auf dem Steg. Jede Seite hat ein festes Feld, liegt dort als Blatt (Schicht `-dinge`), und die goldene Spur endet davor |
 | `js/park/hafenstadt/motive.js` | Zwölf Fotostellen, Sammlung „Hafen im Bild“ |
-| `js/park/hafenstadt/winter.js` | Wintertraum: Schnee, Baum, Weihnachtsmarkt 14 bis 22 Uhr, drei Buden, Heizstrahler, Glasdach neben Bentes Bude (`DACH`: Wer darunter steht, wird im Regen nicht nass) |
+| `js/park/hafenstadt/winter.js` | Wintertraum: Schnee im ganzen Park, Baum, Weihnachtsmarkt 14 bis 22 Uhr, drei Buden, Heizstrahler, Glasdach neben Bentes Bude (`DACH`: Wer darunter steht, wird im Regen nicht nass) |
 | `js/park/hafenstadt/klang.js` | Wellen, Musik je Akt, Möwenrufe |
 | `js/park/bild/hafenstadt.js`, `-dinge.js`, `-winter.js`, `-show.js` | Bildschichten: Boote, Möwen, Wellen, Spiegelbilder, Marktstände, Kinderwagenparkplatz · Funde, Fernrohr · Schnee, Baum, Flocken · Show und Lichtbilder |
 | `art/park/hafenstadt/` | `bogen.py` malt alle Bilder und schreibt `bogen.gen.js`; `fahrrinne.mjs` rechnet die Fahrrinnen aus der Karte und schreibt `fahrrinne.gen.js` |
@@ -34,8 +34,9 @@ Gebaut am 29.12.2026. Alles draußen im Hafen, dazu die Information Hafen, der L
 ## Ergänzungen am Rahmen (Commit 7d8e4436, Test `hafenstadt-rahmen.test.mjs`)
 
 - `js/quest/view.js`: Eine Schicht darf in `blick()` auch `zoom` nennen (eine Zeile).
+- Zuschauen von selbst: `ruht(c, dt)` in `js/park/bild/hafenstadt-show.js` zählt, wie lange die Familie still steht; `LAGE` sagt, welche Karten denselben Hafen zeigen (Park, Dachrestaurant). `js/park/bild/leuchtturm.js` malt Nacht und Show hinter dem Glas von Lampenraum und Gondel.
 - `js/park/bild/leben.js`: `hell().turmAus` schaltet das Leuchtfeuer aus.
-- `js/park/bild/lagen.js`: `hell().schnee = { k, feld }` legt Schnee nur in einen Umriss.
+- `js/park/bild/lagen.js`: `hell().schnee = { k }` legt Schnee auch ohne Schneewetter, im ganzen Park (gesetzt von `hafenstadt-winter`).
 - Nacharbeit (`0bcc2ffe`, `2c12097a`): `ziel-ort` darf die Kennung eines Punkts sein (Spur bis davor), `vor` an der Figur (fest oder `p => Feld`), `look.teile`, `grund` am Ereignis, `at` am Planeintrag ohne `vorrang`. Zeilengleich mit `dschungel`, `belegschaft` und `einzug`, wo es sie dort gibt.
 
 ## Gemessen (Firefox, 412 × 780, doppelte Auflösung, Rechner unter Last)
@@ -44,6 +45,5 @@ Tag am Kai: Mitte 17 ms je Bild, 95 von 100 unter 19 ms. Abendshow: 17 und 25 ms
 
 ## Fehlt
 
-- Der Leitstand (`pk-x-leitstand`, Seite „Umbauten“) hält den fehlenden Merker für Wintertraum und löscht ihn, statt `winter` zu setzen. Von dort lässt sich der Wintertraum deshalb nicht einschalten, nur bei Frau Petersen.
-- Boote fahren im Kanal der Hafenstadt und im Becken. Die Rundfahrt mit Einstieg gehört `bahnen`.
+- Boote fahren im Kanal der Hafenstadt und im Becken. Die Rundfahrt mit Einstieg gehört `bahnen`; ihre Barkassen haben im Becken Vorfahrt (`hatVorfahrt` in `js/park/bild/hafenstadt.js`) und zählen beim Hafenmeister mit.
 - Am echten Handy hat es noch niemand gespielt.

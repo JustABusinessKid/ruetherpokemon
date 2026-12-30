@@ -45,6 +45,6 @@ const rede = (p, [, , vorher, gewonnen, getauft, schluss]) => [{ wenn: { ereigni
 
 export const figuren = Object.entries(WO).flatMap(([ort, [stelle, szenen]]) => PERSONEN.filter(p => szenen.some(([, wo]) => wo[p])).map(p => ({
   id: `einzug-f-${p}${ort}`, name: LEUTE[p][0], gesicht: p, nachts: true, look: { ...WINTER, ...LEUTE[p][1] }, rede: rede(p, LEUTE[p]),
-  tag: [{ von: '05:30', weg: true }, ...szenen.filter(([, wo]) => wo[p]).map(([szene, { [p]: [x, y, haltung] }, tut, da]) => ({ von: '05:31', wenn: { alle: [{ ereignis: MIT(p) }, { ereignis: szene }] }, ort: da || stelle, at: [x, y], tut,
+  tag: [{ von: '05:30', weg: true }, ...szenen.filter(([, wo]) => wo[p]).map(([szene, { [p]: [x, y, haltung] }, tut, da]) => ({ von: '05:31', wenn: { alle: [{ ereignis: MIT(p) }, { ereignis: szene }] }, ort: da || stelle, at: [x - 0.9, y] /* wer mit neben geht, steht im Rahmen 0,9 Felder rechts von at */, tut,
     ...(haltung && { haltung }), neben: `einzug-f-hildegard${ort}` /* gemeinsam los: höchstens vier Sekunden nach der Gruppe */ }))],
 })));

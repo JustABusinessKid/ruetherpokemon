@@ -4,34 +4,37 @@ import assert from 'node:assert/strict';
 import { ORTE, KARTEN } from './hilfe.mjs';
 import { REG } from '../../js/park/index.js';
 import { gitter } from '../../js/ibiza/figuren.js';
-import { fahrt } from '../../js/park/sim/bahnen/index.js';
+import { bildVon } from '../../js/park/bahnen/foto.js';
+import { zustand } from '../../js/park/bild/bahnen.js';
 import { setSimulation } from '../../js/park/simwelt.js';
-import { BAHNEN, laeuft } from '../../js/park/nacht/fahrten.js';
+import { BAHNEN } from '../../js/park/nacht/fahrten.js';
 import * as R from '../../js/park/nacht/rennen.js';
 import { GAESTE, fliegt } from '../../js/park/nacht/uebung.js';
 import { FUNDE, NUR, FAHRTEN, PLAN, OFFEN, heuteNacht } from '../../js/park/nacht/nacht.js';
 import { SCHNUERT } from '../../js/park/nacht/nurnachts.js';
 import { FLAGGE } from '../../js/park/jahreszeit/jahr.js';
 import { gilt, ortDaten } from '../../js/ibiza/kern.js';
-import { N, welt, um, naechste, bild, geh, waehle, kann, punkt, sprich, steht, laufe, fertig, hatte, schicht, imBlick, treff } from './nacht-hilfe.mjs';
+import { N, welt, um, naechste, bild, geh, waehle, kann, punkt, sprich, steht, laufe, folge, fertig, hatte, schicht, imBlick, treff } from './nacht-hilfe.mjs';
 
 const LOHN = (T, vor) => T.e.sats - vor;
 const nur = (T, id) => hatte(T, NUR, N(`o-${id}`));
 
-test('Fahrten: Swantje zieht durch fünf Stationen, die Gruppe sitzt auf der Schiene und steigt am Zugang wieder aus', () => {
+// Einsteigen über Swantje und die Platzwahl der Bahn, dann so lange fahren, bis der Zug draußen ist
+const einsteigen = (T, re) => { sprich(T, N('swantje')); waehle(T, re); waehle(T, /Erste Reihe|^Einsteigen$|Ohne Viktor/); for (let i = 0; i < 80 && !(T.welt.akt?.fahrt?.sek > 1 && T.welt.akt.fahrt.karte === 'park' && !T.welt.akt.fahrt.wartet); i++) { laufe(T, 0.5); folge(T); } return T.welt.akt?.fahrt; };
+const amZugang = (T, b) => { const a = T.e.versetzt.at(-1) || { karte: T.welt.karte ?? 'park', ...T.v.u }, t = ORTE[BAHNEN[b].ort].spots.treff[0]; assert.ok(a?.karte === 'park' && Math.hypot(a.x - t[0], a.y - t[1]) < 3, `${b}: zurück am Zugang (${JSON.stringify(a)})`); };
+test('Fahrten: Swantje zieht durch fünf Stationen, die Gruppe fährt dieselbe Fahrt wie am Tag, mit Kanistern statt Gästen, und steigt am Zugang wieder aus', () => {
   for (const [b, B] of Object.entries(BAHNEN)) {
     const T = welt({ zeit: B.um[0], n: 3 }); T.vor(8); T.welt.zu(); assert.equal(steht(T, N('swantje')).ort, B.ort, b);
-    sprich(T, N('swantje')); waehle(T, b === 'kanal' ? /^Einsteigen$/ : /Scheinwerfer/); assert.ok(T.welt.akt && laeuft(), b);
-    laufe(T, 6); const z = laeuft(), q = fahrt(B.bahn, z.s, 0).ort, u = T.v.st.units[0];
-    assert.ok(Math.hypot(u.x - q[0] / 1.28, u.y - q[1] / 1.28) < 1.5, `${b}: vorn im Zug`); assert.equal(new Set(T.v.st.units.map(x => `${x.x.toFixed(1)}/${x.y.toFixed(1)}`)).size, 3, `${b}: jeder hat einen Platz`);
-    fertig(T); assert.equal(laeuft(), null); assert.ok(hatte(T, FAHRTEN, N(`f-${b}`)), b); assert.ok(!nur(T, 'dunkel'));
-    const a = T.e.versetzt.at(-1) || T.v.u, t = ORTE[B.ort].spots.treff[0]; assert.ok(Math.hypot((a.x ?? a.at?.[0]) - t[0], (a.y ?? a.at?.[1]) - t[1]) < 3 || Math.hypot(T.v.u.x - t[0], T.v.u.y - t[1]) < 3, `${b}: zurück am Zugang`);
+    const F = einsteigen(T, b === 'kanal' ? /^Einsteigen$/ : /Scheinwerfer/); assert.equal(F?.b, B.b, b); assert.ok(F.kanister && !F.dunkel);
+    laufe(T, 1); folge(T); const Q = zustand().Z.filter(q => q.b === B.b && q.z.faehrt); assert.equal(Q.length, 1, `${b}: nachts fährt nur dieser Zug`); assert.ok(Q[0].eigen && zustand().kamera, `${b}: die Mitfahrkamera führt`);
+    assert.deepEqual(F.wer, b === 'kanal' ? ['christian', 'hildegard'] : ['christian', 'hildegard', 'viktor'], `${b}: Viktor steigt in kein Boot`);
+    fertig(T); assert.ok(hatte(T, FAHRTEN, N(`f-${b}`)), b); assert.ok(!nur(T, 'dunkel')); assert.ok(hatte(T, 'bahnen-pass', B.b.x), `${b}: Stempel im Mitfahr-Pass`); assert.ok(bildVon({ s: T.S() }, B.b.x)?.fotos.length, `${b}: das Foto liegt im selben Album`); amZugang(T, b);
   }
 });
 test('Fahrten: „Alles aus“ löscht die Lampen im Park nur für die Fahrt, bei Gewitter fährt nichts, Abbrechen führt an den Zugang', () => {
-  let T = welt({ zeit: '20:30' }); sprich(T, N('swantje')); waehle(T, /alles aus/); laufe(T, 2); assert.equal(T.v.ebene.lichtJetzt().lampen, 0); assert.equal(T.v.ebene.lichtJetzt().fenster, 0); fertig(T); assert.ok(nur(T, 'dunkel')); assert.ok(T.v.ebene.lichtJetzt().lampen > 0);
+  let T = welt({ zeit: '20:30' }); let F = einsteigen(T, /alles aus/); laufe(T, 1); assert.ok(F.dunkel); assert.equal(T.v.ebene.lichtJetzt().lampen, 0); assert.equal(T.v.ebene.lichtJetzt().fenster, 0); fertig(T); assert.ok(nur(T, 'dunkel')); folge(T); laufe(T, 0.2); assert.ok(T.v.ebene.lichtJetzt().lampen > 0);
   T = welt({ zeit: '20:30', wetter: 'gewitter' }); sprich(T, N('swantje')); assert.ok(!kann(T, /Mitfahren/));
-  T = welt({ zeit: '20:30' }); sprich(T, N('swantje')); waehle(T, /Scheinwerfer/); laufe(T, 3); T.welt.aktKnopf('ab'); T.welt.takt(16); assert.equal(laeuft(), null); assert.ok(!hatte(T, FAHRTEN, N('f-sturz')));
+  T = welt({ zeit: '20:30' }); F = einsteigen(T, /Scheinwerfer/); assert.ok(!F.dunkel); assert.ok(T.v.ebene.lichtJetzt().lampen > 0); T.e.versetzt.length = 0; T.welt.aktKnopf('ab'); T.welt.takt(16); assert.equal(T.welt.akt, null); assert.ok(!hatte(T, FAHRTEN, N('f-sturz'))); amZugang(T, 'sturz');
 });
 test('Kartrennen: Die Strecke liegt ganz im Gang, der Belag wechselt je Nacht, Kalle wird mit jedem Sieg schneller', () => {
   const G = gitter(KARTEN['park-gaenge']); assert.ok(R.RUNDE > 560 && R.RUNDE < 640);
@@ -104,7 +107,7 @@ test('Hat der Park länger auf, beginnt die Nacht erst mit dem Schluss: keine Pr
     for (const zeit of ['20:20', '21:10', '21:55']) { um(T, zeit); T.vor(1); assert.ok(offen(), zeit); for (const f of ['swantje', 'ole', 'rosi', 'fuchs']) assert.equal(steht(T, N(f)), null, `${jahr} ${zeit} ${f}`); geh(T, 'park', 200, 215); T.vor(0.1); assert.equal(L().lampen, 1, `${jahr} ${zeit}`); assert.equal(L().ruhe, 0); T.welt.punkt(N('eule')); assert.notEqual(T.welt.blatt?.art, 'rede'); }
     assert.match(sprich(T, N('luettich')).text, new RegExp(`bis ${wort} auf`)); waehle(T, /heute Nacht los/); assert.doesNotMatch(T.welt.blatt.text, new RegExp(`ab (20|21)(?!:00\\))|Halle`)); T.welt.zu();
     for (const z of heuteNacht(T.welt.kontext())) if (z.id !== N('kart')) assert.ok(z.wann.slice(0, 5) >= zu || z.wann < '05', `${z.id} ${z.wann}`);
-    um(T, zu); T.vor(2); assert.ok(!offen()); assert.ok(L().lampen <= 0.5); assert.ok(steht(T, N('swantje'))); assert.match(sprich(T, N('luettich')).text, /Uhr früh|Zaun|Dorf/); T.welt.zu(); um(T, '23:20'); T.vor(1); assert.equal(steht(T, N('ole')).ort, 'park.kesselplatz'); sprich(T, N('ole')); waehle(T, /hell lassen/); T.welt.zu(); assert.ok(nur(T, 'laterne'));
+    um(T, zu); T.vor(2); assert.ok(!offen()); assert.ok(steht(T, N('swantje'))); assert.match(sprich(T, N('luettich')).text, /Uhr früh|Zaun|Dorf/); T.welt.zu(); um(T, '23:20'); T.vor(1); assert.ok(L().lampen <= 0.5); assert.equal(steht(T, N('ole')).ort, 'park.kesselplatz'); sprich(T, N('ole')); waehle(T, /hell lassen/); T.welt.zu(); assert.ok(nur(T, 'laterne'));
   }
   const T = welt({ zeit: '20:20' }); T.vor(1); assert.ok(!T.L().ereignisse.includes(OFFEN), 'im Februar ist um acht zu'); assert.ok(steht(T, N('swantje'))); setSimulation(null); try { const O = welt({ zeit: '20:20' }); O.vor(1); assert.ok(steht(O, N('swantje'))); } finally { setSimulation(); }
 });
@@ -129,7 +132,7 @@ test('Nachtschicht: Rosis sechs Funde gehören sechs Leuten, wer alle zurückgib
   }
   sprich(T, N('rosi')); assert.ok(T.S().tasche[N('jacke')]); assert.ok(nur(T, 'fundkiste'));
 });
-test('Ole lässt einen Platz hell: Dort macht die Kolonne Pause, und der Fuchs bleibt weg', () => {
+test('Wilko lässt einen Platz hell: Dort macht die Kolonne Pause, und der Fuchs bleibt weg', () => {
   const T = welt({ zeit: '21:25' }); assert.equal(steht(T, N('ole')).ort, 'park.hansaplatz'); sprich(T, N('ole')); waehle(T, /hell lassen/); T.welt.zu(); assert.equal(T.S().merk[N('ole')].ort, 'park.hansaplatz'); assert.ok(nur(T, 'laterne'));
   um(T, '22:00'); assert.equal(steht(T, N('fuchs')), null); um(T, '01:10'); assert.equal(steht(T, N('rosi')).ort, 'park.hansaplatz');
   const U = welt({ zeit: '22:00' }); assert.equal(steht(U, N('fuchs')).ort, 'park.hansaplatz'); um(U, '01:10'); assert.equal(steht(U, N('rosi')).ort, 'park.kantine');

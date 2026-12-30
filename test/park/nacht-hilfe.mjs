@@ -20,7 +20,9 @@ export const kann = (T, re) => !!T.welt.blatt?.wahl?.some(o => re.test(o.text) &
 export const punkt = (T, id, i = 0) => { const p = REG.punkte.get(id), at = p.ort ? F.stelleVon(p, ORTE) : null, q = at ? [at.x, at.y] : Array.isArray(p.at[0]) ? p.at[i] : p.at; geh(T, at?.karte || p.karte, q[0], q[1]); T.welt.punkt(id); assert.equal(T.welt.blatt?.art, 'rede', `${id} um ${T.L().zeit}: ${T.e.gesagt.slice(-2)}`); return T.welt.blatt; };
 export const sprich = (T, id) => { const p = steht(T, id); assert.ok(p, `${id} ist da`); geh(T, p.karte, p.x + 1, p.y); T.welt.sprich(T.welt.figuren.figs.find(q => q.def.id === id).id); assert.ok(T.welt.blatt, id); return T.welt.blatt; };
 export const laufe = (T, sek, schritt = 100) => { for (let i = 0; i < sek * 1000 / schritt; i++) { T.e.t += schritt; T.welt.takt(schritt); } };
-export const fertig = T => { assert.ok(T.welt.akt, `es läuft etwas: ${T.e.gesagt.slice(-2)}`); for (let i = 0; i < 400 && T.welt.akt; i++) laufe(T, 0.5); assert.ok(!T.welt.akt); T.welt.zu(); };
+// Die Fahrten der Bahnen wechseln unterwegs die Karte: Die Ansicht folgt, wohin die Welt die Gruppe stellt
+export const folge = T => { for (const o of T.e.versetzt.splice(0)) T.v = T.view(o.karte, o.x, o.y, T.n); };
+export const fertig = T => { assert.ok(T.welt.akt, `es läuft etwas: ${T.e.gesagt.slice(-2)}`); for (let i = 0; i < 400 && T.welt.akt; i++) { laufe(T, 0.5); if (T.welt.akt?.fahrt) folge(T); } assert.ok(!T.welt.akt); T.welt.zu(); };
 // Bild auf dem Telefon (412 x 780, Ausschnitt 1): sechs Felder nach links und rechts, acht nach oben (darüber liegt der Horizont) und nach unten
 export const imBlick = ([x, y], q) => Math.abs(q.x - x) <= 6 && q.y - y >= -8 && q.y - y <= 8;
 export const treff = ort => { const O = ortDaten(ort), l = O.spots.treff || [[(O.rect[0] + O.rect[2] + 1) / 2, (O.rect[1] + O.rect[3] + 1) / 2]]; return { karte: O.map, x: l[l.length >> 1][0], y: l[l.length >> 1][1] }; }; // dorthin läuft, wer „Hin“ antippt

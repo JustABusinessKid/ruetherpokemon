@@ -22,13 +22,18 @@ Alle 14 Fahrgeschäfte zum Zusehen und Mitfahren. Rechenkern: `js/park/sim/bahne
 - **Vorgehen** kostet Ansehen in der Schlange (Rufwort `bahnen-schlange`): ab −3 Buh-Rufe, ab −8 lautere, ab −12 lässt sie keinen mehr durch. Anstehen, Austeilen und Kakao (einmal am Tag) holen es zurück.
 - **Viktor** steigt in keine Wasserbahn freiwillig: ohne ihn fahren, ihn unterhaken (Laune −4) oder es lassen. Das gilt vor jeder Fahrt neu.
 - **Stillstand:** Durchsage, das Team kommt mit Helmen, dann Wahl zwischen Steg und Sitzenbleiben. „Zum Ausstieg“ öffnet diese Wahl noch einmal; vorher bleiben die Bügel zu. Der Steg gibt den geheimen Stempel, aber keinen der Bahn.
+- **Stillstand mit der Zentrale** (Paket `sicherheit`, Fall `bahn`): Die Zentrale führt, die Bahn folgt ihren Schritten. Techniker, Kart und Treppe stehen an derselben Stelle wie der Zug (`haltestelle`), den Getränkewagen gibt es erst nach dem Ja des Parkleiters (`wasser`). Räumt sie, geht auch die Gruppe über den Steg. Sitzt die Gruppe selbst im Zug, stellt die Zentrale kein zweites Team dazu (`haengtSelbst`).
+- **Gewitter während der Fahrt:** Durchsage im Zug, die Runde geht zu Ende, danach steigt keiner mehr ein.
+- **Aussteigen** auf dem Feld des Bahnsteigs neben der Schiene (`ausstieg(b)` in `plan.js`, Feld in `aus[2]`).
+- **Eigenes Boot:** in Bootsbahnen breiter gemalt, damit die Gesichter darin sitzen (`SCHMAL` in `js/park/bild/bahnen.js`).
 - **Leuchtturm** fährt für Hotelgäste auch von 20:30 bis 23 Uhr, bei Gewitter nicht.
 
 ## Kennungen für andere
 
 - Bahn, Punkt und Schlange: `bahnen-dive`, `-mlc`, `-inka`, `-familie`, `-schweber`, `-flug`, `-eis`, `-turm`, `-rafting`, `-grotte`, `-rundfahrt`, `-grabkammern`, `-wildwasser`, `-nordlicht`.
+- Für andere Pakete aus `index.js`: `platzwahl(b, akt, wenn)` (Reihe wählen, Viktor fragen) und `mitfahrt(b, …)` (die Fahrt als Aktivität); `nacht` baut daraus die Prüffahrten. Aus `lauf.js`: `STOPP` (der eine Satz für „die Bahn steht“, auch in der App), `zentrale(k, b)`, `haltestelle(name, nahe, fall)`, `haengtSelbst(name)`, `bis(b, ms, k)` holt die Uhr einer Bahn nach, `vorbei(b, m)` sagt, wann zuletzt einer Meter m passiert hat.
 - Aktivitäten `<bahn>-anstehen`, `<bahn>-fahrt`, `bahnen-trocknen`. Ereignis `bahnen-stopp-<x>`: Die Bahn hält an.
-- Figuren `bahnen-<x>-personal`, `bahnen-<x>-fotodruck` (8 Bahnen), `bahnen-<x>-gast-a` bis `-e`. Punkte `bahnen-foto-<x>`, `bahnen-trockner-<x>` (`rafting`, `wildwasser`), `bahnen-spritze-a` und `-b`.
+- Figuren `bahnen-<x>-personal`, `bahnen-<x>-gast-a` bis `-e`. Punkte `bahnen-trockner-<x>` (`rafting`, `wildwasser`), `bahnen-spritze-a` und `-b`.
 - Album `bahnen-pass` (Einträge: die Kürzel und `steg`).
 - Zähler: `<bahn>` (Fahrten bis ins Ziel), `bahnen-start-<x>`, `bahnen-stillstand`, `bahnen-vorgelassen`, `bahnen-viktor-nass`, `bahnen-getroffen`, `bahnen-ausgeteilt`.
 - `s.pakete.bahnen`: `{ v, fahrten, sitz, bild: { <x>: { wer, sitz, wahl, tag, min, fotos } } }`.
@@ -37,7 +42,7 @@ Alle 14 Fahrgeschäfte zum Zusehen und Mitfahren. Rechenkern: `js/park/sim/bahne
 
 - `simwelt.js`: `offen`, `schlange`, `park(k).lies('bahnen')`; Befehl `notstopp`, wenn die eigene Fahrt stehen bleibt.
 - `sim/bahnen`: `fahrt`, `zuegeBei`, `profilVon`, `stationen`. Uhr und Wetter aus der Lage. Merker `eigentuemer-umbenannt` für den Parknamen.
-- Andere Inhaltspakete braucht es nicht.
+- `sicherheit/lage.js`: `faelle` für den Stillstand. Weitere Inhaltspakete braucht es nicht.
 
 ## Ergänzungen im Rahmen
 
@@ -50,7 +55,7 @@ Alle 14 Fahrgeschäfte zum Zusehen und Mitfahren. Rechenkern: `js/park/sim/bahne
 
 ## Annahmen
 
-In `ANNAHMEN.md`, Zeilen `bahnen-1` bis `bahnen-14`.
+In `ANNAHMEN.md`, Zeilen `bahnen-1` bis `bahnen-22`.
 
 ## Messwerte
 
@@ -63,7 +68,7 @@ In `ANNAHMEN.md`, Zeilen `bahnen-1` bis `bahnen-14`.
 ## Fehlt
 
 - Die Menge um die fünf Figuren ist gemalt: Man kann sie nicht ansprechen. Becher vom Wagen halten nur die Gemalten.
-- Fotos kauft man nicht, sie gehen aufs Haus. Bezahlen und Lieferung ins Hotel gehören zu `shops`.
+- Das Bild im Mitfahr-Pass ist umsonst. Den Stand mit Fotograf und Bildschirm, den Abzug auf Papier und die Rahmen der Suite führt `shops`, die Fotoseite und den Chat `parkapp`; beide lesen `bildVon(k, x)` und malen mit `maleFoto` (`js/park/bahnen/foto.js`).
 - Mini-Fabrik, Eiswand, Tempelpfad und Forschungslager sind keine der 14 Bahnen und hier nicht gebaut.
 - Auf einem echten Handy noch nicht gespielt.
 

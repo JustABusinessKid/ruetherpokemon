@@ -1,12 +1,15 @@
 // Park-Welt, Paket „bekannte“: die Leute, die man kennt. Übergabe: docs/park/bekannte.md; Gewohnheiten der Alleingelassenen: leben.js (über WELT.eigenleben)
-import { RUETHERS, TISCH, CH, auftrag, ruetherZustaende } from './ruethers.js';
+import { RUETHERS, TISCH, CH, HI, auftrag, ruetherZustaende } from './ruethers.js';
 import { moshe } from './moshe.js';
 import { RUBBERTS, rubbertAkt, rubbertDinge, rubbertZustaende } from './rubberts.js';
 import { KRAEMERS, kraemerAkt } from './kraemers.js';
 import { FIGUREN as KAEUFER, zustaende, clean, minute, neuerTag, ort } from './fuehrung.js';
 import { schicht } from './leute.js';
 import { ereignisse, zeichen } from './zeichen.js';
-import { bild, dabei } from './hilfe.js';
+import { ANKUNFT, FAMILIE, schritt, stunde } from '../einzug/schritt.js';
+import { bild, dabei, jetzt, war } from './hilfe.js';
+
+const geladen = k => war(HI, 'auftrag')(k) || war(HI, 'tisch')(k); // dieselben Merker liest Madame Zineb (js/park/kueche/lokale/dschungel.js)
 
 const dinge = {
   'bekannte-stulle': { name: 'Stulle von Hildegard', text: 'In Alufolie. Mit Butter bis in die Ecken.', stapel: 4, bild: 'ibiza-welt/familie/stulle', benutzen: { wirkung: { satt: 25, laune: 3, dauert: 10 }, sagt: 'Schmeckt wie früher. Auf dem Papier steht: Mütze auf.' } },
@@ -42,9 +45,16 @@ const sammlungen = {
   ], belohnung: [{ alle: true, text: 'Alle Bekannten', wirkung: { sats: 900 } }] },
 };
 
+const ohne = (ereignis, l) => l.map(f => ({ ...f, tag: [{ von: '05:30', weg: true, vorrang: true, wenn: { ereignis } }, ...f.tag] }));
+
 export default {
   id: 'bekannte',
-  figuren: [...RUETHERS, moshe, ...KAEUFER, ...RUBBERTS, ...KRAEMERS],
+  // Spielt das Paket einzug eine Szene mit der Familie, ist sie dort und nicht auch noch hier; Rubberts und Krämers kommen erst nach dem Festakt. Moshes Käufer: fuehrung.js
+  figuren: [...ohne(FAMILIE, [...RUETHERS, moshe]), ...KAEUFER, ...ohne(ANKUNFT, [...RUBBERTS, ...KRAEMERS])],
   dinge, aktivitaeten, sammlungen, zustaende: { ...zustaende, ...ruetherZustaende, ...rubbertZustaende }, ereignisse, schichten: [schicht],
+  // Wer eingeladen im Saal steht, tippt den Tisch an oder Hildegard: Beides ist dasselbe Essen
+  punkte: [{ id: 'bekannte-tafel', ort: TISCH.ort, platz: 'tisch', i: 20, name: 'Der lange Tisch', art: 'essen', wenn: { zeit: ['17:55', '18:30'], einmal: 'bekannte-tisch' }, tun: { aktivitaet: 'bekannte-abendessen' } }],
+  // „Man hört“: Wer eingeladen ist (Frau Ordner sagt es am ersten Tag, sonst Hildegard selbst), liest, wo gedeckt ist, die anderen ab halb fünf, wen sie fragen
+  gehoert: k => { if (schritt(k) || stunde(k) || k.l.min >= 1110 || k.s.einmal['bekannte-tisch'] === k.l.tag) return []; const da = geladen(k); return da || k.l.min >= 990 ? [{ id: 'bekannte-tisch', jetzt: k.l.min >= 1065, text: `Um sechs isst die ganze Familie im Tempelsaal, am langen Tisch.${da ? ' Hildegard teilt aus' : ' Wer mitessen will, sagt es vorher Hildegard'}`, ort: !da ? jetzt(k, HI)?.ort : k.l.min < 1070 ? 'park-pyramide.empfang' /* vor zehn vor sechs lässt Madame Zineb noch keinen in den Saal */ : TISCH.ort }] : []; },
   clean, on: { tag: neuerTag, minute: k => { minute(k); auftrag(k); zeichen(k); }, ort },
 };

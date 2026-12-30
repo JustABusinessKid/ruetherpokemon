@@ -54,7 +54,7 @@ test('Halloween: vierzig Zusatzkräfte, um fünf in der Maske, ab sechs auf vier
   const T = neu(); dreh(T, 'halloween'); const Z = [0, 1, 2, 3].map(g => J(`zusatz-${g}`)); assert.equal(REG.pakete.get('jahreszeit').figuren.filter(f => Z.includes(f.id)).reduce((s, f) => s + f.n, 0), 40);
   um(T, '17:25'); for (const id of Z) assert.equal(steht(T, id).ort, 'park.verteilerplatz'); um(T, '19:30'); assert.equal(new Set(Z.map(id => steht(T, id).ort)).size, 4); sprich(T, Z[0]); waehle(T, /erschrecken/); T.welt.zu(); um(T, '23:30'); for (const id of Z) assert.equal(steht(T, id), null);
 });
-const hoert = T => REG.pakete.get('jahreszeit').gehoert(T.welt.kontext()), an = (id, zeit) => { const T = neu('09:40'); dreh(T, id); um(T, zeit); T.vor(1); return T; };
+const hoert = T => REG.pakete.get('jahreszeit').gehoert(T.welt.kontext()), an = (id, zeit) => { const T = neu('09:40'); dreh(T, id); T.vor(1); steht(T, J('lohse')); /* wer am Rad steht, sieht sie losgehen: Gut zwanzig Minuten ist sie mit der Kiste unterwegs */ um(T, zeit); T.vor(1); return T; };
 test('„Man hört“: Im Februar führt es zum Rad, danach zu dem, was die Jahreszeit gerade hat; erledigt ist erledigt', () => {
   const T = neu(), l = hoert(T); assert.deepEqual(l.map(z => z.ort), ['park-gaenge.buero']); assert.match(l[0].text, /Jahresrad/); assert.equal(l[0].jetzt, true); const [x, y] = REG.punkte.get(RAD).at, q = treff(l[0].ort); assert.equal(q.karte, 'park-gaenge'); assert.ok(imBlick([q.x, q.y], { x: x + 0.5, y: y + 0.5 }), 'vom Ziel aus sieht man das Rad');
   for (const e of REG.sammlungen.get(DABEI).eintraege.filter(e => /Jahresrad/.test(e.hinweis))) assert.match(e.hinweis, /Büro des Eigentümers/);

@@ -5,7 +5,7 @@ import { lichtFuer } from '../../ibiza/licht.js';
 import lichtSchicht, { FENSTERLOS } from '../bild/licht.js';
 import { sanft } from '../bild/leben.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
-import { licht as strom } from '../simwelt.js';
+import { licht as strom, imAmt } from '../simwelt.js';
 import * as B from './buehne.js';
 import { frageZu, faelle, FELD } from './lage.js';
 import { PARK } from '../daten.gen.js';
@@ -121,7 +121,7 @@ export default {
   id: 'sicherheit', hell,
   takt(c, dt) {
     B.takt(c); schaue(c); const neu = fliege(dt, c.L, liste, c.t, dach); if (!neu.length) return;
-    const k = c.kx(); for (const text of neu) k.meld.push({ art: 'text', text: `Funk: ${text}` }); c.fertig(k);
+    const k = c.kx(); if (imAmt(k)) for (const text of neu) k.meld.push({ art: 'text', text: `Funk: ${text}` }); c.fertig(k);
   },
   geht() { B.raeume(); geschaut = -1e9; raum = null; andere = []; flur = true; haeuser = []; schirme = []; },
   boden(g, c) {

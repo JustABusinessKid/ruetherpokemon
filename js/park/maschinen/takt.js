@@ -2,6 +2,8 @@
 // Spieler dasselbe, und Bildschicht (../bild/maschinen.js), Texte und Regeln fragen dieselben Zahlen.
 import { rnd, hashStr } from '../../ibiza/kern.js';
 import { STOSS } from '../bild/leben.js';
+import { jahr } from '../jahreszeit/jahr.js';
+import { schluss } from '../simwelt.js';
 import { LORE, SCHEIBE } from './gleise.gen.js';
 
 export const M = x => `maschinen-${x}`;
@@ -13,10 +15,11 @@ const klemm = v => Math.max(0, Math.min(1, v));
 export const uhr = m => { const q = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(q / 60)).padStart(2, '0')}:${String(q % 60).padStart(2, '0')}`; };
 
 // ---------- Jahreszeit (Merker des Pakets eigentuemer, hier nur gelesen) ----------
-export const spuk = s => s?.flags?.['eigentuemer-jahreszeit'] === 'halloween';
-export const AUF = 540, schluss = s => (spuk(s) ? 1380 : 1200); // Halloween: Nachtöffnung bis 23 Uhr
+export const spuk = s => jahr(s).id === 'halloween';
+export { schluss };
+export const AUF = 540;
 export const offen = (L, s) => L.min >= AUF && L.min < schluss(s);
-export const spukt = (L, s) => spuk(s) && L.min >= 1080 && L.min < 1380; // ab 18 Uhr tritt die Nachtschicht an
+export const spukt = (L, s) => spuk(s) && L.min >= 1080 && L.min < schluss(s) && !L.ereignisse?.includes('sicherheit-raeumung'); // ab 18 Uhr tritt die Nachtschicht an
 
 // ---------- Schwungrad, Kolben, Druck ----------
 export const UMLAUF = 1.7; // Parkminuten je Umdrehung, gut acht Sekunden
@@ -114,3 +117,7 @@ export const BUCHT_FREI = BUCHTEN[0];
 
 // ---------- Stahltor: morgens auf, abends zu; vor den Rüthers öffnet es immer ----------
 export const TOR = { x: 279.5, y: 387, sek: 6 };
+/** Stahltor. Vor der Übergabe (Paket einzug: ankunft-schritt) bleibt es zu, auch wenn die Gruppe davorsteht, bis jemand den Hebel umlegt (einzug-tor, Weltzeit in ms). Danach steht es zur Parkzeit offen und geht nachts auf, wenn einer kommt */
+export const torHaelt = s => !!s.flags['ankunft-schritt'] && s.flags['einzug-tor'] == null;
+export const torSoll = (s, auf, nah) => (!torHaelt(s) && (auf || nah) ? 1 : 0);
+export const torHebel = (s, ms) => { const d = ms - (s.flags['einzug-tor'] ?? Infinity); return d >= 0 && d < TOR.sek * 1000; }; // Hebel umgelegt: Die sieben Räder laufen, auch am 28.2., wenn das Tor schon offen steht

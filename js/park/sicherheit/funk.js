@@ -1,7 +1,9 @@
 // Paket sicherheit: Reden und Mithelfen. Der Knopf „Funk“, jede zuständige Figur vor Ort und die Zentrale führen dasselbe Gespräch: Was ist los, was kommt als Nächstes, was sollen
 // wir tun. Eine Antwort gilt sofort oder, wenn die Frage erst noch kommt, sobald sie dran ist (lage.js entscheide). Ohne Antwort entscheidet die Zentrale selbst.
-import { faelle, fall, wichtigster, frageZu, entscheide, fach, HILFSBEREIT, jetzt } from './lage.js';
-import { schauplatz, HELI, SAMMEL } from './szene.js';
+import { faelle, fall, wichtigster, frageZu, entscheide, fach, HILFSBEREIT, jetzt, toreDerWelt } from './lage.js';
+import { schauplatz, HELI, SAMMEL, TORE } from './szene.js';
+import { park, imAmt } from '../simwelt.js';
+import { wirke } from '../../ibiza/kern.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 
 let gewaehlt = null, antwort = ''; // der Fall, über den gerade gefunkt wird, und was auf die letzte Wahl zu sagen ist
@@ -41,9 +43,19 @@ export const aktivitaeten = Object.entries(HILFE).map(([art, [, name, text, fert
   ende: k => { const f = fall(k, art); if (!f) return; fach(k.s).hilfe[f.id] = true; k.s.zaehler['sicherheit-geholfen'] = (k.s.zaehler['sicherheit-geholfen'] || 0) + 1; for (const g of ['personal', 'gaeste']) k.s.ruf[g] = Math.min(100, (k.s.ruf[g] || 0) + 1); } }));
 const helfen = Object.entries(HILFE).map(([art, [text]]) => ({ text, wenn: k => { const f = um(k); return f?.art === art && helfbar(k, f); }, tun: { aktivitaet: `sicherheit-hilfe-${art}` } }));
 
+// Der Posten am geschlossenen Tor: Er hält die Familie auf und lässt sie durch die Fluchttür. Eingeschlossen ist hier keiner, nie
+const tor = k => { const m = /^tor(\d):([01])$/.exec(rolle.get(k.f?.id)?.key ?? ''); return m && { nr: +m[1], i: +m[2] }; };
+const rauch = k => { const f = fall(k, 'raeumung'), t = tor(k); return f && !f.d.geraeumt && t && toreDerWelt(f.ort).includes(t.nr) ? f : null; };
+const drueben = (k, seite) => { const t = tor(k), o = TORE[t.nr].seiten[seite], m = TORE[t.nr].seiten[1 - seite], l = Math.hypot(o.x - m.x, o.y - m.y); return { karte: o.karte, at: [o.x + (o.x - m.x) / l * 3, o.y + (o.y - m.y) / l * 3] }; };
+const amTor = { id: 'tor', wenn: k => !!tor(k), sagt: k => { const t = tor(k), n = park(k).lies('sicherheit').tore[t.nr].name.replace(' – ', ' und '), nachts = k.l.min >= 1200 || k.l.min < 420; return `Tor ${n}: zu. ${rauch(k) ? `Drüben raucht es, ${rauch(k).ort.name}. Hinein geht keiner, heraus jeder.` : nachts ? (t.nr ? 'Von acht Uhr abends bis sieben Uhr früh ist zwischen den Welten Ruhe.' : 'Der Park schläft. Hinaus dürfen alle, hinein nur Sie.') : 'Die Zentrale hat es so gesagt. Die Zentrale hat vermutlich Sie gefragt.'} Die Fluchttür daneben geht von beiden Seiten auf, ohne Schlüssel.`; },
+  wahl: [{ text: 'Durch die Fluchttür.', wenn: k => !k.s.in, wirkung: k => { k.meld.push({ art: 'auftrag', was: 'versetze', v: drueben(k, 1 - tor(k).i) }); } },
+    { text: 'Aufmachen, bitte.', wenn: k => !rauch(k), wirkung: k => { park(k).befehl('sicherheit', { art: 'tor', tor: tor(k).nr, zu: false }); }, sagt: 'Das Tor geht auf. Acht Sekunden, wie beim Zumachen. Es war nie das Tor, das Ärger macht.' },
+    { text: 'Dann drehen wir um.', wirkung: k => { k.meld.push({ art: 'auftrag', was: 'versetze', v: drueben(k, tor(k).i) }); } }] };
+
 // Wer Dienst hat: Lage, Entscheidung, Mithelfen. Wer vom Tag danach erzählt oder gerade fertig ist, sagt seinen eigenen Satz
 const danach = k => rolle.get(k.f?.id)?.satz;
 export const redeDienst = [
+  amTor,
   { id: 'satz', wenn: k => !!danach(k), sagt: danach, wahl: [{ text: 'Gut zu wissen.' }] },
   { id: 'lage', wenn: k => !!um(k), sagt: k => lagebericht(k, um(k)), wahl: [...wahl, ...helfen, { text: 'Weiter so.' }] },
   { id: 'aus', sagt: 'Das war es. Aufräumen, Bericht schreiben, weiter.' },
@@ -66,8 +78,8 @@ const quelle = { id: FUNK, name: 'Zentrale', bild: 'park/sicherheit/funk', ohneM
 export const funke = (k, id = null) => { gewaehlt = id ?? wichtigster(k)?.id ?? null; k.meld.push({ art: 'auftrag', was: 'tun', v: { rede: quelle }, f: quelle }); };
 const fragt = k => faelle(k).some(f => { const q = frageZu(k, f); return q && !q.gewaehlt; });
 export const knoepfe = [
-  { id: 'sicherheit-entscheiden', name: 'Funk: entscheiden', wenn: fragt, wirkung: k => { const f = faelle(k).filter(x => { const q = frageZu(k, x); return q && !q.gewaehlt; }).sort((a, b) => !!b.frage - !!a.frage || b.schwere - a.schwere)[0]; funke(k, f?.id); } },
-  { id: 'sicherheit-funk', name: 'Funk', wenn: k => faelle(k).length > 0 && !fragt(k), wirkung: k => funke(k) },
+  { id: 'sicherheit-entscheiden', name: 'Funk: entscheiden', wenn: k => imAmt(k) && fragt(k), wirkung: k => { const f = faelle(k).filter(x => { const q = frageZu(k, x); return q && !q.gewaehlt; }).sort((a, b) => !!b.frage - !!a.frage || b.schwere - a.schwere)[0]; funke(k, f?.id); } },
+  { id: 'sicherheit-funk', name: 'Funk', wenn: k => imAmt(k) && faelle(k).length > 0 && !fragt(k), wirkung: k => funke(k) },
 ];
 
 // ---------- Aus dem Weg ----------
@@ -76,6 +88,15 @@ const landet = k => { const f = fall(k, 'medizin'), t = jetzt(k.l, k.s), L = f?.
 const raus = k => { const f = fall(k, 'raeumung'); return !!f?.d.geraeumt && ['rot', 'raeumung'].includes(f.schritt) && k.karte === 'park' && !SAMMEL.some(p => weit(p, k) < 16); };
 const weit = (p, k) => { const [x, y] = k.stehen()[0] ?? [0, 0]; return Math.hypot(p.x - x, p.y - y); };
 const sammeln = k => { const p = [...SAMMEL].sort((a, b) => weit(a, k) - weit(b, k))[0]; k.meld.push({ art: 'auftrag', was: 'versetze', v: { karte: p.karte, at: [p.x, p.y + 2] } }); };
+// Wo der Rauchmelder angeschlagen hat, kommt keiner hinein, und wer drin sitzt, wird geholt. Drei Häuser kann es treffen (js/park/sim/sicherheit/ablaeufe.js)
+const MELDET = ['kesselhaus', 'pyramide', 'polarhalle'];
+const rauchtIn = (k, h) => { const f = fall(k, 'raeumung'), [x0, y0, x1, y1] = ORTE[`park.${h}`].rect; return f && !f.d.befohlen && f.schritt !== 'abschluss' && f.ort.x > x0 - 4 && f.ort.x < x1 + 5 && f.ort.y > y0 - 4 && f.ort.y < y1 + 5 ? f : null; };
+export const orte = Object.fromEntries(MELDET.map(h => [`park-${h}`, { zugang: [{ wenn: k => !rauchtIn(k, h), sonst: 'Hier hat der Rauchmelder angeschlagen. Hinein geht nur, wer einen Helm trägt.' }] }]));
+export function ausDemHaus(k) {
+  const h = MELDET.find(q => k.karte === `park-${q}` || k.karte.startsWith(`park-${q}-`)), f = h && rauchtIn(k, h); if (!f) return;
+  const v = ziel(k, f).at, wirkung = { versetze: { karte: v.karte, at: [v.x + 3, v.y + 3] } };
+  wirke({ besuch: { figur: 'sicherheit-bereit-1', tut: 'holt alle heraus', ruft: 'Alle raus, bitte!', rede: [{ id: 'raus', sagt: 'Der Rauchmelder. Wahrscheinlich nichts. Wahrscheinlich ist es meistens nichts. Kommen Sie, wir warten draußen.', wahl: [{ text: 'Wir gehen mit.', wirkung }, { text: 'Darf ich noch aufessen?', sagt: 'Nein.', weiter: 'raus' }] }] } }, k);
+}
 export const wachen = [
   { id: 'sicherheit-landeplatz', tags: ['sicherheit-feuer'], orte: ['park.heli'], wenn: landet, r: 14, frist: 0.8, pause: 12, ruft: 'Runter vom Kreis!',
     folge: { rede: [{ sagt: 'Hier landet gleich einer. Der Wind von oben wirft Erwachsene um. Kommen Sie mit hinter die Absperrung, da sieht man es auch besser.', wahl: [{ text: 'Wir gehen mit.', wirkung: { versetze: { karte: 'park', at: [HELI.x, HELI.y + 9.5] } } }] }] } },

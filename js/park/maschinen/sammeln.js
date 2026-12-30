@@ -1,10 +1,14 @@
 // Paket „maschinen“, Entdeckungen und Fotomotive: zwei Alben. Was man entdeckt, hat immer eine Folge (es zischt, dreht sich, geht auf); viele Funde hängen an Wetter, Uhr
 // oder Betrieb. Die übrigen Funde vergeben platz.js, fabrik.js, lore.js, wagen.js, giesserei.js und nacht.js. Motive zeigen sich nur in ihrem Augenblick, Herr Blende am
 // Kesselplatz verrät das nächste. Mit der Grubenlampe liest man nachts drei Zeilen an den Mauern, zusammen öffnen sie einen Spind am Walzwerk.
-import { M, B, FUNDE, FOTOS, finde, hatFund, und, wirke, absMin, uhr, istNacht, zahl } from './hilfe.js';
-import { gilt, satsJeEuro } from '../../ibiza/kern.js';
+import { M, B, FUNDE, FOTOS, finde, hatFund, und, wirke, absMin, uhr, istNacht } from './hilfe.js';
+import { gilt } from '../../ibiza/kern.js';
+import { schreibeAn } from '../kueche/zettel.js';
 import { offen, schluss, naechsterStoss, handstoss, abstich, lore, LORE_VON, loreBis, vorbei, wagen, BUCHTEN, rad, kinderFahren, spuk, spukt, fahrt, VENTILE, davor, KERBE, GITTER, SPIND, KALTROHR, KREIDE } from './takt.js';
 import { stoss } from '../bild/leben.js';
+import { ZEITEN, feuerschluss } from '../bild/licht.js';
+
+const abends = k => k.l.min >= ZEITEN.feuer[1] && k.l.min < feuerschluss(schluss(k.s)); // solange die Feuerschalen brennen
 
 const KP = 'park.kesselplatz', neu = id => k => !hatFund(k, id), stelle = (id, at, name, zeichen, wenn, mehr) => ({ id: M(id), karte: 'park', at, name, zeichen, klein: true, ...(wenn && { wenn }), ...mehr });
 const dampf = n => ({ art: 'steigt', was: 'rauch', n, gruppe: true });
@@ -67,7 +71,7 @@ const stellen = [
   stelle('eisblume', KALTROHR, 'Kaltes Rohr', 'lupe', und({ wetter: 'frost' }, neu('eisblume')), { rede: [{ sagt: 'Auf dem Kupferrohr der Rohrbrücke ist über Nacht eine Eisblume gewachsen, handgroß, mit sieben Blättern.', wahl: [{ text: 'Anhauchen', sagt: 'Sie wird durchsichtig, dann ein Tropfen, dann ein Zahnrad aus Wasser. Für eine Sekunde.', wirkung: [{ wirkung: finde('eisblume') }, { wirkung: { laune: 4, effekt: dampf(3), ton: [{ f: 1760, f2: 1320, type: 'sine', t: 0.5, g: 0.08 }] } }] }, { text: 'Lassen' }] }] }),
   stelle('schneekessel', [248, 316], 'Schnee vor dem Kessel', 'ball', { wetter: 'schnee' }, { rede: [{ sagt: 'Überall liegt Schnee. Auf dem Kessel nicht eine Flocke.', wahl: [{ text: 'Schneeball auf den Kessel', wirkung: [{ wirkung: finde('schneekessel') }, { wirkung: { laune: 3, zaehle: M('schneeball'), ton: 'gas', effekt: dampf(6), sagt: 'Tschhh. Weg war er, bevor er ankam.' } }, { wirkung: k => wirke({ effekt: { art: 'ruft', bei: M('heizerin'), text: 'He! Ich heize hier!' } }, k) }] }, { text: 'Hände in die Taschen' }] }] }),
   stelle('gewitter', [256, 315], 'Zuckende Zeiger', 'lupe', und({ wetter: 'gewitter' }, neu('gewitter')), { tun: { wirkung: [{ wirkung: finde('gewitter') }, { wirkung: { effekt: [{ art: 'blitzt' }, { art: 'bebt', ms: 400 }], laune: 2 } }], sagt: 'Es blitzt, und alle fünf Zeiger springen auf Anschlag und zurück. „Das ist die Erdung“, sagt Herr Bolzenthal. „Hoffentlich.“' } }),
-  stelle('schatten', [251, 319], 'Lange Schatten', 'hand', und({ zeit: ['18:00', '20:30'] }, { nicht: { wetter: 'nass' } }), { rede: [{ sagt: 'Hinter euch brennt die Feuerschale, vor euch steht die Mauer. Alles, was ihr mit den Händen macht, ist vier Meter hoch.', wahl: [
+  stelle('schatten', [251, 319], 'Lange Schatten', 'hand', und(abends, { nicht: { wetter: 'nass' } }), { rede: [{ sagt: 'Hinter euch brennt die Feuerschale, vor euch steht die Mauer. Alles, was ihr mit den Händen macht, ist vier Meter hoch.', wahl: [
     ['Ein Hund', 'Der Hund bellt nicht, aber ein echter antwortet.', '…wuff?'], ['Ein Zahnrad', 'Zehn Finger, zehn Zähne. Zwei Heizer nicken anerkennend.', 'Sauber gefräst!'], ['Viktor von der Seite', 'Alle erkennen ihn. Sofort. Am Schokoladenversteck.', 'Das ist doch Viktor!']].map(([text, sagt, ruf]) => ({ text, sagt, wirkung: [{ wirkung: finde('schatten') }, { wirkung: { laune: 4, zaehle: M('schatten'), dauert: 5, effekt: [{ art: 'jubelt', ort: KP, r: 9 }, { art: 'ruft', gruppe: true, text: ruf }] } }] })) }] }),
   stelle('horchen', GITTER, 'Gitter im Boden', 'lupe', null, { rede: [{ sagt: 'Warme Luft kommt aus dem Gitter. Und ein Geräusch.', wahl: [{ text: 'Ohr ans Gitter', sagt: 'Eine Kaffeemaschine. Dann eine Stimme: „Schatz, die Bahn kommt gleich wieder am Fenster vorbei.“ Unter der Gießhalle hat jemand ein Zimmer.', wirkung: [{ wirkung: finde('horchen') }, { wirkung: { laune: 3, dauert: 5, tagebuch: 'Unter der Gießhalle wohnt jemand. Mit Fenster zur Achterbahn. Der Eingang muss unten in den Servicegängen sein.' } }] }, { text: 'Weitergehen' }] }] }),
   ...SCHRIFT.map(([id, at, ort, satz]) => stelle(`schrift-${id}`, at, 'Kreide an der Mauer', 'lupe', liest, { tun: { wirkung: [{ wirkung: finde('schrift') }, { wirkung: { flag: M(`schrift-${id}`), tagebuch: `Kreide am ${ort}: „${satz}“`.replace('am Ventilgasse', 'in der Ventilgasse') } }, { wirkung: k => { const n = gelesen(k).length; wirke({ effekt: { art: 'steigt', was: 'stern', farbe: '#FFD27A', n: 3 }, ton: [{ f: 220 * (1 + n / 3), type: 'triangle', t: 0.5, g: 0.1 }], ...(n === 3 && { sagt: `„${satz}“ Das sind alle drei. Am Walzwerk steht ein Spind mit drei Rädchen.` }) }, k); } }], sagt: `Im Lampenlicht steht da: „${satz}“ Darunter ein Pfeil und „Spind, Walzwerk“.` } })),
@@ -78,7 +82,7 @@ const stellen = [
 ];
 
 // ---------- Fotomotive ----------
-const KLICK = [{ f: 1800, t: 0.03 }, { f: 900, t: 0.05 }], brennt = und({ zeit: ['18:00', '20:30'] }, { nicht: { wetter: 'nass' } });
+const KLICK = [{ f: 1800, t: 0.03 }, { f: 900, t: 0.05 }], brennt = und(abends, { nicht: { wetter: 'nass' } });
 const imBetrieb = k => fahrt(k.l.min, schluss(k.s)) > 0.5;
 const MOTIVE = [ // [Kennung, Name, Feld, Bedingung, Text, Hinweis, wann (für „jetzt lohnt sich“ und Warten), geheim]
   ['rad', 'Zwölf Meter Schwung', [255, 319], imBetrieb, 'Das Rad steht scharf, alles andere nicht.', 'Vor dem Schwungrad der Schaltzentrale, solange es läuft.'],
@@ -104,7 +108,7 @@ const PREIS = 9, blende = { id: M('fotograf'), name: 'Herr Blende', zeigName: tr
   tag: [{ von: '05:30', weg: true }, { von: '09:10', ort: KP, at: [262, 318], tut: 'wartet auf den Dampf' }, { von: '20:05', weg: true }],
   nah: [{ wenn: { zustand: M('russ') }, r: 4, sagt: 'So bleiben! Das ist echt!', einmal: 'tag' }, { r: 4, sagt: 'Ein Bild? Kostet weniger als eine Reise ins Jahr 1880.', einmal: 'tag' }],
   rede: [{ sagt: k => (offen(k.l, k.s) ? `Um ${uhr(naechsterStoss(k.l))} pfeift sie. Wer dann vor dem Rad steht, sieht aus wie Geschichte.` : 'Ohne Dampf kein Bild. Um neun geht es los.'), wahl: [
-    { text: k => `Gruppenbild im Dampf (${zahl(PREIS * satsJeEuro(k))} Sats)`, wenn: [k => offen(k.l, k.s), k => (k.env?.sats?.get?.() ?? 0) >= PREIS * satsJeEuro(k)], zeige: 'immer', sperre: 'Dafür reicht es gerade nicht, oder die Maschine steht.', wirkung: [{ wirkung: { gib: M('foto') } }, { wirkung: k => { const um = naechsterStoss(k.l); wirke({ sats: -PREIS * satsJeEuro(k), dauert: Math.max(1, Math.ceil(um - k.l.min)), effekt: { art: 'blitzt' }, ton: KLICK, laune: 5, zustand: { [M('bedampft')]: 25 }, tagebuch: 'Gruppenbild im Dampf. Man erkennt alle, wenn man weiß, wer wo stand.', sagt: 'Zusammenrücken. Noch enger. Und … jetzt! Weißer Dampf, lauter Umrisse, ein Bild.' }, k); } }] },
+    { text: `Gruppenbild im Dampf (${PREIS} Euro, auf den Zettel)`, wenn: k => offen(k.l, k.s), zeige: 'immer', sperre: 'Die Maschine steht.', wirkung: [{ wirkung: { gib: M('foto') } }, { wirkung: k => { const um = naechsterStoss(k.l); schreibeAn(k, { name: 'Gruppenbild im Dampf', wo: 'Herr Blende am Kesselplatz', euro: PREIS, zahl: 1 }); wirke({ dauert: Math.max(1, Math.ceil(um - k.l.min)), effekt: { art: 'blitzt' }, ton: KLICK, laune: 5, zustand: { [M('bedampft')]: 25 }, tagebuch: 'Gruppenbild im Dampf. Man erkennt alle, wenn man weiß, wer wo stand.', sagt: 'Zusammenrücken. Noch enger. Und … jetzt! Weißer Dampf, lauter Umrisse, ein Bild.' }, k); } }] },
     { text: 'Was lohnt sich zu fotografieren?', sagt: tipp, wirkung: k => wirke({ tagebuch: `Tipp von Herrn Blende: ${tipp(k)}` }, k) }, { text: 'Später' }] }] };
 
 const eintrag = ([id, name, text, hinweis, geheim]) => ({ id: M(`e-${id}`), name, text, hinweis, ...(geheim && { geheim: true }), von: 'Reich der Maschinen' });

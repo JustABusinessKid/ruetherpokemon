@@ -14,15 +14,13 @@ Stahltor sagt es an („Was ist heute Nacht los?“), im Blatt „Heute“ steht
 | `fahrten.js` | Swantje, Fahrdienst: fünf Prüffahrten. Gießhalle 20:15, Turbinenhalle 21:45, Inka 23:15, Familienachterbahn 00:45, Barkasse 02:15 bis 04:30 |
 | `rennen.js` | Dörte und Kalle, Kart-Depot 21:00 bis 04:30: eine Runde von 599 Feldern durch die Servicegänge |
 | `uebung.js` | Evakuierungsübung 02:00 (Frau Brandmeier und vier gespielte Gäste), Drohnenrunde 03:30 (Enno) |
-| `schicht.js` | Herr Lüttich, Ole, Rosi mit Kolonne, Addi |
+| `schicht.js` | Herr Lüttich, Wilko, Rosi mit Kolonne, Addi |
 | `nurnachts.js` | Fuchs und dreizehn Stellen, die Bildschicht `nacht-bild`, die Sammlung „Nur nachts“ (22 Einträge) |
 
 ## Bausteine
 
-- **Fahrten.** Ort, Höhe, Tempo und g-Kräfte kommen aus `fahrt(id, sekunde, wagen)` in `js/park/sim/bahnen/`. Die Aktivität (Form `dauer`, ohne Ort) zählt nur
-  die Zeit; die Schicht `nacht-fahrten` setzt die Gruppe je Bild auf die Wagen, zeichnet den Zug in `kronen` (die Schienen liegen in der oberen Ebene) und die
-  Barkasse in `figuren`. Metergleich mit den gemalten Schienen (Faktor 1,28). „Alles aus“ setzt über `hell` Lampen, Fenster und Feuer des ganzen Parks auf 0.
-  Bei Gewitter und bei einer Bahn, die die Simulation als gestört meldet, fährt nichts.
+- **Fahrten.** Swantje lässt dieselben Fahrten fahren wie der Tag: `platzwahl(b, akt, wenn)` und `mitfahrt(b, { nachts, danach, heim, ab, … })` aus `js/park/bahnen/index.js`. Zug, Kamera, Szenen, Foto und Stempel kommen von dort;
+  `nachts(k)` gibt `{ dunkel, kanister, rufe }` mit (ohne Scheinwerfer, Wasserkanister auf den freien Plätzen, eigene Rufe), `danach` schreibt Swantjes Protokoll. Die Schicht `nacht-fahrten` macht nur noch „Alles aus“ (`hell`: Lampen, Fenster, Feuer auf null).
 - **Rennen.** Strecke aus `netz.gaenge` der Karte, Lage der Gruppe nur vorwärts gezählt (`weit`), damit Abkürzen nichts bringt. Ladeschleifen (x 1,5) und nasse
   Stellen (x 0,5) liegen je Nacht woanders (`belag(tag)`). Kalle hat vier Tempi, nach jedem Sieg das nächste (84, 75, 68, 63 Sekunden). Gemessen mit Tippen alle
   0,35 Sekunden: 61 Sekunden. Während des Rennens hält `tuer()` alle Türen zu (neuer Haken im Rahmen). Bestzeit: `stand.pakete.nacht.best`.
@@ -32,7 +30,7 @@ Stahltor sagt es an („Was ist heute Nacht los?“), im Blatt „Heute“ steht
 - **Drohnen.** Die Kamera fliegt über `blick` mit; am Ende steht der goldene Weg auf einer Sache, die in „Nur nachts“ noch fehlt und die es jetzt gleich gibt (der Punkt
   selbst wird gefragt); fehlt nur noch, was für heute vorbei ist, sagt Enno die Uhrzeit. Von 03:30 bis 04:00 sieht jeder zwei Drohnen mit Lichtkegel, eine je Runde, wie im Rechenkern. Enno steht mit
   seinem Koffer (Punkt `nacht-koffer`) auf dem Verteilerplatz. Sie melden nur (docs/park/sim.md).
-- **Ole** lässt einen von fünf Plätzen hell (Ereignis `nacht-hell-<platz>` bis fünf Uhr; hat der Park lange auf, trifft man ihn bis 00:30 am Kesselplatz): Dort macht die Kolonne um eins Pause, der Fuchs kommt dann nicht an den Hansaplatz.
+- **Wilko** lässt einen von fünf Plätzen hell (Ereignis `nacht-hell-<platz>` bis fünf Uhr; hat der Park lange auf, trifft man ihn bis 00:30 am Kesselplatz): Dort macht die Kolonne um eins Pause, der Fuchs kommt dann nicht an den Hansaplatz.
 - **Fundstücke**: sechs Dinge, sechs Besitzer aus der Nachtschicht; wer alle zurückgibt, bekommt die Jacke der Nachtschicht (die gibt es auch für alle fünf Fahrten).
 
 ## Nur nachts (22)

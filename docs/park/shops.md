@@ -22,11 +22,11 @@ Vier Läden aus Detailbuch E, 9 bis 20 Uhr, je acht bis neun Waren, zwei Leute d
 
 ## Fotodruck
 
-Stände an Sturz der Maschine, Volldampf, Rache der Inka, Grabkammern, Flug über die Arktis, Legende des Nordlichts, Durch das Eis, Schmugglergrotte. Der Schirm zeigt eure Gesichter, wenn ihr heute gefahren seid.
-Erkannt wird das an der laufenden Aktivität `bahnen-<bahn>-fahrt` oder am Tageszähler `bahnen-<bahn>` / `bahnen-<bahn>-fahrt` (`zaehle`). Ist das Paket `bahnen` leer, bleibt der Pappwagen. Gespeichert wird nur, wer drauf ist (`{ b, w, t, g }`);
-das Bild entsteht beim Zeichnen aus `sprites/` und `art/park/shops/foto-<bahn>.png`. Echte Fahrten zählen für die Sammlung `shops-fotos`, der Pappwagen nicht.
+Acht Stände, je einer am Ausgang: Sturz der Maschine, Volldampf, Rache der Inka, Wildwasserbahn (druckt auch die Grabkammern), Flug über die Arktis, Legende des Nordlichts, Durch das Eis, Schmugglergrotte.
+Das Bild gehört dem Paket `bahnen` (`bildVon`, `maleFoto` in `js/park/bahnen/foto.js`); der Schirm zeigt es, wenn es von heute ist, dazwischen andere Wagen mit gezeichneten Gästen. Verkauft wird Papier: `s.pakete.shops.fotos` und `wand` sind Abzüge `{ b, bild }`.
+Der Pappwagen (`bild.pappe`) hat dieselbe Form und die Kulisse `art/park/shops/foto-<bahn>.png`. Gesammelt werden Fahrten nur im Mitfahr-Pass.
 
 ## Fehlt
 
 - Der Rechenkern `betrieb` kennt für die vier Läden keine Artikel: Waren gehen dort nie aus. Bekommt er welche, gehört die Artikelkennung an den Posten und `shops` in die Regel `engpaesse` (`js/park/kueche/bau.js`), die bisher nur `kueche` prüft.
-- Fotostände gibt es nur, wo die Karten einen haben. Familienachterbahn, Dschungel-Schweber, Rafting und Wildwasser haben keinen Platz dafür.
+- Fotostände gibt es nur, wo die Karten einen haben. Familienachterbahn, Dschungel-Schweber, Rafting, Leuchtturm und Hafenrundfahrt haben keinen Platz dafür.

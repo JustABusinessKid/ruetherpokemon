@@ -8,7 +8,7 @@ Schneedorf, Klimaschleuse, Kühlhaustor und die Halle, soweit kein anderes Paket
 |---|---|
 | **Kälte** je Person, 0 bis 100: Dorf, Halle (Grad aus der Simulation), Eisbar; „Fröstelt“ ab 35, „Durchgefroren“ ab 70 (Tempo 0,8, Bild blasser). Es wärmen vier Feuerschalen und das große Feuer am Steg (jedes ein eigener Punkt, `SCHALEN` in `grund.js`), Öfen, jedes Haus, Schokolade, Umhang. Im Reich der Maschinen ist es warm: Es zählt der Umriss (`beiMaschinen`), nicht das Rechteck von `park.polar` | `js/park/polar/kaelte.js` |
 | **Umhang** der Eisbar: Runa hängt ihn um und kommt damit an die Theke, wenn einer ohne sitzt; zurück an Runa oder Lauritz, sonst über Nacht | `kaelte.js`, `figuren.js` |
-| **Brunas Schokoladenwagen** auf dem Dorfplatz, 9:30 bis 21 Uhr: alles auf den Deckel, gezahlt in einem Betrag; wer nichts hat, spült | `kaelte.js`, Bild des Wagens in `js/park/bild/polar.js` |
+| **Brunas Schokoladenwagen** auf dem Dorfplatz, 9:30 bis 21 Uhr: alles auf den Eigentümerzettel | `kaelte.js`, Bild des Wagens in `js/park/bild/polar.js` |
 | **Klimaschleuse** in acht Schritten: Grad, Klang, Licht, Schilder, Glühwürmchen werden Schnee. **Kühlhaustor** in sechs: Frost und Stille werden Dampf, Glut und Stampfen | `klang.js`, `bild/polar.js` |
 | **Polarlicht** an der Hallendecke: vier Formen, drei Farben, wandert alle 20 Minuten, nachts gedimmt, bei Stromausfall dunkel (Notlicht: ein Rest), Abglanz auf dem Boden | `decke.js` (was), `bild/polar.js` (wie), `css/park/polar.css` |
 | **Eiswand**: drei Routen, wer gesteuert wird, klettert sichtbar am Seil, an jeder der sechs Schlüsselstellen eine Entscheidung mit eigenen Sätzen; Steigeisen helfen, der Umhang stört; wer abrutscht, wird abgelassen. Vier Gäste klettern mit | `wand.js` (mit eigener Bildschicht) |

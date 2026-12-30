@@ -14,6 +14,7 @@ import { maleWartende, platz, warteplaetze, wegPunkt } from '../../js/park/bahne
 import { ANSAGE, FALL, STRECKE } from '../../js/park/bahnen/szenen.js';
 import { GAST, RAUS } from '../../js/park/bahnen/worte.js';
 import { maleFoto } from '../../js/park/bahnen/foto.js';
+import { STAENDE } from '../../js/park/shops/foto.js';
 
 const T0 = Date.UTC(2027, 1, 3, 9, 0), { ALLE, BAHNEN } = P, weitVon = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 function an(b, { team = ['christian', 'hildegard'], zeit = '11:00' } = {}) {
@@ -120,6 +121,7 @@ test('Antippen: An allen 14 Stationen öffnet ein Tipp auf den Einstieg das Gesp
   for (const b of ALLE) {
     const T = an(b, { team: ['christian'] }), tipp = (x, y) => { T.welt.zu(); T.v.ebene.tipp(x + 0.5, y + 0.5); for (let i = 0; i < 40 && !T.welt.blatt; i++) T.schritt(); return T.welt.blatt; }, ein = ORTE[b.ein[0]].spots.einstieg[0];
     const B = tipp(ein[0] - 0.5, ein[1] - 0.5); assert.ok(B?.wahl?.some(o => /Hinten anstellen|Was ist das hier/.test(o.text)), `${b.x}: ${B?.text}`);
-    if (b.druck) { const o = ORTE[b.druck[0]], l = o.spots[b.druck[1]], f = l.find(q => !b.druck[2] || q[2] === b.druck[2]) || l[0]; T.v = T.view(o.map, f[0], f[1], 1); T.vor(1); assert.match(tipp(f[0] - 0.5, f[1] - 0.5)?.text || '', /Von euch hängt hier noch keins/, `${b.x}: Fotodruck`); }
+    const S = STAENDE.find(s => s.b === b.x || s.auch === b.x); assert.equal(!!S, !!b.druck, `${b.x}: ein Stand, genau wenn die Bahn einen verspricht`);
+    if (S) { const o = ORTE[S.stelle.ort], f = o.spots[S.stelle.platz][S.stelle.i]; T.v = T.view(o.map, f[0], f[1], 1); T.vor(1); assert.match(tipp(f[0] - 0.5, f[1] - 0.5)?.text || '', /Auf den Bildern seid ihr nicht/, `${b.x}: Fotodruck`); }
   }
 }));

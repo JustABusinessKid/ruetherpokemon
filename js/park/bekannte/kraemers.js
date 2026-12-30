@@ -1,6 +1,7 @@
 // Park-Welt, Paket „bekannte“: Die Krämers sind VIP-Gäste. Jörg (Apotheke) erklärt, was hier alles normalerweise kostet, Maita (echtes Gesicht) belegt für die Abendshow die erste Reihe
 // am Nordkai mit sechs Stühlen für vier Leute. Jana und Finn sind Statisten. Die Stühle malt leute.js, hingesetzt wird sich im Tagesplan (at: genau dieses Feld).
 import { plan, figur, bild, bilder, SCHOEN, merkTag, war, dabei, TSCHUESS, preis, zahl, teurer, billiger, stoert } from './hilfe.js';
+import { showDa } from '../hafenstadt/hilfe.js';
 
 export const JO = 'bekannte-joerg', MA = 'bekannte-maita', JA = 'bekannte-jana', FI = 'bekannte-finn', KAI = 'park.hafenbecken';
 export const REIHE = { karte: 'park', x: 181, y: 176, ab: 1025, bis: 1226 }; // sechs Stühle nebeneinander auf den Feldern ab (x, y): Maita stellt sie ab 17:05 einzeln hin, ab 20:26, wenn alle aufgestanden sind, kommen sie einzeln weg; bei Regen keiner
@@ -27,13 +28,13 @@ const joerg = figur({
     ['10:15', { ort: 'park.leuchtturm', tut: 'steht am Leuchtturm und rechnet ihn um', spruch: ['So ein Turm kostet normalerweise achtzehn Millionen. Ohne Aussicht. Die berechnen sie extra.', 'Als VIP fährt man hier ohne Anstehen. Ich stehe trotzdem kurz an. Damit man es sieht.'] }],
     ['11:45', { ort: 'park-premium-lounge.bar', platz: 'theke', nr: 1, tut: 'erklärt in der Lounge, was die Lounge normalerweise kostet', spruch: ['Der Zugang hier: normalerweise 45. Bei uns dabei. Ich esse also gerade 45 Euro Nüsse.', 'Der Herr am Kamin sagt, er sei auch VIP. Er hat ein Armband aus Papier. Ich sage nichts.'] }],
     ['13:30', { ort: 'park-expeditionscafe.gastraum', platz: 'sitz', nr: 6, als: { ansicht: 'sitzt' }, tut: 'prüft im Expeditions-Café die Rechnung', spruch: ['Kakao, 5,90. Normalerweise 3,20. Der Unterschied ist der Dschungel.', 'Ich habe nichts gegen den Preis. Ich möchte nur, dass er weiß, dass ich es weiß.'] }],
-    ['15:15', { ort: 'park-pyramide.empfang', platz: 'theke', nr: 2, tut: 'verhandelt am Tempelsaal um einen besseren Tisch', spruch: ['Der lange links ist angeblich vergeben. An eine ältere Dame. Jeden Tag. Um sechs.', 'Ich habe gefragt, was der Tisch normalerweise kostet. Der Herr sagt: einen Anruf. Ich habe angerufen. Er ist drangegangen.'] }],
+    ['15:15', { ort: 'park-pyramide.empfang', platz: 'theke', nr: 2, tut: 'verhandelt am Tempelsaal um einen besseren Tisch', spruch: ['Der lange links ist angeblich vergeben. An eine ältere Dame. Jeden Tag. Um sechs.', 'Ich habe gefragt, was der Tisch normalerweise kostet. Die Dame sagt: einen Anruf. Ich habe angerufen. Sie ist drangegangen.'] }],
     ['16:45', [{ ort: 'park-hafenhotel.terrasse', platz: 'sitz', nr: 2, wenn: SCHOEN, als: { ansicht: 'sitzt' }, tut: 'sitzt auf der Hotelterrasse und hat den Hafenblick im Preis drin', spruch: ['Hafenblick: normalerweise plus vierzig. Ich gucke jetzt für vierzig Euro.', 'Der Februar ist Nebensaison. Kalt, aber günstiger. Also warm.'] },
       { ort: 'park-hafenhotel.lobby', platz: 'sitz', nr: 2, als: { ansicht: 'sitzt' }, tut: 'rechnet in der Hotelhalle das Wetter vom Preis ab', spruch: ['Regen. Dafür gibt es normalerweise zehn Prozent. Ich habe das Formular schon.', 'Bei Hafenblick mit Regen zahlt man für Wasser hinter Wasser.'] }]],
     ['18:00', [{ ...stuhl(3), als: { ansicht: 'sitzt' }, tut: 'sitzt auf Stuhl vier und wartet auf die Abendshow', spruch: ['Stuhl vier. Stuhl eins ist Maita. Zwei und drei die Kinder. Fünf und sechs die Taschen.', 'So eine Fontäne kostet pro Abend normalerweise … Maita sagt, ich soll jetzt mal gucken.'] },
       { ort: 'park-hafenhotel.hotelbar', platz: 'sitz', nr: 8, als: { ansicht: 'sitzt' }, tut: 'sitzt für die Abendshow hinter Glas', spruch: ['Von hier sieht man es auch. Trocken. Das kostet normalerweise Aufpreis.', 'Der Fensterplatz war frei. Maita hatte ihn seit gestern frei.'] }]],
     ['20:15', [{ ort: SUITE, at: [6, 137], wenn: BESUCH, als: { hand: 'klemmbrett' }, tut: 'geht mit dem Zollstock in die Suite und wartet dort auf dich', spruch: ['Viertel vor neun war ausgemacht. Normalerweise bin ich fünf Minuten vorher da. Kostet nichts extra.', 'Der Aufzug fährt von allein ganz nach oben. So was hat normalerweise einen Schlüssel.'] },
-      { ort: 'park-hafenhotel.hotelbar', platz: 'theke', nr: 5, tut: 'erklärt an der Hotelbar, was das Glas normalerweise kostet', spruch: ['Zwölf Jahre alt, normalerweise 14 das Glas. Hier 16. Dafür steht der Eigentümer daneben und nickt.', 'Der Herr mit dem Schild hat mir ein Paket angeboten. Ich habe ihm erklärt, was es normalerweise kostet. Er hat mitgeschrieben.'] }]],
+      { ort: 'park-hafenhotel.hotelbar', platz: 'theke', nr: 5, tut: 'erklärt an der Hotelbar, was das Glas normalerweise kostet', spruch: ['Achtzehn Jahre alt, normalerweise 29 das Glas. Hier 33. Dafür steht der Eigentümer daneben und nickt.', 'Der Herr mit dem Schild hat mir ein Paket angeboten. Ich habe ihm erklärt, was es normalerweise kostet. Er hat mitgeschrieben.'] }]],
     ['20:45', { ort: SUITE, at: [6, 137], wenn: BESUCH, als: { hand: 'klemmbrett' }, tut: 'misst die Suite aus', spruch: 'Sechsundfünfzig Quadratmeter. Im Plan stehen fünfundfünfzig. Ich würde nichts sagen.' }],
     ['22:00', { ort: ZIMMER, wenn: BESUCH, tut: 'wartet in Zimmer 527 auf den Schlaf und rechnet', spruch: ['Nichts. Sie zahlen nichts. Ich habe es dreimal nachgerechnet.', 'Unseres ist auch eine Suite. Nur eben eine mit Preis.'] }],
     ['22:45', { weg: true }],
@@ -53,9 +54,9 @@ const joerg = figur({
 });
 
 // ---------- Maita: erste Reihe, sechs Stühle, vier Leute, zwei Taschen ----------
-const platzFrei = war(MA, 'platz'), findetStatt = k => !stoert('gewitter', 'raeumung')(k); // dann fällt die Abendshow aus (js/park/sim/betrieb/dienste.js)
+const platzFrei = war(MA, 'platz'), findetStatt = k => showDa(k, 15); // dieselbe Show wie am Kai und aus der Suite (../hafenstadt)
 const maitaWahl = [
-  { text: 'Hinsetzen und zusehen.', wenn: [platzFrei, findetStatt, { zeit: ['19:22', '19:44'], bei: KAI }], sagt: 'Aber leise. Stuhl fünf. Die eine Tasche hält jetzt Jörg. Da ist noch eine Tasche drin.', wirkung: { versetze: { karte: 'park', at: [REIHE.x + 4, REIHE.y] } }, tun: { aktivitaet: 'bekannte-reihe' } },
+  { text: 'Hinsetzen und zusehen.', wenn: [platzFrei, findetStatt, { bei: KAI }], sagt: 'Aber leise. Stuhl fünf. Die eine Tasche hält jetzt Jörg. Da ist noch eine Tasche drin.', wirkung: { versetze: { karte: 'park', at: [REIHE.x + 4, REIHE.y] } }, tun: { aktivitaet: 'bekannte-reihe' } },
   { text: 'Ist hier noch frei?', wenn: [k => !platzFrei(k), { bei: KAI, zeit: REIHENZEIT, einmal: 'bekannte-frei' }], chance: { kunst: 'bluff', basis: 0.3, ruf: { kraemer: 0.04 }, zustand: { betrunken: -0.2 } }, wirkung: { einmal: 'bekannte-frei' },
     gut: { sagt: k => `Für die Eigentümer … ${dabei(k, JO) ? 'Jörg, nimm die eine Tasche auf den Schoß.' : 'Die eine Tasche nimmt Jörg auf den Schoß. Er weiß es noch nicht. Er kommt erst.'} Um halb acht geht es los, seid pünktlich.`, wirkung: merkTag(MA, 'platz') }, schlecht: { sagt: 'Ich hatte reserviert. Für sechs. Wir sind vier und zwei Taschen. Die Taschen sehen auch gern Shows.', wirkung: { laune: -2 } } },
   { text: 'Das ist unser Hafen.', wenn: [k => !platzFrei(k), { bei: KAI, zeit: REIHENZEIT, team: 'christian' }], sagt: k => `Und das ist meine Reihe. … Christian? Du hier? Persönlich? ${dabei(k, JO) ? 'Jörg, mach Platz.' : 'Ich mach Platz.'} Der Eigentümer setzt sich zu UNS. Alle gucken.`, wirkung: [merkTag(MA, 'platz'), { wirkung: { ruf: { kraemer: 2 } } }] },
@@ -122,6 +123,6 @@ export const KRAEMERS = [joerg, maita, jana, finn];
 export const SITZEN = [MA, JA, FI, JO]; // so sitzen sie, von links
 export const trocken = k => !!k.l.wetter?.schoen; // dieselbe Bedingung wie im Tageslauf
 export const kraemerAkt = {
-  'bekannte-reihe': { form: 'dauer', name: 'Abendshow in der ersten Reihe', text: 'Der Leuchtturm geht aus. Alle werden still. Jörg fast.', ort: KAI, haltung: 'sitzt', min: 16, sek: 14, blick: 'park.leuchtturm', wenn: [platzFrei, findetStatt, { zeit: ['19:15', '19:45'] }], sperre: 'Die erste Reihe hat Maita reserviert.', wirkt: { laune: 40, erholung: 20 },
+  'bekannte-reihe': { form: 'dauer', name: 'Abendshow in der ersten Reihe', text: 'Der Leuchtturm geht aus. Alle werden still. Jörg fast.', ort: KAI, haltung: 'sitzt', min: 16, sek: 14, blick: 'park.leuchtturm', wenn: [platzFrei, findetStatt], sperre: 'Die erste Reihe hat Maita reserviert.', wirkt: { laune: 40, erholung: 20 },
     ende: [merkTag(MA, 'gesessen'), { wirkung: { ruf: { kraemer: 2 }, sammle: { 'bekannte-album': 'bekannte-a-reihe' }, tagebuch: 'Die Abendshow aus der ersten Reihe gesehen. Zwischen Jörg und einer Tasche.' } }] },
 };

@@ -4,6 +4,7 @@
 // mit den Gästen und mit Moshe. Holt sie bis 17 Uhr keiner oder geht es schief, stehen sie am nächsten Tag am Informationspunkt. Stand: s.pakete.bekannte (clean unten).
 import { wirke } from '../../ibiza/kern.js';
 import { park } from '../simwelt.js';
+import { schritt } from '../einzug/schritt.js';
 import { bild, dabei, TSCHUESS } from './hilfe.js';
 
 export const MO = 'bekannte-moshe', KASSE = 'park.verteilerplatz', TREFF = 'park.dschungelcamp', INFO = 'park.info-ds', ENDE = 'park.tempelplatz';
@@ -64,7 +65,9 @@ const KAEUFER_VON = Object.fromEntries(KAEUFER.map(q => [q.id, q]));
 
 // ---------- Ein Tag ----------
 export function neuerTag(k) {
-  const z = Z(k), t = k.l.tag; if (z.tag === t) return z;
+  const z = Z(k), t = k.l.tag;
+  if (schritt(k)) { if (z.phase) k.s.flags['bekannte-fuehrung'] = false; Object.assign(z, { tag: t, phase: '', klage: 0, kommen: [], fuehrt: '', naechste: Math.max(z.naechste, t + 1) }); return z; } // bis zum Festakt verkauft er nichts; am Tag danach geht es los
+  if (z.tag === t) return z;
   const offen = ['kauft', 'wartet', 'laeuft'].includes(z.phase); // der Tag ging vorbei, ohne dass sie einer geführt hat (verschlafen)
   z.klage = offen || z.phase === 'verpasst' || (z.phase === 'fertig' && z.stimmung < 40) ? t : 0;
   z.kommen = z.klage ? z.wer.filter(id => KAEUFER.some(q => q.id !== id && q.will === KAEUFER_VON[id].will)).slice(0, 2) : []; // nur wer einen Vertreter hat: So steht keiner am Informationspunkt und zugleich in der neuen Gruppe
@@ -87,6 +90,7 @@ export function platzVon(z, id, l) {
   const heim = () => (m < HEIM ? hin('parkplatz', n, 'park.parkplatz', 'geht zum Auto') : null), beiMoshe = tut => (m < LOS_ZUM_FELS ? hin('moshe', i, KASSE, tut) : hin('geld', i, ENDE, tut));
   if ((i < 0 || !z.phase) && !z.kommen.length || (i < 0 && j < 0) || z.phase === 'laeuft' && i >= 0) return null;
   if (m < VORS_TOR) return hin('parkplatz', n, 'park.parkplatz', 'wartet auf dem Parkplatz, bis der Park aufmacht');
+  if (l.ereignisse?.includes('sicherheit-raeumung')) return hin('parkplatz', n, 'park.parkplatz', 'wartet auf dem Parkplatz, bis der Park wieder aufmacht');
   if (m < EINLASS + n * 2) return hin('tor', n, 'park.tor', 'steht vor dem Tor an');
   if (j >= 0 || !z.phase) return z.klage !== l.tag || m >= KLAGE[1] ? heim() : j >= 0 ? hin('info', j, INFO, 'beschwert sich am Informationspunkt') : hin('hinten', i, INFO, 'steht hinter den anderen und nickt');
   if (z.phase === 'kauft' || z.phase === 'wartet') return m < LOS_ZUM_FELS + i ? hin('moshe', i, KASSE, 'kauft bei Moshe das Paket Diamant') : hin('fels', i, TREFF, 'wartet vor einer Felswand auf die Führung');
@@ -95,7 +99,7 @@ export function platzVon(z, id, l) {
 // jede Urlaubsminute (und nach langem Schlaf gleich richtig): was sich am Tag ändert
 export function minute(k) {
   const z = neuerTag(k), m = k.l.min;
-  if (z.phase === 'kauft' && m >= WARTET) { z.phase = 'wartet'; if (m < ZU - 30) sag(k, 'Beim Dschungelcamp stehen vier Leute mit goldenem Band vor einer Felswand. Moshe hat ihnen eine Führung verkauft. Sie warten auf euch.'); }
+  if (z.phase === 'kauft' && m >= WARTET) { z.phase = 'wartet'; } // was los ist, sagt der Zustand „VIP-Gäste warten“ (unten), sobald er gilt
   if (z.phase === 'wartet' && m >= ZU) { z.phase = 'verpasst'; sag(k, 'Die vier vor der Felswand sind gegangen. Einer hat dreimal angeklopft. An den Felsen.'); wirke({ ruf: { gaeste: -2 } }, k); }
   if (z.phase === 'laeuft' && m >= SCHLUSS) { z.stimmung = Math.max(0, z.stimmung - 15); ende(k); sag(k, 'Eure VIP-Gruppe muss zum Bus. Sie winken. Zwei von vier.'); }
   if (z.klage === z.tag && m >= KLAGE[1]) { z.klage = 0; wirke({ ruf: { gaeste: -4 }, zaehle: 'bekannte-ein-stern', tagebuch: 'Am Informationspunkt haben zwei Leute eine Bewertung hinterlassen. Ein Stern. Für den Felsen.' }, k); sag(k, 'Am Informationspunkt haben zwei Leute eine Bewertung geschrieben. Ein Stern. Für den Felsen.'); }

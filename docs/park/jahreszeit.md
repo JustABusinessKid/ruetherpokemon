@@ -1,6 +1,6 @@
 # Paket jahreszeit: vier Jahreszeiten
 
-Code in `js/park/jahreszeit/` (`jahr.js` Tabelle, `klassen.js` Schulprogramme, `bild.js` Bildschicht, `index.js` Rad, Frau Lohse, Laternenzug, Zusatzkräfte), Bilder aus `art/park/jahreszeit/bilder.py`, Tests `test/park/jahreszeit-jahr.test.mjs`.
+Code in `js/park/jahreszeit/` (`jahr.js` Tabelle, `klassen.js` Schulprogramme, `bild.js` Bildschicht, `schmuck.js` woran man die Jahreszeit überall erkennt, `index.js` Rad, Frau Lohse, Laternenzug, Zusatzkräfte), Bilder aus `art/park/jahreszeit/bilder.py`, Tests `test/park/jahreszeit-jahr.test.mjs`.
 
 ## Was der Spieler erlebt
 
@@ -16,6 +16,19 @@ Im Büro des Eigentümers (`park-gaenge.buero`) steht links vom Schreibtisch das
 
 Album „Vier Jahreszeiten“ (`jahreszeit-dabei`, acht Einträge). Im Blatt „Heute“ unter „Man hört“ (`gehoert`): im Februar das Rad im Büro, bis einmal mitgemacht wurde, sonst, was die Jahreszeit gerade hat und heute noch offen ist, mit „Hin“.
 
+## Woran man sie erkennt
+
+`schmuck.js` schmückt die ganze Außenkarte, im Februar zeichnet es nichts. Gemessen: rund 1 ms je Bild (Firefox, 412 x 780).
+
+| | Bäume | an den Wänden | Leinen über Gassen und von Mast zu Mast | Boden | Licht |
+|---|---|---|---|---|---|
+| Frühling | blühen rosa und weiß | Tulpenkasten, Blütenbäumchen, Osternest | Wimpel in Pastell | Blütenblätter | rosig |
+| Sommer | – | Sonnenblumen, Windlichter, Liegestuhl | Lampions, leuchten nachts bunt | – | golden |
+| Halloween | orange, rot, gelb | Kürbisse, Strohballen mit Krähe, Vogelscheuche | Wimpel, Kürbisse, Fledermäuse | Laub | Bernstein |
+| Winter | verschneit | Schneemann, Tännchen, Schlitten | Tannengirlande mit Kugeln und Sternen | Schnee | kühl |
+
+Wo Laub steht, sagt `kronen.gen.js` (`python tools/park/saison.py`, 20 Sekunden, nach jedem neuen Backen der Karte). Wo Schmuck steht, rechnet `plane()` einmal aus dem Raster der Karte; Türen und alles Antippbare bleiben frei. Bogen: `python art/park/jahreszeit/schmuck.py`.
+
 ## Für andere Pakete
 
 - Merker **`eigentuemer-jahreszeit`**: `fruehling`, `sommer`, `halloween`, `winter`; fehlt er, ist Februar. Ausgeschrieben gilt auch (`fruehlingserwachen`, `nachtpark`, `wintertraum`): `jahr(s)` in `jahr.js` liest beides. Setzen darf ihn jeder; die Öffnungszeit zieht binnen einer Urlaubsminute nach.
@@ -26,7 +39,7 @@ Album „Vier Jahreszeiten“ (`jahreszeit-dabei`, acht Einträge). Im Blatt „
 ## Fallen
 
 - Der Rechenkern lässt nur Öffnung von 8 bis 11 und Schluss von 17 bis 23 Uhr zu. Bestellt sind für den Nachtpark 18 bis 24 und für den Wintertraum 14 bis 22 Uhr; das Paket stellt den nächsten erlaubten Wert ein und sagt es am Rad.
-- Es gibt nur eine Karte: Schnee liegt nach dem Wetter, nicht nach dem Rad.
+- Schnee liegt nach dem Wetter, im Wintertraum immer (`hell().schnee` aus `js/park/bild/hafenstadt-winter.js`, gezeigt von `js/park/bild/lagen.js`). Die Lage `schnee` der Uhr meint nur das Wetter.
 - `i` an einem Tagesplan gibt es nicht (nur an Punkten). `mit`, `zusammen` und `n` verteilen eine Gruppe über alle Plätze des Orts, auch dreißig Felder auseinander. Wer beieinanderstehen soll, bekommt je Person einen Eintrag mit festem `at` (`klassen.js`).
 - Schrift in der Welt gehört in `boden` auf die Sache selbst. `v.label` malt auch dort, wo der Horizont die Sache schon verdeckt, dann steht ein Wort am Himmel.
 
