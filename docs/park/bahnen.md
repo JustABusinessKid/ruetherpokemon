@@ -32,7 +32,7 @@ Alle 14 Fahrgeschäfte zum Zusehen und Mitfahren. Rechenkern: `js/park/sim/bahne
 - **Vorhang:** Vor Leinwand, Schacht und Fenster und im Dunkeln malt `blick().vorhang` das eigene Fahrzeug über alles andere (`deckt`: 1 dunkel, 2 davor, 3 blendendes Licht bis zum Kartenwechsel).
 - **Anzeige:** Tempo, Höhe und g-Kraft auf allen 14 Bahnen, das g mit echtem Minus (`gText` in `foto.js`). Geraffte Fahrten zeigen das sichtbare Tempo (`sichtbar` in `lauf.js`).
 - **Leuchtturm:** Oben zieht die Kamera einmal über alle vier Welten (`ausblick`, `RUNDE`), unten am Fenster steht, welche. Er fährt für Hotelgäste auch von 20:30 bis 23 Uhr, bei Gewitter nicht. Seine Gondel ist geschlossen (`dach`).
-- **Kartenwechsel:** Verfällt er, weil gerade eine andere Karte lädt, bittet die Fahrt alle vier Sekunden noch einmal darum.
+- **Kartenwechsel:** Verfällt er, weil gerade eine andere Karte lädt, bittet die Fahrt alle vier Sekunden noch einmal darum. Schon das erste Bild drüben zeigt die Bahn (`ersterBlick`); die Ansicht lädt dort, wohin die Welt schaut (`js/quest/view.js`).
 
 ## Kennungen für andere
 

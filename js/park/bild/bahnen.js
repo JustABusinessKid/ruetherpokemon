@@ -36,7 +36,7 @@ const hoch = (b, w) => (w.karte === 'park' ? w.h : w.h - sockel(b));
 // 3: aus dem Schacht ins Licht, bis die Karte draußen steht · 2: Leinwand, Schacht oder Fenster, das eigene Fahrzeug steht mit allen Wagen und Gesichtern davor ·
 // 1: nur Dunkelheit, auf Bahnen, in deren Dunkel keiner spielt und ruft
 const STUMM = new Set(['eis', 'mlc', 'wildwasser']);
-const deckt = (F, karte) => (F.stand === 'steg' ? 0 : F.karte !== karte ? (F.zu > 1 ? 3 : 0) : ausblick(F) > 0 || K.schacht(F) > 0 || (F.b.x === 'flug' && K.projektion(F.sek).a > 0) ? 2 : STUMM.has(F.b.x) && F.dunkel > 0.3 ? 1 : 0);
+const deckt = (F, karte, W) => (F.stand === 'steg' ? 0 : F.karte !== karte || !W.some(w => w.karte === karte) /* das Boot ist schon draußen, die Karte noch nicht */ ? (F.zu > 1 ? 3 : 0) : ausblick(F) > 0 || K.schacht(F) > 0 || (F.b.x === 'flug' && K.projektion(F.sek).a > 0) ? 2 : STUMM.has(F.b.x) && F.dunkel > 0.3 ? 1 : 0);
 const vorhang = (g, c) => { c.v.ohneNamen?.(); if (letzteFahrt.zu === 3) { const V = c.view; g.fillStyle = '#EFE3BE'; g.fillRect(V.x0 * T, V.y0 * T, (V.x1 - V.x0) * T, (V.y1 - V.y0) * T); } else obenauf(g, c, Z.find(q => q.eigen)); };
 const ebene = (b, w, F) => (F?.zu > 1 ? 2 : hoch(b, w) >= 3 ? 1 : 0); // 0: unter den Kronen, 1: darüber, 2: vor dem Vorhang
 
@@ -129,13 +129,15 @@ function takt(c, dt) {
   if (F && !F.fertig) {
     const { b } = F, W = wagenBei(b, F.sek), m = b.art === 'turm' ? F.sek : F.z.meter, w = W[Math.floor(W.length / 2)]; if (F.m0 != null) strecke(c, b, F.m0, m, w, true); F.m0 = m;
     if (F.karte === c.karte) Z.push({ b, z: { nr: F.nr, tempo: F.tempo, meter: m, faehrt: F.stand === 'faehrt' }, W, saat: 7000 + F.saat, eigen: F, arme: (b.art === 'schiene' || b.x === 'wildwasser') && F.tempo > 38 });
-    kamera = blickpunkt(c, F, W); F.zu = deckt(F, c.karte); if (kamera) kamera = { ...kamera, vorhang: F.zu ? vorhang : null, ohneSchilder: kamera.ohneSchilder || F.zu > 0, ohneBlasen: kamera.ohneBlasen || F.dunkel > 0.3 }; voraus(c, F);
+    kamera = blickpunkt(c, F, W); F.zu = deckt(F, c.karte, W); if (kamera) kamera = { ...kamera, vorhang: F.zu ? vorhang : null, ohneSchilder: kamera.ohneSchilder || F.zu > 0, ohneBlasen: kamera.ohneBlasen || F.dunkel > 0.3 }; voraus(c, F);
   } else kamera = null;
   for (let i = spaeter.length - 1; i >= 0; i--) if (spaeter[i].ab <= jetzt) spaeter.splice(i, 1)[0].f();
   rufe = rufe.filter(r => r.bis > jetzt); M.teilchenTakt(dt); dampfe(c, dt);
 }
 // Bei 90 km/h kommt jede Sekunde ein neues Kartenstück ins Bild: Was die Kamera in den nächsten Sekunden zeigt, wird vorher geholt, sonst fährt man kurz durch grobe Klötze
 const bald = (F, s) => { const { b } = F, sek = Math.min(dauer(b), F.sek + s * rate(b, F.sek)), z = fahrt(b.sim, sek), W = wagenBei(b, sek); return W.some(w => w.karte === 'park') ? blickpunkt({ karte: 'park' }, { ...F, sek, z, tempo: z.tempo, szene: szeneBei(b, z), karte: 'park' }, W) : null; };
+// Das erste Bild auf der neuen Karte kommt vor dem ersten Takt: Ohne das zeigte es die Stelle, an der die Gruppe abgesetzt ist, nicht die Bahn
+const ersterBlick = F => { const p = bald(F, 0); return p && { ...p, ohneSchilder: true, vorhang: F.zu === 3 ? vorhang : null }; };
 export function voraus(c, F, lade = url => { if (globalThis.Image) new Image().src = url; }) {
   if (jetzt < (F.holtAb || 0) || F.stand !== 'faehrt') return; F.holtAb = jetzt + 350; const geholt = F.geholt ||= new Set(), b = KARTEN.park.bake, g = 560 * T; let frei = 24; // so viele auf einmal, das Nächste zuerst: Bei einem Schwall sperrt der Server
   for (const s of [1, 2, 3, 4.5]) { const p = bald(F, s); if (!p) continue; const z = p.zoom, L = stufeFuer(b, z * Math.min(2, globalThis.devicePixelRatio || 1) /* mehr nimmt die Ansicht nicht */), w = 7 / z, h = 13 / z, v = { x0: (p.x - w) * T, x1: (p.x + w) * T, y0: (p.y - h) * T, y1: (p.y + h) * T };
@@ -266,6 +268,6 @@ export default {
     for (const r of rufe) { const q = Z.find(x => x.b === r.b && x.z.nr === r.nr); if (q) c.v.label(q.W[0].x * T, q.W[0].y * T - 34, r.t, '#F4E8C8', r.laut ? 15 : 12); }
   },
   licht: c => (c.hell?.dunkel > 0.05 ? Z.flatMap(q => (q.b.art === 'turm' ? [[gondelOrt(q.eigen?.z || q.z).x, gondelOrt(q.eigen?.z || q.z).y, 4, [1, 0.9, 0.6], 0.8]] : q.eigen?.dunkel ? [] : q.W.slice(0, 1).filter(w => w.karte === c.karte).flatMap(w => [[w.x + w.rx * 2.5, w.y + w.ry * 2.5, 3.4, [1, 0.92, 0.66], 0.9], ...(q.eigen ? [[w.x, w.y, 3.6, [1, 0.95, 0.85], 0.75]] : [])]))) : []),
-  blick: karte => (kamera && letzteFahrt && !letzteFahrt.fertig && karteVor === karte ? kamera : null), // auch wenn Viktor die Gruppe anführt und am Ufer geblieben ist, und bis die nächste Karte steht
+  blick: karte => (!letzteFahrt || letzteFahrt.fertig ? null : karteVor === karte ? kamera : karte === 'park' && letzteFahrt.karte === karte ? ersterBlick(letzteFahrt) : null), // auch wenn Viktor die Gruppe anführt und am Ufer geblieben ist, und bis die nächste Karte steht
 };
 export const zustand = () => ({ Z, spruch, kamera, rufe, ansage, wagen: b => wagen(b) }); // Tests

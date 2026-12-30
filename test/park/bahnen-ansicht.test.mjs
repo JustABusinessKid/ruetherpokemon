@@ -155,7 +155,7 @@ const EIGEN = new Set([SPRUCH, { FALL }].flatMap(o => JSON.stringify(o).match(/"
 test('Vorhang: Vor Leinwand, Schacht, Fenster und im Dunkeln stehen alle Gesichter obenauf, und kein fremder Name, keine Messlatte, keine Blase schwebt davor', mit(() => {
   const da = {}; for (const x of ['flug', 'eis', 'wildwasser', 'turm', 'mlc']) {
     const T = an(BAHNEN[x]), F = T.los(), gleich = T.folge; let laedt = 0, v0 = null; T.folge(); T.folge = () => { if (T.e.versetzt.length && ++laedt % 4) return; gleich(); }; /* die nächste Karte braucht eine Sekunde */ T.fahre(170, () => {
-      if (!T.welt.akt || F.fertig) return true; if (v0 !== T.v) { v0 = T.v; return false; } /* eben erst drüben: erst der Takt, dann das Bild */ const zu = F.zu, B = bild(T); assert.equal(B.vorhang, !!zu, `${x} ${F.sek.toFixed(1)}`); if (!zu) return false; da[x] = Math.max(da[x] || 0, zu); if (zu === 3) { assert.deepEqual([B.darunter, B.gesichter, B.namen], [0, 0, []]); return false; }
+      if (!T.welt.akt || F.fertig) return true; if (v0 !== T.v) { v0 = T.v; return false; } /* eben erst drüben: erst der Takt, dann das Bild */ const zu = F.zu, B = bild(T); assert.equal(B.vorhang, !!zu, `${x} ${F.sek.toFixed(1)}`); if (!zu) return false; da[x] = Math.max(da[x] || 0, zu); if (zu === 3) { assert.deepEqual([B.darunter, B.gesichter, B.namen], [0, 0, []]); return false; } assert.ok(x !== 'wildwasser' || zustand().Z.find(q => q.eigen).W[0].karte === T.karte, 'Schacht ohne Boot');
       for (const n of B.namen) assert.ok(EIGEN.has(n) || (x === 'turm' && /^Unter euch: /.test(n)), `${x} ${F.sek.toFixed(1)}: „${n}“ schwebt davor`);
       if (zu === 2) { assert.equal(B.darunter, 0, `${x} ${F.sek.toFixed(1)}: ein Gesicht liegt unter dem Vorhang`); assert.ok(B.gesichter >= 2, `${x} ${F.sek.toFixed(1)}: ${B.gesichter} von 2 Gesichtern`); }
       return false; }); }
@@ -194,6 +194,12 @@ test('Leuchtturm im Regen: In der geschlossenen Gondel wird keiner nass, im Zug 
 }));
 test('Sprüche: Keiner ruft auf einer Fahrt zweimal dasselbe', mit(() => {
   for (const x of ['inka', 'dive', 'mlc']) { const T = an(BAHNEN[x], { team: ['christian'] }), F = T.los(), l = []; let alt = null; T.fahre(120, () => { const s = zustand().spruch; if (s && s !== alt) { alt = s; l.push(s.t); } return F.fertig; }); assert.ok(l.length >= 2, x); assert.equal(new Set(l).size, l.length, `${x}: ${l.join(' | ')}`); }
+}));
+test('Kartenwechsel: Schon das erste Bild draußen zeigt die Bahn, nicht die Stelle, an der die Gruppe abgesetzt ist', mit(() => {
+  let n = 0; for (const b of ALLE.filter(b => b.halle !== 'park' && b.drin)) { const T = an(b), F = T.los(); let v0 = T.v; T.fahre(170, () => {
+    if (!T.welt.akt || F.fertig) return true; if (v0 === T.v) return false; v0 = T.v; if (T.karte !== 'park') return false;
+    const p = T.v.ebene.blick(); assert.ok(p, b.x); n++; T.schritt(20); const q = T.v.ebene.blick(); assert.ok(weitVon(p, q) < 4, `${b.x}: ${weitVon(p, q).toFixed(1)} Felder Sprung`); return true; }); }
+  assert.ok(n >= 3, `${n} Bahnen geprüft`);
 }));
 test('Kartenwechsel: Verfällt er, weil gerade eine andere Karte lädt, bittet die Fahrt nach vier Sekunden noch einmal darum und hängt nicht fest', () => {
   const F = neueFahrt(BAHNEN.turm, ['christian']), wuensche = () => F.post.filter(p => p.art === 'karte').length; fahre(F, 3000, { karte: 'park-leuchtturm' }); assert.equal(wuensche(), 1); fahre(F, 3000, { karte: 'park-leuchtturm' }); assert.equal(wuensche(), 2); assert.equal(F.sek, 0);
