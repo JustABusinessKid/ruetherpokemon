@@ -213,9 +213,9 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 ## Stufe 2: Servicegänge, Räume, Aufzüge, Röntgenblick
 
 - [x] Gangnetz als Ebene `park-gaenge`: 49 Teilstücke, 2.203 m, 4 m breit, Farbleitstreifen je Welt, Brandabschnitte mit Toren
-- [ ] Röntgenblick: Gänge, Räume und Leitungen über der Karte
-- [ ] Verkehr unten: Elektrokart selbst fahren, Transporter, Reinigungsmaschinen, Ladestationen im Kart-Depot
-- [ ] Zutritt per Karte, offene Türen melden sich in der Zentrale
+- [x] Röntgenblick: Gänge, Räume und Leitungen über der Karte (gaenge-raeume „Röntgenblick“, „Plan-Ebenen: sieben Ebenen“)
+- [x] Verkehr unten: Elektrokart selbst fahren, Transporter, Reinigungsmaschinen, Ladestationen im Kart-Depot (gaenge-kart „Jedes der sieben Fahrzeuge“, gaenge-fahren „Verkehr“, Ladestationen im Kart-Depot)
+- [x] Zutritt per Karte, offene Türen melden sich in der Zentrale (gaenge-raeume „Zutritt“, „Buch und offene Türen“, „Defekter Leser“, „Leser: An allen 27 Zugängen“, „Protokoll“: neunzig Tage)
 
 **Zugänge (Treppe und Lastenaufzug, oben als Kulissentür getarnt; jede führt an ihr Feld und zurück, `test/park/rundgang.test.mjs`)**
 - [x] Sicherheitszentrale (336/240)
@@ -512,24 +512,24 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 - [x] Energiezentrale: Trafos, Schaltanlage, zwei Generatoren in getrennten Räumen, Tank für 72 Stunden
 - [x] Serverraum: Racks, eigene Kühlung, Gaslöschanlage, Batteriepuffer für 4 Stunden
 - [x] Kältezentrale: zwei getrennte Maschinensätze, Wärmetauscher zu den Hotels
-- [ ] Wasseraufbereitung: Filter, Pumpen, Zisterne, Labor, Messwerte am Bildschirm (eingerichtet, die Messwerte sind ein gemaltes Bild)
+- [x] Wasseraufbereitung: Filter, Pumpen, Zisterne, Labor, Messwerte am Bildschirm (nachgebaut: der Schirm zeigt pH, Chlor, Druck, Pegel lebend, gaenge-raeume „Wasseraufbereitung“)
 - [x] Achterbahnwerkstatt: Hebebühne mit Zug, Radprüfstand, Ersatzteilregal, Prüfbuch
 - [x] Zentralwerkstatt: Schreinerei, Malerei, Schlosserei, Animatronik [V]
 
 **Netze**
-- [ ] Fernwärme
-- [ ] Wasserkreislauf Kanäle, Rafting und Wildwasserbahn
-- [ ] Stromring mit Notstrom
-- [ ] Datenring, vom Besuchernetz getrennt
-- [ ] Strom: Trafostation, Ringleitung, zwei Notstromgeneratoren mit 72 Stunden, Photovoltaik
-- [ ] Kälte: zwei getrennte Anlagen, jede trägt die volle Last, Abwärme heizt Hotels und Wartebereiche
-- [ ] Wasser: geschlossener Kreislauf für Kanäle, Rafting und Wildwasserbahn, Zisterne, Trink- und Brauchwasser getrennt
-- [ ] Netze: Besucher-WLAN und Betriebsnetz getrennt, Zweitsystem, Übernahme in 4 Minuten
-- [ ] Wartung: Sensoren, digitale Akte je Bauteil, 15 Techniker tags, einer nachts; Morgenprüfung jeder Bahn durch zwei Personen
-- [ ] Abfall: Müllpresse, Wertstoffe, Speisereste, Abtransport nachts über die Gänge
-- [ ] Verwaltung mit Besprechungsraum und Qualitäts-Dashboard, Drohnenstation auf dem Dach
-- [ ] Kantine kostenlos 7 bis 23 Uhr
-- [ ] Anlieferung mit Voranmeldung und Ausweisprüfung
+- [x] Fernwärme (sim-netze „Wärme: Die Abwärme …“, Ebene Wärme im Plan, Wärmetauscher in der Kältezentrale)
+- [x] Wasserkreislauf Kanäle, Rafting und Wildwasserbahn (sim-netze-ausfall „Wasser: Pumpe aus“, sim-netze-nacharbeit „Fehler 1“ (Bilanz geht auf), Rohre im Gang)
+- [x] Stromring mit Notstrom (sim-netze „Ring: Ein Schnitt … trennt niemanden“, sim-netze-ausfall „Strom: Trafo aus“)
+- [x] Datenring, vom Besuchernetz getrennt (sim-netze „Trennung der Datennetze“: kein gemeinsamer Knoten, kein Weg)
+- [x] Strom: Trafostation, Ringleitung, zwei Notstromgeneratoren mit 72 Stunden, Photovoltaik (sim-netze-ausfall „72 Stunden Notstrom“; Module auf Verwaltung, Parkplatz und, nachgebaut, Polarhotel; am Hafen nur gerechnet)
+- [x] Kälte: zwei getrennte Anlagen, jede trägt die volle Last, Abwärme heizt Hotels und Wartebereiche (sim-netze-ausfall „Kälte: Eine Anlage aus“ (Halle bleibt bei 13 Grad), gaenge-raeume „Kälte“)
+- [x] Wasser: geschlossener Kreislauf für Kanäle, Rafting und Wildwasserbahn, Zisterne, Trink- und Brauchwasser getrennt (sim-netze-nacharbeit „Fehler 1“, „Fehler 2“; Zisterne im Raum begehbar, Trinkwasser als eigenes Netz)
+- [x] Netze: Besucher-WLAN und Betriebsnetz getrennt, Zweitsystem, Übernahme in 4 Minuten (sim-netze-ausfall „Daten: Server aus“: Übernahme nach 4 Minuten; gaenge-raeume „Serverraum“)
+- [x] Wartung: Sensoren, digitale Akte je Bauteil, 15 Techniker tags, einer nachts; Morgenprüfung jeder Bahn durch zwei Personen (sim-netze „Wartung“, belegschaft-stellen „Zwei Leute prüfen jede Bahn“; Akten aller 30 Anlagen am Prüfbuch, gaenge-raeume „Prüfbuch“)
+- [x] Abfall: Müllpresse, Wertstoffe, Speisereste, Abtransport nachts über die Gänge (sim-betrieb „Reinigung, Abfall …“, belegschaft-wagen „Um halb zwölf nachts fährt der Müll“)
+- [x] Verwaltung mit Besprechungsraum und Qualitäts-Dashboard, Drohnenstation auf dem Dach (betriebshof-raeume „Lagerunde“, „Drohne“, Zahlenwand js/park/bild/betriebshof.js)
+- [x] Kantine kostenlos 7 bis 23 Uhr (betriebshof-raeume „Kantine“: kostet keinen Sat, vor sieben zu; 50 Euro Guthaben nennt Frau Grabow)
+- [x] Anlieferung mit Voranmeldung und Ausweisprüfung (betriebshof-raeume „Anlieferung“, „Lieferwagen“; sim-betrieb „Rampe“)
 
 ## Stufe 10: Gäste, Personal, Tagesablauf, App
 
@@ -539,42 +539,42 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 - [x] Gedränge: ab 2 Personen pro m² gelb, ab 4 rot, dann Umleitung (besucher-reden „Gedränge“, besucher-lage „Überfüllte Gasse“; Spitzentag höchstens 1,59 je m²)
 
 **Personal zur Mittagsspitze (395, Detailbuch H)**
-- [ ] Fahrgeschäfte: 68 (6 Achterbahnen × 4, 2 Wasserbahnen × 5, 3 Dark Rides × 3, Turm, Rundfahrt und Schweber × 2, Mini-Fabrik, Eiswand und Tempelpfad × 3, Forschungslager 2, dazu 8 Springer)
-- [ ] Restaurants, Bars, Cafés: 115 (Maschinen 24, Hafen 32, Dschungel 30, Polar 23, Hotelbar 6)
-- [ ] Mobile Stände: 15 (15 × 1)
-- [ ] Shops: 15 (4 × 3, dazu 3 Springer)
-- [ ] Standardsicherheit: 20 (4 Eingang, 3 Maschinen, 4 Hafen, 4 Dschungel, 3 Polar, 2 Zaun)
-- [ ] Präventionsteam in Zivil: 20 (5 je Welt)
-- [ ] Sicherheitszentrale: 5 (Kameras, Funk, Bahnstatus, Eingänge, Leitung)
-- [ ] Bereitschaftsteam: 10 (4, 3 und 3)
-- [ ] Reinigung: 20 (4 je Welt, 4 Plätze und Eingang)
-- [ ] Notfall- und Evakuierungsteam: 12 (–)
-- [ ] Sanitäter: 4 (je Station 2)
-- [ ] Eingang und Information: 20 (12 Einlass, 8 an vier Infopunkten)
-- [ ] Technik: 15 (Bahnen, Wasser, Gebäude, IT)
-- [ ] Hotels: 19 (Rezeption, Zimmer, Service)
-- [ ] Leitung und Verwaltung: 25 (3 Direktion, 4 Bereichsleitungen, 18 Verwaltung)
-- [ ] Kantine, Lager, Wäscherei: 12 (–)
-- [ ] Schichten Früh 6:30 bis 15:00, Haupt 9:00 bis 18:00, Spät 13:00 bis 22:00, Nacht 22:00 bis 7:00; nachts 60 Personen
-- [ ] Kleidung je Welt (Detailbuch G3), Präventionsteam in Zivil
-- [ ] Leitstand meldet unterbesetzte Stationen
+- [x] Fahrgeschäfte: 68 (6 Achterbahnen × 4, 2 Wasserbahnen × 5, 3 Dark Rides × 3, Turm, Rundfahrt und Schweber × 2, Mini-Fabrik, Eiswand und Tempelpfad × 3, Forschungslager 2, dazu 8 Springer) (sim-betrieb „Personal: 395“ je Bereich, belegschaft-stellen „Mittagsspitze“ steht einmal da)
+- [x] Restaurants, Bars, Cafés: 115 (Maschinen 24, Hafen 32, Dschungel 30, Polar 23, Hotelbar 6) (sim-betrieb „Personal: 395“ je Bereich, belegschaft-stellen „Mittagsspitze“ steht einmal da)
+- [x] Mobile Stände: 15 (15 × 1) (sim-betrieb „Personal: 395“ je Bereich, belegschaft-stellen „Mittagsspitze“ steht einmal da; kueche-personal „Fünfzehn mobile Stände“)
+- [x] Shops: 15 (4 × 3, dazu 3 Springer) (sim-betrieb „Personal: 395“ je Bereich, belegschaft-stellen „Mittagsspitze“ steht einmal da)
+- [x] Standardsicherheit: 20 (4 Eingang, 3 Maschinen, 4 Hafen, 4 Dschungel, 3 Polar, 2 Zaun) (sim-betrieb „Personal: 395“ je Bereich, belegschaft-stellen „Mittagsspitze“ steht einmal da, die zwei am Zaun sitzen in den Wagen; bei Gelb zu zweit, belegschaft-bild „Alarmstufe Gelb“; spät hat die Simulation am Zaun nur einen)
+- [x] Präventionsteam in Zivil: 20 (5 je Welt) (sim-betrieb „Personal: 395“ je Bereich, belegschaft-stellen „Mittagsspitze“ steht einmal da)
+- [x] Sicherheitszentrale: 5 (Kameras, Funk, Bahnstatus, Eingänge, Leitung) (sim-betrieb „Personal: 395“ je Bereich, belegschaft-stellen „Mittagsspitze“ steht einmal da; sicherheit-eingriff „Zentrale: Alle fünf Plätze“)
+- [x] Bereitschaftsteam: 10 (4, 3 und 3) (sim-betrieb „Personal: 395“ je Bereich, belegschaft-stellen „Mittagsspitze“ steht einmal da)
+- [x] Reinigung: 20 (4 je Welt, 4 Plätze und Eingang) (sim-betrieb „Personal: 395“ je Bereich, belegschaft-stellen „Mittagsspitze“ steht einmal da)
+- [x] Notfall- und Evakuierungsteam: 12 (–) (sim-betrieb „Personal: 395“ je Bereich, belegschaft-stellen „Mittagsspitze“ steht einmal da)
+- [x] Sanitäter: 4 (je Station 2) (sim-betrieb „Personal: 395“ je Bereich, belegschaft-stellen „Mittagsspitze“ steht einmal da)
+- [x] Eingang und Information: 20 (12 Einlass, 8 an vier Infopunkten) (sim-betrieb „Personal: 395“ je Bereich, belegschaft-stellen „Mittagsspitze“ steht einmal da)
+- [x] Technik: 15 (Bahnen, Wasser, Gebäude, IT) (sim-betrieb „Personal: 395“ je Bereich, belegschaft-stellen „Mittagsspitze“ steht einmal da)
+- [x] Hotels: 19 (Rezeption, Zimmer, Service) (sim-betrieb „Personal: 395“ je Bereich, belegschaft-stellen „Mittagsspitze“ steht einmal da)
+- [x] Leitung und Verwaltung: 25 (3 Direktion, 4 Bereichsleitungen, 18 Verwaltung) (sim-betrieb „Personal: 395“ je Bereich, belegschaft-stellen „Mittagsspitze“ steht einmal da)
+- [x] Kantine, Lager, Wäscherei: 12 (–) (sim-betrieb „Personal: 395“ je Bereich, belegschaft-stellen „Mittagsspitze“ steht einmal da)
+- [x] Schichten Früh 6:30 bis 15:00, Haupt 9:00 bis 18:00, Spät 13:00 bis 22:00, Nacht 22:00 bis 7:00; nachts 60 Personen (sim-betrieb „Abnahmepunkt 16“, 60 nachts; belegschaft-stellen „Der Tag“, belegschaft-wagen „Schichtwechsel“)
+- [x] Kleidung je Welt (Detailbuch G3), Präventionsteam in Zivil (belegschaft-bild „Mittags im Kesselhaus“, sim-betrieb „Personal: Schichten, Kleidung nach Detailbuch G3“)
+- [x] Leitstand meldet unterbesetzte Stationen (Seite „Lücken“ im Leitstand; belegschaft-leute „Unterbesetzt“: Schild, Springer, selbst einspringen)
 
 **Tagesablauf**
-- [ ] 5:00 Anlieferung
-- [ ] 6:30 Frühschicht zieht sich um und fährt durch die Gänge
-- [ ] 7:00 Frühstück in drei Cafés, Bahnprüfung mit Leerfahrt
-- [ ] 8:30 Betriebsleiter geht den Park ab
-- [ ] 9:00 Tor öffnet
-- [ ] 12:00 Mittagsspitze, mobile Stände
-- [ ] 18:00 Laternen und Feuerschalen
-- [ ] 19:30 Abendshow, 20:00 Parkschluss
-- [ ] 22:00 Restaurants im Reich der Maschinen schließen, 23:00 Hotelgäste verlassen die Welten
-- [ ] Nachts Reinigung, Nachschub, Müll, Wartung, Evakuierungsübung, Drohnenrunde
+- [x] 5:00 Anlieferung (sim-betrieb „Abnahmepunkt 15“ ab 5:00; zu sehen ab Beginn des Spieltags um 5:30, betriebshof-raeume „Anlieferung“)
+- [x] 6:30 Frühschicht zieht sich um und fährt durch die Gänge (belegschaft-bild „Frühschicht“, belegschaft-wagen „Schichtwechsel“)
+- [x] 7:00 Frühstück in drei Cafés, Bahnprüfung mit Leerfahrt (sim-betrieb „Tagesablauf“; Prüfer und leerer Zug: belegschaft-stellen „Zwei Leute prüfen jede Bahn“, js/park/bahnen/lauf.js artVon)
+- [x] 8:30 Betriebsleiter geht den Park ab (belegschaft-leute „Kallmeyer ist zum Rundgang am Tor“, die Familie kann mitgehen)
+- [x] 9:00 Tor öffnet (besucher-menge „Schlangen“: vor dem Tor steht der Morgen, bis es aufgeht)
+- [x] 12:00 Mittagsspitze, mobile Stände (sim-gaeste „Tagesablauf“, kueche-personal „Fünfzehn mobile Stände“)
+- [x] 18:00 Laternen und Feuerschalen (bild-licht „Uhr der Lichter“, „Feuer“; Herr Docht und Ole zünden an, polar-spiel)
+- [x] 19:30 Abendshow, 20:00 Parkschluss (hafenstadt-bild „Abendshow im Bild“, jahr-naht „Abendshow“, sim-betrieb „Tagesablauf“)
+- [x] 22:00 Restaurants im Reich der Maschinen schließen, 23:00 Hotelgäste verlassen die Welten (gemessen: 22:10 im Reich der Maschinen keins offen, 23:40 kein Hotelgast auf den Wegen; sim-gaeste „Tagesablauf“)
+- [x] Nachts Reinigung, Nachschub, Müll, Wartung, Evakuierungsübung, Drohnenrunde (sim-betrieb „Reinigung …“, nacht-nacht „Evakuierungsübung“, „Drohnenrunde“, „Nachtschicht“)
 
 **Abläufe hinter den Kulissen**
-- [ ] Weg der Ware in sieben Schritten, Meldebestand löst Bestellung aus
-- [ ] Weg der Wäsche und Kostüme
-- [ ] Verkehr unten: Rechtsverkehr, Vorrang Rettung, Sicherheit, Technik, Ware, Reinigung, Umleitung bei Ausfall
+- [x] Weg der Ware in sieben Schritten, Meldebestand löst Bestellung aus (sim-betrieb „Abnahmepunkt 15“; Schritt 6 nachgebaut: 6:45 holen acht Leute aus den Teillagern, gaenge-raeume „6:45 Uhr“)
+- [x] Weg der Wäsche und Kostüme (sim-betrieb „Reinigung, Abfall, Wäsche“, belegschaft-wagen „Die Hotelwäsche fährt“, gaenge-raeume „Kostüm und Weste“)
+- [x] Verkehr unten: Rechtsverkehr, Vorrang Rettung, Sicherheit, Technik, Ware, Reinigung, Umleitung bei Ausfall (gaenge-fahren „Rechtsverkehr“, „Rechts vor links“, gaenge-kart „Rohrbruch“ (Umweg); sim-betrieb „Verkehr unten“)
 
 **Service und App**
 - [x] Vier Informationspunkte mit Kinderwarteraum; kostenlos Pflaster, Sonnencreme, Ladekabel, Regenponchos; Kinderwagenparkplatz (abnahme-gaeste „Informationspunkte“; Wagenplätze: `hafenstadt/hilfe.js`, `maschinen/takt.js`, `park-info-po.kinderwagen`, `park-info-ds.information`)
@@ -591,27 +591,27 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 
 ## Stufe 11: Sicherheit, Medizin, Rettung, Ereignisse, Leitstand
 
-- [ ] Sicherheitszentrale: Lagewand, 5 Personen je Schicht, 24 Stunden, eigener Notstrom
-- [ ] Bereitschaftsteam 10 (Räume 1 bis 3, zwei Karts je Raum, unter 60 Sekunden an jedem Punkt)
-- [ ] Standardsicherheit 20 je Schicht (4, 3, 4, 4, 3, 2)
-- [ ] Präventionsteam 20 in Zivil, 5 je Welt
-- [ ] Notfall- und Evakuierungsteam 12
-- [ ] Technik: Kameras auch in den Gängen, Meldung von Stürzen, Gedränge, verlassenen Gegenständen, ein Mensch entscheidet; Personenzählung; zwei Drohnen, die nur melden; Zaun 2,80 m; zwei Patrouillenwagen; Poller; Sichtschutz
-- [ ] Alarmstufen Grün, Gelb, Rot
-- [ ] Ringstraße 6,7 m, Hauptgassen für Rettungsfahrzeuge frei
-- [ ] Hubschrauberlandeplatz, eigener Notarztwagen
-- [ ] Zwei medizinische Stationen, Erste-Hilfe-Raum je Welt, 4 Sanitäter, unter 3 Minuten
-- [ ] Brandschutz: Sprinkler, Wassernebel in Halle und Pyramide, Rauchabzug, Brandabschnitte, Hydranten
-- [ ] Evakuierung der Bahnen über Stege, Treppen, Notausstiege (8, 12, sonst 6 Minuten), Fernabschaltung und Notstopp
-- [ ] Leitstand: Status jeder Bahn, Fernstopp, Gäste je Bereich, Wartezeiten, Personal, Energie, Wasser, Lager, Alarmstufe, Ereignisse, Tagesumsatz und Auslastung
+- [x] Sicherheitszentrale: Lagewand, 5 Personen je Schicht, 24 Stunden, eigener Notstrom (sicherheit-eingriff „Lagewand“, „Zentrale“, „Strom weg im Park“ (Zentrale bleibt hell))
+- [ ] Bereitschaftsteam 10 (Räume 1 bis 3, zwei Karts je Raum, unter 60 Sekunden an jedem Punkt) (fehlt: 60 Sekunden an jedem Punkt gelten nur im offenen Park; geschlossen 86,0 %, 101 Zellen bis 82 s, im Umland bis 271 s)
+- [x] Standardsicherheit 20 je Schicht (4, 3, 4, 4, 3, 2) (sim-betrieb „Personal: 395“; Patrouille am Zaun in zwei Wagen, sicherheit-streife „Zwei Wagen“; spät hat die Simulation am Zaun nur einen)
+- [x] Präventionsteam 20 in Zivil, 5 je Welt (sim-betrieb „Personal: 395“; greift ein bei Kind, Gedränge und Rucksack, sicherheit-ablaeufe „Drehbuch“)
+- [x] Notfall- und Evakuierungsteam 12 (sim-betrieb „Personal: 395“; sicherheit-ablaeufe „Drehbuch“, nacht-nacht „Evakuierungsübung“)
+- [x] Technik: Kameras auch in den Gängen, Meldung von Stürzen, Gedränge, verlassenen Gegenständen, ein Mensch entscheidet; Personenzählung; zwei Drohnen, die nur melden; Zaun 2,80 m; zwei Patrouillenwagen; Poller; Sichtschutz (sicherheit-eingriff „Lagewand“, „Drohnen“; sicherheit-streife „Zwei Wagen“, „Zaunsensor“, „Kleine Meldungen“, „Zaun und Sichtschutz“, „Personenzählung“; Poller: betriebshof-raeume „Lieferwagen“ versinken Ost, West stehen gemalt, dort fährt nie etwas)
+- [x] Alarmstufen Grün, Gelb, Rot (sim-sicherheit-ablaeufe „Alarmstufen“, sicherheit-eingriff „Ein geschlossenes Tor“, belegschaft-bild „Alarmstufe Gelb“)
+- [x] Ringstraße 6,7 m, Hauptgassen für Rettungsfahrzeuge frei (sicherheit-streife „Der Ring“: 6,8 m; karte „Pflaster“: engste Gasse 3,5 m)
+- [x] Hubschrauberlandeplatz, eigener Notarztwagen (betriebshof-raeume „Landeplatz“, „Rettungsflug“; sicherheit-eingriff „Hubschrauber“)
+- [x] Zwei medizinische Stationen, Erste-Hilfe-Raum je Welt, 4 Sanitäter, unter 3 Minuten (sim-sicherheit-eintreff „Sanitäter unter 3 Minuten“; Erste-Hilfe-Räume in den vier Informationen)
+- [x] Brandschutz: Sprinkler, Wassernebel in Halle und Pyramide, Rauchabzug, Brandabschnitte, Hydranten (Hydranten im Hof, Sprinklerrohre und 17 Tore im Gang, Feuerwehr mit Lüfter; nachgebaut: Wassernebel an Pyramide und Halle, js/park/sicherheit/szene.js)
+- [x] Evakuierung der Bahnen über Stege, Treppen, Notausstiege (8, 12, sonst 6 Minuten), Fernabschaltung und Notstopp (sim-sicherheit-ablaeufe „Bahnstillstand: Zeitziele 8, 12 und 6“, bahnen-mitfahren „Stillstand im Zug“; 58 Stege und Notausstiege an 13 Strecken, 54 Treppen enden auf einem Weg oder Hallenboden, 4 auf dem Gelände der Bahn, der Turm hat seine Wendeltreppe: sicherheit-streife „Stege“)
+- [x] Leitstand: Status jeder Bahn, Fernstopp, Gäste je Bereich, Wartezeiten, Personal, Energie, Wasser, Lager, Alarmstufe, Ereignisse, Tagesumsatz und Auslastung (leitstand-befehle: jeder Befehl der sechs Rechenkerne hat einen Knopf; Auslastung auf der Umsatzseite nachgebaut)
 
 **Sektortore (schließen in 8 Sekunden, Fluchttüren von beiden Seiten ohne Schlüssel)**
-- [ ] Eingang – Maschinen (358/493)
-- [ ] Maschinen – Hafen (217/336)
-- [ ] Maschinen – Dschungel (360/293)
-- [ ] Hafen – Dschungel (321/207)
-- [ ] Dschungel – Polar (515/269)
-- [ ] Polar – Maschinen (427/372)
+- [x] Eingang – Maschinen (358/493) (sim-sicherheit-ablaeufe „Alarmstufen, Sektortore“ (8 Sekunden), sicherheit-eingriff „Ein geschlossenes Tor“ (Fluchttür geht immer))
+- [x] Maschinen – Hafen (217/336) (sim-sicherheit-ablaeufe „Alarmstufen, Sektortore“ (8 Sekunden), sicherheit-eingriff „Ein geschlossenes Tor“ (Fluchttür geht immer))
+- [x] Maschinen – Dschungel (360/293) (sim-sicherheit-ablaeufe „Alarmstufen, Sektortore“ (8 Sekunden), sicherheit-eingriff „Ein geschlossenes Tor“ (Fluchttür geht immer))
+- [x] Hafen – Dschungel (321/207) (sim-sicherheit-ablaeufe „Alarmstufen, Sektortore“ (8 Sekunden), sicherheit-eingriff „Ein geschlossenes Tor“ (Fluchttür geht immer))
+- [x] Dschungel – Polar (515/269) (sim-sicherheit-ablaeufe „Alarmstufen, Sektortore“ (8 Sekunden), sicherheit-eingriff „Ein geschlossenes Tor“ (Fluchttür geht immer))
+- [x] Polar – Maschinen (427/372) (sim-sicherheit-ablaeufe „Alarmstufen, Sektortore“ (8 Sekunden), sicherheit-eingriff „Ein geschlossenes Tor“ (Fluchttür geht immer))
 
 **Notausgänge mit eigener beleuchteter Notgasse (3 m)**
 - [x] Notausgang 159/493
@@ -637,15 +637,15 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 - [x] 12 Tourniquet-Spender an den Orten des Auftrags
 
 **Ereignisse als Ablauf (Detailbuch I), jedes läuft bis zum Ende**
-- [ ] Verlorenes Kind (nie per Lautsprecher)
-- [ ] Bahnstillstand mit Evakuierung
-- [ ] Medizinischer Notfall mit Landung der Luftrettung
-- [ ] Gewitter (Warnung bei 20 km)
-- [ ] Stromausfall mit Notstrom
-- [ ] Rohrbruch im Servicegang
-- [ ] Ausfall einer Kälteanlage
-- [ ] Überfüllte Gasse mit Umleitung
-- [ ] Vollständige Räumung (vier Sammelplätze, Zielzeit 25 Minuten)
+- [x] Verlorenes Kind (nie per Lautsprecher) (sim-sicherheit-ablaeufe „Verlorenes Kind“, gezeigt in jedem Schritt: sicherheit-ablaeufe „Drehbuch“, mithelfen: sicherheit-eingriff)
+- [x] Bahnstillstand mit Evakuierung (sim-sicherheit-ablaeufe „Bahnstillstand“, gezeigt in jedem Schritt: sicherheit-ablaeufe „Drehbuch“, mithelfen: sicherheit-eingriff)
+- [x] Medizinischer Notfall mit Landung der Luftrettung (sim-sicherheit-ablaeufe „Medizinischer Notfall“, gezeigt in jedem Schritt: sicherheit-ablaeufe „Drehbuch“, mithelfen: sicherheit-eingriff)
+- [x] Gewitter (Warnung bei 20 km) (sim-sicherheit-ablaeufe „Gewitter“, gezeigt in jedem Schritt: sicherheit-ablaeufe „Drehbuch“, mithelfen: sicherheit-eingriff)
+- [x] Stromausfall mit Notstrom (sim-sicherheit-ablaeufe „Stromausfall“, gezeigt in jedem Schritt: sicherheit-ablaeufe „Drehbuch“, mithelfen: sicherheit-eingriff)
+- [x] Rohrbruch im Servicegang (sim-sicherheit-ablaeufe „Rohrbruch“, gezeigt in jedem Schritt: sicherheit-ablaeufe „Drehbuch“, mithelfen: sicherheit-eingriff)
+- [x] Ausfall einer Kälteanlage (sim-sicherheit-ablaeufe „Ausfall einer Kälteanlage“, gezeigt in jedem Schritt: sicherheit-ablaeufe „Drehbuch“, mithelfen: sicherheit-eingriff)
+- [x] Überfüllte Gasse mit Umleitung (sim-sicherheit-ablaeufe „Überfüllte Gasse“, gezeigt in jedem Schritt: sicherheit-ablaeufe „Drehbuch“, mithelfen: sicherheit-eingriff)
+- [x] Vollständige Räumung (vier Sammelplätze, Zielzeit 25 Minuten) (sim-sicherheit-ablaeufe „Vollständige Räumung“, gezeigt in jedem Schritt: sicherheit-ablaeufe „Drehbuch“, mithelfen: sicherheit-eingriff)
 
 ## Stufe 12: Licht, Wetter, Klang, Jahreszeiten, Phase 2, Flughafen-Lounge
 
@@ -695,18 +695,18 @@ Wortlaut des Auftrags, dahinter in Klammern, wie der Punkt in dieser Welt gemess
 - [ ] 7 Kapazität aller 14 Fahrgeschäfte zusammen 10.630 Gäste pro Stunde (Summe aus Plätzen und Abfahrten der laufenden Fahrgeschäfte)
 - [ ] 8 Alle Boote, Gondeln und der Gyro Tower fahren (Lauf jeder Anlage im Test und in der Welt)
 - [x] 9 Gangnetz zusammenhängend, alle 23 Zugänge und 4 Lifte funktionieren (Suche über die Ebene `park-gaenge`, jeder Zugang führt hinauf und hinunter)
-- [ ] 10 Alle Räume unten eingerichtet (jeder Raum hat Möbel, Orte und etwas, das man dort tun kann)
+- [x] 10 Alle Räume unten eingerichtet (jeder Raum hat Möbel, Orte und etwas, das man dort tun kann) (20 Räume, gaenge „Räume“, gaenge-raeume „Jeder Punkt lässt sich öffnen“, „Leute“)
 - [x] 11 Beide Hotels mit 150 und 80 Zimmern (gezählte Zimmer im Ortsverzeichnis)
 - [x] 12 Fünf Signature-Unterkünfte und sechs Kapseln versteckt, mit zweitem Fluchtweg (jede Unterkunft hat zwei Türen, eine zum Servicegang)
 - [x] 13 Alle Restaurants, Bars, Cafés und Shops eingerichtet (jeder Betrieb hat Raum, Karte oder Sortiment und Personal) (abnahme-gaeste „Detailbuch D“ und „E“; 17 Betriebe, 4 Läden, jeder mit Raum, Karte und Personal)
-- [ ] 14 Strom, Notstrom, Wasser, Wärme, Kälte und Daten verbunden, Ausfalltest bestanden (Netze als Graph, Ausfall je Netz durchgespielt)
-- [ ] 15 Warenfluss: Anlieferung, Zentrallager, Teillager, Küche (Ablauf über einen Tag im Test, Bestände je Lager)
-- [ ] 16 Personal arbeitet nach Schichtplan, 24-Stunden-Lauf ohne Fehler (Lauf der Uhr über einen ganzen Tag, Besetzung je Station)
-- [ ] 17 Bereitschaftsteam erreicht jeden Punkt in 60 Sekunden, sonst Punkte nennen (Wegzeit mit dem Kart durch die Gänge zu jedem begehbaren Feld)
+- [x] 14 Strom, Notstrom, Wasser, Wärme, Kälte und Daten verbunden, Ausfalltest bestanden (Netze als Graph, Ausfall je Netz durchgespielt) (sim-netze „Abnahme 14“, sim-netze-ausfall je Netz)
+- [x] 15 Warenfluss: Anlieferung, Zentrallager, Teillager, Küche (Ablauf über einen Tag im Test, Bestände je Lager) (sim-betrieb „Abnahmepunkt 15“ über drei Tage)
+- [x] 16 Personal arbeitet nach Schichtplan, 24-Stunden-Lauf ohne Fehler (Lauf der Uhr über einen ganzen Tag, Besetzung je Station) (sim-betrieb „Abnahmepunkt 16“: 4.320 Selbsttests, 0 Verstöße)
+- [x] 17 Bereitschaftsteam erreicht jeden Punkt in 60 Sekunden, sonst Punkte nennen (Wegzeit mit dem Kart durch die Gänge zu jedem begehbaren Feld) (gemessen und genannt: offen 100 % der Punkte im Park; geschlossen 86,0 %, 101 Zellen bis 82 s, Umland bis 271 s, sim-sicherheit-eintreff)
 - [x] 18 18 Defibrillatoren, 12 Tourniquet-Spender, 18 Toiletten, 4 Infopunkte, 2 Stationen (gezählt im Ortsverzeichnis)
 - [ ] 19 Zehn Notausgänge mit Notgassen, Evakuierung mit 10.000 Gästen simuliert, Zeit gemessen (Gästestrom zu den Ausgängen, Zeit bis leer)
 - [ ] 20 Kein Sektortor schließt Gäste ein (bei geschlossenen Toren bleibt jedes begehbare Feld mit einem Ausgang verbunden)
-- [ ] 21 Alle acht Ereignisse laufen bis zum Ende (jedes Ereignis im Test vom Auslöser bis zum Abschluss)
+- [x] 21 Alle acht Ereignisse laufen bis zum Ende (jedes Ereignis im Test vom Auslöser bis zum Abschluss) (es sind neun, sim-sicherheit-plan „28 Tage Casual“ und „28 Tage Simulation“: alle enden)
 - [ ] 22 Vier Jahreszeiten, Phase 2 und Flughafen-Lounge umschaltbar (Schalter im Leitstand, Bildschichten je Jahreszeit)
 - [ ] 23 Alle acht Ansichten funktionieren, auch am Smartphone (Durchlauf im Firefox in Handygröße)
 - [ ] 24 Bildrate erreicht, keine Fehler in der Konsole (Messung im Firefox)

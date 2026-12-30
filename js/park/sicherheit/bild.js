@@ -30,6 +30,7 @@ const GEMALT = {
   rauch(g, c, o, x, y) { const n = Math.round(12 + 10 * o.stark); for (let i = 0; i < n; i++) { const p = ((sanft() ? 0.3 : c.t / 5200) + i / n) % 1, r = (12 + 30 * p) * (0.7 + 0.3 * o.stark), a = 0.62 * Math.min(1, p * 5) * (1 - p) * Math.min(1, 0.5 + o.stark / 2), d = o.warm ? [58, 54, 56] : [128, 130, 136]; g.fillStyle = `rgba(${d.map(v => v + Math.round(40 * p)).join()},${a.toFixed(2)})`; g.beginPath(); g.arc(x + (rnd(i, 1) - 0.5) * 60 + Math.sin(i + p * 4) * 10 + p * 46, y - p * 170 * (0.6 + 0.4 * o.stark), r, 0, 7); g.fill(); } if (o.warm) { g.fillStyle = `rgba(255,140,50,${0.16 + (sanft() ? 0 : 0.05 * Math.sin(c.t / 190))})`; g.beginPath(); g.ellipse(x, y - 4, 40, 20, 0, 0, 7); g.fill(); } },
   frost(g, c, o, x, y) { for (let i = 0; i < 12 * o.stark; i++) { const p = ((sanft() ? 0.4 : c.t / 4200) + i / (12 * o.stark)) % 1; g.fillStyle = `rgba(232,246,255,${(0.34 * Math.min(1, p * 4) * (1 - p)).toFixed(2)})`; g.beginPath(); g.arc(x + (rnd(i, 8) - 0.5) * 50 + p * 22 * (rnd(i, 9) - 0.5), y - 8 + p * 26, 8 + 14 * p, 0, 7); g.fill(); } },
   tropfen(g, c, o, x, y) { const p = ((sanft() ? 0.95 : c.t / 1500) + o.i * 0.27) % 1; if (p < 0.8) R(g, '#CFEFFC', x, y - 90 + (p / 0.8) ** 2 * 100, 3, 6); else { g.strokeStyle = 'rgba(207,239,252,.8)'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y + 12, (p - 0.8) * 70, (p - 0.8) * 26, 0, 0, 7); g.stroke(); } g.fillStyle = 'rgba(70,120,150,.35)'; g.beginPath(); g.ellipse(x, y + 12, 15, 6, 0, 0, 7); g.fill(); },
+  rucksack(g, c, o, x, y) { schatten(g, x, y + 10, 30); R(g, '#1E2A22', x - 11, y - 18, 22, 28); R(g, '#C8503C', x - 9, y - 16, 18, 24); R(g, '#E0705A', x - 9, y - 16, 18, 5); R(g, '#8E3426', x - 6, y - 3, 12, 9); R(g, '#F2C94C', x - 1, y - 3, 3, 3); R(g, '#1E2A22', x - 4, y - 22, 8, 3); R(g, '#8E3426', x - 14, y - 10, 4, 14); if (takt3(c.t / 2, o.x)) { R(g, '#1E2A22', x - 4, y - 42, 8, 15); R(g, '#F2C94C', x - 2, y - 40, 4, 7); R(g, '#F2C94C', x - 2, y - 31, 4, 3); } },
   warnlicht(g, c, o, x, y) { const an = takt3(c.t, o.x); R(g, '#1E2A22', x - 6, y - 8, 12, 8); R(g, an ? '#FFC04A' : '#B8741E', x - 5, y - 19, 10, 11); R(g, an ? '#FFF1C4' : '#D8923A', x - 3, y - 17, 3, 5); },
 };
 const vorn = new Set(['rauch', 'strahl', 'frost', 'tropfen']); // Luft und Wasser liegen über den Leuten
@@ -42,7 +43,7 @@ function maleDing(g, c, o) {
 }
 
 // ---------- Fahrzeuge ----------
-function maleWagen(g, c, o) {
+export function maleWagen(g, c, o) {
   const im = bild(c, o.form), w = Math.atan2(o.wy, o.wx), x = o.px * T, y = o.py * T; if (!im) return;
   g.save(); g.translate(Math.round(x + 5), Math.round(y + 7)); g.rotate(w); g.fillStyle = 'rgba(16,20,30,.28)'; g.fillRect(-im.width / 2 + 3, -im.height / 2 + 4, im.width - 6, im.height - 8); g.restore();
   g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(w); if (o.wy !== 0 || o.wx < 0) g.imageSmoothingEnabled = true; g.drawImage(im, -im.width / 2, -im.height / 2);

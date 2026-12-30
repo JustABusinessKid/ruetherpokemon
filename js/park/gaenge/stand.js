@@ -4,8 +4,8 @@ import { park } from '../simwelt.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { TORE, FELD } from './netz.js';
 
-const LOG = 12;
-export const leer = () => ({ log: [], tore: {}, akku: {}, rempler: { tag: 0, n: 0 }, sperre: false, unten: false, fahrschule: false, schnell: 0, zu: {} });
+const TAGE = 90, LOG = 1000; // ponytail: Obergrenze nur, damit ein kaputter Spielstand nicht wächst (rund 70 kB); im Urlaub von 28 Tagen wären das 35 Türen am Tag
+export const leer = () => ({ log: [], tore: {}, akku: {}, rempler: { tag: 0, n: 0 }, sperre: false, unten: false, fahrschule: false, schnell: 0, zu: {}, leser: -1 });
 export const fach = s => (s.pakete.gaenge ||= leer());
 export const jetzt = l => l.tag * 1440 + Math.floor(l.min); // Urlaubsminuten, fortlaufend
 const zahl = (v, a, b, d = 0) => (Number.isFinite(v) && v >= a && v <= b ? v : d), wort = v => (typeof v === 'string' ? v.slice(0, 60) : ''), paare = (o, f) => Object.fromEntries(Object.entries(o && typeof o === 'object' && !Array.isArray(o) ? o : {}).slice(0, 40).map(([k, v]) => [k.slice(0, 40), f(v)]).filter(([, v]) => v != null));
@@ -13,10 +13,12 @@ export function clean(raw) {
   const r = raw && typeof raw === 'object' ? raw : {}, e = r.rempler && typeof r.rempler === 'object' ? r.rempler : {};
   return { log: (Array.isArray(r.log) ? r.log : []).filter(x => x && typeof x === 'object' && x.wo).slice(-LOG).map(x => ({ tag: zahl(x.tag, 0, 1e6), min: zahl(x.min, 0, 1800), wo: wort(x.wo), wer: wort(x.wer) })),
     tore: paare(r.tore, v => (Number.isFinite(v) && v > 0 && v < 1e9 ? v : null)), akku: paare(r.akku, v => (v && typeof v === 'object' ? { p: zahl(v.p, 0, 100, 100), ab: zahl(v.ab, 0, 1e9) } : null)),
-    rempler: { tag: zahl(e.tag, 0, 1e6), n: zahl(e.n, 0, 99) }, sperre: r.sperre === true, unten: r.unten === true, fahrschule: r.fahrschule === true, schnell: zahl(r.schnell, 0, 1e6), zu: paare(r.zu, v => (Number.isFinite(v) && v > 0 && v < 1e9 ? v : null)) };
+    rempler: { tag: zahl(e.tag, 0, 1e6), n: zahl(e.n, 0, 99) }, sperre: r.sperre === true, unten: r.unten === true, fahrschule: r.fahrschule === true, schnell: zahl(r.schnell, 0, 1e6), leser: zahl(r.leser, 0, 1e6, -1), /* Tag, an dem ihr den kaputten Leser selbst wieder hinbekommen habt */ zu: paare(r.zu, v => (Number.isFinite(v) && v > 0 && v < 1e9 ? v : null)) };
 }
-/** Durchgang am Kartenleser: Die Zentrale sieht die letzten zwölf */
-export function buche(s, l, wo) { const z = fach(s), a = z.log.at(-1); if (a?.wo === wo && a.tag === l.tag && l.min - a.min < 3) return; z.log.push({ tag: l.tag, min: Math.floor(l.min), wo, wer: 'Karte 0001, Eigentümer' }); if (z.log.length > LOG) z.log.shift(); }
+/** Das Protokoll der letzten neunzig Tage; was älter ist, löscht sich dabei */
+export const protokollVon = (s, l) => { const z = fach(s); return (z.log = z.log.filter(x => l.tag - x.tag < TAGE)); };
+/** Durchgang am Kartenleser */
+export function buche(s, l, wo, womit = 'Karte 0001') { const z = fach(s), a = z.log.at(-1); if (a?.wo === wo && a.tag === l.tag && l.min - a.min < 3) return; z.log.push({ tag: l.tag, min: Math.floor(l.min), wo, wer: `${womit}, Eigentümer` }); z.log = protokollVon(s, l).slice(-LOG); }
 
 // Röntgenblick: durch den Boden in die Gänge sehen, für den, der schon unten war und den Generalschlüssel hat
 const ROENTGEN = 'eigentuemer-roentgen';

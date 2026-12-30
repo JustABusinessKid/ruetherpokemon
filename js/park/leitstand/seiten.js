@@ -226,7 +226,7 @@ const preis = (c, L, p) => { const x = L.preise[p]; return { titel: L.preisnamen
   { n: 'In Euro', w: euro(x), minus: tu('leitung', { art: 'preis', was: p, wert: x - 10 * schritt(x) }), plus: tu('leitung', { art: 'preis', was: p, wert: x + 10 * schritt(x) }) }, { n: 'In Sats', w: zahl(L.sats[p]), t: 'je 1.000 Sats', minus: tu('leitung', { art: 'preis', was: p, sats: L.sats[p] - 1000 }), plus: tu('leitung', { art: 'preis', was: p, sats: L.sats[p] + 1000 }) }],
   knoepfe: [{ n: 'Plus 70 Prozent', f: 'gold', tu: tu('leitung', { art: 'plus70', was: p }) }, { n: 'Listenpreis', tu: tu('leitung', { art: 'listenpreis', was: p }) }] }; };
 const SPARTE = { eintritt: 'Eintritt', parken: 'Parken', premium: 'Premium Day', vip: 'VIP', gastro: 'Essen und Trinken', shops: 'Läden', hotels: 'Hotels' };
-const umsatz = (c, L) => ({ titel: 'Umsatz heute', chips: [{ n: euro(Math.round(L.umsatz.heute)) }, { n: `${mio(L.umsatz.heuteSats)} Sats` }, { n: `Februar ${euro(Math.round(L.umsatz.monat))}` }], zeilen: Object.entries(L.umsatz.sparten).sort((a, b) => b[1] - a[1]).map(([s, x]) => ({ n: SPARTE[s], w: euro(Math.round(x)), t: `${mio(x * L.satsJeEuro)} Sats` })) });
+const umsatz = (c, L) => ({ titel: 'Umsatz heute', chips: [{ n: euro(Math.round(L.umsatz.heute)) }, { n: `${mio(L.umsatz.heuteSats)} Sats` }, { n: `Februar ${euro(Math.round(L.umsatz.monat))}` }, { n: `Auslastung ${pct(L.auslastung)}` }], zeilen: Object.entries(L.umsatz.sparten).sort((a, b) => b[1] - a[1]).map(([s, x]) => ({ n: SPARTE[s], w: euro(Math.round(x)), t: `${mio(x * L.satsJeEuro)} Sats` })) });
 
 // ---------- Sicherheit ----------
 const raeumungLaeuft = S => S.alarmstufe === 'rot' && S.ablaeufe.some(a => a.art === 'raeumung' && !['abschluss', 'danach'].includes(a.schritt));

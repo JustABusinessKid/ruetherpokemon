@@ -8,6 +8,7 @@ import { szene, nachtag, GEHT, TORE, quer } from './szene.js';
 import { rolle, kart } from './funk.js';
 import { park } from '../simwelt.js';
 import { VORRAT } from './figuren.js';
+import { klein } from './klein.js';
 
 const WEIT = 46, TAKT = 250, MS = 5000; // Felder um den Spieler · echte ms · so lange dauert eine Parkminute
 export const stand = { dinge: [], fahrten: [], um: 0, seit: 0, faelle: [] };
@@ -61,6 +62,7 @@ export function spiel(k, l, s) {
   }
   for (const g of P.geschickt) { const T = L?.teams.find(t => t.id === g.team), o = { karte: 'park', x: g.x, y: g.y }; if (T) for (const i of [0, 1]) dazu.leute.push({ rolle: T.zivil ? 'zivil' : 'dienst', key: `team-${g.team}:${i}`, fall: `team-${g.team}`, ...o, x: o.x + i * 1.4, y: o.y + 1 + i * 0.4, tut: i ? 'hört zu, was die Leute sagen' : 'ist da, weil ihr es gesagt habt', satz: 'Die Zentrale sagt, ihr wolltet uns hier. Dann sind wir hier. Sechzig Minuten.' }); }
   if (kart.o && um < kart.bis && kart.bis - um < 20) dazu.fahrten.push({ form: 'kart', key: 'abgeholt', steht: true, ...kart.o }); // womit die Familie gebracht wurde (funk.js)
+  const K = klein(L, um); dazu.leute.push(...K.leute); dazu.dinge.push(...K.dinge); // ein Rucksack ohne Besitzer, ein Kind an seinen Schuhen
   nimm(dazu, 'sonst');
   if (l.min >= 540 && l.min < 1080) for (const a of gestern(l, s)) nimm(nachtag(a), a.art);
   out.dinge = out.dinge.map(o => (o.karte !== 'park-gaenge' || SCHWEBT.has(o.form) ? o : o.richtung ? laengs(o) : freiBei(o, 4) ?? o)); // unten ist der Boden schmal: Was steht oder liegt, liegt nie in der Wand

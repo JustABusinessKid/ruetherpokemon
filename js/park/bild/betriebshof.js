@@ -108,7 +108,15 @@ function schicht(id, karten, x) { return { id: `betriebshof-${id}`, karten, ...x
 let sonde = { ab: 0, gen: [], dash: null }; // Zahlen der Simulation dreimal je Sekunde lesen, nicht je Bild
 function lese(c) { if (c.echt >= sonde.ab) { const L = c.karte === 'park-zentrale-og1' && lies(c.kx(), 'leitung'); sonde = { ab: c.echt + 330, gen: c.karte === 'park-energie' ? generatoren(c) : [], frei: c.karte === 'park-zentrale-og2' ? [unterwegs(c, 1), unterwegs(c, 2)] : [0, 0], dash: L ? [`${z(L.zufriedenheit.jetzt)}`, `${z((L.auslastung || 0) * 100)} %`, z(L.gaeste.imPark), z(L.qualitaet.beschwerden.heute)] : null, heli: c.karte === 'park' ? landung(c.kx()) : null, wagen: /^park(-lager)?$/.test(c.karte) ? wagen(c.kx()) : null }; } return sonde; }
 
+// ---------- Photovoltaik auf dem Polarhotel ----------
+// Vier der zwölf Dächer haben Platz neben Schüssel und Dachluke: [Feld x, y, Module nebeneinander, Reihen]. Die Dächer am Hafen bleiben Ziegel, dort liegt sie laut Rechenkern auf der Rückseite
+export const SOLAR = [[428.4, 221.2, 2, 5], [412.4, 234.8, 3, 3], [416.7, 241.9, 3, 3], [445, 241.9, 3, 4]];
+function solar(g, X, Y, nx, ny) { for (let r = 0; r < ny; r++) for (let i = 0; i < nx; i++) { const x = X * T + i * 41, y = Y * T + r * 39;
+  R(g, 'rgba(70,80,96,.55)', x + 5, y + 29, 41, 7); R(g, '#122048', x, y, 41, 31); R(g, (i * 5 + r * 3) % 7 ? '#223C7C' : '#2E4E92', x + 1, y + 1, 39, 29); for (let q = 8; q < 40; q += 8) R(g, '#3A5A9E', x + q, y + 1, 1, 29); for (const q of [10, 20]) R(g, '#3A5A9E', x + 1, y + q, 39, 1); R(g, '#96B4E2', x + 1, y + 1, 39, 1); R(g, '#CED4D8', x, y + 30, 41, 2);
+  if ((i + r) % 4 === 0) { g.strokeStyle = '#8CB0E6'; g.lineWidth = 3; g.beginPath(); g.moveTo(x + 6, y + 25); g.lineTo(x + 22, y + 5); g.stroke(); } } }
+
 export default [
+  { id: 'betriebshof-solar', karten: ['park'], kronen(g, c) { for (const [x, y, nx, ny] of SOLAR) if (sicht(c, x + 2, y + 3, 4)) imDunkeln(g, c, x * T, y * T, nx * 41 + 6, ny * 39 + 2, 0.8, o => solar(o, x, y, nx, ny)); } },
   schicht('dach', ['park-zentrale-og2'], {
     takt(c, dt) { drohnenTakt(c, dt); const S = lese(c); for (const i of [0, 1]) { const q = stand[i]; q.h = klemm(q.h + (S.frei[i] || F.an && F.nr === i + 1 ? 1 : -1) * dt / HEBT); q.w = q.h > 0 || F.an && F.nr === i + 1 ? 1 : 0; } },
     boden(g, c) { for (const i of [0, 1]) if (stand[i].w) { const [x, y] = PLATTE[i]; platte(g, x, y, i + 1); } },

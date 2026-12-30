@@ -19,6 +19,7 @@ const TEIL = { // geteilte Häuser und Räume unten: welche Bereiche zu einer St
 const DRAUSSEN = id => /^(stand-|minifabrik|tempelpfad|kohlenlore|einlass|sich-eingang)/.test(id); // stehen im Freien, wo die Simulation sie hinstellt
 const STAND = /^(stand-|kohlenlore)/;
 const STREIFE = /^(sich|rein|praev)-/; // gehen ihre Welt ab; am Eingang steht die Sicherheit
+const FAEHRT = 'sich-zaun'; // die Streife am Zaun geht nicht, sie sitzt in den zwei Wagen auf der Ringstraße (js/park/sicherheit/streife.js)
 const NIE = /^(posten|kapitaen-sturmwind|parkleiter|eigentuemer|meister|gondelfuehrer|spueler)$/, BEDIENT = /^(kellner|service|butler|verkauf|beratung|gastgeber|gepaeck|concierge|kontorist|zimmer|betreuung|kinderbetreuung|aufsicht|staff)$/;
 const EINMAL = /^(wirt|chef|kuechenchef|empfang|abholung|sommelier|tuersteher|einlass|stand-.*)$/; // davon gibt es je Haus einen: Steht dort schon jemand mit Namen (kueche, parkapp, shops), übernimmt den Platz keiner aus dem Vorrat
 const NICHT_HIER = /wc|toilette|kuehl|muell|treppe|aufzug|technik|spuel|gleis|kanal|becken|szene|strecke/;
@@ -79,6 +80,9 @@ function streife(id, i, n, uhr) {
   return { x: q[0] + SEITE[art], y: q[1] + SEITE[art] * 0.4 };
 }
 
+/** Alarmstufe Gelb und Rot: doppelte Besetzung. Neben jeder Streife im Dienst geht ein Zweiter aus der Bereitschaft (die Simulation zählt sie als besetzungFaktor, Köpfe legt sie keine an). */
+export const verstaerkt = (leute, stufe) => (!stufe || stufe === 'gruen' ? leute : [...leute, ...leute.filter(p => p.station.startsWith('sich-') && p.status === 'dienst').map(p => ({ ...p, id: `${p.id}9`, zusatz: stufe }))]); // Kennung: die des Partners und eine 9
+
 // ---------- Umkleiden und Kantine ----------
 const U = ORTE['park-gaenge.umkleiden'], K = ORTE['park-kantine.gastraum'], KANTINE = S.kantine.at.map(v => v / FELD);
 export const ANSTEHEN = [[360.5, 384.5], [361.5, 384.5], [362.5, 384.5], [363.5, 384.5], [364.5, 384.5], [365.5, 384.5], [363.5, 383.5], [359.5, 384.5], [358.5, 384.5]]; // vor der Theke der Kostümausgabe
@@ -104,7 +108,7 @@ const nummer = p => ['frueh', 'haupt', 'spaet', 'nacht'].indexOf(p.schicht) * 10
 export function aufstellung(karte, leute, um) {
   const { N, uhr, fehlt = () => 0, bahn = () => '', alt = new Map(), besetzt = () => false, gruppe = () => false, benannt = () => 0 } = um, aus = [], je = new Map(), unterwegs = new Map(), voll = (x, y, r) => besetzt(x, y, karte, r) || gruppe(x, y);
   const dazu = (p, x, y, mehr) => aus.push({ p, x, y, rolle: '', haltung: 'steht', fest: false, tut: '', ...mehr });
-  for (const p of leute) if (p.status === 'dienst') (je.get(p.station) || je.set(p.station, []).get(p.station)).push(p); else if (p.status === 'rundgang') unterwegs.set(p.station, (unterwegs.get(p.station) || 0) + 1);
+  for (const p of leute) if (p.zusatz || p.station === FAEHRT) continue; else if (p.status === 'dienst') (je.get(p.station) || je.set(p.station, []).get(p.station)).push(p); else if (p.status === 'rundgang') unterwegs.set(p.station, (unterwegs.get(p.station) || 0) + 1);
   for (const [id, alle] of je) {
     const l = alle.sort((a, b) => nummer(a) - nummer(b)).slice(0, Math.max(0, alle.length - Math.max(0, benannt(id) - (unterwegs.get(id) || 0)))); // wer den Rundgang geht, ist schon abgezogen
     if (STREIFE.test(id) && !DRAUSSEN(id)) { if (karte === 'park') l.forEach((p, i) => dazu(p, ...Object.values(streife(id, i, l.length, uhr)), { rolle: id.startsWith('rein') ? 'reinigung' : '', tut: id.startsWith('rein') ? 'fegt' : id.startsWith('sich') ? 'geht Streife' : '' })); continue; }
@@ -124,6 +128,7 @@ export function aufstellung(karte, leute, um) {
       if (s.karte === karte) dazu(p, s.x, s.y, { rolle: prueft ? 'pruefer' : s.rolle, neben, fest: q.f != null && !neben && !gruppe(s.x, s.y), ort: s.ort, tut: prueft ? 'prüft die Bahn' : zustand === 'leer' ? 'wartet auf den leeren Zug' : '' });
     });
   }
+  for (const p of leute) if (p.zusatz) { const q = aus.find(a => `${a.p.id}9` === p.id); if (q) aus.push({ ...q, p, x: q.x + 1.1, bei: q, fest: false }); } // zu zweit: neben dem, der hier ohnehin geht
   if (karte === 'park-kantine') {
     const l = leute.filter(istInKantine), holt = new Set(l.filter(p => rnd(hashStr(p.id), Math.floor(uhr / 4)) < 0.12).slice(0, 4)), A = ORTE['park-kantine.ausgabe'].spots.schlange, sitze = halbe(K.spots.sitz), leer = sitze.map(p => !voll(p[0], p[1], 0.45)), platz = p => alt.get(`k:${p.id}`); let i = 0;
     l.sort((a, b) => (platz(b) != null) - (platz(a) != null)); // wer schon sitzt, behält seinen Stuhl
@@ -149,10 +154,11 @@ export function aufstellung(karte, leute, um) {
 // Im Freien und in den Gängen treffen sich Truppen auf demselben Punkt (die Simulation stellt Einlass und Sicherheit auf dieselben Felder): Wer später kommt, stellt sich daneben. weicht(q): Darf dieser zur Seite
 function entzerre(l, G, besetzt, weicht) {
   const zellen = new Map(), z = (x, y) => (Math.floor(x) << 12) | Math.floor(y), eng = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const q of zellen.get(z(x + dx, y + dy)) || []) if (Math.hypot(q.x - x, q.y - y) < 0.85) return true; return false; };
-  const geht = new Set(l.filter(weicht));
-  for (const q of [...l.filter(q => !geht.has(q)), ...geht]) {
+  const geht = new Set(l.filter(weicht)), frei = (x, y) => stehplatz(G, x, y) && !eng(x, y) && !besetzt(x, y);
+  for (const q of [...l.filter(q => !geht.has(q)), ...[...geht].filter(q => !q.bei), ...[...geht].filter(q => q.bei)]) { // der Zweite einer Streife zuletzt: Er rückt an seinen Partner, und keiner rückt seinetwegen
+    if (q.bei) { if (q.bei.weg) { q.weg = true; continue; } const [dx, dy] = [[1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1]].find(([a, b]) => frei(q.bei.x + a, q.bei.y + b)) || [1.1, 0]; q.x = q.bei.x + dx; q.y = q.bei.y + dy; }
     let x = q.x, y = q.y, ok = !geht.has(q) || (stehplatz(G, x, y) || q.fest) && !eng(x, y) && !besetzt(x, y);
-    if (!ok) suche: for (let r = 1; r <= 7; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const a = Math.floor(q.x) + dx + 0.5, b = Math.floor(q.y) + dy + 0.5; if (stehplatz(G, a, b) && !eng(a, b) && !besetzt(a, b)) { x = a; y = b; ok = true; break suche; } }
+    if (!ok) suche: for (let r = 1; r <= 7; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const a = Math.floor(q.x) + dx + 0.5, b = Math.floor(q.y) + dy + 0.5; if (frei(a, b)) { x = a; y = b; ok = true; break suche; } }
     if (!ok) { q.weg = true; continue; } // so voll, dass keiner mehr hineinpasst (Umkleiden um drei)
     q.x = x; q.y = y; (zellen.get(z(x, y)) || zellen.set(z(x, y), []).get(z(x, y))).push(q);
   }

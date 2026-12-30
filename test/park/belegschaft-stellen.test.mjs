@@ -14,7 +14,10 @@ function stelle(zeit, um = {}) {
   for (const karte of Object.keys(KARTEN)) for (const q of aufstellung(karte, leute, { N, uhr: u.tag * 1440 + u.minute, ...um })) an.push({ karte, ...q });
   return { k, leute, an };
 }
+// Die zwei der Station „sich-zaun“ gehen nicht: Sie sitzen in den Patrouillenwagen (sicherheit/streife.js, Test „Zwei Wagen fahren Tag und Nacht“)
+const zuFuss = (l, zeit) => { const w = l.filter(p => p.station === 'sich-zaun' && p.status === 'dienst'); assert.ok(w.length >= 1 && w.length <= 4, `${zeit}: ${w.length} am Zaun`); return l.filter(p => !w.includes(p)); }; // spät einer, zur Übergabe vier
 function sauber({ an }, zeit) {
+  assert.ok(!an.some(q => q.p.station === 'sich-zaun' && q.p.status === 'dienst'), `${zeit}: Zaunstreife zu Fuß`);
   const da = new Set(), je = new Map();
   for (const q of an) {
     assert.ok(!da.has(q.p.id), `${zeit}: ${q.p.id} steht zweimal`); da.add(q.p.id);
@@ -28,13 +31,13 @@ function sauber({ an }, zeit) {
 test('Mittagsspitze: Wer im Dienst ist, steht irgendwo, und zwar einmal', () => {
   const a = stelle('12:00'), da = sauber(a, '12:00'), soll = park(a.k).lies('betrieb').personal;
   assert.equal(soll.soll, 395); assert.ok(a.leute.length >= 370, `${a.leute.length} im Dienst`);
-  assert.deepEqual(a.leute.filter(p => !da.has(p.id)).map(p => p.id), []);
+  assert.deepEqual(zuFuss(a.leute, '12:00').filter(p => !da.has(p.id)).map(p => p.id), []);
   assert.ok(new Set(a.an.map(q => q.karte)).size >= 25, 'in fast jedem Haus ist jemand');
 });
 test('Der Tag: nachts etwa sechzig, zur Frühschicht voller Umkleiden, mittags Pause, nie zwei auf einer Stelle', () => {
   for (const zeit of ['05:40', '06:32', '07:15', '14:00', '18:06', '23:35']) {
     const a = stelle(zeit), da = sauber(a, zeit), dienst = a.leute.filter(p => p.status === 'dienst');
-    assert.deepEqual(dienst.filter(p => !da.has(p.id)).map(p => p.id), [], `${zeit}: alle im Dienst sind zu sehen`);
+    assert.deepEqual(zuFuss(dienst, zeit).filter(p => !da.has(p.id)).map(p => p.id), [], `${zeit}: alle im Dienst sind zu sehen`);
     if (zeit === '05:40' || zeit === '23:35') assert.ok(a.leute.length >= 55 && a.leute.length <= 60, `${zeit}: ${a.leute.length} in der Nacht`);
     if (zeit === '06:32') assert.ok(a.an.filter(q => q.karte === 'park-gaenge' && q.rolle === 'zieht sich um').length > 40, 'die Frühschicht zieht sich um');
   }
@@ -70,5 +73,5 @@ test('Umkleiden: Keiner steht auf Spind, Ständer oder Theke; in der Kantine war
 });
 test('Stellt ein anderes Paket eigene Figuren auf unsere Plätze, rücken wir daneben, und keiner fehlt', () => {
   const an = ['notfall', 'kesselhaus', 'schmuggler'].flatMap(s => [...PLAN[s].fest, ...runde(s, N)].slice(0, PLAN[s].fest.length + 6)), auf = (x, y, m) => an.some(p => p.karte === m && Math.hypot(p.x - x, p.y - y) < 0.5);
-  for (const zeit of ['12:00', '13:20']) { const a = stelle(zeit, { besetzt: auf }), da = sauber(a, zeit); assert.deepEqual(a.leute.filter(p => p.status === 'dienst' && !da.has(p.id)).map(p => p.id), [], zeit); for (const q of a.an) assert.ok(!auf(q.x, q.y, q.karte), `${zeit}: ${q.p.id} steht auf einer fremden Figur (${q.karte} ${q.x} ${q.y})`); }
+  for (const zeit of ['12:00', '13:20']) { const a = stelle(zeit, { besetzt: auf }), da = sauber(a, zeit); assert.deepEqual(zuFuss(a.leute, zeit).filter(p => p.status === 'dienst' && !da.has(p.id)).map(p => p.id), [], zeit); for (const q of a.an) assert.ok(!auf(q.x, q.y, q.karte), `${zeit}: ${q.p.id} steht auf einer fremden Figur (${q.karte} ${q.x} ${q.y})`); }
 });

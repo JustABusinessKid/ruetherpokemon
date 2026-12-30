@@ -4,11 +4,11 @@ import assert from 'node:assert/strict';
 import { testWelt, KARTEN, ORTE, fakeG } from './hilfe.mjs';
 import * as F from '../../js/ibiza/figuren.js';
 import { REG, bestelle, gilt } from '../../js/ibiza/kern.js';
-import { setSimulation, park } from '../../js/park/simwelt.js';
+import { setSimulation, park, personal } from '../../js/park/simwelt.js';
 import { lage, WER, POOL } from '../../js/park/belegschaft/bild.js';
 import { lage as auskunft } from '../../js/park/belegschaft/reden.js';
 import { clean, mein } from '../../js/park/belegschaft/stand.js';
-import { S, stationBei } from '../../js/park/belegschaft/stellen.js';
+import { S, stationBei, aufstellung, verstaerkt } from '../../js/park/belegschaft/stellen.js';
 
 function hin(karte, zeit, x, y) {
   const T = testWelt(), g = KARTEN[karte].layouts[0].gate; T.welt.stelle({ zeit }); const v = T.view(karte, x ?? g[0] + 0.5, y ?? g[1] + 0.5); v.st.objs = []; v.st.legend = {};
@@ -81,4 +81,15 @@ test('Zu wenig Personal in der Kantine: Auf das Essen wartet man wirklich 1,7-ma
   const warte = () => { for (let i = 0; i < 6; i++) T.bild(1000); const k = { ...T.welt.kontext(), zaehle: () => 0 }, p = REG.karten.get(KARTE).posten.find(q => !q.wenn || gilt(q.wenn, k)); return bestelle(KARTE, p.id, k).warteMs; };
   const vor = warte(); assert.equal(knapp.wenn(T.welt.kontext()), false); const P = park(T.welt.kontext()); for (const schicht of ['frueh', 'haupt']) assert.ok(P.befehl('betrieb', { art: 'schicht', station: 'kantine', schicht, zahl: 0 }).ok);
   for (let i = 0; i < 40; i++) T.bild(1000); const nach = warte(); assert.equal(knapp.wenn(T.welt.kontext()), true); assert.ok(Math.abs(nach / vor - 1.7) < 0.01, `${vor} → ${nach}`);
+});
+test('Alarmstufe Gelb: Die Sicherheit geht zu zweit Streife, bei Grün wieder einfach; wer dazukommt, steht auf keinem anderen und sagt, warum', () => {
+  const T = hin('park', '12:00'), M = () => lage().liste.filter(q => q.p.station.startsWith('sich-')), n = M().length; assert.ok(n >= 8, `${n} auf Streife`);
+  const stufe = s => { park(T.welt.kontext()).befehl('sicherheit', { art: 'alarm', stufe: s }); T.e.t += 5000; T.bild(16); T.bild(5000); };
+  stufe('gelb'); const l = M(); assert.equal(l.length, 2 * n); assert.equal(new Set(l.map(q => q.p.id)).size, l.length); l.forEach((a, i) => l.slice(i + 1).forEach(b => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 0.4, `${a.p.id} auf ${b.p.id}`)));
+  for (const z of l.filter(q => q.p.zusatz)) { const p = l.find(q => `${q.p.id}9` === z.p.id && !q.p.zusatz), d = Math.hypot(p.x - z.x, p.y - z.y); assert.ok(d < 2.6, `${z.p.id} steht ${d.toFixed(1)} Felder neben ${p.p.id}`); } assert.ok(l.filter(q => q.p.zusatz).length === n);
+  // die Station am Zaun sind die zwei Wagen: Zu Fuß geht dort keiner, und mit ihnen sind es so viele, wie die Simulation im Dienst hat
+  const dienst = personal(T.welt.kontext()).filter(p => p.station.startsWith('sich-') && p.status === 'dienst'); assert.ok(!l.some(q => q.p.station === 'sich-zaun')); assert.equal(dienst.filter(p => p.station === 'sich-zaun').length, 2, 'zwei mobil am Zaun'); assert.equal(n + 2, dienst.length);
+  stufe('gruen'); assert.equal(M().length, n);
+  // beim Umschalten springt keiner: dieselbe Minute, einmal Grün, einmal Gelb
+  const N = T.welt.figuren.N, leute = personal(T.welt.kontext()), um = { N, uhr: 5000 }, a = aufstellung('park', leute, um), g = aufstellung('park', verstaerkt(leute, 'gelb'), um); for (const q of a) { const r = g.find(o => o.p.id === q.p.id); assert.ok(r && r.x === q.x && r.y === q.y, `${q.p.id} rückt wegen der Verstärkung`); }
 });

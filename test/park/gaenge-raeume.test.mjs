@@ -3,12 +3,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gang, ohneSim, R, park } from './gaenge-hilfe.mjs';
 import { KARTEN, ORTE, fakeG } from './hilfe.mjs';
-import { REG, wirke, nimm } from '../../js/ibiza/kern.js';
+import { REG, wirke, nimm, hhmm } from '../../js/ibiza/kern.js';
 import G from '../../js/park/gaenge/index.js';
 import B from '../../js/park/betriebshof/index.js';
 import { FAHRER } from '../../js/park/gaenge/kart.js';
-import { clean, lies, torGrund, fach, stelleVon } from '../../js/park/gaenge/stand.js';
+import { clean, buche, protokollVon, lies, torGrund, fach, stelleVon } from '../../js/park/gaenge/stand.js';
 import { TORE } from '../../js/park/gaenge/netz.js';
+import { akteVon, schirm } from '../../js/park/gaenge/raeume.js';
+import * as Fig from '../../js/ibiza/figuren.js';
 
 const zu = (T, p) => { T.welt.zu(); T.welt.punkt(p); assert.equal(T.welt.blatt?.art, 'rede', p); return T.welt.blatt; };
 const befehl = (T, m, b) => { const a = park(T.k()).befehl(m, b); assert.ok(a.ok, JSON.stringify(a)); return a; };
@@ -94,4 +96,45 @@ test('Röntgenblick: Wer einmal unten war, hat oben den Knopf; er schaltet um, d
 
 test('Spielstand: Müll wird aufgeräumt, zweimal Aufräumen ändert nichts', () => {
   const c = clean({ log: [{ wo: 'X', tag: 3, min: 5 }, null, 7], tore: { 3: 5, 4: 'x' }, akku: { a: { p: 400, ab: -1 }, b: 3 }, rempler: 'x', sperre: 1, schnell: NaN, zu: [1] }); assert.deepEqual(clean(JSON.parse(JSON.stringify(c))), c); assert.equal(c.log.length, 1); assert.equal(c.schnell, 0); assert.deepEqual(clean(null), clean(undefined));
+});
+
+test('Defekter Leser: Das Ticket ist in derselben Minute da, die Technik kommt, die Zentrale weiß es, abwischen hilft; Hand statt Karte ist freiwillig', async () => {
+  const L = await import('../../js/park/gaenge/leser.js'), F = await import('../../js/ibiza/figuren.js'), T = gang('08:00'), d = L.heute(T.welt.lage), um = m => { T.welt.stelle({ zeit: hhmm(m) }); T.sek(0.3); };
+  assert.equal(L.stand(T.k()), null); um(d.ab + 1); assert.equal(L.stand(T.k()), 'offen'); assert.match(L.zeile(T.k()), new RegExp(`${d.name}.*${d.ticket}`)); const p = L.punkte.find(q => q.wenn(T.k())); assert.equal(p.ort, d.id);
+  T.v = T.view('park-gaenge', d.x, d.y + 2, 1); um(d.ab + 12); const f = F.figur(T.welt.figuren, 'gaenge-leser-technik'); assert.equal(L.stand(T.k()), 'technik'); assert.ok(f.lokal && Math.hypot(f.lokal.p.x - d.x, f.lokal.p.y - d.y) < 1.6, 'sie steht davor'); assert.equal(T.welt.figuren.N.G['park-gaenge'].frei(f.lokal.p.x, f.lokal.p.y), true, 'auf freiem Boden');
+  zu(T, p.id); T.wahl('Mit dem Ärmel'); assert.equal(L.stand(T.k()), 'fertig'); T.sek(0.3); assert.equal(f.lokal, null); assert.match(L.zeile(T.k()), /erledigt/); assert.ok(L.heute({ tag: 1 }).ticket !== L.heute({ tag: 2 }).ticket);
+  zu(T, 'gaenge-leser'); T.wahl('Hand statt'); G.on.ort(T.k(), 'park-gaenge.zugang-verwaltung'); assert.match(T.fach().log.at(-1).wer, /^Hand/);
+});
+
+test('6:45 Uhr: Aus jedem Teillager holen zwei Leute die Ware für die Küchen, gehen zum Aufzug und zurück; um halb acht ist Ruhe', () => {
+  const T = gang('06:55'), F0 = T.welt.figuren, l = F0.figs.filter(f => f.id.startsWith('gaenge-kueche-')); assert.equal(l.length, 8); const wege = new Map(l.map(f => [f.id, []]));
+  const steht = () => { for (const f of l) { const p = Fig.stand(F0, f, T.welt.lage, { n: 0 }); if (p) wege.get(f.id).push([p.x, p.y]); } }; for (let i = 0; i < 28; i++) { steht(); T.sek(5, 250); }
+  for (const [id, w] of wege) { const weit = Math.max(...w.map(p => Math.hypot(p[0] - w[0][0], p[1] - w[0][1]))); assert.ok(w.length > 15 && weit > 6, `${id}: ${w.length} mal da, ${weit.toFixed(0)} Felder unterwegs`); }
+  T.welt.stelle({ zeit: '07:40' }); T.sek(0.2); assert.ok(l.every(f => !Fig.stand(F0, f, T.welt.lage, { n: 0 })));
+});
+
+test('Prüfbuch: Alle dreißig Anlagen lassen sich aufschlagen, auch Fahrgeschäfte und Notstrom', () => {
+  const T = gang(), alle = Object.values(lage(T, 'netze').anlagen).map(a => a.name), gesehen = new Set(); assert.equal(alle.length, 30); zu(T, 'gaenge-kaeltebuch'); T.wahl('Akte aufschlagen'); const erste = T.welt.blatt.wahl[0].text;
+  for (let s = 1; s <= 6; s++) { assert.match(T.welt.blatt.text, new RegExp(`Seite ${s} von 6`)); const n = T.welt.blatt.wahl.length - 2; for (let i = 0; i < n; i++) { const name = T.welt.blatt.wahl[i].text; T.welt.waehle(i); assert.ok(T.welt.blatt.text.startsWith(`${name}. Verschleiß`), T.welt.blatt.text); gesehen.add(name); if (!T.welt.blatt.wahl.some(w => /Weiterblättern/.test(w.text))) T.welt.waehle(0); } T.wahl('Weiterblättern'); }
+  assert.deepEqual([...gesehen].sort(), [...alle].sort()); assert.equal(T.welt.blatt.wahl[0].text, erste, 'nach der letzten Seite wieder die erste');
+});
+test('Protokoll: Dreißig Türen an einem Tag bleiben alle stehen, nach neunzig Tagen ist jede weg, auch ohne neuen Durchgang', () => {
+  const T = gang(), s = T.s(), am = tag => ({ tag, min: 600 }); for (let i = 0; i < 30; i++) buche(s, { tag: 3, min: 600 + i }, `Tür ${i}`); assert.equal(fach(s).log.length, 30); assert.equal(clean(JSON.parse(JSON.stringify(fach(s)))).log.length, 30, 'auch nach dem Laden');
+  buche(s, am(50), 'Verwaltung'); assert.equal(fach(s).log.length, 31); assert.equal(protokollVon(s, am(92)).length, 31); assert.equal(protokollVon(s, am(93)).length, 1); assert.equal(protokollVon(s, am(140)).length, 0);
+});
+test('Leser: An allen 27 Zugängen kann einer ausfallen, auch an den vier Fahrzeugliften; davor ist Platz für Technik und Familie', async () => {
+  const L = await import('../../js/park/gaenge/leser.js'), T = gang(), Net = T.welt.figuren.N.G['park-gaenge'], dran = new Map(); assert.equal(L.punkte.length, 27); assert.equal(new Set(L.punkte.map(p => p.id)).size, 27);
+  for (let tag = 0; tag < 2000; tag++) { const d = L.heute({ tag }); dran.set(d.id, d); } assert.equal(dran.size, 27); assert.equal([...dran.keys()].filter(id => id.includes('.lift-')).length, 4);
+  for (const d of dran.values()) { const p = L.punkte.find(q => q.ort === d.id); assert.ok(p.at ? Net.frei(...p.at) && Math.hypot(p.at[0] + 0.5 - d.x, p.at[1] + 0.5 - d.y) < 0.1 : ORTE[d.id].spots[p.platz]?.[0], d.id); const q = L.davor(d, Net); assert.ok(Net.frei(...q) && Math.hypot(q[0] - d.x, q[1] - d.y) > 0.8, `${d.id}: Frau Orlowski steht in der Wand oder auf dem Leser`); }
+  assert.ok(!/achthundert/.test(JSON.stringify(L.protokoll)));
+});
+
+test('Prüfbuch: Jede Anlage hat eine Akte; eine beauftragte Wartung steht danach mit Uhrzeit darin', () => {
+  const T = gang(); zu(T, 'gaenge-kaeltebuch'); T.wahl('Akte aufschlagen'); const name = T.welt.blatt.wahl[0].text; T.welt.waehle(0); assert.match(T.welt.blatt.text, new RegExp(`${name.slice(0, 8)}.*Verschleiß \\d+ %`));
+  const id = lage(T, 'netze').wartung.plan.find(a => a.name === name).anlage; park(T.k()).befehl('netze', { art: 'wartung', anlage: id }); for (let i = 0; i < 200 && !/(Heute|Gestern) \d+:\d+: /.test(akteVon(T.k(), id)); i++) T.vor(2); assert.match(akteVon(T.k(), id), /(Heute|Gestern) \d+:\d+: \S+/);
+});
+
+test('Wasseraufbereitung: Der Schirm an der Wand zeigt pH, Chlor, Druck und Pegel aus der Simulation', () => {
+  const T = gang('12:00'), w = lage(T, 'netze').wasserwerte, l = [], c = { s: T.welt.kontext().s, L: T.welt.lage, view: { x0: 168, y0: 230, x1: 184, y1: 250 } }; schirm.boden({ fillRect() {}, fillText: t => l.push(t) }, c);
+  assert.deepEqual(l.filter((_, i) => i % 2 === 0), ['pH', 'Chlor', 'Druck', 'Pegel']); assert.equal(l[1], w.ph.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 });

@@ -120,7 +120,7 @@ export function minute(k) {
   P.geschickt = P.geschickt.filter(g => um < g.bis);
   for (const [id, a] of Object.entries(P.laufend)) {
     if (F.some(f => f.id === id)) continue;
-    const E = L.heute.faelle.find(x => x.id === id), urteil = E?.urteil ?? 'sauber', roh = S.z?.m?.sicherheit?.archiv?.find(x => x.id === id);
+    const E = L.heute?.faelle?.find(x => x.id === id), urteil = E?.urteil ?? 'sauber', roh = S.z?.m?.sicherheit?.archiv?.find(x => x.id === id);
     delete P.laufend[id];
     P.akten.push({ ...a, wahl: { ...a.wahl, ...roh?.wahl }, ende: um, tag: E ? tag : Math.floor(a.start / TAG) + 1, urteil, hilfe: !!P.hilfe[id] }); if (P.akten.length > 12) P.akten.shift();
     delete P.hilfe[id]; for (const q of Object.keys(P.vorab)) if (q.startsWith(`${id}:`)) delete P.vorab[q];
