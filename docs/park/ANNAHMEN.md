@@ -309,11 +309,10 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | G1 | `gaeste`: Die 80 Außenplätze des Dampfkessels sind zehn Hocker um jeden der acht gemalten Schirme. Dort sitzen so viele, wie die Simulation im Dampfkessel zählt; drinnen hat das Haus wie im Detailbuch keinen Sitzplatz | `js/park/besucher/terrasse.js` |
 | G2 | `gaeste`: Hotelgäste frühstücken beim Aufwachen und sitzen nach Parkschluss mit einem Fünftel je Entscheidung in Kneipe, Bar oder Restaurant ihrer Welt, auf die Zimmerrechnung | `js/park/sim/gaeste/kern.js` (`abendLust`) |
 | G3 | `gaeste`: Die Kapitänskajüte bekommt Ware für Gewicht 6 statt 4, sonst ist sie um 21 Uhr ausverkauft | `js/park/sim/betrieb/stationen.js` |
-
 | G4 | `gaeste`: Das Morsezeichen im Funk der Polarkabinen heißt „suppe“; der Butler nimmt 14 Euro für das Getränk, Schuhe putzt er einmal am Tag | `js/park/hotels/polar.js`, `naechte.js` |
 | G5 | `gaeste`: An den Kassen und am Gästeservice stehen Frau Tiedemann, Marten und Frau Hansen; Briefe unzufriedener Gäste verlieren nach 24 Stunden die Hälfte ihrer Wirkung | `js/park/besucher/index.js` |
 | G6 | `gaeste`: Wer Gästen mit knappem Budget ein Essen ausgibt, zahlt es auf den Eigentümerzettel | `js/park/besucher/leben.js` |
 | G7 | `gaeste`: Die Onride-Kameras sind Masten zwei Felder neben der Strecke; der Blitz bleibt bei reduzierter Bewegung aus | `js/park/bild/bahnen.js` (`kamerasVon`) |
 | G8 | `gaeste`: Birte bedient die Terrasse am Dampfkessel, dieselbe Karte wie drinnen | `js/park/kueche/lokale/maschinen.js` |
-| G9 | `gaeste`: An den Informationen Maschinen, Dschungel und Polar nimmt man sich Pflaster, Sonnencreme, Strom und Ponchos selbst, je einmal am Tag; Lotte und Runa hüten die Kinder, die Snacks sind Apfelschnitze | `js/park/besucher/info.js` |
+| G9 | `gaeste`: An den Informationen Maschinen, Dschungel und Polar nimmt man sich Pflaster, Sonnencreme, Strom und Ponchos selbst, je einmal am Tag; Ilka und Silja hüten die Kinder, die Snacks sind Apfelschnitze | `js/park/besucher/info.js` |
 | G10 | `gaeste`: Der Fotodruck der Familienachterbahn steht auf dem Ausstieg, einen eigenen Stand hat die Karte nicht | `js/park/shops/foto.js` |

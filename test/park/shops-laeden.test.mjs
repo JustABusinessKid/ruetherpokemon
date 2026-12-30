@@ -1,6 +1,7 @@
 // Park-Welt, Paket „shops“: vier Läden, Bote, Andenken in der Suite, Fotodruck, Grabungskiste, Postkarten
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { testWelt, kleide, KARTEN, ORTE } from './hilfe.mjs';
 import { REG, karte, serviere, zugang, stellen, wirke, cleanStand, hat } from '../../js/ibiza/kern.js';
 import { gitter, naheFrei } from '../../js/ibiza/figuren.js';
@@ -74,7 +75,7 @@ test('Fotodruck: ohne Fahrt nur der Pappwagen, nach der Fahrt das Bild aus dem M
   k.s.pakete.bahnen.bild.mlc.wahl = 1; assert.ok(oeffne(T, 'shops-foto-mlc').wahl.some(w => /Abzug/.test(w.text)), 'das der anderen Kamera ist ein anderes'); assert.equal(stand(k).fotos.at(-1).bild.wahl, 0, 'der Abzug ändert sich nicht mehr'); k.s.pakete.bahnen.bild.grabkammern = bild(k.l.tag); assert.equal(aufDemBild(k, S('wildwasser')).b, 'grabkammern', 'in der Pyramide ein Stand für beide Bahnen');
   oeffne(T, 'shops-fotowand'); waehl(T, 'aufhängen'); assert.equal(stand(T.welt.kontext()).wand.length, 2); assert.deepEqual(cleanShops(JSON.parse(JSON.stringify(stand(k)))).wand, stand(k).wand);
   T.welt.zu(); T.welt.benutze('shops-mappe'); assert.match(satz(T.welt.blatt), /2 Bilder/); T.welt.zu(); T.welt.stelle({ zeit: '21:00' }); T.vor(1); assert.match(satz(oeffne(T, 'shops-foto-mlc')), /schwarz/);
-  for (const s of STAENDE) { const L = KARTEN[s.karte].layouts[0]; assert.ok(s.schirm[0] < L.map[0].length && s.schirm[1] < L.map.length && s.schirm[1] > 1, s.b); }
+  for (const s of STAENDE) { assert.ok(existsSync(new URL(`../../art/park/shops/foto-${s.auch || s.b}.png`, import.meta.url)), `Pappwagen ${s.auch || s.b}: keine Kulisse`); const L = KARTEN[s.karte].layouts[0]; assert.ok(s.schirm[0] < L.map[0].length && s.schirm[1] < L.map.length && s.schirm[1] > 1, s.b); }
 });
 
 test('Grabungskiste braucht das Set, gibt dreimal am Tag etwas her und füllt die Sammlung', () => {

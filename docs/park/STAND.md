@@ -433,7 +433,7 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 
 **Gastronomie (Küche mit Warenaufzug, Spülküche, Kühlzelle, Müllschleuse; Karte laut Detailbuch D)**
 - [x] Kesselhaus (Maschinen): Burger, Pulled Pork, Steakburger, gefüllte Backkartoffeln; 200 Plätze, bis 2 Stunden nach Parkschluss (abnahme-gaeste „Detailbuch D“: 200 Sitze auf zwei Ebenen, 11 bis 22 Uhr)
-- [x] Der Dampfkessel (Maschinen): Premium-Sandwiches mit Iberico, Steak, Hähnchen, Ei, Fisch, dazu einfache Sorten; 80 Außenplätze, bis 2 Stunden nach Parkschluss (abnahme-gaeste „Terrasse“: 80 Hocker draußen, besetzt nach der Simulation, 10 bis 22 Uhr)
+- [x] Der Dampfkessel (Maschinen): Premium-Sandwiches mit Iberico, Steak, Hähnchen, Ei, Fisch, dazu einfache Sorten; 80 Außenplätze, bis 2 Stunden nach Parkschluss (abnahme-gaeste „Terrasse“: 80 Hocker draußen, zu jeder Uhrzeit so viele besetzt, wie die Simulation zählt, 10 bis 22 Uhr)
 - [x] Schornstein-Lounge (Maschinen): Frühstück, Kaffee, Kuchen, Waffeln; 7 bis 11 Uhr, bis 9 Uhr nur Hotelgäste und Mitarbeiter (abnahme-gaeste „Detailbuch D“: 60 Sitze; vor neun sitzen dort nur Hotelgäste: „Hotelgäste“, das Tor öffnet erst dann)
 - [x] Die Kohlen-Lore (Maschinen): Süßes in Kohleoptik; mobile Grubenwagen (kueche-personal „Fünfzehn mobile Stände“; `lokale/maschinen.js`)
 - [x] Hafenkneipe (Hafen): Seemannskost, Fisch, Bier vom Fass, Barbereich; rustikal (abnahme-gaeste „Detailbuch D“; Tresen und Shantychor: kueche-personal)
@@ -457,7 +457,7 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 - [x] Die Schiffskammer: Modellschiffe, Mützen, Seekarten; Rumpfspanten als Regale [V] (abnahme-gaeste „Detailbuch E“; shops-laeden)
 - [x] Der Tempelwächter: Abenteuer- und Archäologieartikel; in der Pyramide, ein Regal verdeckt den Geheimgang (shops-laeden „Hinter dem linken Regal … Gang ins Herz der Pyramide“)
 - [x] Die Arktisstation: warme Kleidung, Souvenirs, Polarlichtfotos; Expeditionslager [V] (abnahme-gaeste „Detailbuch E“; Polarlichtbilder: shops-bild)
-- [x] Fotodruck an jeder großen Bahn, Einkäufe ins Hotel oder zum Ausgang (neun Stände, alle sechs Achterbahnen: bahnen-ansicht; Bote: shops-laeden „Bote nach Wahl“)
+- [x] Fotodruck an jeder großen Bahn, Einkäufe ins Hotel oder zum Ausgang (neun Stände, alle sechs Achterbahnen: bahnen-ansicht; Kulisse zu jedem Pappwagen: shops-laeden „Fotodruck“; Bote: shops-laeden „Bote nach Wahl“)
 
 **Innenaufteilung Halle und Pyramide**
 - [x] Eiswand · Kletterpark (536/415, 23 × 30 m)
@@ -584,7 +584,7 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 - [x] VIP (200 Euro, 5 Plätze, Begleitung, Tour durch Gänge und Zentrale) (parkapp-essen „Tour mit Begleitung unter die Erde“; fünf Karten je Tag, 0 Minuten Warten)
 - [x] App als Bedienfeld: Tickets, Zeitfenster, Live-Wartezeiten, Navigation, Essen vorbestellen, Reservierung, Schatzsuche, Onride-Fotos, Chat (parkapp-app, -essen, -welt: jede Seite, Schatzsuche, Fotos, Chat)
 - [x] Onride-Kameras an je zwei Punkten jeder großen Achterbahn (abnahme-gaeste „Onride-Kameras“: zwölf Masten, Blitz beim Vorbeifahren)
-- [x] Preise: 59, 42, 185, Jahreskarte 150, Parken 6 Euro (abnahme-gaeste „Kassenhalle“; sim-leitung „Zahlen der Dokumente“)
+- [x] Preise: 59, 42, 185, Jahreskarte 150, Parken 6 Euro (abnahme-gaeste „Kassenhalle“, mit Kinder von drei bis elf, darunter frei; sim-leitung „Zahlen der Dokumente“)
 - [x] Beschwerden: Antwort vor Ort in 15 Minuten (besucher-reden „Beschwerde“: 15 Minuten vor Ort, 24 Stunden schriftlich)
 - [x] Parkplatz: 3.500 Stellplätze, 200 Ladepunkte, Bushalt mit drei Buchten, Hotel- und Personalparkplätze mit Schranke
 

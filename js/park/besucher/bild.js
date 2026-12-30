@@ -39,7 +39,6 @@ function minute(k, x, y) {
   for (const f of nah.figuren) { n[f.art] += f.gruppen; const z = f.tut === 'geht' || f.tut === 'räumt' ? zielVon(f.ziel) : null; if (z && (!z.aus || M.raus || P.minute > 960)) M.ziele.push(z); }
   const s = n.familie + n.paar + n.gruppe; M.arten = [n.familie / s, n.paar / s, n.gruppe / s];
   M.drin = new Map(); M.zu = new Set(); for (const o of G.orte) { const z = zielVon(o.name); if (z?.key) M.drin.set(z.key, (M.drin.get(z.key) || 0) + o.drin); if (!o.offen) M.zu.add(o.name); }
-  const essen = G.orte.filter(o => o.typ === 'gastro' && o.offen && o.plaetze); M.essen = M.zu.has('Der Dampfkessel') ? 0 : essen.reduce((n, o) => n + o.drin, 0) / Math.max(1, essen.reduce((n, o) => n + o.plaetze, 0)); // Kohorten zu 28: Mittags ist auch ein volles Lokal für Minuten leer gezählt, dann gilt das Mittel aller
   // Strom durchs Tor, Leute je Parkminute. Der erste Wert ist geschätzt, die nächsten Minuten zählen
   const st = gesamt && G.tag === gesamt.tag ? [G.gekommen - gesamt.gekommen, G.gegangen - gesamt.gegangen] : gesamt ? [0, 0] : [G.vorDemTor ? 25 : G.einlass.offen ? 12 : 0, G.imPark < 500 ? 0 : P.minute > P.zu - 40 ? 45 : P.minute > 960 ? 20 : 0];
   M.strom = M.strom.map((v, i) => Math.min(70, neu ? st[i] : v + (st[i] - v) * 0.25)); M.dicht[TORPLATZ] += (M.strom[0] + M.strom[1]) * 0.15 / A[TORPLATZ].fl;
@@ -52,7 +51,7 @@ export function rechne(dt, k = null) {
   if (M.haus) { drinnen(M, Math.min(dt, 100), { frei, einheiten: leute, breit: N.w, hoch: N.h, besetzt, sofort, sieht: (x, y) => x > sicht.x0 - 1 && x < sicht.x1 + 1 && y > sicht.y0 - 1 && y < sicht.y1 + 1 }); sofort = false; if (M.minute) { Leben.minute(M, M.minute, G0, e); M.minute = null; } ordnung(neuDa); return; }
   const R = { x0: sicht.x0 - 6, y0: sicht.y0 - 6, x1: sicht.x1 + 6, y1: sicht.y1 + 6 }, um = M.um; dt = Math.min(dt, 100);
   if (!um || um.x0 !== R.x0 || um.y0 !== R.y0 || um.x1 !== R.x1 || um.y1 !== R.y1) { M.um = R; stelleAn(M, G0, R, frei); if (k) Leben.sonderleute(M, k(), G0, e); }
-  const e2 = { frei, einheiten: leute }; schritt(M, dt, { view: sicht, frei, einheiten: leute, schlange: anstehend(M) }); terrasse(M, e2, M.drin.get('dampfkessel') || 80 * (M.essen || 0), neuDa); rueckeAuf(M, dt, frei, leute); if (M.minute) { Leben.minute(M, M.minute, G0, e); M.minute = null; } sofort = false; ordnung(neuDa);
+  const e2 = { frei, einheiten: leute }; schritt(M, dt, { view: sicht, frei, einheiten: leute, schlange: anstehend(M) }); terrasse(M, e2, M.drin.get('dampfkessel') || 0, neuDa); rueckeAuf(M, dt, frei, leute); if (M.minute) { Leben.minute(M, M.minute, G0, e); M.minute = null; } sofort = false; ordnung(neuDa);
 }
 // Dreimal in der Sekunde: Keiner steht in einem anderen (./abstand.js)
 function ordnung(neuDa) { if (neuDa || M.takt >= (M.ordAb || 0)) { M.ordAb = M.takt + 330; ordne(M, figuren(), leute, frei, neuDa, g => { if (M.haus) M.haus.hinaus?.(g); else g.bis = 0; }); } }

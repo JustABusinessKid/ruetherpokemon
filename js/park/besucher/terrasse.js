@@ -18,7 +18,7 @@ export function terrasse(M, e, soll, sofort) {
   if (!frisch && !sofort && M.takt < (M.terrasseAb || 0)) return; M.terrasseAb = M.takt + 1400;
   soll = M.sturm ? 0 : Math.min(80, soll) * (M.nass ? 0.4 : 1); soll = M.terrasseN = frisch || sofort ? soll : M.terrasseN + (soll - M.terrasseN) * 0.08; // die Simulation zählt in Kohorten zu 28: Das Bild geht langsam mit
   const da = () => L.reduce((n, T) => n + (T.g?.koepfe.length || 0), 0), voll = Math.max(2, Math.round(soll / 80 * JE)), tuer = geo().tuer.get(LOKAL);
-  if (da() > soll + JE) { const T = L.filter(T => T.g?.z === 'sitzt' && T.g.halt <= M.takt).sort((a, b) => a.g.bis - b.g.bis)[0]; if (T) auf(T); return; }
+  if (da() > (soll < 1 ? 0 : soll + JE)) { const T = L.filter(T => T.g?.z === 'sitzt' && T.g.halt <= M.takt).sort((a, b) => a.g.bis - b.g.bis)[0]; if (T) auf(T); return; }
   for (const T of L.filter(T => !T.g).sort((a, b) => a.rang - b.rang)) {
     if (da() + 2 > soll) return;
     const g = neueGruppe(M); while (g.koepfe.length < voll) g.koepfe.push(...neueGruppe(M, 'paar').koepfe); g.koepfe.length = Math.min(g.koepfe.length, voll + 1, JE); g.koepfe.forEach((k, i) => { k.sitz = T.sitze[i]; });

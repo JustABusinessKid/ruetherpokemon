@@ -90,3 +90,15 @@ test('Merkzettel übersteht Speichern und Unsinn, das Gästebuch kennt jede Seit
   const p = stand(k); assert.deepEqual(clean(JSON.parse(JSON.stringify(p))), p); assert.deepEqual(clean(undefined), clean({ heute: 'quatsch' })); assert.deepEqual(clean({ post: [{ art: 'quatsch' }], offen: { art: 'preis' }, treue: -4 }).post, []);
   setSimulation(null); try { const U = auf('10:00', [280, 389]); U.welt.sprich('besucher-einlass'); assert.ok(U.welt.blatt.text.length > 5); U.welt.sprich('besucher-busfahrer'); assert.equal(B.M.gruppen.length, 0); } finally { setSimulation(); }
 });
+
+test('Müdigkeit, Budget, Zeitfenster: Uhrzeit und Frist stimmen, vom eigenen Kind redet nur, wer eins dabeihat', () => {
+  const KIND = /\bKind(er)?\b|\b[Dd](er|ie|en) Kleinen?\b|\bPapa\b/, n = {}, alle = r => JSON.stringify(r);
+  for (const zeit of ['09:40', '12:30', '16:30', '18:50', '19:40', '19:52', '21:00']) { const T = auf(zeit), k = T.k(), min = parkuhr(k).minute;
+    for (const g of B.M.gruppen.filter(frei)) for (const th of ['muede', 'budget', 'fenster', 'kalt', 'warten', 'preis', 'lob']) for (let i = 0; i < 3; i++) {
+      const nr = g.nr; g.nr += i * 1000; g.thema = th; const r = red(g, k), t = alle(r), wo = `${zeit} ${g.art} ${t}`; g.nr = nr; g.thema = null; g.dank = false; n[r.thema] = (n[r.thema] || 0) + 1;
+      if (g.art !== 'familie') assert.doesNotMatch(t, KIND, wo); assert.doesNotMatch(t, /undefined|in eine Minute/, wo);
+      if (/noch lange nicht acht/.test(t)) assert.ok(min >= 840 && min < 1080, wo); if (/erst Mittag/.test(t)) assert.ok(min >= 690 && min < 840, wo); if (/ein paar Stunden/.test(t)) assert.ok(min <= 1080, wo); if (/Um acht ist Schluss|Bis acht/.test(t)) assert.ok(min >= 1080 && min < 1200, wo);
+      if (r.thema === 'fenster') { const m = +(/(?:in|noch) (\d+) Minuten/.exec(t)?.[1] || 1); assert.equal(/zehn Minuten vorher|so lange/.test(t), m > 10, wo); assert.ok(min + m < 1200, wo); }
+    } }
+  for (const th of ['muede', 'budget', 'fenster']) assert.ok(n[th] > 20, `${th}: ${n[th]}`);
+});
