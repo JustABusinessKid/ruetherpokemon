@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1798620239,
+ "lastMsgTime": 1798620777,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -22,19 +22,19 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 283233,
+   "sats": 289905,
    "dex": 20,
    "trophies": 108,
    "mastered": 6,
    "level": 43,
-   "xp": 1400,
+   "xp": 2650,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
    "pulli": true,
-   "t": 1798620237914
+   "t": 1798620776746
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -128,6 +128,34 @@
   }
  },
  "events": [
+  {
+   "at": 1798620682414,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Viktor erschaffen!",
+   "m": "1dCO8c0ISe5ek-IX"
+  },
+  {
+   "at": 1798620681239,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Viktor erschaffen!",
+   "m": "qonn6-ylx5o5u1Ry"
+  },
+  {
+   "at": 1798620671800,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Christian erschaffen!",
+   "m": "gSsQV51aP4MtV81D"
+  },
+  {
+   "at": 1798620544868,
+   "nickname": "BTC",
+   "kind": "quest",
+   "text": "hat „Jörgs Vortrag“ geschafft!",
+   "m": "vDeevY0VR86ot6Nt"
+  },
   {
    "at": 1798559994482,
    "nickname": "BTC",
@@ -449,34 +477,6 @@
    "kind": "quest",
    "text": "hat Tür 15 im Adventskalender geschafft!",
    "m": "1ztQnS2OYzkzZACa"
-  },
-  {
-   "at": 1797344967487,
-   "nickname": "Adolf",
-   "kind": "arena",
-   "text": "hat Kieser Training Lindenthal erobert (Lv. 5) und BTC rausgeworfen.",
-   "m": "vQDbjVqtzAl5ztUb"
-  },
-  {
-   "at": 1797312580155,
-   "nickname": "BTC",
-   "kind": "arena",
-   "text": "hat Kieser Training Lindenthal erobert (Lv. 5) und Adolf rausgeworfen.",
-   "m": "ES9XH_XsegOl3q5r"
-  },
-  {
-   "at": 1797277428713,
-   "nickname": "Adolf",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Viktor erschaffen!",
-   "m": "L3KpbD9qCtj58_pB"
-  },
-  {
-   "at": 1797277421445,
-   "nickname": "Adolf",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Christian erschaffen!",
-   "m": "HgN7PPrFxubONbHT"
   }
  ],
  "wichtel": {
