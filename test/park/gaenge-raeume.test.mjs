@@ -9,6 +9,8 @@ import B from '../../js/park/betriebshof/index.js';
 import { FAHRER } from '../../js/park/gaenge/kart.js';
 import { clean, lies, torGrund, fach, stelleVon } from '../../js/park/gaenge/stand.js';
 import { TORE } from '../../js/park/gaenge/netz.js';
+import { akteVon } from '../../js/park/gaenge/raeume.js';
+import * as Fig from '../../js/ibiza/figuren.js';
 
 const zu = (T, p) => { T.welt.zu(); T.welt.punkt(p); assert.equal(T.welt.blatt?.art, 'rede', p); return T.welt.blatt; };
 const befehl = (T, m, b) => { const a = park(T.k()).befehl(m, b); assert.ok(a.ok, JSON.stringify(a)); return a; };
@@ -102,4 +104,16 @@ test('Defekter Leser: Das Ticket ist in derselben Minute da, die Technik kommt, 
   T.v = T.view('park-gaenge', d.x, d.y + 2, 1); um(d.ab + 12); const f = F.figur(T.welt.figuren, 'gaenge-leser-technik'); assert.equal(L.stand(T.k()), 'technik'); assert.ok(f.lokal && Math.hypot(f.lokal.p.x - d.x, f.lokal.p.y - d.y) < 1.6, 'sie steht davor'); assert.equal(T.welt.figuren.N.G['park-gaenge'].frei(f.lokal.p.x, f.lokal.p.y), true, 'auf freiem Boden');
   zu(T, p.id); T.wahl('Mit dem Ärmel'); assert.equal(L.stand(T.k()), 'fertig'); T.sek(0.3); assert.equal(f.lokal, null); assert.match(L.zeile(T.k()), /erledigt/); assert.ok(L.heute({ tag: 1 }).ticket !== L.heute({ tag: 2 }).ticket);
   zu(T, 'gaenge-leser'); T.wahl('Hand statt'); G.on.ort(T.k(), 'park-gaenge.zugang-verwaltung'); assert.match(T.fach().log.at(-1).wer, /^Hand/);
+});
+
+test('6:45 Uhr: Aus jedem Teillager holen zwei Leute die Ware für die Küchen, gehen zum Aufzug und zurück; um halb acht ist Ruhe', () => {
+  const T = gang('06:55'), F0 = T.welt.figuren, l = F0.figs.filter(f => f.id.startsWith('gaenge-kueche-')); assert.equal(l.length, 8); const wege = new Map(l.map(f => [f.id, []]));
+  const steht = () => { for (const f of l) { const p = Fig.stand(F0, f, T.welt.lage, { n: 0 }); if (p) wege.get(f.id).push([p.x, p.y]); } }; for (let i = 0; i < 28; i++) { steht(); T.sek(5, 250); }
+  for (const [id, w] of wege) { const weit = Math.max(...w.map(p => Math.hypot(p[0] - w[0][0], p[1] - w[0][1]))); assert.ok(w.length > 15 && weit > 6, `${id}: ${w.length} mal da, ${weit.toFixed(0)} Felder unterwegs`); }
+  T.welt.stelle({ zeit: '07:40' }); T.sek(0.2); assert.ok(l.every(f => !Fig.stand(F0, f, T.welt.lage, { n: 0 })));
+});
+
+test('Prüfbuch: Jede Anlage hat eine Akte; eine beauftragte Wartung steht danach mit Uhrzeit darin', () => {
+  const T = gang(); zu(T, 'gaenge-kaeltebuch'); T.wahl('Akte aufschlagen'); const name = T.welt.blatt.wahl[0].text; T.welt.waehle(0); assert.match(T.welt.blatt.text, new RegExp(`${name.slice(0, 8)}.*Verschleiß \\d+ %`));
+  const id = lage(T, 'netze').wartung.plan.find(a => a.name === name).anlage; park(T.k()).befehl('netze', { art: 'wartung', anlage: id }); for (let i = 0; i < 200 && !/(Heute|Gestern) \d+:\d+: /.test(akteVon(T.k(), id)); i++) T.vor(2); assert.match(akteVon(T.k(), id), /(Heute|Gestern) \d+:\d+: \S+/);
 });
