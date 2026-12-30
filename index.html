@@ -474,7 +474,11 @@ if (rgLokal && 'serviceWorker' in navigator) {
   if (window.caches) caches.keys().then(ks => ks.filter(k => k.startsWith('app-')).forEach(k => caches.delete(k))).catch(() => {});
 } else if ('serviceWorker' in navigator) {
   // Firefox bricht das erste Füllen des Vorrats nach einer Minute ab, und GitHub kann sperren (429): nach einer Minute Pause geht es dort weiter, wo es aufhörte
-  const rgVorrat = n => navigator.serviceWorker.register('sw.js').then(r => r.update()).catch(() => { if (n) setTimeout(rgVorrat, 60000, n - 1); });
+  const rgVorrat = n => {
+    const noch = () => { if (n) setTimeout(rgVorrat, 60000, n - 1); };
+    // Beim Erstbesuch meldet update() den Abbruch. Läuft schon eine Fassung, gelingt update(), sobald das Füllen anfängt; den Abbruch danach sagt nur der Zustand
+    navigator.serviceWorker.register('sw.js').then(r => r.update().then(() => { const w = r.installing; w?.addEventListener('statechange', () => { if (w.state === 'redundant') noch(); }); })).catch(noch);
+  };
   rgVorrat(5);
   // v17: Wird eine neue Version aktiv, während die Seite gerade erst geladen hat (< 20 s), sofort neu laden, damit die neue
   // Version (und z. B. die PIN) schon beim ersten Öffnen greift, nicht erst beim zweiten; einmal je Sitzung, nie mitten im Spiel
