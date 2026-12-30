@@ -33,10 +33,11 @@ const hier = (karte, view) => (karte === 'park' ? ALLE.filter(b => b.drin[0] < I
 const boden0 = new Map(), sockel = b => { if (!boden0.has(b.x)) boden0.set(b.x, fahrt(b.sim, 0).ort[2]); return boden0.get(b.x); }; // in der Halle zählt die Höhe über ihrem Boden
 const hoch = (b, w) => (w.karte === 'park' ? w.h : w.h - sockel(b));
 // Verdeckt etwas das ganze Bild, ist es ein Vorhang (blick().vorhang, js/ibiza/welt.js): Er kommt nach allen Schichten, Namen und Blasen, sonst schwebten sie davor.
-// 2: Leinwand, Schacht oder Fenster, das eigene Fahrzeug steht mit allen Wagen und Gesichtern davor · 1: nur Dunkelheit, auf Bahnen, in deren Dunkel keiner spielt und ruft
+// 3: aus dem Schacht ins Licht, bis die Karte draußen steht · 2: Leinwand, Schacht oder Fenster, das eigene Fahrzeug steht mit allen Wagen und Gesichtern davor ·
+// 1: nur Dunkelheit, auf Bahnen, in deren Dunkel keiner spielt und ruft
 const STUMM = new Set(['eis', 'mlc', 'wildwasser']);
-const deckt = F => (F.stand === 'steg' ? 0 : ausblick(F) > 0 || K.schacht(F) > 0 || (F.b.x === 'flug' && K.projektion(F.sek).a > 0) ? 2 : STUMM.has(F.b.x) && F.dunkel > 0.3 ? 1 : 0);
-const vorhang = (g, c) => { c.v.ohneNamen?.(); obenauf(g, c, Z.find(q => q.eigen)); };
+const deckt = (F, karte) => (F.stand === 'steg' ? 0 : F.karte !== karte ? (F.zu > 1 ? 3 : 0) : ausblick(F) > 0 || K.schacht(F) > 0 || (F.b.x === 'flug' && K.projektion(F.sek).a > 0) ? 2 : STUMM.has(F.b.x) && F.dunkel > 0.3 ? 1 : 0);
+const vorhang = (g, c) => { c.v.ohneNamen?.(); if (letzteFahrt.zu === 3) { const V = c.view; g.fillStyle = '#EFE3BE'; g.fillRect(V.x0 * T, V.y0 * T, (V.x1 - V.x0) * T, (V.y1 - V.y0) * T); } else obenauf(g, c, Z.find(q => q.eigen)); };
 const ebene = (b, w, F) => (F?.zu > 1 ? 2 : hoch(b, w) >= 3 ? 1 : 0); // 0: unter den Kronen, 1: darüber, 2: vor dem Vorhang
 
 // ---------- Die eigene Fahrt ----------
@@ -128,7 +129,7 @@ function takt(c, dt) {
   if (F && !F.fertig) {
     const { b } = F, W = wagenBei(b, F.sek), m = b.art === 'turm' ? F.sek : F.z.meter, w = W[Math.floor(W.length / 2)]; if (F.m0 != null) strecke(c, b, F.m0, m, w, true); F.m0 = m;
     if (F.karte === c.karte) Z.push({ b, z: { nr: F.nr, tempo: F.tempo, meter: m, faehrt: F.stand === 'faehrt' }, W, saat: 7000 + F.saat, eigen: F, arme: (b.art === 'schiene' || b.x === 'wildwasser') && F.tempo > 38 });
-    kamera = blickpunkt(c, F, W); F.zu = F.karte === c.karte ? deckt(F) : 0; if (kamera) kamera = { ...kamera, vorhang: F.zu ? vorhang : null, ohneSchilder: kamera.ohneSchilder || F.zu > 0, ohneBlasen: kamera.ohneBlasen || F.dunkel > 0.3 }; voraus(c, F);
+    kamera = blickpunkt(c, F, W); F.zu = deckt(F, c.karte); if (kamera) kamera = { ...kamera, vorhang: F.zu ? vorhang : null, ohneSchilder: kamera.ohneSchilder || F.zu > 0, ohneBlasen: kamera.ohneBlasen || F.dunkel > 0.3 }; voraus(c, F);
   } else kamera = null;
   for (let i = spaeter.length - 1; i >= 0; i--) if (spaeter[i].ab <= jetzt) spaeter.splice(i, 1)[0].f();
   rufe = rufe.filter(r => r.bis > jetzt); M.teilchenTakt(dt); dampfe(c, dt);

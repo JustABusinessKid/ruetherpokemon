@@ -183,7 +183,7 @@ export function maleSchiene(g, b, F, W) { // was von der Bahn noch zu sehen ist:
 // ---------- Dunkelheit um den eigenen Wagen, Lichtadern im Eis ----------
 export const DUNKEL = { eis: { 1: 0.45, 2: 0.74, 3: 0.7, 4: 0.45 }, mlc: { 2: 0.62 }, rafting: { 5: 0.56 }, grotte: { 1: 0.35, 2: 0.45, 5: 0.66, 7: 0.3 }, wildwasser: { 2: 0.66, 3: 0.5 }, grabkammern: { 1: 0.3, 5: 0.5 } }; // je Szene, wie schwarz es drumherum wird
 // Bootslift der Wildwasserbahn: Das Becken fährt senkrecht im Schacht, die Quader laufen nach unten weg, von oben kommt das Licht näher. h: Höhe des Boots in m, 6 unten, 28 oben
-export const schacht = F => (F.b.x === 'wildwasser' && F.szene === 3 && F.karte !== 'park' ? klemm((F.z.ort[2] - 9.2) / 2.2) : 0);
+export const schacht = F => (F.b.x === 'wildwasser' && (F.szene === 3 || F.szene === 4) /* „Licht!“ sagt schon die nächste Szene, da ist man noch drin */ && F.karte !== 'park' ? klemm((F.z.ort[2] - 9.2) / 2.2) : 0);
 export function maleSchacht(g, F, w, view, t) {
   const a = schacht(F); if (a <= 0) return false; const h = F.z.ort[2], X0 = view.x0 * T, Y0 = view.y0 * T, W = (view.x1 - view.x0) * T, H = (view.y1 - view.y0) * T, x = w.x * T, y = w.y * T, lauf = h * 58, B = 150;
   g.globalAlpha = a; R(g, '#1B130C', X0, Y0, W + 1, H + 1);

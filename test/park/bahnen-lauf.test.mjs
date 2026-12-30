@@ -45,8 +45,8 @@ test('Jede Szene hat ihren Augenblick an der Strecke, jeder Spruch eine Szene', 
   }
 });
 test('Kartenwechsel: Die Fahrt wartet, bis die Welt drüben ist', () => {
-  const b = P.BAHNEN.dive, F = L.neueFahrt(b, ['christian']); for (let i = 0; i < 1500; i++) L.fahre(F, 100, { karte: b.halle });
-  const vor = F.sek; assert.ok(F.post.some(p => p.art === 'karte' && p.karte === 'park')); assert.equal(F.post.filter(p => p.art === 'karte').length, 1, 'fragt einmal'); L.fahre(F, 3000, { karte: b.halle }); assert.equal(F.sek, vor);
+  const b = P.BAHNEN.dive, F = L.neueFahrt(b, ['christian']), n = () => F.post.filter(p => p.art === 'karte').length; for (let i = 0; i < 1500 && !n(); i++) L.fahre(F, 100, { karte: b.halle });
+  const vor = F.sek; assert.ok(F.post.some(p => p.art === 'karte' && p.karte === 'park')); L.fahre(F, 3000, { karte: b.halle }); assert.equal(n(), 1, 'fragt einmal'); L.fahre(F, 40_000, { karte: b.halle }); assert.ok(n() > 1 && n() <= 12, `${n()} Wünsche in 43 Sekunden: höchstens alle vier einer`); assert.equal(F.sek, vor);
   L.fahre(F, 1000, { karte: 'park' }); assert.ok(F.sek > vor);
 });
 test('Halt: Der Zug rollt bis zum Haltepunkt der Blocksicherung, das Team kommt, über den Steg hinunter', () => {

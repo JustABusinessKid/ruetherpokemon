@@ -1,7 +1,8 @@
 // Park-Simulation, Modul gaeste: das Wegenetz aus dem Raster der Karte. Abnahmepunkt 3 (messen) und Abnahmepunkt 20 (jeder Abschnitt).
-// Messwerte stehen als Diagnose in der Ausgabe von node --test; nichts ist auf ein Soll hingebogen.
+// Messwerte stehen als Diagnose in der Ausgabe von node --test; nichts ist auf ein Soll hingebogen. Was erreicht ist, muss so bleiben: Dafür stehen die Vergleiche.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { PARK } from '../../js/park/daten.gen.js';
 import { baue } from '../../tools/park/sim_gaeste.mjs';
 import { NETZ, torPruefung } from '../../js/park/sim/gaeste/index.js';
@@ -46,12 +47,20 @@ test('Netz: Türen aller Orte, zehn Notausgänge, vier Sammelplätze, sechs Sekt
   t.diagnostic('Sektortore: ' + M.tore.map(tor => `${tor.name} ${tor.breite} m`).join('; '));
 });
 
-test('Abnahmepunkt 3 (Messung): Gassen und Plätze gegen 24.600 m², engste Stelle je Weg, alle Stellen unter 3,5 m', t => {
+test('Abnahmepunkt 3 (Messung): Gassen und Plätze höchstens 2,5 % unter 24.600 m², kein Weg und kein Durchgang unter 3,5 m', t => {
   const f = M.flaeche, summe = A.filter(a => a.welt !== 'eingang' && a.art !== 'notgasse').reduce((s, a) => s + a.fl, 0);
   assert.ok(Math.abs(summe - f.ist) < 1, 'Summe der Abschnitte ist die gemessene Fläche');
   assert.ok(Math.abs(f.felder * M.feld * M.feld - f.ist) < 1, 'Fläche ist Felder mal 1,28 m mal 1,28 m');
   assert.equal(M.wege.length, PARK.wege.length);
-  for (const w of M.wege) assert.ok(w.eng > 0 && w.mittel >= w.eng - 0.01, w.name);
+  for (const w of M.wege) assert.ok(w.eng >= 3.5 && w.mittel >= w.eng - 0.01, `${w.name}: engste Stelle ${w.eng} m`);
+  assert.deepEqual(M.stellen, [], 'kein Durchgang unter 3,5 m');
+  assert.ok(f.ist >= f.soll * 0.975, `${f.ist} m² sind mehr als 2,5 % unter ${f.soll} m²`); // die 24.600 m² selbst gibt das verbindliche Raster nicht her: STAND.md, Abnahmepunkt 3, bleibt offen
+  // Drei Zahlen, ein Pflaster. Diese hier zählt Türfelder mit und trennt an den Sektortoren (24.091 m²). Dieselben Felder in den Umrissen der vier Welten nachgezählt sind 24.353 m²: Was dazwischenliegt, gehört
+  // hier zum Vorplatz vor dem Stahltor. karte.test.mjs zählt ohne Türfelder in den Umrissen der Karte statt denen des Auftrags (24.158 m²).
+  const R = JSON.parse(readFileSync(new URL('../../tools/park/data/imaginelane-karte.json', import.meta.url), 'utf8')).aussen.raster, drin = (x, y, V) => { let c = false; for (let i = 0, j = V.length - 1; i < V.length; j = i++) if ((V[i][1] > y) !== (V[j][1] > y) && x < (V[j][0] - V[i][0]) * (y - V[i][1]) / (V[j][1] - V[i][1]) + V[i][0]) c = !c; return c; };
+  let gezaehlt = 0; R.forEach((zeile, y) => [...zeile].forEach((c, x) => { if ('.=D'.includes(c) && PARK.bereiche.slice(0, 4).some(b => drin((x + .5) * M.feld, (y + .5) * M.feld, b.umriss))) gezaehlt++; }));
+  const umriss = Object.values(f.nachUmriss).reduce((s, v) => s + v, 0); assert.ok(Math.abs(gezaehlt * M.feld ** 2 - umriss) < 1, `nachgezählt ${gezaehlt} Felder, im Netz ${umriss} m²`);
+  assert.ok(umriss >= f.ist && umriss - f.ist <= f.vorplatz, 'der Rest liegt vor dem Stahltor');
   t.diagnostic(`Fläche Gassen und Plätze in den vier Welten: ${f.ist} m², Soll ${f.soll} m² (${(f.ist / f.soll * 100).toFixed(1)} %): ${Math.abs(f.ist - f.soll) <= f.soll * 0.005 ? 'erreicht' : 'nicht erreicht, es fehlen ' + (f.soll - f.ist).toFixed(0) + ' m²'}`);
   t.diagnostic(`je Welt hinter den Toren: ${JSON.stringify(f.welten)}; nach den Umrissen des Auftrags: ${JSON.stringify(f.nachUmriss)} = ${Object.values(f.nachUmriss).reduce((s, v) => s + v, 0).toFixed(0)} m²; Vorplatz ${f.vorplatz} m²`);
   t.diagnostic('Plätze, Pflaster im Umriss: ' + f.plaetze.map(p => `${p.name} ${p.ist} m² (Soll ${p.soll})`).join('; '));

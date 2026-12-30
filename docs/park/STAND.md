@@ -275,15 +275,15 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 - [x] Strecken als geschlossene glatte Kurven durch die Verlaufspunkte, Tempo aus Energiebilanz mit Reibung und Luftwiderstand (Beleg: `sim-bahnen-strecke`: Naht in Lage, Tangente und Krümmung geschlossen; Tempo bis auf 2 km/h am Auftrag)
 - [x] Lift, Launch, Halt und Bremse als eigene Abschnitte, Wagen folgen einzeln (Beleg: `sim-bahnen-strecke` „Abschnitte“, `sim-bahnen-zuege`: jeder Wagen mit eigenem Ort und eigener g-Kraft)
 - [x] Blocksicherung: nie zwei Züge im selben Block (Beleg: `sim-bahnen-zuege`: 3.600 s Betrieb, 0 s mit zwei Zügen im Block, kleinster Abstand 3,2 m)
-- [x] Lichtraum 2,5 m, 5 m über Wegen, Stützen nie auf Wegen, in Gebäuden oder im Wasser (Beleg: `sim-bahnen-strecke`: drei Tests „Abnahme 6“, auch in den Hallen)
+- [x] Lichtraum 2,5 m, 5 m über Wegen, Stützen nie auf Wegen, in Gebäuden oder im Wasser (Beleg: `sim-bahnen-strecke`: vier Tests „Abnahme 6“, auch in den Hallen: 340 Stützen der Simulation und die 177 gemalten mit 335 Füßen aus `tools/park/data/stuetzen.json`, 0 Verstöße)
 - [x] Grenzwerte +4,5 g, −1,2 g, 1,2 g seitlich; verschobene Punkte gemeldet (Beleg: `sim-bahnen-strecke` „Abnahme 5“: höchstens +4,44 / −1,13 / 1,11 g; Punkte in `sim-bahnen.md`)
 - [x] Boote folgen Strömung und Gefälle, der Bootslift hebt senkrecht (Beleg: `sim-bahnen-strecke` „Bootslinien“: 21,96 m Hub, 0,02 m seitlich; im Spiel fährt das Becken sichtbar im Schacht hoch)
-- [x] Mitfahren in jeder Bahn, jedem Boot, jeder Gondel mit Tempo, Höhe und g-Kraft (Beleg: `bahnen-mitfahren`: alle 14 bis zum Ausstieg; alle 14 in Firefox ganz mitgefahren)
+- [x] Mitfahren in jeder Bahn, jedem Boot, jeder Gondel mit Tempo, Höhe und g-Kraft (Beleg: `bahnen-mitfahren`: alle 14 bis zum Ausstieg; `bahnen-ansicht` „Anzeige: Auf allen 14 Bahnen“: alle drei Werte auf jeder Fahrt; alle 14 in Firefox ganz mitgefahren)
 
 **Fahrgeschäfte (Plätze je Einheit, Abstand, Gäste pro Stunde, Mindestgröße)**
 - [x] Der Sturz der Maschine (18 Plätze, alle 80 s, 810 pro Stunde, 140 cm) (Beleg: `sim-bahnen` „Abnahme 7“; Firefox 103 s, 109 km/h, 4,2 g, Messlatte 140; Größe: `bahnen-ansicht` „Messlatten“)
 - [x] Volldampf (20 Plätze, alle 62 s, 1.160 pro Stunde, 130 cm) (Beleg: `sim-bahnen` „Abnahme 7“; Firefox 83 s, 97 km/h, 4,4 g, Messlatte 130; Größe: `bahnen-ansicht` „Messlatten“)
-- [x] Leuchtturm der Winde (40 Plätze, alle 600 s, 240 pro Stunde, 100 cm) (Beleg: `sim-bahnen` „Abnahme 7“; Firefox 78 s, 58 m, oben Blick über alle vier Welten, Messlatte 100; Größe: `bahnen-ansicht` „Messlatten“)
+- [x] Leuchtturm der Winde (40 Plätze, alle 600 s, 240 pro Stunde, 100 cm) (Beleg: `sim-bahnen` „Abnahme 7“; Firefox 78 s, 58 m, oben Blick über alle vier Welten, jede mindestens 6 s (`bahnen-ansicht` „Leuchtturm“), Messlatte 100; Größe: `bahnen-ansicht` „Messlatten“)
 - [x] Sturmbucht (6 Plätze, alle 24 s, 900 pro Stunde, 120 cm) (Beleg: `sim-bahnen` „Abnahme 7“; Firefox 127 s, 7 Szenen, Messlatte 120; Größe: `bahnen-ansicht` „Messlatten“)
 - [x] Die Schmugglergrotte (8 Plätze, alle 48 s, 600 pro Stunde, keine) (Beleg: `sim-bahnen` „Abnahme 7“; Firefox 125 s, 7 Szenen; Größe: `bahnen-ansicht` „Messlatten“)
 - [x] Hafenrundfahrt (16 Plätze, alle 144 s, 400 pro Stunde, keine) (Beleg: `sim-bahnen` „Abnahme 7“; Firefox 131 s, 7 Szenen; Größe: `bahnen-ansicht` „Messlatten“)
@@ -687,10 +687,10 @@ Wortlaut des Auftrags, dahinter in Klammern, wie der Punkt in dieser Welt gemess
 
 - [x] 1 Alle Bauten aus den Tabellen am richtigen Ort, keine Überschneidung (Test über Karte und Ortsverzeichnis gegen `daten.json`)
 - [x] 2 Jeder Eingang zu Fuß erreichbar, alle Hauptwege stufenlos (Suche über die Felder der Karte von jedem Türfeld zum Stahltor)
-- [ ] 3 Gassen und Plätze zusammen 24.600 m², keine Stelle schmaler als 3,5 m (Fläche und Engstellen aus den begehbaren Feldern gerechnet) fehlt: 442 m² (24.158 statt 24.600, −1,8 %), das verbindliche Raster gibt nicht mehr her; die engste Stelle ist erfüllt, 3,5 m
+- [ ] 3 Gassen und Plätze zusammen 24.600 m², keine Stelle schmaler als 3,5 m (Fläche und Engstellen aus den begehbaren Feldern gerechnet) fehlt: 442 m² (24.158 statt 24.600, −1,8 %), das verbindliche Raster gibt nicht mehr her; die engste Stelle ist erfüllt, 3,5 m (Beleg: `karte` „Pflaster“; `sim-gaeste-netz` „Abnahmepunkt 3“ rechnet mit Türfeldern und trennt an den Sektortoren: 24.091 m², engste Stelle 3,84 m; beide scheitern unter 3,5 m)
 - [x] 4 10.000 Gäste laufen eine Stunde ohne Stau über 4 Personen pro m² (Gästestrom als Rechnung auf dem Wegenetz, Höchstwert je Abschnitt gemessen) (Beleg: `sim-gaeste` „Abnahmepunkt 4“: 9.979 Gäste, 60 min, Höchstwert 1,19 je m²; ganzer Spitzentag 1,69)
 - [x] 5 Alle 7 Schienenbahnen geschlossen, fahren die volle Runde, Grenzwerte eingehalten (Fahrphysik im Testlauf, g-Werte je Bahn) (Beleg: `sim-bahnen-strecke` „Abnahme 5“: höchstens +4,44, mindestens −1,13, seitlich 1,11 g)
-- [x] 6 Lichtraum frei, Stützen richtig, Blocksicherung hält (Abstände der Strecken zu Wegen und Bauten, Blocklauf über eine Stunde) (Beleg: `sim-bahnen-strecke`, `sim-bahnen-zuege`: 0 Verstöße, 0 s mit zwei Zügen im Block)
+- [x] 6 Lichtraum frei, Stützen richtig, Blocksicherung hält (Abstände der Strecken zu Wegen und Bauten, Blocklauf über eine Stunde) (Beleg: `sim-bahnen-strecke`, auch für die gemalten Stützen, `sim-bahnen-zuege`: 0 Verstöße, 0 s mit zwei Zügen im Block)
 - [x] 7 Kapazität aller 14 Fahrgeschäfte zusammen 10.630 Gäste pro Stunde (Summe aus Plätzen und Abfahrten der laufenden Fahrgeschäfte) (Beleg: `sim-bahnen` „Abnahme 7“: 10.630)
 - [x] 8 Alle Boote, Gondeln und der Gyro Tower fahren (Lauf jeder Anlage im Test und in der Welt) (Beleg: `sim-bahnen-strecke` „Abnahme 8“, `bahnen-mitfahren`, alle sieben in Firefox gefahren)
 - [x] 9 Gangnetz zusammenhängend, alle 23 Zugänge und 4 Lifte funktionieren (Suche über die Ebene `park-gaenge`, jeder Zugang führt hinauf und hinunter)

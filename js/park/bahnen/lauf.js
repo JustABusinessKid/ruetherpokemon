@@ -100,7 +100,7 @@ function schritt(F, d, karte, art) {
   const { b } = F, D = dauer(b);
   if (F.stand === 'steg') { F.seit += d; F.tempo = 0; if (F.seit >= STEG) { F.fertig = 'steg'; melde(F, 'ende'); } return; }
   const soll = karteBei(b, b.art === 'turm' ? 1 : F.z.meter);
-  if (karte && soll !== karte) { if (F.karte !== soll || !F.wartet) melde(F, 'karte', { karte: soll }); F.karte = soll; F.wartet = true; return; }
+  if (karte && soll !== karte) { if (F.karte !== soll || !F.wartet || (F.wartKarte += d) > 4 /* noch einmal: Lädt gerade eine andere Karte, verfällt der Wechsel (js/app.js), und die Fahrt hinge fest */) { F.wartKarte = 0; melde(F, 'karte', { karte: soll }); } F.karte = soll; F.wartet = true; return; }
   F.wartet = false; F.karte = soll;
   const halt = (art === 'steht' || art === 'raeumt') && !F.not;
   if (halt && F.stand === 'faehrt' && F.sek < D - 6) {
