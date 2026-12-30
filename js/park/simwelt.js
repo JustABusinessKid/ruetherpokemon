@@ -93,9 +93,11 @@ export function park(k) {
   const p = parkzeit(q.l, z.tag0); return lebt.hinten /* holt sie gerade nach, gilt der letzte Stand */ || (p.tag - 1) * TAG + p.minute < z.bis ? lebt.S : schritt(q);
 }
 const nachholen = (k, frei) => { try { schritt(k, frei); } catch (e) { console.warn('Park-Simulation', e); } return !!lebt?.hinten; }; // ein Fehler im Modul hält weder das Betreten noch das Bild an
-const merkeSchluss = () => { lebt.zu = lebt.S?.lies('leitung')?.oeffnung?.bis; };
+const merkeSchluss = () => { const o = lebt.S?.lies('leitung')?.oeffnung; lebt.zu = o?.bis; lebt.auf = o?.von; };
 /** Wann der Park heute zumacht, in Minuten des Urlaubstags: was in der Leitung steht (Jahresrad, Leitstand), ohne Simulation die Zeit der Jahreszeit. Danach richten sich Laternen, Feuer, Maschine und Nachtschicht; der Spielstand genügt */
 export const schluss = s => (lebt && s?.pakete?.sim === lebt.z && lebt.zu) || jahr(s).zeit[1];
+/** Wann er aufmacht, genauso gelesen */
+export const oeffnet = s => (lebt && s?.pakete?.sim === lebt.z && lebt.auf) || jahr(s).zeit[0];
 /** Ist noch Betrieb? Vor dem Schluss und ohne Räumung. Für alles, was nur für Gäste stattfindet (Laternenzug, Spuk) */
 export const betrieb = k => k.l.min < schluss(k.s) && !park(k)?.lies('gaeste')?.raeumung;
 export const vorfaelle = k => k.s.pakete.sim?.log ?? [];

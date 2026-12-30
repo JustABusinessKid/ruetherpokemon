@@ -4,7 +4,7 @@ import * as F from '../../ibiza/figuren.js';
 import { rufname } from '../../ibiza/kern.js';
 import { P, fund, imOrt, wirke } from './grund.js';
 import { KALT } from './kaelte.js';
-import { schluss } from '../simwelt.js';
+import { oeffnet, schluss } from '../simwelt.js';
 
 const H = 'park-polarhalle', TEMPO = { wand: 0.62, steg: 1.7, rutsche: 5.5, seil: 2.4 }; // Felder je Sekunde
 // w: Wegpunkte [x, y, Art bis hierher, Schlüsselstelle?]. Lage: Türme, Brücken und Rutschen der gezeichneten Karte
@@ -127,7 +127,7 @@ export default {
 };
 
 // ---------- Sturla und der Einstieg ----------
-const auf = k => k.l.min >= 540 && k.l.min < schluss(k.s);
+const auf = k => k.l.min >= oeffnet(k.s) && k.l.min < schluss(k.s);
 const wahl = r => ({ text: k => `${ROUTEN[r].name} (${ROUTEN[r].art})${k.s.flags[P(`route-${r}`)] ? ', schon geschafft' : ''}`, wenn: k => auf(k) && !lauf, zeige: 'immer', sperre: k => `Geklettert wird ab 9 Uhr, heute bis ${Math.round(schluss(k.s) / 60)} Uhr.`, wirkung: k => los(k, r), sagt: k => `Sturla zieht den Gurt fest. „${{ blau: 'Dem blauen Strich nach oben, drüben wartet die Rutsche.', violett: 'Erst die Wand, dann die Leiterbrücke. Nicht nach unten sehen. Oder doch, es ist schön.', weiss: 'Drei Stellen, eine Glocke. Wer sie läutet, darf den Gurt eine Nacht behalten. Nein, darf er nicht.' }[r]}“` });
 export const wandWahl = [wahl('blau'), wahl('violett'), wahl('weiss')];
 export const sturlaRede = [

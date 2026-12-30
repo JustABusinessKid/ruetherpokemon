@@ -144,7 +144,7 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | N4 | `nacht`: Kein echtes Polarlicht über Ostwestfalen: Die Polarlichterhalle prüft um 23:30 Uhr ihre Projektoren bei offenem Dach | `js/park/nacht/nurnachts.js` |
 | N5 | `nacht`: Fledermäuse halten im Februar Winterschlaf, darum hängen sie und werden gezählt, statt zu fliegen | `js/park/nacht/nurnachts.js` |
 | J1 | `eigentuemer-jahreszeit`: `fruehling`, `sommer` (Nachtpark), `halloween`, `winter`; fehlt der Merker, ist Februar. Umgestellt wird am Jahresrad im Büro oder am Leitstand | `js/park/jahreszeit/jahr.js` |
-| J2 | Nachtpark 10 bis 23 statt 18 bis 24 Uhr, Wintertraum 11 bis 22 statt 14 bis 22 Uhr: mehr lässt der Rechenkern nicht zu; das Rad sagt es | `js/park/jahreszeit/jahr.js` |
+| J2 | Nachtpark: Der Park hat von 9 bis 23 Uhr auf, die Sommernacht reicht damit bis 23 statt 24 Uhr; das Rad sagt es. Wintertraum 14 bis 22 Uhr wie bestellt | `js/park/jahreszeit/jahr.js` |
 | J3 | Am Verteilerplatz wird je Jahreszeit mitgemacht (Beet, Lampions, Kürbisse, Baum), ein Stück am Tag, acht Plätze, es bleibt stehen | `js/park/jahreszeit/index.js` |
 | Q1 | `eigentuemer-phase2`: `an` = Baustelle auf der Westwiese, fehlt er (oder `aus`), ist dort Feld mit Bauschild. Umgelegt mit dem Spatenstich, am Modell im Büro oder am Leitstand; Rückbau geht jederzeit | `js/park/phase2/index.js` |
 | Q2 | Flächenbedarf von Phase 2 nach Vorbildern im Park: Hypercoaster = Umriss vom Sturz der Maschine mal (75/45)², Felsenbahn wie die Familienachterbahn, Höhlenfahrt wie die Schmugglergrotte, Hotel wie das Polarhotel, drei Restaurants wie Kesselhaus, Dschungelcamp, Forschungsstation. Frei angenommen: Launch Tower 30 × 30 m, 15 Prozent Wege. Ergebnis 35.484 m², es fehlen 11.174 m² | `js/park/phase2/flaeche.js` |
@@ -296,6 +296,9 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | essen 6 | Privat und in Sats bleibt, was kein Lokal verkauft: Moshes und Ramonas Straßenhandel, Forderungen der Rubberts, Opfergabe, Münzen | jeweiliges Paket |
 | rest 1 | Der Investorenflug ist kein Film: Die Kamera wandert neunzig Sekunden durch die laufende Welt, 57 oben, 33 in den Gängen; Moshe spricht dazu | Auftrag Kapitel 17 nennt nur Dauer und Strecke |
 | rest 2 | Namen, Maße und Wege stehen auf dem Parkplan für jeden, die Technikebenen nur mit Generalschlüssel; im ganzen Plan nur Welten und Plätze, der Rest mit „Näher heran“ | 412 Punkte Breite |
+| rest 3 | Funk in den Gängen: der erste Spruch nach 7 Sekunden, dann alle 45 bis 75 Sekunden, nie über einem Gespräch; ein laufender Störfall und die Gästezahl kommen aus der Simulation | `js/park/jahreszeit/klang.js` |
+| rest 4 | Der Tonschalter steht zusätzlich im Blatt „Mehr“ beider Welten und stellt dieselbe Einstellung wie im Profil | `js/ibiza/ui.js`, `js/app.js` |
+| rest 5 | Der Park darf erst um 14 Uhr öffnen (vorher höchstens 11 Uhr), damit der Wintertraum wie bestellt läuft; Personal, Bahnen und Tore folgen | `js/park/sim/leitung/modell.js` `GRENZE.von` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

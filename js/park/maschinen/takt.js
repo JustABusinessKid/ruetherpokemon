@@ -3,7 +3,7 @@
 import { rnd, hashStr } from '../../ibiza/kern.js';
 import { STOSS } from '../bild/leben.js';
 import { jahr } from '../jahreszeit/jahr.js';
-import { schluss } from '../simwelt.js';
+import { oeffnet, schluss } from '../simwelt.js';
 import { LORE, SCHEIBE } from './gleise.gen.js';
 
 export const M = x => `maschinen-${x}`;
@@ -16,9 +16,9 @@ export const uhr = m => { const q = ((Math.round(m) % 1440) + 1440) % 1440; retu
 
 // ---------- Jahreszeit (Merker des Pakets eigentuemer, hier nur gelesen) ----------
 export const spuk = s => jahr(s).id === 'halloween';
-export { schluss };
+export { oeffnet, schluss };
 export const AUF = 540;
-export const offen = (L, s) => L.min >= AUF && L.min < schluss(s);
+export const offen = (L, s) => L.min >= oeffnet(s) && L.min < schluss(s);
 export const spukt = (L, s) => spuk(s) && L.min >= 1080 && L.min < schluss(s) && !L.ereignisse?.includes('sicherheit-raeumung'); // ab 18 Uhr tritt die Nachtschicht an
 
 // ---------- Schwungrad, Kolben, Druck ----------

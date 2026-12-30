@@ -4,7 +4,7 @@
 import { M, B, FUNDE, FOTOS, finde, hatFund, und, wirke, absMin, uhr, istNacht } from './hilfe.js';
 import { gilt } from '../../ibiza/kern.js';
 import { schreibeAn } from '../kueche/zettel.js';
-import { offen, schluss, naechsterStoss, handstoss, abstich, lore, LORE_VON, loreBis, vorbei, wagen, BUCHTEN, rad, kinderFahren, spuk, spukt, fahrt, VENTILE, davor, KERBE, GITTER, SPIND, KALTROHR, KREIDE } from './takt.js';
+import { offen, oeffnet, schluss, naechsterStoss, handstoss, abstich, lore, LORE_VON, loreBis, vorbei, wagen, BUCHTEN, rad, kinderFahren, spuk, spukt, fahrt, VENTILE, davor, KERBE, GITTER, SPIND, KALTROHR, KREIDE } from './takt.js';
 import { stoss } from '../bild/leben.js';
 import { ZEITEN, feuerschluss } from '../bild/licht.js';
 
@@ -107,7 +107,7 @@ export const tipp = k => { const l = fehlende(k), jetzt = l.find(m => gilt(m.wen
 const PREIS = 9, blende = { id: M('fotograf'), name: 'Herr Blende', zeigName: true, bild: B('f-foto'), tags: ['personal', M('personal')],
   tag: [{ von: '05:30', weg: true }, { von: '09:10', ort: KP, at: [262, 318], tut: 'wartet auf den Dampf' }, { von: '20:05', weg: true }],
   nah: [{ wenn: { zustand: M('russ') }, r: 4, sagt: 'So bleiben! Das ist echt!', einmal: 'tag' }, { r: 4, sagt: 'Ein Bild? Kostet weniger als eine Reise ins Jahr 1880.', einmal: 'tag' }],
-  rede: [{ sagt: k => (offen(k.l, k.s) ? `Um ${uhr(naechsterStoss(k.l))} pfeift sie. Wer dann vor dem Rad steht, sieht aus wie Geschichte.` : 'Ohne Dampf kein Bild. Um neun geht es los.'), wahl: [
+  rede: [{ sagt: k => (offen(k.l, k.s) ? `Um ${uhr(naechsterStoss(k.l))} pfeift sie. Wer dann vor dem Rad steht, sieht aus wie Geschichte.` : `Ohne Dampf kein Bild. Um ${uhr(oeffnet(k.s))} geht es los.`), wahl: [
     { text: `Gruppenbild im Dampf (${PREIS} Euro, auf den Zettel)`, wenn: k => offen(k.l, k.s), zeige: 'immer', sperre: 'Die Maschine steht.', wirkung: [{ wirkung: { gib: M('foto') } }, { wirkung: k => { const um = naechsterStoss(k.l); schreibeAn(k, { name: 'Gruppenbild im Dampf', wo: 'Herr Blende am Kesselplatz', euro: PREIS, zahl: 1 }); wirke({ dauert: Math.max(1, Math.ceil(um - k.l.min)), effekt: { art: 'blitzt' }, ton: KLICK, laune: 5, zustand: { [M('bedampft')]: 25 }, tagebuch: 'Gruppenbild im Dampf. Man erkennt alle, wenn man weiß, wer wo stand.', sagt: 'Zusammenrücken. Noch enger. Und … jetzt! Weißer Dampf, lauter Umrisse, ein Bild.' }, k); } }] },
     { text: 'Was lohnt sich zu fotografieren?', sagt: tipp, wirkung: k => wirke({ tagebuch: `Tipp von Herrn Blende: ${tipp(k)}` }, k) }, { text: 'Später' }] }] };
 

@@ -4,6 +4,7 @@ import { wirke, gilt, minuten } from '../../ibiza/kern.js';
 import { park, betrieb, schluss } from '../simwelt.js';
 import { J, FLAGGE, JAHR, jahr, HELFER, DABEI, dabei, werk, ereignis, NAECHSTE } from './jahr.js';
 import { schicht } from './bild.js';
+import { schicht as klang } from './klang.js';
 import klassen from './klassen.js';
 
 const std = min => min / 60, BETRIEB = J('betrieb');
@@ -75,7 +76,7 @@ export function gehoert(k) {
 
 export default {
   id: 'jahreszeit', gehoert,
-  figuren: [lohse, zug, ...zusatz, ...klassen.figuren], punkte: [rad, platz], schichten: [schicht],
+  figuren: [lohse, zug, ...zusatz, ...klassen.figuren], punkte: [rad, platz], schichten: [schicht, klang],
   ereignisse: [...JAHR.slice(1).map(z => ({ id: ereignis(z.id), name: z.name, text: z.durchsage, still: true, chance: 0, dauer: 1410 })), { id: BETRIEB, name: 'Es sind Gäste da', still: true, chance: 0, dauer: 1410 }],
   dinge: Object.fromEntries(JAHR.filter(z => z.ding).map(z => [J(`ding-${z.id}`), { stapel: 1, ...z.ding }])),
   sammlungen: { [DABEI]: { name: 'Vier Jahreszeiten', text: 'Einmal rund ums Jahr, ohne den Park zu verlassen.', eintraege: [...JAHR.filter(z => z.mach).map(z => ({ id: J(`e-${z.id}`), name: z.mach.name, text: z.mach.eintrag, hinweis: `Das Jahresrad im Büro des Eigentümers auf „${z.name}“ stellen, dann zu Frau Lohse am Verteilerplatz.` })), { id: J('e-wasser'), name: 'Licht auf dem Wasser', text: 'Eine Laterne, die jede Sommernacht wiederkommt.', hinweis: 'Nachtpark, ab neun am Leuchtturm.' }, ...klassen.eintraege],

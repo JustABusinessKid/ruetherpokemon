@@ -67,7 +67,7 @@ test('Eine Zählung: Gäste und Umsatz in leitung sind in jeder Minute die von g
 const zu = (l) => l.tore.map((x) => (x.zu ? 'z' : 'o')).join(''), streife = (b) => zahl(b.lies('sicherheit').teams, (x) => x.aufgabe === 'Streife in Zivil');
 const im = (b, k) => { const s = b.lies('betrieb').stationen[k]; return s.ist + s.pause; };
 test('Öffnungszeit des Parks: Zentrale, Personal, Bahnen und Gäste richten sich nach der Leitung', (t) => {
-  for (const [auf, schluss] of [[480, 1380], [540, 1020], [600, 1080]]) {
+  for (const [auf, schluss] of [[480, 1380], [540, 1020], [600, 1080], [840, 1320]]) {
     const b = bund(); b.ok('leitung', { art: 'oeffnung', von: auf, bis: schluss }); let meist = 0;
     b.bis(1, 1440, (m) => {
       const s = b.lies('sicherheit'), p = b.lies('betrieb'), offen = m >= auf + 2 && m < schluss, wo = `${uhr(auf)} bis ${uhr(schluss)}, ${uhr(m)}`; if (m % 5) return;
@@ -85,7 +85,7 @@ test('Öffnungszeit des Parks: Zentrale, Personal, Bahnen und Gäste richten sic
     assert.equal(punkt('nachschub'), schluss + 15); assert.ok(meist <= 30, `Toiletten: ${meist} Minuten`); assert.deepEqual([von(b, 'betrieb-nachschub-verschoben').length, new Set(von(b, 'betrieb-nachschub').map((e) => e.ort)).size, von(b, 'betrieb-nachschub').length], [0, 4, 4], uhr(schluss));
     assert.ok(b.lies('gaeste').eingelassen > 6000);
     // Am nächsten Morgen sind die Küchen vor der Öffnung in jedem Fall voll.
-    b.bis(2, auf); assert.ok(b.z.m.betrieb.w.nachschub.rest.length === 0 && werte(b.lies('betrieb').lager.teil).every((x) => x.kuechen > 0.9), JSON.stringify(b.lies('betrieb').lager.teil)); assert.deepEqual(von(b, 'betrieb-nachschub-aus'), []);
+    b.bis(2, Math.min(auf, 660)); assert.ok(b.z.m.betrieb.w.nachschub.rest.length === 0 && werte(b.lies('betrieb').lager.teil).every((x) => x.kuechen > 0.9), JSON.stringify(b.lies('betrieb').lager.teil)); assert.deepEqual(von(b, 'betrieb-nachschub-aus'), []);
     b.ok('sicherheit', { art: 'durchsage', text: 'schluss' }); assert.ok(von(b, 'sicherheit-durchsage').at(-1).text.includes(`um ${schluss / 60} Uhr`));
   }
   // Mitten am Tag geändert: früher zu, dann doch noch einmal auf.

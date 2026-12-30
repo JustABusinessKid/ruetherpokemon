@@ -3,7 +3,7 @@
 import { sturz, faehrt, fruehling, bogen, STURZ } from '../bild/dschungel.js';
 import { ZIELE, KALEBASSE, SEITEN, schoepfen, spurZu, weckbar, schritt, hatte, zahl, tagZu, zeigSchritt, weiterZu, LAGER, rhythmus, mitte } from './gemein.js';
 import { FUNDE, OHR } from './funde.js';
-import { schluss } from '../simwelt.js';
+import { oeffnet, schluss } from '../simwelt.js';
 
 const jetzt = k => k.l.tag * 1440 + Math.floor(k.l.min), NASS = k => k.l.wetter.nass || k.l.ereignisse.includes('dschungel-nebelstoss');
 const klopf = lang => ({ ton: [lang ? rhythmus[2] : rhythmus[0]] }), FALSCH = { ton: 'click', laune: -1 };
@@ -60,7 +60,7 @@ export const FOTOS = [
   foto('nebel', 'Säulen im Morgennebel', [261, 160], { zeit: ['05:30', '09:20'] }, 'Der Säulenhof am frühen Morgen, bevor der Park aufmacht.', 'Acht Säulen. Man sieht fünf.', 'Klick. Acht Säulen, man sieht fünf. Der Affe ist noch nicht im Dienst.'),
   foto('reif', 'Reif an den Palmen', [401, 224], { wetter: ['frost', 'schnee'] }, 'Am unteren Ende der Klimaschleuse, wenn es friert oder schneit.', 'Die Palme hat eine weiße Seite und eine grüne.', 'Klick. Eine Seite weiß, eine Seite grün. Die Palme kann sich nicht entscheiden.'),
   foto('trommeln', 'Die Zeremonie', [312, 180], { ereignis: 'dschungel-trommeln' }, 'Halb zwölf, halb drei, halb sechs am Tempelplatz.', 'Sechs Hände, drei Trommeln, alle unscharf.', 'Klick. Sechs Hände, alle unscharf. Genau so war es.'),
-  foto('gondel', 'Gondeln über den Kronen', [309, 159], k => k.l.min >= 540 && k.l.min < schluss(k.s), 'Vor der Schweber-Station den Kopf in den Nacken legen.', 'Vier Paar Schuhe von unten.', 'Klick. Vier Paar Schuhe von unten. Eins ohne Schnürsenkel.'),
+  foto('gondel', 'Gondeln über den Kronen', [309, 159], k => k.l.min >= oeffnet(k.s) && k.l.min < schluss(k.s), 'Vor der Schweber-Station den Kopf in den Nacken legen.', 'Vier Paar Schuhe von unten.', 'Klick. Vier Paar Schuhe von unten. Eins ohne Schnürsenkel.'),
   foto('zug', 'Der Zug unter den Füßen', null, null, 'In der Inka-Station, auf dem Gitterrost über dem Graben.', 'Durch das Gitter: ein Gesicht, sehr kurz.', 'Klick. Durch das Gitter ein Gesicht, sehr kurz. Es hat euch auch gesehen.', { ort: 'park-inka-station.bruecke', platz: 'schlange' }),
   foto('expedition', 'Die Expedition', [277, 109], k => schritt(k) > 0 && k.l.min >= 520 && k.l.min < 1230, 'Wer im Forscherbuch steht, darf mit aufs Lagerfoto.', 'Alle ernst. Einer hält einen Löffel.', 'Alle stellen sich auf. „Nicht lächeln!“, ruft die Professorin. „Forschung!“ Klick. Ottokar hält den Löffel wie ein Zepter.'),
   foto('gold', 'Der Dschungel in Gold', [295, 109], { ereignis: 'dschungel-erwacht' }, 'Wenn das Idol wach ist.', 'Überbelichtet. Zu Recht.', 'Klick. Alles Gold. Man erkennt niemanden, und jeder will einen Abzug.'),

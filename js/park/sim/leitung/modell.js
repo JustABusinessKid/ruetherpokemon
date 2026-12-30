@@ -24,7 +24,7 @@ export const PLUS = 1.7;                                                     // 
 export const STUFEN = [0.8, 0.9, 1, 1.15, 1.3];                              // Preisstufe 1 bis 5 eines Betriebs, 3 = Listenpreis
 export const GRENZE = {
   preis: [0.5, 3], faktor: [STUFEN[0], 3],                                   // Anteil am Listenpreis
-  von: [480, 660], bis: [1020, 1380],                                        // Park: Öffnung 8 bis 11 Uhr, Schluss 17 bis 23 Uhr
+  von: [480, 840], bis: [1020, 1380],                                        // Park: Öffnung 8 bis 14 Uhr (Wintertraum, Auftrag 13), Schluss 17 bis 23 Uhr
   betrieb: [360, 1380], dauer: 120,                                          // Betriebe: zwischen 6 und 23 Uhr, mindestens zwei Stunden
   kontingent: 2,                                                             // höchstens das Doppelte des Dokuments
   einlass: [SAISON.nebensaison, GLEICHZEITIG], kurs: [100, 100000], offen: 40,

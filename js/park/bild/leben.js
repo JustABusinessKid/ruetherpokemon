@@ -6,7 +6,7 @@
 import { rnd, hashStr } from '../../ibiza/kern.js';
 import { fern } from '../../quest/ibiza-life.js';
 import { schimmer } from '../../ibiza/bild/stadt.js';
-import { schluss } from '../simwelt.js';
+import { oeffnet, schluss } from '../simwelt.js';
 import { OLE, schale } from './licht.js';
 import { QUELLEN, FEUER, BIRNEN, LATERNEN, PFUETZEN } from './karten.gen.js';
 
@@ -82,7 +82,7 @@ function saeule(g, c, q, art, n, dauer, hoch, von, bis, kraft) {
 }
 // Der Dampfstoß: 0..1 über gut eine Parkminute, sonst null
 export function stoss(L) { const m = L.min % STOSS; return m < 1.4 ? m / 1.4 : null; }
-export const pfiff = (L, s) => (stoss(L) != null && L.min >= 540 && L.min < schluss(s) ? L.tag * 288 + Math.floor(L.min / STOSS) : null); // Nummer des Stoßes, zu dem die Pfeife geht: jeder zu den Öffnungszeiten
+export const pfiff = (L, s) => (stoss(L) != null && L.min >= oeffnet(s) && L.min < schluss(s) ? L.tag * 288 + Math.floor(L.min / STOSS) : null); // Nummer des Stoßes, zu dem die Pfeife geht: jeder zu den Öffnungszeiten
 let gepfiffen = null;
 const PFEIFE = [[587, 612], [740, 770], [880, 916]]; // die Dampfpfeife: drei Töne zugleich, sie ziehen mit dem Druck an
 

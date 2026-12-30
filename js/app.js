@@ -1949,6 +1949,7 @@ async function ibizaWeltLaden() {
     stand: { get: () => save[W.stand], set: s => { save[W.stand] = s; } }, persist, orte: I.ORTE, karten: { [W.haupt]: ibiza.outside, ...ibiza.inside }, now: () => eventNow().getTime(),
     sats: konto, zu: id => JAHR.weltSperre(id), // jahr:m08-ibiza: Konto ohne Sats-Faktor; Startpunkte, die der Monat noch zuhält
     team: () => (questRun?.insts || teamInstances()).map(i => i.id), toast, klang: k => sfx.klang(k), kulisse: p => sfx.kulisse(p), ton: x => sfx.ton(x), ui: U.createUi, startMission: ibizaMission,
+    laut: an => { if (an !== undefined) { save.settings = { ...save.settings, sound: !!an }; sfx.setEnabled(!!an); persist(); } return save.settings.sound !== false; }, // Ton aus und an, ohne die Welt zu verlassen (Blatt „Mehr“)
     versetze: o => { if (!flying) ibizaAn(o); }, kurs: () => { const k = JAHR.kurs(); return k?.eur > 0 ? 1e8 / k.eur : null; }, // andere Karte (Schlafen, Rauswurf); Sats je Euro zum Tageskurs
     online: { fach: kind => online.ext(kind), send: (kind, d) => online.sendExt(kind, d), ich: () => online.players().find(p => p.me)?.id ?? null },
   });

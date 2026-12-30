@@ -167,7 +167,7 @@ function thunder(power = 0.7) { withCtx(c => {
 
 // ---------- Gewitter der Ibiza-Welt (js/ibiza/bild/gewitter.js, über ton): Donner nach Entfernung und Dauerklänge ----------
 // Dauerklänge hängen fest an ihrem Ausgang: Wechselt die Klangfarbe (dumpf nach dem Einschlag), müssen sie mit umziehen, sonst verstummen sie
-function umhaengen(c) { for (const v of [rainNode?.v, kul?.v, klimaNode?.aus]) if (v?.context === c || v && !v.context) try { v.disconnect(); v.connect(out(c)); } catch { /* egal */ } }
+function umhaengen(c) { for (const v of [rainNode?.v, kul?.v, klimaNode?.aus, wirr?.v]) if (v?.context === c || v && !v.context) try { v.disconnect(); v.connect(out(c)); } catch { /* egal */ } }
 let vorrat = null; // { c, weiss, braun, tropfen, korn }: Rauschen und Getrommel, einmal gewürfelt
 function klangVorrat(c) {
   if (vorrat?.c === c) return vorrat;
@@ -204,6 +204,22 @@ function klima(p) {
     }
     const { g } = klimaNode, z = (n, x, t = 0.35) => g[n].a.gain.setTargetAtTime(x, c.currentTime, t);
     z('dach', 0.1 * (p.dach || 0)); z('trommel', 0.42 * (p.dach || 0)); z('hagel', 0.4 * (p.hagel || 0)); z('wand', 0.3 * (p.wand || 0) ** 2, 0.25); g.wand.b.frequency.setTargetAtTime(240 + 2600 * (p.wand || 0) ** 2, c.currentTime, 0.25);
+  });
+}
+// Stimmengewirr 0..1 (js/park/jahreszeit/klang.js): Viele reden, keiner ist zu verstehen. Wer nicht nachlegt, wird nach anderthalb Sekunden leise
+let wirr = null; // { c, v }
+function stimmen(x) {
+  const p = enabled ? Math.max(0, Math.min(1, +x || 0)) : 0; if (p < 0.02 && !wirr) return;
+  withCtx(c => {
+    if (wirr?.c !== c) {
+      const r = 16_000, n = r * 6, b = c.createBuffer(1, n, r), d = b.getChannelData(0), s = c.createBufferSource(), lp = c.createBiquadFilter(), v = c.createGain();
+      for (let q = 0; q < 110; q++) { // Silben: Grundton zwischen Mann und Kind, zwei Formanten darüber, die Stimme hebt oder senkt sich
+        const ab = Math.floor(Math.random() * n), l = Math.floor(r * (0.09 + Math.random() * 0.16)), f = 105 * 2 ** (Math.random() * 1.5), a = Math.round((350 + Math.random() * 450) / f) || 1, z = Math.round((1000 + Math.random() * 900) / f), g = 0.3 + 0.7 * Math.random(), k = (Math.random() - 0.5) * 0.3;
+        for (let i = 0; i < l; i++) { const w = 6.283 * f * (i + k * i * i / l) / r; d[(ab + i) % n] += 0.16 * g * Math.sin(Math.PI * i / l) ** 2 * (0.5 * Math.sin(w) + 0.7 * Math.sin(w * a) + 0.3 * Math.sin(w * z)); }
+      }
+      s.buffer = b; s.loop = true; lp.type = 'lowpass'; lp.frequency.value = 2200; v.gain.value = 0; s.connect(lp).connect(v).connect(out(c)); s.start(); wirr = { c, v };
+    }
+    const G = wirr.v.gain, t = c.currentTime; G.cancelScheduledValues(t); G.setTargetAtTime(0.22 * p, t, 0.4); if (p) G.setTargetAtTime(0, t + 1.6, 0.5);
   });
 }
 // >>> ibiza:welt  Geräuschkulisse eines Ortes (Daten aus den Paketen, docs/ibiza-welt.md): Rauschen in Schleife (Meer, Stimmen, Küche)
@@ -251,6 +267,7 @@ function ton(x) {
   if (typeof x === 'string') return SFX[x]?.();
   if (x?.donner) return donner(x.donner);
   if (x && 'klima' in x) return klima(x.klima);
+  if (x && 'stimmen' in x) return stimmen(x.stimmen);
   let delay = 0;
   for (const o of Array.isArray(x) ? x : [x]) { if (o?.f > 0) tone({ g: 0.2, ...o, delay }); delay += (o?.t || 0.08) + 0.02; }
 }
@@ -264,7 +281,7 @@ export const sfx = {
   play(name) { if (enabled) try { SFX[name]?.(); if (festive && name in BELL_ON) bells(2, BELL_ON[name]); } catch { /* kein Audio */ } },
   setFestive(b) { festive = !!b; },
   bang(power) { if (enabled) try { bang(power); } catch { /* kein Audio */ } }, // v19: Knall mit Stärke // v18: Glöckchen auf den vorhandenen Tönen, solange das Event läuft
-  setEnabled(b) { enabled = !!b; if (!b) klima(null); },
+  setEnabled(b) { enabled = !!b; if (!b) { klima(null); stimmen(0); } },
   enabled: () => enabled, // v13: Ton der Videoszene folgt der Sound-Einstellung
   // Touch: pointerdown zählt im Browser noch nicht als Geste (userActivation), erst pointerup; Safari < 16.4 kennt es nicht
   unlock() { touched ||= globalThis.navigator?.userActivation?.hasBeenActive ?? true; try { ac(); } catch { /* kein Audio */ } },
