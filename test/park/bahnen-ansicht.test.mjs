@@ -67,6 +67,13 @@ test('Leuchtturm: Der Anker geht hoch, solange er davon redet, der Nebel kommt �
   const b = BAHNEN.turm, z = P.szenenZeiten(b), h = s => fahrt(b.sim, s).ort[2]; let steht = 0; for (let s = 0; s < 300; s += 0.5) if (h(s) < 3.2) steht = P.echtzeit(b, s); assert.ok(steht < 4, `${steht} s am Boden`); assert.ok(h(z[1]) > 12); assert.ok(P.fahrzeit(b) > 45);
   const T = 4.2; let s = z[0]; while (P.echtzeit(b, s) < P.echtzeit(b, z[0]) + T) s++; assert.ok(h(s) > 3.5, 'die erste Ansage steht noch, da hebt sie ab');
 });
+test('Leuchtturm, oben: Die Kamera fliegt eine volle Runde, jede der vier Welten kommt ins Bild, ohne Sprung; bleibt die Gondel stehen, zeigt sie die Gondel', mit(() => {
+  const b = BAHNEN.turm, T = an(b); T.los(); const z = P.szenenZeiten(b), sah = new Set(), WO = { hafen: 'hafenbecken', dschungel: 'tempelplatz', polar: 'dorfplatz', maschinen: 'kesselplatz' }; let vor = null, folge = [];
+  T.fahre(60, () => { if (!zustand().kamera || T.F.sek < z[2] || T.F.sek > z[3]) return T.F.sek > z[3]; const k = T.v.ebene.blick(), w = 412 / 64 / k.zoom, h = 780 / 64 / k.zoom; if (vor) assert.ok(weitVon(vor, k) < 9, `springt ${weitVon(vor, k).toFixed(1)} Felder bei ${T.F.sek.toFixed(0)} s`); vor = k; // Handy 412 × 780, unten liegt das Blatt
+    for (const [x, ort] of Object.entries(WO)) { const r = ORTE[`park.${ort}`].rect, X = (r[0] + r[2] + 1) / 2, Y = (r[1] + r[3] + 1) / 2; if (Math.abs(X - k.x) < w && Y > k.y - h && Y < k.y + h - 4 / k.zoom && !sah.has(x)) { sah.add(x); folge.push(x); } } return false; });
+  assert.deepEqual(folge, ['hafen', 'dschungel', 'polar', 'maschinen']); assert.ok(weitVon(vor, { x: 182, y: 192 }) < 14, 'zurück am Turm');
+  const S = an(b); S.los(); S.fahre(60, () => S.F.sek > z[2] + 60); assert.ok(weitVon(S.v.ebene.blick(), { x: 182, y: 192 }) > 60); assert.ok(park(S.welt.kontext()).befehl('bahnen', { art: 'notstopp', bahn: 'leuchtturm' }).ok); S.fahre(6, () => S.F.stand === 'steht'); assert.equal(S.F.stand, 'steht'); S.schritt(16); assert.ok(weitVon(S.v.ebene.blick(), { x: 182, y: 192 }) < 14);
+}));
 test('Raumschilder: Vor der Leinwand des Eisdrachenflugs und vor den Gesichtern am Leuchtturm hängt keins', mit(() => {
   let T = an(BAHNEN.flug); T.los(); assert.ok(!T.v.ebene.blick().ohneSchilder, 'solange die Halle zu sehen ist, schon'); T.fahre(40, () => T.F.sek > 45); assert.ok(T.v.ebene.blick().ohneSchilder); T = an(BAHNEN.turm); T.los(); T.folge(); T.schritt(); assert.ok(T.v.ebene.blick().ohneSchilder);
 }));

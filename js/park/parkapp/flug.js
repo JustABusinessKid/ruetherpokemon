@@ -37,13 +37,15 @@ const bahn = (P, i, u, a) => { // weich durch jeden Punkt und nie darüber hinau
   const q = n => P[Math.max(0, Math.min(P.length - 1, n))], weg = n => (n < 0 || n > P.length - 2 ? 0 : (mitte(P[n + 1][1])[a] - mitte(P[n][1])[a]) / (P[n + 1][0] - P[n][0])), v = n => { const s = weg(n - 1), t = weg(n); return s * t > 0 ? 2 * s * t / (s + t) : 0; }, d = q(i + 1)[0] - q(i)[0], w = u * u;
   return (2 * w * u - 3 * w + 1) * mitte(q(i)[1])[a] + (w * u - 2 * w + u) * d * v(i) + (3 * w - 2 * w * u) * mitte(q(i + 1)[1])[a] + (w * u - w) * d * v(i + 1);
 };
-/** Kamera zur Sekunde t: { karte, x, y, zoom } */
-export function kamera(t) {
-  const unten = t >= UNTEN, P = unten ? TIEF : OBEN; let i = 0; while (i < P.length - 2 && t >= P[i + 1][0]) i++;
+/** Stelle auf einer Bahn P (Form wie OBEN) zur Sekunde t: { x, y, zoom }. Auch die Runde oben im Leuchtturm (../bild/bahnen.js) fliegt so */
+export function aufBahn(P, t) {
+  let i = 0; while (i < P.length - 2 && t >= P[i + 1][0]) i++;
   const u = Math.max(0, Math.min(1, (t - P[i][0]) / (P[i + 1][0] - P[i][0]))), e = u * u * (3 - 2 * u); // der Ausschnitt geht sanft mit; in Zehnerpotenzen, sonst rast er beim Herausziehen
   const zoom = Math.exp(Math.log(P[i][2]) * (1 - e) + Math.log(P[i + 1][2]) * e);
-  return { karte: unten ? 'park-gaenge' : 'park', x: bahn(P, i, u, 0), y: bahn(P, i, u, 1) + 1.8 / zoom, zoom }; // 1.8 / zoom: Unten liegt das Blatt, die Mitte des freien Bilds sitzt höher
+  return { x: bahn(P, i, u, 0), y: bahn(P, i, u, 1) + 1.8 / zoom, zoom }; // 1.8 / zoom: Unten liegt das Blatt, die Mitte des freien Bilds sitzt höher
 }
+/** Kamera zur Sekunde t: { karte, x, y, zoom } */
+export const kamera = t => ({ karte: t >= UNTEN ? 'park-gaenge' : 'park', ...aufBahn(t >= UNTEN ? TIEF : OBEN, t) });
 export const kapitel = t => KAPITEL.findLastIndex(q => t >= q[0]);
 
 let lauf = null; // { t (Sekunden), kap, zoom, wartet (Karte, auf die es gerade geht), fehlt (ms ohne Blatt), aus (ms, die der Ausschnitt noch zurückfährt) }
