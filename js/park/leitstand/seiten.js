@@ -14,6 +14,7 @@ import { bestellbar, bestellen } from '../einzug/finale.js';
 import { fliegbar } from '../betriebshof/haus.js';
 import { FLUG } from './flug.js';
 import { tageszettel } from '../kueche/zettel.js';
+import { bestelle } from '../wetter.js';
 
 export const euro = n => `${n.toLocaleString('de-DE', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`; // auch auf der Preistafel an den Kassen: eine Zahl, eine Schreibweise
 const zahl = n => Math.round(n).toLocaleString('de-DE'), mio = n => (n >= 1e6 ? `${(n / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 1 })} Mio.` : zahl(n));
@@ -267,11 +268,24 @@ function parkSeite(c, L) {
     knoepfe: [bestellbar(c.k) && { n: 'Alte Direktion heute bestellen', f: 'gold', tu: c => { bestellen(c.k); return false; } }, { n: 'Planspiel', tu: seite('planspiel') }, SCHALTER().length && { n: 'Umbauten', tu: seite('schalter') }, fliegbar(c.k.l) && { n: 'Investorenflug', tu: c => { c.k.meld.push({ art: 'auftrag', was: 'tun', v: { aktivitaet: FLUG } }); return false; } },
       { n: `Lounge am Flughafen: ${zuLounge(c) ? 'zu' : 'offen'}`, tu: c => { const auf = zuLounge(c); if (auf) delete c.k.s.flags[LOUNGE]; else c.k.s.flags[LOUNGE] = 'zu'; c.zu.sagt = { ok: true, t: auf ? 'Frau Sommer schließt auf. Der Bus fährt wieder.' : 'Frau Sommer schließt ab. Der Bus fährt in die Halle, Uwe bleibt stehen.' }; } }].filter(Boolean) };
 }
+// Uhr und Wetter des ganzen Parks. Das Wetter gilt bis zum Ende des Tages (Merker WETTER, ../wetter.js bestelle), die Uhr läuft nur vorwärts: Alle Rechenkerne rechnen die Zeit mit
+export const WETTER = 'leitstand-wetter';
+const HIMMEL = { plan: 'nach Plan', schoen: 'Sonne', regen: 'Regen', schnee: 'Schnee', frost: 'Frostnebel', gewitter: 'Gewitter' }, PLANT = { schoen: 'sonne', regen: 'regen', schnee: 'schnee', frost: 'sonne', gewitter: 'gewitter' };
+const himmel = k => { const [tag, name] = String(k.s.flags[WETTER] ?? '').split(':'); return +tag === k.l.tag && HIMMEL[name] ? name : 'plan'; };
+function stelleHimmel(c, name) {
+  if (name === 'plan') { delete c.k.s.flags[WETTER]; bestelle(); c.zu.sagt = { ok: true, t: 'Der Himmel macht wieder, was er will.' }; return; }
+  c.k.s.flags[WETTER] = `${c.k.l.tag}:${name}`; bestelle(c.k.l.tag, name); c.tu('leitung', { art: 'wetter', sorte: PLANT[name] }, `Heute über dem ganzen Park: ${HIMMEL[name]}. Morgen gilt wieder der Plan.`);
+}
+const bis = min => c => { c.k.meld.push({ art: 'auftrag', was: 'warte', v: { bis: hhmm(min) } }); return false; };
+function uhrSeite(c, L) {
+  const m = c.k.l.min, ziele = [[L.oeffnung.von, 'Das Tor geht auf'], [720, 'Mittag'], [1080, 'Die Feuerschalen brennen'], [1170, 'Abendshow am Hafen'], [L.oeffnung.bis, 'Parkschluss'], [1440, 'Nachtschicht'], [1735, 'Kurz vor dem neuen Tag']].sort((a, b) => a[0] - b[0]);
+  return { titel: 'Uhrzeit', text: `Es ist ${hhmm(m)}. Der Park rechnet jede Minute mit, eine Stunde dauert fünf Sekunden. Wer dabei Hunger bekommt, hält sie an. Zurück läuft sie nicht.`, zeilen: ziele.filter(([z]) => z > m + 1).map(([z, n]) => ({ n, w: hhmm(z), tu: bis(z) })), knoepfe: m + 60 < 1735 ? [{ n: 'Eine Stunde weiter', tu: bis(m + 60) }] : [] };
+}
 function planspiel(c, L, G) {
   const n = Math.round(G.imPark / 500) * 500, t = Object.keys(TAGART).find(s => TAGART[s] === G.tagart) ?? 'hauptsaison';
-  const auf = L.offen && !G.raeumung, W = { sonne: 1, regen: 1, schnee: 1, gewitter: 1 };
-  return { titel: 'Planspiel', text: 'Einmal sehen, was wäre. Das echte Wetter meldet sich nach fünf Minuten zurück und hat recht.', zeilen: [{ n: 'Gäste im Park', t: 'Der Regler geht nur, solange offen ist.', w: zahl(G.imPark), minus: auf && n >= 500 && tu('gaeste', { art: 'gaeste', wert: n - 500 }), plus: auf && n < AUFTRAG.voll && tu('gaeste', { art: 'gaeste', wert: n + 500 }) },
-    { n: 'Tagesart ab morgen', w: SAISON[t], tu: tu('gaeste', { art: 'tagart', wert: TAGART[rund(TAGART, t)] }, `Ab dem nächsten Morgen: ${SAISON[rund(TAGART, t)]}.`) }, { n: 'Wetter bestellen', t: 'Die Leitung plant damit.', w: gross(L.wetter), tu: tu('leitung', { art: 'wetter', sorte: rund(W, L.wetter) }, `Die Leitung plant heute mit: ${gross(rund(W, L.wetter))}.`) }, { n: 'Frost für die Heizung', t: 'Wärmenetz rechnet mit minus zehn Grad.', w: 'Rechnen', tu: tu('netze', { art: 'wetter', aussen: -10, sonne: 0 }, 'Das Wärmenetz rechnet mit minus zehn Grad und ohne Sonne.') }, { n: 'Milder Februartag', t: 'Wärmenetz rechnet mit fünf Grad.', w: 'Rechnen', tu: tu('netze', { art: 'wetter', aussen: 5, sonne: 0.5 }, 'Das Wärmenetz rechnet mit fünf Grad und etwas Sonne.') }] };
+  const auf = L.offen && !G.raeumung, H = himmel(c.k);
+  return { titel: 'Planspiel', text: 'Einmal sehen, was wäre. Uhr und Wetter gehorchen, bis der Tag zu Ende ist.', zeilen: [{ n: 'Uhrzeit', t: 'Vorspulen, bis etwas passiert.', w: hhmm(c.k.l.min), tu: seite('uhr') }, { n: 'Wetter über dem Park', t: 'Antippen wechselt es, für alle und bis morgen früh.', w: HIMMEL[H], tu: c => stelleHimmel(c, rund(HIMMEL, H)) }, { n: 'Gäste im Park', t: 'Der Regler geht nur, solange offen ist.', w: zahl(G.imPark), minus: auf && n >= 500 && tu('gaeste', { art: 'gaeste', wert: n - 500 }), plus: auf && n < AUFTRAG.voll && tu('gaeste', { art: 'gaeste', wert: n + 500 }) },
+    { n: 'Tagesart ab morgen', w: SAISON[t], tu: tu('gaeste', { art: 'tagart', wert: TAGART[rund(TAGART, t)] }, `Ab dem nächsten Morgen: ${SAISON[rund(TAGART, t)]}.`) }, { n: 'Frost für die Heizung', t: 'Wärmenetz rechnet fünf Minuten lang mit minus zehn Grad.', w: 'Rechnen', tu: tu('netze', { art: 'wetter', aussen: -10, sonne: 0 }, 'Das Wärmenetz rechnet mit minus zehn Grad und ohne Sonne.') }, { n: 'Milder Februartag', t: 'Wärmenetz rechnet fünf Minuten lang mit fünf Grad.', w: 'Rechnen', tu: tu('netze', { art: 'wetter', aussen: 5, sonne: 0.5 }, 'Das Wärmenetz rechnet mit fünf Grad und etwas Sonne.') }] };
 }
 // Umbauten: Schalter für Pakete, die es schon gibt. Ein leeres Paket bekommt keinen Schalter, der nichts täte
 const voll = p => Object.keys(REG.pakete.get(p) || {}).length > 1;
@@ -301,5 +315,5 @@ export const SEITEN = {
   technik: [[N], technik], netz: [[N], netz], leitungen: [[N], leitungen], anlagen: [[N], anlagen], vorraenge: [[N], vorraenge], verbraucher: [[N], verbraucher],
   preise: [[L], preise], preis: [[L], preis], umsatz: [[L], umsatz],
   sicherheit: [[S], sicherheit], fall: [[S], fall], teams: [[S], teams], team: [[S], team], raeumung: [[G, S], raeumung], uebungen: [[S, N], uebungen],
-  park: [[L], parkSeite], planspiel: [[L, G], planspiel], schalter: [[], schalter], fuehrung: [[], fuehrung], bericht: [[L], bericht], meldungen: [[], meldungen],
+  park: [[L], parkSeite], planspiel: [[L, G], planspiel], uhr: [[L], uhrSeite], schalter: [[], schalter], fuehrung: [[], fuehrung], bericht: [[L], bericht], meldungen: [[], meldungen],
 };

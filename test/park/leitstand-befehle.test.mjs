@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { testWelt } from './hilfe.mjs';
 import { REG } from '../../js/ibiza/kern.js';
+import { setWetter } from '../../js/ibiza/uhr.js';
 import { simulation, MODULE } from '../../js/park/sim/index.js';
 import { park, setSimulation, MODUS } from '../../js/park/simwelt.js';
 import { TAFEL, ZEILEN, KNOEPFE } from '../../js/park/leitstand/tafel.js';
@@ -111,4 +112,21 @@ test('Leitstand: Umbauten haben nur dann einen Schalter, wenn es das Paket gibt;
     M.probe = 1; const [z2] = male(['schalter']), gesehen = []; for (let n = 0; n < 5; n++) { TAFEL.tipp(T.welt.kontext(), z2, 0); gesehen.push(T.e.save.flags['eigentuemer-jahreszeit'] ?? 'februar'); TAFEL.male(T.welt.kontext(), z2); }
     assert.deepEqual(gesehen, ['fruehling', 'sommer', 'halloween', 'winter', 'februar'], 'einmal herum: vier Jahreszeiten und wieder der Februar ohne Merker');
   } finally { if (!('probe' in war)) delete P.probe; if (!('probe' in warM)) delete M.probe; }
+});
+
+// ---------- Planspiel: Uhr und Wetter ----------
+test('Planspiel: Das Wetter gilt für die ganze Welt, für heute und in jedem Spielstand für sich; „nach Plan“ gibt es zurück', () => {
+  const T = welt('12:40', 'casual'), L = () => T.welt.lage, zu = { neu: true, weg: [['start'], ['planspiel']] }, tage = new Set(); setWetter(null); T.vor(1); const plan = L().wetter.key;
+  for (const [text, gilt] of [['Sonne', w => w.schoen && !w.schnee && !w.decke], ['Regen', w => w.regen && w.naesse === 1], ['Schnee', w => w.schnee && w.decke === 1], ['Frostnebel', w => w.frost], ['Gewitter', w => w.gewitter && w.gewitterKm < 20]]) {
+    assert.match(druecke(T, zu, 'Wetter über dem Park'), new RegExp(text)); T.vor(1); assert.ok(gilt(L().wetter), `${text}: ${JSON.stringify(L().wetter)}`); assert.ok(L().fest); tage.add(T.welt.stand.flags['leitstand-wetter']);
+  }
+  assert.equal(tage.size, 5); T.vor(8); assert.equal(park(T.welt.kontext()).lies('leitung').wetter, 'gewitter', 'auch die Leitung weiß es'); assert.ok(L().wetter.gewitter, 'nach fünf Minuten immer noch');
+  const morgen = L().tag + 1; T.e.t += (1740 - L().min) * 5000; T.vor(2); assert.equal(L().tag, morgen); assert.equal(L().fest, false); assert.equal(T.welt.stand.flags['leitstand-wetter'], undefined, 'morgen gilt wieder der Plan');
+  const U = welt('12:40', 'casual'); setWetter(null); druecke(U, { neu: true, weg: [['start'], ['planspiel']] }, 'Wetter über dem Park'); U.vor(1); assert.ok(U.welt.lage.fest); for (let i = 0; i < 5; i++) druecke(U, { neu: true, weg: [['start'], ['planspiel']] }, 'Wetter über dem Park'); U.vor(1); assert.ok(!U.welt.lage.fest); assert.equal(U.welt.lage.wetter.key, plan);
+});
+test('Planspiel: Die Uhr läuft auf Knopfdruck vor, der Park rechnet mit, zurück geht sie nicht', () => {
+  const T = welt('12:40', 'casual'), S = () => park(T.welt.kontext()).lies('gaeste'), zu = { neu: true, weg: [['start'], ['planspiel'], ['uhr']] }; T.vor(1);
+  const b = lies(T, ['uhr']); assert.deepEqual(b.z.map(z => z.w), ['18:00', '19:30', '20:00', '00:00', '04:55'], b.text); const vorher = S().gekommen;
+  const k = T.welt.kontext(); TAFEL.male(k, zu); const id = [...TAFEL.male(k, zu).html.matchAll(/data-id="(\d+)"[^>]*>(.*?)<\/button>/gs)].find(m => m[2].includes('18:00'))[1]; assert.equal(TAFEL.tipp(k, zu, id), false, 'die Tafel geht zu'); assert.deepEqual(k.meld.at(-1), { art: 'auftrag', was: 'warte', v: { bis: '18:00' } });
+  T.view(undefined, undefined, undefined, 3); const los = () => T.welt.tun({ wirkung: { warte: { bis: '18:00' } } }); los(); let sek = 0, halte = 0; for (; T.welt.lage.min < 1080 && sek < 60; sek += 0.1) { T.e.t += 100; T.welt.takt(100); if (T.welt.blatt?.art !== 'wartet' && T.welt.lage.min < 1080) { halte++; los(); } } assert.ok(halte <= 2, `${halte} Unterbrechungen (Hunger hält die Uhr an)`); assert.ok(sek > 20 && sek < 32, `${sek.toFixed(1)} Sekunden für fünf Stunden`); assert.ok(S().gekommen > vorher);
 });
