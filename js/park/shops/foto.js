@@ -4,7 +4,7 @@ import { wirke, rufname } from '../../ibiza/kern.js';
 import { dienst, und } from '../kueche/bau.js';
 import { schreibeAn } from '../kueche/zettel.js';
 import { park } from '../simwelt.js';
-import { bildVon, dasselbe, maleFoto } from '../bahnen/foto.js';
+import { bildVon, dasselbe, gText, maleFoto } from '../bahnen/foto.js';
 import { BAHNEN } from '../bahnen/plan.js';
 import { stand } from './stand.js';
 
@@ -37,7 +37,7 @@ const ABZUG = s => ({ text: `Abzug kaufen, ${EURO} € auf den Zettel`, wenn: k 
 const zeige = s => ({ wirkung: k => wirke({ tun: { rede: gross(k, s) } }, k) });
 function gross(k, s) {
   const { b, bild } = aufDemBild(k, s), a = bild.fotos[bild.wahl];
-  return { id: `shops-schirm-${s.b}`, name: BAHNEN[b].name, ohneMerk: true, breit: true, male: cv => maleFoto(cv, b, bild), rede: [{ sagt: `${a.tempo} km/h, ${String(a.g).replace('.', ',')} g, und keiner guckt in die Kamera. Umsonst klebt es im Mitfahr-Pass, auf Papier kostet es.`, wahl: [
+  return { id: `shops-schirm-${s.b}`, name: BAHNEN[b].name, ohneMerk: true, breit: true, male: cv => maleFoto(cv, b, bild), rede: [{ sagt: `${a.tempo} km/h, ${gText(a.g)}, und keiner guckt in die Kamera. Umsonst klebt es im Mitfahr-Pass, auf Papier kostet es.`, wahl: [
     { text: 'Das Bild der anderen Kamera nehmen', wenn: bild.fotos.length > 1 ? null : () => false, wirkung: () => { bild.wahl = 1 - bild.wahl; }, sagt: 'Schlimmer. Also besser.', tun: zeige(s) },
     ABZUG(s), { text: 'Mitfahr-Pass aufschlagen', tun: { album: 'bahnen-pass' } }, { text: 'Später' }] }] };
 }

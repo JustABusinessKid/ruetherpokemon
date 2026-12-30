@@ -117,12 +117,14 @@ function schritt(F, d, karte, art) {
   let v = rate(b, F.sek) * (F.not ? 3 : 1), da = false;
   if (F.stand === 'haelt') { const weg = F.ziel - F.sek; v = Math.min(v, Math.max(0.12, weg / 1.5)); da = weg <= d * v; }
   const vor = F.sek; F.sek = Math.min(D, vor + d * v);
-  F.z = fahrt(b.sim, F.sek); F.max = Math.max(F.max || 0, F.z.tempo); F.g = Math.max(F.g || 1, F.z.g.vertikal); F.tempo = F.stand === 'haelt' ? F.z.tempo * Math.min(1, v / rate(b, F.sek)) : F.z.tempo;
+  F.z = fahrt(b.sim, F.sek); F.g = Math.max(F.g || 1, F.z.g.vertikal); F.tempo = sichtbar(b, F.z, F.sek) * (F.stand === 'haelt' ? Math.min(1, v / rate(b, F.sek)) : 1); F.max = Math.max(F.max || 0, F.tempo);
   for (const nr = szeneBei(b, F.z); F.szene < nr;) { F.szene++; melde(F, 'szene', { nr: F.szene }); }
-  b.foto.forEach((m, i) => { const s = sekBeiMeterFest(b, m); if (vor < s && F.sek >= s) { F.fotos.push({ nr: i, tempo: Math.round(F.z.tempo), h: Math.round(F.z.ort[2]) + 0 /* nie -0 */, g: Math.round(F.z.g.vertikal * 10) / 10 }); melde(F, 'foto', { nr: i }); } });
+  b.foto.forEach((m, i) => { const s = sekBeiMeterFest(b, m); if (vor < s && F.sek >= s) { F.fotos.push({ nr: i, tempo: Math.round(F.tempo), h: Math.round(F.z.ort[2]) + 0 /* nie -0 */, g: Math.round(F.z.g.vertikal * 10) / 10 }); melde(F, 'foto', { nr: i }); } });
   if (da) { F.stand = 'steht'; F.seit = 0; F.tempo = 0; melde(F, 'steht'); }
   if (F.sek >= D) { F.fertig = F.not ? 'not' : 'ziel'; F.tempo = 0; melde(F, 'ende'); }
 }
+// Das Tempo, das man sieht: Boote, Gondeln und der Turm laufen zwischen den Szenen b.raffer-mal so schnell. Solange sich dort etwas bewegt, steht nie „0 km/h“ da
+const sichtbar = (b, z, sek) => (b.raffer && z.tempo > 0.05 ? Math.max(1, z.tempo * Math.min(rate(b, sek), b.raffer)) : z.tempo);
 const FOTOS = new Map(), sekBeiMeterFest = (b, m) => { const q = `${b.x}|${m}`; if (!FOTOS.has(q)) FOTOS.set(q, sekBeiMeter(b, m)); return FOTOS.get(q); };
 // Über den Steg: Die Gruppe steigt aus und geht mit dem Team hinunter
 export function aussteigen(F) { if (F.stand !== 'steht' || !F.team) return false; F.stand = 'steg'; F.seit = 0; melde(F, 'steg'); return true; }

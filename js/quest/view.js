@@ -2753,6 +2753,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
   // >>> ibiza:welt  was die Weltebene von der Ansicht braucht
   const weltApi = { get st() { return st; }, leute: () => leute, rt: () => rt, pegel: () => (wxNass && wx?.level) || 0, waten: (x, y, k) => { if (wx?.level > 0 && wxNass) wadeDraw(g, x * TILE, y * TILE, depthAt(x * TILE, y * TILE, wx.level), rt, k); } /* ibiza:missionen: auch die Figuren der Welt stehen im Wasser */, TILE, stage, el, msg, img, loadImg, faceFrame, upos, label: (x, y, t, c, n) => label(x, y, t, c, n),
     // Platz für eine Sprechblase der Welt (Weltpixel): Namen, die darunter lägen, fallen in diesem Bild weg
+    ohneNamen: () => { labels = []; weltBlasen = []; }, // eine Bildschicht deckt das ganze Bild ab (blick().vorhang): Namen und Blasen darunter gibt es in diesem Bild nicht
     decke: (x0, y0, x1, y1) => { weltBlasen.push({ x: (x0 - cam.x) * zoom + vw / 2, y: (y0 - cam.y) * zoom + vh / 2, w: (x1 - x0) * zoom, h: (y1 - y0) * zoom }); labels = labels.filter(l => { const hw = (l.t.length * l.size * 0.3 + 2) / zoom, hh = (l.size / 2 + 2) / zoom; return l.wx + hw < x0 || l.wx - hw > x1 || l.wy + hh < y0 || l.wy - hh > y1; }); },
     sagt: (i, t, ms) => say({ u: i }, t, ms),
     lichtEl: { licht: $('.q-licht'), himmel: $('.q-himmel') }, get cam() { return cam; }, get zoom() { return zoom; }, wolken: () => (wx ? clamp(wx.dark) : 0),

@@ -6,7 +6,8 @@ import { EINTRAEGE, MOTIVE } from '../../js/park/maschinen/sammeln.js';
 import { VERSTECKE, versteck } from '../../js/park/maschinen/wagen.js';
 import * as KL from '../../js/park/maschinen/klettern.js';
 import { rauschen } from '../../js/park/maschinen/klang.js';
-import { LORE } from '../../js/park/maschinen/gleise.gen.js';
+import { LORE, RING } from '../../js/park/maschinen/gleise.gen.js';
+import { zurLinie } from '../../js/park/sim/sicherheit/geo.js';
 import bild from '../../js/park/bild/maschinen.js';
 import * as leben from '../../js/park/bild/leben.js';
 import { summe, zeilen } from '../../js/park/kueche/zettel.js';
@@ -168,6 +169,12 @@ test('Jeder Fund ist in dieser Datei einmal so vergeben worden, wie ein Spieler 
   const da = new Set(WELTEN.flatMap(T => Object.keys(T.welt.stand.alben[FUNDE] || {}))); assert.deepEqual(EINTRAEGE.map(e => e[0]).filter(id => !da.has(M(`e-${id}`))), []);
 });
 
+test('Kletterfabrik: Wer unten ankommt, auch die Kinder, steht mindestens anderthalb Meter neben der Mitte jedes Gleises', t => {
+  let eng = Infinity;
+  const frei = (x, y, wer) => { const d = 1.28 * Math.min(...[RING, LORE].map(l => zurLinie(l, x, y).d)); eng = Math.min(eng, d); assert.ok(d >= 1.5, `${wer} bei ${x}/${y}: ${d.toFixed(2)} m`); };
+  for (const [r, R] of Object.entries(KL.RUTSCHEN)) for (let i = 0; i < 5; i++) frei(R.ziel[0] + R.reihe[0] * i, R.ziel[1] + R.reihe[1] * i, `${r} ${i}`);
+  t.diagnostic(`engster Abstand zur Gleismitte: ${eng.toFixed(2)} m`);
+});
 // Eine Rutsche wählen und bis unten mitgehen → [{ art, x, y }] des Ersten
 function rutsche(T, name) {
   const b = tippe(T, 'rutsche'), i = b.wahl.findIndex(o => o.text.startsWith(name)); assert.ok(i >= 0, `${name}: ${b.wahl.map(o => o.text).join(' | ')}`); T.welt.waehle(i); T.welt.zu(); const weg = [];

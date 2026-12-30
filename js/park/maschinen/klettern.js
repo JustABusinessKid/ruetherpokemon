@@ -7,11 +7,11 @@ import { offen } from './takt.js';
 
 const T = 32, TEMPO = { netz: 1.1, deck: 2.2, bruecke: 1.5, rutsche: 4.6 }, ABSTAND = 0.9; // Felder je Sekunde; Sekunden zwischen zweien aus der Gruppe
 const HOCH = [[199.9, 349.3], [201.8, 346.4, 'netz'], [202.3, 347.4, 'deck'], [202.3, 349.6, 'deck']];
-// w: Wegpunkte [x, y, Art bis hierher] auf den gezeichneten Türmen; ziel, reihe: wo der Erste landet und wohin sich die anderen daneben stellen
+// w: Wegpunkte [x, y, Art bis hierher] auf den gezeichneten Türmen; ziel, reihe: wo der Erste landet und wohin sich die anderen daneben stellen, immer neben den Gleisen der Loren
 export const RUTSCHEN = {
-  messing: { name: 'Messingrutsche', art: 'kurz', w: [...HOCH, [205.7, 349.6, 'deck'], [205.8, 347.2, 'deck'], [211.4, 348, 'rutsche']], ziel: [212.4, 348.5], reihe: [0, 0.8], unten: 'Kurz, aber gründlich.' },
+  messing: { name: 'Messingrutsche', art: 'kurz', w: [...HOCH, [205.7, 349.6, 'deck'], [205.8, 347.2, 'deck'], [211.4, 348, 'rutsche']], ziel: [210.6, 349.1], reihe: [-0.7, 0], unten: 'Kurz, aber gründlich.' },
   rot: { name: 'Rote Rutsche', art: 'steil', w: [...HOCH, [205.9, 349.4, 'deck'], [208.8, 350.6, 'bruecke'], [208.5, 353.6, 'deck'], [210.5, 353.9, 'deck'], [211.5, 358.6, 'rutsche']], ziel: [211.5, 359.6], reihe: [0, 0.7], unten: 'Steil genug, dass man oben noch überlegt und unten schon fertig ist.' },
-  blau: { name: 'Blaue Rutsche', art: 'lang', w: [...HOCH, [202.7, 350.2, 'deck'], [202.2, 351.6, 'bruecke'], [202.2, 355.4, 'deck'], [204, 354.9, 'deck'], [208.5, 359.4, 'rutsche']], ziel: [209.3, 360.4], reihe: [0.65, 0], unten: 'Unten steht man auf und tut, als wäre nichts gewesen.' },
+  blau: { name: 'Blaue Rutsche', art: 'lang', w: [...HOCH, [202.7, 350.2, 'deck'], [202.2, 351.6, 'bruecke'], [202.2, 355.4, 'deck'], [204, 354.9, 'deck'], [208.5, 359.4, 'rutsche']], ziel: [207.3, 359.4], reihe: [-0.7, 0], unten: 'Unten steht man auf und tut, als wäre nichts gewesen.' },
 };
 for (const R of Object.values(RUTSCHEN)) { let t = 0; R.t = R.w.map(([x, y, art], i) => (i ? (t += Math.hypot(x - R.w[i - 1][0], y - R.w[i - 1][1]) / TEMPO[art]) : 0)); R.dauer = t; }
 export function bei(R, t) { let i = 1; while (i < R.w.length - 1 && t > R.t[i]) i++; const [ax, ay] = R.w[i - 1], [bx, by, art] = R.w[i], k = Math.max(0, Math.min(1, (t - R.t[i - 1]) / (R.t[i] - R.t[i - 1]))); return { x: ax + (bx - ax) * k, y: ay + (by - ay) * k, art, dx: bx - ax }; }

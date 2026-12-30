@@ -2,18 +2,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KARTEN, ORTE, fakeG, testWelt } from './hilfe.mjs';
-import { stelle as stelleUhr } from '../../js/ibiza/uhr.js';
+import { setWetter, stelle as stelleUhr } from '../../js/ibiza/uhr.js';
 import { REG } from '../../js/ibiza/kern.js';
 import { PARK } from '../../js/park/daten.gen.js';
 import { fahrt } from '../../js/park/sim/bahnen/index.js';
 import { park, schlange } from '../../js/park/simwelt.js';
 import * as P from '../../js/park/bahnen/plan.js';
 import { neueFahrt, vergiss } from '../../js/park/bahnen/lauf.js';
-import { voraus, weltUnten, zustand } from '../../js/park/bild/bahnen.js';
+import { ausblick, voraus, weltUnten, zustand } from '../../js/park/bild/bahnen.js';
 import { LATTEN, gemessen, maleWartende, platz, warteplaetze, wegPunkt } from '../../js/park/bahnen/kulisse.js';
-import { ANSAGE, FALL, STRECKE } from '../../js/park/bahnen/szenen.js';
+import { ANSAGE, FALL, SPRUCH, STRECKE } from '../../js/park/bahnen/szenen.js';
 import { GAST, RAUS } from '../../js/park/bahnen/worte.js';
-import { maleFoto } from '../../js/park/bahnen/foto.js';
+import { gText, maleFoto } from '../../js/park/bahnen/foto.js';
+import { stuecke, stufeFuer } from '../../js/quest/boden.js';
 import { STAENDE } from '../../js/park/shops/foto.js';
 
 const T0 = Date.UTC(2027, 1, 3, 9, 0), { ALLE, BAHNEN } = P, weitVon = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -143,3 +144,57 @@ test('Leuchtturm: Oben zieht der Blick einmal über alle vier Welten, ohne Sprun
   T.fahre(200, () => { const p = T.v.ebene.blick(); if (!p) return !T.welt.akt; if (alt && T.karte === 'park') assert.ok(weitVon(p, alt) < 9, `springt um ${weitVon(p, alt).toFixed(1)} bei ${F.sek.toFixed(0)} s`); alt = T.karte === 'park' ? { ...p } : null; if (F.z.ort[2] > 57.9) unten.add(weltUnten(p.x, p.y)); else if (F.z.ort[2] < 20 && alt) assert.ok(Math.abs(p.x - 182) < 3); return false; });
   assert.equal(unten.size, 4, [...unten].join(', '));
 }));
+
+// Ein Bild in der Reihenfolge der Ansicht malen → { gesichter, namen }: was nach dem letzten Vorhang noch kommt, und wie viele Gesichter darunter verschwinden
+function bild(T, w = 412, h = 780) {
+  const v = T.v, p = v.ebene.blick(), z = v.zoom = p?.zoom || 1, m = p || v.st.units[0], B = { gesichter: 0, darunter: 0, namen: [], vorhang: false }; v.st.objs ||= [];
+  v.label = (x, y, t) => B.namen.push(t); v.faceFrame = (g, im, x, y, gr, r, o) => { if (gr > 22 /* kleiner sind die Figuren der Welt, die man durchs Fenster sieht */ && v.st.units.some(u => o?.src === `sprites/${u.id}.png`)) B.gesichter++; }; v.ohneNamen = () => { B.vorhang = true; B.darunter += B.gesichter; B.gesichter = 0; B.namen = []; };
+  const view = { x0: m.x - w / z / 64, x1: m.x + w / z / 64, y0: m.y - h / z / 64, y1: m.y + h / z / 64 }; for (const e of ['boden', 'figuren', 'oben', 'ganz-oben']) v.ebene.male(e, fakeG(), view, T.e.t); return B;
+}
+const EIGEN = new Set([SPRUCH, { FALL }].flatMap(o => JSON.stringify(o).match(/"(?:[^"\\]|\\.)*"/g).map(s => JSON.parse(s))));
+test('Vorhang: Vor Leinwand, Schacht, Fenster und im Dunkeln stehen alle Gesichter obenauf, und kein fremder Name, keine Messlatte, keine Blase schwebt davor', mit(() => {
+  const da = {}; for (const x of ['flug', 'eis', 'wildwasser', 'turm', 'mlc']) {
+    const T = an(BAHNEN[x]), F = T.los(); T.folge(); T.fahre(170, () => {
+      if (!T.welt.akt || F.fertig) return true; const zu = zustand().Z.find(q => q.eigen)?.eigen.zu, B = bild(T); assert.equal(B.vorhang, !!zu, `${x} ${F.sek.toFixed(1)}`); if (!zu) return false; da[x] = Math.max(da[x] || 0, zu);
+      for (const n of B.namen) assert.ok(EIGEN.has(n) || (x === 'turm' && /^Unter euch: /.test(n)), `${x} ${F.sek.toFixed(1)}: „${n}“ schwebt davor`);
+      if (zu === 2) { assert.equal(B.darunter, 0, `${x} ${F.sek.toFixed(1)}: ein Gesicht liegt unter dem Vorhang`); assert.ok(B.gesichter >= 2, `${x} ${F.sek.toFixed(1)}: ${B.gesichter} von 2 Gesichtern`); }
+      return false; }); }
+  assert.deepEqual(da, { flug: 2, eis: 1, wildwasser: 2, turm: 2, mlc: 1 });
+}));
+test('Aus der Höhe hört man keinen reden: Spitze der Pyramide und Leuchtturm zeigen weder Blasen noch Schilder', mit(() => {
+  let T = an(BAHNEN.wildwasser), F = T.los(), n = 0; T.fahre(120, () => { if (F.szene === 4 && T.karte === 'park') { const p = T.v.ebene.blick(); if (p && F.karte === 'park' && p.zoom < 0.3) { n++; assert.ok(p.ohneBlasen && p.ohneSchilder); } } return F.szene > 4; }); assert.ok(n > 3, `${n}`);
+  T = an(BAHNEN.turm); F = T.los(); T.folge(); n = 0; T.fahre(60, () => { const p = T.v.ebene.blick(); if (p && F.z.ort[2] > 50) { n++; assert.ok(p.ohneBlasen && p.ohneSchilder); } return F.z.ort[2] > 57.9 && ausblick(F) === 1; }); assert.ok(n > 3);
+}));
+test('Leuchtturm: Jede der vier Welten füllt das Fenster mindestens sechs Sekunden, und „Unter euch“ nennt die, die man sieht', () => {
+  for (const k of ['maschinen', 'hafen', 'dschungel', 'polar']) { const o = PARK.orte[k], n = o.umriss.length; assert.equal(weltUnten(o.umriss.reduce((s, p) => s + p[0], 0) / n / 1.28, o.umriss.reduce((s, p) => s + p[1], 0) / n / 1.28), o.name); }
+  const T = an(BAHNEN.turm), F = T.los(), sek = {}; let vor = null, wechsel = 0; T.fahre(200, () => { const p = T.v.ebene.blick(); if (!p) return !T.welt.akt; if (ausblick(F) > 0.9) { const w = weltUnten(p.x, p.y); sek[w] = (sek[w] || 0) + 0.25; if (w !== vor) { wechsel++; vor = w; } } return false; });
+  assert.equal(Object.keys(sek).length, 4); assert.ok(Object.values(sek).every(s => s >= 6), JSON.stringify(sek)); assert.equal(wechsel, 5, 'der Name springt nicht hin und her');
+});
+test('Vorladen: Beim Rundblick des Leuchtturms ist jedes Kartenstück mindestens eine Sekunde vorher bestellt, nie mehr als 24 auf einmal', mit(() => {
+  const Bild = globalThis.Image, wann = new Map(), dpr = globalThis.devicePixelRatio; let T, jetzt = 0; try {
+    globalThis.devicePixelRatio = 2; globalThis.Image = class { set src(u) { if (/karte-park\//.test(u) && !wann.has(u)) wann.set(u, jetzt); } };
+    T = an(BAHNEN.turm); const F = T.los(), b = KARTEN.park.bake; T.folge(); let n = 0, knapp = Infinity; T.fahre(200, () => {
+      const war = wann.size, p = T.v.ebene.blick(); jetzt = T.e.t; if (!p) return !T.welt.akt; T.v.zoom = p.zoom; assert.ok(wann.size - war <= 24); if (ausblick(F) < 0.95) return false;
+      const L = stufeFuer(b, p.zoom * 2), w = 412 / p.zoom / 2, h = 780 / p.zoom / 2, v = { x0: p.x * 32 - w, x1: p.x * 32 + w, y0: p.y * 32 - h, y1: p.y * 32 + h }; assert.equal(L, 1, 'halb so viele Stücke');
+      for (const e of ['base', 'top']) for (const [x, y] of stuecke(b, e, L, { w: 560 * 32, h: 560 * 32 }, v)) { const t = wann.get(`${b.dir}/${e}-${L}-${x}-${y}.webp?v=${b.v}`); assert.ok(t != null, `${e} ${x}/${y} fehlt bei ${F.sek.toFixed(0)} s`); knapp = Math.min(knapp, T.e.t - t); n++; } return false; });
+    assert.ok(n > 500); assert.ok(knapp >= 1000, `${knapp} ms`);
+  } finally { globalThis.Image = Bild; globalThis.devicePixelRatio = dpr; }
+}));
+test('Anzeige: Auf allen 14 Bahnen stehen Tempo, Höhe und g-Kraft da, mit echtem Minus; Boote, Gondeln und Turm zeigen nie „0 km/h“, solange sie sich bewegen', mit(() => {
+  let minus = 0; for (const b of ALLE) {
+    const T = an(b, { team: ['christian'] }), F = T.los(), stand = REG.aktivitaeten.get(`${b.id}-fahrt`).stand; T.folge(); T.fahre(170, () => {
+      if (!T.welt.akt || F.fertig) return true; const s = stand(T.welt.kontext()); if (F.stand === 'faehrt') { assert.match(s, /^\d+ km\/h · −?\d+ m · −?\d,\d g$/, `${b.x}: ${s}`); if (/−\d,\d g/.test(s)) minus++; if (b.raffer && F.sek > 0 && F.z.tempo > 0.05) assert.ok(!s.startsWith('0 '), `${b.x} ${F.sek.toFixed(0)}: ${s}`); } return false; }); assert.ok(F.fertig, b.x);
+    for (const f of F.fotos) assert.ok(!b.raffer || f.tempo >= 1, `${b.x}: Foto mit ${f.tempo} km/h`);
+  }
+  assert.ok(minus > 0, 'es gibt Stellen mit weniger als null'); assert.equal(gText(-0.4), '−0,4 g'); assert.equal(gText(-0.02), '0,0 g');
+}));
+test('Leuchtturm im Regen: In der geschlossenen Gondel wird keiner nass, im Zug des Sturzes schon', mit(() => {
+  const nass = b => { const T = an(b, { zeit: '19:20' }); setWetter('regen'); T.vor(1); const F = T.los(); T.folge(); T.e.save.werte.nass = 0; let n = 0; T.fahre(50, () => { if (T.karte === 'park' && !F.fertig) n = Math.max(n, ...F.wer.map(id => T.welt.kontext().s.werte.nass || 0)); return !T.welt.akt; }); return n; };
+  try { assert.equal(nass(BAHNEN.turm), 0); assert.ok(nass(BAHNEN.dive) > 0, 'im offenen Zug schon'); } finally { setWetter(null); }
+}));
+test('Sprüche: Keiner ruft auf einer Fahrt zweimal dasselbe', mit(() => {
+  for (const x of ['inka', 'dive', 'mlc']) { const T = an(BAHNEN[x], { team: ['christian'] }), F = T.los(), l = []; let alt = null; T.fahre(120, () => { const s = zustand().spruch; if (s && s !== alt) { alt = s; l.push(s.t); } return F.fertig; }); assert.ok(l.length >= 2, x); assert.equal(new Set(l).size, l.length, `${x}: ${l.join(' | ')}`); }
+}));
+test('Ansagen: „45 Meter“ am Sturz ist der Lift, die Anzeige über der Kante liegt darunter; oben auf der Pyramide verspricht keiner den ganzen Park', () => {
+  const b = BAHNEN.dive; let h = 0; for (let s = 0; s < P.szenenZeiten(b)[4]; s += 0.25) h = Math.max(h, fahrt(b.sim, s).ort[2]); assert.equal(Math.round(h), 45); assert.match(ANSAGE.dive[4], /^Der 45-Meter-Lift liegt hinter euch\./); assert.doesNotMatch(ANSAGE.wildwasser[3], /ganzen Park/);
+});
