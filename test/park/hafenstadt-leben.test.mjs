@@ -123,6 +123,7 @@ test('Fotostellen: jede liegt frei, wartet auf ihren Augenblick und kommt dann i
 test('Klang: Wellen am Becken, jeder Akt hat seine Musik, die Möwe ruft nur, wer im Hafen steht', () => {
   const T = spiel({ zeit: '11:00', x: 176.5, y: 176.5 }); T.lauf(3000); assert.ok(T.e.kulisse?.rauschen, 'keine Wellen');
   for (let i = 0; i < 30; i++) T.lauf(5000); assert.ok(T.e.toene.some(t => Array.isArray(t) && t[0].f2 < t[0].f), 'keine Möwe');
+  T.zeit('23:30'); const m = T.e.toene.length; for (let i = 0; i < 20; i++) T.lauf(5000); assert.ok(T.e.toene.slice(m).some(t => Array.isArray(t) && t.length === 2 && t[0].f2 > t[0].f), 'nachts knarrt kein Holz am Becken'); T.zeit('11:00');
   const n = T.e.toene.length; T.geh('park-info-ha', 5.5, 6.5); for (let i = 0; i < 30; i++) T.lauf(5000); assert.equal(T.e.toene.slice(n).filter(t => Array.isArray(t)).length, 0);
 });
 
@@ -213,4 +214,21 @@ test('Buden und Stände: Wenn das Schild „offen“ sagt, steht auch einer da',
   da('fischfrau', [205, 203]); da('seiler', [203, 208]); da('kartenfrau', [201, 214]); da('laternenmacher', [197, 217]);
   T.s().flags['eigentuemer-jahreszeit'] = 'wintertraum'; T.zeit('13:00'); T.lauf(5100); T.lauf(5100); T.zeit('13:36'); while (!T.da('weihnachtsmarkt')) T.lauf(5000); for (const [i, id] of ['gluehwirt', 'maronenmann', 'kerzenfrau'].entries()) da(id, BUDEN[i].wer);
   T.zeit('12:00', { tag: T.welt.lage.tag + 1 }); T.lauf(20000); const r = T.fig('taucherin'); assert.ok(Math.hypot(r.x - 181.5, r.y - 209.5) > 8, 'Rike steht nicht vor der Turmtür');
+});
+
+test('Übergang Maschinen → Hafen: Lärm leiser, Salzluft und Möwen dichter, je näher das Wasser; das Fass am Weg lässt sich verstellen und jeder riecht es', async () => {
+  const { salzig, KREISE } = await import('../../js/park/bild/hafenstadt-salz.js'), { FAESSER, duft } = await import('../../js/park/hafenstadt/hilfe.js'), { HIER } = await import('../../js/park/maschinen/takt.js'), { wellen } = await import('../../js/park/hafenstadt/klang.js');
+  const weg = [[182, 283], [176, 270], [169, 262], [162, 250], [158, 230]], nah = (l, x, y) => l.reduce((s, [a, b, k = 1]) => s + k / (3 + Math.hypot(a - x, b - y)), 0);
+  assert.ok(salzig(283) === 0 && salzig(255) === 1); const salz = weg.slice(0, 4).map(([x, y]) => nah(FAESSER, x, y)); assert.ok(salz[2] > salz[0] * 1.3 && salz[3] > salz[0] * 1.2, salz.map(v => v.toFixed(2)).join(' '));
+  assert.equal(KREISE.filter(q => q[1] > 268).length, 1); assert.equal(KREISE.filter(q => q[1] < 263).length, 4);
+  const laut = [[250, 340], [200, 300], [176, 270], [162, 250], [158, 230], [158, 208]].map(([x, y]) => { HIER.x = x; HIER.y = y; return wellen(700, {}).laut; }); for (let i = 1; i < 5; i++) assert.ok(laut[i] < laut[i - 1], `die Maschinen werden nicht leiser: ${laut}`); assert.ok(laut[5] > laut[4] * 2, `das Wasser kommt nicht: ${laut}`);
+  const T = spiel({ zeit: '11:00', x: 171.5, y: 268.5, wetter: 'schoen' }), d = () => duft(T.s(), T.welt.lage); assert.equal(d(), 0);
+  T.punkt('f-salzluft'); T.wahl(/Fisch/); assert.equal(d(), 1); assert.ok(T.album('e-salzluft')); T.punkt('f-salzluft'); assert.match(T.text(), /Sehr viel Fisch/); assert.ok(!T.kann(/Fisch/)); T.wahl(/Sturm/); assert.equal(d(), 2); T.punkt('f-salzluft'); T.wahl(/zurückdrehen/); assert.equal(d(), 0);
+  const da = paket.sprueche.filter(q => q.wenn({ orte: new Set(['park.weg-schmugglertor']), s: T.s(), l: T.welt.lage })); assert.equal(da.length, 3); assert.ok(!paket.sprueche.some(q => q.wenn({ orte: new Set(['park.hansaplatz']), s: T.s(), l: T.welt.lage })));
+});
+
+test('Rollstuhlplätze am Westkai: zwei Felder in der ersten Reihe, abends besetzt, kein Stehplatz liegt darauf', async () => {
+  const { ROLLPLATZ: R } = await import('../../js/park/hafenstadt/hilfe.js'), { KAI } = await import('../../js/park/hafenstadt/show.js');
+  assert.ok(!KAI.some(([x, y]) => x + 0.5 > R[0] && x + 0.5 < R[2] && y + 0.5 > R[1] && y + 0.5 < R[3])); const T = spiel({ zeit: '19:20', x: 156.5, y: 199.5 }); T.lauf(60000);
+  for (const i of [0, 1]) { const p = T.fig('rollplatz', i); assert.ok(p && p.haltung === 'sitzt' && p.x > R[0] && p.x < R[2] && p.y > R[1] && p.y < R[3], JSON.stringify(p && [p.x, p.y, p.haltung])); }
 });

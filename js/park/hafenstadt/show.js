@@ -29,15 +29,20 @@ export function minute(k) {
   wirke({ loese: { [id]: Math.ceil(SHOWENDE - l.min) }, ton: 'warn' }, k);
 }
 
-// Der Kai: 36 Leute stehen ab fünf nach sieben am Wasser, einer neben dem anderen
-export const KAI = [[154, 197], [154, 193], [155, 189], [156, 185], [159, 182], [162, 179], [166, 178], [170, 177], [174, 177], [178, 177], [186, 176], [190, 177], [194, 178], [198, 180], [201, 182], [203, 186], [205, 190], [206, 194], [207, 196], [206, 200], [206, 205], [199, 214], [195, 217], [192, 219], [188, 220], [184, 222], [178, 223], [174, 223], [170, 223], [166, 222], [162, 220], [159, 217], [156, 213], [155, 209], [154, 205], [154, 201]];
+// Der Kai: 35 Leute stehen ab fünf nach sieben am Wasser, einer neben dem anderen, und zwei haben ihren Platz auf den Rollstuhlplätzen am Westkai (hilfe.js: ROLLPLATZ)
+export const KAI = [[154, 197], [154, 193], [155, 189], [156, 185], [159, 182], [162, 179], [166, 178], [170, 177], [174, 177], [178, 177], [186, 176], [190, 177], [194, 178], [198, 180], [201, 182], [203, 186], [205, 190], [206, 194], [207, 196], [206, 200], [206, 205], [199, 214], [195, 217], [192, 219], [188, 220], [184, 222], [178, 223], [174, 223], [170, 223], [166, 222], [162, 220], [159, 217], [156, 213], [155, 209], [154, 201]];
 const BUMMEL = ['park.weg-teergasse-1', 'park.weg-ankergasse-1', 'park.weg-seitengasse-hafenstadt-1-3', 'park.weg-schmugglertor-3', 'park.hansaplatz', 'park.weg-netzmachergasse-1'];
 const dazu = (tut, bewegt) => ({ von: '05:30', ort: 'park.hafenbecken', vorrang: true, at: [...KAI] /* je Eintrag eine eigene Liste: figuren.js zählt die Plätze je Liste */, tut, ...(bewegt && { als: { bewegt } }) });
-export const zuschauer = { id: H('zuschauer'), n: 36, versatz: 8, tags: ['besucher'], name: 'Zuschauer',
+export const zuschauer = { id: H('zuschauer'), n: 35, versatz: 8, tags: ['besucher'], name: 'Zuschauer',
   tag: [{ von: '05:30', weg: true }, { von: '17:30', runde: BUMMEL, takt: 9, tut: 'bummelt durch den Hafen' }, { von: '21:30', weg: true }, { ...dazu('schaut aufs Wasser', 'jubelt'), wenn: { ereignis: H('akt-finale') } }, { ...dazu('hält die Kapuze fest', 'winkt'), wenn: { ereignis: H('akt-sturm') } }, { ...dazu('schaut aufs Wasser'), wenn: { ereignis: [EINLASS, SHOW] } }],
   nah: [{ wenn: { ereignis: EINLASS }, r: 2, einmal: 'tag', sagt: 'Hier vorn wird man nass. Deswegen steh ich hier.' }],
   plausch: [{ wenn: { ereignis: EINLASS }, zeilen: ['Geht das Licht vom Turm wirklich aus?', 'Um halb acht. Ganz aus.', 'Und wenn jetzt ein Schiff kommt?', 'Kommt ja. Über die Häuser.'] }, { wenn: { ereignis: SHOW }, zeilen: ['Ist das echtes Wasser?', 'Frag meine Brille.'] }],
   rede: [{ wenn: { ereignis: SHOW }, sagt: 'Psst. Gleich kommt mein Lieblingsteil. Ich kenn ihn nicht. Aber gleich kommt er.' }, { sagt: ['Um halb acht geht der Leuchtturm aus. Dann ruft der Alte den Sturm, und dann kommt er. Jeden Abend. Pünktlich.', 'Wir waren gestern schon da. Gestern standen wir hinten. Man lernt.'] }] };
+
+const RAD = '#23262E', STUHL = [[RAD, -7, -8, 2, 8], [RAD, 5, -8, 2, 8], ['#9AA3AE', -7, -5, 2, 2], ['#9AA3AE', 5, -5, 2, 2], ['#3E6E8E', -5, -9, 1, 5], ['#3E6E8E', 4, -9, 1, 5], ['#9AA3AE', -3, -1, 6, 1]];
+export const rollis = { id: H('rollplatz'), n: 2, versatz: 4, tags: ['besucher'], name: 'Gast in der ersten Reihe', look: { teile: STUHL },
+  tag: [{ von: '05:30', weg: true }, { von: '17:30', ort: 'park.hafenbecken', at: [[154, 204], [154, 206]], haltung: 'sitzt', tut: 'hat den besten Platz am Becken' }, { von: '21:30', weg: true }],
+  rede: [{ wenn: { ereignis: SHOW }, sagt: 'Psst. Erste Reihe.' }, { sagt: ['Zwei Plätze, blau markiert, erste Reihe, jeden Abend frei. Nach hinten sind es 30 Zentimeter Gefälle, die hat der Leiter persönlich nachgemessen.', 'Alle stehen sich die Beine in den Bauch und suchen einen Stuhl. Ich hab meinen dabei.', 'Vorn wird man nass. Ich hab Bremsen, keine Ausrede.'] }] };
 
 const stumm = id => ({ nummer: H(id), wenn: () => false, rede: [{ sagt: 'Schauen.' }] }); // ein Akt ohne Gespräch: Es öffnet sich nichts, aber sein Name steht unter dem Balken
 const nass = n => ({ nass: n });

@@ -9,7 +9,7 @@ import BOGEN from '../hafenstadt/bogen.gen.js';
 import { KANAL, RING } from '../hafenstadt/fahrrinne.gen.js';
 import { BAHNEN, wagenLage } from '../bahnen/plan.js';
 import * as Lauf from '../bahnen/lauf.js';
-import { BECKEN, INSEL, POLLER, STAENDE, WAGENPLATZ, FUTTER, MARKT, an, imBecken } from '../hafenstadt/hilfe.js';
+import { BECKEN, INSEL, POLLER, STAENDE, WAGENPLATZ, ROLLPLATZ, FUTTER, MARKT, an, imBecken } from '../hafenstadt/hilfe.js';
 
 const T = 32, S = hashStr('hafenstadt'), DOM = typeof document !== 'undefined', PFAD = 'art/park/hafenstadt/bogen.png', klemm = v => Math.max(0, Math.min(1, v));
 const GEGEND = [118, 86, 220, 226]; // hier spielt alles
@@ -100,6 +100,15 @@ const wagen = L => { const m = L.min; return m < 540 || m > 1290 ? [2] : [0, 1, 
 export const FAHREN = { n: 0 }; // so viele Boote fahren gerade, die Barkassen der Rundfahrt eingerechnet (der Hafenmeister fragt danach): in jedem Bild frisch gezählt, auch wenn sie nicht im Ausschnitt sind; bei Gewitter liegen alle fest
 let frag = -1e9, da = 1; // Boote ziehen sich bei Gewitter zurück (0..1)
 
+// Zwei Rollstuhlplätze am Westkai: blaue Felder mit weißem Rand und Zeichen, das Zeichen steht zum Wasser hin
+const ROLLI = ['...##...', '...##...', '...#....', '...####.', '.#.#....', '#..####.', '#.....#.', '#....#.#', '.####...'];
+function rollplatz(g, v) {
+  const [a, b, c, d] = ROLLPLATZ, h = (d - b) / 2; if (!inSicht(v, (a + c) / 2, (b + d) / 2, 3)) return;
+  for (let i = 0; i < 2; i++) { const X = Math.round(a * T), Y = Math.round((b + i * h) * T), W = Math.round((c - a) * T), Q = Math.round(h * T); g.globalAlpha = 0.62; g.fillStyle = '#1F5FA0'; g.fillRect(X, Y, W, Q); g.globalAlpha = 0.9; g.fillStyle = '#F4F2EA'; g.fillRect(X, Y, W, 2); g.fillRect(X, Y + Q - 2, W, 2); g.fillRect(X, Y, 2, Q); g.fillRect(X + W - 2, Y, 2, Q);
+    ROLLI.forEach((z, r) => [...z].forEach((p, q) => { if (p === '#') g.fillRect(X + 7 + q * 3, Y + 14 + r * 3, 3, 3); })); }
+  g.globalAlpha = 1;
+}
+
 export default {
   id: 'hafenstadt', karten: ['park'],
   takt(c, dt = 16) { da = klemm(da + (c.L.wetter?.gewitter ? -1 : 1) * dt / 3500); if (Math.abs(c.echt - frag) > 1000) { frag = c.echt; const k = c.kx?.(); if (k) Lauf.bis(RF, c.L.ms, k); } else Lauf.bis(RF, c.L.ms);
@@ -128,6 +137,7 @@ export default {
       }
     }
     g.globalAlpha = 1; if (im && an(L, MARKT)) for (const s of STAENDE) if (inSicht(v, ...s.at)) stueck(g, im, `stand${s.id}`, s.at[0], s.at[1] + 1.75, { fuss: true }); // unter den Figuren: Wer kauft, steht davor, wer verkauft, einen Schritt dahinter
+    rollplatz(g, v);
     const [x0, y0, x1, y1] = WAGENPLATZ;
     if (v.x1 > x0 - 2 && v.x0 < x1 + 2 && v.y1 > y0 - 2 && v.y0 < y1 + 2) { // Kinderwagenparkplatz: Feld mit Buchten, Schild, Wagen
       g.globalAlpha = 0.16; g.fillStyle = '#1F5FA0'; g.fillRect(x0 * T, y0 * T, (x1 - x0) * T, (y1 - y0) * T); g.globalAlpha = 0.85; g.fillStyle = '#F4F2EA';
