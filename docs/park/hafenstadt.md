@@ -42,7 +42,7 @@ Gebaut am 29.12.2026. Alles draußen im Hafen, dazu die Information Hafen, der L
 
 ## Gemessen (Firefox, 412 × 780, doppelte Auflösung, Rechner unter Last)
 
-Tag am Kai: Mitte 17 ms je Bild, 95 von 100 unter 19 ms. Abendshow: 17 und 25 ms. Wintertraum bei Nacht: 17 und 26 ms.
+Tag am Kai: Mitte 17 ms je Bild, 95 von 100 unter 19 ms. Abendshow: 17 und 25 ms. Wintertraum bei Nacht: 17 und 26 ms. Salzluft am Schmugglertor (30.12.2026): die Schicht allein 1,0 bis 1,7 ms je Bild, unter Last einmal 3,3 ms.
 
 ## Fehlt
 
