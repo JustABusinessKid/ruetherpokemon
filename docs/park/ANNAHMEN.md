@@ -299,6 +299,8 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | rest 3 | Funk in den Gängen: der erste Spruch nach 7 Sekunden, dann alle 45 bis 75 Sekunden, nie über einem Gespräch; ein laufender Störfall und die Gästezahl kommen aus der Simulation | `js/park/jahreszeit/klang.js` |
 | rest 4 | Der Tonschalter steht zusätzlich im Blatt „Mehr“ beider Welten und stellt dieselbe Einstellung wie im Profil | `js/ibiza/ui.js`, `js/app.js` |
 | rest 5 | Der Park darf erst um 14 Uhr öffnen (vorher höchstens 11 Uhr), damit der Wintertraum wie bestellt läuft; Personal, Bahnen und Tore folgen | `js/park/sim/leitung/modell.js` `GRENZE.von` |
+| rest 6 | Phase 2: Höhlenfahrt und Achterbahn fahren als Probestück auf der Baustelle: 18 Sekunden Boot im abgedunkelten Becken; Planfahrt auf dem Umriss in wahrer Größe, Höhenverlauf erfunden (75, 52, 35, 21 m), Tempo aus der Energie mit 30 % Verlust | `js/park/phase2/bild.js` |
+| rest 7 | Das Leuchtfeuer reicht 80 Felder weit und endet am Dschungeltor; in der Draufsicht ist es das, was man vom Turm zuletzt sieht | `js/park/bild/leben.js` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

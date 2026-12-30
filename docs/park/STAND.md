@@ -20,13 +20,13 @@ Stand 29.12.2026, die drei Stränge `pk-bau`, `pk-bau-sim` und `pk-bau-bild` sin
 - **Rechenkerne** der Simulation: `bahnen`, `gaeste`, `betrieb`, `netze`, `sicherheit`, `leitung`, dazu der Verbund `js/park/sim/bund.js`. 10.000 Gäste um 12 Uhr am Spitzentag. Der Verbund läuft im Spiel (`js/park/simwelt.js`); was die Welt daraus zeigt: `docs/park/welt.md`, „Was die Welt von der Simulation zeigt“.
 - **Bild:** Nachtlicht der vier Welten, Kunst- und Notlicht unter der Erde, Wald und Felder rings um die Karte, Rauch, Dampf, Feuer, Wasser, Februarwetter mit Schauern, liegendem Schnee, Frostnebel und dem Gewitter in fünf Akten (`docs/park/bild.md`).
   Nach jeder Änderung an der Karte `park` die Lagen neu backen (`tools/park/wetterkarte.py`), sonst liegt der Schnee auf dem alten Stand.
-- **Bildrate** in Firefox auf diesem Rechner, zweifache Pixeldichte, beim Laufen: 60 Bilder je Sekunde an Eingang, Hafen, Dschungel und in den Gängen, wenn sonst nichts läuft; unter Fremdlast 33 bis 39, der Pool auf Ibiza mit derselben Messung 36 bis 37.
+- **Bildrate** (30.12.2026, 412 × 780, zweifache Pixeldichte, Rechner zu 85 bis 100 % fremd ausgelastet): Firefox 17 bis 18 ms Bildabstand im Median in allen vier Welten, in den Gängen und in fünf Innenräumen, stehend und beim Laufen; Schneesturm und Gewitter 26 bis 31 ms. Chromium vierfach gedrosselt ohne Grafikkarte: 18 bis 31 Bilder je Sekunde im Stehen, 6 bis 28 beim Laufen, der Pool auf Ibiza mit derselben Messung 21 und 15.
 
 **Nächster Schritt:** die 22 Inhalts-Pakete (`docs/park/welt.md`, „Pakete“). Bis dahin sind die Räume eingerichtet und begehbar, zu tun gibt es darin noch nichts.
 
 **Bekannte Fehler und Lücken**
 
-- Die Lounge ist eine Einbahnstraße: Der Ausgang führt an das Startfeld des Parks, aus dem Park führt keine Tür zurück (das Paket `einzug` oder `lounge` braucht sie).
+- In die Lounge zurück führt keine Tür, sondern Uwes Bus vor dem Haupteingang; auf dem Parkplan steht sie nicht (`docs/park/lounge.md`).
 - Bereitschaftsteam unter 60 Sekunden nur im Park und nur, solange er offen ist (`docs/park/sim-sicherheit.md`).
 - Auf der Terrasse des Hafenhotels regnet und schneit es nicht, die Fenster der Innenräume zeigen kein Wetter, Stromausfälle einzelner Orte sieht man nicht.
 - Der Kinderwagenparkplatz an den Informationen Hafen und Maschinen fehlt.
@@ -648,38 +648,41 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 
 ## Stufe 12: Licht, Wetter, Klang, Jahreszeiten, Phase 2, Flughafen-Lounge
 
-- [ ] Uhrzeit und Wetter: Sonne, Regen, Gewitter, Schnee; nasses Pflaster spiegelt
-- [ ] Nach Parkschluss: Laternen niedrig, schwarzes Kanalwasser, Leuchtturm dreht
-- [ ] Klang je Welt mit weichen Übergängen, Fahrgeräusche, Stimmen, Funk in den Gängen, Stummschalter
-- [ ] Halloween: bis 23 Uhr, Reich der Maschinen als Horrorzone, Nebel, Darsteller, 40 Zusatzkräfte
-- [ ] Wintertraum: Hafenstadt im Schnee, Weihnachtsmarkt, Heizstrahler
-- [ ] Frühlingserwachen: Blüten im Dschungel, Schulprogramme
-- [ ] Nachtpark: Sommernächte 18 bis 24 Uhr
-- [ ] Flughafen-Lounge Frankfurt: eigene Szene, 300 m², Vorschau aller Welten, Buchung, Check-in, Transfer (Raum gebaut, der Transfer führt in den Park; Buchung und Check-in tun nichts)
+- [x] Uhrzeit und Wetter: Sonne, Regen, Gewitter, Schnee; nasses Pflaster spiegelt (`wetter.test.mjs`; Laternen spiegeln sich in `bild/leben.js`, sechs Lagen im Firefox angesehen)
+- [x] Nach Parkschluss: Laternen niedrig, schwarzes Kanalwasser, Leuchtturm dreht (`bild-licht.test.mjs` „Nach Parkschluss“, `hafenstadt-rahmen.test.mjs` „Leuchtfeuer“)
+- [x] Klang je Welt mit weichen Übergängen, Fahrgeräusche, Stimmen, Funk in den Gängen, Stummschalter (`jahreszeit-klang.test.mjs`, `jahr-naht.test.mjs` „Klang“; Pegel im Firefox je Ort gemessen, aus = 0,01 statt 19)
+- [x] Halloween: bis 23 Uhr, Reich der Maschinen als Horrorzone, Nebel, Darsteller, 40 Zusatzkräfte (`jahreszeit-jahr.test.mjs` und `maschinen-inhalt.test.mjs` „Halloween“, Nebel in `bild/maschinen.js`)
+- [x] Wintertraum: Hafenstadt im Schnee, Weihnachtsmarkt, Heizstrahler (`hafenstadt-leben.test.mjs` „Wintertraum“ und „Glasdach“, `hafenstadt-bild.test.mjs`; 14 bis 22 Uhr)
+- [x] Frühlingserwachen: Blüten im Dschungel, Schulprogramme (`dschungel-bild.test.mjs` „Frühling“, `jahreszeit-jahr.test.mjs` „Schulklassen“, drei Fächer)
+- [ ] Nachtpark: Sommernächte 18 bis 24 Uhr (fehlt: die Stunde von 23 bis 24 Uhr. Die Rechenkerne gaeste, betrieb, sicherheit und leitung schließen ihren Tag um Mitternacht; bis 23 Uhr läuft er, `jahreszeit-jahr.test.mjs`)
+- [x] Flughafen-Lounge Frankfurt: eigene Szene, 300 m², Vorschau aller Welten, Buchung, Check-in, Transfer (183 Felder = 299,8 m²; `lounge-betrieb.test.mjs`, Ankunft mit Bordkarte `einzug-ablauf.test.mjs`)
 
 **Übergänge zwischen den Welten (Detailbuch B), Klang und Licht blenden über die Weglänge**
-- [ ] Eingang → Maschinen: Die Wartezone ist schon Teil der Industriestadt. Tor, Dampf, Zahnräder. Der Verteilerplatz dient nur der Orientierung.
-- [ ] Maschinen → Hafen: Industrielärm wird leiser, Möwen und Salzgeruch werden stärker. Der Weg folgt dem Wasser.
-- [ ] Hafen → Dschungel: Pflanzen werden dichter, die Luft feuchter. Der Leuchtturm ist das Letzte, was man vom Hafen sieht.
-- [ ] Dschungel → Polar: Klimaschleuse, 30 m lang: warm zu kühl, hell zu dunkel, Trommeln zu Windstille.
-- [ ] Polar → Maschinen: Kühlhaustor: Kälte und Stille kippen zurück in Dampf und Glut.
+- [x] Eingang → Maschinen: Die Wartezone ist schon Teil der Industriestadt. Tor, Dampf, Zahnräder. Der Verteilerplatz dient nur der Orientierung. (`jahr-naht.test.mjs` „Klang“ geht den Weg ab, drei Bilder)
+- [x] Maschinen → Hafen: Industrielärm wird leiser, Möwen und Salzgeruch werden stärker. Der Weg folgt dem Wasser. (`jahr-naht.test.mjs` „Klang“, `hafenstadt/klang.js` mischt in Achteln)
+- [x] Hafen → Dschungel: Pflanzen werden dichter, die Luft feuchter. Der Leuchtturm ist das Letzte, was man vom Hafen sieht. (`jahr-naht.test.mjs` „Klang“; das Leuchtfeuer reicht bis ans Tor, `hafenstadt-rahmen.test.mjs`)
+- [x] Dschungel → Polar: Klimaschleuse, 30 m lang: warm zu kühl, hell zu dunkel, Trommeln zu Windstille. (`polar-spiel.test.mjs` „Klimaschleuse in acht Schritten“, drei Bilder)
+- [x] Polar → Maschinen: Kühlhaustor: Kälte und Stille kippen zurück in Dampf und Glut. (`jahr-naht.test.mjs` „Klang“, Nebelbank in `bild/maschinen.js`, drei Bilder)
 
 **Phase 2 „Die Naturgewalt“ (umschaltbar)**
-- [ ] Hypercoaster 75 m
-- [ ] Launch Tower im Felsschlot
-- [ ] Höhlenfahrt mit Geysiren und Biolumineszenz
-- [ ] Felsenbahn für Familien
-- [ ] Hotel im Fels, 80 Zimmer (50, 18, 12)
-- [ ] Restaurants Grotte, Felsplateau, Hinter dem Wasserfall
-- [ ] Reicht die Fläche nicht, zeigen, wie viel fehlt
+- [ ] Hypercoaster 75 m (fehlt: Schiene und Zug im Park; gebaut ist die Planfahrt in wahrer Größe, 590 m, oben 75 m, im Tal 130 km/h, `phase2-bau.test.mjs`)
+- [x] Launch Tower im Felsschlot (Probegondel: Dunkel, Abschuss, Fontäne, Rundblick, drei Schübe; `phase2-bau.test.mjs`)
+- [x] Höhlenfahrt mit Geysiren und Biolumineszenz (Probeboot, 18 Sekunden, zwei Geysire, leuchtende Spur; `phase2-bau.test.mjs`)
+- [ ] Felsenbahn für Familien (fehlt: die Strecke; gebaut ist ein Probegleis mit Lore durch einen Felsspalt, hin und zurück)
+- [ ] Hotel im Fels, 80 Zimmer (50, 18, 12) (fehlt: 79 Zimmer; gebaut ist eine offene Musterhöhle, Aufteilung und Preise stehen auf der Tafel)
+- [ ] Restaurants Grotte, Felsplateau, Hinter dem Wasserfall (fehlt: Küche, Karte und Personal; gebaut ist je ein Probetisch, der dritte nur mit Einladung)
+- [x] Reicht die Fläche nicht, zeigen, wie viel fehlt (24.310 m² da, 35.484 m² nötig, 11.174 m² fehlen; `phase2-bau.test.mjs` „Fläche“)
 
 ## Stufe 13: Leistung, Selbsttest, Abnahmeliste
 
-- [ ] Bildrate auf Laptop und Smartphone gemessen (Firefox), keine Fehler in der Konsole (auf dem Rechner gemessen, siehe „Lage“; am Smartphone fehlt)
+- [ ] Bildrate auf Laptop und Smartphone gemessen (Firefox), keine Fehler in der Konsole (fehlt: die Messung am echten Smartphone; Firefox am Rechner siehe „Lage“, keine Fehler in der Konsole)
 - [ ] Selbsttest mit echten Messwerten als Testlauf (`test/park/`)
-- [ ] Abnahmeliste Punkt für Punkt mit „fertig“ oder „fehlt“
-- [ ] Zweiter Durchgang: beide Dokumente erneut Zeile für Zeile gegen die Welt
-- [ ] Abgabe: Startanleitung, Annahmen, Abweichungen, bekannte Schwächen, drei Verbesserungen mit der größten Wirkung
+- [ ] Abnahmeliste Punkt für Punkt mit „fertig“ oder „fehlt“ (fehlt: die Punkte der fünf Bereiche, die gleichzeitig abgenommen werden; 22 bis 24 stehen)
+- [ ] Zweiter Durchgang: beide Dokumente erneut Zeile für Zeile gegen die Welt (fehlt: alles außer Auftrag Kapitel 14, 16, 17 und Detailbuch B, J, K; diese sind durchgegangen)
+- [x] Abgabe: Startanleitung, Annahmen, Abweichungen, bekannte Schwächen, drei Verbesserungen mit der größten Wirkung (`README.md` und `docs/park/welt.md`, `ANNAHMEN.md`, Übertragungstabelle und „Lage“ oben, Verbesserungen hier)
+  - Phase 2 als fertige Bahnen, Hotel und Restaurants statt Probestücken: eigene Karte im Berg, zwei Strecken, drei Betriebe.
+  - Park bis Mitternacht: Tageswechsel in vier Rechenkernen auf 05:00 Uhr legen, dann läuft der Nachtpark bis 24 Uhr.
+  - Durchlauf auf einem echten Smartphone mit Messung der Bildrate; bisher nur Handygröße im Firefox und gedrosseltes Chromium.
 
 ## Abnahme: die 24 Punkte des Auftrags
 
@@ -706,6 +709,6 @@ Wortlaut des Auftrags, dahinter in Klammern, wie der Punkt in dieser Welt gemess
 - [ ] 19 Zehn Notausgänge mit Notgassen, Evakuierung mit 10.000 Gästen simuliert, Zeit gemessen (Gästestrom zu den Ausgängen, Zeit bis leer)
 - [ ] 20 Kein Sektortor schließt Gäste ein (bei geschlossenen Toren bleibt jedes begehbare Feld mit einem Ausgang verbunden)
 - [ ] 21 Alle acht Ereignisse laufen bis zum Ende (jedes Ereignis im Test vom Auslöser bis zum Abschluss)
-- [ ] 22 Vier Jahreszeiten, Phase 2 und Flughafen-Lounge umschaltbar (Schalter im Leitstand, Bildschichten je Jahreszeit)
-- [ ] 23 Alle acht Ansichten funktionieren, auch am Smartphone (Durchlauf im Firefox in Handygröße)
-- [ ] 24 Bildrate erreicht, keine Fehler in der Konsole (Messung im Firefox)
+- [x] 22 Vier Jahreszeiten, Phase 2 und Flughafen-Lounge umschaltbar (Schalter im Leitstand, Bildschichten je Jahreszeit) (`jahr-naht.test.mjs` „Leitstand, Umbauten“, `lounge-betrieb.test.mjs` „Leitstand“)
+- [x] 23 Alle acht Ansichten funktionieren, auch am Smartphone (Durchlauf im Firefox in Handygröße) (alle acht mit echtem Tippen bei 412 × 780, keine Fehler; am echten Gerät ungeprüft)
+- [ ] 24 Bildrate erreicht, keine Fehler in der Konsole (Messung im Firefox) (fehlt: 30 Bilder am Smartphone. Firefox am Rechner 60 im Median, Konsole leer; Chromium vierfach gedrosselt ohne Grafikkarte 18 bis 31 im Stehen, 6 bis 28 im Gehen)
