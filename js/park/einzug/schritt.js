@@ -42,7 +42,7 @@ const STUNDE = [null,
   { name: k => `Erste Fahrt: ${ersteWelt(k).bahn}`, ort: k => ersteWelt(k).ort, at: k => ersteWelt(k).at, szene: k => `einzug-bahn-${WELTEN[k.s.flags[WELT]] ? k.s.flags[WELT] : 'maschinen'}` },
   { name: 'Erste Entscheidung', ort: 'park-gaenge.buero', at: ['park-gaenge', 274, 196], szene: 'einzug-buero' },
 ];
-const FINALE = { name: 'Schlüsselübergabe am Stahltor', ort: 'park.tor', at: ['park', 280, 392], szene: 'einzug-schluss' };
+const FINALE = { name: 'Schlüsselübergabe am Stahltor', ort: 'park.tor', at: ['park', 280, 393] /* die Gruppe kommt durchs Tor von oben: Die Letzten stünden sonst in von Rost */, szene: 'einzug-schluss' };
 export const LETZTER = AUFTAKT.length - 1;
 export const SZENEN = ['einzug-los', 'einzug-ziehung', 'einzug-nischen', 'einzug-buchung', 'einzug-checkin', 'einzug-transfer', 'einzug-uebergabe', 'einzug-festakt', 'einzug-suite', 'einzug-leitstand', ...Object.keys(WELTEN).map(w => `einzug-bahn-${w}`), 'einzug-buero', 'einzug-schluss'];
 export const PERSONEN = ['hildegard', 'christian', 'micha', 'viktor', 'ramona', 'moshe'];
