@@ -144,6 +144,8 @@ export default {
     for (const f of sicht(v).feuer) { if (out.length >= 40) break; const brennt = glut(f, c); if (brennt > 0.02 && imBild(v, f.x, f.y, 5)) out.push([f.x / T, f.y / T + 0.4, f.r * 1.25, [1, 0.62, 0.28], brennt * (0.18 + (still ? 0 : 0.09 * Math.sin(c.t / 190 + f.z * 30) + 0.05 * Math.sin(c.t / 83 + f.z * 70)))]); }
     if (!c.hell.ohneStrom && !c.hell.turmAus) { // der Kegel des Leuchtturms läuft über Dächer und Wasser
       const [x, y] = TURM, a = still ? 0.5 : c.t / 16000 * Math.PI * 2; if (x > v.x0 - 30 && x < v.x1 + 30 && y > v.y0 - 30 && y < v.y1 + 30) for (const d of [0, Math.PI]) for (let i = 1; i <= 6; i++) out.push([x + Math.cos(a + d) * i * 3.9, y + Math.sin(a + d) * i * 3.1, 1.6 + i * 0.75, [1, 0.95, 0.78], 0.62 - i * 0.075]);
+      const mx = (v.x0 + v.x1) / 2, my = (v.y0 + v.y1) / 2, weg = Math.hypot(mx - x, my - y); // weiter weg streift er nur noch alle acht Sekunden übers Pflaster, bis ans Dschungeltor: das Letzte, was man vom Hafen sieht
+      if (weg > 26 && weg < 80 && mx < 258) for (const d of [0, Math.PI]) { const X = x + Math.cos(a + d) * weg, Y = y + Math.sin(a + d) * weg; if (Math.abs(X - mx) < 14 && Math.abs(Y - my) < 18) out.push([X, Y, 7, [1, 0.95, 0.78], 0.6]); }
     }
     return out;
   },
