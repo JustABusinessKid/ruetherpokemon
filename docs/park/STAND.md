@@ -313,7 +313,7 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 - [x] Klang und Nachtlicht der Welt (orange-gelb, Feuerschalen, glühende Fenster) (Tests „Klang: Vom Schwungrad weg …“, „Uhr der Lichter …“, „Feuer: Schalen und Fackeln brennen von 18 Uhr …“)
 
 **Bauten gestaltet (Fassade, Licht, Detail auf Augenhöhe)**
-Fassaden und Nachtlicht: alle 43 Bauten der Stufen 4 und 5 am 30.12.2026 in Firefox bei 412 × 780 um 12:00 und 18:40 Uhr angesehen, ohne Seitenfehler; Zahlen je Bau aus `test/park/west-bauten.test.mjs`.
+Fassade und Nachtlicht misst kein Test: alle 43 Bauten der Stufen 4 und 5 am 30.12.2026 in Firefox bei 412 × 780 um 12:00 und 18:40 Uhr angesehen, ohne Seitenfehler. `test/park/west-bauten.test.mjs` misst je Bau die Lage, den Fußweg, das nächste Licht, die Tür (um 14 Uhr geht sie auf, drinnen führt der Weg wieder zur Tür nach draußen) und was davor auf Augenhöhe steht (Stellen zum Antippen, Leute).
 - [x] Gießhalle · Der Sturz der Maschine (196/379, 67 × 45 m, 22.0 m hoch) (`west-bauten`: 0,2 m neben dem Soll, Licht nach 1,1 m, Tür offen, 2 Stellen und Leute draußen)
 - [x] Turbinenhalle · Multi-Launch Coaster (412/473, 64 × 40 m, 18.0 m hoch) (`west-bauten`: 0,5 m neben dem Soll, Licht nach 1,1 m, Tür offen, eine Stelle draußen)
 - [x] Mechanikerladen (300/461, 15 × 15 m, 6.9 m hoch) (`west-bauten`: 0,5 m neben dem Soll, Licht nach 1,1 m, Tür offen, 2 Stellen und Leute draußen)
@@ -327,7 +327,7 @@ Fassaden und Nachtlicht: alle 43 Bauten der Stufen 4 und 5 am 30.12.2026 in Fire
 - [x] Premium-Lounge (345/367, 15 × 12 m, 9.0 m hoch) (`west-bauten`: 0,3 m neben dem Soll, Licht nach 1,1 m, Tür offen, 6 Stellen und Leute draußen)
 - [x] Information Maschinen · Kinderwarteraum (319/441, 13 × 10 m, 8.0 m hoch) (`west-bauten`: 0,8 m neben dem Soll, Licht nach 0,5 m, Tür offen, 12 Stellen und Leute draußen)
 - [x] Toiletten Schlackengasse (250/396, 10 × 9 m, 7.0 m hoch) (`west-bauten`: 0,9 m neben dem Soll, Licht nach 1,1 m, Tür offen, 3 Stellen und Leute draußen)
-- [x] Toiletten Kohlengasse (391/383, 10 × 9 m, 6.0 m hoch) (`west-bauten`: 0,3 m neben dem Soll, Licht nach 0,5 m, Tür offen, draußen nichts Eigenes)
+- [x] Toiletten Kohlengasse (391/383, 10 × 9 m, 6.0 m hoch) (`west-bauten`: 0,3 m neben dem Soll, Licht nach 0,5 m, Tür offen, eine Stelle draußen: rotes Ventilrad am Rohr)
 - [x] Toiletten Verteilerplatz (303/475, 11 × 10 m, 7.0 m hoch) (`west-bauten`: 0,4 m neben dem Soll, Licht nach 1,1 m, Tür offen, 2 Stellen und Leute draußen)
 - [x] Toiletten Ventilgasse (321/348, 10 × 9 m, 6.0 m hoch) (`west-bauten`: 0,4 m neben dem Soll, Licht nach 1,1 m, Tür offen, 6 Stellen und Leute draußen)
 - [x] Toiletten Hinterhof (278/443, 10 × 9 m, 6.0 m hoch) (`west-bauten`: 0,4 m neben dem Soll, Licht nach 1,1 m, Tür offen, 2 Stellen und Leute draußen)
@@ -340,7 +340,7 @@ Fassaden und Nachtlicht: alle 43 Bauten der Stufen 4 und 5 am 30.12.2026 in Fire
 ## Stufe 5: Hafenstadt mit Hotel
 
 - [x] Nordeuropäischer Hafen: Holz, Backstein, Laternen, Netze, Taue, Masten über den Gassen; Kanäle direkt an den Hauswänden mit Brücken
-- [x] Leuchtturm der Winde: Gondel dreht beim Aufstieg, Kapitän Sturmwind, nachts Lichtkegel, außerplanmäßig für Hotelgäste (Tests „Leuchtturm: Der Anker geht hoch …“ und „Leuchtturm: nach Parkschluss für Hotelgäste eine Nachtfahrt …“, Lichtkegel in `bild/leben.js`)
+- [x] Leuchtturm der Winde: Gondel dreht beim Aufstieg, Kapitän Sturmwind, oben eine volle Runde der Kamera über alle vier Welten, nachts Lichtkegel, außerplanmäßig für Hotelgäste (Tests „Leuchtturm: Der Anker geht hoch …“, „Leuchtturm, oben: …“ und „Leuchtturm: nach Parkschluss für Hotelgäste eine Nachtfahrt …“, Lichtkegel in `bild/leben.js`)
 - [x] Sturmbucht: fünf Stationen (Bootshaus, Piraten mit Wasserkanonen und Mitspritzen vom Rand, Strudel, Sturm, Trockner), 30 Boote (sieben Szenen, 17 Holzkanonen; Tests „Fotodruck, Trockner, Wasserkanone …“ und `sim-bahnen.test.mjs` (30 Boote))
 - [x] Die Schmugglergrotte: sieben Szenen bis zum Showdown Schiff gegen Zollboot (Test „Schmugglergrotte: … Rundkurs auf dem Wasser, an dem die sieben Szenen der Reihe nach liegen“)
 - [x] Hafenrundfahrt: sechs Szenen an den Ufern (Werft, Fischmarkt, Seemannsbraut, Kartograf, Walbeobachter, Heimkehr) (alle sechs als Figuren am Ufer in `bahnen/kulisse.js`; Test „Fahrt: Jede Bahn kommt an, jede Szene …“)
@@ -359,9 +359,9 @@ Fassaden und Nachtlicht: alle 43 Bauten der Stufen 4 und 5 am 30.12.2026 in Fire
 - [x] Kontorhaus · Anleger Hafenrundfahrt (261/221, 14 × 13 m, 13.0 m hoch) (`west-bauten`: 0,5 m neben dem Soll, Licht nach 1,1 m, Tür offen, 3 Stellen und Leute draußen)
 - [x] Station Sturmbucht (197/300, 12 × 10 m, 9.0 m hoch) (`west-bauten`: 0,9 m neben dem Soll, Licht nach 1,1 m, Tür offen, 3 Stellen und Leute draußen)
 - [x] Eiskiosk am Leuchtturm (237/295, 8 × 7 m, 6.0 m hoch) (`west-bauten`: 0,6 m neben dem Soll, Licht nach 1,1 m, Tür offen, 3 Stellen und Leute draußen)
-- [x] Toiletten Hafen (253/196, 10 × 9 m, 7.0 m hoch) (`west-bauten`: 0,5 m neben dem Soll, Licht nach 1,1 m, Tür offen, draußen nichts Eigenes)
+- [x] Toiletten Hafen (253/196, 10 × 9 m, 7.0 m hoch) (`west-bauten`: 0,5 m neben dem Soll, Licht nach 1,1 m, Tür offen, eine Stelle draußen: Wäscheleine)
 - [x] Information Hafen · Kinderwarteraum (189/280, 10 × 8 m, 9.0 m hoch) (`west-bauten`: 0,5 m neben dem Soll, Licht nach 0,9 m, Tür offen, 2 Stellen und Leute draußen)
-- [x] Toiletten Teergasse (177/231, 9 × 9 m, 7.0 m hoch) (`west-bauten`: 0,7 m neben dem Soll, Licht nach 1,1 m, Tür offen, draußen nichts Eigenes)
+- [x] Toiletten Teergasse (177/231, 9 × 9 m, 7.0 m hoch) (`west-bauten`: 0,7 m neben dem Soll, Licht nach 1,1 m, Tür offen, eine Stelle draußen: Fische am Gestell)
 - [x] Toiletten Hansaplatz (239/154, 9 × 7 m, 7.0 m hoch) (`west-bauten`: 0,5 m neben dem Soll, Licht nach 1,1 m, Tür offen, 5 Stellen und Leute draußen)
 - [x] Toiletten Netzmachergasse (298/208, 10 × 9 m, 7.0 m hoch) (`west-bauten`: 0,2 m neben dem Soll, Licht nach 0,5 m, Tür offen, 4 Stellen und Leute draußen)
 - [x] Toiletten Hafenbecken (254/290, 10 × 9 m, 7.0 m hoch) (`west-bauten`: 0,6 m neben dem Soll, Licht nach 1,1 m, Tür offen, 2 Stellen und Leute draußen)
@@ -659,8 +659,8 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 - [ ] Flughafen-Lounge Frankfurt: eigene Szene, 300 m², Vorschau aller Welten, Buchung, Check-in, Transfer (Raum gebaut, der Transfer führt in den Park; Buchung und Check-in tun nichts)
 
 **Übergänge zwischen den Welten (Detailbuch B), Klang und Licht blenden über die Weglänge**
-- [x] Eingang → Maschinen: Die Wartezone ist schon Teil der Industriestadt. Tor, Dampf, Zahnräder. Der Verteilerplatz dient nur der Orientierung. (Tor, sieben Räder, Dampf; am Platz Parkplan und Leuchttafel mit echten Wartezeiten, Test „Tafeln am Verteilerplatz …“)
-- [x] Maschinen → Hafen: Industrielärm wird leiser, Möwen und Salzgeruch werden stärker. Der Weg folgt dem Wasser. (gemessen auf dem Weg: Maschinen 0,38 → 0,15, am Becken Wasser 0,44; Fässer mit Salzluft, Möwen; Test „Übergang Maschinen → Hafen …“)
+- [x] Eingang → Maschinen: Die Wartezone ist schon Teil der Industriestadt. Tor, Dampf, Zahnräder. Der Verteilerplatz dient nur der Orientierung. (Tor, sieben Räder, Dampf; am Platz Parkplan und Leuchttafel mit Namen und echten Wartezeiten, Tests „Tafeln am Verteilerplatz …“ und „Leuchttafel: …“)
+- [x] Maschinen → Hafen: Industrielärm wird leiser, Möwen und Salzgeruch werden stärker. Der Weg folgt dem Wasser. (gemessen auf dem Weg: Maschinen 0,38 → 0,15, am Becken Wasser 0,44; Fässer mit Salzluft, Möwen; der Kanal läuft ab dem Schmugglertor links neben dem Weg mit, erst 14, dann 8 bis 11 Felder entfernt, im Handybild ab y 250 am linken Rand, am Becken ein Feld; Test „Übergang Maschinen → Hafen …“)
 - [ ] Hafen → Dschungel: Pflanzen werden dichter, die Luft feuchter. Der Leuchtturm ist das Letzte, was man vom Hafen sieht.
 - [ ] Dschungel → Polar: Klimaschleuse, 30 m lang: warm zu kühl, hell zu dunkel, Trommeln zu Windstille.
 - [ ] Polar → Maschinen: Kühlhaustor: Kälte und Stille kippen zurück in Dampf und Glut.

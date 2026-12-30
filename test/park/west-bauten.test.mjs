@@ -1,4 +1,4 @@
-// Park-Welt: Abnahme der Bauten im Reich der Maschinen und in der Hafenstadt. Je Bau des Auftrags: Er liegt an seiner Stelle, man kommt zu Fuß hin, nachts brennt in seiner Nähe Licht, und es gibt dort etwas zu tun.
+// Park-Welt: Abnahme der Bauten im Reich der Maschinen und in der Hafenstadt. Je Bau des Auftrags: Er liegt an seiner Stelle, man kommt zu Fuß hin, nachts brennt in seiner Nähe Licht, tagsüber geht seine Tür auf und führt wieder hinaus, und vor ihm gibt es etwas auf Augenhöhe: eine Stelle zum Antippen oder jemanden zum Reden.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { KARTEN, ORTE, testWelt } from './hilfe.mjs';
@@ -28,15 +28,20 @@ test('43 Bauten: alle da, an der Stelle des Auftrags (Abweichung unter 3 m), zu 
   assert.ok(NACHT.lampen[0].length > 50);
 });
 
-test('43 Bauten: Bei jedem kann man hinein oder findet draußen etwas zum Antippen oder jemanden zum Reden', () => {
-  const T = testWelt({ sats: 9000 }); T.v = T.view('park', 253.5, 320.5, 3); T.welt.stelle({ zeit: '14:00' }); T.welt.takt(16); const nur = [], zahl = {};
+test('43 Bauten: Um 14 Uhr geht jede Tür auf, drinnen kommt man zu Fuß wieder an die Tür nach draußen, und vor jedem gibt es etwas zum Antippen oder jemanden zum Reden', () => {
+  const T = testWelt({ sats: 9000 }); T.v = T.view('park', 253.5, 320.5, 3); T.welt.stelle({ zeit: '14:00' }); T.welt.takt(16); const nur = [], zahl = {}; let offen = 0;
   const leute = []; for (const f of T.welt.figuren.figs) { const p = F.stand(T.welt.figuren, f, T.welt.lage, { n: 0 }); if (p?.karte === 'park') leute.push([p.x, p.y]); }
   assert.ok(leute.length > 60, `${leute.length} Leute draußen`);
   const punkte = [...K.REG.punkte.values()].flatMap(p => (p.karte === 'park' && p.at ? [p.at] : p.ort && ORTE[p.ort]?.map === 'park' ? ORTE[p.ort].spots?.[p.platz] || [] : []));
   for (const [id] of [...MASCHINEN, ...HAFEN]) {
     const O = ORTE[`park.${id}`], innen = O.spots?.tuer?.[0]?.[2], n = punkte.filter(q => rand(O.rect, q[0], q[1]) < 5).length + leute.filter(q => rand(O.rect, ...q) < 5).length; zahl[id] = n;
-    assert.ok(innen ? KARTEN[innen] : n > 0, `${id}: nichts zu tun`); if (!innen) nur.push(id);
+    assert.ok(n > 0, `${id}: draußen nichts auf Augenhöhe`); if (!innen) { nur.push(id); continue; }
+    const at = { x: Math.floor(O.spots.tuer[0][0]), y: Math.floor(O.spots.tuer[0][1]) }; assert.equal(KARTEN.park.legend[KARTEN.park.layouts[0].map[at.y][at.x]]?.enter, innen, `${id}: auf dem Feld ${at.x}/${at.y} ist keine Tür`);
+    assert.equal(T.welt.darfDurch(innen), true, `${id}: um 14 Uhr zu: ${T.e.gesagt.at(-1)}`);
+    const an = T.welt.tuerAnkunft('park', at, innen), I = KARTEN[innen], raus = new Set(Object.keys(I.legend).filter(c => I.legend[c].enter === 'back')), g = F.gitter(I, innen), [sx, sy] = an ? [an.x, an.y] : I.layouts[0].gate, war = new Set(), q = [[sx, sy]]; let heim = false; // von der Fußmatte zu Fuß bis zur Tür nach draußen
+    while (q.length && !heim) { const [a, b] = q.pop(), s = `${a},${b}`, c = I.layouts[0].map[b]?.[a]; if (war.has(s) || c == null) continue; war.add(s); if (raus.has(c)) heim = true; else if (g.frei(a, b) || (a === sx && b === sy)) q.push([a + 1, b], [a - 1, b], [a, b + 1], [a, b - 1]); }
+    assert.ok(heim, `${id}: aus ${innen} führt kein Weg hinaus`); offen++;
   }
   assert.deepEqual(nur.sort(), ['hafenbecken', 'hafenrundfahrt', 'hansaplatz', 'kesselplatz', 'leuchtturm', 'mini-fabrik', 'schaltzentrale', 'sturmbucht', 'tor', 'tor-hafen', 'tor-kohle', 'walzwerk'].sort());
-  assert.ok(Object.values(zahl).filter(n => n > 0).length >= 40, `${JSON.stringify(zahl)}`);
+  assert.equal(offen, 31);
 });

@@ -32,7 +32,7 @@ const EINTRAEGE = [
   ['rutsche', 'Von drei bis neunundneunzig', 'Blaue Rutsche, oben eng, unten Sand.', 'In der Mini-Fabrik gibt es ein Alterslimit. Nach oben.'],
   ['rutschen', 'Messing, Blau, Rot', 'Alle drei Rutschen, unten jedes Mal Sand. Die Hose zählt mit.', 'Die Mini-Fabrik hat drei Rutschen. Eine reicht nicht.'],
   ['punkt', 'Ihr steht hier', 'Unter dem roten Punkt ist noch ein roter Punkt.', 'Am Verteilerplatz den gedruckten Plan genau ansehen.'],
-  ['kessel', 'Kessel ohne Anschluss', 'Kein Rohr, kein Kabel, kein Feuer. Der Zeiger springt trotzdem, immer wenn nebenan jemand schreit.', 'Neben der Turbinenhalle steht ein kupferner Kessel. Sein Zeiger weiß mehr als die Tafel.'],
+  ['kessel', 'Kessel ohne Anschluss', 'Kein Rohr, kein Kabel, kein Feuer. Der Zeiger springt trotzdem, den halben Tag. Es fragt nur nie einer, warum.', 'Neben der Turbinenhalle steht ein kupferner Kessel. Sein Zeiger weiß mehr als die Tafel.'],
   ['lakritz', 'Linksgewinde', 'Eine Lakritzschnecke, gewickelt wie ein Ventil.', 'Die Karte der Kohlen-Lore ganz lesen.'],
   ['kakao', 'Kakao im Schnee', 'Heizerkakao, während die Flocken auf der Lore schmelzen.', 'Bei Schnee an der Kohlen-Lore etwas Heißes bestellen.'],
   ['muenze', 'Plattgefahren', 'Eine Münze auf dem Gleis, dann kam die Kohlen-Lore. Jetzt ist sie doppelt so groß und nichts mehr wert.', 'Auf dem Gleis zwischen Kesselplatz und Drehscheibe hat jemand eine Kerbe gefeilt.'],
@@ -72,7 +72,7 @@ const KESSEL = [295, 367], GEDULD = M('kessel-schaut'), MLC = BAHNEN.mlc, amKess
 function kesselwacht(k) {
   if (!((k.s.flags[GEDULD] ?? 0) > absMin(k.l))) return; if (!amKessel(k)) { delete k.s.flags[GEDULD]; return; }
   bis(MLC, k.l.ms, k); const v = warDa(MLC, 53); if (!faehrt(k, MLC) || !v || v.s < 0 || v.s > 5.5) return; delete k.s.flags[GEDULD]; // Meter 53: Dort reißt sich der Zug los
-  wirke(finde('kessel'), k); wirke({ laune: 4, ton: 'gas', effekt: { art: 'bebt', ms: 350 }, sagt: 'Der Zeiger springt ins Rote, der Stutzen pfeift, hinter der Mauer schreit ein ganzer Zug. Dann steht er wieder auf null.' }, k);
+  wirke(finde('kessel'), k); wirke({ laune: 4, ton: 'gas', effekt: { art: 'bebt', ms: 350 }, sagt: 'Der Zeiger springt ins Rote, der Stutzen pfeift, das Pflaster zittert. Dann steht er wieder auf null, als wäre nichts gewesen.' }, k);
 }
 const stellen = [
   stelle('kessel', KESSEL, 'Kupferner Kessel', 'lupe', null, { rede: [

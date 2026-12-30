@@ -79,6 +79,7 @@ const kater = { id: M('kolben'), name: 'Kolben', bild: B('f-kater'), bilder: { l
 // ---------- Stellen ----------
 const oelen = o => k => { k.s.flags[M(`oel-${o.n}`)] = k.l.tag; const n = OELSTELLEN.filter(x => geoelt(k.l, k.s, x.n)).length; wirke({ laune: 1, zaehle: M('geoelt'), effekt: { art: 'steigt', was: 'stern', farbe: '#D9B56A', n: 3 }, ton: [{ f: 1500, f2: 900, type: 'triangle', t: 0.12, g: 0.08 }, { f: 220, f2: 260, type: 'triangle', t: 0.3, g: 0.12 }], sagt: n < 4 ? `Ein Schuss Öl, das Rad ruckt und läuft. ${n} von 4.` : 'Das vierte Rad läuft. Herr Fettig wartet mit dem Lohn, er macht seine Runde zwischen Stahltor und Kesselplatz.' }, k); };
 const punkte = [
+  { id: M('ventilrad'), karte: 'park', at: [313, 303], name: 'Rotes Ventilrad', zeichen: 'lupe', klein: true, rede: [{ sagt: 'Zwei Rohre laufen quer über die Kohlengasse, dazwischen ein rotes Rad. Auf dem Schild steht „Nicht drehen“. Das Rad ist blank poliert.' }] },
   { id: M('schaltpult'), karte: 'park', at: [259, 316], name: 'Schaltpult', zeichen: 'hand', rede: pult },
   { id: M('mauer'), karte: 'park', at: [253, 315], name: 'Warme Mauer', zeichen: 'hand', klein: true, wenn: k => k.l.min >= 510 && k.l.min < 1380, tun: { aktivitaet: M('aufwaermen') } },
   { id: M('rohrpost-ein'), karte: 'park', at: davor(ROHRPOST), name: 'Rohrpost', zeichen: 'karte', klein: true, rede: [

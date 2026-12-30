@@ -156,7 +156,10 @@ let sprach = 0; const klemm = v => Math.max(0, Math.min(1, v));
 const SPRUECHE = [['Buddelschiff. Buddelschiff.', 'Kasse ist drinnen.', 'Nicht anfassen. Doch, anfassen.'], ['Plus 70 Prozent!', 'Gutes Geld!', 'Nur heute! Plus 70!'], ['Der Verkäufer spinnt!', 'Zu teuer! Viel zu teuer!', 'Kauf nix!'], ['Bitte. Danke. Bitte.', 'Sehr freundlich. Tss.', 'Nach Ihnen.']];
 
 const LICHT = { ort: 'park-leuchtturm-og1.leuchtfeuer', platz: 'leuchtfeuer' };
-export const punkte = [...FUNDE.map(F => ({ id: H(`f-${F.id}`), karte: 'park', at: F.at, name: F.name, zeichen: 'lupe', klein: true, ...(F.wenn && { wenn: F.wenn }), rede: F.rede })),
+export const punkte = [
+  { id: H('waesche'), karte: 'park', at: [191, 151], name: 'Wäscheleine', zeichen: 'lupe', klein: true, rede: [{ sagt: 'Zwei Paar orange Socken, ein rosa Kleid, eine Gardine, quer über die Gasse. Alles ist feucht, auch bei Sonne. Das liegt am Hafen, der gibt sich Mühe.' }] },
+  { id: H('stockfisch'), karte: 'park', at: [136, 175], name: 'Fische am Gestell', zeichen: 'lupe', klein: true, rede: [{ sagt: 'Zwei Reihen Fisch, kopfunter, hart wie Bretter. Daneben ein Zettel: „Der Geruch kommt von hier. Nicht von nebenan.“ Nebenan sind die Toiletten.' }] },
+  ...FUNDE.map(F => ({ id: H(`f-${F.id}`), karte: 'park', at: F.at, name: F.name, zeichen: 'lupe', klein: true, ...(F.wenn && { wenn: F.wenn }), rede: F.rede })),
   { id: H('leuchtfeuer'), ...LICHT, name: 'Leuchtfeuer', zeichen: 'lupe', rede: [{ sagt: 'Die Linse ist größer als ihr. Sie dreht sich lautlos, einmal in sechzehn Sekunden, über den ganzen Park. Daneben steht eine Kurbel.', wahl: [
     { text: 'Einmal selbst kurbeln', wirkung: w({ sammle: { [BUCH]: H('e-leuchtfeuer') } }, { laune: 10, tagebuch: 'Das Leuchtfeuer der Hafenstadt von Hand gedreht. Der ganze Park wurde einmal langsamer hell.' }, { effekt: { art: 'blitzt', farbe: '#FFF2C8', ms: 900 } }), sagt: 'Schwer, dann leicht, dann von allein. Euer Licht läuft über die Pyramide, über das Eis, über alles, was euch gehört. Unten bleibt einer stehen und schaut hoch.' },
     { text: 'Einen Hasen mit den Händen machen', wirkung: w({ sammle: { [BUCH]: H('e-leuchtfeuer') } }, { laune: 9 }), sagt: 'Über der Polarwelt hoppelt ein 80 Meter hoher Hase. Unten fängt ein Kind an zu schreien, vor Glück. Ihr macht noch ein Krokodil.' }] }] }];
