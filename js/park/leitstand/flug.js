@@ -31,19 +31,18 @@ let F = null; // { t, heim, sagte, frisch }
 export const flug = {
   form: 'dauer', name: 'Investorenflug', quer: true, haltung: 'steht', min: SEK / 5, sek: SEK, abKnopf: 'Landen', wenn: k => fliegbar(k.l), sperre: 'Bei dem Wetter bleiben die Drohnen am Boden. Und die Investoren auch.',
   start: { effekt: { art: 'blende', gruppe: true, ms: 700 } },
-  weit: (k, ms, lauf) => { F = lauf.flug ||= { t: 0, heim: { ...k.s.ort } }; F.frisch = 30; if (k.karte === lage(F.t).karte) { F.t += ms / 1000; F.wartet = ''; } return F.t / SEK; }, // solange die andere Karte lädt, steht die Zeit
+  weit: (k, ms, lauf) => { F = lauf.flug ||= { t: 0, heim: { ...k.s.ort }, kennt: k.s.kennt.length }; F.frisch = 30; if (k.karte === lage(F.t).karte) { F.t += ms / 1000; F.wartet = ''; } return F.t / SEK; }, // solange die andere Karte lädt, steht die Zeit
   stand: k => { const S = F && lage(F.t).S, n = S?.[4] && dichte(k, S[4])?.personen; return S ? `${S[2]}${n ? ` · ${zahl(n)} Gäste` : ''}` : ''; },
   ende: k => heim(k, { laune: 3, sagt: 'Gelandet. Moshe zählt die Hände, die oben sind. Es ist seine.', ...(k.s.einmal['nie:leitstand-flug'] == null && { nie: 'leitstand-flug', tagebuch: 'Investorenflug: neunzig Sekunden über vier Welten und durch den Keller. Investiert hat keiner. Gestaunt schon.' }) }),
   abbruch: k => heim(k, { sagt: 'Gelandet. Moshe nennt das eine Gewinnmitnahme.' }),
 };
-function heim(k, w) { const o = F?.heim; F = R.um = null; wirke([{ wirkung: w }, ...(o ? [{ versetze: { karte: o.karte, at: [o.x + 0.5, o.y + 0.5] } }] : [])], k); }
+function heim(k, w) { const o = F?.heim; if (o) k.s.kennt.length = Math.min(k.s.kennt.length, F.kennt); /* wer nur geschaut hat, war nicht dort */ F = null; if (k.karte !== UNTEN || o?.karte === UNTEN) R.um = null; wirke([{ wirkung: w }, ...(o ? [{ versetze: { karte: o.karte, at: [o.x, o.y] } }] : [])], k); } // at zählt Felder: genau das, auf dem man stand
 export const schicht = {
   id: 'leitstand-flug',
   takt(c) {
-    if (!F) return; if (F.frisch-- < 0) { F = R.um = null; return; } // der Flug ist nicht mehr da (anderer Spielstand, Welt verlassen)
-    const L = lage(F.t), k = c.kx();
+    if (!F) { if (R.um && c.karte !== UNTEN) R.um = null; return; } if (F.frisch-- < 0) { F = R.um = null; return; } // der Flug ist nicht mehr da (anderer Spielstand, Welt verlassen)
+    const L = lage(F.t), k = c.kx(); R.um = L.karte === UNTEN ? [L.x, L.y] : null; // unten fährt der Verkehr um die Kamera, nicht um die Gruppe: Sie war nie dort (gaenge/kart.js)
     if (c.karte !== L.karte) { if (F.wartet !== L.karte) { F.wartet = L.karte; wirke({ versetze: HIN[L.karte] }, k); c.fertig(k); } return; }
-    R.um = L.karte === UNTEN ? [L.x, L.y] : null; // unten fährt der Verkehr um die Kamera, nicht um die Gruppe
     if (L.S[3] && F.sagte !== L.S[2]) { F.sagte = L.S[2]; c.sag(`Moshe, über Funk: „${L.S[3](L.S[4] ? dichte(k, L.S[4])?.personen ?? 0 : 0)}“`, 5200); }
   },
   blick: karte => { const L = F && lage(F.t); return L?.karte === karte ? { x: L.x, y: L.y, zoom: karte === UNTEN ? 0.7 : 0.55 } : null; },

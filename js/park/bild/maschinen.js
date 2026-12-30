@@ -206,14 +206,16 @@ const NEBEL = Array.from({ length: 60 }, (_, i) => (i < 9 ? [244 + 22 * rnd(i, 2
 function spukBoden(g, c) {
   const v = c.view; if (!da(v, 165, 276, 296, 392)) return;
   for (const [x, y] of KUERBIS) if (da(v, x - 1, y - 1, x + 1, y + 1)) { const im = bild(c, 'kuerbis'); if (im) g.drawImage(im, Math.round(x * T - 22), Math.round(y * T - 34)); }
+  if (!spukt(c.L, c.s) || fern(g, 0.35)) return; const h = hellstufe(c); // Bodennebel: unter den Leuten, die Gesichter bleiben frei
+  for (const [x, y, z] of NEBEL) { const q = sanft() ? z : (c.t / 46000 + z) % 1, X = x + (q - 0.5) * 14, s = 270 + 130 * z; if (!da(v, X - 6, y - 4, X + 6, y + 4)) continue; g.globalAlpha = 0.6 * Math.sin(Math.PI * q); g.drawImage(ballen('dampf', Math.floor(z * 4), Math.max(5, h)), Math.round(X * T - s / 2), Math.round(y * T - s * 0.3), Math.round(s), Math.round(s * 0.6)); }
+  g.globalAlpha = 1;
 }
 function spukOben(g, c) {
-  const v = c.view, an = spukt(c.L, c.s), h = hellstufe(c); if (!da(v, 165, 276, 296, 392)) return;
+  const v = c.view, an = spukt(c.L, c.s); if (!da(v, 165, 276, 296, 392)) return;
   for (const [x, y, r] of NETZE) { const im = bild(c, 'netz'); if (im && da(v, x - 3, y - 3, x + 3, y + 3)) { g.save(); g.translate(x * T, y * T); g.scale(r, 1); g.drawImage(im, 0, 0); g.restore(); } }
   for (const [x, y] of BANNER) mitte(g, bild(c, 'banner'), x * T, y * T);
   if (!an) return;
   for (const [i, [x, y]] of AUGEN.entries()) { const k = Math.floor(c.L.min / 2) + i * 3, blinkt = Math.floor(c.t / 130 + i * 7) % 29 === 0; if (rnd(k >> 1, i, H) < 0.55 && !blinkt && da(v, x - 1, y - 1, x + 1, y + 1)) { const X = Math.round(x * T), Y = Math.round(y * T); g.fillStyle = 'rgba(255,150,40,0.35)'; g.fillRect(X - 6, Y - 3, 13, 7); g.fillStyle = i & 1 ? '#9CFFD8' : '#FFC23A'; g.fillRect(X - 5, Y - 1, 3, 3); g.fillRect(X + 3, Y - 1, 3, 3); } }
-  if (!fern(g, 0.35)) for (const [x, y, z] of NEBEL) { const q = sanft() ? z : (c.t / 46000 + z) % 1, X = x + (q - 0.5) * 14, s = 270 + 130 * z; if (!da(v, X - 6, y - 4, X + 6, y + 4)) continue; g.globalAlpha = 0.46 * Math.sin(Math.PI * q); g.drawImage(ballen('dampf', Math.floor(z * 4), Math.max(5, h)), Math.round(X * T - s / 2), Math.round(y * T - s * 0.3), Math.round(s), Math.round(s * 0.6)); }
   g.globalAlpha = 1;
 }
 
