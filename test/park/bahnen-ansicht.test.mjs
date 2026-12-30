@@ -71,6 +71,15 @@ test('Raumschilder: Vor der Leinwand des Eisdrachenflugs und vor den Gesichtern 
   let T = an(BAHNEN.flug); T.los(); assert.ok(!T.v.ebene.blick().ohneSchilder, 'solange die Halle zu sehen ist, schon'); T.fahre(40, () => T.F.sek > 45); assert.ok(T.v.ebene.blick().ohneSchilder); T = an(BAHNEN.turm); T.los(); T.folge(); T.schritt(); assert.ok(T.v.ebene.blick().ohneSchilder);
 }));
 
+test('Leinwand: Solange sie steht, liegt der eigene Zug darüber, auch im Tiefflug dicht über dem Boden', mit(() => {
+  const T = an(BAHNEN.flug), F = T.los(); let gesichter = 0, tief = 0; T.v.st.objs ||= [];
+  for (const sek of [20, 44, 50, 62, 66, 76, 90, 120]) {
+    F.sek = sek; T.schritt(16); const k = zustand().kamera, E = zustand().Z.find(q => q.eigen); assert.ok(E && k, `${sek} s`); if (E.W[0].h < 12) tief++;
+    gesichter = 0; T.v.faceFrame = () => { gesichter++; }; T.v.ebene.male('ganz-oben', fakeG(), { x0: k.x - 9, y0: k.y - 14, x1: k.x + 9, y1: k.y + 14 }, T.e.t); assert.ok(gesichter >= 2, `${sek} s, ${E.W[0].h.toFixed(1)} m: ${gesichter} Gesichter über der Leinwand`);
+  }
+  assert.ok(tief >= 1, 'der Test trifft den Tiefflug');
+}));
+
 const steheAn = (b, o) => { const T = an(b, o); T.welt.starteAkt(`${b.id}-anstehen`); T.schritt(); T.R = () => T.welt.akt?.reihe; T.wo = () => ({ x: T.welt.stelle?.x, y: T.welt.stelle?.y }); T.zeile = () => REG.aktivitaeten.get(`${b.id}-anstehen`).stand(T.welt.kontext()); return T; };
 test('Schlange: Man beginnt hinter so vielen, wie die Simulation zählt, und ist nach ihrer Wartezeit vorn', mit(() => {
   for (const b of [BAHNEN.dive, BAHNEN.mlc, BAHNEN.familie, BAHNEN.grotte, BAHNEN.wildwasser]) {

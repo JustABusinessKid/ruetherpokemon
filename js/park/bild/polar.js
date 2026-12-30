@@ -159,13 +159,15 @@ function schleuse(g, c) {
   }
   g.globalAlpha = 1;
 }
+const STRICH = { o: [1, 0, 6, 2], m: [1, 5, 6, 2], u: [1, 10, 6, 2], a: [0, 1, 2, 5], b: [6, 1, 2, 5], c: [0, 6, 2, 5], d: [6, 6, 2, 5] }, LEUCHT = ['oabcdu', 'bd', 'obmcu', 'obmdu', 'abmd', 'oamdu', 'oamcdu', 'obd', 'oabmcdu', 'oabmdu'];
 const SCHILDER = [199.5, 204, 208.5, 213, 217.5, 222];
 function schilder(g, c) {
   const v = c.view; if (v.y1 < SCHLEUSE[0] || v.y0 > SCHLEUSE[1] + 1 || v.x1 < 395 || v.x0 > 411) return;
   const aussen = aussenGrad(c.L);
   for (const y of SCHILDER) { const p = anteil(y), x = mitte(y) + 4.3, X = Math.round(x * T), Y = Math.round(y * T), n = gradSchleuse(p, aussen), farbe = p < 0.35 ? '#E0633A' : p < 0.7 ? '#4FB0C8' : '#3F7FE0';
     g.fillStyle = '#0E1F1B'; g.fillRect(X - 27, Y - 11, 54, 22); g.fillStyle = '#24463C'; g.fillRect(X - 25, Y - 9, 50, 18); g.fillStyle = '#0E1F1B'; g.fillRect(X - 21, Y - 6, 5, 12); g.fillStyle = farbe; const h = Math.round(2 + 10 * klemm((n + 6) / 30)); g.fillRect(X - 21, Y + 6 - h, 5, h);
-    c.v?.label?.(X + 5, Y + 6, `${n}°`, '#FFF6DC', 13);
+    let q = X - 11 + (Math.abs(n) < 10 ? 5 : 0) - (n < 0 ? 4 : 0); g.fillStyle = '#FFF6DC'; if (n < 0) { g.fillRect(q - 1, Y - 1, 5, 2); q += 7; } // Leuchtziffern: In der Spielschrift sah die 23 aus wie eine 83
+    for (const z of String(Math.abs(n))) { for (const s of LEUCHT[z]) { const [a, b, w, h] = STRICH[s]; g.fillRect(q + a, Y - 6 + b, w, h); } q += 11; } g.fillRect(q, Y - 6, 4, 4); g.fillStyle = '#24463C'; g.fillRect(q + 1, Y - 5, 2, 2);
   }
 }
 // ---------- Kühlhaustor: Dampf von Südwesten, Reif von Nordosten, Glut hinter der Mauer ----------
