@@ -7,7 +7,7 @@ const ALLEIN = 2, MIT = 7, SCHUHE = 5; // Parkminuten: bis jemand da ist · bis 
 const mitte = name => { const l = PARK.wege.find(w => w.name === name)?.linie; if (!l) return null; const [x, y] = l[l.length >> 1]; return { karte: 'park', x: x / FELD, y: y / FELD }; };
 /** L: Lage des Moduls sicherheit, um: Parkminute → { leute, dinge } für die Bühne (buehne.js) */
 export function klein(L, um) {
-  const leute = [], dinge = [], letzte = art => L?.technik.meldungen.findLast(m => m.art === art), T = L?.teams.find(t => t.id.startsWith('pr-') && t.aufgabe === 'Nachsehen'), g = T && letzte('gegenstand'), s = letzte('sturz'), t = g ? um - g.zeit : -1;
+  const leute = [], dinge = [], letzte = art => L?.technik?.meldungen?.findLast(m => m.art === art), T = L?.teams?.find(t => t.id.startsWith('pr-') && t.aufgabe === 'Nachsehen'), g = T && letzte('gegenstand'), s = letzte('sturz'), t = g ? um - g.zeit : -1;
   if (t >= 0 && t < 12) { const o = { karte: 'park', x: T.ort.x / FELD, y: T.ort.y / FELD }, key = `koffer${g.zeit}`;
     if (t < MIT) dinge.push({ form: 'rucksack', key, ...o });
     leute.push({ rolle: 'neugier', key: `${key}:gast`, fall: key, ...o, x: o.x + 1.9, y: o.y + 0.5, tut: 'hält Abstand und zeigt hin', satz: t < MIT ? 'Der steht da seit zehn Minuten. Ich fasse nichts an. Ich fasse nie etwas an.' : 'War nur ein Rucksack. Ich habe ihn trotzdem zuerst gesehen.' });
@@ -17,4 +17,4 @@ export function klein(L, um) {
 }
 const WAS = { gegenstand: ['Verlassener Gegenstand', 'Ein Rucksack. Einer in Zivil holt ihn ab.'], sturz: ['Sturz', { verworfen: 'Ein Kind bindet sich die Schuhe. Verworfen.', bestätigt: 'Die Sanitäter sind unterwegs.' }], gedraenge: ['Gedränge', 'Bestätigt. Wir lenken um.'] };
 /** Die letzte Meldung als Satz für den Kameraplatz, oder '' */
-export const letzteMeldung = L => { const m = L?.technik.meldungen.at(-1), w = m && WAS[m.art]; return w ? `Letzte Meldung: ${w[0]}, ${m.ort}. ${typeof w[1] === 'string' ? w[1] : w[1][m.urteil] ?? ''} ` : ''; };
+export const letzteMeldung = L => { const m = L?.technik?.meldungen?.at(-1), w = m && WAS[m.art]; return w ? `Letzte Meldung: ${w[0]}, ${m.ort}. ${typeof w[1] === 'string' ? w[1] : w[1][m.urteil] ?? ''} ` : ''; };
