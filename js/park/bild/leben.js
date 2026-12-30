@@ -7,12 +7,13 @@ import { rnd, hashStr } from '../../ibiza/kern.js';
 import { fern } from '../../quest/ibiza-life.js';
 import { schimmer } from '../../ibiza/bild/stadt.js';
 import { oeffnet, schluss } from '../simwelt.js';
+import { mobil } from '../ansicht.js';
 import { OLE, schale } from './licht.js';
 import { QUELLEN, FEUER, BIRNEN, LATERNEN, PFUETZEN } from './karten.gen.js';
 
 const T = 32, KACHEL = 16 * T, H = hashStr('park-leben'), DOM = typeof document !== 'undefined', klemm = v => Math.max(0, Math.min(1, v));
 let frage = null, wessen = null; // einmal fragen, die Antwort bleibt von selbst aktuell
-export const sanft = () => { const f = globalThis.matchMedia; if (f !== wessen) { wessen = f; frage = f?.call(globalThis, '(prefers-reduced-motion: reduce)'); } return frage?.matches === true; };
+export const sanft = () => { if (mobil()) return true; /* Bildstufe „Mobil“ */ const f = globalThis.matchMedia; if (f !== wessen) { wessen = f; frage = f?.call(globalThis, '(prefers-reduced-motion: reduce)'); } return frage?.matches === true; };
 export const KESSELPLATZ = [250, 312], ZISCHT = 20_000, STOSS = 5; // Ventile: echte Zeit; Dampfstoß: Parkminuten
 const TURM = [182, 189.1], FAELLE = [[351.4, 357.3, 147, 171, 1], [216.4, 217.5, 228.7, 234.4, 0.6]]; // Wasserfälle: x von, bis, y von, bis, Tempo
 

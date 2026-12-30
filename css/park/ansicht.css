@@ -1,0 +1,4 @@
+/* Park-Welt: Oberfläche ausgeblendet (js/park/ansicht.js). Zu sehen bleiben die Welt, ein offenes Gespräch und der Knopf zurück */
+.iw.pw-ansicht-leer > :not(.iw-blatt, .pw-ansicht-zeig), .q-stage:has(> .iw.pw-ansicht-leer:not(.hidden)) > .q-zoom { display: none; }
+.iw .pw-ansicht-zeig { position: absolute; right: 8px; bottom: 8px; min-height: 44px; pointer-events: auto; opacity: 0.6; }
+.iw.pw-ansicht-leer:has(> .iw-blatt:not(.hidden)) > .pw-ansicht-zeig { display: none; }

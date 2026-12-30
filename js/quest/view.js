@@ -1566,9 +1566,10 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
 
   // ---------- Zeichnen ----------
   const CQ = CSS.supports('width', '1cqw'); // Container-Einheiten (fehlen auf iOS 15)
+  const dichte = () => Math.min(welt?.dichte?.() ?? 2, window.devicePixelRatio || 1); // welt.dichte: Bildstufe einer zweiten Welt (js/park/ansicht.js)
   function resize() {
-    const r = stage.getBoundingClientRect();
-    dpr = Math.min(2, window.devicePixelRatio || 1);
+    const r = stage.getBoundingClientRect(), alt = dpr;
+    dpr = dichte(); if (welt && alt !== dpr) zoom = bakedZooms().reduce((a, z) => (Math.abs(z - zoom) < Math.abs(a - zoom) ? z : a)); // wieder ganze Gerätepixel je Bildpunkt
     vw = Math.round(r.width); vh = Math.round(r.height);
     if (!CQ) { stage.style.setProperty('--cw', `${r.width / 100}px`); stage.style.setProperty('--ch', `${r.height / 100}px`); } // 1 % der Bühne für die Cutscene (quest.css)
     const w = Math.round(vw * dpr), h = Math.round(vh * dpr);
@@ -1624,6 +1625,7 @@ export function createQuestScreen({ el, onEnd, onProgress, onPortal, world = nul
     karten.forEach((k, i) => { if (i !== 1 || nass) k.zeige(mapCv.bake, { w: mapCv.width, h: mapCv.height }, l); else k.weg(); }); // 1 = obj: gebraucht nur, solange Wasser da ist
   }
   function draw() {
+    if (welt && dpr !== dichte()) resize();
     camera();
     welt?.licht?.(vw, vh, rt); // ibiza:welt  Tag und Nacht (js/ibiza/licht.js): eigene Ebene zwischen Kronen und Beschriftung
     labels = []; weltBlasen = [];
