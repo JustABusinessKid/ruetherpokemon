@@ -67,7 +67,7 @@ function figur(l, p) {
   const id = p.karte || `kueche-${l.id}`, zu = p.zu || 'Kommen Sie wieder, dann koche ich auch für Sie.', bedient = p.dienst !== 'kueche';
   const wahl = [...(p.wahl || []), ...(bedient ? [{ text: 'Die Karte, bitte.', tun: { karte: id } }, { text: 'Was empfehlen Sie?', sagt: k => empfehlung(k, l, id) }, { text: 'Was ist da drin?', sagt: k => drin(k, l, id) },
     ...(l.abholung && !p.karte ? [VORBESTELLEN(l)] : [])] : [])];
-  return { id: `kueche-${l.id}-${p.k}`, name: p.name, ...(p.n && { n: p.n }), ...(p.bild ? { bild: BILD + p.bild } : { look: { kurz: false, ...p.look } }), tags: ['personal', ...(bedient ? ['kellner', `kueche-d-${l.id}`] : ['kueche-koch']), ...(p.tags || [])], versatz: 0, zeigName: true, tag: dienst(l, p),
+  return { id: `kueche-${l.id}-${p.k}`, name: p.name, ...(p.n && { n: p.n }), ...(p.luft && { luft: p.luft }), ...(p.bild ? { bild: BILD + p.bild } : { look: { kurz: false, ...p.look } }), tags: ['personal', ...(bedient ? ['kellner', `kueche-d-${l.id}`] : ['kueche-koch']), ...(p.tags || [])], versatz: 0, zeigName: true, tag: dienst(l, p),
     ...(p.nah && { nah: [].concat(p.nah).map(n => (typeof n === 'string' ? { r: 3, wenn: k => lage(k, l).offen, sagt: n } : n)) }), ...(p.plausch && { plausch: p.plausch }),
     rede: [...(p.rede || []), ...(p.immer ? [] : [{ wenn: k => !lage(k, l).offen, sagt: k => `${lage(k, l).grund} ${zu}` }]), { sagt: p.sagt, ...(wahl.length && { wahl }) }, ...(p.weiter || [])] };
 }

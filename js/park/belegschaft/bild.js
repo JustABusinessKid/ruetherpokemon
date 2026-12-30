@@ -37,7 +37,7 @@ function zaehle(M, c, k) {
   const { W, L, karte } = c, u = parkuhr(k); M.vorher = M.liste.length ? new Set(M.liste.map(q => q.p.id)) : null;
   if (!u) { M.liste = []; return; }
   const v = GROSS.has(karte) ? { x0: c.view.x0 - 14, y0: c.view.y0 - 14, x1: c.view.x1 + 14, y1: c.view.y1 + 14 } : null;
-  const je = new Map(), andere = m => je.get(m) || je.set(m, F.sichtbar(W, L, m, m === 'park' ? v : null, { n: 0 }).filter(o => !o.fig.def.pool).map(o => o.p)).get(m), wir = (c.v?.st.units || []).filter(q => !q.path?.length), auf = (l, x, y, r = 0.65) => l.some(p => Math.hypot(p.x - x, p.y - y) < r), da = new Map();
+  const je = new Map(), andere = m => je.get(m) || je.set(m, F.sichtbar(W, L, m, m === 'park' ? v : null, { n: 0 }).filter(o => !o.fig.def.pool).map(o => ({ x: o.p.x, y: o.p.y, luft: o.fig.def.luft || 0 }))).get(m), wir = (c.v?.st.units || []).filter(q => !q.path?.length), auf = (l, x, y, r = 0.65) => l.some(p => Math.hypot(p.x - x, p.y - y) < Math.max(r, p.luft || 0) /* luft an der Figur: So viel Platz hält das Personal um sie, damit der Tipp sie trifft */), da = new Map();
   for (const f of M.namhaft) { const p = F.stand(W, f, L, { n: 0 }), id = p && (f.def.station || stationBei(p.karte, p.x, p.y)); if (id && zaehltZu(id, f)) da.set(id, (da.get(id) || 0) + 1); }
   M.liste = aufstellung(karte, personal(k), { N: W.N, uhr: u.tag * 1440 + u.minute, alt: M.alt, wc: TOILETTE(c.s), fehlt: id => fehlt(k, id), bahn: id => bahn(k, id),
     besetzt: (x, y, m, r) => auf(andere(m), x, y, r), gruppe: (x, y) => auf(wir, x, y), benannt: id => da.get(id) || 0 });
