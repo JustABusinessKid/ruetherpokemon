@@ -517,12 +517,12 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 
 **Netze**
 - [x] Fernwärme (sim-netze „Wärme: Die Abwärme …“, Ebene Wärme im Plan, Wärmetauscher in der Kältezentrale)
-- [x] Wasserkreislauf Kanäle, Rafting und Wildwasserbahn (sim-netze-ausfall „Wasser: Pumpe aus“, „Fehler 1“ (Bilanz geht auf), Rohre im Gang)
+- [x] Wasserkreislauf Kanäle, Rafting und Wildwasserbahn (sim-netze-ausfall „Wasser: Pumpe aus“, sim-netze-nacharbeit „Fehler 1“ (Bilanz geht auf), Rohre im Gang)
 - [x] Stromring mit Notstrom (sim-netze „Ring: Ein Schnitt … trennt niemanden“, sim-netze-ausfall „Strom: Trafo aus“)
 - [x] Datenring, vom Besuchernetz getrennt (sim-netze „Trennung der Datennetze“: kein gemeinsamer Knoten, kein Weg)
 - [x] Strom: Trafostation, Ringleitung, zwei Notstromgeneratoren mit 72 Stunden, Photovoltaik (sim-netze-ausfall „72 Stunden Notstrom“; Module auf Verwaltung, Parkplatz und, nachgebaut, Polarhotel; am Hafen nur gerechnet)
 - [x] Kälte: zwei getrennte Anlagen, jede trägt die volle Last, Abwärme heizt Hotels und Wartebereiche (sim-netze-ausfall „Kälte: Eine Anlage aus“ (Halle bleibt bei 13 Grad), gaenge-raeume „Kälte“)
-- [x] Wasser: geschlossener Kreislauf für Kanäle, Rafting und Wildwasserbahn, Zisterne, Trink- und Brauchwasser getrennt (sim-netze-ausfall „Fehler 1“, „Fehler 2“; Zisterne im Raum begehbar, Trinkwasser als eigenes Netz)
+- [x] Wasser: geschlossener Kreislauf für Kanäle, Rafting und Wildwasserbahn, Zisterne, Trink- und Brauchwasser getrennt (sim-netze-nacharbeit „Fehler 1“, „Fehler 2“; Zisterne im Raum begehbar, Trinkwasser als eigenes Netz)
 - [x] Netze: Besucher-WLAN und Betriebsnetz getrennt, Zweitsystem, Übernahme in 4 Minuten (sim-netze-ausfall „Daten: Server aus“: Übernahme nach 4 Minuten; gaenge-raeume „Serverraum“)
 - [x] Wartung: Sensoren, digitale Akte je Bauteil, 15 Techniker tags, einer nachts; Morgenprüfung jeder Bahn durch zwei Personen (sim-netze „Wartung“, belegschaft-stellen „Zwei Leute prüfen jede Bahn“; nachgebaut: Akte am Prüfbuch, gaenge-raeume „Prüfbuch“)
 - [x] Abfall: Müllpresse, Wertstoffe, Speisereste, Abtransport nachts über die Gänge (sim-betrieb „Reinigung, Abfall …“, belegschaft-wagen „Um halb zwölf nachts fährt der Müll“)
@@ -566,7 +566,7 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 - [x] 9:00 Tor öffnet (besucher-menge „Schlangen“: vor dem Tor steht der Morgen, bis es aufgeht)
 - [x] 12:00 Mittagsspitze, mobile Stände (sim-gaeste „Tagesablauf“, kueche-personal „Fünfzehn mobile Stände“)
 - [x] 18:00 Laternen und Feuerschalen (bild-licht „Uhr der Lichter“, „Feuer“; Herr Docht und Ole zünden an, polar-spiel)
-- [x] 19:30 Abendshow, 20:00 Parkschluss (sim-gaeste „Tagesablauf“, sim-betrieb „Tagesablauf“)
+- [x] 19:30 Abendshow, 20:00 Parkschluss (hafenstadt-bild „Abendshow im Bild“, jahr-naht „Abendshow“, sim-betrieb „Tagesablauf“)
 - [x] 22:00 Restaurants im Reich der Maschinen schließen, 23:00 Hotelgäste verlassen die Welten (gemessen: 22:10 im Reich der Maschinen keins offen, 23:40 kein Hotelgast auf den Wegen; sim-gaeste „Tagesablauf“)
 - [x] Nachts Reinigung, Nachschub, Müll, Wartung, Evakuierungsübung, Drohnenrunde (sim-betrieb „Reinigung …“, nacht-nacht „Evakuierungsübung“, „Drohnenrunde“, „Nachtschicht“)
 
