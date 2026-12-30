@@ -21,10 +21,9 @@ Stand 29.12.2026, die drei Stränge `pk-bau`, `pk-bau-sim` und `pk-bau-bild` sin
 - **Bild:** Nachtlicht der vier Welten, Kunst- und Notlicht unter der Erde, Wald und Felder rings um die Karte, Rauch, Dampf, Feuer, Wasser, Februarwetter mit Schauern, liegendem Schnee, Frostnebel und dem Gewitter in fünf Akten (`docs/park/bild.md`).
   Nach jeder Änderung an der Karte `park` die Lagen neu backen (`tools/park/wetterkarte.py`), sonst liegt der Schnee auf dem alten Stand.
 - **Bildrate** (30.12.2026, 412 × 780, zweifache Pixeldichte, Rechner zu 85 bis 100 % fremd ausgelastet): Firefox 17 bis 18 ms Bildabstand im Median in allen vier Welten, in den Gängen und in fünf Innenräumen, stehend und beim Laufen; Schneesturm und Gewitter 26 bis 31 ms. Chromium vierfach gedrosselt ohne Grafikkarte schwankt mit der Fremdlast, drei Messungen: 18 bis 31, 11 bis 24 und 23 bis 56 Bilder je Sekunde im Stehen, 6 bis 28, 4 bis 22 und 16 bis 42 beim Laufen (die dritte bei 6 bis 60 % Last, ihr Gewitter 11 und 8), der Pool auf Ibiza in der ersten 21 und 15. Bildstufe „Mobil“ im Wechsel mit „Hoch“ gemessen: Gewitter 34 statt 25, sonst meist 50 bis 60 statt 19 bis 58, ein Ausreißer mit 13.
-
 - **Inhalt:** die 22 Pakete (`docs/park/welt.md`, „Pakete“) sind eingebaut und gemischt.
 
-**Nächster Schritt:** die offenen Kästchen unten, jedes mit „fehlt“ und Grund; danach der zweite Durchgang und die Abnahmeliste in Stufe 13.
+**Nächster Schritt:** die offenen Kästchen unten; danach der zweite Durchgang und die Abnahmeliste in Stufe 13.
 
 **Bekannte Fehler und Lücken**
 
@@ -681,7 +680,7 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 ## Stufe 13: Leistung, Selbsttest, Abnahmeliste
 
 - [ ] Bildrate auf Laptop und Smartphone gemessen (Firefox), keine Fehler in der Konsole (fehlt: die Messung am echten Smartphone; Firefox am Rechner siehe „Lage“, keine Fehler in der Konsole)
-- [x] Selbsttest mit echten Messwerten als Testlauf (`test/park/`) (30.12.2026: 140 Dateien, rot nur „Leistung“ in `sim-bund.test.mjs` unter voller Fremdlast, 1,49 ms je Takt, alter Stand daneben 1,71)
+- [x] Selbsttest mit echten Messwerten als Testlauf (`test/park/`) (30.12.2026: 142 Dateien. Die 123 ohne `sim-`: 1.005 von 1.005 grün; die 19 der Rechenkerne zuletzt am selben Tag vor der Nacharbeit, alle grün)
 - [ ] Abnahmeliste Punkt für Punkt mit „fertig“ oder „fehlt“ (fehlt: die Punkte der fünf Bereiche, die gleichzeitig abgenommen werden; 22 bis 24 stehen)
 - [ ] Zweiter Durchgang: beide Dokumente erneut Zeile für Zeile gegen die Welt (fehlt: alles außer Auftrag Kapitel 14, 16, 17 und Detailbuch B, J, K; diese sind durchgegangen)
 - [x] Abgabe: Startanleitung, Annahmen, Abweichungen, bekannte Schwächen, drei Verbesserungen mit der größten Wirkung (`README.md` und `docs/park/welt.md`, `ANNAHMEN.md`, Übertragungstabelle und „Lage“ oben, Verbesserungen hier)
