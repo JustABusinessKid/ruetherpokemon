@@ -1,0 +1,29 @@
+// Paket sicherheit: die zwei Patrouillenwagen auf der Ringstraße
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { KARTEN, testWelt, fakeG } from './hilfe.mjs';
+import * as St from '../../js/park/sicherheit/streife.js';
+import * as F from '../../js/ibiza/figuren.js';
+
+const R = KARTEN.park.layouts[0].map, was = (x, y) => R[Math.floor(y)]?.[Math.floor(x)];
+test('Streife: Der Ring liegt auf der Straße, hat rund 1,8 km und kommt an neun der zehn Notausgänge vorbei', t => {
+  let n = 0, neben = 0; const { RING } = St;
+  RING.forEach((a, i) => { const b = RING[(i + 1) % RING.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0; s < l; s += 0.5) { n++; const x = a[0] + (b[0] - a[0]) * s / l, y = a[1] + (b[1] - a[1]) * s / l; assert.ok(!'#TW'.includes(was(x, y)), `${x.toFixed(1)}/${y.toFixed(1)} ist ${was(x, y)}`); if (was(x, y) !== '_') neben++; } });
+  assert.ok(neben / n < 0.01, `${neben} von ${n} Stellen neben dem Asphalt`);
+  assert.equal(St.TORE.length, 9); for (const T of St.TORE) assert.ok(T.weit < 16, `${T.name}: ${T.weit.toFixed(1)} Felder vom Ring`);
+  t.diagnostic(`Ringstraße ${St.laenge} m, ${neben} von ${n} Stellen auf Pflaster statt Asphalt, Notausgänge höchstens ${(Math.max(...St.TORE.map(T => T.weit)) * 1.28).toFixed(0)} m vom Ring`);
+});
+const da = (T, v) => ms => { for (let r = ms; r > 0; r -= 100) { T.e.t += 100; const u = v.u, r0 = { x0: u.x - 9, y0: u.y - 14, x1: u.x + 9, y1: u.y + 14 }; for (const e of ['boden', 'figuren']) v.ebene.male(e, fakeG(), r0, T.e.t); T.welt.takt(100); } };
+test('Streife: Zwei Wagen fahren Tag und Nacht, halten am Notausgang, bremsen vor der Familie und nehmen sie bis zum nächsten Tor mit', t => {
+  const T = testWelt(); T.welt.stelle({ zeit: '03:00' }); const v = T.view('park', 465.5, 300.5); v.st.objs = []; v.st.legend = {}; const bild = da(T, v); bild(200);
+  const [a, b] = St.wagen(), s0 = [a.s, b.s]; bild(4000); assert.ok(a.s !== s0[0] && b.s !== s0[1], 'beide fahren, auch um drei Uhr nachts');
+  // fünf Felder vor dem Tor: hält, der Fahrer steht daneben und prüft
+  const tor = a.tor; a.s = Math.max(0, tor.s - 5); a.v = 3; bild(4000); assert.equal(a.zuletzt?.name, tor.name); assert.ok(a.draussen); const f = F.figur(T.welt.figuren, 'sicherheit-streife-0'); assert.ok(f.lokal && Math.hypot(f.lokal.p.x - a.q.x, f.lokal.p.y - a.q.y) < 2);
+  bild(12000); assert.ok(!a.draussen && !f.lokal && a.v > 1, 'eingestiegen, weitergefahren');
+  // die Familie steht auf der Straße: Der Wagen bleibt stehen, bevor er sie berührt, und der Fahrer steigt aus
+  const q = a.q; v.u.x = q.x + q.dx * 9; v.u.y = q.y + q.dy * 9; bild(5000); assert.ok(a.v < 0.5 && Math.hypot(a.q.x - v.u.x, a.q.y - v.u.y) > 1.2, `Abstand ${Math.hypot(a.q.x - v.u.x, a.q.y - v.u.y).toFixed(1)}`); assert.ok(a.draussen, 'er steigt aus und redet');
+  // mitfahren: Die Gruppe sitzt im Wagen, ist am nächsten Tor und wieder frei
+  const nach = a.tor, x0 = v.u.x; T.welt.starteAkt('sicherheit-streife-mit'); bild(3000);  assert.ok(Math.hypot(v.u.x - a.q.x, v.u.y - a.q.y) < 1.2 && T.welt.akt, 'sitzt im Wagen'); for (let i = 0; i < 90 && T.welt.akt; i++) bild(1000);
+  assert.ok(!T.welt.akt, 'angekommen'); assert.equal(a.zuletzt.name, nach.name); assert.ok(Math.hypot(v.u.x - a.q.x, v.u.y - a.q.y) < 3.2, `steht neben dem Wagen: ${v.u.x}/${v.u.y} und ${a.q.x}/${a.q.y}`); assert.equal(T.welt.stand.zaehler['sicherheit-streife'], 1); assert.ok(T.e.gesagt.some(x => /geprüft/.test(`${x}`)), `${T.e.gesagt.slice(-3)}`);
+  t.diagnostic(`von ${x0.toFixed(0)} bis ${nach.name}`);
+});

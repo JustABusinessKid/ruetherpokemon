@@ -46,10 +46,13 @@ Auf dem Parkplan gibt es die Ebenen „Störfälle“, „Defis“ und „Sammel
   Gewitter, Gasse), Figur, Mithelfen, Lagewand, fünf Pulte, Pilotin, Plan mit drei Ebenen.
 - Bild in der vollen Gasse: Mittel 16,7 ms, 95 von 100 Bildern unter 21 ms; in der Zentrale beim Ausfall (heller Raum, dunkler Flur) Mittel 16,7 ms, 95 von 100 unter 19 ms.
 
+## Streife
+
+- **Zu Fuß:** Die 20 vom Standarddienst und die 20 in Zivil gehen ihre Runden über die Plätze und Gassen (Paket `belegschaft`, `stellen.js streife`). Bei Alarmstufe Gelb und Rot geht jeder zu zweit (`verstaerkt`).
+- **Im Wagen (`streife.js`):** zwei Patrouillenwagen, eine halbe Runde auseinander, 30 km/h, 1.804 m Ringstraße, Tag und Nacht. Der Wagen hält an neun der zehn Notausgänge (der zehnte liegt am Vorplatz), der Fahrer steigt aus und rüttelt am Tor. Er bremst vor Leuten, steigt bei der Familie aus und nimmt sie bis zum nächsten Tor mit (`sicherheit-streife-mit`). Der Ring führt im Süden über die Fahrgassen des Parkplatzes. Test: `test/park/sicherheit-streife.test.mjs`.
+
 ## Fehlt
 
-- Die 20 vom Standarddienst und die 20 in Zivil laufen keine sichtbare Runde. Man sieht sie bei Störfällen, an geschlossenen Toren und wenn der Kameraplatz sie schickt.
-- Die zwei Patrouillenwagen am Zaun, die Poller und die Runde auf der Ringstraße sind nicht gezeichnet.
 - Bei der Evakuierung einer Bahn steigen die Leute dort über die Treppe ab, wo der Zug steht (`haltestelle` aus `js/park/bahnen/lauf.js`); sitzt die Gruppe selbst darin, stellt das Paket `bahnen` Team und Steg. Stege und Notausstiege in den Hallen sind nicht einzeln gebaut.
 - Nach einem Zeitsprung kann ein Wagen auf der Familie stehen, bis sie weitergeht. Gäste der Bühne laufen über parkende Löschzüge.
 - Draußen wird es bis zu eine Parkminute nach dem Stromausfall dunkel, in den Räumen sofort.

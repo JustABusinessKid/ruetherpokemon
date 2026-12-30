@@ -82,3 +82,9 @@ test('Zu wenig Personal in der Kantine: Auf das Essen wartet man wirklich 1,7-ma
   const vor = warte(); assert.equal(knapp.wenn(T.welt.kontext()), false); const P = park(T.welt.kontext()); for (const schicht of ['frueh', 'haupt']) assert.ok(P.befehl('betrieb', { art: 'schicht', station: 'kantine', schicht, zahl: 0 }).ok);
   for (let i = 0; i < 40; i++) T.bild(1000); const nach = warte(); assert.equal(knapp.wenn(T.welt.kontext()), true); assert.ok(Math.abs(nach / vor - 1.7) < 0.01, `${vor} → ${nach}`);
 });
+test('Alarmstufe Gelb: Die Sicherheit geht zu zweit Streife, bei Grün wieder einfach; wer dazukommt, steht auf keinem anderen und sagt, warum', () => {
+  const T = hin('park', '12:00'), M = () => lage().liste.filter(q => q.p.station.startsWith('sich-')), n = M().length; assert.ok(n >= 8, `${n} auf Streife`);
+  const stufe = s => { park(T.welt.kontext()).befehl('sicherheit', { art: 'alarm', stufe: s }); T.e.t += 5000; T.bild(16); T.bild(5000); };
+  stufe('gelb'); const l = M(); assert.equal(l.length, 2 * n); assert.equal(new Set(l.map(q => q.p.id)).size, l.length); l.forEach((a, i) => l.slice(i + 1).forEach(b => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 0.4, `${a.p.id} auf ${b.p.id}`)));
+  stufe('gruen'); assert.equal(M().length, n);
+});

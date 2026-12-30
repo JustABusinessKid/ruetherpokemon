@@ -79,6 +79,9 @@ function streife(id, i, n, uhr) {
   return { x: q[0] + SEITE[art], y: q[1] + SEITE[art] * 0.4 };
 }
 
+/** Alarmstufe Gelb und Rot: doppelte Besetzung. Neben jeder Streife im Dienst geht ein Zweiter aus der Bereitschaft (die Simulation zählt sie als besetzungFaktor, Köpfe legt sie keine an). */
+export const verstaerkt = (leute, stufe) => (!stufe || stufe === 'gruen' ? leute : [...leute, ...leute.filter(p => p.station.startsWith('sich-') && p.status === 'dienst').map(p => ({ ...p, id: `${p.id}9`, zusatz: stufe, ort: { ...p.ort, x: p.ort.x + 1.1 } }))]);
+
 // ---------- Umkleiden und Kantine ----------
 const U = ORTE['park-gaenge.umkleiden'], K = ORTE['park-kantine.gastraum'], KANTINE = S.kantine.at.map(v => v / FELD);
 export const ANSTEHEN = [[360.5, 384.5], [361.5, 384.5], [362.5, 384.5], [363.5, 384.5], [364.5, 384.5], [365.5, 384.5], [363.5, 383.5], [359.5, 384.5], [358.5, 384.5]]; // vor der Theke der Kostümausgabe

@@ -42,7 +42,7 @@ function maleDing(g, c, o) {
 }
 
 // ---------- Fahrzeuge ----------
-function maleWagen(g, c, o) {
+export function maleWagen(g, c, o) {
   const im = bild(c, o.form), w = Math.atan2(o.wy, o.wx), x = o.px * T, y = o.py * T; if (!im) return;
   g.save(); g.translate(Math.round(x + 5), Math.round(y + 7)); g.rotate(w); g.fillStyle = 'rgba(16,20,30,.28)'; g.fillRect(-im.width / 2 + 3, -im.height / 2 + 4, im.width - 6, im.height - 8); g.restore();
   g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(w); if (o.wy !== 0 || o.wx < 0) g.imageSmoothingEnabled = true; g.drawImage(im, -im.width / 2, -im.height / 2);

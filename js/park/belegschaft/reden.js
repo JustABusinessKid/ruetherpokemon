@@ -112,6 +112,8 @@ function anfang(p, k) {
   const n = fehlt(k, p.station), wetter = k.l.wetter, chefin = chef(k), da = kennt(p, k);
   const gruss = zivil(p) ? '' : da ? eines(['Sie schon wieder. Schön.', 'Ah, Sie. Ich habe von Ihnen erzählt.', 'Na? Immer noch da?'], p, k, 11) : chefin ? eines(['Chef.', 'Guten Tag, Chef.', 'Oh. Die neuen Eigentümer.'], p, k, 12) : eines(['Hallo.', 'Moin.', 'Guten Tag.'], p, k, 13);
   if (p.status !== 'dienst') return `${gruss} ${eines(STATUS[p.status] || STATUS.unterwegs, p, k, 14)}`.trim();
+  if (p.zusatz === 'rot') return 'Alarmstufe Rot. Bitte ganz ruhig nach draußen. Wir sind viele, und wir kennen den Weg.';
+  if (p.zusatz) return `${gruss} ${eines(['Alarmstufe Gelb. Da gehen wir zu zweit. Sie müssen gar nichts tun, außer weiter Eis essen.', 'Doppelte Besetzung. Ich war eben noch in der Bereitschaft, mit einem halben Brötchen.', 'Die Zentrale hat hochgestuft. Von uns gibt es heute das Doppelte, vom Rest bleibt alles gleich.'], p, k, 15)}`.trim();
   if (p.tut === 'prüft die Bahn') return `${gruss} Vorsicht am Gleis. Wir prüfen zu zweit. Er sagt „fest“, ich sage „zeig“.`.trim();
   if (p.tut === 'wartet auf den leeren Zug') return `${gruss} Psst. Der Zug fährt leer. Beim ersten Mal des Tages hören wir zu, wie er klingt.`.trim();
   if (n) return `${gruss} ${eines([`Uns fehlt hier ${n === 1 ? 'einer' : 'jemand'}. Ich mache gerade zwei Sachen und beide halb.`, allein(k, p.station) ? 'Hier stehe ich. Mehr gibt es heute nicht.' : `Wir sind ${zahl(betrieb(k).stationen[p.station].ist)}. Im Plan stehen ${zahl(betrieb(k).stationen[p.station].soll)}. Rechnen Sie selbst.`, 'Entschuldigung, es dauert heute. Wir sind zu wenige.'], p, k, 15)}`;
