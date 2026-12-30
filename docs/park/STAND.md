@@ -676,7 +676,7 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 ## Stufe 13: Leistung, Selbsttest, Abnahmeliste
 
 - [ ] Bildrate auf Laptop und Smartphone gemessen (Firefox), keine Fehler in der Konsole (fehlt: die Messung am echten Smartphone; Firefox am Rechner siehe „Lage“, keine Fehler in der Konsole)
-- [ ] Selbsttest mit echten Messwerten als Testlauf (`test/park/`)
+- [x] Selbsttest mit echten Messwerten als Testlauf (`test/park/`) (30.12.2026: 140 Dateien, rot nur „Leistung“ in `sim-bund.test.mjs` unter voller Fremdlast, 1,49 ms je Takt, alter Stand daneben 1,71)
 - [ ] Abnahmeliste Punkt für Punkt mit „fertig“ oder „fehlt“ (fehlt: die Punkte der fünf Bereiche, die gleichzeitig abgenommen werden; 22 bis 24 stehen)
 - [ ] Zweiter Durchgang: beide Dokumente erneut Zeile für Zeile gegen die Welt (fehlt: alles außer Auftrag Kapitel 14, 16, 17 und Detailbuch B, J, K; diese sind durchgegangen)
 - [x] Abgabe: Startanleitung, Annahmen, Abweichungen, bekannte Schwächen, drei Verbesserungen mit der größten Wirkung (`README.md` und `docs/park/welt.md`, `ANNAHMEN.md`, Übertragungstabelle und „Lage“ oben, Verbesserungen hier)
