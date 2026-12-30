@@ -92,7 +92,7 @@ Voll beschrieben in `docs/ibiza-welt.md`, „Zweite Welt: Haken“. Für Pakete 
 - **Türziel** `'<karte>:<x>,<y>'`: Die Tür führt auf genau dieses Feld der anderen Karte, die Gegenrichtung entsteht von selbst. `'<karte>'` führt an die passende Tür der
   Zielkarte (höchstens vier Felder daneben), `'back'` hinaus. `out` gibt es im Park nicht, die Hauptkarte heißt `park`.
 - **Plan-Ebenen:** `planEbenen(karte, k)` am Paket → `[{ id: '<paket>-…', name, farbe, linien, punkte }]`, je Ebene ein Schalter unter dem Plan. `karte` ist die Karte, die der Plan
-  zeigt: `'park'`, auch wenn die Gruppe in den Gängen oder in einem Haus steht. `linien` und `punkte` stehen in deren Feldern (die Gänge liegen deckungsgleich darunter).
+  zeigt: `'park'`, auch wenn die Gruppe in den Gängen oder in einem Haus steht. `linien` und `punkte` stehen in deren Feldern (die Gänge liegen deckungsgleich darunter). `immer: true` und `bilder` zeigen, was nur gerade steht, `planOrte(karte, k)` nennt Orte auf Zeit (docs/ibiza-welt.md).
 - **Stand einer Aktivität:** `stand: k => '86 km/h · 31 m'` ersetzt die Zeile unter dem Balken.
 - **Durchsage:** `k.meld.push({ art: 'text', text })` in `on.minute`; höchstens vier warten in der Reihe. Meldungen derselben Minute stehen bis zu dritt in einer Zeile,
   mit ` · ` verbunden: Ein Test sucht den Text in der Zeile (`T.e.gesagt.some(x => x.includes(text))`), nicht als ganze Zeile.

@@ -1,6 +1,6 @@
 // Park-Welt, Paket „phase2“: der Eröffnungstag der „Naturgewalt“, umschaltbar am Modell. Berg, Seen und Platz sind gebacken (art/park/phase2/massiv.py), alles, was sich
 // bewegt, entsteht hier: Schienen, Züge, Wasserfälle, Fontänen, Gäste, Lichter, dazu die Fahrten der Gruppe (Achterbahn, Felsenbahn, Turm, Höhle), Zimmer und Tische.
-import { wirke, rnd } from '../../ibiza/kern.js';
+import { wirke, rnd, MIN_MS } from '../../ibiza/kern.js';
 import { male as maleFigur } from '../../ibiza/figuren.js';
 import { kasten, imBild } from '../nacht/nacht.js';
 import { FORMEN, maleWagen, maleSchatten } from '../bahnen/malen.js';
@@ -22,7 +22,7 @@ const gast = (i, look = { kurz: false }) => ({ id: `phase2-gast#${i}`, def: { id
 const LAEUFER = Array.from({ length: 30 }, (_, i) => ({ f: gast(i), P: WEGE[i % 3], ab: Math.floor(i / 6) * 19 + (i % 6 > 2 ? 0.9 : 0) + (i % 3) * 7, dx: (i % 6 > 2 ? 0.7 : 0), dy: rnd(i, 3) * 0.8 - 0.4 }));
 const REIHE = { bahn: [[62, 333.9, -1, 0, 9]], felsen: [[31, 305.2, -1, 0, 6]], turm: [[44.6, 299.6, -1, 0, 5]], boote: [[74.8, 305.4, 1, 0, 6]] }; // Warteschlangen: Kopf, Richtung, Leute
 const WARTET = Object.values(REIHE).flat().flatMap(([x, y, dx, dy, n], r) => Array.from({ length: n }, (_, i) => ({ f: gast(100 + r * 20 + i), x: x + dx * i * 0.85, y: y + dy * i * 0.85 + rnd(r, i) * 0.3 })));
-const KELLNER = gast(200, { hemd: '#F4EFE4', hose: '#20262B', haar: '#3A2A20', hand: 'tablett' }), GRILL = gast(202, { hemd: '#B8322A', hose: '#33302C', haar: '#E8B23A', hut: 'kappe', hand: 'tablett' }), STILLE = gast(201, { hemd: '#20262B', hose: '#3A4048', haar: '#C9572B', hand: 'tablett' }); // in der Grotte ist es Kiesewetter, am Feuer der Junge von Frau Funke, hinter dem Wasserfall eine, die kein Wort sagt
+const KELLNER = gast(200, { kurz: false, hut: '', hemd: '#F4EFE4', hose: '#20262B', haar: '#3A2A20', hand: 'tablett' }), GRILL = gast(202, { kurz: false, hemd: '#B8322A', hose: '#33302C', haar: '#E8B23A', hut: 'kappe', hand: 'tablett' }), STILLE = gast(201, { kurz: false, hut: '', hemd: '#20262B', hose: '#3A4048', haar: '#C9572B', hand: 'tablett' }); // in der Grotte ist es Kiesewetter, am Feuer der Junge von Frau Funke, hinter dem Wasserfall eine, die kein Wort sagt
 FORMEN['phase2-fels'] = { l: 72, b: 50, sitze: [[12, -13], [12, 13], [-14, -13], [-14, 13]], male(g, o) { // Basalt mit Wasseradern, vorn ein Keil aus Fels
   const v = (f, l) => { g.fillStyle = f; g.beginPath(); l.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); }, R = (f, x, y, w, h) => { g.fillStyle = f; g.fillRect(x, y, w, h); };
   v('#3B444E', [[-34, -19], [-28, -24], [24, -24], [33, -14], [33, 14], [24, 24], [-28, 24], [-34, 19]]); v('#5A6672', [[-30, -17], [-26, -21], [22, -21], [28, -13], [-30, -10]]); R('#22282F', -24, -19, 46, 38); R('#3FC1D8', -33, -2, 66, 4); R('#A8ECF4', -20, -1, 12, 2); for (const x of [0, -26]) R('#7A3F2E', x, -20, 6, 40);
@@ -32,7 +32,7 @@ FORMEN['phase2-fels'] = { l: 72, b: 50, sitze: [[12, -13], [12, 13], [-14, -13],
 let geladen = false, Z = null; // { art, t, ids, wo?, von: [[x, y]], m, v }
 export const zustand = () => Z, HOEHLE = 58, SCHUB = 36, ZIMMER = 22, ESSEN = 16, MAHL = 25, VOR = 2.5;
 export const dauer = (art, wo) => (wo === 'hinter' ? MAHL : ({ bahn: VOR + BAHN.bahn.zeit + 1.5, felsen: VOR + BAHN.felsen.zeit + 1.5, turm: SCHUB, boote: HOEHLE, tisch: ESSEN, zimmer: ZIMMER })[art]);
-export const los = (art, wo = null) => k => { Z = { art, wo, t: 0, m: 0, v: 0, ids: [...k.team], rufe: [] }; return 1; };
+export const los = (art, wo = null, min = 0) => k => { Z = { art, wo, min, ab: k.l.ms, t: 0, m: 0, v: 0, ids: [...k.team], rufe: [] }; return 1; };
 export const aus = () => { if (Z?.units) for (const [u, x, y] of Z.units) { u.x = x; u.y = y; u.versteckt = false; u.path = []; u.goal = null; } Z = null; };
 const drinnen = () => Z?.art === 'boote' || Z?.art === 'zimmer' || Z?.wo === 'hinter' || Z?.wo === 'grotte';
 export const weit = () => (Z ? Math.min(1, Z.t / dauer(Z.art, Z.wo)) : 1); // das Blatt läuft mit dem Bild, auch wenn das Handy ruckelt
@@ -73,7 +73,7 @@ function schienen(g, c, id) {
 function maleZug(g, c, z) {
   const G = MASSIV.schienen[z.id], T = c.TILE, sichtbar = w => { const i = z.B.S.indexOf(w.p); return !G.zu.some(([a, b]) => i >= a && i <= b); }, W = z.W.map((w, i) => ({ ...w, i, da: sichtbar(w) })).filter(w => w.da && imBild(c.view, w.x, w.y, 4));
   for (const w of W) { const b = LINIE[z.id][z.B.S.indexOf(w.p)].boden, d = Math.max(0, w.h - b); maleSchatten(g, z.B.form, { ...w, x: w.p.x + 0.172 * d, y: w.p.y + 0.086 * d - b * JE_M, h: 0.6 }, { i: w.i, saat: 60 + w.i }); }
-  for (const w of [...W].sort((a, b) => a.y - b.y)) maleWagen(g, z.B.form, w, { i: w.i, saat: 60 + w.i, arme: z.eigen ? Z.v > 14 : true });
+  for (const w of [...W].sort((a, b) => a.y - b.y)) maleWagen(g, z.B.form, w, { i: w.i, saat: 60 + w.i, arme: z.eigen ? Z.v > 14 : true, leer: !z.eigen && ruht[z.id] });
   if (z.eigen) { const r = 15 / Math.max(0.5, c.v.zoom || 1) ** 0.75, L = z.W.filter(sichtbar); if (L.length) gesichter(g, c, i => { const w = z.W[Math.min(z.W.length - 1, i + (z.id === 'bahn' ? 0 : 1))]; return sichtbar(w) ? [w.x, w.y - 0.35] : [-99, -99]; }, Z.ids, r * 2); }
 }
 
@@ -94,9 +94,9 @@ const GEYSIRE = [[26, 366, 11, 0], [58, 368, 9, 17], [44, 389, 12, 31], [70, 385
 const geysir = (t, ab) => { const q = (t / 1000 + ab) % 58; return q < 6 ? Math.sin(q / 6 * Math.PI) : 0; };
 
 // ---------- Kleines auf dem Platz ----------
-function tisch(g, c, [x, y], essen) { const k = kasten(g, c.TILE, x, y); k('rgba(6,10,14,.3)', -20, -2, 44, 14); k(INK, -21, -13, 42, 20); k('#8F9092', -19, -11, 38, 16); k('#B4B3AC', -19, -11, 38, 5); k('#5B5F66', -5, 5, 10, 8); k('#F4EFE4', -2, -17, 4, 7); k('#FFD27A', -1, -21 - (c.t / 90 | 0) % 2, 3, 4);
+function tisch(g, c, [x, y], essen) { const k = kasten(g, c.TILE, x, y); k('rgba(6,10,14,.3)', -20, -2, 44, 14); k(INK, -21, -13, 42, 20); k('#8F9092', -19, -11, 38, 16); k('#B4B3AC', -19, -11, 38, 5); k('#5B5F66', -5, 5, 10, 8); k('#F4EFE4', -2, -17, 4, 7); if (offen(c.L.min)) k('#FFD27A', -1, -21 - (c.t / 90 | 0) % 2, 3, 4);
   if (essen) for (const [a, b] of [[-14, -9], [8, -9], [-13, -1], [9, -1]]) { k('#F4EFE4', a - 3, b, 10, 5); k('#B9572E', a - 1, b, 6, 3); } }
-function feuer(g, c, [x, y], gr = 1) { const k = kasten(g, c.TILE, x, y); for (let i = 0; i < 10; i++) k(i % 2 ? '#8F9092' : '#5B5F66', Math.cos(i / 10 * 6.28) * 26 * gr - 6, Math.sin(i / 10 * 6.28) * 13 * gr - 4, 13, 9); k('#2A1E16', -16 * gr, -7, 32 * gr, 14); k('#6B4326', -14, -4, 26, 5); k('#8A5D36', -9, 1, 22, 5); for (let i = 0; i < 26; i++) { const q = (c.t / 620 + rnd(i, 14)) % 1; g.globalAlpha = 1 - q; k(['#FFE27A', '#F59A2E', '#E2512B'][i % 3], (rnd(i, 15) - 0.5) * 30 * (1 - q * 0.6), -q * 54 - 4, 10 - q * 6, 11 - q * 6); } g.globalAlpha = 1; }
+function feuer(g, c, [x, y], gr = 1) { const k = kasten(g, c.TILE, x, y); for (let i = 0; i < 10; i++) k(i % 2 ? '#8F9092' : '#5B5F66', Math.cos(i / 10 * 6.28) * 26 * gr - 6, Math.sin(i / 10 * 6.28) * 13 * gr - 4, 13, 9); k('#2A1E16', -16 * gr, -7, 32 * gr, 14); k('#6B4326', -14, -4, 26, 5); k('#8A5D36', -9, 1, 22, 5); if (!offen(c.L.min)) { for (let i = 0; i < 9; i++) { g.globalAlpha = 0.55 + 0.35 * Math.sin(c.t / 700 + i * 2); k(i % 2 ? '#E2512B' : '#8E2F1C', rnd(i, 16) * 26 - 14, rnd(i, 17) * 9 - 5, 5, 3); } g.globalAlpha = 1; return; } /* nachts nur Glut */ for (let i = 0; i < 26; i++) { const q = (c.t / 620 + rnd(i, 14)) % 1; g.globalAlpha = 1 - q; k(['#FFE27A', '#F59A2E', '#E2512B'][i % 3], (rnd(i, 15) - 0.5) * 30 * (1 - q * 0.6), -q * 54 - 4, 10 - q * 6, 11 - q * 6); } g.globalAlpha = 1; }
 function bahnsteig(g, c, x0, x1, y, h) { const T = c.TILE, k = kasten(g, T, x0, y), w = (x1 - x0) * T; k('rgba(6,10,14,.28)', 6, 6, w + 4, h + 4); k(INK, -3, -3, w + 6, h + 8); k('#9A958A', 0, 0, w, h); for (let i = 0; i * 26 < w; i++) { k(i % 2 ? '#A9A498' : '#B8B2A4', i * 26, 0, 24, h - 6); } k('#5A5A5E', 0, h - 3, w, 6); k('#F2C94C', 0, h - 8, w, 3); }
 
 // ---------- Ganze Bilder: Höhle und Zimmer (über den Ausschnitt gemalt, in Handybreite) ----------
@@ -159,12 +159,12 @@ function grotte(g, c, t) { // Drinnen: Der Fluss kommt hinten aus dem Fels und l
   const kerze = (x, y, r) => { R('#F4EFE4', x - 2, y - 9, 5, 10); R('#FFD27A', x - 2, y - 17 - (t * 9 + x | 0) % 2, 5, 8); g.fillStyle = '#FFB84D'; for (const q of [1, 0.62, 0.32]) { g.globalAlpha = 0.09; g.beginPath(); g.arc(X + x * m, Y + (y - 10) * m, r * q * m, 0, 7); g.fill(); } g.globalAlpha = 1; };
   const insel = (x, y, a, b) => { oval('rgba(4,16,22,.45)', x + 4, y + 9, a + 8, b + 5); g.globalAlpha = 0.5 + 0.2 * Math.sin(t * 1.6 + x); oval('#8FD0E2', x, y + 6, a + 6, b + 3); g.globalAlpha = 1; oval('#3E4046', x, y + 7, a, b); oval('#6F7076', x, y, a, b); oval('#85868A', x - a * 0.08, y - b * 0.14, a * 0.82, b * 0.7); for (let i = 0; i < 5; i++) R('#5B5F66', x + (rnd(i, x) - 0.5) * a * 1.2, y + (rnd(i, y) - 0.5) * b, 12, 3); };
   [[74, H * 0.385, 0], [338, H * 0.40, 2]].forEach(([x, y, n]) => { insel(x, y, 62, 17); for (const s of [-1, 1]) bedient(g, c, ESSER[n + (s > 0)].f, X + (x + s * 32) * m, Y + (y + 5) * m, 1.35 * m, -s, false); R(INK, x - 21, y - 21, 42, 24); R('#E9E1D0', x - 19, y - 19, 38, 9); R('#B7AE9B', x - 19, y - 10, 38, 11); kerze(x, y - 20, 34); }); // andere Gäste, andere Inseln
-  for (let i = 0; i < 7; i++) { const w = 74 - Math.abs(i - 3) * 9 + rnd(i, 41) * 8; R('#4A3C30', 0, ty + 8 + i * 13, w, 14); R('#6B5846', 0, ty + 8 + i * 13, w - 6, 5); } // das Ufer mit der Anrichte
+  for (let i = 0; i < 7; i++) { const w = 58 - Math.abs(i - 3) * 8 + rnd(i, 41) * 7; R('#4A3C30', 0, ty + 8 + i * 13, w, 14); R('#6B5846', 0, ty + 8 + i * 13, w - 6, 5); } // das Ufer mit der Anrichte
   R(INK, 0, ty - 26, 44, 40); R('#6E4526', 0, ty - 23, 41, 35); R('#9C6A3A', 0, ty - 23, 41, 7); for (const x of [6, 22]) { R('#F4EFE4', x, ty - 29, 12, 6); R('#B9572E', x + 3, ty - 31, 6, 4); }
-  insel(256, ty + 34, 142, 52); const TRITT = [[84, ty + 50], [104, ty + 40], [84 + 40, ty + 52], [146, ty + 42]].map(([x, y], i) => [x - 4, y, i]); for (const [x, y] of TRITT.slice(0, 3)) { oval('#8FD0E2', x, y + 4, 12, 5); oval('#3E4046', x, y + 4, 10, 4); oval('#9A9BA0', x, y, 10, 4); }
-  gesichter(g, c, (i, n) => [(X + (262 + (i - (n - 1) / 2) * Math.min(58, 206 / n)) * m) / T, (Y + (ty + 2 - Math.abs(Math.sin(t * 1.1 + i * 2)) * 2.5) * m) / T], Z.ids, 42 * m);
-  R('rgba(6,10,14,.35)', 146, ty + 70, 236, 12); R(INK, 144, ty + 20, 236, 54); R('#E9E1D0', 147, ty + 23, 230, 28); R('#B7AE9B', 147, ty + 51, 230, 20); const n = Z.ids.length, da = t > 4.5, weg = klemm((t - 7.5) / 7); for (let i = 0; i < n; i++) { const x = 262 + (i - (n - 1) / 2) * Math.min(58, 206 / n); if (!da) continue; R('#FFFFFF', x - 15, ty + 29, 30, 12); R('#C9D4D8', x - 15, ty + 39, 30, 3); R('#C98F7A', x - 9, ty + 28, 18 * (1 - weg * 0.85), 8); } for (const x of [160, 364]) kerze(x, ty + 26, 58);
-  const lauf = t < 9.4 ? (t < 4 ? klemm((t - 0.5) / 3.3) : 1 - klemm((t - 5.8) / 3.3)) * 4 : 0, W = [[48, ty + 42], ...TRITT.slice(0, 3), [146, ty + 62]], s = Math.min(3, Math.floor(lauf)), q = lauf - s, h = q > 0 && q < 1 ? Math.sin(q * Math.PI) * 13 : 0; bedient(g, c, KELLNER, X + (W[s][0] + (W[s + 1][0] - W[s][0]) * q) * m, Y + (W[s][1] + (W[s + 1][1] - W[s][1]) * q - h) * m, 2 * m, t < 5.8 ? 1 : -1, h > 0); // Kiesewetter kennt die Steine
+  insel(276, ty + 34, 128, 52); const TRITT = [[72, ty + 52], [92, ty + 40], [113, ty + 53], [134, ty + 42]]; for (const [x, y] of TRITT) { oval('#8FD0E2', x, y + 4, 12, 5); oval('#3E4046', x, y + 4, 10, 4); oval('#9A9BA0', x, y, 10, 4); }
+  gesichter(g, c, (i, n) => [(X + (280 + (i - (n - 1) / 2) * Math.min(58, 200 / n)) * m) / T, (Y + (ty + 2 - Math.abs(Math.sin(t * 1.1 + i * 2)) * 2.5) * m) / T], Z.ids, 42 * m);
+  R('rgba(6,10,14,.35)', 176, ty + 70, 212, 12); R(INK, 174, ty + 20, 212, 54); R('#E9E1D0', 177, ty + 23, 206, 28); R('#B7AE9B', 177, ty + 51, 206, 20); const n = Z.ids.length, da = t > 4.5, weg = klemm((t - 7.5) / 7); for (let i = 0; i < n; i++) { const x = 280 + (i - (n - 1) / 2) * Math.min(58, 200 / n); if (!da) continue; R('#FFFFFF', x - 15, ty + 29, 30, 12); R('#C9D4D8', x - 15, ty + 39, 30, 3); R('#C98F7A', x - 9, ty + 28, 18 * (1 - weg * 0.85), 8); } for (const x of [186, 374]) kerze(x, ty + 26, 58);
+  const lauf = t < 9.4 ? (t < 4 ? klemm((t - 0.5) / 3.3) : 1 - klemm((t - 5.8) / 3.3)) * 5 : 0, W = [[36, ty + 44], ...TRITT, [160, ty + 58]], s = Math.min(4, Math.floor(lauf)), q = lauf - s, h = q > 0 && q < 1 ? Math.sin(q * Math.PI) * 13 : 0; bedient(g, c, KELLNER, X + (W[s][0] + (W[s + 1][0] - W[s][0]) * q) * m, Y + (W[s][1] + (W[s + 1][1] - W[s][1]) * q - h) * m, 2 * m, t < 5.8 ? 1 : -1, h > 0); // Kiesewetter kennt die Steine
 }
 
 // ---------- Die Schicht ----------
@@ -179,7 +179,7 @@ export const schicht = {
     return null;
   },
   takt(c, dt) {
-    if (!Z) return; if (!fertig(c.s)) return aus(); const U = c.v.st.units.filter(u => Z.ids.includes(u.id)); Z.units ||= U.map(u => [u, u.x, u.y]); Z.t += dt / 1000; if (Z.t > dauer(Z.art, Z.wo) + 4) return aus();
+    if (!Z) return; if (!fertig(c.s)) return aus(); const U = c.v.st.units.filter(u => Z.ids.includes(u.id)); Z.units ||= U.map(u => [u, u.x, u.y]); Z.t = Z.min ? Math.max(Z.t, (c.L.ms - Z.ab) / MIN_MS / Z.min * dauer(Z.art, Z.wo)) /* Schlafen und Essen laufen mit der Uhr: Zwei Stunden sind zwei Stunden, auch auf einem langsamen Handy */ : Z.t + dt / 1000; if (Z.t > dauer(Z.art, Z.wo) + 4) return aus();
     for (const u of U) u.versteckt = true; // die Welt lässt sie stehen, wo sie eingestiegen sind; gemalt werden sie in Wagen, Boot, Bett oder am Tisch
     if (Z.art === 'tisch') return;
     const B = BAHN[Z.art]; if (B) {
@@ -229,7 +229,7 @@ export const schicht = {
   licht(c) {
     if (!fertig(c.s) || !nacht(c)) return []; const V = c.view, l = [], an = (x, y, r, f, s) => { if (imBild(V, x, y, r + 3)) l.push([x, y, r, f, s]); }, warm = [1, 0.84, 0.55];
     for (const [x, y] of LAMPEN) an(x, y - 1, 4.6, warm, 0.85); for (const [x, y] of MASSIV.fenster) an(x, y, 1.7, warm, 0.7); MASSIV.faelle.forEach(f => an((f[0] + f[1]) / 2, (f[2] + f[3]) / 2, 3 + (f[1] - f[0]), [0.55, 0.88, 1], 0.7)); an(71, 299, 6, [0.35, 1, 0.9], 0.95); an(13.4, 299, 6.5, warm, 0.9); an(64.4, 297, 2.4, warm, 0.8);
-    for (const p of TISCHE) an(p[0], p[1] - 0.6, 2.6, warm, 0.8); an(...FEUER, 6 + Math.sin(c.t / 140) * 0.3, [1, 0.66, 0.3], 1); an(...SCHLOT, 4.5, [0.6, 0.9, 1], 0.6); an(57, 334, 7, warm, 0.7); an(34, 304, 5, warm, 0.7); for (const [x, y, h, ab] of GEYSIRE) { const q = geysir(c.t, ab); if (q > 0.05) an(x, y - h * q / 2, 7, [0.6, 0.92, 1], q); } for (const t of TAL) { const q = hoch(c, t); if (q > 0.05) an(t.x, t.y - 4, 8, [0.6, 0.92, 1], q); }
+    const auf = offen(c.L.min); if (auf) for (const p of TISCHE) an(p[0], p[1] - 0.6, 2.6, warm, 0.8); an(...FEUER, auf ? 6 + Math.sin(c.t / 140) * 0.3 : 2.2, [1, 0.66, 0.3], auf ? 1 : 0.45); an(...SCHLOT, 4.5, [0.6, 0.9, 1], 0.6); an(57, 334, 7, warm, 0.7); an(34, 304, 5, warm, 0.7); for (const [x, y, h, ab] of GEYSIRE) { const q = geysir(c.t, ab); if (q > 0.05) an(x, y - h * q / 2, 7, [0.6, 0.92, 1], q); } for (const t of TAL) { const q = hoch(c, t); if (q > 0.05) an(t.x, t.y - 4, 8, [0.6, 0.92, 1], q); }
     for (const z of zuege(c)) { const w = z.W[0]; an(w.x, w.y, 4.2, [0.8, 0.95, 1], 0.8); } if (Z?.art === 'turm') an(SCHLOT[0], SCHLOT[1] - schubHoehe(Z.t) * JE_M, 7, [0.7, 0.92, 1], 1); return l;
   },
   hell(l) { return drinnen() ? { ...l, dunkel: 0, himmel: 0 } : l; }, // Höhle, Zimmer und Grotte bringen ihr eigenes Licht mit, und über ihnen ist Fels

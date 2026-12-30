@@ -665,13 +665,13 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 - [x] Polar → Maschinen: Kühlhaustor: Kälte und Stille kippen zurück in Dampf und Glut. (`polar/klang.js`: Glut und Hubschläge ab der Mitte; Reif und Dampf treffen sich im Tor; angesehen)
 
 **Phase 2 „Die Naturgewalt“ (umschaltbar)**
-- [x] Hypercoaster 75 m (`phase2-tag` „Strecken …“: 75,3 m hoch, 958 m lang, 131 km/h, höchstens 4,5 g, 20.919 m² gegen 20.428 im Plan; fünf Täler mit Fontänen; angesehen)
+- [x] Hypercoaster 75 m (`phase2-tag` „Strecken …“: 75,3 m hoch, 958 m lang, 131 km/h, höchstens 4,5 g, 20.919 m² gegen 20.428 im Plan; fünf Täler mit Fontänen; `phase2-tag` „Öffnungszeiten“: offen 8:30 bis 23:30, danach steht der Zug leer; auf Plan und in der Suche; angesehen)
 - [x] Launch Tower im Felsschlot (`phase2-tag` „Acht Stationen …“: 36 s, acht Sekunden dunkler Schacht, 62 m hoch auf einer Wassersäule, Rundblick, vier weitere Schübe; angesehen)
 - [x] Höhlenfahrt mit Geysiren und Biolumineszenz (`phase2-tag` „Bilder …“: 58 s, sechs Szenen, fünf Geysire, leuchtender Fluss, Wasserfall; angesehen)
 - [x] Felsenbahn für Familien (`phase2-tag` „Strecken …“: 44 km/h, 18,5 m, höchstens 2 g, drei Tunnel, am Wasserfall vorbei; angesehen)
 - [x] Hotel im Fels, 80 Zimmer (50, 18, 12) (`phase2-tag`: drei Zimmerarten zu 160, 280, 380 Euro auf den Zettel, zwölf Gipfelfenster im Fels; je Art ein Zimmerbild, begehbare Flure gibt es nicht)
-- [x] Restaurants Grotte, Felsplateau, Hinter dem Wasserfall (`phase2-tag` „Acht Stationen …“: zwei Karten auf den Zettel, Tisch auf der Insel und am Feuer; der dritte nur mit Einladung, fünf Gänge ohne Rechnung)
-- [x] Reicht die Fläche nicht, zeigen, wie viel fehlt (`phase2-bau` „Fläche …“, „Ausblick …“: 11.174 m² fehlen, mit allem im Berg 4.608; steht auf Schild, Modell und im fertigen Zustand, vom Gerüst aus in wahrer Größe zu sehen)
+- [x] Restaurants Grotte, Felsplateau, Hinter dem Wasserfall (`phase2-tag` „Acht Stationen …“: zwei Karten auf den Zettel, Tisch auf der Insel und am Feuer; der dritte nur mit Einladung, fünf Gänge ohne Rechnung; innen mit Kellner, der jeden Gang bringt; nass gibt es nichts, am Feuer wird man trocken; angesehen)
+- [x] Reicht die Fläche nicht, zeigen, wie viel fehlt (`phase2-bau` „Fläche …“, „Ausblick …“: 11.174 m² fehlen, mit allem im Berg 4.608; steht auf Schild, Modell und im fertigen Zustand, vom Gerüst aus in wahrer Größe zu sehen, am Eröffnungstag mit den Grundrissen im Fels; alle Kombinationen gerechnet)
 
 ## Stufe 13: Leistung, Selbsttest, Abnahmeliste
 

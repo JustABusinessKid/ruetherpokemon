@@ -1763,6 +1763,9 @@ hinein. **Geführte Kamera:** `blick(karte)` einer Schicht darf neben `x`, `y` a
 - **Plan-Ebenen:** `paket.planEbenen(karte, k)` → `[{ id, name, farbe, linien: [[[x, y], …], …], punkte: [[x, y], …] }]` in Feldern der Karte des Plans
   (`'out'` oder die Karte mit eigenem Plan, in einer zweiten Welt `WELT.haupt`). `wege.js` `planEbenen` sammelt sie ein, das Blatt `plan` trägt `ebenen` (nur wenn es welche gibt), die
   Oberfläche stellt je Ebene einen Schalter unter den Plan (anfangs aus) und zeichnet sie (`ui.js` `maleEbenen`). Die Kennung beginnt mit `<paket>-`.
+  Mit `immer: true` ist sie ohne Schalter zu sehen; `bilder: [[Datei, x, y, Breite, Höhe], …]` liegen unter den Linien (was es nur gerade gibt und im gebackenen Plan fehlt).
+- **Orte auf Zeit:** `paket.planOrte(karte, k)` → `[{ ort, name, art, x, y, zeit }]`, zusätzliche Orte im Plan und in der Suche, ohne Entdecken bekannt; `ort` darf eine Punkt-Kennung sein.
+- **Kamera ohne Schilder:** `ohneSchilder: true` im `blick` einer Bildschicht lässt Ortsnamen und die Namen über den Leuten weg.
 - **Vor der Tür:** `paket.vorTuer(k, { ziel, nochmal })` wird gefragt, wenn eine Tür nach allen Regeln aufginge. `false` hält sie auf; das Paket ruft später `nochmal()` und lässt sie dann mit `true` gehen
   (Aufzug: erst der Hub, dann der Kartenwechsel; `js/park/gaenge/index.js`).
 - **Stand einer Aktivität:** `stand: k => 'Text'` an einer Aktivität ersetzt die Zeile unter dem Balken („11:05 Uhr, noch 4 Min.“), in jedem Bild neu gefragt.

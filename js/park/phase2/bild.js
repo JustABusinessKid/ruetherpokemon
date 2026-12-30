@@ -48,7 +48,7 @@ const LAGE = { fels: [38, 340, 1.1], schlot: [66, 322, 1], boote: [8, 250, 1.7],
 const eck = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], platz = (m2, x, y, w) => eck(x - w / 2, y - m2 / F / F / w / 2, w, m2 / F / F / w); // Mitte und Breite in Feldern, die Höhe folgt aus der Fläche
 const GEBAUT = {
   bahn: () => [{ form: huelle(BAHN.bahn.S.map(p => [p.x, p.y])), schrift: [46, 372] }], fels: () => [{ form: huelle(BAHN.felsen.S.map(p => [p.x, p.y])), schrift: [21, 256] }], schlot: t => [{ form: platz(t.m2, ...MASSIV.schlot, 30 / F), schrift: [42, 264] }],
-  boote: t => { const y = 254.7 - (t.m2 / F / F - 22.1 * 33.3 - 9.8 * 12) / 52; return [{ form: [[24, y], [76, y], [76, 300], [66.2, 300], [66.2, 288], [53.9, 288], [53.9, 254.7], [24, 254.7]], schrift: [65, 262] }]; }, // um den Schacht herum bis zum Höhlenmund
+  boote: t => { const y = 254.7 - (t.m2 / F / F - 22.1 * 33.3 - 9.8 * 12) / 52; return [{ form: [[24, y], [76, y], [76, 300], [66.2, 300], [66.2, 288], [53.9, 288], [53.9, 254.7], [24, 254.7]], schrift: [67, 271] }]; }, // um den Schacht herum bis zum Höhlenmund
   hotel: t => { const y = 278.5 - (t.m2 / F / F - 57 * 12 - 44.7 * 9.5) / 20.9; return [{ form: [[9, y], [29.9, y], [29.9, 278.5], [53.7, 278.5], [53.7, 288], [66, 288], [66, 300], [9, 300]], schrift: [28, 281] }]; }, // links und unter dem Schacht bis zum Spalt
   essen: () => [['Grotte', 303, 13.5, 307.5, 18], ['Felsplateau', 441, 59, 308, 20], ['Hinter dem Wasserfall', 154, 51, 295.6, 13]].map(([name, m2, x, y, w]) => ({ name, m2, form: platz(m2, x, y, w), schrift: [x, y] })), // zusammen die 898 m² aus flaeche.js
 };
@@ -60,9 +60,9 @@ export function grundriss(R, auf = false) {
 
 // Flächenzahlen in Leuchtziffern auf dunklem Schild wie an der Klimaschleuse: In der Spielschrift liest sich 24.310 wie 84.310, und um diese Zahl geht es hier. x Mitte, y Oberkante, s Größe eines Striches
 export function messzahl(g, x, y, n, s, farbe = '#FFFFFF') {
-  const t = zahl(n), R = (f, a, b, w, h) => { g.fillStyle = f; g.fillRect(Math.round(a), Math.round(b), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))); }, br = [...t].reduce((q, z) => q + (z === '.' ? 5 : 11), 0) + 19; let q = x - br * s / 2;
+  const t = zahl(n), R = (f, a, b, w, h) => { g.fillStyle = f; g.fillRect(Math.round(a), Math.round(b), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))); }, breit = z => (z === '.' ? 5 : z === '1' ? 6 : 11), br = [...t].reduce((q, z) => q + breit(z), 0) + 19; let q = x - br * s / 2;
   R('#0E1F1B', q - 5 * s, y - 4 * s, br + 9, 20); const ziffer = (z, a, b, k) => { for (const e of LEUCHT[z]) { const [u, v, w, h] = STRICH[e]; R(farbe, a + u * k * s, b + v * k * s, w * k, h * k); } };
-  for (const z of t) { if (z === '.') R(farbe, q, y + 10 * s, 2.4, 2.4); else ziffer(z, q, y, 1); q += (z === '.' ? 5 : 11) * s; }
+  for (const z of t) { if (z === '.') R(farbe, q, y + 10 * s, 2.4, 2.4); else ziffer(z, q - (z === '1' ? 5 * s : 0), y, 1); q += breit(z) * s; } // die Eins ist schmal, sonst klafft vor ihr ein Loch
   q += 2 * s; R(farbe, q, y + 5 * s, 10, 2); for (const a of [0, 4, 8]) R(farbe, q + a * s, y + 5 * s, 2, 7); ziffer(2, q + 12 * s, y - 1 * s, 0.5);
 }
 
@@ -118,7 +118,7 @@ export const schicht = {
     if (!Z || karte !== 'park') return null; const t = Z.t;
     if (Z.art === 'schub') { const h = schubHoehe(t); return { x: 59, y: 280 - h, zoom: 1 - 0.35 * h / 30 }; }
     if (Z.art === 'schnur') { const h = schnurY(t, Z.hoch); return { x: WINDE[0], y: WINDE[1] - h, zoom: 1 - 0.5 * weich(h / 12) }; }
-    if (Z.art === 'ausblick') { const [x, y, zoom] = zwischen(Z.von ? KAMERA.map(q => (q[3] === 1 ? [q[0], ...Z.von, 1] : q)) : KAMERA, t); return { x, y, zoom }; }
+    if (Z.art === 'ausblick') { const [x, y, zoom] = zwischen(Z.von ? KAMERA.map(q => (q[3] === 1 ? [q[0], ...Z.von, 1] : q)) : KAMERA, t); return { x, y, zoom, ohneSchilder: zoom < 0.5 }; } // von so weit oben liest man Flächen, keine Namensschilder
     return { x: loreX(t), y: 300.5 };
   },
   takt(c, dt) {
@@ -183,10 +183,10 @@ export const schicht = {
       if (h > 0.3) { saeule(g, c, x, 280, h + 1.5, 0.9); const k = kasten(g, T, x, y); k('#20262B', -62, -26, 124, 52); k('#4E6B78', -58, -22, 116, 44); k('#C9A24A', -62, 18, 124, 6); gesichter(g, c, (i, n) => [x + (i - (n - 1) / 2) * 0.95, y]); }
       if (Z.t < 6.15) { g.globalAlpha = Z.t < 6 ? Math.min(0.96, Z.t * 0.9) : 0.5; g.fillStyle = '#04070A'; g.fillRect(V.x0 * T, V.y0 * T, (V.x1 - V.x0) * T, (V.y1 - V.y0) * T); g.globalAlpha = 1; if (Z.t > 1) for (let i = 0; i < 5; i++) { const q = (Z.t * 0.9 + rnd(i, 18)) % 1; kasten(g, T, 56 + rnd(i, 19) * 6, 272 + q * 9)('rgba(150,210,230,.7)', 0, 0, 2, 8); } } }
     if (Z.art === 'ausblick') { const G = grundriss(R, fertig(c.s)), m = (V.x1 - V.x0) / 12.9, t = Z.t; if (t < AB.umriss || t > 35.5) return;
-      const male = (P, f, rand, text, x, y, gr = 13) => { pfad(g, T, P); g.fillStyle = f; g.fill(); g.strokeStyle = rand; g.lineWidth = 3 * m; g.stroke(); if (text) c.v.label?.(x * T, y * T, text, '#FFFFFF', gr); };
-      male(UMRISS, 'rgba(255,255,255,.12)', '#FFFFFF', 'Da sind', 46, 226, 15); messzahl(g, 46 * T, 226 * T + 13 * m, R.da, 1.1 * m); const xy = P => [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length];
-      for (const q of G.teile) if (t > AB[q.id]) { const [x, y] = q.schrift || (q.id === 'bahn' ? [62, 300] : xy(q.form)), klein = q.id === 'essen'; male(q.form, q.id === 'bahn' ? 'rgba(242,153,74,.42)' : q.innen ? 'rgba(92,190,120,.45)' : 'rgba(63,142,245,.5)', q.id === 'bahn' ? '#F2994A' : q.innen ? '#5CBE78' : '#8FC4FF', `${q.name}${q.innen && !q.schrift ? ' (im Berg)' : ''}`, x, y, 11); if (!klein) messzahl(g, x * T, y * T + 9 * m, q.m2, 0.8 * m); }
-      if (t > AB.fehlt && G.fehlt) { const [x, y] = xy(G.fehlt); male(G.fehlt, 'rgba(216,68,58,.42)', '#FF6A5C', 'So viel fehlt', x, y - 2, 17); messzahl(g, x * T, y * T + 14 * m, R.fehlt, 1.4 * m, '#FFD0C4'); } }
+      const zahlen = [], male = (P, f, rand, text, x, y, gr = 13) => { pfad(g, T, P); g.fillStyle = f; g.fill(); g.strokeStyle = rand; g.lineWidth = 3 * m; g.stroke(); if (text) c.v.label?.(x * T, y * T, text, '#FFFFFF', gr); };
+      male(UMRISS, 'rgba(255,255,255,.12)', '#FFFFFF', 'Da sind', 46, 242, 15); zahlen.push([46 * T, 242 * T + 12 * m, R.da, 1.1 * m]); const xy = P => [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length];
+      for (const q of G.teile) if (t > AB[q.id]) { const [x, y] = q.schrift || (q.id === 'bahn' ? [62, 300] : xy(q.form)), klein = q.id === 'essen'; male(q.form, q.id === 'bahn' ? 'rgba(242,153,74,.42)' : q.innen ? 'rgba(92,190,120,.45)' : 'rgba(63,142,245,.5)', q.id === 'bahn' ? '#F2994A' : q.innen ? '#5CBE78' : '#8FC4FF', `${q.name}${q.innen && !q.schrift ? ' (im Berg)' : ''}`, x, y, 11); if (!klein) zahlen.push([x * T, y * T + 9 * m, q.m2, 0.8 * m]); }
+      if (t > AB.fehlt && G.fehlt) { const [x, y] = xy(G.fehlt); male(G.fehlt, 'rgba(216,68,58,.42)', '#FF6A5C', 'So viel fehlt', x, y - 2, 17); zahlen.push([x * T, y * T + 14 * m, R.fehlt, 1.4 * m, '#FFD0C4']); } for (const z of zahlen) messzahl(g, ...z); /* zuletzt, damit keine Fläche darüber liegt */ }
   },
   hell(l) { return Z?.art === 'schub' && Z.t < 6 ? { ...l, lampen: 0, fenster: 0, feuer: 0 } : l; },
   licht(c) {

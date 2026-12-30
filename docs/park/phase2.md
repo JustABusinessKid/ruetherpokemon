@@ -20,17 +20,22 @@ Am Bauschild, am Modell (Baubüro, Büro des Eigentümers) und bei Frau Steinhau
 - Beim Umschalten kommen Boote, Hotel und Restaurants mit Ansage in den Berg. Auch dann fehlen 4.608 m². Verkleinert wird nichts: Die Achterbahn fährt über Platz und Wege, und Frau Steinhauer sagt, warum das in echt nicht geht.
 - Bei 60 Metern gibt es keinen Eröffnungstag, mit Begründung.
 - Bei Gewitter stehen Bahnen und Turm.
+- Offen von 8:30 bis 23:30 Uhr (`AUF`, `BIS` in `fertig.js`), letzte Bestellung 23:00, Zimmer bis 21:30. Danach sagt jede Station, warum zu ist, und niemand steht mehr da.
+- Nass kommt man an keinen Tisch in Grotte und Felsplateau; das Feuer trocknet.
+- Grotte und Hinter dem Wasserfall spielen innen, mit Kellner, der jeden Gang bringt. Der Schlusssatz jeder Station steht beim ersten Mal samt nächstem Schritt auf einem Blatt.
+- Der Plan zeigt den Berg, die Strecken und die Stationen mit Öffnungszeit; die Suche findet sie.
 
 ## Für andere Pakete
 
-- Merker **`eigentuemer-phase2`**: `an` = Baustelle, `fertig` = Eröffnungstag; fehlt er oder steht `aus` darin, Feld. Der Leitstand kennt nur an und aus: Aus `fertig` macht er beim nächsten Tippen Feld. Setzen darf ihn jeder, `phase2.on.minute` zieht nach. Ereignis `phase2-bau` läuft, solange gebaut wird, `phase2-offen` am Eröffnungstag (danach richtet sich das Personal).
+- Merker **`eigentuemer-phase2`**: `an` = Baustelle, `fertig` = Eröffnungstag; fehlt er oder steht `aus` darin, Feld. Der Leitstand zeigt „Eröffnungstag“ und führt beim Tippen zurück auf die Baustelle, ohne Baustelle aufs Feld. Setzen darf ihn jeder, `phase2.on.minute` zieht nach. Ereignis `phase2-bau` läuft, solange gebaut wird, `phase2-offen` am Eröffnungstag (danach richtet sich das Personal).
 - `rechne(s.pakete.phase2)` aus `flaeche.js`: `{ teile, wege, braucht, da, fehlt, hoehe, berg, geschenkt }`.
-- Plan-Ebenen `phase2-plan` und `phase2-luecke`, erst ab dem Spatenstich.
+- Plan-Ebenen `phase2-plan` und `phase2-luecke`, erst ab dem Spatenstich; am Eröffnungstag dazu `phase2-berg` ohne Schalter (`immer`) und die Stationen als `planOrte`.
 - Spielstand `pakete.phase2`: `{ seit, hoehe, berg, geschenkt, vorher, teller }`; `vorher` = was vor dem Eröffnungstag im Berg lag, `teller` = wo gerade angerichtet ist.
 
 ## Fallen
 
 - Feste Stücke (`FEST` in `bild.js` und `fest.js`) stehen nur mit Baustelle oder am Eröffnungstag in `st.tiles`, und `netz()` trägt sie ins Wegenetz der Welt ein, damit Spur und Figuren außen herum gehen. Neue Stücke nicht zwischen Sammelplatz (80/257 bis 90/267) und Tafeln stellen, der Test läuft den Weg ab.
+- Zimmer und Tische laufen mit der Uhr der Welt (`los(art, wo, min)`), nicht mit der Bildrate: Zwei Stunden sind auch auf einem langsamen Handy zwei Stunden.
 - Ein `dauert` lässt den Tag im Zeitraffer laufen; eine Aktivität, die in dieser Sekunde beginnt, ist sofort vorbei.
 - Wer `strecke.js` ändert, bäckt den Berg neu: Schluchten, Tunnel und Schatten hängen an den Punkten.
 - Höhen nie als Zahl in einen Satz schreiben: `hoch(k)` in `index.js`, `Z.hoch` in `bild.js`. Der Test kürzt auf 60 m und sucht in allen Sätzen nach der 75.

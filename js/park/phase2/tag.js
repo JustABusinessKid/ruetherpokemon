@@ -33,7 +33,7 @@ export const SCHALTER = [
 ];
 
 // ---------- Leute ----------
-const da = (id, name, at, look, sagt, wahl, tut) => ({ id: Q(id), name, zeigName: true, look, tags: ['personal'], tag: [{ von: '05:30', weg: true }, { von: '08:30', ort: WEST, at, tut, wenn: { ereignis: Q('offen') } }, { von: '08:30', weg: true }, { von: '23:30', weg: true }], rede: [{ sagt, wahl: [...wahl, SCHLUSS] }] });
+const da = (id, name, at, look, sagt, wahl, tut) => ({ id: Q(id), name, zeigName: true, look: { kurz: false, hut: '', ...look } /* Februar: lange Hosen, kein gewürfelter Strohhut */, tags: ['personal'], tag: [{ von: '05:30', weg: true }, { von: '08:30', ort: WEST, at, tut, wenn: { ereignis: Q('offen') } }, { von: '08:30', weg: true }, { von: '23:30', weg: true }], rede: [{ sagt, wahl: [...wahl, SCHLUSS] }] });
 const FELS = { hemd: '#4E6B78', hose: '#2A2F36' };
 export const figuren = [
   da('f-lotte', 'Frau Sturz', [60, 332], { ...FELS, haar: '#A33A22', hut: 'kappe' }, 'Bügel zu, Brille fest, Mund offen. Zwei davon kontrolliere ich.', [{ text: 'Wie hoch ist das?', sagt: `75 Meter. Runter geht es mit ${WERTE.kmh}. Unten ist jedes Mal Wasser. Es wartet auf den Zug, das haben wir ihm beigebracht.` }, { text: 'Und wenn einer nicht will?', sagt: 'Der hält die Jacken. Im Moment halte ich elf.' }], 'schließt die Bügel'),
@@ -93,7 +93,7 @@ export const serviert = (k, { K, p }) => { const id = Object.keys(karten).find(x
 // ---------- Fahrten, Zimmer, Tische ----------
 // Beim ersten Mal steht der Schluss mit dem nächsten Schritt auf einem Blatt: Als Meldung kam er hinter Stempel und Belohnung in die Warteschlange, und die verfällt im Zeitraffer
 const ende = (id, wirkung, sagt) => k => { const neu = !hat(k, id); aus(); wirke(neu ? { tun: { frei: true, gleich: true, rede: { id: Q(`f-${id}`), name: LISTE.find(q => q[0] === id)[1], ohneMerk: true, rede: [{ sagt: `${sagt} ${weiter(k, id)}`, wahl: [SCHLUSS] }] } } } : { sagt }, k); wirke([{ wirkung }, { wirkung: stempel(id) }], k); if (neu) zeig(k, true); };
-const A = (id, name, text, art, wo, E, mehr = {}) => [Q(`f-${id}`), { form: 'dauer', name, text, min: Math.ceil(dauer(art, wo) / 5), sek: Math.ceil(dauer(art, wo)), merke: los(art, wo), ende: E, abbruch: aus, weit, ...mehr }];
+const A = (id, name, text, art, wo, E, mehr = {}) => [Q(`f-${id}`), { form: 'dauer', name, text, min: Math.ceil(dauer(art, wo) / 5), sek: Math.ceil(dauer(art, wo)), merke: los(art, wo, mehr.min), ende: E, abbruch: aus, weit, ...mehr }];
 export const aktivitaeten = Object.fromEntries([
   A('bahn', 'Hypercoaster', 'Einmal hoch, einmal herum, fünfmal Wasser. Arme freiwillig.', 'bahn', null, ende('bahn', { laune: 14, nass: 35, erholung: -4, zaehle: Q('f-bahn') }, `75 Meter, ${WERTE.kmh} Kilometer in der Stunde, fünfmal Wasser. Alle steigen aus. Keiner geht gerade.`), { stand: anzeige, quer: true, abKnopf: 'Zum Ausstieg' }),
   A('felsen', 'Felsenbahn', 'Hände in die Lore. Der Fels kommt näher, als er aussieht.', 'felsen', null, ende('felsen', { laune: 8, nass: 25, zaehle: Q('f-felsen') }, 'Drei Tunnel, ein Wasserfall, alle noch dran. Micha will wissen, wer gemessen hat.'), { stand: anzeige, quer: true, abKnopf: 'Zum Ausstieg' }),

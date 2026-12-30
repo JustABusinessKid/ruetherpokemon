@@ -1583,7 +1583,7 @@ export function createWelt(env0) {
     } else if (ebene === 'figuren') {
       const u = fuehrer(), api = { img: v.img, faceFrame: v.faceFrame };
       gezeigt = W ? F.sichtbar(W, L, karteId, view, { n: 3 }, v.st.units.map(q => ({ x: q.x, y: q.y }))).filter(o => !anstehend(o.fig)) : [];
-      gezeigt.sort((a, b) => a.p.y - b.p.y);
+      gezeigt.sort((a, b) => a.p.y - b.p.y); const namenAus = !!blick()?.ohneSchilder; // eine Bildschicht führt die Kamera und will keine Schilder (view.js lässt die Ortsnamen weg): auch keine Namen über den Leuten
       for (const o of gezeigt) {
         let { fig, p } = o;
         if (p.pi >= 0 && meine.has(`${p.x},${p.y}`)) p = o.p = { ...p, x: p.x + 0.75, y: p.y + 0.2, haltung: 'steht', pi: -1, verdraengt: true }; // ihr Platz gehört jetzt der Gruppe: sie steht daneben
@@ -1593,7 +1593,7 @@ export function createWelt(env0) {
         if (Vf.dabei(fig) && Vf.wagen()) maleFahrzeug(g, { zeichne: { form: 'caddy', farbe: '#FFFFFF' } }, x, y + 4 * US, t, US * 1.3); // die Security hat auch einen
         F.male(g, fig, p, x, y, t, api, US); if (L.wetter.regen && (K.aussen(karteId) || imFreien(p))) F.maleSchutz(g, fig, p, x, y, US); if (p.haltung !== 'liegt') v.waten?.(p.x, p.y, US * 0.9); // ibiza:missionen: wer im Hochwasser steht, watet
         const nah = u && Math.hypot(p.x - u.x, p.y - u.y) < 7;
-        if (nah && fig.def.name && (fig.def.gesicht || fig.def.zeigName) && !(fig.lokal?.zu && trupps.some(T => von(T, 'akt')?.fig === fig)) /* aufgehalten: Da stehen die Sprechblasen */) v.label(x, y - (fig.def.gesicht ? 58 : 46) * US /* über dem echten Gesicht, nicht darauf */, fig.def.name, PAPER, 11);
+        if (nah && !namenAus && fig.def.name && (fig.def.gesicht || fig.def.zeigName) && !(fig.lokal?.zu && trupps.some(T => von(T, 'akt')?.fig === fig)) /* aufgehalten: Da stehen die Sprechblasen */) v.label(x, y - (fig.def.gesicht ? 58 : 46) * US /* über dem echten Gesicht, nicht darauf */, fig.def.name, PAPER, 11);
         if (startFig.has(fig.def.id)) zeichen(g, 'ausruf', x, y - 34 * US, t, false);
       }
       schichten('figuren', karteId, g, bildC(view, t));
