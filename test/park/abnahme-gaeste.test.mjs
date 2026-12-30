@@ -5,6 +5,10 @@ import { testWelt } from './hilfe.mjs';
 import { park } from '../../js/park/simwelt.js';
 import * as B from '../../js/park/besucher/bild.js';
 import { HOCKER } from '../../js/park/besucher/terrasse.js';
+import { frisch, waehle, wahl, punkt, fertig, S } from './hotels-hilfe.mjs';
+import { heute, schick } from '../../js/park/kueche/zettel.js';
+import polar from '../../js/park/hotels/polar.js';
+import { ZUSATZ_ORTE as ORTE } from '../../js/park/orte/index.js';
 
 const steh = (T, karte, x, y, zeit) => { T.v = T.view(karte, x, y, 3); T.welt.stelle({ zeit }); T.vor(1); T.vor(1); for (let i = 0; i < 60; i++) T.welt.takt(50); };
 const drin = (T, name) => park(T.welt.kontext()).lies('gaeste').orte.find(o => o.name === name).drin;
@@ -21,4 +25,21 @@ test('Hotelgäste: morgens ist die Schornstein-Lounge besetzt, abends nach Parks
   const T = testWelt({ wetter: 'schoen' }); let fruehstueck = 0; for (const zeit of ['07:30', '08:00', '08:30', '09:00']) { steh(T, 'park', 247, 315, zeit); fruehstueck = Math.max(fruehstueck, drin(T, 'Schornstein-Lounge')); } assert.ok(fruehstueck >= 28, `Frühstück ${fruehstueck}`);
   const abend = {}; for (const zeit of ['20:30', '21:00', '21:30']) { steh(T, 'park', 247, 315, zeit); for (const n of ['Hafenkneipe', 'Hotelbar im Hafenhotel', 'Eisbar']) abend[n] = Math.max(abend[n] ?? 0, drin(T, n)); }
   for (const n in abend) assert.ok(abend[n] >= 28, JSON.stringify(abend));
+});
+
+test('Butlerservice im Herz der Pyramide: Bad, Getränk auf den Zettel, Sakkos, Schuhe', () => {
+  const T = frisch('18:00', ['park-u-herz-der-pyramide', 14, 9]), k = () => T.welt.kontext(), los = re => { T.welt.zu(); T.welt.sprich('hotels-butler'); waehle(T, re); };
+  los(/trinken/); assert.deepEqual(heute(k()).posten.map(p => [p.n, p.e]), [['Cognac vom Butler', 14]]);
+  los(/Feines/); assert.ok(schick(k()), 'alle fein'); T.welt.zu(); T.welt.sprich('hotels-butler'); assert.ok(!wahl(T).some(t => /Feines/.test(t)));
+  los(/Schuhe/); T.vor(1); T.welt.zu(); T.welt.sprich('hotels-butler'); assert.ok(!wahl(T).some(t => /Schuhe/.test(t)), 'einmal am Tag');
+  T.welt.zu(); punkt(T, 'hotels-butlerbad'); fertig(T, 'hotels-butlerbad'); assert.equal(S(T).einmal['hotels-butlerbad'], T.welt.lage.tag);
+});
+
+test('Polarforschungsstation: In jeder der 80 Kabinen und im Funkraum hört man Funk', () => {
+  const zimmer = Object.keys(ORTE).filter(o => /^park-polarhotel-og\d\.zimmer-/.test(o)), ohne = zimmer.filter(o => !polar.orte[o]?.klang?.[0].musik); assert.equal(zimmer.length, 80); assert.deepEqual(ohne, []); assert.ok(polar.orte['park-polarhotel-og1.funkraum'].klang[0].musik.noten.some(n => n > 0));
+});
+
+test('Kassenhalle: zwei Kassen und der Gästeservice sind besetzt und nennen die Preise der Dokumente', () => {
+  const T = testWelt({ wetter: 'schoen' }); steh(T, 'park-kassen', 5, 4, '10:00'); T.welt.sprich('besucher-kasse-1'); waehle(T, /kostet/); assert.equal(T.welt.blatt.text, 'Erwachsene 59 Euro, Kinder 42, Familie 185. Jahreskarte 150. Premium Day 45 dazu, VIP 200. Parken 6.');
+  for (const id of ['besucher-kasse-2', 'besucher-service']) { T.welt.zu(); T.welt.sprich(id); assert.ok(T.welt.blatt?.text.length > 10, id); }
 });

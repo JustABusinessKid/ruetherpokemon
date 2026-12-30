@@ -2,7 +2,8 @@
 // Schlüsselbrett an der Rezeption → Wäschesack vor dem Versteck (Zettel) → Tür (Handgriff) → Abend → Bett → Nacht → Morgen → Album.
 import { wirke, gilt, hat, stellen, hhmm } from '../../ibiza/kern.js';
 import { VERSTECK, FRUEH, weckzeit, hin, zustaende } from './verstecke.js';
-import { ORT_IST as ORTE, P, HAUS, sag, uhr, bucht, ausgeschlafen, nachtVon, schreibAn } from './gemein.js';
+import { ORT_IST as ORTE, P, HAUS, sag, uhr, bucht, ausgeschlafen, nachtVon, schreibAn, fuerAlle } from './gemein.js';
+import { schick } from '../kueche/zettel.js';
 
 const IDS = Object.keys(VERSTECK), karte = id => `park-u-${id}`, KARTE = Object.fromEntries(IDS.map(id => [karte(id), id]));
 export const ALBUM = 'hotels-naechte', MORGEN = 'hotels-morgen', BUND = 'hotels-schluesselbund';
@@ -61,6 +62,19 @@ for (const id of IDS) {
 }
 function morgenOrt(K) { return Object.keys(ORTE).find(o => o.startsWith(`${K}.`) && ORTE[o].spots?.morgen); } // die Stelle steht je Versteck in einem anderen Bereich
 aktivitaeten['hotels-nickerchen'] = { form: 'dauer', name: 'Nickerchen', text: 'Eine Stunde, nur die Augen zu.', min: 60, haltung: 'liegt', wirkt: { erholung: 14, laune: 3 }, fertig: 'Eine Stunde weg. Danach weiß man kurz nicht, welcher Tag ist.' };
+
+// ---------- Butlerservice im Herz der Pyramide: Er bringt, läutet nie, und was etwas kostet, steht auf dem Eigentümerzettel ----------
+const BAD = 'hotels-butlerbad', HERZ = karte('herz-der-pyramide'), abends = k => k.l.min >= 1020 || k.l.min < 300;
+aktivitaeten[BAD] = { form: 'dauer', name: 'Ein Bad mit Butler', text: 'Achtunddreißig Grad, Schaum bis zum Rand. Er steht vor der Tür und sieht die Tür an.', ort: HERZ, min: 30, haltung: 'liegt', wirkt: stunde({ erholung: 18, laune: 9 }, 30), wenn: { einmal: BAD }, sperre: 'Heute schon gebadet. Der Butler hat den Stöpsel.',
+  ende: k => { wirke({ einmal: BAD, nass: 20, tagebuch: 'Gebadet im Herz der Pyramide. Das Handtuch war warm, bevor man daran dachte.' }, k); sag(k, 'Das Handtuch ist warm. Wie lange er es schon hält, sagt er nicht.'); } };
+STELLE[BAD] = { ort: `${HERZ}.bad`, platz: 'geraet', was: 'wanne', los: { wirkung: { komm: ['hotels-butler'], tun: { aktivitaet: BAD } } } };
+drinnen.push({ id: BAD, ort: `${HERZ}.bad`, platz: 'geraet', was: 'wanne', name: 'Wanne', zeichen: 'tropfen', wenn: { einmal: BAD }, tun: STELLE[BAD].los });
+export const BUTLER = [
+  { text: 'Ein Bad, bitte', wenn: { einmal: BAD }, sagt: 'Es ist eingelassen. Seit Sie zur Tür hereinkamen.', wirkung: hinUndLos(BAD) },
+  { text: 'Etwas zu trinken, 14 Euro', sagt: k => (abends(k) ? 'Ein Cognac, zimmerwarm. Das Glas hat er vorher angesehen, bis es sauber war.' : 'Tee, vier Minuten gezogen. Die Tasse steht so, dass der Henkel schon passt.'), wirkung: k => { schreibAn(abends(k) ? 'Cognac vom Butler' : 'Tee vom Butler', 14, VERSTECK['herz-der-pyramide'].name)(k); wirke(abends(k) ? { pegel: 8, laune: 5 } : { erholung: 4, laune: 4 }, k); } },
+  { text: 'Etwas Feines für heute Abend', wenn: k => !schick(k), sagt: 'Weinrote Sakkos, für jeden eins, gebürstet. Der Tempelsaal liegt unter Ihnen. Zurückhängen müssten Sie dort selbst, verzeihen Sie.', wirkung: fuerAlle('kueche-leihsakko') },
+  { text: 'Die Schuhe, wenn es geht', wenn: { einmal: 'hotels-schuhe' }, sagt: 'Er nimmt sie mit zwei Fingern. Zehn Minuten später kann man sich darin sehen. Einer sieht länger hinein.', wirkung: { einmal: 'hotels-schuhe', dauert: 10, laune: 5, ruf: { hotel: 1 } } },
+];
 
 const GUT = Object.fromEntries(IDS.map(id => [id, { zustand: { [VERSTECK[id].tag]: 600 } }])); // so geht der Tag nach einer langen Nacht dort
 // Der Morgen danach (Haken on.tag): Erst jetzt steht fest, was für eine Nacht es war
