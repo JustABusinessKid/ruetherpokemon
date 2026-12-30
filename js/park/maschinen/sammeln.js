@@ -7,6 +7,8 @@ import { schreibeAn } from '../kueche/zettel.js';
 import { offen, schluss, naechsterStoss, handstoss, abstich, lore, LORE_VON, loreBis, vorbei, wagen, BUCHTEN, rad, kinderFahren, spuk, spukt, fahrt, VENTILE, davor, KERBE, GITTER, SPIND, KALTROHR, KREIDE } from './takt.js';
 import { stoss } from '../bild/leben.js';
 import { ZEITEN, feuerschluss } from '../bild/licht.js';
+import { BAHNEN } from '../bahnen/plan.js';
+import { bis, faehrt, vorbei as warDa } from '../bahnen/lauf.js';
 
 const abends = k => k.l.min >= ZEITEN.feuer[1] && k.l.min < feuerschluss(schluss(k.s)); // solange die Feuerschalen brennen
 
@@ -30,6 +32,7 @@ const EINTRAEGE = [
   ['rutsche', 'Von drei bis neunundneunzig', 'Blaue Rutsche, oben eng, unten Sand.', 'In der Mini-Fabrik gibt es ein Alterslimit. Nach oben.'],
   ['rutschen', 'Messing, Blau, Rot', 'Alle drei Rutschen, unten jedes Mal Sand. Die Hose zählt mit.', 'Die Mini-Fabrik hat drei Rutschen. Eine reicht nicht.'],
   ['punkt', 'Ihr steht hier', 'Unter dem roten Punkt ist noch ein roter Punkt.', 'Am Verteilerplatz den gedruckten Plan genau ansehen.'],
+  ['kessel', 'Kessel ohne Anschluss', 'Kein Rohr, kein Kabel, kein Feuer. Der Zeiger springt trotzdem, immer wenn nebenan jemand schreit.', 'Neben der Turbinenhalle steht ein kupferner Kessel. Sein Zeiger weiß mehr als die Tafel.'],
   ['lakritz', 'Linksgewinde', 'Eine Lakritzschnecke, gewickelt wie ein Ventil.', 'Die Karte der Kohlen-Lore ganz lesen.'],
   ['kakao', 'Kakao im Schnee', 'Heizerkakao, während die Flocken auf der Lore schmelzen.', 'Bei Schnee an der Kohlen-Lore etwas Heißes bestellen.'],
   ['muenze', 'Plattgefahren', 'Eine Münze auf dem Gleis, dann kam die Kohlen-Lore. Jetzt ist sie doppelt so groß und nichts mehr wert.', 'Auf dem Gleis zwischen Kesselplatz und Drehscheibe hat jemand eine Kerbe gefeilt.'],
@@ -64,7 +67,18 @@ const gelesen = k => SCHRIFT.filter(([id]) => k.s.flags[M(`schrift-${id}`)]);
 const MUENZE = M('muenze'), KOMMT = vorbei(...KERBE); // zu diesen Minuten der Stunde rollt die Lore über die Kerbe, aus ihrem Fahrplan gerechnet
 const naechste = (ab, s) => { const tag = Math.floor(ab / 1440) * 1440; for (const t of [tag, tag + 1440]) for (let h = LORE_VON; h < loreBis(s); h += 60) for (const m of KOMMT) if (t + h + m > ab) return t + h + m; }; // nächste Durchfahrt nach dieser Urlaubsminute
 const ueberfahren = k => { const a = k.s.flags[MUENZE]; return a != null && naechste(a, k.s) < absMin(k.l); };
+// Der Kessel neben der Turbinenhalle: Von außen sieht man der Halle den Abschuss nicht an, nur dieser Zeiger zuckt (../bild/maschinen.js malt ihn). Wer stehen bleibt, erlebt den nächsten
+const KESSEL = [295, 367], GEDULD = M('kessel-schaut'), MLC = BAHNEN.mlc, amKessel = k => k.stehen().some(([x, y]) => Math.hypot(x - KESSEL[0], y - KESSEL[1]) < 4);
+function kesselwacht(k) {
+  if (!((k.s.flags[GEDULD] ?? 0) > absMin(k.l))) return; if (!amKessel(k)) { delete k.s.flags[GEDULD]; return; }
+  bis(MLC, k.l.ms, k); const v = warDa(MLC, 53); if (!faehrt(k, MLC) || !v || v.s < 0 || v.s > 5.5) return; delete k.s.flags[GEDULD]; // Meter 53: Dort reißt sich der Zug los
+  wirke(finde('kessel'), k); wirke({ laune: 4, ton: 'gas', effekt: { art: 'bebt', ms: 350 }, sagt: 'Der Zeiger springt ins Rote, der Stutzen pfeift, hinter der Mauer schreit ein ganzer Zug. Dann steht er wieder auf null.' }, k);
+}
 const stellen = [
+  stelle('kessel', KESSEL, 'Kupferner Kessel', 'lupe', null, { rede: [
+    { wenn: k => !faehrt(k, MLC), sagt: 'Ein Kessel aus Kupfer, frisch poliert. Der Zeiger liegt auf null. Volldampf fährt gerade nicht.', wahl: [{ text: 'Aha' }] },
+    { wenn: k => hatFund(k, 'kessel'), sagt: 'Der Zeiger steht auf null und tut unschuldig. Ihr wisst Bescheid.', wahl: [{ text: 'Zwinkern', wirkung: { laune: 1 } }] },
+    { sagt: 'Ein Kessel aus Kupfer. Kein Rohr hinein, kein Rohr hinaus, kein Feuer. Der Zeiger steht auf null. Daneben ein Schild: „Nicht erschrecken.“', wahl: [{ text: 'Stehen bleiben und zusehen', sagt: 'Nichts. Noch nichts.', wirkung: k => { k.s.flags[GEDULD] = Math.round(absMin(k.l) + 40); } }, { text: 'Weitergehen' }] }] }),
   ...VENTILE.map((at, n) => stelle(`ventil-${n + 1}`, davor(at), `Pfeife ${n + 1}`, 'musik', null, { tun: { wirkung: k => ventil(n, k) } })),
   stelle('kerbe', KERBE.map(Math.floor), 'Kerbe im Gleis', 'lupe', k => { const l = lore(k.l, k.s); return neu('muenze')(k) && !(l.faehrt && Math.hypot(l.x - KERBE[0], l.y - KERBE[1]) < 4); }, { rede: [
     { wenn: ueberfahren, sagt: 'Die Lore war da. Die Münze ist jetzt groß wie ein Untersetzer und dünn wie Papier.', wahl: [{ text: 'Mitnehmen', wirkung: [{ wirkung: finde('muenze') }, { wirkung: { laune: 4, flagWeg: MUENZE, ton: 'coin' } }] }] },
@@ -124,5 +138,6 @@ export default {
     [FOTOS]: { name: 'Bilder aus der Fabrikstadt', text: 'Jedes Motiv hat seinen Augenblick. Herr Blende am Kesselplatz kennt das nächste.', bild: B('d-foto'), eintraege: MOTIVE.map(m => ({ id: M(`m-${m.id}`), name: m.name, text: m.text, hinweis: m.hinweis, ...(m.geheim && { geheim: true }), von: 'Motiv im Reich der Maschinen' })),
       belohnung: [{ ab: 5, text: 'Fünf Bilder', wirkung: { sats: 400 } }, { ab: 10, text: 'Zehn Bilder', wirkung: { sats: 900, laune: 4 } }] },
   },
+  minute: kesselwacht,
   ort(k, ort) { if (ort === 'park.tor' && !offen(k.l, k.s) && !hatFund(k, 'tornacht')) wirke({ ...finde('tornacht'), laune: 2, sagt: 'Geschlossen, steht am Tor. Dann zischt es, sieben Räder drehen, und beide Flügel gehen auf. Für euch.' }, k); },
 };

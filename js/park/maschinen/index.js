@@ -1,6 +1,6 @@
 // Paket „maschinen“: das Reich der Maschinen. Setzt die Teile zusammen; Übergabe: docs/park/maschinen.md
 import bild from '../bild/maschinen.js';
-import innen from '../bild/maschinen-innen.js';
+import innen, { turbinen } from '../bild/maschinen-innen.js';
 import { M } from './hilfe.js';
 import platz from './platz.js';
 import fabrik from './fabrik.js';
@@ -19,6 +19,6 @@ const alle = f => { const l = TEILE.map(t => t[f]).filter(Boolean); return (...a
 const GRUSS = [{ wenn: { flag: M('ehrenheizer') }, r: 4, sagt: ['Ehrenheizer an Deck!', 'Glück auf, Kollegen.'], einmal: 'besuch' }, { wenn: { traegt: M('muetze') }, r: 4, sagt: ['Schichtwechsel?', 'Kollege.', 'Du bist neu, oder? Gute Mütze.'], einmal: 'tag' }];
 const figuren = liste('figuren').map(f => (f.tags?.includes(M('personal')) ? { ...f, nah: [...(f.nah || []), ...GRUSS] } : f));
 
-export default { id: 'maschinen', schichten: [bild, innen], figuren,
+export default { id: 'maschinen', schichten: [bild, innen, turbinen], figuren,
   punkte: liste('punkte'), sprueche: liste('sprueche'), ereignisse: liste('ereignisse'), sammlungen: objekt('sammlungen'), karten: objekt('karten'), dinge: objekt('dinge'), zustaende: objekt('zustaende'),
   aktivitaeten: objekt('aktivitaeten'), orte: objekt('orte'), on: { tag: alle('tag'), minute: alle('minute'), ort: alle('ort') } };

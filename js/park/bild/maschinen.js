@@ -12,6 +12,7 @@ import { hatFund, istNacht } from '../maschinen/hilfe.js';
 import { RING } from '../maschinen/gleise.gen.js';
 import { zeiten, ampel, SEITE, WECHSEL } from '../maschinen/tafeln.js';
 import { WELTEN } from '../parkapp/daten.js';
+import { abschuss } from './maschinen-innen.js';
 
 const T = 32, DOM = typeof document !== 'undefined', ORDNER = 'art/park/maschinen/', TAU = Math.PI * 2, klemm = v => Math.max(0, Math.min(1, v));
 const bild = (c, n) => { const p = `${ORDNER}${n}.png`, im = c.v?.img?.(p); if (!im) c.v?.loadImg?.(p); return im || null; };
@@ -22,7 +23,7 @@ const mitte = (g, im, x, y) => { if (im) g.drawImage(im, Math.round(x - im.width
 const hellstufe = c => Math.round(klemm((c.hell.sonne[0] + c.hell.sonne[1] + c.hell.sonne[2]) / 3 * 1.12 - 0.12) * 7);
 
 // ---------- was von Hand gedreht wird, läuft hier mit: Winkel je Teil ----------
-const Z = { ux: 0, uy: 0, ur: 1, t: 0, karussell: 0, platte: [0, 0, 0], ring: 0, oel: 0, tor: 0, torOffen: null, tempo: 0, W: null, figs: null, schlag: null, schaut: false };
+const Z = { ux: 0, uy: 0, ur: 1, t: 0, karussell: 0, platte: [0, 0, 0], ring: 0, oel: 0, klein: 0, tor: 0, torOffen: null, tempo: 0, W: null, figs: null, schlag: null, schaut: false };
 function schritt(c) {
   const dt = Math.min(0.1, Math.max(0, (c.t - Z.t) / 1000)); Z.t = c.t;
   const s = c.s, auf = offen(c.L, s), soll = torSoll(s, auf, nah(c, TOR.x, TOR.y, 8) > 0); if (Z.torOffen == null || sanft() || torHaelt(s)) Z.torOffen = soll;
@@ -31,7 +32,7 @@ function schritt(c) {
   Z.tempo += (ziel - Z.tempo) * Math.min(1, dt * 0.8); Z.karussell = (Z.karussell + Z.tempo * dt) % TAU;
   RAEDER.forEach((r, i) => { const n = rad(c.L, s, r.n); if (n > 0) Z.platte[i] = (Z.platte[i] + dt * (0.5 + Math.min(4, n) * 0.55) * (i === 1 ? -1 : 1)) % TAU; }); // läuft aus: je weniger Minuten, desto langsamer
   if (auf) Z.ring = (Z.ring + dt * (stanzt(c.L, s) != null ? 4.2 : 1.7)) % RINGLANG;
-  Z.oel = (Z.oel + dt * 0.8) % TAU;
+  Z.oel = (Z.oel + dt * 0.8) % TAU; Z.klein += dt * 0.7 * fahrt(c.L.min, schluss(s));
   const v = Math.sign(soll - Z.torOffen) * dt / TOR.sek; if (v) { Z.torOffen = klemm(Z.torOffen + v); if (Math.abs(soll - Z.torOffen) < 0.002) Z.torOffen = soll; }
   Z.tor += dt * ((auf ? 0.06 : 0) + 0.9 * (Math.sign(v) || (torHebel(s, c.L.ms) ? 1 : 0)));
 }
@@ -126,6 +127,22 @@ function rutschendeGruppe(g, c) {
   const R = Z.rutsch; if (!R) return; const gr = Math.round(Math.max(27, Math.min(40, 27 / (c.v.zoom || 1))));
   R.l.forEach((u, j) => { const q = (c.echt - R.t0 - j * FOLGT) / GLEITET; if (q < 0 || q >= 1) return; const src = `sprites/${u.id}.png`, ziel = c.v.upos?.(u) || u, a = q < 0.8 ? strecke(R.r.von, R.r.nach, (q / 0.8) ** 1.5) : strecke(R.r.nach, [ziel.x, ziel.y], (q - 0.8) / 0.2);
     if (!c.v.img(src)) return; g.save(); g.translate(Math.round(a[0] * T), Math.round(a[1] * T - 6)); g.rotate(q < 0.8 ? -0.35 + 0.1 * Math.sin(c.t / 60 + j) : 0); c.v.faceFrame(g, c.v.img(src), 0, 0, gr, u.rarity, { src }); g.restore(); });
+}
+
+// ---------- Zahnradgruppen in den Höfen und Gassen: gemalt sind sie überall, bei Fahrt drehen sie sich ----------
+const GRUPPEN = [[237.5, 314.8, 7], [281.5, 307.8, 34], [134.5, 387.8, 15], [286.5, 379.8, 83], [110.5, 270.8, 87], [137.5, 383.8, 19], [244.5, 349.8, 19], [197.5, 377.8, 36], [350.5, 379.8, 62], [165.5, 387.8, 14], [122.5, 383.8, 71], [299.5, 230.8, 7], [315.5, 276.8, 4], [133.5, 271.8, 58], [276.5, 279.8, 84], [178.5, 370.8, 59], [150.5, 335.8, 15], [296.5, 259.8, 34], [345.5, 389.8, 37], [295.5, 353.8, 2], [244.5, 339.8, 94]]; // Fuß in Feldern, Saat: „ma_raeder“ aus tools/park/v_maschinen_gassen.py dinge()
+function radgruppen(g, c) {
+  const im = bild(c, 'kleinraeder'); if (!im || fern(g, 0.3)) return;
+  const eins = (x, y, z, s, w) => { g.save(); g.translate(Math.round(x), Math.round(y)); g.rotate(w); g.drawImage(im, s * 56, z * 56, 56, 56, -28, -28, 56, 56); g.restore(); };
+  for (const [x, y, s] of GRUPPEN) if (da(c.view, x - 2, y - 2, x + 2, y + 1)) { const X = Math.floor(x * T), Y = Math.floor(y * T), w = Z.klein * (s % 2 ? 1 : -1); eins(X + 12, Y - 20, 0, s % 4, -w * 1.25 + s * 0.2); eins(X - 14, Y - 12, 1 + s % 3, s % 5, w + s * 0.4); eins(X + 16, Y + 2, 4, s % 3, -w * 1.8 + 0.2); }
+}
+
+// ---------- Kupferner Kessel neben der Turbinenhalle: Reißt sich drinnen der Zug los, springt sein Zeiger ins Rote. Angeschlossen ist nichts ----------
+const KESSEL = [9390, 11783], kesseldruck = () => { const s = abschuss(); return s == null ? 0 : s < 0.35 ? s / 0.35 : Math.max(0, 1 - (s - 0.35) / 5); };
+function kesselpfiff(g, c) { const k = da(c.view, 292, 364, 297, 370) ? kesseldruck() : 0; if (k > 0 && !sanft()) saeule(g, c, { x: 9417, y: 11738, z: 0.4 }, 'dampf', 8, 1100, 74 * k, 7, 30, 0.9 * k); } // aus dem Stutzen pfeift es kurz
+function kesselzeiger(g, c) {
+  const k = da(c.view, 292, 364, 297, 370) ? kesseldruck() : -1; if (k < 0) return; const w = Math.PI * (0.8 + 1.35 * klemm(k + (k > 0.05 && !sanft() ? 0.06 * Math.sin(c.t / 30) : 0)));
+  g.fillStyle = '#FFF6E0'; g.beginPath(); g.arc(...KESSEL, 5, 0, TAU); g.fill(); g.strokeStyle = '#D8402E'; g.lineWidth = 1.5; g.beginPath(); g.arc(...KESSEL, 4.2, Math.PI * 1.79, Math.PI * 2.22); g.stroke(); g.strokeStyle = '#28201E'; g.beginPath(); g.moveTo(...KESSEL); g.lineTo(KESSEL[0] + 4.4 * Math.cos(w), KESSEL[1] + 4.4 * Math.sin(w)); g.stroke();
 }
 
 // ---------- Leuchttafel am Verteilerplatz: Farbe der Welt, Balken und Minuten, fünf Bahnen je Seite; dieselben Zahlen wie in der Park-App. Im Dunkeln malt sie sich noch einmal
@@ -277,12 +294,12 @@ export default {
     if (!DOM) return; schritt(c); const v = c.view, a0 = g.globalAlpha;
     if (da(v, 246, 301, 265, 317)) maschine(g, c);
     if (da(v, 187, 333, 216, 371)) fabrik(g, c);
-    rutschen(g, c); leuchttafel(g, c); parkplatz(g, c); for (const r of OELSTELLEN) if (geoelt(c.L, c.s, r.n) && da(v, r.x - 2, r.y - 2, r.x + 2, r.y + 2)) dreh(g, bild(c, r.bild), r.x * T, r.y * T, (r.n & 1 ? 1 : -1) * Z.oel, r.k); if (spuk(c.s)) spukBoden(g, c); stellen(g, c); loreMalen(g, c); torFluegel(g, c); g.globalAlpha = a0;
+    radgruppen(g, c); kesselzeiger(g, c); rutschen(g, c); leuchttafel(g, c); parkplatz(g, c); for (const r of OELSTELLEN) if (geoelt(c.L, c.s, r.n) && da(v, r.x - 2, r.y - 2, r.x + 2, r.y + 2)) dreh(g, bild(c, r.bild), r.x * T, r.y * T, (r.n & 1 ? 1 : -1) * Z.oel, r.k); if (spuk(c.s)) spukBoden(g, c); stellen(g, c); loreMalen(g, c); torFluegel(g, c); g.globalAlpha = a0;
   },
   figuren(g, c) { if (DOM) { geschoben(g, c); rutschendeGruppe(g, c); } },
   kronen(g, c) {
     if (!DOM) return; const v = c.view, a0 = g.globalAlpha;
-    for (const f of [kuehltor, da(v, 238, 290, 272, 326) && abdampf, fabrikOben, stellenOben, loreRauch, torRaeder, giessdach, c.hell.dunkel > 0.05 && leuchttafel, spuk(c.s) && spukOben]) if (f) { g.globalAlpha = a0; f(g, c); }
+    for (const f of [kuehltor, da(v, 238, 290, 272, 326) && abdampf, fabrikOben, kesselpfiff, stellenOben, loreRauch, torRaeder, giessdach, c.hell.dunkel > 0.05 && leuchttafel, spuk(c.s) && spukOben]) if (f) { g.globalAlpha = a0; f(g, c); }
     g.globalAlpha = a0;
   },
   licht(c) {

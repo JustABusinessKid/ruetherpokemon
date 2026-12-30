@@ -77,6 +77,16 @@ def fabrik():
 def r15(R): return R * .15
 
 
+# ---------------------------------------------------------------- Zahnradgruppen in den Höfen (ma_raeder): ein Bogen, Zellen 56 x 56, Mitte = Drehpunkt. Zeile 0 hinten rechts (s % 4), 1-3 links (Metall s % 3, Größe s % 5), 4 vorn (s % 3)
+def kleinraeder():
+    k, d = blatt(280, 280)
+    def zelle(z, s, R, m): x, y = s * 56 + 28, z * 56 + 28; d.ellipse([x - R - 1, y - R - 1, x + R + 1, y + R + 1], fill=EISEN[4]); rad(d, x, y, R, m, w0=0.0, schattig=False)
+    for i in range(4): zelle(0, i, 17 + i, STAHL if i % 2 else MESSING)
+    for j, m in enumerate((MESSING, KUPFER, EISEN)): [zelle(1 + j, i, 20 + i, m) for i in range(5)]
+    for i, m in enumerate((KUPFER, EISEN, MESSING)): zelle(4, i, 11, m)
+    sichere("kleinraeder", k)
+
+
 # ---------------------------------------------------------------- Die Kohlen-Lore: Dampflok und Verkaufswagen in einem, von der Seite (Fahrt nach rechts) und von vorn
 def lore():
     im, d = blatt(150, 118); y = 100
@@ -266,5 +276,5 @@ def giesshalle():  # Flicken aus der gebackenen Karte der Gießhalle (Kranbahn o
 
 
 if __name__ == "__main__":
-    for f in (schaltzentrale, vorn, fabrik, lore, stellen, weiche, dinge, figuren, gleise, giesshalle):
+    for f in (schaltzentrale, vorn, fabrik, kleinraeder, lore, stellen, weiche, dinge, figuren, gleise, giesshalle):
         if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]: f()

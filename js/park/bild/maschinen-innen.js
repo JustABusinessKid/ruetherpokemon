@@ -2,7 +2,9 @@
 // Kran die Pfanne an die Rinne, das Eisen läuft hell durch das Kokillenfeld und kühlt bis zum nächsten Abstich ab. Uhr: ../maschinen/takt.js. Flicken über dem Standbild: bau.py.
 import { rnd } from '../../ibiza/kern.js';
 import { sanft, ballen, flamme, schein } from './leben.js';
-import { H, abstich, fahrt } from '../maschinen/takt.js';
+import { H, abstich, fahrt, schluss } from '../maschinen/takt.js';
+import { BAHNEN, wagenLage } from '../bahnen/plan.js';
+import { einheiten, vorbei } from '../bahnen/lauf.js';
 
 const T = 32, DOM = typeof document !== 'undefined', TAU = Math.PI * 2, klemm = v => Math.max(0, Math.min(1, v));
 const bild = (c, n) => { const p = `art/park/maschinen/${n}.png`, im = c.v?.img?.(p); if (!im) c.v?.loadImg?.(p); return im || null; };
@@ -65,4 +67,39 @@ export default {
   geht() { schlag = null; },
   boden(g, c) { if (!DOM) return; const a0 = g.globalAlpha; rinne(g, c); hammer(g, c); g.globalAlpha = a0; },
   kronen(g, c) { if (!DOM) return; const a0 = g.globalAlpha; kran(g, c); pfanne(g, c); glut(g, c); g.globalAlpha = a0; },
+};
+
+// ---------- Volldampf: Turbinensaal und Wartebereich. Kupplungen und Läufer drehen, Zeiger zittern; reißt sich ein Zug los, heulen die Turbinen auf und das Licht jagt mit ihm durch die Tore der Abschussgasse ----------
+const TURBINEN = { 'park-turbinenhalle': [[13, 3], [19, 3], [25, 3], [31, 3], [37, 3], [6, 13], [13, 13], [6, 18], [13, 18], [33, 13], [33, 17]], 'park-warte-mlc': [[4, 5], [6, 8]] }; // linkes oberes Feld je Turbine (tools/park/innen_maschinen.py)
+const TORE = Array.from({ length: 11 }, (_, i) => 145 + 128 * i), TOR_Y = [810, 922], ABRISS = 53, FREI = 101; // Tore der Abschussgasse (Punkte); Meter, an denen der Zug abgeschossen wird und die Halle verlässt
+const D = { w: 0, t: 0 }, MLC = BAHNEN.mlc;
+export const abschuss = () => { const v = vorbei(MLC, ABRISS); return v && v.s >= 0 && v.s < 9 ? v.s : null; }; // Sekunden, seit sich der letzte Zug losgerissen hat
+export const turbo = s => (s == null ? 0 : s < 1.2 ? s / 1.2 : Math.max(0, 1 - (s - 1.2) / 7)); // so viel legen die Turbinen dabei zu
+function turbine(g, c, x, y, i, an, schub) {
+  const X = x * T, Y = y * T; if (!da(c.view, x, y - 1, x + 5, y + 3)) return;
+  const cx = X + 99, cy = Y + 30; g.fillStyle = '#14101A'; g.beginPath(); g.ellipse(cx, cy, 5.5, 21, 0, 0, TAU); g.fill(); g.fillStyle = '#6E757E'; g.beginPath(); g.ellipse(cx, cy, 4.5, 20, 0, 0, TAU); g.fill();
+  g.fillStyle = '#C9D2DA'; for (let n = 0; n < 4; n++) { const w = D.w * (i % 2 ? 1 : 0.93) + n * TAU / 4 + i, q = Math.cos(w); if (Math.sin(w) > 0) g.fillRect(cx - 3, Math.round(cy + 17 * q) - 1, 6, 3); } // Kerben am Rand: Sie laufen vorn von unten nach oben
+  if (an > 0.05) { g.fillStyle = '#FFC98A'; for (let n = 0; n < 3; n++) { const q = ((D.w * 0.7 + n * 2.1 + i) % TAU) / TAU; g.globalAlpha = an * 0.34 * Math.sin(Math.PI * q); g.fillRect(X + 110, Math.round(Y + 14 + 36 * (1 - q)), 46, 3); } g.globalAlpha = 1; } // der Läufer schimmert durch die Wicklung
+  for (const [n, a] of [[17, 0.7], [30, 0.45]]) { const w = Math.PI * (0.8 + 1.4 * klemm(an * a + 0.3 * schub + an * 0.04 * Math.sin(c.t / 70 + n + i * 3))); g.fillStyle = '#E8E0C8'; g.beginPath(); g.arc(X + n + 0.5, Y + 48.5, 4, 0, TAU); g.fill(); g.strokeStyle = schub > 0.4 ? '#D8402E' : '#28201E'; g.lineWidth = 1.4; g.beginPath(); g.moveTo(X + n + 0.5, Y + 48.5); g.lineTo(X + n + 0.5 + 3.6 * Math.cos(w), Y + 48.5 + 3.6 * Math.sin(w)); g.stroke(); }
+}
+function pumpenrad(g, c) { // Speisepumpe im Wartebereich
+  if (c.karte !== 'park-warte-mlc' || !da(c.view, 7, 12, 10, 14)) return; g.save(); g.translate(266.5, 414.5); g.rotate(D.w * 0.6); g.fillStyle = '#23262C'; g.beginPath(); g.arc(0, 0, 14, 0, TAU); g.fill(); g.fillStyle = '#5B636C'; for (let i = 0; i < 6; i++) { g.rotate(TAU / 6); g.fillRect(2, -2, 11, 4); } g.fillStyle = '#C08A3E'; g.fillRect(-3, -3, 6, 6); g.restore();
+}
+function abschussgasse(g, c, an) {
+  if (c.karte !== 'park-turbinenhalle' || !da(c.view, 1, 23, 47, 32)) return;
+  const zug = einheiten(MLC).filter(z => z.meter > 30 && z.meter < FREI + 12).map(z => ({ m: z.meter, x: wagenLage(MLC, z)[0].x * T })), wartet = zug.some(z => z.m < ABRISS); g.globalCompositeOperation = 'lighter';
+  TORE.forEach((x, i) => {
+    const lauf = sanft() ? 0 : klemm(1 - ((((c.t / (wartet ? 700 : 2600)) * 14 - (10 - i)) % 14) + 14) % 14 / 3) * (wartet ? 0.8 : 0.4), blitz = Math.max(0, ...zug.map(z => (z.m < ABRISS ? 0 : z.x < x + 40 ? klemm(1 - (x - z.x) / 420) : 0))), k = an * Math.max(lauf, blitz); if (k < 0.03 || !da(c.view, x / T - 4, 22, x / T + 4, 32)) return;
+    for (const y of TOR_Y) { const s = 90 + 130 * blitz; g.globalAlpha = 0.75 * k; g.drawImage(schein(150, 205, 255), x - s / 2, y - s / 2, s, s); g.globalAlpha = Math.min(1, 1.3 * k); g.fillStyle = '#F2FAFF'; g.fillRect(x - 3, y - 6, 6, 12); }
+    if (blitz > 0.3) { g.globalAlpha = 0.5 * blitz; g.fillStyle = '#CFE8FF'; g.fillRect(x - 1, TOR_Y[0], 2, TOR_Y[1] - TOR_Y[0]); }
+  });
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+}
+export const turbinen = {
+  id: 'park-turbinen', karten: Object.keys(TURBINEN),
+  boden(g, c) {
+    if (!DOM) return; const an = fahrt(c.L.min, schluss(c.s)), schub = turbo(abschuss()), dt = Math.min(0.1, Math.max(0, (c.t - D.t) / 1000)), a0 = g.globalAlpha; D.t = c.t; if (!sanft()) D.w = (D.w + dt * an * (3.4 + 9 * schub)) % (TAU * 1000);
+    TURBINEN[c.karte].forEach(([x, y], i) => turbine(g, c, x, y, i, an, schub)); pumpenrad(g, c); g.globalAlpha = a0;
+  },
+  kronen(g, c) { if (!DOM) return; const a0 = g.globalAlpha; abschussgasse(g, c, fahrt(c.L.min, schluss(c.s))); g.globalAlpha = a0; },
 };

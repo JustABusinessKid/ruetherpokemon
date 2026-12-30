@@ -11,6 +11,7 @@ import * as leben from '../../js/park/bild/leben.js';
 import { summe, zeilen } from '../../js/park/kueche/zettel.js';
 import { zeiten, ampel } from '../../js/park/maschinen/tafeln.js';
 import { BAHNEN, bahnLage } from '../../js/park/parkapp/daten.js';
+import { turbo } from '../../js/park/bild/maschinen-innen.js';
 
 const S = T => T.welt.stand, L = T => T.welt.lage, vor = (T, min) => { for (let i = 0; i < min; i++) T.vor(1); };
 const kauf = (T, id) => { T.welt.bestelle(M(id)); for (let i = 0; i < 200 && T.welt.blatt?.art === 'warte'; i++) { T.e.t += 250; T.welt.takt(250); } for (let i = 0; i < 12; i++) { T.e.t += 250; T.welt.takt(250); } };
@@ -180,6 +181,12 @@ test('Tafeln am Verteilerplatz: der Plan führt in jede Welt, die Leuchttafel ze
   const l = zeiten(T.welt.kontext()); assert.equal(l.length, 14); for (const b of l) { const q = bahnLage(T.welt.kontext(), BAHNEN.find(x => x.id === b.id)); assert.equal(b.min, q.offen ? Math.round(q.min ?? 0) : null, b.name); assert.ok(ORTE[`park.${b.haus}`], b.haus); }
   const frei = l.filter(b => b.min != null).sort((a, b) => a.min - b.min); assert.ok(frei.length > 8, 'mittags fahren die Bahnen'); tippe(T, 'wartetafel'); waehle(T, /^Am kürzesten: /); assert.equal(S(T).flags['ziel-ort'], `park.${frei[0].haus}`);
   assert.deepEqual([null, 5, 30, 70].map(ampel), ['zu', 'gruen', 'gelb', 'rot']); uhr(T, '22:30'); assert.match(tippe(T, 'wartetafel').text, /Vierzehnmal „zu“/);
+});
+
+test('Kessel an der Turbinenhalle: Der Zeiger springt beim nächsten Abschuss von Volldampf, nur für den, der stehen bleibt', () => {
+  const T = frisch(); uhr(T, '11:00'); tippe(T, 'kessel'); waehle(T, 'Stehen bleiben und zusehen'); T.welt.zu(); let n = 0; while (!hat(T, 'kessel') && n++ < 40) T.vor(1); assert.ok(n > 0 && n < 30, `Abschuss nach ${n} Parkminuten`); assert.match(gesagt(T), /springt ins Rote/); assert.match(tippe(T, 'kessel').text, /Bescheid/);
+  const U2 = frisch(); uhr(U2, '11:00'); tippe(U2, 'kessel'); waehle(U2, 'Stehen bleiben und zusehen'); U2.welt.zu(); stell(U2, 'park', 280, 360); vor(U2, 30); assert.equal(hat(U2, 'kessel'), false, 'wer geht, sieht nichts');
+  uhr(T, '22:00'); assert.match(tippe(T, 'kessel').text, /fährt gerade nicht/); assert.deepEqual([null, 1.2, 99].map(turbo), [0, 1, 0], 'die Turbinen heulen auf und beruhigen sich');
 });
 
 test('Jeder Fund ist in dieser Datei einmal so vergeben worden, wie ein Spieler ihn bekommt', () => { // zuletzt: braucht die Tests davor
