@@ -7,7 +7,7 @@ import { aktivitaeten, knoepfe, wachen, orte, ausDemHaus } from './funk.js';
 import { buehnenleute } from './figuren.js';
 import { besatzung, punkte, planEbenen } from './zentrale.js';
 import bild, { DUNKEL } from './bild.js';
-import streife, { fahrer, mitfahren } from './streife.js';
+import streife, { fahrer, zweite, mitfahren } from './streife.js';
 import stege from './stege.js';
 
 // Wird geräumt, findet auf der Karte nichts statt: alles mit Ort draußen, dazu die Termine ohne festen Ort
@@ -18,7 +18,7 @@ const DRAUSSEN_BEI = { vater: 'hat bei der Räumung den besten Stehplatz', mutte
 
 export default {
   id: 'sicherheit',
-  figuren: [...besatzung, ...buehnenleute, ...fahrer], punkte, aktivitaeten: [...aktivitaeten, mitfahren], knoepfe, wachen, planEbenen, clean,
+  figuren: [...besatzung, ...buehnenleute, ...fahrer, ...zweite], punkte, aktivitaeten: [...aktivitaeten, mitfahren], knoepfe, wachen, planEbenen, clean,
   // Sie stehen nie auf dem Programm: lage.js löst sie aus, solange der Ablauf der Zentrale läuft. Andere Pakete fragen sie ab (docs/park/welt.md „Feste Kennungen“)
   ereignisse: [...Object.entries(EREIGNIS).map(([art, id]) => ({ id, name: ABLAEUFE[art].name, chance: 0, still: true, ...(id === RAEUMT && { sperrt: { grund: 'Räumung', orte: ['park'], ereignisse: DRAUSSEN } }) })), { id: MELDER, name: 'Rauchmelder', chance: 0, still: true }, { id: DUNKEL, name: 'Kein Strom', chance: 0, still: true, ohneStrom: true }],
   // Alle gehen: auch wer in einem anderen Paket ansteht oder Tee trinkt. Das Personal bleibt auf seinem Posten, die Bekannten sammeln sich bei Hildegard am Verteilerplatz
