@@ -10,8 +10,9 @@ import giesserei from './giesserei.js';
 import nacht from './nacht.js';
 import sammeln from './sammeln.js';
 import klang from './klang.js';
+import tafeln from './tafeln.js';
 
-const TEILE = [platz, fabrik, lore, wagen, giesserei, nacht, sammeln, klang];
+const TEILE = [platz, fabrik, lore, wagen, giesserei, nacht, sammeln, klang, tafeln];
 const liste = f => TEILE.flatMap(t => t[f] || []), objekt = f => Object.assign({}, ...TEILE.map(t => t[f] || {}));
 const alle = f => { const l = TEILE.map(t => t[f]).filter(Boolean); return (...a) => { for (const x of l) x(...a); }; };
 // Wer die Schiebermütze trägt oder Ehrenheizer ist, wird vom Personal hier wie ein Kollege gegrüßt

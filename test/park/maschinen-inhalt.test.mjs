@@ -9,6 +9,8 @@ import { LORE } from '../../js/park/maschinen/gleise.gen.js';
 import bild from '../../js/park/bild/maschinen.js';
 import * as leben from '../../js/park/bild/leben.js';
 import { summe, zeilen } from '../../js/park/kueche/zettel.js';
+import { zeiten, ampel } from '../../js/park/maschinen/tafeln.js';
+import { BAHNEN, bahnLage } from '../../js/park/parkapp/daten.js';
 
 const S = T => T.welt.stand, L = T => T.welt.lage, vor = (T, min) => { for (let i = 0; i < min; i++) T.vor(1); };
 const kauf = (T, id) => { T.welt.bestelle(M(id)); for (let i = 0; i < 200 && T.welt.blatt?.art === 'warte'; i++) { T.e.t += 250; T.welt.takt(250); } for (let i = 0; i < 12; i++) { T.e.t += 250; T.welt.takt(250); } };
@@ -162,6 +164,23 @@ test('Klang: Vom Schwungrad weg wird es auf jedem der drei Wege leiser, ohne Spr
 });
 
 test('Dampf und Flamme stehen den Bildschichten der Pakete offen (leben.js)', () => { for (const n of ['ballen', 'saeule', 'flamme', 'schein']) assert.equal(typeof leben[n], 'function', n); });
+
+test('Drei Rutschen: jede hat oben eine Stelle, setzt unten im Sand ab, und erst alle drei zusammen sind ein Fund', () => {
+  const T = frisch(); uhr(T, '11:00'); assert.equal(U.RUTSCHEN.length, 3);
+  for (const [i, r] of U.RUTSCHEN.entries()) {
+    assert.ok(nahDran(...r.aus, 0.5), `${r.name}: unten steht man frei`); assert.ok(Math.hypot(r.nach[0] - r.aus[0], r.nach[1] - r.aus[1]) < 1.3, `${r.name}: Landung am Ende der Bahn`);
+    assert.equal(hat(T, 'rutschen'), false, `nach ${i} Rutschen noch kein Fund`); tippe(T, r.id); waehle(T, 'Rutschen'); const u = T.v.st.units[0]; assert.ok(Math.hypot(u.x - r.aus[0] - 0.5, u.y - r.aus[1] - 0.5) < 1, `${r.name}: unten angekommen`); assert.equal(U.RUTSCHT.r, r); T.welt.zu();
+  }
+  assert.ok(hat(T, 'rutschen')); assert.equal(S(T).zaehler[M('gerutscht')], 3);
+});
+
+test('Tafeln am Verteilerplatz: der Plan führt in jede Welt, die Leuchttafel zeigt die Zahlen der App und schickt zur kürzesten Schlange', () => {
+  const T = frisch(); uhr(T, '12:00'); for (const [text, ort] of [['Zum Kesselplatz', 'kesselplatz'], ['In die Hafenstadt', 'hafenbecken'], ['In den Dschungel', 'tempelplatz'], ['In die Polarwelt', 'dorfplatz'], ['Zur nächsten Toilette', 'wc-ma4']]) { assert.ok(ORTE[`park.${ort}`], ort); tippe(T, 'parkplan'); waehle(T, text); assert.equal(S(T).flags['ziel-ort'], `park.${ort}`); }
+  tippe(T, 'parkplan'); waehle(T, 'Den roten Punkt abkratzen'); assert.ok(hat(T, 'punkt'));
+  const l = zeiten(T.welt.kontext()); assert.equal(l.length, 14); for (const b of l) { const q = bahnLage(T.welt.kontext(), BAHNEN.find(x => x.id === b.id)); assert.equal(b.min, q.offen ? Math.round(q.min ?? 0) : null, b.name); assert.ok(ORTE[`park.${b.haus}`], b.haus); }
+  const frei = l.filter(b => b.min != null).sort((a, b) => a.min - b.min); assert.ok(frei.length > 8, 'mittags fahren die Bahnen'); tippe(T, 'wartetafel'); waehle(T, /^Am kürzesten: /); assert.equal(S(T).flags['ziel-ort'], `park.${frei[0].haus}`);
+  assert.deepEqual([null, 5, 30, 70].map(ampel), ['zu', 'gruen', 'gelb', 'rot']); uhr(T, '22:30'); assert.match(tippe(T, 'wartetafel').text, /Vierzehnmal „zu“/);
+});
 
 test('Jeder Fund ist in dieser Datei einmal so vergeben worden, wie ein Spieler ihn bekommt', () => { // zuletzt: braucht die Tests davor
   const da = new Set(WELTEN.flatMap(T => Object.keys(T.welt.stand.alben[FUNDE] || {}))); assert.deepEqual(EINTRAEGE.map(e => e[0]).filter(id => !da.has(M(`e-${id}`))), []);

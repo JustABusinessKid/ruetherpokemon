@@ -2,7 +2,7 @@
 // prägt die kleine Fabrik eine Marke. Zu zweit teilt man sich auf, allein muss man rennen, oder man besticht Emil und Frieda mit Süßem aus der Kohlen-Lore.
 // Marken öffnen das Schaltpult am Kesselplatz (platz.js), für drei gibt es die Schiebermütze.
 import { M, B, finde, wirke, absMin, uhr } from './hilfe.js';
-import { RAEDER, NACHLAUF, STANZT, rad, alleDrei, stanzt, offen } from './takt.js';
+import { RAEDER, RUTSCHEN, RUTSCHT, NACHLAUF, STANZT, rad, alleDrei, stanzt, offen } from './takt.js';
 
 const MF = 'park.mini-fabrik', MARKEN = M('marken'), KIND = 45; // so viele Minuten dreht ein Kind für eine Süßigkeit
 const da = k => +k.s.flags[M('marke-da')] || 0;
@@ -43,7 +43,7 @@ const zahn = { id: M('aufsicht'), name: 'Frau Zahn', zeigName: true, bild: B('f-
     { sagt: 'Ein Eingang, damit keiner verloren geht. Und drei Räder, damit keiner allein gewinnt.', wahl: [
       { text: 'Wie geht das mit den Rädern?', sagt: 'Messing treibt die Pumpe, Kupfer das Karussell, Eisen den Blasebalg. Jedes läuft eine halbe Minute nach. Laufen alle drei zugleich, prägt die Fabrik eine Marke. Teilt euch auf, oder ihr rennt. Emil und Frieda drehen auch, aber nicht umsonst.', wirkung: { tagebuch: 'Mini-Fabrik: Pumpenrad, Karussellrad und Blasebalgrad müssen zugleich laufen. Emil und Frieda helfen gegen Süßes.' } },
       { text: 'Wer sind Emil und Frieda?', sagt: 'Emil steht am Eisenrad und nimmt Zuckerkohle. Frieda steht am Kupferrad und nimmt Glutdrops. Beides hat die Kohlen-Lore. Zahnarzt bin ich nicht.' },
-      { text: 'Darf ich rutschen?', sagt: 'Von drei bis neunundneunzig. Bei hundert machen wir eine Ausnahme.' }, { text: 'Danke' }] }] };
+      { text: 'Darf ich rutschen?', sagt: 'Drei Rutschen: Messing, Blau, Rot. Von drei bis neunundneunzig. Bei hundert machen wir eine Ausnahme.' }, { text: 'Danke' }] }] };
 const helfer = (id, name, bild, n, at, suess, was, text) => ({ id: M(id), name, zeigName: true, bild: B(bild), tags: ['gast', 'kind'],
   tag: [frei, { von: '09:20', ...S, at, tut: 'dreht für Süßes', als: { bewegt: 'wippt' } }, { von: '18:30', weg: true }],
   nah: [{ wenn: { hat: M(suess) }, r: 4, sagt: `Ist das ${was}?`, einmal: 'besuch' }],
@@ -61,13 +61,21 @@ const eltern = { id: M('eltern'), name: 'Eltern auf der Bank', n: 4, versatz: 12
   plausch: [['Welches ist deins?', 'Das laute.'], ['Hier gibt es nur einen Ausgang.', 'Ich weiß. Ich genieße das.'], { wenn: k => !!stanzt(k.l, k.s), zeilen: ['Die Fabrik läuft. Wer war das?', 'Unsere nicht. Unsere isst Sand.'] }],
   rede: [{ sagt: ['Sitzen. Einfach sitzen.', 'Der Kaffee ist kalt, die Kinder sind warm. Umgekehrt wäre schlimmer.', 'Vier Stunden. Wir waren noch auf keiner Bahn.'] }] };
 
+// ---------- Drei Rutschen ----------
+const RUTSCHTEXT = { rutsche: ['Vier Meter Blech, oben eng, unten Sand. Ein Schild: „Von 3 bis 99“.', 'Unten steht man auf und tut, als wäre nichts gewesen.'],
+  'rutsche-messing': ['Messing, blank gerieben von zehntausend Hosen. Flach, aber glatt.', 'Kaum Gefälle, trotzdem kein Halten. Der Sand bremst.'],
+  'rutsche-rot': ['Die kurze Rote. Steil. Ein Kind sagt: „Nicht nachdenken.“', 'Es war kein Nachdenken nötig. Es war keins möglich.'] };
+const gleiten = (r, mehr) => [{ wirkung: { versetze: { karte: 'park', at: r.aus }, zaehle: M(`auf-${r.id}`), ton: { f: 880, f2: 240, type: 'triangle', t: 0.9, g: 0.08 }, ...mehr } }, { wirkung: { zaehle: M('gerutscht') } }, { wirkung: () => { RUTSCHT.r = r; RUTSCHT.neu = true; } },
+  ...(r.id === 'rutsche' ? [{ wirkung: finde('rutsche') }] : []), { wenn: k => RUTSCHEN.every(q => k.s.zaehler?.[M(`auf-${q.id}`)]), wirkung: finde('rutschen') }];
+const rutsche = r => ({ id: M(r.id), karte: 'park', at: r.at, name: r.name, zeichen: 'hand', klein: true, wenn: auf, rede: [
+  { wenn: { wetter: ['regen', 'schnee'] }, sagt: 'Die Rutsche ist nass. Sie wird schneller, ihr werdet nasser.', wahl: [{ text: 'Trotzdem', wirkung: gleiten(r, { nass: 50, laune: 5, effekt: { art: 'spritzt', gruppe: true, n: 10 }, sagt: 'Rekordzeit. Hose hin.' }) }, { text: 'Lieber nicht' }] },
+  { sagt: RUTSCHTEXT[r.id][0], wahl: [{ text: 'Rutschen', wirkung: gleiten(r, { laune: 4, effekt: { art: 'steigt', was: 'stern', gruppe: true, n: 4 }, sagt: RUTSCHTEXT[r.id][1] }) }, { text: 'Zu alt dafür' }] }] });
+
 // ---------- Stellen ----------
 const punkte = [
   ...RAEDER.map(r => ({ id: M(`rad-${r.n}`), karte: 'park', at: [Math.floor(r.x), Math.floor(r.y)], name: r.name, zeichen: 'hand', wenn: k => auf(k) && rad(k.l, k.s, r.n) < 1.5, tun: { wirkung: andrehen(r) } })),
   { id: M('ausgabe'), karte: 'park', at: [204, 351], name: 'Marke aus der Fabrik', bild: B('d-marke-messing'), wenn: k => da(k) > 0, tun: { wirkung: NEHMEN } },
-  { id: M('rutsche'), karte: 'park', at: [203, 356], name: 'Blaue Rutsche', zeichen: 'hand', klein: true, wenn: auf, rede: [
-    { wenn: { wetter: ['regen', 'schnee'] }, sagt: 'Die Rutsche ist nass. Sie wird schneller, ihr werdet nasser.', wahl: [{ text: 'Trotzdem', wirkung: [{ wirkung: { versetze: { karte: 'park', at: [209, 360] }, nass: 50, laune: 5, zaehle: M('gerutscht'), effekt: { art: 'spritzt', gruppe: true, n: 10 }, sagt: 'Rekordzeit. Hose hin.' } }, { wirkung: finde('rutsche') }] }, { text: 'Lieber nicht' }] },
-    { sagt: 'Vier Meter Blech, oben eng, unten Sand. Ein Schild: „Von 3 bis 99“.', wahl: [{ text: 'Rutschen', wirkung: [{ wirkung: { versetze: { karte: 'park', at: [209, 360] }, laune: 4, zaehle: M('gerutscht'), effekt: { art: 'steigt', was: 'stern', gruppe: true, n: 4 }, sagt: 'Unten steht man auf und tut, als wäre nichts gewesen.' } }, { wirkung: finde('rutsche') }] }, { text: 'Zu alt dafür' }] }] },
+  ...RUTSCHEN.map(rutsche),
   { id: M('waschen'), karte: 'park', at: [199, 366], name: 'Wasserbecken', zeichen: 'tropfen', klein: true, wenn: { zustand: M('russ') }, tun: { wirkung: { ende: M('russ'), nass: 15, effekt: { art: 'spritzt', gruppe: true, n: 6 }, laune: 2 }, sagt: 'Das Wasser wird schwarz, ihr werdet hell. Ein Kind zeigt seiner Mutter, was da eben passiert ist.' } },
 ];
 
