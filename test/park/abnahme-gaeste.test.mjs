@@ -9,6 +9,8 @@ import { frisch, waehle, wahl, punkt, fertig, S } from './hotels-hilfe.mjs';
 import { heute, schick } from '../../js/park/kueche/zettel.js';
 import polar from '../../js/park/hotels/polar.js';
 import { ZUSATZ_ORTE as ORTE } from '../../js/park/orte/index.js';
+import { BAHNEN } from '../../js/park/bahnen/plan.js';
+import { kamerasVon, zustand } from '../../js/park/bild/bahnen.js';
 
 const steh = (T, karte, x, y, zeit) => { T.v = T.view(karte, x, y, 3); T.welt.stelle({ zeit }); T.vor(1); T.vor(1); for (let i = 0; i < 60; i++) T.welt.takt(50); };
 const drin = (T, name) => park(T.welt.kontext()).lies('gaeste').orte.find(o => o.name === name).drin;
@@ -42,4 +44,10 @@ test('Polarforschungsstation: In jeder der 80 Kabinen und im Funkraum hört man 
 test('Kassenhalle: zwei Kassen und der Gästeservice sind besetzt und nennen die Preise der Dokumente', () => {
   const T = testWelt({ wetter: 'schoen' }); steh(T, 'park-kassen', 5, 4, '10:00'); T.welt.sprich('besucher-kasse-1'); waehle(T, /kostet/); assert.equal(T.welt.blatt.text, 'Erwachsene 59 Euro, Kinder 42, Familie 185. Jahreskarte 150. Premium Day 45 dazu, VIP 200. Parken 6.');
   for (const id of ['besucher-kasse-2', 'besucher-service']) { T.welt.zu(); T.welt.sprich(id); assert.ok(T.welt.blatt?.text.length > 10, id); }
+});
+
+test('Onride-Kameras: an jeder großen Achterbahn stehen zwei Masten neben der Strecke, und sie blitzen, wenn ein Zug vorbeifährt', () => {
+  for (const x of ['dive', 'mlc', 'inka', 'familie', 'flug', 'eis']) { const l = kamerasVon(BAHNEN[x]); assert.equal(l.length, 2, x); assert.ok(l.every(q => Number.isFinite(q.x + q.y) && Math.hypot(q.zx, q.zy) > 0.99), x); }
+  const b = BAHNEN.inka, p = ORTE[b.ein[0]].spots.einstieg[0], T = testWelt({ wetter: 'schoen', team: ['christian'] }); T.welt.stelle({ zeit: '13:00' }); T.v = T.view(b.halle, p[0], p[1], 1); T.vor(1); zustand().blitz.clear(); T.welt.starteAkt(`${b.id}-fahrt`);
+  for (let i = 0; i < 900 && T.welt.akt; i++) { T.e.t += 250; T.welt.takt(250); for (const o of T.e.versetzt.splice(0)) T.v = T.view(o.karte, o.x, o.y, 1); } assert.deepEqual([...zustand().blitz.keys()].filter(q => q.startsWith('inka')), ['inka0', 'inka1']);
 });

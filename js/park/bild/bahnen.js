@@ -80,10 +80,21 @@ function strecke(c, b, m0, m1, w, eigen) { // was an der Strecke zwischen zwei M
   if (!w || w.karte !== c.karte || m1 <= m0 || m1 - m0 > 60) return;
   const nah = eigen || nahBei(c.view, w.x, w.y, -1);
   if (!nah && !nahBei(c.view, w.x, w.y, 6)) return;
+  b.foto.forEach((m, i) => { if (m > m0 && m <= m1) blitz.set(b.x + i, jetzt); });
   for (const [m, f] of STRECKE[b.x] || []) if (m > m0 && m <= m1) f({ eigen, x: w.x, y: w.y, rx: w.rx, ry: w.ry, stoss: (art, n, o = {}) => M.stoss(art, c.karte, o.bei?.[0] ?? w.x, o.bei?.[1] ?? w.y, n, o),
     bebt: ms => { if (nah && !sanft()) c.effekt({ art: 'bebt', gruppe: true, ms }); }, blitzt: farbe => { if (eigen && !sanft()) c.effekt({ art: 'blitzt', gruppe: true, farbe }); }, dunkel: ms => { if (eigen) { dunkelVon = jetzt; dunkelBis = jetzt + ms; } }, ton: t => { if (nah) ton(c, TON[t] || t); },
     donner: kraft => { if (nah) ton(c, { donner: { art: 'krach', kraft, drin: false } }); }, presse: () => { presse = jetzt; setTimeout0(c, 260, () => { M.stoss('funke', c.karte, PRESSE[0], PRESSE[1] + 1, 22, { weit: 1.2 }); M.stoss('dampf', c.karte, PRESSE[0], PRESSE[1] + 1, 12, { weit: 1.4 }); if (nah) { ton(c, TON.hammer); if (!sanft()) c.effekt({ art: 'bebt', gruppe: true, ms: 450 }); } }); },
     schrei: laut => { if (nah) { ton(c, TON.schrei); if (eigen) { const F = letzteFahrt; if (F) sage(c, F, F.rufe || FALL); } else rufe.push({ b, nr: w.nr, t: ['Aaaaah!', 'Huuuuiii!', 'Uaaaah!', 'Wooohooo!'][Math.floor(rnd(jetzt, 3) * 4)], bis: jetzt + 1700, laut }); } }, platsch: () => { const u = c.u; if (!eigen && u && Math.hypot(u.x - w.x, u.y - w.y) < 9) wirk(c, { nass: 25, sagt: 'Die Welle trägt bis ans Ufer. Ihr standet am Ufer.' }); } });
+}
+// Onride-Kameras: an jeder Aufnahmestelle (plan.js foto) ein Mast neben der Strecke, der zu ihr hinsieht und blitzt, wenn ein Zug vorbeifährt
+const KAMERAS = new Map(), blitz = new Map(); let DA = [];
+export const kamerasVon = b => { let l = KAMERAS.get(b.x); if (!l) KAMERAS.set(b.x, l = b.art === 'turm' ? [] : b.foto.map(m => { const w = wagenBei(b, sekBeiMeter(b, m))[0]; return { karte: w.karte, x: w.x + w.ry * 2, y: w.y - w.rx * 2, zx: -w.ry, zy: w.rx }; })); return l; };
+function maleKameras(g, c) {
+  for (const b of DA) kamerasVon(b).forEach((q, i) => {
+    if (q.karte !== c.karte || !nahBei(c.view, q.x, q.y, 3)) return; const x = Math.round(q.x * T), y = Math.round(q.y * T), R = (f, X, Y, w, h) => { g.fillStyle = f; g.fillRect(x + X, y + Y, w, h); }, lx = Math.round(q.zx * 9), ly = Math.round(q.zy * 6), seit = jetzt - (blitz.get(b.x + i) ?? -1e9);
+    R('rgba(11,16,22,.3)', -6, 10, 14, 4); R('#1E2A22', -3, -18, 6, 30); R('#7D868C', -2, -18, 3, 29); R('#1E2A22', -10, -30, 20, 14); R('#E8E2D0', -9, -29, 18, 11); R('#C0503A', -9, -21, 18, 3); R('#1E2A22', lx - 5, -28 + ly, 10, 10); R('#9FD6EA', lx - 3, -26 + ly, 6, 6); R('#FFFFFF', lx - 2, -25 + ly, 2, 2); if (jetzt % 1600 < 800) R('#FF5A4A', 6, -28, 2, 2);
+    if (seit < 320 && !sanft()) { const a = 1 - seit / 320; for (const [r, d] of [[34, 0.28], [20, 0.5], [9, 0.95]]) { g.fillStyle = `rgba(255,252,235,${(a * d).toFixed(2)})`; g.beginPath(); g.arc(x + lx, y - 23 + ly, r, 0, 7); g.fill(); } }
+  });
 }
 let rufe = [], spaeter = [];
 const setTimeout0 = (c, ms, f) => spaeter.push({ ab: jetzt + ms, f });
@@ -94,7 +105,7 @@ function takt(c, dt) {
   K.setzeGruppe(c.kx()?.gerade?.().map(t => t.akt?.reihe).find(Boolean) || null);
   for (const u of c.v.st.units) u.versteckt = !!F && F.wer.includes(u.id) && !F.fertig;
   if (F) { F.saat ??= Math.floor(c.L.ms / 1000) % 9973; if (F.stand === 'steg') { /* die Uhr der Bahn steht */ } meldungen(c, F); }
-  const da = hier(c.karte, view), frisch = minute !== k; minute = k;
+  const da = DA = hier(c.karte, view), frisch = minute !== k; minute = k;
   if (frisch) zaehleWartende(c);
   if (frisch && da.length) { const kk = c.kx(); for (const b of ALLE) if (da.includes(b) || Lauf.uhr(b)) Lauf.stelleUhr(b, Lauf.artVon(kk, b)); }
   Z = [];
@@ -216,7 +227,7 @@ export default {
   figuren(g, c) { maleVolk(g, c); maleFahrzeuge(g, c, false); for (const q of Z) if (q.eigen && hoch(q.b, q.W[0]) < 3) maleSteg(g, c, q.eigen); },
   kronen(g, c) {
     const F = eigene(c), E = Z.find(q => q.eigen), flug = E?.b.x === 'flug' && E.eigen.stand !== 'steg' && K.maleProjektion(g, E.eigen, c.view, jetzt); if (flug) K.maleSchiene(g, E.b, E.eigen, E.W);
-    maleFahrzeuge(g, c, true, flug); if (E && !flug) { K.maleDunkel(g, E.eigen, E.W, c.view, jetzt); if (E.b.x === 'eis' && E.eigen.stand !== 'steg') K.maleAdern(g, E.b, E.eigen, jetzt); } M.maleTeilchen(g, c.karte, c.view);
+    if (!flug) maleKameras(g, c); maleFahrzeuge(g, c, true, flug); if (E && !flug) { K.maleDunkel(g, E.eigen, E.W, c.view, jetzt); if (E.b.x === 'eis' && E.eigen.stand !== 'steg') K.maleAdern(g, E.b, E.eigen, jetzt); } M.maleTeilchen(g, c.karte, c.view);
     if (E && hoch(E.b, E.W[0]) >= 3) maleSteg(g, c, E.eigen);
     for (const r of rufe) { const q = Z.find(x => x.b === r.b && x.z.nr === r.nr); if (q) c.v.label(q.W[0].x * T, q.W[0].y * T - 34, r.t, '#F4E8C8', r.laut ? 15 : 12); }
     if (!F || !E || F.karte !== c.karte) return;
@@ -227,4 +238,4 @@ export default {
   licht: c => (c.hell?.dunkel > 0.05 ? Z.flatMap(q => (q.b.art === 'turm' ? [[gondelOrt(q.eigen?.z || q.z).x, gondelOrt(q.eigen?.z || q.z).y, 4, [1, 0.9, 0.6], 0.8]] : q.eigen?.dunkel ? [] : q.W.slice(0, 1).filter(w => w.karte === c.karte).flatMap(w => [[w.x + w.rx * 2.5, w.y + w.ry * 2.5, 3.4, [1, 0.92, 0.66], 0.9], ...(q.eigen ? [[w.x, w.y, 3.6, [1, 0.95, 0.85], 0.75]] : [])]))) : []),
   blick: karte => (kamera && letzteFahrt && !letzteFahrt.fertig && karteVor === karte ? kamera : null), // auch wenn Viktor die Gruppe anführt und am Ufer geblieben ist, und bis die nächste Karte steht
 };
-export const zustand = () => ({ Z, spruch, kamera, rufe, ansage, wagen: b => wagen(b) }); // Tests
+export const zustand = () => ({ Z, blitz, spruch, kamera, rufe, ansage, wagen: b => wagen(b) }); // Tests
