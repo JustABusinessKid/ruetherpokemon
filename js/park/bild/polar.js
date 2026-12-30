@@ -1,6 +1,7 @@
 // Park-Welt, Bildschicht „polar“: das bewegte Polarlicht unter der Hallendecke, Atemwolken im Schneedorf, die Klimaschleuse und das Kühlhaustor, die Stationen des Forschungslagers.
 // Das Polarlicht ist eine eigene kleine Zeichenfläche (ein Fünftel der Auflösung, elfmal je Sekunde), die der Browser weich über das Bild zieht (mix-blend-mode: screen). Sie hängt an der Decke:
 // Beim Gehen zieht sie etwas schneller vorbei als der Boden. Auf den Boden fällt ihr Schein als wandernde Farbflecke der Lichtkarte. Nichts blinkt; prefers-reduced-motion: alles steht.
+import * as Gaeste from '../besucher/bild.js';
 import * as F from '../../ibiza/figuren.js';
 import { rnd, hashStr } from '../../ibiza/kern.js';
 import { sanft } from './leben.js';
@@ -119,9 +120,11 @@ function wagen(g, c) {
 }
 // ---------- Atemwolken ----------
 const wolke = () => hol('atem', () => { const c = flaeche(24, 16), g = c.getContext('2d'); for (const [x, y, r] of [[7, 9, 5], [13, 7, 6], [18, 10, 4]]) { const v = g.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, 'rgba(255,255,255,.95)'); v.addColorStop(0.55, 'rgba(226,238,250,.7)'); v.addColorStop(0.85, 'rgba(150,178,206,.4)'); v.addColorStop(1, 'rgba(150,178,206,0)'); g.fillStyle = v; g.fillRect(0, 0, 24, 16); } return c; });
-export function koepfe(c) { // wer gerade atmet: [x, y, Blick, Seed], in Feldern
+export function koepfe(c) { // wer gerade atmet: [x, y, Blick, Seed, Gast], in Feldern
   const out = [];
   if (c.W) for (const { fig, p } of F.sichtbar(c.W, c.L, c.karte, c.view, { n: 6 })) if (out.length < 40 && (!fig.def.tags?.includes('tier') || fig.def.id === P('frost'))) out.push([p.x, p.y, p.dx < 0 ? -1 : 1, fig.seed || 0]);
+  const gast = k => { if (out.length < 90 && k.x > c.view.x0 && k.x < c.view.x1 && k.y > c.view.y0 && k.y < c.view.y1) out.push([k.x, k.y, k.p?.dx < 0 ? -1 : 1, (k.fig?.seed || 0) * 0.61, k]); }; // und alle, die sonst noch durchs Dorf laufen oder anstehen
+  if (c.karte === 'park') { for (const q of Gaeste.M.gruppen) if (q.z !== 'weg') q.koepfe.forEach(gast); for (const S of Gaeste.M.schlangen?.values() || []) S.leute.forEach(gast); }
   return out;
 }
 export const kalt = (karte, x, y) => (karte === 'park' ? x > 301 && x < 458 && y > 212 && y < 351 && !beiMaschinen(x, y) : karte === H ? x > 68 && x < 84 && y > 22 && y < 35 : false); // Dorf und Eisbar; in der Halle sind es 13 Grad, da sieht man nichts
@@ -132,7 +135,7 @@ function atem(g, c) {
     if (!kalt(c.karte, x, y)) return; const t = (c.echt / 3400 + seed * 0.37) % 1; if (t > 0.5) return;
     const k = t / 0.5, w = 18 + 26 * k; g.globalAlpha = Math.min(1, 1.25 * Math.sin(Math.PI * Math.min(1, k + 0.08))); g.drawImage(b, Math.round(x * T + dx * (weit + 13 * k) - w / 2), Math.round(y * T - hoch - 22 * k - w / 3), w, w * 0.66);
   };
-  for (const q of S.koepfe) haucht(q[0], q[1] - 0.3, q[2], q[3], 9, -3);
+  for (const q of S.koepfe) haucht(q[4]?.x ?? q[0], (q[4]?.y ?? q[1]) - 0.3, q[2], q[3], 9, -3);
   const U = (c.v?.st.units || []).filter(u => !u.down).map(u => [u, c.v.upos(u)]);
   for (const [u, p] of U) if (!U.some(([, q]) => q !== p && Math.abs(q.x - p.x) < 1.2 && p.y - q.y > 0.3 && p.y - q.y < 2)) haucht(p.x, p.y, u.dx < 0 ? -1 : 1, u.i * 1.3 + 0.4, 3, 21); // über den Rahmen hinaus, nie vor ein Gesicht
   g.globalAlpha = 1;

@@ -43,6 +43,5 @@ Firefox, 412 x 780, doppelte Auflösung, Bildzeit in ms (Median / 95 % / Höchst
 
 ## Fehlt
 
-- Atem haben die Figuren mit Namen und die Gruppe. Die Gästemenge zeichnet `besucher`; sie atmet erst, wenn dort jemand `koepfe` ergänzt.
 - Der Zugang aus dem Hotelgang bis 23 Uhr gehört `hotels`; hier wird nur das Licht danach dunkler.
 - Auf einem echten Handy ist nichts geprüft.
