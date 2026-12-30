@@ -384,7 +384,7 @@ def _plaetze(base, top, fe):
         if fe.sieht(242, 368, 258, 384): fe.ding(base, top, "bau:ma_portalkran", VB.KRAN[0], 377.0, nach=(VB.KRAN[1], 377.0))
         fe.ding(base, top, "bau:ma_lokomotive", 249.4, 388.2, seed=1); fe.leuchte(253.8, 385.2, "laterne", "warm", 2.4)
     for x, y, a in ((287.6, 371.6, "tafel"), (287.6, 376.2, "schirm")):
-        if fe.drin(x, y): fe.ding(base, top, "bau:ma_parkplan", x, y, art=a); fe.leuchte(x, y - 1.7, "schrift", "warm" if a == "tafel" else "orange", b=74, h=48)
+        if fe.drin(x, y): fe.ding(base, top, "bau:ma_parkplan", x, y, art=a); fe.leuchte(x, y - 1.7, "schrift", "warm" if a == "tafel" else "orange", b=74 if a == "tafel" else 90, h=48)
 
 
 KOHLE_ORT = (136.9, 366.4)

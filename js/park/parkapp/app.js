@@ -1,7 +1,7 @@
 // Park-Welt, Paket „parkapp“: die App selbst als Blatt der Welt (kern.js blaetter). baue rechnet je Seite ein Modell aus reinen Daten, html zeichnet es, tu führt aus,
 // was man antippt. Seiten: start, zeiten, bahn, tickets, essen, lokal, tisch, schatz, fotos, foto, chat, zettel. Dazu die Blätter der Infokarte und der Kamerafahrt.
 import { wirke } from '../../ibiza/kern.js';
-import { BAHNEN, bahn, bahnLage, LOKALE, lokal, lokalLage, speisen, WELTEN, FENSTER, st, sim, jetzt, uhr, und, euro, sag, hatKarte, gibKarte, anschreiben, parkname, parkzeiten } from './daten.js';
+import { BAHNEN, bahn, bahnLage, LOKALE, lokal, lokalLage, speisen, WELTEN, FENSTER, st, sim, jetzt, uhr, und, euro, sag, hatKarte, gibKarte, anschreiben, parkname, parkzeiten, stufe } from './daten.js';
 import * as V from '../kueche/vor.js';
 import * as Z from '../kueche/zettel.js';
 import * as F from './fenster.js';
@@ -86,7 +86,7 @@ export const tu = (k, was, wert, x) => (Object.hasOwn(TU, was) ? TU[was](k, wert
 // ---------- Bild ----------
 const kn = (esc, was, wert, text, cls = '') => `<button data-a="eigen" data-id="${was}" data-w="${esc(String(wert ?? ''))}"${cls ? ` class="${cls}"` : ''}>${text}</button>`;
 const farbe = w => WELTEN[w]?.[1] || '#5A5A62';
-const ampel = q => (!q.offen ? 'zu' : q.min == null ? '' : q.min <= 10 ? 'kurz' : q.min <= 25 ? 'mittel' : 'lang');
+const ampel = q => (!q.offen ? 'zu' : q.min == null ? '' : stufe(q.min));
 const minuten = q => (!q.offen ? 'zu' : q.min == null ? '–' : `<b>${q.min}</b> Min.`);
 const hinweis = (esc, t) => (t ? `<p class="pw-parkapp-sagt" role="status">${esc(t)}</p>` : '');
 const dranListe = (l, esc, leer) => (l.length ? `<ul class="pw-parkapp-dran">${l.map(q => `<li class="${q.da ? 'da' : ''}">${zeichen(q.art)}<span><b>${esc(q.name)}</b><small>${esc(q.text)}</small></span><em>${esc(q.wann)}</em>${kn(esc, 'weg', q.ort, 'Weg')}</li>`).join('')}</ul>` : leer);

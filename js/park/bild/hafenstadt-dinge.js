@@ -29,7 +29,7 @@ export default {
   blick: karte => (karte !== 'park' || !Z.an || (Z.an === 2 && !Z.u) ? null : Z.an === 1 ? { x: FERN.x, y: FERN.y, ...(Z.zoom && { zoom: Z.zoom }) } : { x: Z.u.x, y: Z.u.y, ...(Z.z0 && { zoom: Z.z0 }) }),
   boden(g, c) {
     blatt(g, c); if (c.karte !== 'park') return;
-    const v = c.view; if (!v || v.x1 < 128 || v.x0 > 240 || v.y1 < 90 || v.y0 > 250) return;
+    const v = c.view; if (!v || v.x1 < 128 || v.x0 > 240 || v.y1 < 90 || v.y0 > 270) return;
     const im = bogen(c); if (!im) return;
     const { L, s } = c, t = sanft() ? 0 : c.echt, a0 = g.globalAlpha;
     const q = seit(c, 'papierboot'), b = papierboot(q); if (b && inSicht(v, b[0], b[1])) { g.save(); unter(g, v); stueck(g, im, 'papierboot', b[0] - Math.sin(b[2]) * 0.6, b[1] + Math.cos(b[2]) * 0.6, { dreh: 0.12 * Math.sin(t / 600), flip: Math.cos(b[2]) < 0 }); g.restore(); }

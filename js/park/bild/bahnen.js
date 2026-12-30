@@ -3,7 +3,7 @@
 import { rnd, wirke } from '../../ibiza/kern.js';
 import { male as maleFigur } from '../../ibiza/figuren.js';
 import { fahrt } from '../sim/bahnen/index.js';
-import { ALLE, BAHNEN, ausstieg, dauer, karteBei, lage, sekBeiMeter, wagenBei, wagenLage } from '../bahnen/plan.js';
+import { ALLE, BAHNEN, ausstieg, dauer, echtzeit, karteBei, lage, sekBeiMeter, szenenZeiten, wagenBei, wagenLage } from '../bahnen/plan.js';
 import * as Lauf from '../bahnen/lauf.js';
 import * as M from '../bahnen/malen.js';
 import * as K from '../bahnen/kulisse.js';
@@ -11,6 +11,7 @@ import { FALL, PRESSE, SPRUCH, STRECKE, TON } from '../bahnen/szenen.js';
 import { schlange } from '../simwelt.js';
 import { reihe } from '../besucher/bild.js';
 import { sanft } from './leben.js';
+import { aufBahn } from '../parkapp/flug.js';
 
 const T = 32, GEMALT = new Set(['inka', 'familie', 'schweber', 'rafting', 'rundfahrt', 'grabkammern', 'wildwasser']); // dort steht schon ein Fahrzeug im gebackenen Bild
 let Z = [], minute = -1, karteVor = null, vorher = new Map(), schutz = 0; // Z: was auf dieser Karte zu sehen ist [{ b, z, W: Wagen, leer, eigen }]
@@ -121,6 +122,8 @@ function takt(c, dt) {
   rufe = rufe.filter(r => r.bis > jetzt); M.teilchenTakt(dt); dampfe(c, dt);
 }
 const blickfeld = c => { const { cam, zoom = 1 } = c.v, w = 7 / zoom, h = 13 / zoom, x = (cam?.x ?? c.u?.x * T) / T, y = (cam?.y ?? c.u?.y * T) / T; return { x0: x - w, x1: x + w, y0: y - h, y1: y + h }; };
+// Oben im Leuchtturm: eine volle Runde im Uhrzeigersinn über alle vier Welten, [Sekunde, Feld, Ausschnitt] wie bei der Kamerafahrt der App; 23 Sekunden, nirgends schneller als 27 Felder je Sekunde
+export const RUNDE = [[0, [182, 194], 0.45], [0.4, [182, 194], 0.42], [6.25, [299, 187], 0.34], [10.5, [378, 227], 0.34], [16.5, [272, 282], 0.34], [23, [182, 194], 0.42], [23.3, [182, 194], 0.45]];
 let dampfAb = 0;
 function dampfe(c, dt) { // was laufend ausgestoßen wird: Rauch der Loks, Gischt an schnellen Booten
   if ((dampfAb -= dt) > 0) return; dampfAb = 110;
@@ -129,7 +132,9 @@ function dampfe(c, dt) { // was laufend ausgestoßen wird: Rauch der Loks, Gisch
 const SCHAU = { rundfahrt: { 2: [123.7, 202.4], 3: [125.4, 179.4], 4: [154.3, 124.6], 5: [133.2, 144], 6: [144.8, 208.4], 7: [207, 196.4] }, grotte: { 1: [10, 26], 3: [9.5, 38.6], 4: [27.6, 44], 5: [35, 30], 6: [42, 12], 7: [32.6, 13] } }; // wohin man bei dieser Szene guckt: Die Kamera kommt der Stelle entgegen
 function blickpunkt(c, F, W) {
   const { b } = F, sitz = SITZ(b, F, 0)[0], w = W.filter(q => q.karte === c.karte).sort((p, q) => Math.abs(W.indexOf(p) - sitz) - Math.abs(W.indexOf(q) - sitz))[0]; if (!w || F.karte !== c.karte) return kamera; // wer hinten sitzt, ist noch in der Halle, wenn der Bug draußen ist: Dann gilt der nächste Wagen auf dieser Karte
-  if (b.art === 'turm') { const p = gondelOrt(F.z), q = klemm((F.z.ort[2] - 6) / 52), a = Math.atan2(F.z.richtung[1], F.z.richtung[0]), s = klemm((q - 0.8) * 5); return { x: p.x + Math.cos(a) * 9 * s, y: p.y + Math.sin(a) * 9 * s + 2, zoom: 1 - 0.55 * q, ohneSchilder: q < 0.6 /* unten hängt der Name des Turms genau vor den Gesichtern */ }; }
+  if (b.art === 'turm') { const p = gondelOrt(F.z), q = klemm((F.z.ort[2] - 6) / 52), a = Math.atan2(F.z.richtung[1], F.z.richtung[0]), s = klemm((q - 0.8) * 5), [, , auf, ab] = szenenZeiten(b), t = echtzeit(b, F.sek) - echtzeit(b, auf), G = { x: p.x + Math.cos(a) * 9 * s, y: p.y + Math.sin(a) * 9 * s + 2, zoom: 1 - 0.55 * q, ohneSchilder: q < 0.6 /* unten hängt der Name des Turms genau vor den Gesichtern */ };
+    if (F.stand !== 'faehrt' || F.not || F.sek <= auf || F.sek >= ab) return G; const R = aufBahn(RUNDE, t), k = klemm(Math.min(t, echtzeit(b, ab) - echtzeit(b, F.sek)) / 1.5), e = k * k * (3 - 2 * k); // bleibt sie stehen, zeigt das Bild die Gondel
+    return { x: G.x + (R.x - G.x) * e, y: G.y + (R.y - G.y) * e, zoom: G.zoom + (R.zoom - G.zoom) * e }; }
   if (F.stand === 'steg') { const p = stegPunkt(F, 0); return { x: p.x, y: p.y + 1.5, zoom: 0.95 }; }
   const v = F.tempo / 3.6 / 1.28 * 0.16, drin = c.karte !== 'park', s = SCHAU[b.x]?.[F.szene], nah = s && F.stand === 'faehrt' ? klemm((11 - Math.hypot(s[0] - w.x, s[1] - w.y)) / 5) * 0.5 : 0, sx = nah ? (s[0] - w.x) * nah : 0, sy = nah ? (s[1] - w.y) * nah : 0, z = b.art === 'schiene' ? 1 - (1 - b.zoom) * klemm((F.tempo - 8) / 34) : F.sek < 2 || drin ? 1 : b.zoom; return { x: w.x + w.rx * v + sx, y: w.y + w.ry * v + sy + (drin ? 1.8 : 2) / z, zoom: z, ohneSchilder: b.x === 'flug' && K.projektion(F.sek).a > 0.2 /* vor der Leinwand hängt kein Raumschild */ };
 }

@@ -1,6 +1,6 @@
 // Park-Welt, Paket „hafenstadt“: wie der Hafen klingt. Wellen am Becken, Musik zu jedem Akt der Abendshow, Weihnachtsmarkt, und ab und zu ruft eine Möwe. Alles erzeugt (js/audio.js), keine Dateien.
 import { rnd, wirke } from '../../ibiza/kern.js';
-import { H, WMARKT } from './hilfe.js';
+import { H, WMARKT, duft } from './hilfe.js';
 import { HIER } from '../maschinen/takt.js';
 import { rauschen as grollen, misch } from '../maschinen/klang.js';
 
@@ -29,9 +29,16 @@ export const orte = {
   'park.hansaplatz': { klang: [BAUMLIED, { rauschen: { laut: 0.22, tief: 1500, hoch: 280, welle: 0.15 } }] },
   'park.hafen': { klang: [...AKTE, WELLEN] },
 };
-/** Jede Urlaubsminute (fünf echte Sekunden) vielleicht ein Möwenruf, nur am Tag und nur, wer im Hafen steht */
+const TOR = 'park.weg-schmugglertor', riecht = art => ({ wenn: k => k.orte.has(TOR) && duft(k.s, k.l) === art });
+export const sprueche = [ // was die Familie sagt, wenn ihr am Schmugglertor die Salzluft in die Nase steigt
+  { ...riecht(0), wer: 'hildegard', sagt: 'Salzluft. Alle tief einatmen. Durch die Nase, Viktor.' }, { ...riecht(0), wer: 'christian', sagt: 'Hier riecht es nach Meer. Ein Meer hab ich gar nicht gekauft.' }, { ...riecht(0), wer: 'micha', sagt: 'Das ist kein Meer. Das ist ein Fass mit Zeitschaltuhr. Respekt.' },
+  { ...riecht(1), wer: 'viktor', sagt: 'Fisch. Endlich. Wo?' }, { ...riecht(1), wer: 'ramona', sagt: 'Wer hat denn da dran gedreht?' }, { ...riecht(2), wer: 'christian', sagt: 'Sturm aus dem Fass. Was kostet der im Monat?' }, { ...riecht(2), wer: 'daniel', sagt: 'Endlich mal Wetter, das man abstellen kann.' },
+];
+/** Jede Urlaubsminute (fünf echte Sekunden) vielleicht ein Möwenruf, nur am Tag und nur, wer im Hafen steht. Am Becken knarrt dazu, auch nachts, das Holz der Stege und Boote */
 export function minute(k) {
   if (!k.orte?.has?.('park.hafen') && !k.orte?.includes?.('park.hafen')) return;
-  const z = rnd(k.l.tag, k.l.min, 77); if (k.l.min < 390 || k.l.min > 1230 || z > 0.35) return;
+  const z = rnd(k.l.tag, k.l.min, 77), { x, y } = HIER;
+  if (z > 0.6 && x > BECKEN[0] - 10 && x < BECKEN[2] + 10 && y > BECKEN[1] - 10 && y < BECKEN[3] + 14) { const f = 74 + 40 * rnd(k.l.min, 5, 79); wirke({ ton: [{ f, f2: f * 1.35, type: 'sawtooth', t: 0.34, g: 0.02 }, { f: f * 1.3, f2: f * 0.8, type: 'sawtooth', t: 0.46, g: 0.016 }] }, k); }
+  if (k.l.min < 390 || k.l.min > 1230 || z > 0.35) return;
   const f = 1150 + 500 * rnd(k.l.min, 3, 78); wirke({ ton: Array.from({ length: 2 + (z > 0.18 ? 1 : 0) }, () => ({ f, f2: f * 0.62, type: 'sawtooth', t: 0.22, g: 0.012 })) }, k);
 }

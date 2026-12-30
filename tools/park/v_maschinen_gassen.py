@@ -13,7 +13,7 @@ NR = F.BEREICHE.index("maschinen")
 SPERREN = [(243, 384, 256, 390), (131, 360, 143, 372), (265, 311, 271, 325), (286, 369, 290, 378), (268, 381, 292, 391), (186, 333, 216, 371), (245, 300, 266, 317), (323, 281, 343, 299), (274, 222, 288, 236), (160, 253, 178, 271), VB.SCHACHT]          # Tore, Mini-Fabrik, Schaltzentrale, Schacht: von Hand
 
 # Häuser am Schacht rücken zur Seite, in der Helix steht der Kohlehaufen
-EIGEN = {633: dict(weg=True), 666: dict(weg=True), 678: dict(weg=True), 682: dict(weg=True), 638: dict(mitte=(186.7, 339.75), breit=5.2), 661: dict(mitte=(186.6, 348.3), breit=5.0, winkel=90), 673: dict(mitte=(186.2, 354.6), breit=4.4), 681: dict(mitte=(187.4, 363.6)),
+EIGEN = {633: dict(weg=True), 666: dict(weg=True), 678: dict(weg=True), 682: dict(weg=True), 697: dict(weg=True), 638: dict(mitte=(186.7, 339.75), breit=5.2), 661: dict(mitte=(186.6, 348.3), breit=5.0, winkel=90), 673: dict(mitte=(186.2, 354.6), breit=4.4), 681: dict(mitte=(187.4, 363.6)),
          680: dict(mitte=(170.2, 361.75)), 601: dict(mitte=(184.6, 327.6)), 610: dict(mitte=(173.4, 328.4)), 634: dict(mitte=(167.4, 338.75))}
 
 

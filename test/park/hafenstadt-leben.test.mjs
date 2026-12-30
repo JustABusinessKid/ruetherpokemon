@@ -18,7 +18,8 @@ import { MOTIVE } from '../../js/park/hafenstadt/motive.js';
 import { FAHREN } from '../../js/park/bild/hafenstadt.js';
 import { BAHNEN } from '../../js/park/bahnen/plan.js';
 import * as Lauf from '../../js/park/bahnen/lauf.js';
-import { spiel, H } from './hafenstadt-hilfe.mjs';
+import { existsSync } from 'node:fs';
+import { spiel, H, F } from './hafenstadt-hilfe.mjs';
 
 setSimulation(null);
 const G = gitter(KARTEN.park), gitterVon = k => (k === 'park' ? G : gitter(KARTEN[k]));
@@ -123,6 +124,7 @@ test('Fotostellen: jede liegt frei, wartet auf ihren Augenblick und kommt dann i
 test('Klang: Wellen am Becken, jeder Akt hat seine Musik, die Möwe ruft nur, wer im Hafen steht', () => {
   const T = spiel({ zeit: '11:00', x: 176.5, y: 176.5 }); T.lauf(3000); assert.ok(T.e.kulisse?.rauschen, 'keine Wellen');
   for (let i = 0; i < 30; i++) T.lauf(5000); assert.ok(T.e.toene.some(t => Array.isArray(t) && t[0].f2 < t[0].f), 'keine Möwe');
+  T.zeit('23:30'); const m = T.e.toene.length; for (let i = 0; i < 20; i++) T.lauf(5000); assert.ok(T.e.toene.slice(m).some(t => Array.isArray(t) && t.length === 2 && t[0].f2 > t[0].f), 'nachts knarrt kein Holz am Becken'); T.zeit('11:00');
   const n = T.e.toene.length; T.geh('park-info-ha', 5.5, 6.5); for (let i = 0; i < 30; i++) T.lauf(5000); assert.equal(T.e.toene.slice(n).filter(t => Array.isArray(t)).length, 0);
 });
 
@@ -213,4 +215,31 @@ test('Buden und Stände: Wenn das Schild „offen“ sagt, steht auch einer da',
   da('fischfrau', [205, 203]); da('seiler', [203, 208]); da('kartenfrau', [201, 214]); da('laternenmacher', [197, 217]);
   T.s().flags['eigentuemer-jahreszeit'] = 'wintertraum'; T.zeit('13:00'); T.lauf(5100); T.lauf(5100); T.zeit('13:36'); while (!T.da('weihnachtsmarkt')) T.lauf(5000); for (const [i, id] of ['gluehwirt', 'maronenmann', 'kerzenfrau'].entries()) da(id, BUDEN[i].wer);
   T.zeit('12:00', { tag: T.welt.lage.tag + 1 }); T.lauf(20000); const r = T.fig('taucherin'); assert.ok(Math.hypot(r.x - 181.5, r.y - 209.5) > 8, 'Rike steht nicht vor der Turmtür');
+});
+
+test('Übergang Maschinen → Hafen: Lärm leiser, Salzluft und Möwen dichter, je näher das Wasser; das Fass am Weg lässt sich verstellen und jeder riecht es', async () => {
+  const { salzig, KREISE } = await import('../../js/park/bild/hafenstadt-salz.js'), { FAESSER, duft } = await import('../../js/park/hafenstadt/hilfe.js'), { HIER } = await import('../../js/park/maschinen/takt.js'), { wellen } = await import('../../js/park/hafenstadt/klang.js');
+  const weg = [[182, 283], [176, 270], [169, 262], [162, 250], [158, 230]], nah = (l, x, y) => l.reduce((s, [a, b, k = 1]) => s + k / (3 + Math.hypot(a - x, b - y)), 0);
+  assert.ok(salzig(283) === 0 && salzig(255) === 1); const salz = weg.slice(0, 4).map(([x, y]) => nah(FAESSER, x, y)); assert.ok(salz[2] > salz[0] * 1.3 && salz[3] > salz[0] * 1.2, salz.map(v => v.toFixed(2)).join(' '));
+  assert.equal(KREISE.filter(q => q[1] > 268).length, 1); assert.equal(KREISE.filter(q => q[1] < 263).length, 4);
+  const laut = [[250, 340], [200, 300], [176, 270], [162, 250], [158, 230], [158, 208]].map(([x, y]) => { HIER.x = x; HIER.y = y; return wellen(700, {}).laut; }); for (let i = 1; i < 5; i++) assert.ok(laut[i] < laut[i - 1], `die Maschinen werden nicht leiser: ${laut}`); assert.ok(laut[5] > laut[4] * 2, `das Wasser kommt nicht: ${laut}`);
+  const nass = KARTEN.park.layouts[0].map.flatMap((r, y) => [...r].flatMap((c, x) => (c === 'W' ? [[x, y]] : []))), ufer = [[180, 269], [168, 257], [163, 251], [160, 239], [160, 227], [158, 215]].map(([x, y]) => Math.min(...nass.map(([a, b]) => Math.hypot(a - x, b - y)))); assert.ok(ufer[0] > 25 && ufer.slice(1).every(d => d < 15) && ufer[5] < 2, `der Weg folgt dem Wasser nicht: ${ufer.map(d => d.toFixed(1))}`); // Felder bis zum Kanal, vom Schmugglertor bis ans Becken
+  const T = spiel({ zeit: '11:00', x: 171.5, y: 268.5, wetter: 'schoen' }), d = () => duft(T.s(), T.welt.lage); assert.equal(d(), 0);
+  T.punkt('f-salzluft'); T.wahl(/Fisch/); assert.equal(d(), 1); assert.ok(T.album('e-salzluft')); T.punkt('f-salzluft'); assert.match(T.text(), /Sehr viel Fisch/); assert.ok(!T.kann(/Fisch/)); T.wahl(/Sturm/); assert.equal(d(), 2); T.punkt('f-salzluft'); T.wahl(/zurückdrehen/); assert.equal(d(), 0);
+  const da = paket.sprueche.filter(q => q.wenn({ orte: new Set(['park.weg-schmugglertor']), s: T.s(), l: T.welt.lage })); assert.equal(da.length, 3); assert.ok(!paket.sprueche.some(q => q.wenn({ orte: new Set(['park.hansaplatz']), s: T.s(), l: T.welt.lage })));
+});
+
+test('Rollstuhlplätze am Westkai: zwei Gäste im Rollstuhl mit Blick aufs Wasser, kein anderer steht oder läuft darauf, von Mittag bis nach der Show', async () => {
+  const { ROLLPLATZ: R } = await import('../../js/park/hafenstadt/hilfe.js'), { KAI, rollis } = await import('../../js/park/hafenstadt/show.js'), B = await import('../../js/park/besucher/bild.js');
+  const drauf = p => p.x > R[0] && p.x < R[2] && p.y + 0.375 > R[1] && p.y + 0.375 < R[3], V = { x0: 142, y0: 186, x1: 170, y1: 226 }; assert.ok(!KAI.some(([x, y]) => drauf({ x: x + 0.5, y: y + 0.5 })));
+  for (const f of rollis) for (const q of [f.bild, f.bilder.geht]) assert.ok(existsSync(new URL(`../../art/${q}.png`, import.meta.url)), q); assert.notEqual(rollis[0].bild, rollis[1].bild);
+  setSimulation(); let koepfe = 0; const fremd = [];
+  for (const zeit of ['12:00', '17:20', '19:28']) { // die laufende Menge eine Minute lang, dazu alle Figuren mit Tagesplan
+    const T = spiel({ zeit, x: 158.5, y: 200.5 }); T.v.st.objs = []; T.v.st.legend = {};
+    for (let i = 0; i < 1200; i++) { T.e.t += 33; if (i % 6 === 0) for (const e of ['boden', 'figuren']) T.v.ebene.male(e, fakeG(), V, T.e.t); T.welt.takt(33); if (i % 20) continue;
+      for (const g of B.M.gruppen) for (const k of g.koepfe) { if (Math.hypot(k.x - 154.2, k.y - 205) < 8) koepfe++; if (drauf(k)) fremd.push(`${T.welt.lage.zeit} Gast ${g.z} ${k.x.toFixed(1)}/${k.y.toFixed(1)}`); }
+      for (const o of F.sichtbar(T.welt.figuren, T.welt.lage, 'park', V, { n: 0 }, T.v.st.units)) if (drauf(o.p) && !rollis.some(f => f.id === o.fig.def.id)) fremd.push(`${T.welt.lage.zeit} ${o.fig.id} ${o.p.x.toFixed(1)}/${o.p.y.toFixed(1)}`); }
+    for (const id of ['rollplatz', 'rollplatz-2']) { const p = T.fig(id); if (zeit === '19:28') assert.ok(p && p.haltung === 'sitzt' && drauf(p), JSON.stringify(p && [p.x, p.y, p.haltung])); else if (zeit === '12:00') assert.equal(p, null); }
+  }
+  assert.ok(koepfe > 300, `${koepfe} Köpfe in der Nähe`); assert.deepEqual([...new Set(fremd)], []);
 });

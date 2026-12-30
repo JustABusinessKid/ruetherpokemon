@@ -3,7 +3,7 @@
 // bild bekommt z = { hat: im Hafenbuch, heute: heute schon benutzt, seit: Sekunden seit dem letzten Mal (Infinity), t, L, s, mal(name, x, y, { flip, gross, dreh, frei }) } und
 // malt mit z.mal aus dem Bogen (../bild/hafenstadt-dinge.js ruft es). Der Zeitpunkt steht im Merker hafenstadt-t-<id> (Urlaubs-ms, zählt wie echte ms).
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
-import { H, w, fuettere, WINTER, an } from './hilfe.js';
+import { H, w, fuettere, WINTER, an, DUFT, duft } from './hilfe.js';
 
 export const BUCH = H('entdeckungen');
 export const stempel = id => k => { k.s.flags[H(`t-${id}`)] = Math.round(k.l.ms); k.s.einmal[H(id)] = k.l.tag; };
@@ -139,6 +139,13 @@ export const FUNDE = [
     rede: [{ wenn: schon('schneemann'), sagt: 'Der Lotse schaut aufs Wasser. Jemand hat ihm eine Fahrkarte in die Hand gesteckt.' }, { sagt: 'Schnee, pappig, genug für einen. Und auf dem Poller liegt eine Mütze, die niemand vermisst.', wahl: [
       { text: 'Einen Schneemann bauen', wirkung: ja('schneemann', { dauert: 15, laune: 9, nass: 10, tagebuch: 'Am Hafen einen Schneemann gebaut. Er schaut nach Schiffen.' }), sagt: 'Drei Kugeln, eine Möhre vom Fischstand, keiner fragt, wieso der Möhren hat. Er steht mit Blick aufs Wasser. Kinder nennen ihn Lotse.' },
       { text: 'Einen Schneeball auf die Boje', chance: { basis: 0.5 }, gut: { sagt: 'Pling. Die Boje dreht sich beleidigt weg.', wirkung: ja('schneemann', { laune: 6 }) }, schlecht: { sagt: 'Der Hafenmeister hat ihn. Am Klemmbrett. Er klopft es ab und notiert die Uhrzeit.', wirkung: ja('schneemann', { laune: 5, ruf: { personal: -2 } }) } }] }] },
+  { id: 'salzluft', at: [171, 268], name: 'Fass mit Löchern', wo: 'park.weg-schmugglertor', buch: ['Seeluft, ab Fass', 'Meer, Fisch oder Sturm. Man kann drehen.', 'Kurz vor dem Hafen riecht es nach Meer. Dabei kommt erst noch ein Tor. Die Luft muss woanders herkommen.'],
+    bild: z => { z.mal('fass', -0.55, 0); if (z.seit < 1.2) { z.g.fillStyle = '#F2C94C'; z.g.fillRect(z.X - 21 + Math.round(6 * Math.sin(z.seit * 9)), z.Y - 30, 6, 4); } },
+    rede: [{ sagt: k => `Ein Fass mit lauter kleinen Löchern. Es atmet aus. ${['Salz, Tang, Urlaub.', 'Fisch. Sehr viel Fisch.', 'Sturm. Die Augen tränen, die Haare stehen quer.'][duft(k.s, k.l)]} Am Deckel sitzt ein Regler: „Meer“, „Fisch“, „Sturm“.`, wahl: [
+      { text: 'Auf „Fisch“ drehen', wenn: k => duft(k.s, k.l) !== 1, sagt: 'Zwanzig Leute bleiben stehen. Dann gehen zwanzig Leute schneller. Über euch kreisen plötzlich Möwen und machen Pläne.', wirkung: ja('salzluft', k => { k.s.flags[DUFT] = k.l.tag * 10 + 1; }, { laune: 5, ton: 'gas', tagebuch: 'Am Schmugglertor kommt die Seeluft aus einem Fass. Wir haben auf Fisch gestellt.' }, ruft('Wer war das?', [174, 266])) },
+      { text: 'Auf „Sturm“ drehen', wenn: k => duft(k.s, k.l) !== 2, sagt: 'Das Fass holt tief Luft. Dann ist es Norderney, im Februar, waagerecht. Zwei Hüte sind schon am Hansaplatz.', wirkung: ja('salzluft', k => { k.s.flags[DUFT] = k.l.tag * 10 + 2; }, { laune: 4, nass: 18, ton: 'gas', effekt: { art: 'bebt', ms: 500 } }, ruft('Mein Hut!', [174, 266])) },
+      { text: 'Auf „Meer“ zurückdrehen', wenn: k => duft(k.s, k.l) !== 0, sagt: 'Klack. Wieder Urlaub.', wirkung: ja('salzluft', k => { delete k.s.flags[DUFT]; }, { laune: 2 }) },
+      { text: 'Tief einatmen', sagt: 'Hildegard sagt immer, das ist gut für die Bronchien. Es ist auch gut für alles andere.', wirkung: ja('salzluft', { erholung: 6, laune: 2 }) }] }] },
   { id: 'wagen', at: [156, 218], name: 'Kinderwagenparkplatz', wo: 'park.info-ha', buch: ['Wagen 14', 'Quietscht, gehört keinem, will weg.', 'Vor der Information Hafen stehen sechs Kinderwagen. Einer davon hat Pläne.'],
     bild: z => { if (z.seit < 7) z.mal('wagen1', 1.6 + 3.4 * Math.sin(z.seit / 7 * Math.PI), 1.4 + 0.5 * z.seit / 7, { flip: z.seit > 3.5 }); },
     rede: [{ wenn: schon('wagen'), sagt: 'Sechs Plätze, blaues Schild. Wagen 14 hat jetzt eine Bremse. Er wirkt unterfordert.' }, { sagt: 'Kinderwagenparkplatz, sechs Plätze, gratis. Da rollt Wagen 14 los. Leer, langsam, sehr zielstrebig. Richtung Wasser.', wahl: [
@@ -149,7 +156,10 @@ let sprach = 0; const klemm = v => Math.max(0, Math.min(1, v));
 const SPRUECHE = [['Buddelschiff. Buddelschiff.', 'Kasse ist drinnen.', 'Nicht anfassen. Doch, anfassen.'], ['Plus 70 Prozent!', 'Gutes Geld!', 'Nur heute! Plus 70!'], ['Der Verkäufer spinnt!', 'Zu teuer! Viel zu teuer!', 'Kauf nix!'], ['Bitte. Danke. Bitte.', 'Sehr freundlich. Tss.', 'Nach Ihnen.']];
 
 const LICHT = { ort: 'park-leuchtturm-og1.leuchtfeuer', platz: 'leuchtfeuer' };
-export const punkte = [...FUNDE.map(F => ({ id: H(`f-${F.id}`), karte: 'park', at: F.at, name: F.name, zeichen: 'lupe', klein: true, ...(F.wenn && { wenn: F.wenn }), rede: F.rede })),
+export const punkte = [
+  { id: H('waesche'), karte: 'park', at: [191, 151], name: 'Wäscheleine', zeichen: 'lupe', klein: true, rede: [{ sagt: 'Zwei Paar orange Socken, ein rosa Kleid, eine Gardine, quer über die Gasse. Alles ist feucht, auch bei Sonne. Das liegt am Hafen, der gibt sich Mühe.' }] },
+  { id: H('stockfisch'), karte: 'park', at: [136, 175], name: 'Fische am Gestell', zeichen: 'lupe', klein: true, rede: [{ sagt: 'Zwei Reihen Fisch, kopfunter, hart wie Bretter. Daneben ein Zettel: „Der Geruch kommt von hier. Nicht von nebenan.“ Nebenan sind die Toiletten.' }] },
+  ...FUNDE.map(F => ({ id: H(`f-${F.id}`), karte: 'park', at: F.at, name: F.name, zeichen: 'lupe', klein: true, ...(F.wenn && { wenn: F.wenn }), rede: F.rede })),
   { id: H('leuchtfeuer'), ...LICHT, name: 'Leuchtfeuer', zeichen: 'lupe', rede: [{ sagt: 'Die Linse ist größer als ihr. Sie dreht sich lautlos, einmal in sechzehn Sekunden, über den ganzen Park. Daneben steht eine Kurbel.', wahl: [
     { text: 'Einmal selbst kurbeln', wirkung: w({ sammle: { [BUCH]: H('e-leuchtfeuer') } }, { laune: 10, tagebuch: 'Das Leuchtfeuer der Hafenstadt von Hand gedreht. Der ganze Park wurde einmal langsamer hell.' }, { effekt: { art: 'blitzt', farbe: '#FFF2C8', ms: 900 } }), sagt: 'Schwer, dann leicht, dann von allein. Euer Licht läuft über die Pyramide, über das Eis, über alles, was euch gehört. Unten bleibt einer stehen und schaut hoch.' },
     { text: 'Einen Hasen mit den Händen machen', wirkung: w({ sammle: { [BUCH]: H('e-leuchtfeuer') } }, { laune: 9 }), sagt: 'Über der Polarwelt hoppelt ein 80 Meter hoher Hase. Unten fängt ein Kind an zu schreien, vor Glück. Ihr macht noch ein Krokodil.' }] }] }];

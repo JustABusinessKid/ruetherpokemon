@@ -228,16 +228,16 @@ def _kohlenlore(base, top, x, y, seed=0, **o):
 KATALOG["ma_kohlenlore_wagen"] = KATALOG["ma_kohlenlore"]; KATALOG["ma_kohlenlore"] = _kohlenlore
 
 
-@ding(130, 130, 60, 112)
+@ding(150, 130, 66, 112)
 def ma_parkplan(im, d, x, y, s, art="tafel"):
-    d.polygon([(x - 34, y - 1), (x + 40, y - 1), (x + 62, y + 10), (x - 14, y + 10)], fill=SCH)
-    for q in (-36, 36): d.rectangle([x + q - 3, y - 90, x + q + 3, y], fill=EISEN[2], outline=INK); d.line([(x + q - 1, y - 88), (x + q - 1, y - 1)], fill=EISEN[0]); d.ellipse([x + q - 5, y - 97, x + q + 5, y - 87], fill=MESSING[1], outline=INK)
-    d.rectangle([x - 42, y - 82, x + 42, y - 22], fill=MESSING[2], outline=INK); d.rectangle([x - 40, y - 80, x + 40, y - 78], fill=MESSING[0]); d.rectangle([x - 37, y - 77, x + 37, y - 27], fill=CREME[0] if art == "tafel" else KOHLE[3], outline=INK)
+    b = 42 if art == "tafel" else 51; d.polygon([(x - b + 8, y - 1), (x + b - 2, y - 1), (x + b + 20, y + 10), (x - b + 28, y + 10)], fill=SCH)
+    for q in (6 - b, b - 6): d.rectangle([x + q - 3, y - 90, x + q + 3, y], fill=EISEN[2], outline=INK); d.line([(x + q - 1, y - 88), (x + q - 1, y - 1)], fill=EISEN[0]); d.ellipse([x + q - 5, y - 97, x + q + 5, y - 87], fill=MESSING[1], outline=INK)
+    d.rectangle([x - b, y - 82, x + b, y - 22], fill=MESSING[2], outline=INK); d.rectangle([x - b + 2, y - 80, x + b - 2, y - 78], fill=MESSING[0]); d.rectangle([x - b + 5, y - 77, x + b - 5, y - 27], fill=CREME[0] if art == "tafel" else KOHLE[3], outline=INK)
     if art == "tafel":                                                            # Plan des Parks: vier Welten in ihren Farben, Wege, Becken
         for P, f in (([(-34, -54), (-4, -56), (10, -46), (8, -30), (-30, -30)], ZIEGEL[1]), ([(-30, -74), (-8, -76), (-4, -58), (-34, -56)], (112, 150, 170)), ([(-5, -75), (26, -74), (32, -60), (8, -48), (-2, -57)], (98, 152, 74)), ([(12, -46), (33, -58), (34, -34), (12, -30)], (214, 228, 238))): d.polygon([(x + a, y + b) for a, b in P], fill=f, outline=INK)
         d.line([(x - 4, y - 28), (x - 6, y - 42), (x - 22, y - 44), (x - 20, y - 62), (x - 2, y - 66), (x + 16, y - 62), (x + 20, y - 46), (x - 6, y - 42)], fill=CREME[1], width=2); d.ellipse([x - 20, y - 70, x - 12, y - 64], fill=(60, 120, 150), outline=INK); d.polygon([(x + 10, y - 60), (x + 15, y - 70), (x + 20, y - 60)], fill=MESSING[0], outline=INK); d.ellipse([x - 8, y - 45, x - 2, y - 39], fill=ROT[1], outline=INK)
-    else:                                                                         # Leuchttafel: Wartezeiten als Balken
-        for i in range(5): z = y - 72 + i * 9; zeichen(d, x - 28, z + 1, ("zahnrad", "flamme", "stern", "tropfen", "frage")[i]) if i % 2 == 0 else d.rectangle([x - 31, z - 2, x - 25, z + 3], fill=GLUT[2]); d.rectangle([x - 18, z - 2, x + 32, z + 3], fill=KOHLE[1]); d.rectangle([x - 18, z - 2, x - 18 + (46, 30, 38, 14, 22)[i], z + 3], fill=((230, 92, 60), (240, 180, 70), (240, 180, 70), (110, 200, 120), (110, 200, 120))[i])
+    else:                                                                         # Leuchttafel: fünf Zeilen, Farbe der Welt, Name, Minuten; die echten malt js/park/bild/maschinen.js darüber
+        for i, (f, l, z) in enumerate((((196, 98, 45), 30, (110, 200, 120)), ((196, 98, 45), 44, (240, 180, 70)), ((43, 111, 209), 48, (110, 200, 120)), ((43, 111, 209), 46, (230, 92, 60)), ((47, 143, 78), 22, (110, 200, 120)))): q = y - 72 + i * 9; d.rectangle([x - 43, q - 1, x - 41, q + 4], fill=f); d.rectangle([x - 37, q, x - 37 + l, q + 2], fill=KOHLE[0]); d.rectangle([x + 35, q, x + 42, q + 2], fill=z)
     d.rectangle([x - 14, y - 94, x + 14, y - 82], fill=EISEN[2], outline=INK); zeichen(d, x, y - 88, "zahnrad")
 
 

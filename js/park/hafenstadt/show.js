@@ -21,23 +21,32 @@ export const ereignisse = [
 ];
 
 // Sagt die Zentrale ab (Gewitter in der Nähe, Räumung), fällt die Show auch hier aus. Ohne Simulation entscheidet das Wetter allein
+// Schließt der Park schon vor der Show oder wird er geräumt, hält hier keiner mehr einen Platz frei: abgesagt ab Parkschluss, bei einer Räumung, solange sie läuft
 export function minute(k) {
-  const { l } = k; if (l.min >= SHOWZEIT - 26 && l.min < SHOWZEIT && schluss(k.s) <= SHOWZEIT && !an(l, ZU)) return wirke({ loese: { [ZU]: Math.ceil(SHOWENDE - l.min) } }, k); // im Frühling ist um sechs Schluss: Dann stellt sich um fünf nach sieben auch keiner an
-  if (l.min < SHOWZEIT || l.min >= SHOWENDE || AUS.some(id => an(l, id))) return;
-  const S = park(k), b = S?.lies('betrieb'); if (an(l, SHOW) && !(b && b.minute >= SHOWZEIT && b.minute < SHOWENDE /* die Zentrale rechnet bis zu einer Minute voraus */ && !b.abendshow)) return;
-  const id = S?.lies('gaeste')?.raeumung ? RAEUM : b?.offen === false ? ZU : SHOWAUS;
-  wirke({ loese: { [id]: Math.ceil(SHOWENDE - l.min) }, ton: 'warn' }, k);
+  const { l } = k; if (l.min < 1050 || l.min >= 1290 || AUS.some(id => an(l, id))) return;
+  const S = park(k), b = S?.lies('betrieb'), zu = schluss(k.s), aus = (id, bis = SHOWENDE) => wirke({ loese: { [id]: Math.ceil(bis - l.min) }, ...(l.min < SHOWENDE && { ton: 'warn' }) }, k);
+  if (l.min >= SHOWZEIT - 26 && S?.lies('gaeste')?.raeumung) return aus(RAEUM, Math.max(SHOWENDE, l.min + 5));
+  if (l.min >= zu && zu <= SHOWZEIT && l.min < SHOWZEIT) return aus(ZU); // im Frühling ist um sechs Schluss: Dann stellt sich um fünf nach sieben auch keiner an
+  if (l.min < SHOWZEIT || l.min >= SHOWENDE || (an(l, SHOW) && !(b && b.minute >= SHOWZEIT && b.minute < SHOWENDE /* die Zentrale rechnet bis zu einer Minute voraus */ && !b.abendshow))) return;
+  aus(b?.offen === false ? ZU : SHOWAUS);
 }
 
-// Der Kai: 36 Leute stehen ab fünf nach sieben am Wasser, einer neben dem anderen
-export const KAI = [[154, 197], [154, 193], [155, 189], [156, 185], [159, 182], [162, 179], [166, 178], [170, 177], [174, 177], [178, 177], [186, 176], [190, 177], [194, 178], [198, 180], [201, 182], [203, 186], [205, 190], [206, 194], [207, 196], [206, 200], [206, 205], [199, 214], [195, 217], [192, 219], [188, 220], [184, 222], [178, 223], [174, 223], [170, 223], [166, 222], [162, 220], [159, 217], [156, 213], [155, 209], [154, 205], [154, 201]];
+// Der Kai: 35 Leute stehen ab fünf nach sieben am Wasser, einer neben dem anderen, und zwei haben ihren Platz auf den Rollstuhlplätzen am Westkai (hilfe.js: ROLLPLATZ; auch das Publikum lässt sie frei, ../besucher/bild.js)
+export const KAI = [[154, 197], [154, 193], [155, 189], [156, 185], [159, 182], [162, 179], [166, 178], [170, 177], [174, 177], [178, 177], [186, 176], [190, 177], [194, 178], [198, 180], [201, 182], [203, 186], [205, 190], [206, 194], [207, 196], [206, 200], [206, 205], [199, 214], [195, 217], [192, 219], [188, 220], [184, 222], [178, 223], [174, 223], [170, 223], [166, 222], [162, 220], [159, 217], [156, 213], [155, 209], [154, 201]];
 const BUMMEL = ['park.weg-teergasse-1', 'park.weg-ankergasse-1', 'park.weg-seitengasse-hafenstadt-1-3', 'park.weg-schmugglertor-3', 'park.hansaplatz', 'park.weg-netzmachergasse-1'];
 const dazu = (tut, bewegt) => ({ von: '05:30', ort: 'park.hafenbecken', vorrang: true, at: [...KAI] /* je Eintrag eine eigene Liste: figuren.js zählt die Plätze je Liste */, tut, ...(bewegt && { als: { bewegt } }) });
-export const zuschauer = { id: H('zuschauer'), n: 36, versatz: 8, tags: ['besucher'], name: 'Zuschauer',
-  tag: [{ von: '05:30', weg: true }, { von: '17:30', runde: BUMMEL, takt: 9, tut: 'bummelt durch den Hafen' }, { von: '21:30', weg: true }, { ...dazu('schaut aufs Wasser', 'jubelt'), wenn: { ereignis: H('akt-finale') } }, { ...dazu('hält die Kapuze fest', 'winkt'), wenn: { ereignis: H('akt-sturm') } }, { ...dazu('schaut aufs Wasser'), wenn: { ereignis: [EINLASS, SHOW] } }],
+export const zuschauer = { id: H('zuschauer'), n: 35, versatz: 8, tags: ['besucher'], name: 'Zuschauer',
+  tag: [{ von: '05:30', weg: true }, { von: '17:30', runde: BUMMEL, takt: 9, tut: 'bummelt durch den Hafen' }, { von: '21:30', weg: true }, { ...dazu('schaut aufs Wasser', 'jubelt'), wenn: { ereignis: H('akt-finale') } }, { ...dazu('hält die Kapuze fest', 'winkt'), wenn: { ereignis: H('akt-sturm') } }, { ...dazu('schaut aufs Wasser'), wenn: { ereignis: [EINLASS, SHOW] } }, { von: '05:30', weg: true, vorrang: true, wenn: { ereignis: RAEUM } }],
   nah: [{ wenn: { ereignis: EINLASS }, r: 2, einmal: 'tag', sagt: 'Hier vorn wird man nass. Deswegen steh ich hier.' }],
   plausch: [{ wenn: { ereignis: EINLASS }, zeilen: ['Geht das Licht vom Turm wirklich aus?', 'Um halb acht. Ganz aus.', 'Und wenn jetzt ein Schiff kommt?', 'Kommt ja. Über die Häuser.'] }, { wenn: { ereignis: SHOW }, zeilen: ['Ist das echtes Wasser?', 'Frag meine Brille.'] }],
   rede: [{ wenn: { ereignis: SHOW }, sagt: 'Psst. Gleich kommt mein Lieblingsteil. Ich kenn ihn nicht. Aber gleich kommt er.' }, { sagt: ['Um halb acht geht der Leuchtturm aus. Dann ruft der Alte den Sturm, und dann kommt er. Jeden Abend. Pünktlich.', 'Wir waren gestern schon da. Gestern standen wir hinten. Man lernt.'] }] };
+
+// Zwei Gäste im Rollstuhl, von der Seite gemalt und mit Blick aufs Wasser (art/park/hafenstadt/bogen.py). Danach, bei Gewitter und wenn abgesagt ist, sitzen sie im Trockenen: Die Hafenkneipe liegt gleich nördlich
+const KNEIPE = { ort: 'park-hafenkneipe.gastraum', haltung: 'sitzt', tut: 'wärmt sich die Hände am Glas' }, SATZ = ['Zwei Plätze, blau markiert, erste Reihe, jeden Abend frei. Wer sich draufstellt, bekommt einen Blick von mir. Der reicht.', 'Vorn wird man nass. Ich hab Bremsen, keine Ausrede.'];
+export const rollis = [[H('rollplatz'), 'rolli-1', [154, 204], [4, 8]], [H('rollplatz-2'), 'rolli-2', [154, 206], [7, 8]]].map(([id, bild, kai, innen], i) => ({ id, tags: ['besucher'], name: 'Gast in der ersten Reihe', bild: `park/hafenstadt/${bild}`, bilder: { geht: `park/hafenstadt/${bild}-links` },
+  tag: [{ von: '05:30', weg: true }, { von: `17:3${i * 2}`, ort: 'park.hafenbecken', at: kai, haltung: 'sitzt', tut: 'hat den besten Platz am Becken' }, { von: `19:5${i * 2}`, ...KNEIPE, at: innen }, { von: '21:30', weg: true },
+    { von: '05:30', weg: true, vorrang: true, wenn: { ereignis: [RAEUM, ZU] } }, { von: '05:30', ...KNEIPE, at: innen, vorrang: true, wenn: GEWITTER }],
+  rede: [{ wenn: { ereignis: SHOW }, sagt: 'Psst. Erste Reihe.' }, { wenn: { tut: KNEIPE.tut }, sagt: 'Der beste Platz ist der am Wasser. Der zweitbeste ist der, an dem es nicht spritzt.' }, { sagt: [SATZ[i], 'Alle stehen sich die Beine in den Bauch und suchen einen Stuhl. Ich hab meinen dabei.'] }] }));
 
 const stumm = id => ({ nummer: H(id), wenn: () => false, rede: [{ sagt: 'Schauen.' }] }); // ein Akt ohne Gespräch: Es öffnet sich nichts, aber sein Name steht unter dem Balken
 const nass = n => ({ nass: n });

@@ -191,6 +191,20 @@ def sturmwind(d, winter=False):
     d.line((19, 15, 25, 16), fill=HOLZ[0]); d.rectangle((24, 13, 26, 16), fill=HOLZ[1])
     if winter: d.rectangle((9, 16, 22, 18), fill=(176, 59, 43)); d.rectangle((19, 18, 21, 24), fill=(176, 59, 43))
 figur('sturmwind', sturmwind); figur('sturmwind-winter', lambda d: sturmwind(d, True))
+def rolli(jacke, hose, haar, mutze=None, decke=None):  # Gast im Rollstuhl von der Seite, Blick nach rechts zum Wasser: Kopf, Rumpf, gebeugte Beine auf dem Fußbrett, großes Rad mit Speichen, kleines vorn
+    HA, ME, RE = (246, 201, 168), (150, 158, 170), (44, 46, 54)
+    def f(d):
+        d.rectangle((3, 9, 7, 10), fill=RE); d.rectangle((6, 10, 7, 21), fill=ME); d.rectangle((8, 11, 15, 20), fill=jacke)  # Schiebegriff, Lehne, Rumpf
+        d.rectangle((9, 1, 17, 10), fill=HA); d.rectangle((9, 1, 11, 8), fill=haar); d.rectangle((9, 1, 17, 3), fill=haar); d.rectangle((16, 5, 16, 6), fill=INK); d.rectangle((18, 6, 18, 7), fill=HA); d.point((17, 9), fill=(196, 110, 96))
+        if mutze: d.rectangle((8, 1, 17, 3), fill=mutze); d.rectangle((8, 3, 18, 4), fill=tuple(min(255, c + 60) for c in mutze))
+        d.rectangle((9, 18, 22, 21), fill=hose); d.rectangle((20, 20, 23, 26), fill=hose); d.rectangle((20, 26, 26, 28), fill=(70, 48, 36))  # Oberschenkel, Unterschenkel, Schuhe
+        if decke: d.rectangle((13, 16, 23, 22), fill=decke); [d.line((13, y, 23, y), fill=tuple(int(c * 0.76) for c in decke)) for y in (18, 21)]
+        d.rectangle((11, 12, 13, 17), fill=tuple(int(c * 0.78) for c in jacke)); d.rectangle((13, 16, 18, 17), fill=tuple(int(c * 0.78) for c in jacke)); d.rectangle((19, 16, 20, 17), fill=HA)  # Arm
+        d.line((23, 22, 27, 29), fill=ME); d.rectangle((23, 29, 29, 30), fill=ME); d.ellipse((21, 27, 24, 30), fill=RE)  # Fußbrett, kleines Rad
+        d.ellipse((2, 15, 17, 30), outline=RE, width=2); [d.line((9.5 - x, 22.5 - y, 9.5 + x, 22.5 + y), fill=(206, 212, 222)) for x, y in ((5, 0), (0, 5), (4, 4), (4, -4))]; d.rectangle((8, 21, 11, 24), fill=ME)
+    return f
+for n, a in (('rolli-1', dict(jacke=(200, 64, 47), hose=(39, 64, 95), haar=(196, 200, 208), decke=(240, 206, 110))), ('rolli-2', dict(jacke=(59, 142, 122), hose=(70, 74, 96), haar=(92, 58, 36), mutze=(47, 93, 140)))):
+    figur(n, rolli(**a)); Image.open(f'art/park/hafenstadt/{n}.png').transpose(Image.FLIP_LEFT_RIGHT).save(f'art/park/hafenstadt/{n}-links.png', optimize=True)
 def kater(d):
     F, G2 = (226, 146, 70), (190, 110, 46)
     d.ellipse((7, 17, 24, 29), fill=F); [d.line((x, 18, x - 1, 24), fill=G2) for x in (12, 16, 20)]; d.arc((20, 10, 30, 27), 270, 90, fill=F, width=2); d.ellipse((5, 7, 18, 19), fill=F); d.polygon(((5, 10), (6, 3), (10, 8)), fill=F); d.polygon(((13, 8), (17, 3), (18, 10)), fill=F); d.ellipse((8, 13, 15, 18), fill=(250, 240, 226)); d.point((9, 12), fill=INK); d.point((14, 12), fill=INK); d.point((11, 14), fill=(220, 100, 110)); d.rectangle((9, 28, 12, 30), fill=F); d.rectangle((19, 28, 22, 30), fill=F); d.rectangle((13, 10, 17, 13), fill=INK); d.line((6, 8, 17, 10), fill=INK)
