@@ -4,6 +4,7 @@
 import { hhmm, minuten, rnd, hashStr, wirke, karte as speisen } from '../../ibiza/kern.js';
 import { park, offen as imPark, parkuhr } from '../simwelt.js';
 import { stand, schreibeAn } from './zettel.js';
+import { heute, mittag, LADENTAG, STANDTAG } from '../oeffnung.js';
 
 const BILD = 'park/kueche/';
 // Karten mit diesen Merkmalen bucht zettel.js auf den Eigentümerzettel, egal aus welchem Paket: je Kopf (Essen, Getränke) oder je Stück (Ware, Minibar)
@@ -19,7 +20,8 @@ export const und = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} und ${l.at
 // ---------- Öffnungszeiten ----------
 const spanne = z => (typeof z === 'string' ? z.split(' bis ') : z).map(minuten);
 export const betrieb = (k, l) => sim(k, 'betrieb')?.betriebe?.[l.sim] ?? null;
-export const zeiten = (k, l) => (l.eigeneZeiten ? null : betrieb(k, l)?.zeiten)?.map(spanne) ?? l.zeiten.map(spanne); // Christian darf sie im Leitstand ändern
+const wagen = l => !!l.mit || l.sim === 'kohlenlore'; // mobile Stände
+export const zeiten = (k, l) => (wagen(l) ? mittag() : (l.eigeneZeiten ? null : betrieb(k, l)?.zeiten)?.map(spanne) ?? heute(l.sim, l.zeiten.map(spanne))); // Christian darf sie im Leitstand ändern, das Jahresrad auch
 const imDienst = (k, l) => zeiten(k, l).some(([a, b]) => k.l.min >= a && k.l.min < b);
 /** Hat das Lokal offen? { offen, grund } (grund: ein Satz für den Spieler) */
 export function lage(k, l) {
@@ -67,7 +69,7 @@ function figur(l, p) {
   const id = p.karte || `kueche-${l.id}`, zu = p.zu || 'Kommen Sie wieder, dann koche ich auch für Sie.', bedient = p.dienst !== 'kueche';
   const wahl = [...(p.wahl || []), ...(bedient ? [{ text: 'Die Karte, bitte.', tun: { karte: id } }, { text: 'Was empfehlen Sie?', sagt: k => empfehlung(k, l, id) }, { text: 'Was ist da drin?', sagt: k => drin(k, l, id) },
     ...(l.abholung && !p.karte ? [VORBESTELLEN(l)] : [])] : [])];
-  return { id: `kueche-${l.id}-${p.k}`, name: p.name, ...(p.n && { n: p.n }), ...(p.luft && { luft: p.luft }), ...(p.bild ? { bild: BILD + p.bild } : { look: { kurz: false, ...p.look } }), tags: ['personal', ...(bedient ? ['kellner', `kueche-d-${l.id}`] : ['kueche-koch']), ...(p.tags || [])], versatz: 0, zeigName: true, tag: dienst(l, p),
+  return { id: `kueche-${l.id}-${p.k}`, name: p.name, ...(p.n && { n: p.n }), ...(p.luft && { luft: p.luft }), ...(p.bild ? { bild: BILD + p.bild } : { look: { kurz: false, ...p.look } }), tags: ['personal', ...(bedient ? ['kellner', `kueche-d-${l.id}`] : ['kueche-koch']), ...(p.tags || [])], versatz: 0, zeigName: true, tag: dienst(l, p), anker: wagen(l) ? STANDTAG : LADENTAG(l.sim, l.zeiten.map(spanne)),
     ...(p.nah && { nah: [].concat(p.nah).map(n => (typeof n === 'string' ? { r: 3, wenn: k => lage(k, l).offen, sagt: n } : n)) }), ...(p.plausch && { plausch: p.plausch }),
     rede: [...(p.rede || []), ...(p.immer ? [] : [{ wenn: k => !lage(k, l).offen, sagt: k => `${lage(k, l).grund} ${zu}` }]), { sagt: p.sagt, ...(wahl.length && { wahl }) }, ...(p.weiter || [])] };
 }
@@ -92,14 +94,14 @@ export function lokal(l) {
   const id = `kueche-${l.id}`, gast = l.personal.find(p => p.dienst !== 'kueche'), offen = k => lage(k, l).offen, zu = k => l.zu?.(k) || lage(k, l).grund;
   const K = { name: l.name, text: l.text, warte: l.warte ?? 2.5, ruf: 'kueche', wo: l.name, ...ZETTEL, warteText: l.warteText || 'Der Bon hängt in der Küche.' };
   const M = l.mobil && { ...l, id: `${l.id}-mobil`, zeiten: MITTAG, eigeneZeiten: true, mit: l, abholung: null };
-  const wagen = (stellen, karte, name, offen, zu) => stellen.flatMap((s, i) => [{ id: `${karte}-s${i}`, name, zeichen: 'teller', ...s, wenn: offen, tun: { karte } }, { id: `${karte}-z${i}`, name, zeichen: 'teller', klein: true, ...s, wenn: k => !offen(k), ohneMerk: true, rede: [{ sagt: k => `Der Wagen ist verriegelt. ${zu(k)}` }] }]);
+  const staende = (stellen, karte, name, offen, zu) => stellen.flatMap((s, i) => [{ id: `${karte}-s${i}`, name, zeichen: 'teller', ...s, wenn: offen, tun: { karte } }, { id: `${karte}-z${i}`, name, zeichen: 'teller', klein: true, ...s, wenn: k => !offen(k), ohneMerk: true, rede: [{ sagt: k => `Der Wagen ist verriegelt. ${zu(k)}` }] }]);
   return { l,
     orte: { ...(l.theke && { [l.theke]: { offen, zu, zugang: l.zugang, klang: l.klangOrt ? null : l.klang } }), ...(l.klangOrt && { [l.klangOrt]: { klang: l.klang } }),
       ...(l.raum && { [l.raum]: { klang: l.klangOrt === l.raum || l.theke === l.raum ? l.klang : null, zugang: [{ wenn: { ohne: 'nass' }, sonst: 'Halt, ihr tropft alles voll. Erst trocken werden, dann essen. In den Toiletten nebenan ist es warm.', ...(gast && { wer: `${id}-${gast.k}` }) }] } }) },
     karten: {
       [id]: { ...K, ...(l.theke && { ort: l.theke }), ...(l.sitzt && { isst: { ort: l.sitzt[0], platz: l.sitzt[1] } }), ...(l.bringt !== false && gast && { bringt: [`kueche-d-${l.id}`] }), ...l.karte, posten: l.posten },
       ...(l.mobil && { [`${id}-mobil`]: { ...K, name: l.mobil.name, text: `Kleine Karte, gleiche Küche: ${l.name}.`, warte: 1, posten: l.mobil.posten.map(q => l.posten.find(p => p.id === `kueche-${q}`)).map(p => ({ ...p, id: p.id.replace('kueche-', 'kueche-m-') })) } }) },
-    punkte: [...(l.theke ? l.stellen.map((s, i) => ({ id: `${id}-k${i}`, name: s.name || l.name, zeichen: l.glas ? 'glas' : 'teller', klein: i > 0, ...s, tun: { karte: id } })) : wagen(l.stellen, id, l.name, offen, zu)), ...(M ? wagen(l.mobil.stellen, `${id}-mobil`, l.mobil.name, k => lage(k, M).offen, k => lage(k, M).grund) : []),
+    punkte: [...(l.theke ? l.stellen.map((s, i) => ({ id: `${id}-k${i}`, name: s.name || l.name, zeichen: l.glas ? 'glas' : 'teller', klein: i > 0, ...s, tun: { karte: id } })) : staende(l.stellen, id, l.name, offen, zu)), ...(M ? staende(l.mobil.stellen, `${id}-mobil`, l.mobil.name, k => lage(k, M).offen, k => lage(k, M).grund) : []),
       ...(l.topf ? [topf(l)] : []), ...(l.kuehl ? [kuehlzelle(l)] : []), ...(l.punkte || [])],
     figuren: [...l.personal.map(p => figur(l, p)), ...(M ? l.mobil.leute.map((p, i) => figur(M, { k: i, ...l.mobil.stellen[i], tut: 'verkauft vom Wagen', zu: `Drinnen gibt es alles auch, größer und im Sitzen: ${l.name}.`, ...p })) : [])],
     anhang: l.personal.filter(p => p.felder).map(p => aufstellung(l, p)) };

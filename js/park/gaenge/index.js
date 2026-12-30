@@ -1,6 +1,7 @@
 // Paket gaenge: hinter den Kulissen, 6 m unter dem Park (docs/park/gaenge.md). Zutritt, Streifen, Lifte mit Hubzeit, Brandtore, Kart fahren, Räume, Röntgenblick, Plan-Ebenen
 import { wirke } from '../../ibiza/kern.js';
-import { parkuhr } from '../simwelt.js';
+import { parkuhr, oeffnet, schluss } from '../simwelt.js';
+import { uhrwort } from '../oeffnung.js';
 import schichten from '../bild/gaenge.js';
 import { fach, clean, roentgen } from './stand.js';
 import { orte, figuren as streifen, wachen, punkte as tueren, amLeser } from './zutritt.js';
@@ -28,9 +29,9 @@ function vorTuer(k, { ziel, nochmal }) {
   if (R.durch === ziel) { R.durch = null; return true; } // der Hub ist vorbei
   return !R.hub && !hebe(l, k.karte === UNTEN, () => { R.durch = ziel; nochmal(); }); // ohne laufendes Bild (R.u) gibt es keinen Hub: Dann geht die Tür sofort auf
 }
-const nachtruhe = k => { const u = parkuhr(k), m = u?.minute ?? k.l.min % 1440; return m < 540 || m >= 1200; }; // Karts fahren oben nur, solange keine Gäste da sind
+const nachtruhe = k => { const u = parkuhr(k), m = u?.minute ?? k.l.min % 1440; return m < oeffnet(k.s) || m >= schluss(k.s); }; // Karts fahren oben nur, solange keine Gäste da sind
 const stelle = k => { const u = R.u; return u && amLift(k.karte, u.x, u.y); };
-const liftKnopf = k => { const l = stelle(k), hinauf = k.karte === UNTEN; if (!l) return; if (hinauf && !nachtruhe(k)) return void wirke({ sagt: 'Oben sind Gäste. Karts fahren nur vor neun und nach acht am Abend hinauf. Zu Fuß geht es immer.' }, k);
+const liftKnopf = k => { const l = stelle(k), hinauf = k.karte === UNTEN; if (!l) return; if (hinauf && !nachtruhe(k)) return void wirke({ sagt: `Oben sind Gäste. Karts fahren heute nur vor ${uhrwort(oeffnet(k.s))} und nach ${uhrwort(schluss(k.s))} am Abend hinauf. Zu Fuß geht es immer.` }, k);
   const id = k.s.in; hebe(l, hinauf, () => { R.mit = { id, karte: hinauf ? 'park' : UNTEN, w: Math.PI / 2 }; R.weiter = k0 => wirke({ versetze: { karte: hinauf ? 'park' : UNTEN, at: hinauf ? [l.oben[0], l.oben[1] + 1] : l.unten.map(Math.floor) } }, k0); }); };
 const knoepfe = [
   { id: 'gaenge-wohin', name: 'Wohin?', wenn: k => drin(k) && k.karte === UNTEN, wirkung: k => { wirke({ tun: { rede: { ...fahrzeuge[k.s.in].tun.rede } } }, k); } },

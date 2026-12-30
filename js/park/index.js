@@ -11,6 +11,7 @@ import { wetter, FEST, gewitterZeiten } from './wetter.js';
 import { gewitter } from './gewitter.js';
 import basis from './basis.js';
 import sim from './simwelt.js';
+import { haengeAn } from './oeffnung.js';
 import einzug from './einzug/index.js';
 import eigentuemer from './eigentuemer/index.js';
 import bahnen from './bahnen/index.js';
@@ -79,7 +80,7 @@ setKarten(ZUSATZKARTEN);
 SCHICHTEN.length = 0; // die Bildschichten des Resorts gehören nicht hierher; ein Park-Paket bringt seine als schichten: […] mit (Form: js/ibiza/bild/index.js)
 for (const p of PAKETE) {
   if (p.quest || p.online) throw new Error(`Park-Paket ${p.id}: quest und online hängt der Park noch nicht ein (docs/park/welt.md, Offen)`); // sonst fehlten sie still
-  installPaket(p);
+  haengeAn(p); installPaket(p);
   SCHICHTEN.push(...(p.schichten || []));
 }
 SCHICHTEN.sort((a, b) => !!a.zuletzt - !!b.zuletzt); // Der Blitz liegt über allem

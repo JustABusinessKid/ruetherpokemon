@@ -1,12 +1,13 @@
 // Paket sicherheit: zwei Drohnen. Sie fliegen Streife über den Plätzen und schauen nach, wo etwas los ist. Mehr nicht: Sie melden, entscheiden tut die Zentrale. Bei Gewitter, Schnee,
-// Frostnebel, ohne Strom auf dem Dach und nach 20 Uhr stehen sie dort in ihrer Station, wer oben ist, kommt noch heim. Über einem Störfall meldet jede einmal, was sie sieht (sieht).
+// Frostnebel, ohne Strom auf dem Dach und nach dem Schluss stehen sie dort in ihrer Station, wer oben ist, kommt noch heim. Über einem Störfall meldet jede einmal, was sie sieht (sieht).
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { PLAETZE, schauplatz, haltAn, stationVon } from './szene.js';
+import { imBetrieb } from '../oeffnung.js';
 
 const [x0, y0, x1, y1] = ORTE['park.zentrale'].rect, DACH = { x: (x0 + x1) / 2, y: (y0 + y1) / 2 - 2 }, TEMPO = 11; // Felder je Sekunde
 const D = [1, 2].map(nr => ({ nr, x: DACH.x + nr * 3 - 4, y: DACH.y, ziel: null, i: nr * 2 - 2, wo: 'Station', oben: false }));
 const RUNDE = [...PLAETZE.map((p, i) => ({ ...p, name: ['Kesselplatz', 'Hansaplatz', 'Tempelplatz', 'Dorfplatz'][i] }))];
-export const fliegt = (l, strom = true) => strom && l.min >= 540 && l.min < 1200 && !l.wetter?.gewitter && !(l.wetter?.nebel > 0.4) && !(l.wetter?.faellt > 0.5);
+export const fliegt = (l, strom = true) => strom && imBetrieb()({ l }) && !l.wetter?.gewitter && !(l.wetter?.nebel > 0.4) && !(l.wetter?.faellt > 0.5);
 /** Was von oben mit dem Wärmebild zu sehen ist, ein Satz für den Funk. null: noch nichts. Gesichter erkennt sie nicht, und auf Kranke schaut sie nicht. */
 export function sieht(f) {
   switch (f.art) {

@@ -4,6 +4,7 @@
 import { M, wirke } from './hilfe.js';
 import { HIER, H, fahrt, schluss, spukt, absMin } from './takt.js';
 import { rnd } from '../../ibiza/kern.js';
+import { imBetrieb } from '../oeffnung.js';
 
 const klemm = v => Math.max(0, Math.min(1, v)), achtel = v => Math.round(v * 8) / 8, r2 = v => Math.round(v * 100) / 100;
 const rampe = (v, a, b) => klemm((v - a) / (b - a));
@@ -34,7 +35,7 @@ export default {
     'park-turbinenhalle': { klang: [{ wenn: laeuft, rauschen: { laut: 0.45, tief: 900, hoch: 180, welle: 2.2 }, musik: { bpm: 60, noten: [[38, 45]], form: 'sine', laut: 0.35 } }, { rauschen: { laut: 0.12, tief: 400, hoch: 60, welle: 0.1 } }] },
   },
   sprueche: [
-    { wenn: { ort: 'park.kesselplatz', zeit: ['09:00', '20:00'] }, wer: 'christian', sagt: 'Zwölf Meter Rad. Das ist mein Portfolio, nur dass es sich dreht.' },
+    { wenn: [{ ort: 'park.kesselplatz' }, imBetrieb()], wer: 'christian', sagt: 'Zwölf Meter Rad. Das ist mein Portfolio, nur dass es sich dreht.' },
     { wenn: { ort: 'park.kesselplatz', wetter: 'regen' }, wer: 'viktor', sagt: 'Erst Wasser von oben, dann als Dampf von vorn. Ich gehe.' },
     { wenn: { ort: 'park.mini-fabrik' }, wer: 'hildegard', sagt: 'Die Kinder brauchen was Warmes in den Bauch. Alle.' },
     { wenn: { ort: 'park.weg-ventilgasse' }, wer: 'daniel', sagt: 'Fünf Ventile. Mein Rücken hat nur eins, und das klemmt.' },

@@ -5,6 +5,7 @@ import * as Bote from './bote.js';
 import * as Foto from './foto.js';
 import * as Suite from './suite.js';
 import { stand, cleanShops } from './stand.js';
+import { imBetrieb } from '../oeffnung.js';
 import bild, { gross } from '../bild/shops.js';
 
 const bau = LAEDEN.map(laden), einer = f => Object.assign({}, ...bau.map(b => b[f])), stellbar = bau.flatMap(b => b.stellbar), B = 'park/shops/';
@@ -38,7 +39,7 @@ const FRAGE = [{ sagt: '„Entschuldigung, Sie arbeiten doch hier. Wo geht es de
   { text: 'Freundlich den Weg erklären', wirkung: { laune: 4, ruf: { shops: 2 }, zaehle: 'shops-geholfen' }, sagt: '„Danke, junger Mann.“ Er gibt euch zwei Euro. Es ist das erste ehrliche Geld dieser Woche.' },
   { text: '„Ich bin der Eigentümer.“', wenn: k => k.team.includes('christian'), chance: { basis: 0.2, traegt: { schick: 0.4 } }, wirkung: { laune: 1 }, gut: { sagt: '„Ach!“ Er macht ein Foto. Ihr seid jetzt in Bottrop berühmt.', wirkung: { laune: 7 } }, schlecht: { sagt: '„Natürlich. Und ich bin der Pharao.“ Er geht zur nächsten Latzhose.', wirkung: { laune: -1 } } },
   { text: 'Zollstock zeigen und schweigen', wirkung: { laune: 3 }, sagt: 'Er nickt sehr verständig und geht in die falsche Richtung.' }] }];
-const fragt = k => { if (k.karte !== 'park' || k.l.min < 600 || k.l.min > 1170 || k.s.einmal['shops-verirrt'] === k.l.tag || !traeger(k.s, 'shops-latzhose').length || rnd(k.l.tag, Math.floor(k.l.min), 77) > 0.04) return; wirke({ einmal: 'shops-verirrt', besuch: { figur: 'shops-verirrt', ruft: 'Hallo! Sie da!', rede: FRAGE, frei: true } }, k); };
+const fragt = k => { if (k.karte !== 'park' || !imBetrieb(600, 1170)(k) || k.s.einmal['shops-verirrt'] === k.l.tag || !traeger(k.s, 'shops-latzhose').length || rnd(k.l.tag, Math.floor(k.l.min), 77) > 0.04) return; wirke({ einmal: 'shops-verirrt', besuch: { figur: 'shops-verirrt', ruft: 'Hallo! Sie da!', rede: FRAGE, frei: true } }, k); };
 
 // ---------- Postkarten ----------
 const einwerfen = an => k => { stand(k).post.push({ an, t: k.l.tag }); wirke({ nimm: 'shops-postkarten', laune: 3, zaehle: 'shops-post' }, k); };

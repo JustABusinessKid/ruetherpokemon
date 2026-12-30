@@ -31,7 +31,7 @@ const bremser = { id: M('bremser'), name: 'Herr Bremser', zeigName: true, bild: 
   rede: [
     { wenn: [{ ereignis: SUCHE }, gesucht], sagt: k => `Die blaue von vorhin. ${versteck(k.l).tipp} Ich darf hier nicht weg, sonst rollen die anderen auch los.` },
     { sagt: k => { const n = BUCHTEN.filter((_, i) => wagen(k.l, i, k.s) > 0).length; return `${n === 1 ? 'Ein Wagen steht' : `${n} Wagen stehen`} hier, alle mit Bremse. Achterbahn ohne Wagen, Wagen ohne Achterbahn, so ist die Regel.`; }, wahl: [
-      { text: 'Was kostet das Parken?', sagt: 'Nichts. Was weg ist, kostet Nerven. Drinnen in der Information gibt es Pflaster und Regenponchos, auch umsonst.', wirkung: { kennt: [IM] } }, { text: 'Bleibt mal einer stehen?', sagt: 'Jeden Abend einer. Um acht sehe ich noch mal hin, dann gehe ich. Hinschauen darf dann jeder.' }, { text: 'Gute Schicht' }] }] };
+      { text: 'Was kostet das Parken?', sagt: 'Nichts. Was weg ist, kostet Nerven. Drinnen in der Information gibt es Pflaster und Regenponchos, auch umsonst.', wirkung: { kennt: [IM] } }, { text: 'Bleibt mal einer stehen?', sagt: 'Jeden Abend einer. Zum Schluss sehe ich noch mal hin, dann gehe ich. Hinschauen darf dann jeder.' }, { text: 'Gute Schicht' }] }] };
 
 const suche = k => gesucht(k) && !schiebt(k);
 export default {

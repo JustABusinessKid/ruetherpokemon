@@ -1,6 +1,7 @@
 // Park-Welt, Paket „dschungel“: die Leute. Expedition im Forscherlager (Professorin, Kartograf, Koch, Trägerin), die Trommler, der Nebelmeister, die Figurentechnikerin der
 // Nachtschicht, die beiden an den Toren, die Vogelbeobachterin und ein Kind, das den blauen Frosch sucht. Wo sie stehen: ORTE_DER_LEUTE (Anhang ohne von, siehe gemein.js)
-import { SEITEN, schritt, chef, hatte, zahl, gestern, tagZu, parkName, zeigSchritt, spurZu, weckbar, weiterZu, ziel, steht, DA, TROCKEN, ZEREMONIE, LAGER, rhythmus } from './gemein.js';
+import { SEITEN, schritt, chef, hatte, zahl, gestern, tagZu, parkName, zeigSchritt, spurZu, weckbar, weiterZu, ziel, steht, DA, TROCKEN, zeremonien, Gross, LAGER, rhythmus } from './gemein.js';
+import { heutezeit, uhrwort } from '../oeffnung.js';
 import { FUNDE } from './funde.js';
 
 const LEINEN = { hemd: '#D8C49A', hose: '#8A7448', kurz: false, hut: 'stroh' }, CAFE = { ort: 'park-expeditionscafe.gastraum', platz: 'sitz' };
@@ -13,7 +14,7 @@ const spur = n => ({ text: 'Wo war das noch mal?', wenn: k => schritt(k) === n, 
 export const naechsterFund = k => FUNDE.find(f => !hatte(k, 'dschungel-funde', f.id)) || null;
 export const fundTipp = { wirkung: k => { const f = naechsterFund(k); if (f) { k.s.flags['ziel-ort'] = f.weg; } }, sagt: k => { const f = naechsterFund(k); return f ? `${f.hinweis} Folgt den Punkten.` : 'Nichts mehr. Meine Karte ist fertig. Ich weiß gar nicht, was ich morgen mache.'; } };
 
-export const naechsteZeremonie = k => { const z = ZEREMONIE.find(([min]) => k.l.min < min); return z ? `Um ${z[1]} wieder am Tempelplatz.` : `Morgen um ${ZEREMONIE[0][1]} wieder am Tempelplatz.`; };
+export const naechsteZeremonie = k => { const z = zeremonien(k.l.tag).find(min => k.l.min < min); return z ? `Um ${uhrwort(z)} wieder am Tempelplatz.` : `Morgen um ${uhrwort(zeremonien(k.l.tag + 1)[0])} wieder am Tempelplatz.`; };
 
 export const LEUTE = [
   { id: 'dschungel-amalia', name: 'Prof. Morgenthau', zeigName: true, tags: ['expedition'], look: { ...LEINEN, haut: '#E8BE96', haar: '#B9B4AA', brille: true, hand: 'klemmbrett' }, tag: beiGewitter('08:30', '20:30', 'park.tempelpfad', 'treff'),
@@ -39,7 +40,7 @@ export const LEUTE = [
         wahl: [{ text: 'Wir machen das', sagt: k => `Vorbildlich. Hier, das Forscherbuch, es liegt in eurer Tasche. ${zeigSchritt(k)} Folgt den goldenen Punkten.`, wirkung: { gib: { 'dschungel-forscherbuch': 1 }, ...weiterZu(1), ton: 'quest', tagebuch: 'Wir gehören jetzt zu einer Expedition. Keiner weiß, wie das passiert ist.' } }, { text: 'Lieber nicht', sagt: 'Dann gehen Sie. Aber leise.' }] },
       { wenn: k => schritt(k) >= 1 && schritt(k) <= 4, sagt: k => `${['', 'Noch kein Zeichen? Gut Ding.', 'Die Sonne steht richtig, ich sehe das Licht bis hierher.', 'Der Frosch spuckt! Man hört es am Lager.', 'Die Katze hat geblinzelt. Haben Sie sie angefasst? Nein? Vorbildlich.'][schritt(k)]} ${zeigSchritt(k)}`,
         wahl: [{ text: 'Wie geht das?', sagt: k => SEITEN[schritt(k)]?.hilfe || '', wirkung: spurZu }, { text: 'Was, wenn es aufwacht?', sagt: 'Dann läuft der Dschungel golden an, und die Trommler verlieren die Beherrschung. So steht es im Prospekt. In der Inschrift, meine ich.' }, { text: 'Bis später' }] },
-      { wenn: k => schritt(k) === 5 && !weckbar(k), sagt: 'Alle vier Zeichen! Aber ohne Trommeln wacht es nicht auf. Ab neun sind die Trommler da, dann in die Nische da drüben. Ich kann warten. Ich bin Forscherin.', wahl: [{ text: 'Bis dann' }] },
+      { wenn: k => schritt(k) === 5 && !weckbar(k), sagt: () => `Alle vier Zeichen! Aber ohne Trommeln wacht es nicht auf. Ab ${uhrwort(heutezeit(540))} sind die Trommler da, dann in die Nische da drüben. Ich kann warten. Ich bin Forscherin.`, wahl: [{ text: 'Bis dann' }] },
       { wenn: k => schritt(k) === 5, sagt: 'Alle vier Zeichen. Jetzt nur noch die Hand auf die Stirn. Ich darf nicht, Kreislauf. Es steht da drüben in der Nische.', wahl: [spur(5), { text: 'Bis gleich' }] },
       { id: 'antrag', wenn: k => schritt(k) > 5 && !k.s.flags['dschungel-antrag'], sagt: k => `Ich habe Verlängerung beantragt. Bei der Leitung von ${parkName(k)}. Der Antrag liegt seit Montag in der Verwaltung.`,
         wahl: [
@@ -90,7 +91,7 @@ export const LEUTE = [
       { sagt: 'Trommelgruppe Sonnenaufgang. Unter der Woche unterrichten wir Musik an der Gesamtschule. Hier hört wenigstens jemand zu.',
         wahl: [
           { text: 'Den Rhythmus vormachen', sagt: 'Kurz. Kurz. Lang. So klopft man auch an die Wurzeltür am Riesenbaum. Steht nur nirgends.', wirkung: { ton: rhythmus, flag: { 'dschungel-takt': true }, effekt: { art: 'steigt', was: 'note', farbe: '#F2C94C', n: 6 } } },
-          { text: 'Wann ist die Zeremonie?', sagt: 'Halb zwölf, halb drei, halb sechs. Am Tempelplatz, um den Sonnenstein.', wirkung: { flag: { 'ziel-ort': 'park.tempelplatz' }, kennt: 'park.tempelplatz' } }, { text: 'Weitermachen' }] }] },
+          { text: 'Wann ist die Zeremonie?', sagt: k => `${Gross(zeremonien(k.l.tag).map(uhrwort).join(', '))}. Am Tempelplatz, um den Sonnenstein.`, wirkung: { flag: { 'ziel-ort': 'park.tempelplatz' }, kennt: 'park.tempelplatz' } }, { text: 'Weitermachen' }] }] },
 
   { id: 'dschungel-tau', name: 'Herr Tau, Nebelmeister', zeigName: true, tags: ['personal'], look: { haut: '#F0CBA4', haar: '#E9E4D8', hemd: '#5E8F7A', hose: '#33433C', hut: 'kappe', hand: 'eimer', handFarbe: '#9ADBD0' }, tag: beiGewitter('07:00', '18:30', 'park.tempelpfad', 'treff'),
     nah: [{ wenn: { ereignis: 'dschungel-nebelstoss' }, r: 6, sagt: 'Ha! So muss das! Man sieht gar nichts!', einmal: 'tag' }, { wenn: { wetter: 'nebel' }, r: 4, sagt: 'Der hier ist nicht von mir. Amateurarbeit.', einmal: 'tag' }, { r: 3.5, sagt: ['Nicht auf die Düse treten.', 'Riechen Sie das? Nichts. Genau. Frisch gefiltert.', 'Nebel ist Handwerk.'], einmal: 'tag' }],

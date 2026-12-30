@@ -1,9 +1,11 @@
 // Park-Welt, Paket „dschungel“: der Tempelpfad. Die fünf Seiten des Forscherbuchs (Sonne, Frosch, Katze, Trommel, Idol), die Fotomotive, das Lagerfeuer, die Trommelstunde,
 // der Spatz, die Frühlingsblüten. Goldstaub über dem nächsten Zeichen, Sonnenstrahl und Wasserstrahl der gelösten Zeichen malt die Bildschicht (js/park/bild/dschungel.js)
 import { sturz, faehrt, fruehling, bogen, STURZ } from '../bild/dschungel.js';
-import { ZIELE, KALEBASSE, SEITEN, schoepfen, spurZu, weckbar, schritt, hatte, zahl, tagZu, zeigSchritt, weiterZu, LAGER, rhythmus, mitte } from './gemein.js';
+import { ZIELE, KALEBASSE, SEITEN, schoepfen, spurZu, weckbar, schritt, hatte, zahl, tagZu, zeigSchritt, weiterZu, LAGER, rhythmus, mitte, zeremonien } from './gemein.js';
+import { und } from '../kueche/bau.js';
 import { FUNDE, OHR } from './funde.js';
 import { oeffnet, schluss } from '../simwelt.js';
+import { planzeit, heutezeit, uhrwort } from '../oeffnung.js';
 
 const jetzt = k => k.l.tag * 1440 + Math.floor(k.l.min), NASS = k => k.l.wetter.nass || k.l.ereignisse.includes('dschungel-nebelstoss');
 const klopf = lang => ({ ton: [lang ? rhythmus[2] : rhythmus[0]] }), FALSCH = { ton: 'click', laune: -1 };
@@ -39,7 +41,7 @@ export const ZEICHEN = [
     { wenn: { ereignis: 'dschungel-erwacht' }, sagt: 'Es ist wach. Es summt. Der ganze Dschungel summt mit. Man möchte ihm einen Kaffee bringen.' },
     { wenn: k => schritt(k) < 5, sagt: k => `Das goldene Idol. Es schläft. Man sieht es an den Augen, und man hört es auch. ${schritt(k) ? `Erst die vier Zeichen: ${zeigSchritt(k)}` : 'Die Professorin im Lager nebenan führt darüber Buch.'}` },
     { wenn: k => schritt(k) > 5 && k.s.flags['dschungel-wach'] === k.l.tag, sagt: 'Es ist wieder eingeschlafen. Zweimal am Tag macht es das nicht mit.' },
-    { wenn: k => !weckbar(k), sagt: 'Es schläft tief. Geweckt wird nur mit Trommeln, und um Viertel nach acht gehen die Trommler nach Hause. Morgens ab neun sind sie wieder da.' },
+    { wenn: k => !weckbar(k), sagt: () => `Es schläft tief. Geweckt wird nur mit Trommeln, und um ${uhrwort(heutezeit(1215))} gehen die Trommler nach Hause. Wieder da sind sie ab ${uhrwort(heutezeit(540))}.` },
     { sagt: k => (schritt(k) > 5 ? 'Es schläft. Ihr wisst ja, wie das geht.' : 'Alle vier Zeichen sind da. Das Idol atmet. Im Buch steht: „Einer muss es wecken.“'), wahl: [
       { text: 'Hand auf die Stirn', sagt: 'Warm. Dann summt es, tief, bis in die Zähne. Gold läuft über den Boden, die Kronen hinauf, bis zur Pyramide. Alle Trommeln gleichzeitig.', wirkung: [
         { wenn: k => schritt(k) === 5, wirkung: { sats: 1500, tagebuch: 'Wir haben das Idol geweckt. Der ganze Dschungel war golden. Die Professorin hat geweint und es auf die Pollen geschoben.', flag: { 'ziel-ort': LAGER } } },
@@ -59,10 +61,10 @@ export const FOTOS = [
   foto('fallnacht', 'Wasserfall in Grün und Gold', [265, 146], k => k.l.min >= 1090 && k.l.min < schluss(k.s) + 30, 'Der kleine Wasserfall, wenn die Laternen an sind.', 'Grün. Eine Sekunde früher wäre es Gold gewesen.', 'Klick. Grün. Eine Sekunde früher wäre es Gold gewesen. Das Bild ist trotzdem gut.'),
   foto('nebel', 'Säulen im Morgennebel', [261, 160], { zeit: ['05:30', '09:20'] }, 'Der Säulenhof am frühen Morgen, bevor der Park aufmacht.', 'Acht Säulen. Man sieht fünf.', 'Klick. Acht Säulen, man sieht fünf. Der Affe ist noch nicht im Dienst.'),
   foto('reif', 'Reif an den Palmen', [401, 224], { wetter: ['frost', 'schnee'] }, 'Am unteren Ende der Klimaschleuse, wenn es friert oder schneit.', 'Die Palme hat eine weiße Seite und eine grüne.', 'Klick. Eine Seite weiß, eine Seite grün. Die Palme kann sich nicht entscheiden.'),
-  foto('trommeln', 'Die Zeremonie', [312, 180], { ereignis: 'dschungel-trommeln' }, 'Halb zwölf, halb drei, halb sechs am Tempelplatz.', 'Sechs Hände, drei Trommeln, alle unscharf.', 'Klick. Sechs Hände, alle unscharf. Genau so war es.'),
+  foto('trommeln', 'Die Zeremonie', [312, 180], { ereignis: 'dschungel-trommeln' }, 'Dreimal am Tag am Tempelplatz. Die Trommler wissen, wann.', 'Sechs Hände, drei Trommeln, alle unscharf.', 'Klick. Sechs Hände, alle unscharf. Genau so war es.'),
   foto('gondel', 'Gondeln über den Kronen', [309, 159], k => k.l.min >= oeffnet(k.s) && k.l.min < schluss(k.s), 'Vor der Schweber-Station den Kopf in den Nacken legen.', 'Vier Paar Schuhe von unten.', 'Klick. Vier Paar Schuhe von unten. Eins ohne Schnürsenkel.'),
   foto('zug', 'Der Zug unter den Füßen', null, null, 'In der Inka-Station, auf dem Gitterrost über dem Graben.', 'Durch das Gitter: ein Gesicht, sehr kurz.', 'Klick. Durch das Gitter ein Gesicht, sehr kurz. Es hat euch auch gesehen.', { ort: 'park-inka-station.bruecke', platz: 'schlange' }),
-  foto('expedition', 'Die Expedition', [277, 109], k => schritt(k) > 0 && k.l.min >= 520 && k.l.min < 1230, 'Wer im Forscherbuch steht, darf mit aufs Lagerfoto.', 'Alle ernst. Einer hält einen Löffel.', 'Alle stellen sich auf. „Nicht lächeln!“, ruft die Professorin. „Forschung!“ Klick. Ottokar hält den Löffel wie ein Zepter.'),
+  foto('expedition', 'Die Expedition', [277, 109], k => schritt(k) > 0 && planzeit(k.l.min) >= 520 && planzeit(k.l.min) < 1230, 'Wer im Forscherbuch steht, darf mit aufs Lagerfoto.', 'Alle ernst. Einer hält einen Löffel.', 'Alle stellen sich auf. „Nicht lächeln!“, ruft die Professorin. „Forschung!“ Klick. Ottokar hält den Löffel wie ein Zepter.'),
   foto('gold', 'Der Dschungel in Gold', [295, 109], { ereignis: 'dschungel-erwacht' }, 'Wenn das Idol wach ist.', 'Überbelichtet. Zu Recht.', 'Klick. Alles Gold. Man erkennt niemanden, und jeder will einen Abzug.'),
 ];
 const fotoPunkt = f => ({ id: `${f.id}-p`, ...(f.at ? { karte: 'park', at: f.at } : { ort: f.ort, platz: f.platz }), name: 'Motiv', zeichen: 'kamera', ...(f.wenn && { wenn: f.wenn }), tun: {
@@ -98,7 +100,7 @@ export const AKTIVITAETEN = {
     ende: { ...weiterZu(4), ton: 'quest', laune: 5, effekt: { art: 'steigt', was: 'stern', farbe: '#FFE36A', n: 8 }, sagt: 'Sie hat geblinzelt! Ihre Augen glimmen. Seite drei ist voll. Weiter: die Tür in den Wurzeln des Riesenbaums.' } },
   'dschungel-tragen': { form: 'weg', name: 'Kiste zum Tempelplatz', text: 'Dreiundvierzig Kilo. Nicht schütteln.', ziel: 'park.tempelplatz', traegt: { form: 'koffer', farbe: '#B8862B' }, tempo: 0.8, sek: 0, start: { flag: { 'ziel-ort': 'park.tempelplatz' } },
     geschafft: [{ wirkung: tagZu('dschungel-getragen') }, { wirkung: { sats: 150, laune: 5, erholung: -4, zaehle: 'dschungel-kisten' } }], geschafftText: 'Abgestellt neben dem Sonnenstein. In der Kiste sagt etwas „Danke“. 150 Sats Trägerlohn.', abbruch: { laune: -1 } },
-  'dschungel-kreis': { form: 'dauer', name: 'Mittrommeln', text: 'Kurz, kurz, lang. Kurz, kurz, lang.', ort: 'park.tempelplatz', haltung: 'steht', min: 6, sek: 10, wirkt: { laune: 60 }, wenn: { ereignis: 'dschungel-trommeln' }, sperre: 'Getrommelt wird um halb zwölf, halb drei und halb sechs.',
+  'dschungel-kreis': { form: 'dauer', name: 'Mittrommeln', text: 'Kurz, kurz, lang. Kurz, kurz, lang.', ort: 'park.tempelplatz', haltung: 'steht', min: 6, sek: 10, wirkt: { laune: 60 }, wenn: { ereignis: 'dschungel-trommeln' }, sperre: k => `Getrommelt wird um ${und(zeremonien(k.l.tag).map(uhrwort))}.`,
     ende: { flag: { 'dschungel-takt': true }, zaehle: 'dschungel-getrommelt', effekt: { art: 'steigt', was: 'note', farbe: '#F2C94C', n: 12 }, tagebuch: 'Mitgetrommelt. Kurz, kurz, lang. Es geht nicht mehr aus dem Kopf.', sagt: 'Ihr seid drin. Die Leute klatschen, und zwar im Takt.' } },
   'dschungel-lauschen': { form: 'dauer', name: 'Am Wasserfall sitzen', text: 'Wasser, Vögel, weit weg eine Trommel. Und alle zwölf Minuten ein Boot.', ort: 'park.weg-der-vergessene-tempel-1', haltung: 'sitzt', min: 15, sek: 8, wirkt: { erholung: 34, laune: 12 }, ende: { tagebuch: 'Eine Viertelstunde am kleinen Wasserfall gesessen. Keiner hat aufs Handy gesehen.' } },
   'dschungel-feuer': { form: 'dauer', name: 'Am Lagerfeuer', text: 'Funken steigen auf. Einer räuspert sich.', ort: 'park.weg-der-vergessene-tempel-3', haltung: 'sitzt', min: 20, sek: 10, wirkt: { erholung: 26, laune: 24, nass: -150 }, wenn: { ereignis: 'dschungel-lagerfeuer' }, sperre: 'Das Feuer brennt ab halb sieben.',
@@ -116,6 +118,6 @@ export const PUNKTE = [...ZEICHEN, ...FUNDE.map(fundPunkt), { ...OHR, at: mitte(
   { id: 'dschungel-sitz-wasserfall', karte: 'park', at: [267, 142], vor: [268, 141], name: 'Stein am Wasserfall', zeichen: 'tropfen', art: 'setzen', tun: { aktivitaet: 'dschungel-lauschen' } },
   { id: LAGER, karte: 'park', at: [276.5, 102.6], vor: [275, 108], name: 'Feuer im Forscherlager', zeichen: 'stern', wenn: { ereignis: 'dschungel-lagerfeuer' }, tun: { aktivitaet: 'dschungel-feuer' } },
   { id: 'dschungel-vierte-trommel', karte: 'park', at: [318, 184], vor: [319, 183], name: 'Freie Trommel', zeichen: 'musik', bild: 'park/dschungel/trommel', wenn: { ereignis: 'dschungel-trommeln' }, tun: { aktivitaet: 'dschungel-kreis' } },
-  { id: 'dschungel-kruemel-p', ort: 'park.expeditionscafe', platz: 'sitz', i: 2, name: 'Krümel streuen', zeichen: 'hand', art: 'machen', wenn: k => k.l.min >= 510 && k.l.min < 1140 && !hatte(k, 'dschungel-tiere', 'dschungel-t-spatz'), tun: { aktivitaet: 'dschungel-kruemel' } },
-  ...TROMMEL('p', [[310, 182.8], [313, 184.8], [316, 184.8]], zeremonie), ...TROMMEL('h', [[319, 95.8], [321, 95.8], [323, 95.8]], k => !zeremonie(k) && k.l.min >= 540 && k.l.min < 1215),
+  { id: 'dschungel-kruemel-p', ort: 'park.expeditionscafe', platz: 'sitz', i: 2, name: 'Krümel streuen', zeichen: 'hand', art: 'machen', wenn: k => planzeit(k.l.min) >= 510 && planzeit(k.l.min) < 1140 && !hatte(k, 'dschungel-tiere', 'dschungel-t-spatz'), tun: { aktivitaet: 'dschungel-kruemel' } },
+  ...TROMMEL('p', [[310, 182.8], [313, 184.8], [316, 184.8]], zeremonie), ...TROMMEL('h', [[319, 95.8], [321, 95.8], [323, 95.8]], k => !zeremonie(k) && planzeit(k.l.min) >= 540 && planzeit(k.l.min) < 1215),
 ].flatMap(mitBild);

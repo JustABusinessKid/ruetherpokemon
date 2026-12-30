@@ -3,6 +3,7 @@
 // der Bereiche (test/park/personal.test.mjs). Wer ohne Generalschlüssel erwischt wird, wird angesprochen und hinausgebracht; der Chef wird gegrüßt.
 // Ein neuer Bereich braucht nur sein Merkmal und eine Stelle personal, deren Rolle in DIENST steht, eine neue Karte dazu eine Zeile in RAUS.
 import { ZUSATZ_ORTE as ORTE } from './orte/index.js';
+import { PARKTAG } from './oeffnung.js';
 
 const ZU = Object.entries(ORTE).filter(([, o]) => o.tags?.includes('nur-personal') || o.tags?.includes('verboten'));
 // Wohin man gebracht wird: je Karte eine Stelle, an der Gäste stehen dürfen
@@ -41,8 +42,8 @@ const DIENST = { eis: EIS, koch: KOCH, ausgabe: KOCH, abholung: KOCH, spuelkuech
 const POLAR = { waesche: WAESCHE('Achtzig'), zimmer: ZIMMER('Das Deck ist gemacht.') };
 const dienst = (karte, rolle) => (karte.startsWith('park-polarhotel') && POLAR[rolle]) || DIENST[rolle];
 const POSTEN = { // Stellen „posten“ heißen nach ihrem Haus
-  'park-schmugglergrotte': D('Kulissenwart', '#28282F', 'klemmbrett', ['passt auf, dass keiner durchs Bild läuft', 'Leise, Chef. Gleich kommt ein Boot.', 'Von vorn ist das eine Schmugglerhöhle. Von hier ist es Sperrholz und Feierabend um acht.'],
-    ['sieht nach den Kulissen', 'Chef. Die Boote liegen fest, hier fährt keins mehr.', 'Um acht gehen die Schmuggler aus. Dann ist es nur noch Sperrholz und ich.'], { hut: 'kappe' }),
+  'park-schmugglergrotte': D('Kulissenwart', '#28282F', 'klemmbrett', ['passt auf, dass keiner durchs Bild läuft', 'Leise, Chef. Gleich kommt ein Boot.', 'Von vorn ist das eine Schmugglerhöhle. Von hier ist es Sperrholz und Feierabend nach dem letzten Boot.'],
+    ['sieht nach den Kulissen', 'Chef. Die Boote liegen fest, hier fährt keins mehr.', 'Mit dem letzten Gast gehen die Schmuggler aus. Dann ist es nur noch Sperrholz und ich.'], { hut: 'kappe' }),
   'park-leuchtturm': D('Leuchtturmwärter', '#2B4C7E', 'schluessel', ['steht an der Wendeltreppe', 'Die Treppe ist frei, Chef.', 'Oben brennt das Feuer. Hinauf geht nur, wer einen Schlüssel hat.'],
     ['steht an der Wendeltreppe', 'Die Treppe ist frei, Chef. Aber dunkel.', 'Unten ist zu. Oben brennt das Feuer weiter, das kennt keine Öffnungszeiten.'], { hut: 'kappe' }),
   'park-leuchtturm-og1': D('Leuchtturmwärter', '#2B4C7E', 'handtuch', ['putzt die Linse', 'Nicht hineinsehen, Chef.', 'Einmal am Tag putzen. Das Licht findet jeden Fingerabdruck.'],
@@ -52,8 +53,8 @@ const POSTEN = { // Stellen „posten“ heißen nach ihrem Haus
   'park-hafenhotel': D('Hausdiener', '#7A1F2B', 'tablett', ['trägt etwas von hier nach dort', 'Herr Direktor.', 'Vorn ist das Haus von achtzehnhundertirgendwas. Hier hinten ist es von Dienstag.'],
     ['sieht nach, ob die Türen zu sind', 'Herr Direktor. Alles ruhig.', 'Nachts trage ich nichts. Nachts trage ich Verantwortung.'], { hut: 'kappe' }),
 };
-// Betrieb: Der Park hat von neun bis acht offen, Hotels und Kapitänskajüte haben bis elf zu tun. Danach gelten die Sätze der Nacht
-const offen = karte => (/hotel|kapitaenskajuete/.test(karte) ? ['06:00', '23:00'] : ['09:00', '20:00']);
+// Betrieb: Der Park hat von neun bis acht offen (und wandert mit: anker), Hotels und Kapitänskajüte haben bis elf zu tun. Danach gelten die Sätze der Nacht
+const HAUS = /hotel|kapitaenskajuete/, offen = karte => (HAUS.test(karte) ? ['06:00', '23:00'] : ['09:00', '20:00']);
 export const ABLOESUNG = '18:00';
 
 // [Ort, Merkmal der Stelle, Zahl, Dienst]: „kapitaen-sturmwind“ ist die Stelle des Kapitäns, kein Posten
@@ -61,7 +62,7 @@ const PLAETZE = ZU.flatMap(([ort, o]) => {
   const l = o.spots?.personal || [], n = l.filter(p => p[2] === 'posten').length, erste = l.find(p => DIENST[p[2]]);
   return [...(erste ? [[ort, erste[2], 1, dienst(o.map, erste[2])]] : []), ...(n ? [[ort, 'posten', n, POSTEN[o.map]]] : [])];
 });
-const figur = (id, ort, n, Q, auf, tag) => ({ id, n, name: Q.name, nachts: true, tags: ['personal', 'posten'], look: Q.look, versatz: 0, tag,
+const figur = (id, ort, n, Q, auf, tag) => ({ id, n, name: Q.name, nachts: true, tags: ['personal', 'posten'], look: Q.look, versatz: 0, tag, ...(!HAUS.test(ORTE[ort].map) && { anker: PARKTAG }),
   nah: [[{ zeit: auf }, Q.tag], [{ nicht: { zeit: auf } }, Q.nacht]].map(([wann, l]) => ({ r: 3, wenn: { hat: 'generalschluessel', ...wann }, sagt: l[1] })), rede: [{ wenn: { zeit: auf }, sagt: Q.tag[2] }, { sagt: Q.nacht[2] }] });
 export const figuren = PLAETZE.flatMap(([ort, was, n, Q]) => {
   const id = `posten-${ort.slice(5).replace('.', '-')}${was === 'posten' ? '-p' : ''}`, auf = offen(ORTE[ort].map), da = { ort, platz: 'personal', was }, tags = { ...da, tut: Q.tag[0] }, nachts = { ...da, tut: Q.nacht[0] };

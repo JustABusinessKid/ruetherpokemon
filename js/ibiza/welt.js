@@ -754,12 +754,12 @@ export function createWelt(env0) {
     const Fz = K.REG.fahrzeuge.get(id), k = kx({ f: { id } });
     if (!Fz) return;
     const ok = K.gilt(Fz.wenn, k), z = Fz.kostet ? Object.entries(Fz.kostet).map(([d, n]) => (d === 'sats' ? `${n} Sats` : `${n} ${K.REG.dinge.get(d)?.name || d}`)).join(', ') : '';
-    zeige({ art: 'fahrzeug', id, name: Fz.name, text: ok ? text(Fz.text, k) : Fz.sperre || 'Gerade nicht.', ok, kostet: z, knopf: Fz.knopf || 'Einsteigen' });
+    zeige({ art: 'fahrzeug', id, name: Fz.name, text: ok ? text(Fz.text, k) : text(Fz.sperre, k) || 'Gerade nicht.', ok, kostet: z, knopf: Fz.knopf || 'Einsteigen' });
   }
   function steigEin(id = blatt?.id, { hier = null } = {}) { // hier: true | { x, y }: da, wo die Gruppe steht (bzw. ins Wasser an dieser Stelle), ohne Preis und Bedingung
     const u0 = fuehrer(), Fz = K.REG.fahrzeuge.get(id), s = S(), k = kx({ f: { id } }), o = hier ? u0 && { karte: karteId, x: hier.x ?? u0.x, y: hier.y ?? u0.y } : fzgOrt(id), g = G();
     if (!Fz || !o || o.karte !== karteId || !v || s.in) return false;
-    if (!hier && !K.gilt(Fz.wenn, k)) { sag(Fz.sperre || 'Gerade nicht.'); return false; }
+    if (!hier && !K.gilt(Fz.wenn, k)) { sag(text(Fz.sperre, k) || 'Gerade nicht.'); return false; }
     if (!hier && Fz.kostet && !Object.entries(Fz.kostet).every(([d, n]) => (d === 'sats' ? (env.sats?.get?.() ?? 0) >= n : K.hat(s, d) >= n))) { sag(Fz.pleite || 'Das kannst du dir nicht leisten.'); return false; }
     if (!alleMit(() => steigEin(id, { hier }))) return false;
     for (const [d, n] of Object.entries((!hier && Fz.kostet) || {})) { if (d === 'sats') K.wirke({ sats: -n }, k); else K.nimm(s, d, n); }

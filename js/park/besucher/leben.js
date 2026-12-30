@@ -3,6 +3,7 @@
 import { rnd, hashStr, wirke } from '../../ibiza/kern.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { parkuhr, BAHNEN } from '../simwelt.js';
+import { planzeit } from '../oeffnung.js';
 import { A, VORP } from '../sim/gaeste/netz.js';
 import { geo, in_, neueGruppe, kopf, schicke, losVon, setzeAuf, setzeWeg, querfeldein, zielVon, naechsterWeg, treffer, aufZeichen, ZEICHEN, wurf, richte, KIND, DRAUSSEN } from './menge.js';
 import { eng } from './abstand.js';
@@ -12,9 +13,9 @@ const H = hashStr('besucher-leben'), ENG = 13, NAH = 5; // so weit reicht der Fi
 const WESTE = { hemd: '#E8852E', hose: '#28282F', haut: '#EDB48E', haar: '#3A2A1E', hut: 'kappe', brille: false, kurz: false, rot: 0, hand: null }, LEHRERIN = { hemd: '#3C6E47', hose: '#2B3A55', haut: '#F6C9A8', haar: '#B9B4AC', hut: false, brille: true, kurz: false, rot: 0, hand: 'klemmbrett' };
 const ALT = [{ hemd: '#5A4632', hose: '#3B3B40', haut: '#F6C9A8', haar: '#D8D4CC', hut: 'kappe', brille: true, kurz: false, rot: 0, hand: null }, { hemd: '#5B4A78', hose: '#46505A', haut: '#F6C9A8', haar: '#D8D4CC', hut: false, brille: true, kurz: false, rot: 0, hand: 'tuete' }]; // die zwei aus Reihe sieben
 export const ORDNER = 'Ordner', WIESE = 'Frau Wiese', NACHZUEGLER = 'Reihe sieben';
-// Wo die Klasse um welche Uhrzeit steht, und auf welchem Platz die beiden aus dem Bus geblieben sind
+// Wo die Klasse um welche Uhrzeit steht (Februar, planzeit rechnet um), und auf welchem Platz die beiden aus dem Bus geblieben sind
 export const KLASSE = [[570, 'Kesselplatz'], [660, 'Hansaplatz'], [750, 'Tempelplatz'], [840, 'Dorfplatz'], [930, 'Kesselplatz'], [990, null]], BUS = [1110, 1245], BUSPLATZ = ['Hansaplatz', 'Tempelplatz', 'Dorfplatz', 'Kesselplatz'];
-export const klasseWo = (P, p) => (P.wochentag < 5 && p.klasse !== P.tag ? KLASSE.reduce((w, [ab, wo]) => (P.minute >= ab ? wo : w), null) : null), busWo = P => (P.minute >= BUS[0] && P.minute < BUS[1] ? BUSPLATZ[Math.floor(rnd(P.tag, 1, H) * BUSPLATZ.length)] : null);
+export const klasseWo = (P, p) => (P.wochentag < 5 && p.klasse !== P.tag ? KLASSE.reduce((w, [ab, wo]) => (planzeit(P.minute) >= ab ? wo : w), null) : null), busWo = P => (planzeit(P.minute) >= BUS[0] && planzeit(P.minute) < BUS[1] ? BUSPLATZ[Math.floor(rnd(P.tag, 1, H) * BUSPLATZ.length)] : null);
 const TREFF = n => ORTE[`park.${n.toLowerCase()}`]?.spots.treff?.[0], abVon = new Map(A.map((a, i) => [a.n, i]));
 let MITTE = null; // je Abschnitt die Stelle, an der jemand auf einen wartet: der Treffpunkt des Platzes, auf Wegen der Laufweg nahe der Mitte
 export function mitte(ab) {
@@ -106,7 +107,7 @@ export function sonderleute(M, k, G, e) {
 }
 /** Je Parkminute */
 export function minute(M, k, G, e) {
-  const P = parkuhr(k), p = stand(k); if (!P) return; M.ponchos = p.poncho === P.tag; if (P.minute >= BUS[1] && p.bus.was === 'sucht') { p.bus.was = 'weg'; p.heute.murren++; }
+  const P = parkuhr(k), p = stand(k); if (!P) return; M.ponchos = p.poncho === P.tag; if (planzeit(P.minute) >= BUS[1] && p.bus.was === 'sucht') { p.bus.was = 'weg'; p.heute.murren++; }
   M.eng = !!e.u && (M.voll.get(naechsterWeg(e.u.x, e.u.y)?.ab)?.ampel ?? 'gruen') !== 'gruen' && enge(M, e.u) >= ENG; // beides: Die Zentrale misst zu viele, und man steht mittendrin
   klagen(M, k, G, e, p, P.tag * 1440 + P.minute);
 }

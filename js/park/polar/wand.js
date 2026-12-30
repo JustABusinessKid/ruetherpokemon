@@ -1,10 +1,11 @@
 // Park-Welt, Paket „polar“: die Eiswand. Der Gesteuerte klettert wirklich: Die Schicht führt sein Gesicht über Wand, Brücken und Rutsche, Sturla steht unten am Seil. An jeder
-// Schlüsselstelle entscheidet man (zügig, erst prüfen, Hände wärmen, abseilen). Wer abrutscht, hängt im Seil und wird abgelassen. Dazu klettern von 9 bis 20 Uhr vier Gäste.
+// Schlüsselstelle entscheidet man (zügig, erst prüfen, Hände wärmen, abseilen). Wer abrutscht, hängt im Seil und wird abgelassen. Dazu klettern vier Gäste, solange der Park auf hat.
 import * as F from '../../ibiza/figuren.js';
 import { rufname } from '../../ibiza/kern.js';
 import { P, fund, imOrt, wirke } from './grund.js';
 import { KALT } from './kaelte.js';
 import { oeffnet, schluss } from '../simwelt.js';
+import { planzeit, uhrwort } from '../oeffnung.js';
 
 const H = 'park-polarhalle', TEMPO = { wand: 0.62, steg: 1.7, rutsche: 5.5, seil: 2.4 }; // Felder je Sekunde
 // w: Wegpunkte [x, y, Art bis hierher, Schlüsselstelle?]. Lage: Türme, Brücken und Rutschen der gezeichneten Karte
@@ -103,7 +104,7 @@ function schritt(c, dt) {
 
 // Gäste in der Wand: jeder auf seiner Route, mit Pause unten; die Stelle folgt allein aus der Uhr
 const GAESTE = [['blau', 0, '#E0634C', '#6B4A2A'], ['violett', 0.35, '#3FC1B0', '#2A2A2A'], ['weiss', 0.6, '#F2C94C', '#C46A2A'], ['blau', 0.55, '#9B6BDF', '#E8CC82']].map(([route, ab, hemd, haar], i) => ({ route, ab, seed: 90 + i, def: { id: `polar-kletterer-${i}`, look: { hemd, haar, hose: '#30384A', hut: 'kappe' } } }));
-export const kletterer = L => (L.min < 545 || L.min > 1185 ? [] : GAESTE.map(G => { const R = ROUTEN[G.route], um = R.dauer * 1.6 + 26, t = ((L.ms / 1000 / um + G.ab) % 1) * um; return { G, ...bei(R, Math.min(t / 1.6, R.dauer)), klettert: t / 1.6 < R.dauer }; }));
+export const kletterer = L => (planzeit(L.min) < 545 || planzeit(L.min) > 1185 ? [] : GAESTE.map(G => { const R = ROUTEN[G.route], um = R.dauer * 1.6 + 26, t = ((L.ms / 1000 / um + G.ab) % 1) * um; return { G, ...bei(R, Math.min(t / 1.6, R.dauer)), klettert: t / 1.6 < R.dauer }; }));
 const seil = (g, x, y, ax, ay, farbe = '#E6C45A') => { g.strokeStyle = farbe; g.lineWidth = 1.5; g.beginPath(); g.moveTo(ax * T, ay * T); g.lineTo(x * T, y * T); g.stroke(); };
 const ANKER = { blau: [51.6, 65.9], violett: [60.6, 65.9], weiss: [55.6, 60.8] }, anker = (route, x, y) => (route === 'weiss' && x < 53.5 ? [51.5, 56.9] : route === 'violett' && y < 63 ? [60.5, 56.9] : ANKER[route]); // das Seil hängt immer am Turm, an dem man gerade ist
 export default {
@@ -128,7 +129,7 @@ export default {
 
 // ---------- Sturla und der Einstieg ----------
 const auf = k => k.l.min >= oeffnet(k.s) && k.l.min < schluss(k.s);
-const wahl = r => ({ text: k => `${ROUTEN[r].name} (${ROUTEN[r].art})${k.s.flags[P(`route-${r}`)] ? ', schon geschafft' : ''}`, wenn: k => auf(k) && !lauf, zeige: 'immer', sperre: k => `Geklettert wird ab 9 Uhr, heute bis ${Math.round(schluss(k.s) / 60)} Uhr.`, wirkung: k => los(k, r), sagt: k => `Sturla zieht den Gurt fest. „${{ blau: 'Dem blauen Strich nach oben, drüben wartet die Rutsche.', violett: 'Erst die Wand, dann die Leiterbrücke. Nicht nach unten sehen. Oder doch, es ist schön.', weiss: 'Drei Stellen, eine Glocke. Wer sie läutet, darf den Gurt eine Nacht behalten. Nein, darf er nicht.' }[r]}“` });
+const wahl = r => ({ text: k => `${ROUTEN[r].name} (${ROUTEN[r].art})${k.s.flags[P(`route-${r}`)] ? ', schon geschafft' : ''}`, wenn: k => auf(k) && !lauf, zeige: 'immer', sperre: k => `Geklettert wird heute von ${uhrwort(oeffnet(k.s))} bis ${uhrwort(schluss(k.s))}.`, wirkung: k => los(k, r), sagt: k => `Sturla zieht den Gurt fest. „${{ blau: 'Dem blauen Strich nach oben, drüben wartet die Rutsche.', violett: 'Erst die Wand, dann die Leiterbrücke. Nicht nach unten sehen. Oder doch, es ist schön.', weiss: 'Drei Stellen, eine Glocke. Wer sie läutet, darf den Gurt eine Nacht behalten. Nein, darf er nicht.' }[r]}“` });
 export const wandWahl = [wahl('blau'), wahl('violett'), wahl('weiss')];
 export const sturlaRede = [
   { wenn: { zustand: ['betrunken', 'voll'] }, sagt: 'Mit dem Atem schmelzen Sie mir die Griffe. Erst einen Kakao, dann das Seil.' },

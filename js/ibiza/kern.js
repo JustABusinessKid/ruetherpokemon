@@ -30,6 +30,13 @@ export function minuten(z) {
   return v < TAG0 ? v + 1440 : v;
 }
 export const hhmm = min => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(Math.floor(min % 60)).padStart(2, '0')}`;
+// Wandernde Pläne: anker: () => [[Planzeit, Uhrzeit], …] | null an einer Figur, einer Schlange oder einem Ereignis (Park: Öffnungszeiten der Jahreszeit). Geschrieben ist ihr Plan
+// für einen gewöhnlichen Tag; zwischen den Stützpunkten wird er gestreckt, davor und danach verschoben, der Tagesanfang bleibt. Ändert sich das Ergebnis, zählt das Paket REG.stand hoch
+export function verschoben(m, A) {
+  if (!A || !(m > TAG0)) return m;
+  const n = A.length - 1, i = A.findIndex(p => p[0] > m), [a, b] = i === 0 ? [A[0], null] : i < 0 ? [A[n], null] : [A[i - 1], A[i]];
+  return Math.max(TAG0 + 1, Math.min(1735, b ? a[1] + (m - a[0]) * (b[1] - a[1]) / (b[0] - a[0]) : m + a[1] - a[0]));
+}
 const inZeit = (min, v) => (Array.isArray(v?.[0]) ? v.some(x => inZeit(min, x)) : min >= minuten(v?.[0]) && min < minuten(v?.[1]));
 // Zahl gegen Vorgabe: 5 = mindestens 5 · [2, 8] = von bis · { ab, bis, ist } · true/false · 'text'
 function passt(x, v) {
@@ -663,7 +670,7 @@ export const istFrei = id => regelnFuer(id, false).some(R => R.frei); // unter f
 
 // ---------- Gespräche und Auswahl ----------
 // quelle = { id, rede: [Eintrag …] }. Der erste Eintrag, dessen wenn gilt, ist dran. Eintrag: { id?, wenn, einmal: 'tag' | 'immer', sagt,
-// wirkung, wahl: [Option …] }. Option: { text, wenn, zeige: 'immer' + sperre, kostet: { ding: n } | { sats: n }, chance + gut/schlecht,
+// wirkung, wahl: [Option …] }. Option: { text, wenn, zeige: 'immer' + sperre (Text oder k => Text, wie sagt), kostet: { ding: n } | { sats: n }, chance + gut/schlecht,
 // sagt, wirkung, weiter: 'id', tun: { karte | aktivitaet | mission | rede | album } }.
 const wort = (t, k, salz = 0) => { const v = typeof t === 'function' ? t(k) : t; return Array.isArray(v) ? wort(v[Math.floor(rnd(k.l.tag, hashStr(k.f?.id || ''), salz + (k.s.merk[k.f?.id]?.n || 0)) * v.length)], k, salz) : v || ''; }; // auch in einer Liste darf eine Zeile eine Funktion sein
 const kannZahlen = (c, k) => !c || Object.entries(c).every(([d, n]) => (d === 'sats' ? (k.env?.sats?.get?.() ?? 0) >= n : hat(k.s, d) >= n));
@@ -686,7 +693,7 @@ function knoten(quelle, e, k, sagt = null) {
   return { quelle, e, sagt: sagt ?? wort(e.sagt, k), wahl: mitBesserem(e, (e.wahl || []).map((o, i) => {
     const ok = gilt(o.wenn, k), zahlbar = kannZahlen(o.kostet, k), ruf = !ok && !fern && ruflinie(o, k, () => wort(o.text, k, i + 1));
     if (ruf) { fern = true; return ruf; }
-    return ok || o.zeige === 'immer' ? { i, text: wort(o.text, k, i + 1), aus: !ok || !zahlbar, grund: !ok ? o.sperre || '' : !zahlbar ? o.pleite || 'Das hast du nicht.' : '', ...(ok && o.chance?.kunst && { klein: vorher(o.chance, k) }), ...(!['wirkung', 'tun', 'weiter', 'sagt', 'chance', 'kostet', 'dauert'].some(x => o[x]) && { geht: true }) /* tut nichts: Verabschieden */ } : null;
+    return ok || o.zeige === 'immer' ? { i, text: wort(o.text, k, i + 1), aus: !ok || !zahlbar, grund: !ok ? wort(o.sperre, k) : !zahlbar ? wort(o.pleite, k) || 'Das hast du nicht.' : '', ...(ok && o.chance?.kunst && { klein: vorher(o.chance, k) }), ...(!['wirkung', 'tun', 'weiter', 'sagt', 'chance', 'kostet', 'dauert'].some(x => o[x]) && { geht: true }) /* tut nichts: Verabschieden */ } : null;
   }).filter(Boolean), k) };
 }
 export const frisch = (n, k) => { k.f = n.quelle; return knoten(n.quelle, n.e, k, n.sagt); }; // dasselbe Blatt noch einmal, ohne Folgen: Es ist jemand dazugekommen
@@ -706,7 +713,7 @@ export function rede(quelle, k, ab = null) {
 export function waehle(n, i, k) {
   k.f = n.quelle;
   const o = n.e.wahl?.[i];
-  if (!o || !gilt(o.wenn, k) || !kannZahlen(o.kostet, k)) return { ok: false, sagt: o?.sperre || '', weiter: n, tun: null };
+  if (!o || !gilt(o.wenn, k) || !kannZahlen(o.kostet, k)) return { ok: false, sagt: wort(o?.sperre, k), weiter: n, tun: null };
   zahle(o.kostet, k);
   let z = o, gut = null, warum = '';
   if (o.chance != null) { const R = redner(o.chance, k); gut = k.rng() < (R ? R.p : chance(o.chance, k)); warum = nachher(o.chance, k, R, gut); z = { ...(gut ? o.gut : o.schlecht) }; wirke(o.wirkung, k); }
@@ -742,7 +749,7 @@ export function karte(id, k, bestellt = false) { // bestellt: vor Ladenschluss a
   return { K, ok: z.ok, grund: z.grund || '', zugang: z, ruf: K.ruf ? k.s.ruf[K.ruf] || 0 : null, posten: K.posten.filter(p => !p.versteckt || gilt(p.wenn, k)).map(p => {
     const pr = preis(K, p, k), leer = eng(p), ok = !leer && gilt(p.wenn, k), arm = (k.env?.sats?.get?.() ?? 0) < pr.sats || !kannZahlen(pr.kostet, k);
     const nimmt = pr.kostet ? Object.entries(pr.kostet).map(([d, n]) => `${n} ${REG.dinge.get(d)?.name || d}`).join(', ') : '';
-    return { p, sats: pr.sats, euro: pr.euro ?? null, kostet: pr.kostet || null, nimmt, aus: !z.ok || !ok || !!pr.grund || arm, grund: leer || (!ok ? p.sperre || 'Gibt es gerade nicht.' : pr.grund || (arm ? p.pleite || (pr.kostet ? 'Das hast du nicht.' : 'Zu teuer.') : '')), rechnung: pr.rechnung ?? ((typeof p.rechnung === 'function' ? p.rechnung(k) : p.rechnung) || 0), neu: !!K.sammlung && !p.ohneEintrag && k.s.alben[K.sammlung]?.[p.id] == null };
+    return { p, sats: pr.sats, euro: pr.euro ?? null, kostet: pr.kostet || null, nimmt, aus: !z.ok || !ok || !!pr.grund || arm, grund: leer || (!ok ? wort(p.sperre, k) || 'Gibt es gerade nicht.' : pr.grund || (arm ? p.pleite || (pr.kostet ? 'Das hast du nicht.' : 'Zu teuer.') : '')), rechnung: pr.rechnung ?? ((typeof p.rechnung === 'function' ? p.rechnung(k) : p.rechnung) || 0), neu: !!K.sammlung && !p.ohneEintrag && k.s.alben[K.sammlung]?.[p.id] == null };
   }) };
 }
 // Wartezeit in echten ms: Grundzeit mal Andrang am Ort, Ruf beim Personal (Trinkgeld) und Zustand (wer sich danebenbenimmt, wartet)
@@ -805,7 +812,7 @@ export function trinkgeld(id, sats, k) {
 export function starte(id, k, x = {}) {
   const A = REG.aktivitaeten.get(id);
   if (!A) return { ok: false, grund: 'Das gibt es nicht.' };
-  if (!gilt(A.wenn, k)) return { ok: false, grund: A.sperre || 'Geht gerade nicht.' };
+  if (!gilt(A.wenn, k)) return { ok: false, grund: wort(A.sperre, k) || 'Geht gerade nicht.' };
   if (A.ort && A.form !== 'weg') { const z = zugang(A.ort, k); if (!z.ok) return z; }
   if (!kannZahlen(A.kostet, k) && A.form !== 'platz') return { ok: false, grund: A.pleite || 'Dafür fehlt dir etwas.' };
   if (A.form !== 'platz') zahle(A.kostet, k);
@@ -884,7 +891,7 @@ export function reserviere(id, i, k) {
   const A = REG.aktivitaeten.get(id), st = platzStand(id, i, k);
   if (st.wer === 'ich') return { ok: false, grund: 'Das ist schon deine.' };
   if (st.wer) return { ok: false, grund: A.besetzt || 'Besetzt.', von: st };
-  if (!gilt(A.wenn, k)) return { ok: false, grund: A.sperre || 'Gerade nicht.' };
+  if (!gilt(A.wenn, k)) return { ok: false, grund: wort(A.sperre, k) || 'Gerade nicht.' };
   if (!kannZahlen(A.kostet, k)) return { ok: false, grund: A.pleite || 'Dafür fehlt dir etwas.' };
   zahle(A.kostet, k);
   const bis = k.l.ms + (A.min ?? 240) * MIN_MS;
@@ -900,7 +907,7 @@ export function verdraenge(id, i, k) {
   const A = REG.aktivitaeten.get(id), V = A?.verdraengen, st = V && platzStand(id, i, k);
   if (!V || st.wer !== 'figur' || (V.nurDing !== false && !st.nurDing)) return { ok: false, grund: A?.besetzt || 'Besetzt.' };
   k.f = st.figur;
-  if (!gilt(V.wenn, k)) return { ok: false, grund: V.sperre || 'Lieber nicht.' };
+  if (!gilt(V.wenn, k)) return { ok: false, grund: wort(V.sperre, k) || 'Lieber nicht.' };
   if (!kannZahlen(A.kostet, k)) return { ok: false, grund: A.pleite || 'Dafür fehlt dir etwas.' };
   const gut = k.rng() < chance(V.chance ?? 1, k), z = (gut ? V.gut : V.schlecht) || {};
   wirke(z.wirkung, k);
@@ -939,7 +946,7 @@ export function missionOffen(id, k) {
   if (!S) return { ok: false, grund: 'Unbekannt.' };
   const zu = k.env?.zu?.(id); // die App hält einen Startpunkt zu (im August die Abreise bis zu ihrem Termin): Text oder null
   if (zu) return { ok: false, grund: zu, S };
-  return gilt(S.wenn, k) ? { ok: true, S, neu: !k.s.missionen[id]?.done } : { ok: false, grund: S.sperre || 'Gerade nicht.', S };
+  return gilt(S.wenn, k) ? { ok: true, S, neu: !k.s.missionen[id]?.done } : { ok: false, grund: wort(S.sperre, k) || 'Gerade nicht.', S };
 }
 export function missionEnde(id, summary, k) {
   const S = REG.starts.get(id);
