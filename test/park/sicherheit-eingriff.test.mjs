@@ -299,3 +299,22 @@ test('Nach einem Zeitsprung hält kein Wagen auf der Familie: Er steht daneben u
   for (const z of ziele) { T.v = T.view('park', z.x, z.y); for (let i = 0; i < 4; i++) T.welt.takt(300); T.vor(3); for (let i = 0; i < 12; i++) T.welt.takt(300); const u = T.v.st.units[0], da = wagen().filter(o => !o.faehrt); assert.ok(da.length, 'er ist da'); for (const o of da) { const d = Math.hypot(o.px - u.x, o.py - u.y); assert.ok(d > 2.4, `${o.key} steht ${d.toFixed(1)} Felder neben der Familie`); gemessen++; } const [x, y] = [da[0].px, da[0].py]; for (let i = 0; i < 8; i++) T.welt.takt(300); const n = wagen().find(o => o.key === da[0].key); assert.ok(Math.hypot(n.px - x, n.py - y) < 0.1, 'er hüpft nicht'); }
   assert.ok(gemessen);
 });
+
+test('Funk: Wer weit weg ist, lässt sich holen; der Fahrer kommt zur Gruppe, sie steigt beim Kind aus, solange es dort noch steht, das Kart steht daneben, und mithelfen geht noch', () => {
+  const T = welt('10:00', ['park', 215.5, 280.5]), f = los(T, 'kind'); for (let i = 0; i < 40 && fall(K(T), f.id).schritt === 'meldung'; i++) T.vor(0.5);
+  const oeffne = () => T.welt.knopf(T.welt.knoepfe().find(b => b.id.startsWith('sicherheit')).id); oeffne(); tippe(T, 'Holt uns mit dem Kart.'); T.welt.takt(100); assert.equal(T.welt.blatt?.name, 'Herr Mertens'); tippe(T, 'Einsteigen.'); T.welt.takt(100);
+  const u = T.v.st.units[0], g = fall(K(T), f.id), z = schauplatz(g, null); assert.ok(Math.hypot(u.x - z.x, u.y - z.y) < 6, `${u.x}, ${u.y}`);
+  for (let i = 0; i < 3; i++) { T.welt.takt(400); T.vor(0.1); } const l = spiel(K(T), T.welt.lage, T.welt.stand).fahrten.find(o => o.key === 'abgeholt'); assert.ok(l && Math.hypot(l.x - u.x, l.y - u.y) < 8);
+  assert.ok(helfbar(K(T), fall(K(T), f.id)), fall(K(T), f.id)?.schritt); oeffne(); assert.ok(!texte(T).includes('Holt uns mit dem Kart.'));
+});
+
+test('Räumung: Einer kommt und nimmt die Familie mit zum nächsten Sammelplatz, aus dem Haus wie von draußen; er fragt einmal, und in der Zentrale fragt keiner', () => {
+  for (const [karte, holt] of [['park-markthalle', true], ['park', true], ['park-zentrale-og1', false]]) {
+    const T = welt('14:00'), f = los(T, 'raeumung', { echt: true }); entscheide(K(T), f, 'ausloesen', 'raeumen'); T.v = karte === 'park' ? T.view('park', 205.5, 150.5) : T.view(karte); T.vor(0.2);
+    let kam = 0; for (let i = 0; i < 80 && fall(K(T), f.id)?.schritt !== 'kontrolle'; i++) { T.vor(0.5); if (/^Alarmstufe Rot/.test(T.welt.blatt?.text ?? '')) { kam++; if (kam === 1) { T.welt.waehle(1); assert.match(T.welt.blatt.text, /Toilette/); } T.welt.zu(); } }
+    assert.equal(kam, holt ? 1 : 0, karte);
+  }
+  const T = welt('14:00'), f = los(T, 'raeumung', { echt: true }); entscheide(K(T), f, 'ausloesen', 'raeumen'); T.v = T.view('park-markthalle'); for (let i = 0; i < 80 && !/^Alarmstufe Rot/.test(T.welt.blatt?.text ?? ''); i++) T.vor(0.5);
+  T.welt.waehle(0); const o = T.e.versetzt.at(-1); assert.equal(o.karte, 'park'); assert.ok(SAMMEL.some(p => Math.hypot(p.x - o.x, p.y - o.y) < 6), `${o.x}, ${o.y}`);
+  assert.doesNotMatch(lagebericht(K(T), { ...fall(K(T), f.id), text: 'Die Feuerwehr gibt den Park frei. Es ist 14:46 Uhr. Wieder öffnen?' }), /undefined/);
+});

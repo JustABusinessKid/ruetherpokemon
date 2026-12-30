@@ -45,7 +45,7 @@ test('Ein Tag mit Kind, Bahn, Notfall, Gedränge und Räumung: höchstens 85 Taf
 
 test('„Heute“ auf einer Seite: zuerst drei Hinweise und die Termine mit Ort, Wiederholungen in einer Zeile, der Rest wird gezählt', () => {
   const H = Array.from({ length: 12 }, (_, i) => ({ text: `Hinweis ${i} mit einem Satz, der über zwei Zeilen geht.`, wann: 'jetzt', paket: i === 9 ? 'einzug' : 'probe' })), l = [...Array.from({ length: 12 }, (_, i) => ({ id: `t${i}`, name: `Termin ${i}`, ort: i % 2 ? null : 'park.tor', von: 600 + i * 10, bis: 700 })), { id: 'zug', name: 'Parade', ort: 'park.tor', von: 605, bis: 620 }, { id: 'zug', name: 'Parade', ort: 'park.tor', von: 905, bis: 920 }];
-  const R = Wege.eineSeite(H, l, { zeilen: 25, breite: 33, vorn: ['einzug'] }); assert.equal(R.gehoert[0].paket, 'einzug'); assert.equal(R.gehoert.length, 3); assert.deepEqual(R.l.filter(z => z.name === 'Parade').map(z => [z.von, z.auch]), [[605, [905]]]); assert.ok(R.l.filter(z => z.ort).length === 7); assert.ok(R.l.every((z, i) => !i || z.von >= R.l[i - 1].von)); assert.ok(zeilen({ gehoert: R.gehoert, punkte: R.l }) <= 25);
+  const R = Wege.eineSeite(H, l, { zeilen: 26, breite: 33, vorn: ['einzug'] }); assert.equal(R.gehoert[0].paket, 'einzug'); assert.equal(R.gehoert.length, 3); assert.deepEqual(R.l.filter(z => z.name === 'Parade').map(z => [z.von, z.auch]), [[605, [905]]]); assert.ok(R.l.filter(z => z.ort).length === 7); assert.ok(R.l.every((z, i) => !i || z.von >= R.l[i - 1].von)); assert.ok(zeilen({ gehoert: R.gehoert, punkte: R.l }) <= 25);
 });
 
 test('Bis zum Hebel am Stahltor führt den Park noch die alte Direktion: keine Durchsage, kein Funk, keine App, auch wenn drüben etwas passiert; danach gilt alles sofort', () => {

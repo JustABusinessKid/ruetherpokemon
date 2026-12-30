@@ -81,7 +81,7 @@ export function eineSeite(gehoert, l, { zeilen, breite, vorn = [] }) {
   const hoch = (t, klein) => Math.ceil(t.length / breite) + (klein ? 1.2 : 0.5), da = []; let frei = zeilen; const passt = h => h <= frei && ((frei -= h), true);
   for (const z of l) { const e = !z.ausfall && da.find(q => q.name === z.name && q.ort === z.ort && !q.ausfall); if (e) (e.auch ??= []).push(z.von); else da.push({ ...z }); }
   const hin = g => passt(hoch(g.text, g.ort || g.wann)), H = [...gehoert].sort((a, b) => vorn.includes(b.paket) - vorn.includes(a.paket)), g = H.slice(0, 3).filter(hin);
-  const p = [...da.filter(z => z.ort), ...da.filter(z => !z.ort)].filter(z => passt(hoch(z.name, true)));
+  const p = [...da.filter(z => z.ort), ...da.filter(z => !z.ort)].filter(z => passt(hoch(z.name, true) + (z.auch ? 0.8 : 0) /* „bis …, auch …“ bricht um */));
   return { gehoert: [...g, ...H.slice(3).filter(hin)], l: p.sort((a, b) => a.von - b.von || b.bis - a.bis) };
 }
 // Was dazu im Programm steht: „fällt aus (Regen)“, „verlegt (Regen)“ …

@@ -171,7 +171,7 @@ export function ort(k, id) { // die Gruppe betritt einen Ort: am richtigen Halt 
 }
 const chip = (name, wenn, erklaert) => ({ name, art: 'neutral', wenn, erklaert });
 export const zustaende = {
-  'bekannte-wartet': chip('VIP-Gäste warten', phase('wartet'), 'Vier Leute mit goldenem Band stehen beim Dschungelcamp vor der Felswand. Moshe hat ihnen eine Führung verkauft, die es nicht gibt. Hingehen, einen antippen. Bis 17 Uhr warten sie.'),
+  'bekannte-wartet': chip('VIP-Gäste warten', k => phase('wartet')(k) && !k.l.ereignisse.includes('sicherheit-raeumung'), 'Vier Leute mit goldenem Band stehen beim Dschungelcamp vor der Felswand. Moshe hat ihnen eine Führung verkauft, die es nicht gibt. Hingehen, einen antippen. Bis 17 Uhr warten sie.'),
   ...Object.fromEntries(HALTE.map(h => [`bekannte-halt-${h.id}`, chip(h.chip, k => naechster(k) === h, `Die vier VIP-Gäste laufen hinter euch her und wollen ${h.wohin}. Den goldenen Punkten nach. Einen von ihnen antippen bringt euch auch hin.`)])),
   'bekannte-halt-ende': chip('Führung: zurück zum Tempelplatz', k => Z(k).phase === 'laeuft' && !naechster(k), 'Alle vier Versprechen sind durch. Bringt die Gruppe nach oben zum Tempelplatz. Dort steht Moshe.'),
   'bekannte-klage': chip('Beschwerde am Informationspunkt', klagt, 'Moshes VIP-Käufer von gestern stehen am Informationspunkt Dschungel. Zwei reden, alle wollen ihr Geld. Bis 14 Uhr, dann schreiben sie eine Bewertung.'),
