@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gang, ohneSim, R, park } from './gaenge-hilfe.mjs';
 import { KARTEN, ORTE, fakeG } from './hilfe.mjs';
-import { REG, wirke, nimm } from '../../js/ibiza/kern.js';
+import { REG, wirke, nimm, hhmm } from '../../js/ibiza/kern.js';
 import G from '../../js/park/gaenge/index.js';
 import B from '../../js/park/betriebshof/index.js';
 import { FAHRER } from '../../js/park/gaenge/kart.js';
@@ -94,4 +94,12 @@ test('Röntgenblick: Wer einmal unten war, hat oben den Knopf; er schaltet um, d
 
 test('Spielstand: Müll wird aufgeräumt, zweimal Aufräumen ändert nichts', () => {
   const c = clean({ log: [{ wo: 'X', tag: 3, min: 5 }, null, 7], tore: { 3: 5, 4: 'x' }, akku: { a: { p: 400, ab: -1 }, b: 3 }, rempler: 'x', sperre: 1, schnell: NaN, zu: [1] }); assert.deepEqual(clean(JSON.parse(JSON.stringify(c))), c); assert.equal(c.log.length, 1); assert.equal(c.schnell, 0); assert.deepEqual(clean(null), clean(undefined));
+});
+
+test('Defekter Leser: Das Ticket ist in derselben Minute da, die Technik kommt, die Zentrale weiß es, abwischen hilft; Hand statt Karte ist freiwillig', async () => {
+  const L = await import('../../js/park/gaenge/leser.js'), F = await import('../../js/ibiza/figuren.js'), T = gang('08:00'), d = L.heute(T.welt.lage), um = m => { T.welt.stelle({ zeit: hhmm(m) }); T.sek(0.3); };
+  assert.equal(L.stand(T.k()), null); um(d.ab + 1); assert.equal(L.stand(T.k()), 'offen'); assert.match(L.zeile(T.k()), new RegExp(`${d.name}.*${d.ticket}`)); const p = L.punkte.find(q => q.wenn(T.k())); assert.equal(p.ort, d.id);
+  T.v = T.view('park-gaenge', d.x, d.y + 2, 1); um(d.ab + 12); const f = F.figur(T.welt.figuren, 'gaenge-leser-technik'); assert.equal(L.stand(T.k()), 'technik'); assert.ok(f.lokal && Math.hypot(f.lokal.p.x - d.x, f.lokal.p.y - d.y) < 1.6, 'sie steht davor'); assert.equal(T.welt.figuren.N.G['park-gaenge'].frei(f.lokal.p.x, f.lokal.p.y), true, 'auf freiem Boden');
+  zu(T, p.id); T.wahl('Mit dem Ärmel'); assert.equal(L.stand(T.k()), 'fertig'); T.sek(0.3); assert.equal(f.lokal, null); assert.match(L.zeile(T.k()), /erledigt/); assert.ok(L.heute({ tag: 1 }).ticket !== L.heute({ tag: 2 }).ticket);
+  zu(T, 'gaenge-leser'); T.wahl('Hand statt'); G.on.ort(T.k(), 'park-gaenge.zugang-verwaltung'); assert.match(T.fach().log.at(-1).wer, /^Hand/);
 });

@@ -3,6 +3,7 @@ import { wirke } from '../../ibiza/kern.js';
 import { parkuhr } from '../simwelt.js';
 import schichten from '../bild/gaenge.js';
 import { fach, clean, roentgen } from './stand.js';
+import { schicht as leserBild } from './leser.js';
 import { orte, figuren as streifen, wachen, punkte as tueren, amLeser } from './zutritt.js';
 import { punkte as raeume, figuren as leute, karten, aktivitaeten, dinge, sammlungen } from './raeume.js';
 import { planEbenen } from './plan.js';
@@ -39,6 +40,6 @@ const knoepfe = [
 ];
 
 export default {
-  id: 'gaenge', orte, figuren: [...streifen, ...leute], wachen, punkte: [...tueren, ...raeume], karten, aktivitaeten, dinge, sammlungen, fahrzeuge, knoepfe, schichten, planEbenen, vorTuer, clean,
+  id: 'gaenge', orte, figuren: [...streifen, ...leute], wachen, punkte: [...tueren, ...raeume], karten, aktivitaeten, dinge, sammlungen, fahrzeuge, knoepfe, schichten: [...schichten, leserBild], planEbenen, vorTuer, clean,
   on: { ort: amLeser },
 };

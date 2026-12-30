@@ -3,6 +3,7 @@ import { hat, hhmm, wirke } from '../../ibiza/kern.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { buche, fach, lies, jetzt } from './stand.js';
 import { UNTEN } from './kart.js';
+import * as Leser from './leser.js';
 
 const KEY = { hat: 'generalschluessel' };
 export const orte = { [UNTEN]: { zugang: [{ wenn: KEY, sonst: 'Hinter der Kulisse sitzt ein Kartenleser. Er blinkt rot: Zutritt nur für Personal. Den Generalschlüssel hat der Eigentümer.' }], klang: [{ rauschen: { laut: 0.16, tief: 180, hoch: 40, welle: 0.1 } }] },
@@ -18,18 +19,18 @@ const streife = ([w, name, runde], i, nachts) => ({ id: `gaenge-streife-${w}${na
   nah: [{ r: 3, wenn: KEY, einmal: 'tag', sagt: ['Morgen, Chef. Rechts gehen, die Karts fahren rechts.', 'Karte am Leser, alles im Buch. So mögen wir das.', 'Hier unten ist Ruhe. Oben zahlen sie dafür Eintritt.', 'Chef. Kopf einziehen an den Rohren.', 'Alles dicht, Chef. Siebenundzwanzig Türen.'][i] }],
   rede: [{ wenn: KEY, sagt: k => { const o = lies(k, 'sicherheit')?.technik?.tuerenOffen || [], z = lies(k, 'netze')?.gaengeGesperrt?.length; return `${name}. ${o.length ? `Offene Tür gemeldet: ${o.join(', ')}. Da geht gleich einer hin.` : 'Alle Türen sind zu.'}${z ? ' Und ein Gang ist gesperrt, Wasser auf dem Boden.' : ''}`; },
     wahl: [{ text: 'Wer war heute hier unten?', sagt: k => buch(k) }, { text: 'Fährt hier jemand zu schnell?', sagt: k => (fach(k.s).schnell > 2 ? 'Ja. Ihr.' : 'Die Transporter. Immer die Transporter.') }, { text: 'Weitermachen.' }] }, { sagt: 'Halt. Zutritt nur für Personal.' }] });
-export const figuren = STREIFE.flatMap((s, i) => [streife(s, i, false), streife(s, i, true)]);
+export const figuren = [...STREIFE.flatMap((s, i) => [streife(s, i, false), streife(s, i, true)]), ...Leser.figuren];
 export const wachen = [{ id: 'gaenge-streife', name: 'Streife', tags: ['gaenge-streife'], orte: [UNTEN], ausser: KEY, r: 9, frist: 1, pause: 5, ruft: 'Halt. Hier ist kein Gästebereich.', folge: { rede: [{ sagt: 'Servicegang. Ohne Karte kommt hier keiner durch, und ihr habt keine. Ich bringe euch hinauf.', wahl: [{ text: 'Schon gut.', wirkung: { versetze: { karte: 'park', at: [367, 368] }, laune: -3 } }, { text: 'Wir haben uns verlaufen.', wirkung: { versetze: { karte: 'park', at: [367, 368] } }, sagt: 'Durch eine Tür, die aussieht wie ein Fels. Passiert.' }] }] } }];
 
-const buch = k => { const l = fach(k.s).log; return l.length ? l.slice(-6).reverse().map(x => `${hhmm(x.min)} ${x.wo}`).join(' · ') + '. Alles mit eurer Karte.' : 'Heute noch keine Buchung mit eurer Karte.'; };
+const buch = k => { const l = fach(k.s).log; return l.length ? l.slice(-6).reverse().map(x => `${hhmm(x.min)} ${x.wo}`).join(' · ') + '. Alles von euch.' : 'Heute noch keine Buchung von euch.'; };
 /** on.ort: Wer an einem Zugang oder Lift steht, ist am Leser vorbei und steht im Buch der Zentrale */
-export function amLeser(k, ort) { if (!ort.startsWith(`${UNTEN}.zugang-`) && !ort.startsWith(`${UNTEN}.lift-`)) return; if (hat(k.s, 'generalschluessel')) buche(k.s, k.l, ORTE[ort].name.replace(/^Zugang /, '')); }
+export function amLeser(k, ort) { if (!ort.startsWith(`${UNTEN}.zugang-`) && !ort.startsWith(`${UNTEN}.lift-`)) return; if (hat(k.s, 'generalschluessel')) buche(k.s, k.l, ORTE[ort].name.replace(/^Zugang /, ''), Leser.womit(k)); }
 
 // Offene Türen: Der Rechenkern der Sicherheit meldet sie. An der Tür selbst kann man sie zudrücken, bevor die Streife da ist
 const TUEREN = Object.entries(ORTE).filter(([id]) => id.startsWith(`${UNTEN}.zugang-`)).map(([id, o]) => ({ id, name: o.name.replace(/^Zugang /, '') }));
 const offen = (k, name) => (lies(k, 'sicherheit')?.technik?.tuerenOffen || []).includes(name) && !(fach(k.s).zu?.[name] > jetzt(k.l));
-export const punkte = [
-  { id: 'gaenge-leser', ort: `${UNTEN}.sicherheitszentrale`, platz: 'geraet', was: 'funkanlage', i: 0, name: 'Zutrittskontrolle', zeichen: 'karte', rede: [{ id: 'an', sagt: k => { const o = (lies(k, 'sicherheit')?.technik?.tuerenOffen || []).filter(n => offen(k, n)); return `27 Zugänge, ${27 - o.length} zu. ${o.length ? `Meldung, Tür steht offen: ${o.join(', ')}.` : 'Keine Tür steht offen.'}`; },
-    wahl: [{ text: 'Buch der Durchgänge.', sagt: buch, weiter: 'an' }, { text: 'Zur offenen Tür.', wenn: k => TUEREN.some(t => offen(k, t.name)), wirkung: k => { const t = TUEREN.find(q => offen(k, q.name)); wirke({ reise: t.id }, k); } }, { text: 'Zumachen.' }] }] },
+export const punkte = [...Leser.punkte,
+  { id: 'gaenge-leser', ort: `${UNTEN}.sicherheitszentrale`, platz: 'geraet', was: 'funkanlage', i: 0, name: 'Zutrittskontrolle', zeichen: 'karte', rede: [{ id: 'an', sagt: k => { const o = (lies(k, 'sicherheit')?.technik?.tuerenOffen || []).filter(n => offen(k, n)); return `27 Zugänge, ${27 - o.length} zu. ${o.length ? `Meldung, Tür steht offen: ${o.join(', ')}.` : 'Keine Tür steht offen.'} ${Leser.zeile(k)}`; },
+    wahl: [{ text: 'Buch der Durchgänge.', sagt: buch, weiter: 'an' }, ...Leser.protokoll, { text: 'Zur offenen Tür.', wenn: k => TUEREN.some(t => offen(k, t.name)), wirkung: k => { const t = TUEREN.find(q => offen(k, q.name)); wirke({ reise: t.id }, k); } }, { text: 'Zumachen.' }] }] },
   ...TUEREN.map(t => ({ id: `gaenge-tuer-${t.id.split('zugang-')[1]}`, ort: t.id, platz: 'treppe', i: 0, name: `Tür steht offen: ${t.name}`, zeichen: 'ausruf', wenn: k => offen(k, t.name), tun: { wirkung: k => { (fach(k.s).zu ||= {})[t.name] = jetzt(k.l) + 30; wirke({ ruf: { personal: 1 }, ton: 'tap', zaehle: 'gaenge-tuer-zu' }, k); }, sagt: `Zu. In der Zentrale geht eine Lampe aus.` } })),
 ];
