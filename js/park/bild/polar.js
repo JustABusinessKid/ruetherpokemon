@@ -1,6 +1,7 @@
 // Park-Welt, Bildschicht „polar“: das bewegte Polarlicht unter der Hallendecke, Atemwolken im Schneedorf, die Klimaschleuse und das Kühlhaustor, die Stationen des Forschungslagers.
 // Das Polarlicht ist eine eigene kleine Zeichenfläche (ein Fünftel der Auflösung, elfmal je Sekunde), die der Browser weich über das Bild zieht (mix-blend-mode: screen). Sie hängt an der Decke:
 // Beim Gehen zieht sie etwas schneller vorbei als der Boden. Auf den Boden fällt ihr Schein als wandernde Farbflecke der Lichtkarte. Nichts blinkt; prefers-reduced-motion: alles steht.
+import * as Gaeste from '../besucher/bild.js';
 import * as F from '../../ibiza/figuren.js';
 import { rnd, hashStr } from '../../ibiza/kern.js';
 import { sanft } from './leben.js';
@@ -119,9 +120,11 @@ function wagen(g, c) {
 }
 // ---------- Atemwolken ----------
 const wolke = () => hol('atem', () => { const c = flaeche(24, 16), g = c.getContext('2d'); for (const [x, y, r] of [[7, 9, 5], [13, 7, 6], [18, 10, 4]]) { const v = g.createRadialGradient(x, y, 0, x, y, r); v.addColorStop(0, 'rgba(255,255,255,.95)'); v.addColorStop(0.55, 'rgba(226,238,250,.7)'); v.addColorStop(0.85, 'rgba(150,178,206,.4)'); v.addColorStop(1, 'rgba(150,178,206,0)'); g.fillStyle = v; g.fillRect(0, 0, 24, 16); } return c; });
-export function koepfe(c) { // wer gerade atmet: [x, y, Blick, Seed], in Feldern
+export function koepfe(c) { // wer gerade atmet: [x, y, Blick, Seed, Gast], in Feldern
   const out = [];
   if (c.W) for (const { fig, p } of F.sichtbar(c.W, c.L, c.karte, c.view, { n: 6 })) if (out.length < 40 && (!fig.def.tags?.includes('tier') || fig.def.id === P('frost'))) out.push([p.x, p.y, p.dx < 0 ? -1 : 1, fig.seed || 0]);
+  const gast = k => { if (out.length < 90 && k.x > c.view.x0 && k.x < c.view.x1 && k.y > c.view.y0 && k.y < c.view.y1) out.push([k.x, k.y, k.p?.dx < 0 ? -1 : 1, (k.fig?.seed || 0) * 0.61, k]); }; // und alle, die sonst noch durchs Dorf laufen oder anstehen
+  if (c.karte === 'park') { for (const q of Gaeste.M.gruppen) if (q.z !== 'weg') q.koepfe.forEach(gast); for (const S of Gaeste.M.schlangen?.values() || []) S.leute.forEach(gast); }
   return out;
 }
 export const kalt = (karte, x, y) => (karte === 'park' ? x > 301 && x < 458 && y > 212 && y < 351 && !beiMaschinen(x, y) : karte === H ? x > 68 && x < 84 && y > 22 && y < 35 : false); // Dorf und Eisbar; in der Halle sind es 13 Grad, da sieht man nichts
@@ -132,7 +135,7 @@ function atem(g, c) {
     if (!kalt(c.karte, x, y)) return; const t = (c.echt / 3400 + seed * 0.37) % 1; if (t > 0.5) return;
     const k = t / 0.5, w = 18 + 26 * k; g.globalAlpha = Math.min(1, 1.25 * Math.sin(Math.PI * Math.min(1, k + 0.08))); g.drawImage(b, Math.round(x * T + dx * (weit + 13 * k) - w / 2), Math.round(y * T - hoch - 22 * k - w / 3), w, w * 0.66);
   };
-  for (const q of S.koepfe) haucht(q[0], q[1] - 0.3, q[2], q[3], 9, -3);
+  for (const q of S.koepfe) haucht(q[4]?.x ?? q[0], (q[4]?.y ?? q[1]) - 0.3, q[2], q[3], 9, -3);
   const U = (c.v?.st.units || []).filter(u => !u.down).map(u => [u, c.v.upos(u)]);
   for (const [u, p] of U) if (!U.some(([, q]) => q !== p && Math.abs(q.x - p.x) < 1.2 && p.y - q.y > 0.3 && p.y - q.y < 2)) haucht(p.x, p.y, u.dx < 0 ? -1 : 1, u.i * 1.3 + 0.4, 3, 21); // über den Rahmen hinaus, nie vor ein Gesicht
   g.globalAlpha = 1;
@@ -159,13 +162,16 @@ function schleuse(g, c) {
   }
   g.globalAlpha = 1;
 }
+export const STRICH = { // Leuchtziffern; auch die Flächenzahlen der Phase 2 (phase2/bild.js)
+  o: [1, 0, 6, 2], m: [1, 5, 6, 2], u: [1, 10, 6, 2], a: [0, 1, 2, 5], b: [6, 1, 2, 5], c: [0, 6, 2, 5], d: [6, 6, 2, 5] }, LEUCHT = ['oabcdu', 'bd', 'obmcu', 'obmdu', 'abmd', 'oamdu', 'oamcdu', 'obd', 'oabmcdu', 'oabmdu'];
 const SCHILDER = [199.5, 204, 208.5, 213, 217.5, 222];
 function schilder(g, c) {
   const v = c.view; if (v.y1 < SCHLEUSE[0] || v.y0 > SCHLEUSE[1] + 1 || v.x1 < 395 || v.x0 > 411) return;
   const aussen = aussenGrad(c.L);
   for (const y of SCHILDER) { const p = anteil(y), x = mitte(y) + 4.3, X = Math.round(x * T), Y = Math.round(y * T), n = gradSchleuse(p, aussen), farbe = p < 0.35 ? '#E0633A' : p < 0.7 ? '#4FB0C8' : '#3F7FE0';
     g.fillStyle = '#0E1F1B'; g.fillRect(X - 27, Y - 11, 54, 22); g.fillStyle = '#24463C'; g.fillRect(X - 25, Y - 9, 50, 18); g.fillStyle = '#0E1F1B'; g.fillRect(X - 21, Y - 6, 5, 12); g.fillStyle = farbe; const h = Math.round(2 + 10 * klemm((n + 6) / 30)); g.fillRect(X - 21, Y + 6 - h, 5, h);
-    c.v?.label?.(X + 5, Y + 6, `${n}°`, '#FFF6DC', 13);
+    let q = X - 11 + (Math.abs(n) < 10 ? 5 : 0) - (n < 0 ? 4 : 0); g.fillStyle = '#FFF6DC'; if (n < 0) { g.fillRect(q - 1, Y - 1, 5, 2); q += 7; } // Leuchtziffern: In der Spielschrift sah die 23 aus wie eine 83
+    for (const z of String(Math.abs(n))) { for (const s of LEUCHT[z]) { const [a, b, w, h] = STRICH[s]; g.fillRect(q + a, Y - 6 + b, w, h); } q += 11; } g.fillRect(q, Y - 6, 4, 4); g.fillStyle = '#24463C'; g.fillRect(q + 1, Y - 5, 2, 2);
   }
 }
 // ---------- Kühlhaustor: Dampf von Südwesten, Reif von Nordosten, Glut hinter der Mauer ----------

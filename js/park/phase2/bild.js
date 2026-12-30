@@ -3,10 +3,14 @@
 import { PARK } from '../daten.gen.js';
 import { wirke, rnd } from '../../ibiza/kern.js';
 import { kasten, imBild } from '../nacht/nacht.js';
-import { F, UMRISS, achterbahn, rechne, planVon, zahl, HOCH, KURZ } from './flaeche.js';
+import { FEST as FESTFERTIG } from './fest.js';
+import { F, UMRISS, achterbahn, huelle, rechne, planVon, zahl, HOCH, KURZ } from './flaeche.js';
+import { BAHN } from './strecke.js';
+import { STRICH, LEUCHT } from '../bild/polar.js';
+import MASSIV from './massiv.gen.js';
 
 export const Q = n => `phase2-${n}`, FLAGGE = 'eigentuemer-phase2';
-export const baut = s => { const w = s?.flags?.[FLAGGE]; return !!w && w !== 'aus'; };
+export const baut = s => { const w = s?.flags?.[FLAGGE]; return !!w && w !== 'aus'; }, fertig = s => s?.flags?.[FLAGGE] === 'fertig', baustelle = s => baut(s) && !fertig(s); // fertig: der Eröffnungstag, fertig.js
 export const stufe = (s, l) => Math.max(0, Math.min(4, l.tag - (s.pakete.phase2?.seit ?? l.tag)));
 // Schautafeln: hier wird angetippt, hier steht die Tafel
 export const TAFEL = { modell: [77, 274.3], ausblick: [71, 282.2], schlot: [59, 283.2], geysir: [63.8, 291.6], hotel: [82, 290.3], boote: [70, 296.8], felsen: [63.5, 303.3], grotte: [72, 309.2], hinter: [83, 308.2], plateau: [77.3, 304.6], bahn: [63, 313], berg: [69, 328] };
@@ -19,7 +23,7 @@ const STUECKE = [
 const BERG = [69, 326, 16], TEICH = [[70, 293, 4.6, 2.5], [72, 305, 5, 2.9], [83, 306.6, 2.6, 1.1]], GEYSIR = [61, 291], FEUER = [75.4, 303.2], WINDE = [61, 311.6], SCHIENE = [48.5, 66, 301.7], SCHILD = [92, 330];
 const ERDE = [[89, 269], [87.6, 280], [88.6, 300], [88, 318], [89.4, 333], [84, 340], [70, 338], [58, 339], [47, 326], [45, 306], [46, 285], [52, 273], [66, 268.6], [79, 268.4]];
 const STRASSE = [[84, 268], [75, 276], [75.5, 285], [66, 297], [66.4, 312], [80, 316], [90, 329], [95, 330]];
-const FEST = [...STUECKE.flatMap(s => (s[5] ? [s[5]] : [])), [62, 322, 76, 325]];
+export const FEST = [...STUECKE.flatMap(s => (s[5] ? [s[5]] : [])), [62, 322, 76, 325]];
 // Was auf jeder Baustelle herumliegt: Bild, Fuß, Größe
 const KRAM = [['kies', 66, 277, 128, 64], ['kies', 85, 326, 128, 64], ['kies', 56, 332, 128, 64], ['rohre', 52, 279, 104, 68], ['rohre', 79.5, 330.5, 104, 68], ['rohre', 86.6, 302.5, 104, 68], ['palette', 86, 281, 88, 58], ['palette', 64.4, 307, 88, 58], ['palette', 53, 321, 88, 58], ['palette', 74, 317, 88, 58], ...[[88, 271], [82.4, 268.9], [77, 279], [72.5, 285.5], [68, 298.5], [64.6, 294], [65, 316], [82, 319.5], [87.5, 325], [78.5, 312], [54.5, 291], [60, 306.5]].map(([x, y]) => ['kegel', x, y, 32, 46])], PFUETZEN = [[76, 296.5, 1.1, 0.4], [57, 289.5, 1.5, 0.5], [67, 281, 0.9, 0.35], [80, 313.5, 1.3, 0.45], [60, 323, 1.2, 0.4], [84.5, 293.5, 0.9, 0.35]];
 const LEUTE = [['bau-a', [[55, 288], [63, 284], [66, 290], [56, 294]]], ['bau-b', [[78, 299], [66, 300], [65, 309], [74, 312]]], ['bau-c', [[80, 278], [73, 286], [77, 292], [87, 284]]], ['bau-a', [[60, 318], [58, 328], [70, 330], [80, 322]]], ['bau-b', [[72, 319], [82, 326], [70, 331]]]];
@@ -30,7 +34,7 @@ const ANTEIL = [...Array(9)].map((_, i) => rnd(i, 9));
 // ---------- was gerade läuft ----------
 let Z = null; // { art, t (Sekunden), ids }
 export const DAUER = { schub: 16, lore: 13, schnur: 18, ausblick: 38 };
-export const los = art => k => { Z = { art, t: 0, ids: [...k.team], hoch: planVon(k.s.pakete.phase2).hoehe }; return 1; }, aus = () => { Z = null; }, laeuft = () => Z;
+export const los = art => k => { Z = { art, t: 0, von: fertig(k.s) ? [77, 309] : null, ids: [...k.team], hoch: planVon(k.s.pakete.phase2).hoehe }; return 1; }, aus = () => { Z = null; }, laeuft = () => Z;
 const weich = q => { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); };
 const zwischen = (S, t) => { let i = 0; while (i < S.length - 2 && t > S[i + 1][0]) i++; const a = S[i], b = S[i + 1], q = weich((t - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, n) => v + (b[n + 1] - v) * q); };
 export const schubHoehe = t => zwischen([[0, 0], [6, 0], [6.9, 30], [9.4, 30], [10.2, 9], [11, 25], [11.8, 7], [12.5, 17], [13.3, 4], [14.5, 0], [30, 0]], t)[0];
@@ -40,21 +44,38 @@ const KAMERA = [[0, 70, 279, 1], [2.5, 68, 290, 0.4], [6, 52, 322, 0.105], [21, 
 const AB = { umriss: 5.5, bahn: 7.5, fels: 10, schlot: 11.5, boote: 13, hotel: 14.5, essen: 16, fehlt: 20 };
 // Grundflächen für den Ausblick, in Feldern: die Achterbahn mit ihrem Umriss, alles andere als Rechteck wahrer Größe
 const LAGE = { fels: [38, 340, 1.1], schlot: [66, 322, 1], boote: [8, 250, 1.7], hotel: [10, 296, 1], essen: [60, 252, 1.6] };
-export function grundriss(R) {
+// Am Eröffnungstag liegt jedes Stück dort, wo es steht: die Bahnen mit ihrem gemessenen Umriss, was im Berg ist, hinter seinem Eingang. Die Flächen bleiben die gerechneten
+const eck = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]], platz = (m2, x, y, w) => eck(x - w / 2, y - m2 / F / F / w / 2, w, m2 / F / F / w); // Mitte und Breite in Feldern, die Höhe folgt aus der Fläche
+const GEBAUT = {
+  bahn: () => [{ form: huelle(BAHN.bahn.S.map(p => [p.x, p.y])), schrift: [46, 372] }], fels: () => [{ form: huelle(BAHN.felsen.S.map(p => [p.x, p.y])), schrift: [21, 256] }], schlot: t => [{ form: platz(t.m2, ...MASSIV.schlot, 30 / F), schrift: [42, 264] }],
+  boote: t => { const y = 254.7 - (t.m2 / F / F - 22.1 * 33.3 - 9.8 * 12) / 52; return [{ form: [[24, y], [76, y], [76, 300], [66.2, 300], [66.2, 288], [53.9, 288], [53.9, 254.7], [24, 254.7]], schrift: [67, 271] }]; }, // um den Schacht herum bis zum Höhlenmund
+  hotel: t => { const y = 278.5 - (t.m2 / F / F - 57 * 12 - 44.7 * 9.5) / 20.9; return [{ form: [[9, y], [29.9, y], [29.9, 278.5], [53.7, 278.5], [53.7, 288], [66, 288], [66, 300], [9, 300]], schrift: [28, 281] }]; }, // links und unter dem Schacht bis zum Spalt
+  essen: () => [['Grotte', 303, 13.5, 307.5, 18], ['Felsplateau', 441, 59, 308, 20], ['Hinter dem Wasserfall', 154, 51, 295.6, 13]].map(([name, m2, x, y, w]) => ({ name, m2, form: platz(m2, x, y, w), schrift: [x, y] })), // zusammen die 898 m² aus flaeche.js
+};
+export function grundriss(R, auf = false) {
   const a = achterbahn(R.hoehe), x0 = Math.min(...a.map(p => p[0])), y0 = Math.min(...a.map(p => p[1])), l = [{ ...R.teile[0], form: a.map(p => [p[0] - x0 + UMRISS[0][0], p[1] - y0 + UMRISS[0][1]]) }];
   for (const t of R.teile.slice(1)) { const [x, y, v] = LAGE[t.id], h = Math.sqrt(t.m2 / F / F / v), w = h * v; l.push({ ...t, form: [[x, y], [x + w, y], [x + w, y + h], [x, y + h]] }); }
-  const s = Math.sqrt(Math.max(0, R.fehlt)) / F; return { teile: l, fehlt: s ? [[96, 300 - s / 2], [96 + s, 300 - s / 2], [96 + s, 300 + s / 2], [96, 300 + s / 2]] : null };
+  const s = Math.sqrt(Math.max(0, R.fehlt)) / F; return { teile: auf ? R.teile.flatMap(t => GEBAUT[t.id](t).map(q => ({ ...t, ...q }))) : l, fehlt: s ? [[96, 300 - s / 2], [96 + s, 300 - s / 2], [96 + s, 300 + s / 2], [96, 300 + s / 2]] : null };
+}
+
+// Flächenzahlen in Leuchtziffern auf dunklem Schild wie an der Klimaschleuse: In der Spielschrift liest sich 24.310 wie 84.310, und um diese Zahl geht es hier. x Mitte, y Oberkante, s Größe eines Striches
+export function messzahl(g, x, y, n, s, farbe = '#FFFFFF') {
+  const t = zahl(n), R = (f, a, b, w, h) => { g.fillStyle = f; g.fillRect(Math.round(a), Math.round(b), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s))); }, breit = z => (z === '.' ? 5 : z === '1' ? 6 : 11), br = [...t].reduce((q, z) => q + breit(z), 0) + 19; let q = x - br * s / 2;
+  R('#0E1F1B', q - 5 * s, y - 4 * s, br + 9, 20); const ziffer = (z, a, b, k) => { for (const e of LEUCHT[z]) { const [u, v, w, h] = STRICH[e]; R(farbe, a + u * k * s, b + v * k * s, w * k, h * k); } };
+  for (const z of t) { if (z === '.') R(farbe, q, y + 10 * s, 2.4, 2.4); else ziffer(z, q - (z === '1' ? 5 * s : 0), y, 1); q += breit(z) * s; } // die Eins ist schmal, sonst klafft vor ihr ein Loch
+  q += 2 * s; R(farbe, q, y + 5 * s, 10, 2); for (const a of [0, 4, 8]) R(farbe, q + a * s, y + 5 * s, 2, 7); ziffer(2, q + 12 * s, y - 1 * s, 0.5);
 }
 
 const bild = (g, c, name, x, y, w, h) => { const src = `art/park/phase2/${name}.png`, im = c.v.img?.(src); if (im) g.drawImage(im, Math.round(x * c.TILE - w / 2), Math.round(y * c.TILE - h), w, h); else c.v.loadImg?.(src); };
 const pfad = (g, T, P, zu = true) => { g.beginPath(); P.forEach((p, i) => (i ? g.lineTo(p[0] * T, p[1] * T) : g.moveTo(p[0] * T, p[1] * T))); if (zu) g.closePath(); };
-const an = (c, e) => c.L.ereignisse.includes(Q(e)), nacht = c => c.L.min >= 1050 || c.L.min < 450;
+const an = (c, e) => c.L.ereignisse.includes(Q(e));
+export const nacht = c => c.L.min >= 1050 || c.L.min < 450;
 const schicht0 = c => !c.L.wetter?.gewitter && ((c.L.min >= 420 && c.L.min < 715) || (c.L.min >= 768 && c.L.min < 1020)); // Schicht auf dem Bau, dazwischen Pause am Sammelplatz
 const dahinter = (c, y, h) => { const u = c.u; return u && u.y < y - 0.3 && u.y > y - h / c.TILE - 1; }; // wer hinter einem Stück steht, wird davon verdeckt
 const spritzt = t => { const q = t / 1000 % 24; return q < 6 ? Math.sin(q / 6 * Math.PI) : 0; }; // Geysir: alle 24 Sekunden, sechs lang
-function wo(P, t) { // Bauleute: von Punkt zu Punkt, an jedem kurz stehen
+export function wo(P, t) { // Bauleute: von Punkt zu Punkt, an jedem kurz stehen
   const L = P.map((p, i) => Math.hypot(P[(i + 1) % P.length][0] - p[0], P[(i + 1) % P.length][1] - p[1]) / 1.5 + 4); let q = t % L.reduce((a, b) => a + b, 0), i = 0; while (q > L[i]) q -= L[i++];
-  const a = P[i], b = P[(i + 1) % P.length], f = Math.max(0, (q - 4) / (L[i] - 4)); return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, steht: q < 4 };
+  const a = P[i], b = P[(i + 1) % P.length], f = Math.max(0, (q - 4) / (L[i] - 4)); return { x: a[0] + (b[0] - a[0]) * f, y: a[1] + (b[1] - a[1]) * f, dx: b[0] - a[0], steht: q < 4 };
 }
 function wasser(g, c, [x, y, a, b], farbe = ['#1D4C66', '#2E6E8C', '#5FA6BE']) {
   const T = c.TILE; for (let i = -6; i <= 6; i++) { const w = a * Math.sqrt(1 - (i / 6.6) ** 2); g.fillStyle = '#2E2A26'; g.fillRect((x - w - 0.25) * T, (y + i / 6 * b) * T - 2, (w * 2 + 0.5) * T, b * T / 6 + 6); }
@@ -72,35 +93,41 @@ function berg(g, c, n) { // Stahlgerüst, Etage um Etage; die unteren tragen sch
   }
   g.restore();
 }
-function gesichter(g, c, wo) { c.v.st.units.filter(u => Z.ids.includes(u.id)).forEach((u, i, l) => { const [x, y] = wo(i, l.length), src = `sprites/${u.id}.png`; g.save(); g.translate(Math.round(x * c.TILE), Math.round(y * c.TILE)); c.v.faceFrame?.(g, c.v.img(src), 0, 0, 28, null, { color: '#F2C94C', src }); g.restore(); }); }
+export function gesichter(g, c, wo, ids = Z.ids, gr = 28) { c.v.st.units.filter(u => ids.includes(u.id)).forEach((u, i, l) => { const [x, y] = wo(i, l.length), src = `sprites/${u.id}.png`; g.save(); g.translate(Math.round(x * c.TILE), Math.round(y * c.TILE)); c.v.faceFrame?.(g, c.v.img(src), 0, 0, gr, null, { color: '#F2C94C', src }); g.restore(); }); }
 function fall(g, c) { // vier Meter Wasserfall in der Rinne des Probefelsens
   const T = c.TILE, x = 83 * T - 22, o = 306 * T - 144, h = 150, k = kasten(g, 1, x, o); k('rgba(120,190,214,.82)', 0, 0, 44, h);
   for (let i = 0; i < 22; i++) { const q = (c.t / (520 + ANTEIL[i % 9] * 300) + rnd(i, 6)) % 1; k(i % 3 ? 'rgba(226,246,252,.85)' : 'rgba(74,146,178,.8)', (i * 13) % 42, q * (h - 18), 3, 10 + (i % 4) * 6); }
   for (let i = 0; i < 12; i++) { const q = (c.t / 700 + rnd(i, 7)) % 1; g.globalAlpha = (1 - q) * 0.8; k('#EAF6FA', -10 + i * 5.4, h - 8 - q * 16, 7, 5); } g.globalAlpha = 1;
 }
-function saeule(g, c, x, y, h, kraft) { // Wasser, das hochschießt: ein Kern aus Bändern, außen Gischt, unten ein Kranz
+export function saeule(g, c, x, y, h, kraft) { // Wasser, das hochschießt: ein Kern aus Bändern, außen Gischt, unten ein Kranz
   const T = c.TILE, R = (f, a, o, w, r) => { g.fillStyle = f; g.fillRect(Math.round(a), Math.round(o), Math.round(w), Math.round(r)); }, X = x * T, Y = y * T, H = h * T;
   g.globalAlpha = kraft; R('#5AA9C8', X - 15, Y - H, 30, H); R('#9FD6EA', X - 9, Y - H, 18, H); R('#EAF8FD', X - 3, Y - H, 6, H);
   for (let i = 0, n = Math.min(120, 20 + h * 4); i < n; i++) { const q = (c.t / 700 + rnd(i, 8)) % 1, seite = i % 2 ? 1 : -1, r = 6 + q * 10; g.globalAlpha = kraft * (1 - q * 0.6); R(['#FFFFFF', '#CDEBF6', '#7CC0DA'][i % 3], X + seite * (8 + rnd(i, 9) * 22 * (0.4 + q)) - r / 2, Y - (rnd(i, 10) * 0.8 + q * 0.2) * H, r, r); }
   for (let i = 0; i < 14; i++) { const q = (c.t / 500 + rnd(i, 21)) % 1; g.globalAlpha = kraft * (1 - q); R('#EAF8FD', X + (i - 6.5) * 5 * (1 + q), Y - 6 - Math.sin(q * 3.1) * 26, 8, 8); R('#FFFFFF', X + (i - 6.5) * 4 * (1 + q), Y - H - 8 + q * 22, 9, 9); } g.globalAlpha = 1;
 }
 
-let gebaut = null; // welche Karte (st) gerade feste Stücke trägt
+// Dieselben festen Stücke im Wegenetz der Welt: Sonst legt die Spur (und jede Figur) ihren Weg quer durch den Berg
+function netz(N, art) {
+  const G = N?.G.park; if (!G || (G.phase2?.art ?? null) === art) return;
+  if (!G.phase2) { const { frei, feld } = G, P = G.phase2 = { art: null, zu: new Uint8Array(G.w * G.h) }; G.feld = (x, y) => feld(x, y) && !P.zu[y * G.w + x]; G.frei = (x, y) => frei(x, y) && !P.zu[Math.floor(y) * G.w + Math.floor(x)]; }
+  const { zu } = G.phase2; G.phase2.art = art; zu.fill(0); for (const [a, b, e, f] of art === 'bau' ? FEST : art ? FESTFERTIG : []) for (let y = b; y <= f; y++) zu.fill(1, y * G.w + a, y * G.w + e + 1); N.wege.clear();
+}
 export const schicht = {
-  id: 'phase2-bild', karten: ['park'], geht() { Z = null; gebaut = null; },
+  id: 'phase2-bild', karten: ['park'], geht() { Z = null; },
   blick(karte) {
     if (!Z || karte !== 'park') return null; const t = Z.t;
     if (Z.art === 'schub') { const h = schubHoehe(t); return { x: 59, y: 280 - h, zoom: 1 - 0.35 * h / 30 }; }
     if (Z.art === 'schnur') { const h = schnurY(t, Z.hoch); return { x: WINDE[0], y: WINDE[1] - h, zoom: 1 - 0.5 * weich(h / 12) }; }
-    if (Z.art === 'ausblick') { const [x, y, zoom] = zwischen(KAMERA, t); return { x, y, zoom }; }
+    if (Z.art === 'ausblick') { const [x, y, zoom] = zwischen(Z.von ? KAMERA.map(q => (q[3] === 1 ? [q[0], ...Z.von, 1] : q)) : KAMERA, t); return { x, y, zoom, ohneSchilder: zoom < 0.5 }; } // von so weit oben liest man Flächen, keine Namensschilder
     return { x: loreX(t), y: 300.5 };
   },
   takt(c, dt) {
-    const st = c.v.st, da = baut(c.s);
-    if (st.tiles && (gebaut !== st ? da : !da)) { // Wände: nur solange die Baustelle steht. Wer gerade dort steht, wo eine Wand hinkommt, geht einen Schritt nach vorn
-      const alt = (st.phase2 ||= new Map()); for (const [a, b, e, f] of FEST) for (let y = b; y <= f; y++) for (let x = a; x <= e; x++) { const i = y * st.w + x; if (da) { if (!alt.has(i)) alt.set(i, st.tiles[i]); st.tiles[i] = 'T'; } else if (alt.has(i)) st.tiles[i] = alt.get(i); }
-      if (da) for (const u of st.units) { const w = FEST.find(([a, b, e, f]) => u.x >= a && u.x < e + 1 && u.y >= b && u.y < f + 1); if (w) { u.y = w[3] + 1.5; u.path = []; u.goal = null; } }
-      st.paths?.clear?.(); gebaut = da ? st : null;
+    const st = c.v.st, da = baustelle(c.s), art = da ? 'bau' : fertig(c.s) ? 'fertig' : null, alt = (st.phase2 ||= { felder: new Map(), art: null, tiles: null }); netz(c.W?.N, art);
+    if (st.tiles && (alt.art !== art || (art && alt.tiles !== st.tiles))) { // Wände: die der Baustelle oder die des fertigen Bergs. Wer gerade dort steht, wo eine Wand hinkommt, geht zur Seite
+      if (alt.tiles === st.tiles) for (const [i, t] of alt.felder) st.tiles[i] = t; alt.felder.clear(); alt.art = art; alt.tiles = st.tiles; const fest = art === 'bau' ? FEST : art ? FESTFERTIG : [];
+      for (const [a, b, e, f] of fest) for (let y = b; y <= f; y++) for (let x = a; x <= e; x++) { const i = y * st.w + x; if (!alt.felder.has(i)) alt.felder.set(i, st.tiles[i]); st.tiles[i] = 'T'; }
+      for (const u of st.units) { const w = fest.find(([a, b, e, f]) => u.x >= a && u.x < e + 1 && u.y >= b && u.y < f + 1); if (w) { if (da) u.y = w[3] + 1.5; else { u.x = 81.5; u.y = 303.5; } u.path = []; u.goal = null; } }
+      st.paths?.clear?.();
     }
     if (Z) {
       Z.t += dt / 1000; if (Z.t > DAUER[Z.art] + 4) { Z = null; return; }
@@ -112,7 +139,7 @@ export const schicht = {
     if (da && c.u && spritzt(c.t) > 0.6 && Math.hypot(c.u.x - GEYSIR[0], c.u.y - GEYSIR[1]) < 2.2 && c.s.einmal[Q('geysir-nass')] !== c.L.tag) wirke({ einmal: Q('geysir-nass'), nass: 90, effekt: { art: 'spritzt', gruppe: true }, sagt: 'Er war pünktlich. Ihr standet drauf.' }, c.kx());
   },
   boden(g, c) {
-    const T = c.TILE, V = c.view, da = baut(c.s), im = (x, y, r = 6) => imBild(V, x, y, r);
+    const T = c.TILE, V = c.view, da = baustelle(c.s), im = (x, y, r = 6) => imBild(V, x, y, r);
     if (!da || !(V.x0 < 97 && V.y1 > 262 && V.y0 < 342)) return;
     pfad(g, T, ERDE); g.fillStyle = '#7A5C3E'; g.fill(); g.strokeStyle = '#5A4230'; g.lineWidth = 10; g.stroke(); g.strokeStyle = 'rgba(160,126,88,.5)'; g.lineWidth = 3; g.stroke();
     for (const [x, y, f, r] of KRUME) if (im(x, y, 1)) { g.fillStyle = ['#6A4E34', '#8C6C4A', '#9A7A55', '#5E4530', '#A78B66'][f]; g.fillRect(Math.round(x * T), Math.round(y * T), r * 2, r); }
@@ -137,9 +164,10 @@ export const schicht = {
   },
   figuren(g, c) { if (Z?.art === 'lore') c.v.st.units.filter(u => Z.ids.includes(u.id)).forEach((u, i) => bild(g, c, 'lore', loreX(Z.t) + i * 2.1, 302, 64, 48)); },
   kronen(g, c) {
-    const T = c.TILE, V = c.view, da = baut(c.s), im = (x, y, r = 6) => imBild(V, x, y, r), R = rechne(c.s?.pakete?.phase2);
-    if (im(...SCHILD, 5) && SCHILD[1] > V.y0 + 6 /* sonst stünde die Zahl am Himmel */ && Z?.art !== 'ausblick') c.v.label?.(SCHILD[0] * T, (SCHILD[1] + 1.4) * T, da ? (R.fehlt > 0 ? `Fehlt noch: ${zahl(R.fehlt)} m²` : `Passt. ${R.hoehe} Meter hoch, nicht ${HOCH}`) : `Geplant. Es fehlen ${zahl(Math.max(0, R.fehlt))} m²`, R.fehlt > 0 ? '#FFD0C4' : '#CFF5D2', 15);
-    if (!da) return;
+    const T = c.TILE, V = c.view, da = baustelle(c.s), im = (x, y, r = 6) => imBild(V, x, y, r), R = rechne(c.s?.pakete?.phase2);
+    if (im(...SCHILD, 5) && SCHILD[1] > V.y0 + 6 /* sonst stünde die Zahl am Himmel */ && Z?.art !== 'ausblick') { const fehlt = R.fehlt > 0; c.v.label?.(SCHILD[0] * T, (SCHILD[1] + 1.4) * T, fertig(c.s) ? `Eröffnungstag, auf dem Papier${fehlt ? '. Es fehlen' : ''}` : da ? (fehlt ? 'Fehlt noch' : `Passt. ${R.hoehe} Meter hoch, nicht ${HOCH}`) : fehlt ? 'Geplant. Es fehlen' : 'Geplant. Es passt', fehlt ? '#FFD0C4' : '#CFF5D2', 15); if (fehlt) messzahl(g, SCHILD[0] * T, (SCHILD[1] + 1.4) * T + 14, R.fehlt, 1.25, '#FFD0C4'); }
+    if (!da && Z?.art !== 'ausblick') return;
+    if (da) {
     for (const [id, x, y, w, h] of STUECKE) if (im(x, y - h / T / 2, Math.max(w, h) / T) && (dahinter(c, y, h) || (id === 'spalt' && Z?.art === 'lore'))) { bild(g, c, id, x, y, w, h); if (id === 'wand') fall(g, c); }
     if (dahinter(c, BERG[1], 320) && im(BERG[0], BERG[1] - 4, 14)) berg(g, c, stufe(c.s, c.L));
     if (schicht0(c) && im(50.5, 295, 9)) { const h = 90 + Math.sin(c.t / 3100) * 40, x = 50.5 * T + 60 + Math.sin(c.t / 5200) * 22, k = kasten(g, 1, x, 300 * T - 222); k('#20262B', 0, 0, 2, h); k('#7C7E82', -14, h, 30, 20); k('#A09F9A', -14, h, 30, 5); }
@@ -149,19 +177,20 @@ export const schicht = {
         const m = (V.x1 - V.x0) / 12.9; g.fillStyle = '#F4EFE4'; g.fillRect(x * T - m, (y - h) * T, 2 * m, h * T);
         if (Z?.art === 'schnur') [...PARK.bahnen.filter(b => b.hoehe > 12 && !b.inHalle).map(b => [b.hoehe, b.name.replace(/.*„(.*)“/, '$1')]), ...(hoch > KURZ ? [[KURZ, 'die gekürzte Fassung']] : []), [hoch, 'die Naturgewalt']].forEach(([q, n]) => { g.fillStyle = '#D8443A'; g.fillRect(x * T, (y - q / F) * T, 16 * m, 9 * m); c.v.label?.(x * T, (y - q / F) * T + 24 * m, `${q} m: ${n}`, '#FFFFFF', 13); });
         const k = kasten(g, T, x + Math.sin(c.t / 1500) * 0.3, y - h - 1.6); for (const [f, a, b, w, q] of [['#20262B', -30, -26, 60, 56], ['#20262B', -22, -34, 44, 72], ['#D8443A', -27, -23, 54, 50], ['#D8443A', -19, -31, 38, 66], ['#F4EFE4', -27, -6, 54, 14], ['#F08A7A', -18, -24, 12, 12]]) k(f, a, b, w, q); } }
+    }
     if (!Z) return;
     if (Z.art === 'schub') { const h = schubHoehe(Z.t), x = 59, y = 279.6 - h;
       if (h > 0.3) { saeule(g, c, x, 280, h + 1.5, 0.9); const k = kasten(g, T, x, y); k('#20262B', -62, -26, 124, 52); k('#4E6B78', -58, -22, 116, 44); k('#C9A24A', -62, 18, 124, 6); gesichter(g, c, (i, n) => [x + (i - (n - 1) / 2) * 0.95, y]); }
       if (Z.t < 6.15) { g.globalAlpha = Z.t < 6 ? Math.min(0.96, Z.t * 0.9) : 0.5; g.fillStyle = '#04070A'; g.fillRect(V.x0 * T, V.y0 * T, (V.x1 - V.x0) * T, (V.y1 - V.y0) * T); g.globalAlpha = 1; if (Z.t > 1) for (let i = 0; i < 5; i++) { const q = (Z.t * 0.9 + rnd(i, 18)) % 1; kasten(g, T, 56 + rnd(i, 19) * 6, 272 + q * 9)('rgba(150,210,230,.7)', 0, 0, 2, 8); } } }
-    if (Z.art === 'ausblick') { const G = grundriss(R), m = (V.x1 - V.x0) / 12.9, t = Z.t; if (t < AB.umriss || t > 35.5) return;
-      const male = (P, f, rand, text, x, y, gr = 13) => { pfad(g, T, P); g.fillStyle = f; g.fill(); g.strokeStyle = rand; g.lineWidth = 3 * m; g.stroke(); if (text) c.v.label?.(x * T, y * T, text, '#FFFFFF', gr); };
-      male(UMRISS, 'rgba(255,255,255,.12)', '#FFFFFF', `Da sind ${zahl(R.da)} m²`, 46, 243, 15); const xy = P => [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length];
-      for (const q of G.teile) if (t > AB[q.id]) { const [x, y] = q.id === 'bahn' ? [62, 300] : xy(q.form); male(q.form, q.id === 'bahn' ? 'rgba(242,153,74,.42)' : q.innen ? 'rgba(92,190,120,.45)' : 'rgba(63,142,245,.5)', q.id === 'bahn' ? '#F2994A' : q.innen ? '#5CBE78' : '#8FC4FF', `${q.name}${q.innen ? ' (im Berg)' : ''}`, x, y, 11); if (q.id !== 'essen') c.v.label?.(x * T, y * T + 15 * m, `${zahl(q.m2)} m²`, '#FFFFFF', 11); }
-      if (t > AB.fehlt && G.fehlt) { const [x, y] = xy(G.fehlt); male(G.fehlt, 'rgba(216,68,58,.42)', '#FF6A5C', 'So viel fehlt', x, y - 2, 17); c.v.label?.(x * T, y * T + 22 * m, `${zahl(R.fehlt)} m²`, '#FFFFFF', 17); } }
+    if (Z.art === 'ausblick') { const G = grundriss(R, fertig(c.s)), m = (V.x1 - V.x0) / 12.9, t = Z.t; if (t < AB.umriss || t > 35.5) return;
+      const zahlen = [], male = (P, f, rand, text, x, y, gr = 13) => { pfad(g, T, P); g.fillStyle = f; g.fill(); g.strokeStyle = rand; g.lineWidth = 3 * m; g.stroke(); if (text) c.v.label?.(x * T, y * T, text, '#FFFFFF', gr); };
+      male(UMRISS, 'rgba(255,255,255,.12)', '#FFFFFF', 'Da sind', 46, 242, 15); zahlen.push([46 * T, 242 * T + 12 * m, R.da, 1.1 * m]); const xy = P => [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length];
+      for (const q of G.teile) if (t > AB[q.id]) { const [x, y] = q.schrift || (q.id === 'bahn' ? [62, 300] : xy(q.form)), klein = q.id === 'essen'; male(q.form, q.id === 'bahn' ? 'rgba(242,153,74,.42)' : q.innen ? 'rgba(92,190,120,.45)' : 'rgba(63,142,245,.5)', q.id === 'bahn' ? '#F2994A' : q.innen ? '#5CBE78' : '#8FC4FF', `${q.name}${q.innen && !q.schrift ? ' (im Berg)' : ''}`, x, y, 11); if (!klein) zahlen.push([x * T, y * T + 9 * m, q.m2, 0.8 * m]); }
+      if (t > AB.fehlt && G.fehlt) { const [x, y] = xy(G.fehlt); male(G.fehlt, 'rgba(216,68,58,.42)', '#FF6A5C', 'So viel fehlt', x, y - 2, 17); zahlen.push([x * T, y * T + 14 * m, R.fehlt, 1.4 * m, '#FFD0C4']); } for (const z of zahlen) messzahl(g, ...z); /* zuletzt, damit keine Fläche darüber liegt */ }
   },
   hell(l) { return Z?.art === 'schub' && Z.t < 6 ? { ...l, lampen: 0, fenster: 0, feuer: 0 } : l; },
   licht(c) {
-    if (!baut(c.s) || !nacht(c)) return []; const V = c.view, l = [];
+    if (!baustelle(c.s) || !nacht(c)) return []; const V = c.view, l = [];
     if (imBild(V, 70, 293, 8) && an(c, 'leuchten')) l.push([70, 293, 6 + Math.sin(c.t / 900) * 0.5, [0.35, 1, 0.88], 0.95]);
     if (imBild(V, ...FEUER, 7) && an(c, 'feuer')) l.push([...FEUER, 6 + Math.sin(c.t / 140) * 0.3, [1, 0.66, 0.3], 1]);
     if (imBild(V, ...GEYSIR, 9)) l.push([GEYSIR[0], GEYSIR[1] - 2, 4.5, [0.7, 0.92, 1], 0.35 + 0.5 * spritzt(c.t)]);

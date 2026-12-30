@@ -58,5 +58,5 @@ test('Polar: Bildschichten zeichnen ohne Bilder und ohne DOM, bei Tag, Nacht und
 });
 test('Polar: Atemwolken nur, wo es kalt genug ist: Dorf und Eisbar, nicht in den warmen Räumen', () => {
   assert.ok(kalt('park', 396, 238) && kalt(H, 76, 30)); assert.ok(!kalt(H, 40, 42) && !kalt('park', 402, 201) && !kalt('park-arktisches-cafe', 5, 5));
-  const T = testWelt(), v = T.view('park', 397, 238); T.welt.stelle({ zeit: '12:00' }); T.vor(1); assert.ok(koepfe(cVon(T, v, 'park')).length > 0, 'Bruna und Ole atmen'); assert.ok(abdruecke.length > 40);
+  const T = testWelt(), v = T.view('park', 397, 238); T.welt.stelle({ zeit: '12:00' }); T.vor(1); assert.ok(koepfe(cVon(T, v, 'park')).length > 0, 'Bruna und Ole atmen'); for (let i = 0; i < 40; i++) T.welt.takt(50); const gaeste = koepfe(cVon(T, v, 'park')).filter(q => q[4]); assert.ok(gaeste.length > 10 && gaeste.every(q => q.slice(0, 4).every(Number.isFinite)), `auch die Gäste auf dem Dorfplatz atmen: ${gaeste.length}`); assert.ok(abdruecke.length > 40);
 });

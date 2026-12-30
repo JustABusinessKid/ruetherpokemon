@@ -29,6 +29,7 @@ function rahmen(b) { // Rechteck der Strecke auf der Außenkarte, einmal je Bahn
 const hier = (karte, view) => (karte === 'park' ? ALLE.filter(b => b.drin[0] < Infinity).filter(b => { const neu = !RAHMEN.has(b.x); if (neu && schutz) return false; if (neu) schutz = 1; const r = rahmen(b); return view.x1 > r[0] - 6 && view.x0 < r[2] + 6 && view.y1 > r[1] - 6 && view.y0 < r[3] + 6; }) : ALLE.filter(b => b.halle === karte));
 const boden0 = new Map(), sockel = b => { if (!boden0.has(b.x)) boden0.set(b.x, fahrt(b.sim, 0).ort[2]); return boden0.get(b.x); }; // in der Halle zählt die Höhe über ihrem Boden
 const hoch = (b, w) => (w.karte === 'park' ? w.h : w.h - sockel(b));
+const drueber = (b, w, F) => hoch(b, w) >= 3 || (b.x === 'flug' && !!F && F.stand !== 'steg' && K.projektion(F.sek).a > 0); // über den Kronen; der eigene Zug auch im Tiefflug, sonst verschwindet er unter der Leinwand
 
 // ---------- Die eigene Fahrt ----------
 export const eigene = c => c.kx()?.gerade?.().map(t => t.akt?.fahrt).find(Boolean) || null;
@@ -47,7 +48,7 @@ const groesse = c => Math.round(klemm(27 / (c.v.zoom || 1), 27, 40));
 function gesicht(g, c, F, id, x, y, dreh = 0) { const gr = groesse(c), src = `sprites/${id}.png`; g.save(); g.translate(Math.round(x), Math.round(y)); if (dreh) g.rotate(dreh); c.v.faceFrame(g, c.v.img(src), 0, 0, gr, c.v.st.units.find(u => u.id === id)?.rarity, { src }); g.restore(); }
 function maleMitfahrer(g, c, F, W, nurHoch) {
   const { b } = F; if (F.stand === 'steg') return; if (!nurHoch) F.oben = Infinity;
-  F.wer.forEach((id, j) => { const [w, l, q] = SITZ(b, F, j, groesse(c)), p = W[w]; if (!p || p.karte !== c.karte || (hoch(b, p) >= 3) !== nurHoch) return; const d = b.form === 'rundboot' ? drehung(F) : 0, rx = p.rx * Math.cos(d) - p.ry * Math.sin(d), ry = p.rx * Math.sin(d) + p.ry * Math.cos(d), e = p.eng ?? 1, wackelt = sanft() ? 0 : Math.min(1.6, F.tempo / 30);
+  F.wer.forEach((id, j) => { const [w, l, q] = SITZ(b, F, j, groesse(c)), p = W[w]; if (!p || p.karte !== c.karte || drueber(b, p, F) !== nurHoch) return; const d = b.form === 'rundboot' ? drehung(F) : 0, rx = p.rx * Math.cos(d) - p.ry * Math.sin(d), ry = p.rx * Math.sin(d) + p.ry * Math.cos(d), e = p.eng ?? 1, wackelt = sanft() ? 0 : Math.min(1.6, F.tempo / 30);
     const y = p.y * T + ry * l * e + rx * q - 6; F.oben = Math.min(F.oben, y); gesicht(g, c, F, id, p.x * T + rx * l * e - ry * q + Math.sin(jetzt / 37 + j) * wackelt, y + Math.sin(jetzt / 29 + j * 2) * wackelt, p.ob != null && p.ob < 0.2 ? klemm((0.2 - p.ob) / 1.1) * Math.PI * (p.rx < 0 ? -1 : 1) : 0); });
 }
 const drehung = F => ((F.sek * 12 + (F.z.abschnitt === 'Strudel' ? F.sek * 40 : 0)) % 360) * Math.PI / 180;
@@ -211,7 +212,7 @@ const bildVon = (q, i, c) => ({ i, ...(q.eigen && { mal: mal(q.b, groesse(c)) })
 const BRUECKEN = [[[124, 197.6], [131.8, 197.9], [131.8, 201.2], [124, 201]], [[149.9, 206.9], [157, 205.6], [157.4, 212.2], [150.1, 213.2]]];
 function unterBruecken(g, c, f) { const V = c.view; g.save(); g.beginPath(); g.rect((V.x0 - 9) * T, (V.y0 - 9) * T, (V.x1 - V.x0 + 18) * T, (V.y1 - V.y0 + 18) * T); for (const p of BRUECKEN) { p.forEach(([x, y], i) => (i ? g.lineTo(x * T, y * T) : g.moveTo(x * T, y * T))); g.closePath(); } g.clip('evenodd'); f(); g.restore(); }
 function maleFahrzeuge(g, c, oben, nurEigen = false) { if (!oben && c.karte === 'park' && Z.some(q => q.b.x === 'rundfahrt')) unterBruecken(g, c, () => fahrzeuge(g, c, oben, q => q.b.x === 'rundfahrt')); fahrzeuge(g, c, oben, q => (oben || c.karte !== 'park' || q.b.x !== 'rundfahrt') && (!nurEigen || q.eigen)); }
-function fahrzeuge(g, c, oben, welche) { for (const q of Z) { if (!welche(q)) continue; if (q.b.art === 'turm') { if (oben) maleTurm(g, c, q); continue; } for (let i = q.W.length - 1; i >= 0; i--) { const w = q.W[i]; if (w.karte !== c.karte || (hoch(q.b, w) >= 3) !== oben) continue; M.maleWagen(g, q.b.form, w, bildVon(q, i, c)); } if (q.eigen) maleMitfahrer(g, c, q.eigen, q.W, oben); } }
+function fahrzeuge(g, c, oben, welche) { for (const q of Z) { if (!welche(q)) continue; if (q.b.art === 'turm') { if (oben) maleTurm(g, c, q); continue; } for (let i = q.W.length - 1; i >= 0; i--) { const w = q.W[i]; if (w.karte !== c.karte || drueber(q.b, w, q.eigen) !== oben) continue; M.maleWagen(g, q.b.form, w, bildVon(q, i, c)); } if (q.eigen) maleMitfahrer(g, c, q.eigen, q.W, oben); } }
 export default {
   id: 'bahnen', takt, geht() { karteVor = null; kamera = null; },
   boden(g, c) {

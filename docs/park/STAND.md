@@ -374,59 +374,59 @@ Fassade und Nachtlicht misst kein Test: alle 43 Bauten der Stufen 4 und 5 am 30.
 
 ## Stufe 6: Dschungel mit Pyramide
 
-- [ ] Tropen, Ruinen, Ägypten und Afrika: Fels, Pflanzen, Wasserläufe, Bambusbrücken, Hügel
-- [ ] Die Rache der Inka: Heiligtum als Wartebereich, Zug taucht unter den Wartenden durch, vier Inversionen in Felsschluchten
-- [ ] Familienachterbahn: klappriger Forscherzug durch Ruinen
-- [ ] Die Pyramide: Grabkammern mit sieben Szenen
-- [ ] Die Pyramide: Wildwasserbahn mit Bootslift und Sturz über die Außenfassade in den See
-- [ ] Der Dschungel-Schweber: Gondeln über den Kronen
-- [ ] Der vergessene Tempel: Rundweg mit Bach, Wasserfall, versteckten Szenen, mobile Verkäufer
-- [ ] Klang (Vögel, Wasser, Trommeln), Luftbefeuchter, Nachtlicht Grün und Gold, beleuchteter Wasserfall
+- [x] Tropen, Ruinen, Ägypten und Afrika: Fels, Pflanzen, Wasserläufe, Bambusbrücken, Hügel (an 17 Stellen bei Tag und Nacht angesehen; `dschungel-bild`: „Tiefe: an jedem der drei Tore …“)
+- [x] Die Rache der Inka: Heiligtum als Wartebereich, Zug taucht unter den Wartenden durch, vier Inversionen in Felsschluchten (`innen-dschungel`: „Station der Inka …“; Rechenkern: 4 Inversionen, 77 km/h, 9 Szenen; mitgefahren)
+- [x] Familienachterbahn: klappriger Forscherzug durch Ruinen (10 Loren, 4 Szenen, 13 m, 44 km/h; mitgefahren, mit Betriebsstörung und Steg)
+- [x] Die Pyramide: Grabkammern mit sieben Szenen (7 Szenen, `innen-dschungel`: „Pyramide: Räume liegen …“; alle sieben im Spiel angesehen)
+- [x] Die Pyramide: Wildwasserbahn mit Bootslift und Sturz über die Außenfassade in den See (`dschungel-bild`: „Der Sturz ist das Boot der Bahn …“; Lift 6 auf 28 m, unten 74 km/h; mitgefahren)
+- [x] Der Dschungel-Schweber: Gondeln über den Kronen (18 Gondeln, 11 bis 15 m hoch, 3,6 km/h, einmal um die Pyramide; mitgefahren)
+- [x] Der vergessene Tempel: Rundweg mit Bach, Wasserfall, versteckten Szenen, mobile Verkäufer (`dschungel-welt`: „Versteckte Stellen …“; Spießkarren mit Kwame am Tempelweg (`kueche/lokale/dschungel.js`))
+- [x] Klang (Vögel, Wasser, Trommeln), Luftbefeuchter, Nachtlicht Grün und Gold, beleuchteter Wasserfall (`dschungel-bild`: „Trommeln …“, „Nebel …“, „Nachts: Wasser in Grün und Gold …“)
 
 **Bauten gestaltet (Fassade, Licht, Detail auf Augenhöhe)**
-- [ ] Die Pyramide (454/188, 63 × 63 m, 40.0 m hoch)
-- [ ] Station Die Rache der Inka (414/110, 40 × 16 m, 10.0 m hoch)
-- [ ] Station Familienachterbahn (536/236, 29 × 11 m, 6.0 m hoch)
-- [ ] Dschungelcamp (387/251, 19 × 16 m, 8.0 m hoch)
-- [ ] Expeditionscafé (354/165, 15 × 11 m, 7.0 m hoch)
-- [ ] Station Dschungel-Schweber (398/191, 15 × 12 m, 8.0 m hoch)
-- [ ] Toiletten Dschungel (462/263, 11 × 9 m, 6.0 m hoch)
-- [ ] Information Dschungel · Kinderwarteraum (426/253, 13 × 10 m, 7.0 m hoch)
-- [ ] Medizinische Station 2 (490/252, 16 × 11 m, 7.0 m hoch)
-- [ ] Toiletten Schlucht (376/261, 10 × 9 m, 6.0 m hoch)
-- [ ] Toiletten Tempelring (499/166, 10 × 9 m, 6.0 m hoch)
-- [ ] Toiletten Ahnenpfad (336/190, 10 × 9 m, 6.0 m hoch)
-- [ ] Toiletten Pyramide (431/129, 10 × 9 m, 6.0 m hoch)
-- [ ] Tunnel zur Schlucht (360/293, 16 × 11 m, 10.0 m hoch)
-- [ ] Wurzeltunnel (321/207, 16 × 12 m, 10.0 m hoch)
-- [ ] Der vergessene Tempel (339/156, 57 × 37 m)
-- [ ] Tempelplatz (404/230, 40 × 32 m)
+- [x] Die Pyramide (454/188, 63 × 63 m, 40.0 m hoch) (Fassade mit Rutsche bei Tag und Nacht angesehen; innen Vorhalle, Tempelsaal, Bahnen, Katakomben)
+- [x] Station Die Rache der Inka (414/110, 40 × 16 m, 10.0 m hoch) (goldene Maske über dem Tor, Reliefs, Fackeln; innen Heiligtum mit Graben)
+- [x] Station Familienachterbahn (536/236, 29 × 11 m, 6.0 m hoch) (Lore auf dem Dach, Totem, Steinkopf, Feldlager; innen Gleis und Bahnsteig)
+- [x] Dschungelcamp (387/251, 19 × 16 m, 8.0 m hoch) (offene Grillfront mit Wimpeln und Tischen, nachts beleuchtet; innen Buffet und Tafeln)
+- [x] Expeditionscafé (354/165, 15 × 11 m, 7.0 m hoch) (Holzhaus mit Markise und Laterne; innen Theke, Karten, Globus, Forscherlager)
+- [x] Station Dschungel-Schweber (398/191, 15 × 12 m, 8.0 m hoch) (Gondelschild am Dach, Vordach mit Laterne, Säulen; innen Holzdeck mit Gondeln)
+- [x] Toiletten Dschungel (462/263, 11 × 9 m, 6.0 m hoch) (Moosdach, leuchtende Fenster, Schild und Türtafel; innen `park-wc`)
+- [x] Information Dschungel · Kinderwarteraum (426/253, 13 × 10 m, 7.0 m hoch) (Vordach mit i-Schild; innen Tresen, Kinderwarteraum mit Juna, Erste Hilfe)
+- [x] Medizinische Station 2 (490/252, 16 × 11 m, 7.0 m hoch) (Kreuz auf dem Dach und am Vordach, Wegweiser; innen Anmeldung, Behandlung, Ruheraum)
+- [x] Toiletten Schlucht (376/261, 10 × 9 m, 6.0 m hoch) (Eckhaus am Hang mit Vordach und Schild, nachts erleuchtet; innen `park-wc`)
+- [x] Toiletten Tempelring (499/166, 10 × 9 m, 6.0 m hoch) (Schweber fährt über das Dach, Trommelkorb und Feuerschale daneben; innen `park-wc`)
+- [x] Toiletten Ahnenpfad (336/190, 10 × 9 m, 6.0 m hoch) (neben dem Wasserfall, mit Vordach und Schild; innen `park-wc`)
+- [x] Toiletten Pyramide (431/129, 10 × 9 m, 6.0 m hoch) (am Pyramidensockel, Holzwand mit Lampe und Statue; innen `park-wc`)
+- [x] Tunnel zur Schlucht (360/293, 16 × 11 m, 10.0 m hoch) (drei Steinbögen mit Goldscheiben, Dunst aus den Düsen, nachts Laternen; Klang wechselt am Tor)
+- [x] Wurzeltunnel (321/207, 16 × 12 m, 10.0 m hoch) (Wurzelgeflecht über dem Weg, Leuchtpilze, Truhe, Wegbegleiterin Runa)
+- [x] Der vergessene Tempel (339/156, 57 × 37 m) (Bach, Wasserfall, Bambusbrücke, Truhe und verborgene Stellen; bei Tag und Nacht angesehen)
+- [x] Tempelplatz (404/230, 40 × 32 m) (Sonnenstein als Bodenbild, nachts golden; Trommler dreimal am Tag (`dschungel-welt`: „Trommeln …“))
 
 ## Stufe 7: Polarlichterwelt mit Halle und Hotel
 
 - [x] Nordisches Holzdorf im Schnee, Feuerschalen, Lichterketten
-- [ ] Klimaschleuse: 30 m, Temperatur, Licht und Klang wechseln Schritt für Schritt
-- [ ] Halle: 12.500 m², außen Gletschermassiv, Eingang als Gletscherspalte, immer dunkel, 13 Grad, LED-Polarlicht an der Decke
-- [ ] Wartebereiche beheizt und als Forschungsstation gestaltet, kein Anstehen draußen
-- [ ] Flug über die Arktis: Liegeposition, Projektionen synchron zur Fahrt (Packeis, Eisbären, Gletscherabbruch, Polarnacht, Nordlicht)
-- [ ] Durch das Eis: Lichtadern zeigen den Weg erst im letzten Moment
-- [ ] Die Legende des Nordlichts: sechs Szenen
-- [ ] Die Eiswand: Klettern, Hängebrücken, Rutschen
-- [ ] Das Forschungslager: vier Mitmachstationen
+- [x] Klimaschleuse: 30 m, Temperatur, Licht und Klang wechseln Schritt für Schritt (`polar-spiel`: „Klimaschleuse in acht Schritten …“; Anzeigen 23, 19, 15, 11, 7, 3 Grad im Bild abgelesen)
+- [x] Halle: 12.500 m², außen Gletschermassiv, Eingang als Gletscherspalte, immer dunkel, 13 Grad, LED-Polarlicht an der Decke (12.543 m²; `polar-bild`: „… immer dunkel“; Soll 13 Grad aus der Simulation; `polar-spiel`: „Das Polarlicht wandert …“)
+- [x] Wartebereiche beheizt und als Forschungsstation gestaltet, kein Anstehen draußen (`innen-polar`: „Zählungen: Wartebereich für 400 …“; Öfen, Messgeräte und Karten; alle drei angesehen)
+- [x] Flug über die Arktis: Liegeposition, Projektionen synchron zur Fahrt (Packeis, Eisbären, Gletscherabbruch, Polarnacht, Nordlicht) (fünf Projektionen nach Fahrsekunde; `bahnen-ansicht`: „Leinwand …“; der Zug verschwand im Tiefflug unter dem Bild, behoben)
+- [x] Durch das Eis: Lichtadern zeigen den Weg erst im letzten Moment (die Adern reichen zwei Sekunden voraus (`maleAdern`); in Firefox mitgefahren)
+- [x] Die Legende des Nordlichts: sechs Szenen (`innen-polar`: „In der Themenfahrt sieht man die Szenen in der Reihenfolge …“; mitgefahren)
+- [x] Die Eiswand: Klettern, Hängebrücken, Rutschen (`polar-bild`: „Eiswand: jede Route …“; 7 Kletterflächen, 6 Hängebrücken, 3 Rutschen)
+- [x] Das Forschungslager: vier Mitmachstationen (`polar-spiel`: „vier Mitmachstationen, dann Ausweis und Jacken …“)
 - [x] Hotel Polarforschungsstation außen, direkt an der Halle
 
 **Bauten gestaltet (Fassade, Licht, Detail auf Augenhöhe)**
-- [ ] Polarlichterhalle (522/386, 113 × 111 m, 24.0 m hoch)
-- [ ] Hotel Polarforschungsstation (554/302, 56 × 43 m, 14.0 m hoch)
-- [ ] Polarimbiss · Forscherlunch (464/317, 11 × 10 m, 7.0 m hoch)
-- [ ] Arktisches Café (488/287, 14 × 9 m, 7.0 m hoch)
-- [ ] Die Arktisstation (486/313, 14 × 11 m, 7.0 m hoch)
-- [ ] Restaurant Forschungsstation (450/322, 15 × 10 m, 9.0 m hoch)
-- [ ] Information Polar · Kinderwarteraum (499/324, 13 × 10 m, 7.0 m hoch)
-- [ ] Toiletten Dorfplatz (473/296, 10 × 8 m, 6.0 m hoch)
-- [ ] Toiletten Polar (436/350, 10 × 8 m, 6.0 m hoch)
-- [ ] Klimaschleuse (516/269, 30 × 15 m, 11.0 m hoch)
-- [ ] Dorfplatz (507/304, 39 × 34 m)
+- [x] Polarlichterhalle (522/386, 113 × 111 m, 24.0 m hoch) (Gletscher mit Spalte, Steg und Lichterkette; nachts Schein im Eis; bei Tag und Nacht angesehen)
+- [x] Hotel Polarforschungsstation (554/302, 56 × 43 m, 14.0 m hoch) (zwölf Module mit Rotoren, Antennen und Polarlicht-Glasdecken; innen vier Geschosse mit 80 Kabinen)
+- [x] Polarimbiss · Forscherlunch (464/317, 11 × 10 m, 7.0 m hoch) (gelbes Holzhaus, Kamin, Vordach, Fisch am Gestell; innen Kesseltheke und Gastraum)
+- [x] Arktisches Café (488/287, 14 × 9 m, 7.0 m hoch) (grünes Holzhaus mit Polarlichtbild, Sitzplätze am Feuer; innen Theke und Backstube)
+- [x] Die Arktisstation (486/313, 14 × 11 m, 7.0 m hoch) (rotes Haus mit Eiszapfen, Skier und Zelt; innen Kleidung, Souvenirs, Fotowände)
+- [x] Restaurant Forschungsstation (450/322, 15 × 10 m, 9.0 m hoch) (braunes Haus mit zwei Kaminen, Fischschild, Tische am Steg; innen drei Geschosse)
+- [x] Information Polar · Kinderwarteraum (499/324, 13 × 10 m, 7.0 m hoch) (blaues Haus mit i-Fahne am Dorfplatz; innen Tresen, Kinderraum, Kinderwagen)
+- [x] Toiletten Dorfplatz (473/296, 10 × 8 m, 6.0 m hoch) (Holzhaus mit Dachgauben und Lichterkette; innen `park-wc`)
+- [x] Toiletten Polar (436/350, 10 × 8 m, 6.0 m hoch) (Holzhaus mit rotem Vordach und Schild; innen `park-wc`)
+- [x] Klimaschleuse (516/269, 30 × 15 m, 11.0 m hoch) (Rippen von Holz mit Ranken bis Eis mit Zapfen; Gradzahlen jetzt als Leuchtziffern lesbar)
+- [x] Dorfplatz (507/304, 39 × 34 m) (Windrose mit Polarlicht im Boden, Feuerschalen, Lichterketten; jetzt haben auch die Gäste Atemwolken)
 
 ## Stufe 8: Innenräume, Restaurants, Shops, versteckte Unterkünfte
 
@@ -661,18 +661,18 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 **Übergänge zwischen den Welten (Detailbuch B), Klang und Licht blenden über die Weglänge**
 - [x] Eingang → Maschinen: Die Wartezone ist schon Teil der Industriestadt. Tor, Dampf, Zahnräder. Der Verteilerplatz dient nur der Orientierung. (Tor, sieben Räder, Dampf; am Platz Parkplan und Leuchttafel mit Namen und echten Wartezeiten, Tests „Tafeln am Verteilerplatz …“ und „Leuchttafel: …“)
 - [x] Maschinen → Hafen: Industrielärm wird leiser, Möwen und Salzgeruch werden stärker. Der Weg folgt dem Wasser. (gemessen auf dem Weg: Maschinen 0,38 → 0,15, am Becken Wasser 0,44; Fässer mit Salzluft, Möwen; der Kanal läuft ab dem Schmugglertor links neben dem Weg mit, erst 14, dann 8 bis 11 Felder entfernt, im Handybild ab y 250 am linken Rand, am Becken ein Feld; Test „Übergang Maschinen → Hafen …“)
-- [ ] Hafen → Dschungel: Pflanzen werden dichter, die Luft feuchter. Der Leuchtturm ist das Letzte, was man vom Hafen sieht.
-- [ ] Dschungel → Polar: Klimaschleuse, 30 m lang: warm zu kühl, hell zu dunkel, Trommeln zu Windstille.
-- [ ] Polar → Maschinen: Kühlhaustor: Kälte und Stille kippen zurück in Dampf und Glut.
+- [x] Hafen → Dschungel: Pflanzen werden dichter, die Luft feuchter. Der Leuchtturm ist das Letzte, was man vom Hafen sieht. (`dschungel-welt`: „Übergänge …“; am Wurzeltunnel zeigt Runa den letzten Blick auf den Leuchtturm; Stück für Stück angesehen)
+- [x] Dschungel → Polar: Klimaschleuse, 30 m lang: warm zu kühl, hell zu dunkel, Trommeln zu Windstille. (`polar-spiel`: „Klimaschleuse in acht Schritten …“; `dschungel-bild`: „Licht: im Tor wird es dunkel …“; Schritt für Schritt angesehen)
+- [x] Polar → Maschinen: Kühlhaustor: Kälte und Stille kippen zurück in Dampf und Glut. (`polar/klang.js`: Glut und Hubschläge ab der Mitte; Reif und Dampf treffen sich im Tor; angesehen)
 
 **Phase 2 „Die Naturgewalt“ (umschaltbar)**
-- [ ] Hypercoaster 75 m
-- [ ] Launch Tower im Felsschlot
-- [ ] Höhlenfahrt mit Geysiren und Biolumineszenz
-- [ ] Felsenbahn für Familien
-- [ ] Hotel im Fels, 80 Zimmer (50, 18, 12)
-- [ ] Restaurants Grotte, Felsplateau, Hinter dem Wasserfall
-- [ ] Reicht die Fläche nicht, zeigen, wie viel fehlt
+- [x] Hypercoaster 75 m (`phase2-tag` „Strecken …“: 75,3 m hoch, 958 m lang, 131 km/h, höchstens 4,5 g, 20.919 m² gegen 20.428 im Plan; fünf Täler mit Fontänen; `phase2-tag` „Öffnungszeiten“: offen 8:30 bis 23:30, danach steht der Zug leer; auf Plan und in der Suche; angesehen)
+- [x] Launch Tower im Felsschlot (`phase2-tag` „Acht Stationen …“: 36 s, acht Sekunden dunkler Schacht, 62 m hoch auf einer Wassersäule, Rundblick, vier weitere Schübe; angesehen)
+- [x] Höhlenfahrt mit Geysiren und Biolumineszenz (`phase2-tag` „Bilder …“: 58 s, sechs Szenen, fünf Geysire, leuchtender Fluss, Wasserfall; angesehen)
+- [x] Felsenbahn für Familien (`phase2-tag` „Strecken …“: 44 km/h, 18,5 m, höchstens 2 g, drei Tunnel, am Wasserfall vorbei; angesehen)
+- [x] Hotel im Fels, 80 Zimmer (50, 18, 12) (`phase2-tag`: drei Zimmerarten zu 160, 280, 380 Euro auf den Zettel, zwölf Gipfelfenster im Fels; je Art ein Zimmerbild, begehbare Flure gibt es nicht)
+- [x] Restaurants Grotte, Felsplateau, Hinter dem Wasserfall (`phase2-tag` „Acht Stationen …“: zwei Karten auf den Zettel, Tisch auf der Insel und am Feuer; der dritte nur mit Einladung, fünf Gänge ohne Rechnung; innen mit Kellner, der jeden Gang bringt; nass gibt es nichts, am Feuer wird man trocken; angesehen)
+- [x] Reicht die Fläche nicht, zeigen, wie viel fehlt (`phase2-bau` „Fläche …“, „Ausblick …“: 11.174 m² fehlen, mit allem im Berg 4.608; steht auf Schild, Modell und im fertigen Zustand, vom Gerüst aus in wahrer Größe zu sehen, am Eröffnungstag mit den Grundrissen im Fels; alle Kombinationen gerechnet)
 
 ## Stufe 13: Leistung, Selbsttest, Abnahmeliste
 
