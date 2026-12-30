@@ -146,7 +146,7 @@ function blickpunkt(c, F, W) {
 // ---------- Der Turm ----------
 const TURM = [182.05, 204.6], JE_M = 0.27; // Fuß der Gondel im Bild, Felder je Meter Höhe: der gebackene Turm steht schräg im Bild
 // Oben sieht man aus dem Fenster: Die Kamera zieht bei der vollen Drehung einmal über alle vier Welten (Mitte und Halbachsen in Feldern), Rahmen und Gesichter bleiben im Bild
-const RUNDE = [250, 222, 95, 60], WELT = Object.values(ORTE).filter(o => o.map === 'park' && o.kind === 'zone' && !/betrieb/i.test(o.name));
+const RUNDE = [250, 232, 95, 60], WELT = Object.values(ORTE).filter(o => o.map === 'park' && o.kind === 'zone' && !/betrieb/i.test(o.name));
 export const ausblick = F => { if (F.b.art !== 'turm' || F.not || F.stand === 'steg') return 0; const [, , [von], [bis]] = F.b.daten.szenen, k = klemm(Math.min(F.sek - von, bis - F.sek) / 20); return k * k * (3 - 2 * k); };
 export const weltUnten = (x, y) => WELT.map(o => ({ o, d: Math.max(Math.abs(x - (o.rect[0] + o.rect[2]) / 2) / (o.rect[2] - o.rect[0]), Math.abs(y - (o.rect[1] + o.rect[3]) / 2) / (o.rect[3] - o.rect[1])) })).sort((p, q) => p.d - q.d)[0].o.name;
 function maleAusblick(g, c, F) {
