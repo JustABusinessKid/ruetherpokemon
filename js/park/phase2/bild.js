@@ -29,13 +29,28 @@ const ANTEIL = [...Array(9)].map((_, i) => rnd(i, 9));
 
 // ---------- was gerade läuft ----------
 let Z = null; // { art, t (Sekunden), ids }
-export const DAUER = { schub: 16, lore: 13, schnur: 18, ausblick: 38 };
+export const DAUER = { schub: 16, lore: 13, schnur: 18, ausblick: 38, boot: 18, plan: 36 };
 export const los = art => k => { Z = { art, t: 0, ids: [...k.team], hoch: planVon(k.s.pakete.phase2).hoehe }; return 1; }, aus = () => { Z = null; }, laeuft = () => Z;
 const weich = q => { q = Math.max(0, Math.min(1, q)); return q * q * (3 - 2 * q); };
 const zwischen = (S, t) => { let i = 0; while (i < S.length - 2 && t > S[i + 1][0]) i++; const a = S[i], b = S[i + 1], q = weich((t - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, n) => v + (b[n + 1] - v) * q); };
 export const schubHoehe = t => zwischen([[0, 0], [6, 0], [6.9, 30], [9.4, 30], [10.2, 9], [11, 25], [11.8, 7], [12.5, 17], [13.3, 4], [14.5, 0], [30, 0]], t)[0];
 const loreX = t => zwischen([[0, 62], [1.5, 62], [6, 50], [7.5, 50], [12, 62], [30, 62]], t)[0];
 const schnurY = (t, hoch) => zwischen([[0, 0], [2, 0], [8, hoch / F], [11.5, hoch / F], [16.5, 0], [40, 0]], t)[0]; // so hoch, wie die Bahn gerade geplant ist
+// Probeboot: vom Steg einmal rund ums dunkle Becken und zurück
+export const bootBei = t => { const a = Math.PI / 2 + 2 * Math.PI * weich((t - 1.5) / 14.5); return [70 + 3.1 * Math.cos(a), 293 + 1.35 * Math.sin(a) + zwischen([[0, 1.5], [1.5, 0], [16, 0], [17.5, 1.5], [60, 1.5]], t)[0]]; };
+const DUNKEL = [[0, 0], [1.5, 0], [3, 0.93], [15, 0.93], [16.5, 0], [60, 0]], SPEIER = [[6, 66.9, 292], [11, 73.3, 292.2]]; // Geysire in der Höhle: wann, wo
+// Planfahrt: der Umriss der Achterbahn in wahrer Größe, über den Weg verteilt die Höhe. Tempo aus der Energie: Was an Höhe weg ist, ist Tempo, minus Reibung
+const HUEGEL = [[0, 0], [0.05, 0], [0.22, 1], [0.33, 0.02], [0.45, 0.7], [0.55, 0.02], [0.64, 0.46], [0.72, 0.02], [0.79, 0.28], [0.86, 0.02], [0.93, 0], [1, 0]], TAELER = [0.33, 0.55, 0.72, 0.86], HUB = 0.17;
+export const hoeheBei = s => zwischen(HUEGEL, s)[0], tempoBei = (s, hoch) => (s < 0.22 ? 12 : Math.max(5, Math.sqrt(19.62 * hoch * (1 - hoeheBei(s)) * (1 - 0.3 * s)) * (s > 0.9 ? 1 - 8.5 * (s - 0.9) : 1))); // Meter je Sekunde
+let strecke = null;
+export function planstrecke(hoch) { // 240 Punkte in gleichem Abstand, Ecken gerundet
+  if (strecke?.hoch === hoch) return strecke; const a = achterbahn(hoch), x0 = Math.min(...a.map(p => p[0])), y0 = Math.min(...a.map(p => p[1])); let P = a.map(p => [p[0] - x0 + UMRISS[0][0], p[1] - y0 + UMRISS[0][1]]);
+  for (let n = 0; n < 4; n++) P = P.flatMap((p, i) => { const q = P[(i + 1) % P.length]; return [[p[0] * 0.75 + q[0] * 0.25, p[1] * 0.75 + q[1] * 0.25], [p[0] * 0.25 + q[0] * 0.75, p[1] * 0.25 + q[1] * 0.75]]; });
+  const L = P.map((p, i) => Math.hypot(P[(i + 1) % P.length][0] - p[0], P[(i + 1) % P.length][1] - p[1])), ganz = L.reduce((x, y) => x + y, 0), p = []; let i = 0, war = 0;
+  for (let n = 0; n < 240; n++) { const d = ganz * n / 240; while (d > war + L[i]) war += L[i++]; const q = (d - war) / L[i], A = P[i], B = P[(i + 1) % P.length]; p.push([A[0] + (B[0] - A[0]) * q, A[1] + (B[1] - A[1]) * q]); }
+  return (strecke = { hoch, p, meter: ganz * F });
+}
+const wagen = () => { const P = planstrecke(Z.hoch).p, n = (Z.s || 0) * 240, a = P[Math.floor(n) % 240], b = P[Math.ceil(n) % 240], q = n % 1; return [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q]; };
 const KAMERA = [[0, 70, 279, 1], [2.5, 68, 290, 0.4], [6, 52, 322, 0.105], [21, 52, 322, 0.105], [25, 128, 312, 0.105], [31, 128, 312, 0.105], [37, 70, 280, 1], [60, 70, 280, 1]];
 const AB = { umriss: 5.5, bahn: 7.5, fels: 10, schlot: 11.5, boote: 13, hotel: 14.5, essen: 16, fehlt: 20 };
 // Grundflächen für den Ausblick, in Feldern: die Achterbahn mit ihrem Umriss, alles andere als Rechteck wahrer Größe
@@ -93,6 +108,8 @@ export const schicht = {
     if (Z.art === 'schub') { const h = schubHoehe(t); return { x: 59, y: 280 - h, zoom: 1 - 0.35 * h / 30 }; }
     if (Z.art === 'schnur') { const h = schnurY(t, Z.hoch); return { x: WINDE[0], y: WINDE[1] - h, zoom: 1 - 0.5 * weich(h / 12) }; }
     if (Z.art === 'ausblick') { const [x, y, zoom] = zwischen(KAMERA, t); return { x, y, zoom }; }
+    if (Z.art === 'boot') { const [x, y] = bootBei(t); return { x: 70 + (x - 70) * 0.4, y: 291.6 + (y - 293) * 0.4 }; }
+    if (Z.art === 'plan') { const [x, y] = wagen(), h = hoeheBei(Z.s || 0) * Z.hoch * HUB; return { x, y: y - h, zoom: 0.5 - 0.16 * weich(h / 12) }; }
     return { x: loreX(t), y: 300.5 };
   },
   takt(c, dt) {
@@ -102,9 +119,12 @@ export const schicht = {
       if (da) for (const u of st.units) { const w = FEST.find(([a, b, e, f]) => u.x >= a && u.x < e + 1 && u.y >= b && u.y < f + 1); if (w) { u.y = w[3] + 1.5; u.path = []; u.goal = null; } }
       st.paths?.clear?.(); gebaut = da ? st : null;
     }
+    for (const u of st.units) if (['boot', 'plan'].includes(Z?.art) && Z.ids.includes(u.id)) u.versteckt = u.faehrtMit = true; else if (u.faehrtMit) u.versteckt = u.faehrtMit = false; // sie sitzen im Boot oder im Zug, die Schicht zeichnet sie dort
     if (Z) {
       Z.t += dt / 1000; if (Z.t > DAUER[Z.art] + 4) { Z = null; return; }
       if (Z.art === 'lore') st.units.filter(u => Z.ids.includes(u.id)).forEach((u, i) => { u.x = loreX(Z.t) + i * 2.1; u.y = 301.2; u.path = []; u.goal = null; u.intent = null; });
+      if (Z.art === 'boot') { const n = SPEIER.filter(q => Z.t > q[0]).length; if (n > (Z.n || 0)) { Z.n = n; wirke({ ton: [{ f: 900, f2: 240, type: 'triangle', t: 0.9, g: 0.07 }, { f: 90, f2: 50, type: 'sine', t: 0.8, g: 0.12 }] }, c.kx()); } }
+      if (Z.art === 'plan') { Z.s = Math.min(1, (Z.s || 0) + tempoBei(Z.s || 0, Z.hoch) * Math.min(dt, 250) / 1000 / planstrecke(Z.hoch).meter); const n = TAELER.filter(s => Z.s > s - 0.01).length; if (n > (Z.n || 0)) { Z.n = n; wirke({ ton: [{ f: 220, f2: 900, type: 'triangle', t: 0.7, g: 0.08 }] }, c.kx()); } }
       if (Z.art === 'schub' && !Z.knall && Z.t > 6) { Z.knall = true; c.effekt?.({ art: 'bebt', ms: 700 }); wirke({ ton: [{ f: 70, f2: 520, type: 'sawtooth', t: 0.8, g: 0.16 }, { f: 1200, f2: 200, type: 'triangle', t: 0.9, g: 0.08 }] }, c.kx()); }
       if (Z.art === 'schub' && !Z.tropf && Z.t > 1) { Z.tropf = true; wirke({ ton: [0, 1, 2, 3, 4].map(i => ({ f: 900 - i * 60, f2: 500, type: 'sine', t: 0.12, g: 0.07, d: i * 0.9 })) }, c.kx()); }
       return;
@@ -153,6 +173,22 @@ export const schicht = {
     if (Z.art === 'schub') { const h = schubHoehe(Z.t), x = 59, y = 279.6 - h;
       if (h > 0.3) { saeule(g, c, x, 280, h + 1.5, 0.9); const k = kasten(g, T, x, y); k('#20262B', -62, -26, 124, 52); k('#4E6B78', -58, -22, 116, 44); k('#C9A24A', -62, 18, 124, 6); gesichter(g, c, (i, n) => [x + (i - (n - 1) / 2) * 0.95, y]); }
       if (Z.t < 6.15) { g.globalAlpha = Z.t < 6 ? Math.min(0.96, Z.t * 0.9) : 0.5; g.fillStyle = '#04070A'; g.fillRect(V.x0 * T, V.y0 * T, (V.x1 - V.x0) * T, (V.y1 - V.y0) * T); g.globalAlpha = 1; if (Z.t > 1) for (let i = 0; i < 5; i++) { const q = (Z.t * 0.9 + rnd(i, 18)) % 1; kasten(g, T, 56 + rnd(i, 19) * 6, 272 + q * 9)('rgba(150,210,230,.7)', 0, 0, 2, 8); } } }
+    if (Z.art === 'boot') { const t = Z.t, d = zwischen(DUNKEL, t)[0], [bx, by] = bootBei(t), X = V.x1 - V.x0;
+      g.globalAlpha = d; g.fillStyle = '#04070A'; g.fillRect(V.x0 * T, V.y0 * T, X * T, (V.y1 - V.y0) * T);
+      for (let i = 0; i < 9; i++) { const x = V.x0 + X * (i + rnd(i, 31)) / 9, h = 1.6 + rnd(i, 32) * 2.6; for (let q = 0; q < 6; q++) kasten(g, T, x, V.y0 + X * 0.22 + h * q / 6)(q % 2 ? '#1B2A33' : '#22343F', -20 + q * 3, 0, 40 - q * 6, h * T / 6 + 1); } // Tropfsteine
+      for (const [i, x] of [64.6, 75.4].entries()) for (let q = 0; q < 26; q++) kasten(g, T, x + rnd(q, 33 + i) * 0.9, 287 + ((t * 0.55 + rnd(q, 35 + i)) % 1) * 6)(q % 3 ? '#3F8FB0' : '#BFEFF8', 0, 0, 3, 16); // links und rechts fällt Wasser
+      for (let i = 0; i < 90; i++) { const q = (t / 2.4 + rnd(i, 11)) % 1, a = rnd(i, 12) * 6.28, r = Math.sqrt(rnd(i, 13)); g.globalAlpha = d * 0.7 * Math.sin(q * Math.PI); g.fillStyle = i % 4 ? '#2FB8A4' : '#5AA8E0'; g.fillRect(Math.round((70 + Math.cos(a) * r * 4.3) * T), Math.round((293 + Math.sin(a) * r * 2.2) * T), 4, 4); }
+      for (let i = 0; i < 130; i++) { const alt = i / 130 * 4, [x, y] = bootBei(Math.max(0, t - alt)), w = 0.25 + alt * 0.3; g.globalAlpha = d * (1 - alt / 4); g.fillStyle = i % 5 ? '#5CF2D6' : '#E6FFF8'; const s = i % 3 ? 5 : 8; g.fillRect(Math.round((x + (rnd(i, 36) - 0.5) * 2 * (w + 0.9)) * T), Math.round((y + 0.35 + (rnd(i, 37) - 0.5) * w) * T), s, s - 1); } // wo das Boot war, leuchtet es
+      g.globalAlpha = 1; for (const [von, x, y] of SPEIER) { const q = (t - von) / 2.6; if (q > 0 && q < 1) saeule(g, c, x, y, 5 * Math.sin(q * Math.PI), 0.9); }
+      const n = Z.ids.length, w = n * 31 + 26, k = kasten(g, T, bx, by); gesichter(g, c, (i, m) => [bx + (i - (m - 1) / 2) * 0.95, by]); k('#20262B', -w / 2 - 6, 9, w + 12, 20); k('#8A5D36', -w / 2 - 3, 11, w + 6, 8); k('#6B4326', -w / 2 + 3, 19, w - 6, 7); k('#C9A24A', -w / 2 - 3, 11, w + 6, 2); k('#FFE27A', w / 2 + 1, -4, 8, 11); return; }
+    if (Z.art === 'plan') { const { p } = planstrecke(Z.hoch), m = (V.x1 - V.x0) / 12.9, s = Z.s || 0, hub = n => hoeheBei(n / 240) * Z.hoch * HUB, hin = n => [p[n % 240][0], p[n % 240][1] - hub(n % 240)], alle = [...p.keys()];
+      pfad(g, T, p); g.setLineDash?.([10 * m, 8 * m]); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 2 * m; g.stroke(); g.setLineDash?.([]); // die Kreidelinie am Boden, darüber der Plan: Stützen und Schiene
+      g.beginPath(); for (const n of alle) if (n % 3 === 0 && hub(n) > 0.3 && im(...p[n], 14)) { g.moveTo(p[n][0] * T, p[n][1] * T); g.lineTo(p[n][0] * T, hin(n)[1] * T); } for (const [f, b] of [['#16202A', 5], ['#DCEBFA', 2.5]]) { g.strokeStyle = f; g.lineWidth = b * m; g.stroke(); }
+      for (const [f, b] of [['#16202A', 9], ['#F2994A', 5], ['#FFE0B8', 1.5]]) { pfad(g, T, alle.map(hin)); g.strokeStyle = f; g.lineWidth = b * m; g.stroke(); }
+      for (const q of TAELER) { const kraft = 1 - Math.abs(s - q) / 0.035; if (kraft > 0) { const [x, y] = p[Math.round(q * 240)]; for (const o of [-1.1, 1.1]) saeule(g, c, x + o * m, y, 5 * m * kraft, 0.95); } } // im Tal schießt das Wasser hoch
+      const [x, y0] = wagen(), y = y0 - hoeheBei(s) * Z.hoch * HUB, w = Z.ids.length * 15.5 + 14, k = (f, a, b, e, h) => { g.fillStyle = f; g.fillRect(x * T + a * m, y * T + b * m, e * m, h * m); };
+      k('#16202A', -w / 2 - 2, -14, w + 4, 18); k('#D8443A', -w / 2, -12, w, 14); k('#FFD75E', -w / 2, -1, w, 2); c.v.st.units.filter(u => Z.ids.includes(u.id)).forEach((u, i, l) => { const src = `sprites/${u.id}.png`; g.save(); g.translate(x * T + (i - (l.length - 1) / 2) * 15.5 * m, y * T - 13 * m); g.scale(m / 2, m / 2); c.v.faceFrame?.(g, c.v.img(src), 0, 0, 28, null, { color: '#F2C94C', src }); g.restore(); });
+      c.v.label?.(x * T, y * T - 32 * m, `${Math.round(hoeheBei(s) * Z.hoch)} m · ${Math.round(tempoBei(s, Z.hoch) * 3.6)} km/h`, '#FFFFFF', 16); return; }
     if (Z.art === 'ausblick') { const G = grundriss(R), m = (V.x1 - V.x0) / 12.9, t = Z.t; if (t < AB.umriss || t > 35.5) return;
       const male = (P, f, rand, text, x, y, gr = 13) => { pfad(g, T, P); g.fillStyle = f; g.fill(); g.strokeStyle = rand; g.lineWidth = 3 * m; g.stroke(); if (text) c.v.label?.(x * T, y * T, text, '#FFFFFF', gr); };
       male(UMRISS, 'rgba(255,255,255,.12)', '#FFFFFF', `Da sind ${zahl(R.da)} m²`, 46, 243, 15); const xy = P => [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length];

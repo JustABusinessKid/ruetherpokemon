@@ -6,7 +6,7 @@ import { PARK } from '../../js/park/daten.gen.js';
 import { ortDaten } from '../../js/ibiza/kern.js';
 import { fakeG } from './hilfe.mjs';
 import { rechne, kurz, DA, TEILE, achterbahn, UMRISS, F } from '../../js/park/phase2/flaeche.js';
-import { Q, FLAGGE, baut, stufe, laeuft, schubHoehe, grundriss, TAFEL, DAUER, schicht as S } from '../../js/park/phase2/bild.js';
+import { Q, FLAGGE, baut, stufe, laeuft, schubHoehe, grundriss, TAFEL, DAUER, bootBei, planstrecke, tempoBei, schicht as S } from '../../js/park/phase2/bild.js';
 import { setSimulation } from '../../js/park/simwelt.js';
 import { welt, um, naechste, bild, geh, waehle, kann, punkt, sprich, steht, laufe, fertig, hatte, imBlick, treff } from './nacht-hilfe.mjs';
 
@@ -59,7 +59,13 @@ test('„Man hört“: erst das Bauschild, dann ein Stück nach dem anderen, am 
 });
 test('Ausblick: Die Kamera geht so weit weg, dass Wiese und Lücke in wahrer Größe zu sehen sind, und kommt zurück', () => {
   const T = stich(neu()); punkt(T, Q('ausblick')); waehle(T, /Hochsteigen/); laufe(T, 10); assert.ok(S.blick('park').zoom < 0.2); bild(T); laufe(T, 18); assert.ok(S.blick('park').x > 100, 'über dem, was fehlt'); bild(T); laufe(T, 9.5); assert.ok(S.blick('park')?.zoom > 0.95); fertig(T); assert.match(T.e.gesagt.join(' '), /Es fehlen 11\./);
-  punkt(T, Q('ausblick')); waehle(T, /Hochsteigen/); laufe(T, 2); T.welt.aktKnopf('ab'); T.welt.takt(16); assert.equal(laeuft(), null); assert.equal(S.blick('park'), null); assert.ok(Object.keys(DAUER).length === 4);
+  punkt(T, Q('ausblick')); waehle(T, /Hochsteigen/); laufe(T, 2); T.welt.aktKnopf('ab'); T.welt.takt(16); assert.equal(laeuft(), null); assert.equal(S.blick('park'), null); assert.ok(Object.keys(DAUER).length === 6);
+});
+test('Höhlenfahrt und Planfahrt: Das Boot kommt an den Steg zurück, der Zug schafft die Strecke in der Zeit, wird im Tal schnell und fährt auch die gekürzte Höhe', () => {
+  const T = stich(neu()), [a, b] = [bootBei(0), bootBei(DAUER.boot)]; assert.ok(Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.01);
+  punkt(T, Q('boote')); waehle(T, /Probeboot/); for (const t of [2, 4, 5, 5]) { laufe(T, t); bild(T); assert.equal(T.v.st.units[0].versteckt, true); } fertig(T); T.welt.takt(16); assert.equal(laeuft(), null); assert.equal(T.v.st.units[0].versteckt, false); assert.ok(hatte(T, PROBEN, Q('p-boote')));
+  for (const hoch of [75, 60]) { const { meter, p } = planstrecke(hoch); let s = 0, t = 0; while (s < 1 && t < 99) { s += tempoBei(s, hoch) * 0.05 / meter; t += 0.05; } assert.ok(t < DAUER.plan, `${hoch} m: ${t.toFixed(1)} s`); assert.equal(p.length, 240); assert.ok(p.every(([x, y]) => x > 0 && y > 0 && x < 560 && y < 560)); assert.ok(tempoBei(0.33, hoch) * 3.6 > 110 && tempoBei(0.33, hoch) <= Math.sqrt(19.62 * hoch)); }
+  T.S().pakete.phase2.hoehe = 60; punkt(T, Q('bahn')); waehle(T, /abfahren/); laufe(T, 9); bild(T); assert.ok(S.blick('park').zoom < 0.6); laufe(T, 9); bild(T); fertig(T); assert.match(T.e.gesagt.join(' '), /Oben 60 Meter/);
 });
 test('Feste Stücke sind nur mit Baustelle im Weg, jede Tafel ist zu Fuß zu erreichen, der Sammelplatz bleibt frei', () => {
   const T = neu(); T.v.st.tiles ||= null; const w = 100, h = 345, st = T.v.st; st.w = w; st.h = h; st.tiles = Array(w * h).fill(','); st.paths = new Map([[1, 1]]); T.S().flags[FLAGGE] = 'an'; S.geht(); T.welt.takt(16); const wand = st.tiles.filter(c => c === 'T').length; assert.ok(wand > 100); assert.equal(st.paths.size, 0);
