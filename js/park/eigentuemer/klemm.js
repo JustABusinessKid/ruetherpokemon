@@ -21,7 +21,7 @@ const rest = e => (e.frist <= 1 ? 'Noch eine Minute' : `Noch ${e.frist} Minuten`
 // Was er gerade von der Gruppe will: gruss (stellt sich vor) · offen (eine Entscheidung) · bericht · folgt (läuft mit) · null (er hat seinen eigenen Tag)
 export function anlass(k) {
   if (!L(k) || !angekommen(k)) return null;
-  if (!k.s.flags['eigentuemer-da']) return 'gruss';
+  if (!k.s.flags['eigentuemer-da']) return k.l.min < 1320 ? 'gruss' : null; // nach zehn stellt sich niemand mehr vor: Die Nacht gehört der Familie, er kommt am Morgen
   if (modus(k) === 'simulation' && offene(k).length) return 'offen';
   if (modus(k) === 'simulation' && neuerBericht(k)) return 'bericht'; // in Casual hebt er ihn auf, bis ihn jemand anspricht
   const f = k.s.flags['eigentuemer-folgt']; // 'ja' und 'nein' hat jemand gesagt; sonst läuft er in der Simulation mit, solange der Park offen ist
