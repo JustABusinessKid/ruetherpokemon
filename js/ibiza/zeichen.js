@@ -45,7 +45,7 @@ function rechne(p) {
   if (p.zeichen === 'bett') return 'legen';
   if (/-(ls|sp|xt)-t(ische|errasse)|-tisch$|^gastro-(la-dona|il-palazzo|portofino|sa-figuera|nassau|nassau-tanit|beachouse)-t|^strand-reihe-/.test(p.basis || p.id)) return 'setzen';
   if (/^Einstecken/.test(p.name || '') || t.wirkung?.gib || (p.zeichen === 'hand' && t.wirkung) || (p.zeichen === 'teller' && t.wirkung)) return 'nehmen';
-  if (['stern', 'ball', 'musik'].includes(p.zeichen)) return 'machen';
+  if (['stern', 'ball', 'musik', 'machen'].includes(p.zeichen)) return 'machen';
   return 'ansehen';
 }
 // Geht es gerade? Karte offen, Aktivität möglich. Alles andere sagt es beim Antippen selbst

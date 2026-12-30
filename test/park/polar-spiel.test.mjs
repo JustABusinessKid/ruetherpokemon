@@ -203,3 +203,7 @@ test('Polar: Ole steht am Feuer, wenn es angeht und wenn es ausgeht, auch zu Hal
     assert.deepEqual(wechsel, [...Array(5).fill(true), ...Array(5).fill(false)]); assert.ok(!wo('polar-ole') && !wo('polar-frost'), 'Feierabend');
   }
 });
+
+test('Polar: „Umschauen“ in der Halle nennt von weitem, was man dort tun kann: Eiswand und Geräte des Lagers', () => {
+  const T = an('14:00', H, 55, 75); T.welt.umschauen(); const l = T.welt.blatt.wahl.filter(o => /Ausprobieren/.test(o.klein)).map(o => o.text); for (const re of [/^Eiswand/, /^Funkgerät/, /^Polarlicht steuern/, /^Eisbohrer/]) assert.ok(l.some(t => re.test(t)), `${re}: ${l.join(', ')}`);
+});

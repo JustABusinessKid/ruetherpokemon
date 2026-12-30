@@ -60,6 +60,6 @@ export const schicht = {
 const auf = k => (offen(k.l, k.s) || (k.l.min >= 1080 && k.l.min < 1200)) && !lauf;
 const wahl = r => ({ text: k => `${RUTSCHEN[r].name}, die ${RUTSCHEN[r].art}e${k.s.flags[M(`rutsche-${r}`)] ? ' (schon gerutscht)' : ''}`, wirkung: k => los(k, r) });
 export default {
-  punkte: [{ id: M('rutsche'), karte: 'park', at: [199, 350], name: 'Kletterfabrik', zeichen: 'hand', wenn: auf, rede: [
+  punkte: [{ id: M('rutsche'), karte: 'park', at: [199, 350], name: 'Kletterfabrik', zeichen: 'machen', wenn: auf, rede: [
     { sagt: k => `${glatt(k) ? 'Alles ist nass. Es wird schneller, und ihr werdet nasser.' : 'Ein Kletternetz, drei Türme, zwei Hängebrücken, drei Rutschen.'} Ein Schild: „Von 3 bis 99“. Welche soll es sein?`, wahl: [wahl('messing'), wahl('rot'), wahl('blau'), { text: 'Zu alt dafür' }] }] }],
 };

@@ -58,7 +58,7 @@ Alle 14 Fahrgeschäfte zum Zusehen und Mitfahren. Rechenkern: `js/park/sim/bahne
 
 ## Annahmen
 
-In `ANNAHMEN.md`, Zeilen `bahnen-1` bis `bahnen-27`.
+In `ANNAHMEN.md`, Zeilen `bahnen-1` bis `bahnen-28`.
 
 ## Messwerte
 
