@@ -26,7 +26,10 @@ Alle 14 Fahrgeschäfte zum Zusehen und Mitfahren. Rechenkern: `js/park/sim/bahne
 - **Gewitter während der Fahrt:** Durchsage im Zug, die Runde geht zu Ende, danach steigt keiner mehr ein.
 - **Aussteigen** auf dem Feld des Bahnsteigs neben der Schiene (`ausstieg(b)` in `plan.js`, Feld in `aus[2]`).
 - **Eigenes Boot:** in Bootsbahnen breiter gemalt, damit die Gesichter darin sitzen (`SCHMAL` in `js/park/bild/bahnen.js`).
-- **Leuchtturm** fährt für Hotelgäste auch von 20:30 bis 23 Uhr, bei Gewitter nicht.
+- **Messlatten** (`LATTEN`, `maleLatte` in `kulisse.js`) an den neun Bahnen mit Mindestgröße.
+- **Bootslift:** Der Schacht läuft im Bild nach unten weg (`maleSchacht`), oben gehört das Boot schon zur Außenkarte (`drin[0]` = 73,55 m), die Kamera zieht kurz auf.
+- **Vorladen:** `voraus` holt die Kartenstücke der nächsten 4,5 Fahrtsekunden, sonst fährt man bei 90 km/h durch grobe Klötze.
+- **Leuchtturm:** Oben zieht die Kamera einmal über alle vier Welten (`ausblick`, `RUNDE`), unten am Fenster steht, welche. Er fährt für Hotelgäste auch von 20:30 bis 23 Uhr, bei Gewitter nicht.
 
 ## Kennungen für andere
 
@@ -55,7 +58,7 @@ Alle 14 Fahrgeschäfte zum Zusehen und Mitfahren. Rechenkern: `js/park/sim/bahne
 
 ## Annahmen
 
-In `ANNAHMEN.md`, Zeilen `bahnen-1` bis `bahnen-22`.
+In `ANNAHMEN.md`, Zeilen `bahnen-1` bis `bahnen-27`.
 
 ## Messwerte
 
@@ -69,7 +72,7 @@ In `ANNAHMEN.md`, Zeilen `bahnen-1` bis `bahnen-22`.
 
 - Die Menge um die fünf Figuren ist gemalt: Man kann sie nicht ansprechen. Becher vom Wagen halten nur die Gemalten.
 - Das Bild im Mitfahr-Pass ist umsonst. Den Stand mit Fotograf und Bildschirm, den Abzug auf Papier und die Rahmen der Suite führt `shops`, die Fotoseite und den Chat `parkapp`; beide lesen `bildVon(k, x)` und malen mit `maleFoto` (`js/park/bahnen/foto.js`).
-- Mini-Fabrik, Eiswand, Tempelpfad und Forschungslager sind keine der 14 Bahnen und hier nicht gebaut.
+- Mini-Fabrik (`js/park/maschinen/fabrik.js`, `klettern.js`), Eiswand (`js/park/polar/wand.js`), Tempelpfad (`js/park/dschungel/pfad.js`) und Forschungslager (`js/park/polar/lager.js`) sind keine der 14 Bahnen und in ihren Welten gebaut.
 - Auf einem echten Handy noch nicht gespielt.
 
 ## Fehler im Rechenkern (nicht geändert)

@@ -182,8 +182,22 @@ export function maleSchiene(g, b, F, W) { // was von der Bahn noch zu sehen ist:
 
 // ---------- Dunkelheit um den eigenen Wagen, Lichtadern im Eis ----------
 export const DUNKEL = { eis: { 1: 0.45, 2: 0.74, 3: 0.7, 4: 0.45 }, mlc: { 2: 0.62 }, rafting: { 5: 0.56 }, grotte: { 1: 0.35, 2: 0.45, 5: 0.66, 7: 0.3 }, wildwasser: { 2: 0.66, 3: 0.5 }, grabkammern: { 1: 0.3, 5: 0.5 } }; // je Szene, wie schwarz es drumherum wird
+// Bootslift der Wildwasserbahn: Das Becken fährt senkrecht im Schacht, die Quader laufen nach unten weg, von oben kommt das Licht näher. h: Höhe des Boots in m, 6 unten, 28 oben
+export const schacht = F => (F.b.x === 'wildwasser' && F.szene === 3 && F.karte !== 'park' ? klemm((F.z.ort[2] - 9.2) / 2.2) : 0);
+export function maleSchacht(g, F, w, view, t) {
+  const a = schacht(F); if (a <= 0) return false; const h = F.z.ort[2], X0 = view.x0 * T, Y0 = view.y0 * T, W = (view.x1 - view.x0) * T, H = (view.y1 - view.y0) * T, x = w.x * T, y = w.y * T, lauf = h * 58, B = 150;
+  g.globalAlpha = a; R(g, '#1B130C', X0, Y0, W + 1, H + 1);
+  for (let r = Math.floor((Y0 - lauf) / 40) - 1; r * 40 + lauf < Y0 + H; r++) { const yy = r * 40 + lauf, v = r & 1 ? 0 : 38, fries = ((r % 6) + 6) % 6 === 0; for (let c = -5; c < 5; c++) R(g, fries ? '#8A6A34' : rnd(r, c, 3) < 0.5 ? '#5A4228' : '#4E3922', x + c * 76 + v, yy, 74, 38);
+    if (fries) for (let i = -9; i < 10; i++) { const k = Math.floor(rnd(r, i, 5) * 4), X = x + i * 30; R(g, '#3A2A18', X - 5, yy + 9, k === 1 ? 3 : 10, k === 2 ? 5 : 20); if (k > 1) R(g, '#C0503A', X - 2, yy + 16, 5, 5); }
+    if (((r % 6) + 6) % 6 === 3) for (const s of [-1, 1]) { const X = x + s * (B + 26), f = Math.sin(t / 90 + r + s) * 3; g.globalAlpha = a * 0.28; R(g, '#FFB84A', X - 34, yy - 40, 68, 78); g.globalAlpha = a; R(g, '#2A1C10', X - 4, yy, 8, 26); R(g, '#E2622B', X - 7, yy - 14 - f, 14, 16 + f); R(g, '#FFD66B', X - 4, yy - 8 - f, 8, 10); } }
+  for (const s of [-1, 1]) { R(g, '#120C07', x + s * B - 9, Y0, 18, H + 1); R(g, '#C99A3A', x + s * B - 3, Y0, 6, H + 1); for (let i = Math.floor((Y0 - lauf * 1.5) / 18) - 1; i * 18 + lauf * 1.5 < Y0 + H; i++) R(g, '#7A5A1E', x + s * B - 3, i * 18 + lauf * 1.5, 6, 6); } // zwei Ketten
+  const hell = klemm((h - 13) / 14); if (hell > 0) for (let i = 0; i < 9; i++) { g.globalAlpha = a * hell * 0.13; R(g, '#FFF3C4', X0, Y0, W + 1, H * (0.62 - i * 0.055)); } // das Licht von oben
+  g.globalAlpha = a; R(g, '#120C07', x - B - 8, y - 46, B * 2 + 16, 104); R(g, '#8A6A34', x - B - 4, y - 42, B * 2 + 8, 92); R(g, '#C99A3A', x - B - 4, y - 42, B * 2 + 8, 5); R(g, '#1F8296', x - B + 6, y - 33, B * 2 - 12, 68); for (let i = 0; i < 9; i++) R(g, '#7FD0DA', x - B + 14 + ((i * 61 + t / 40) % (B * 2 - 50)), y - 28 + (i * 23) % 58, 20, 2);
+  for (let i = 0; i < 26; i++) { const q = (t / 700 + rnd(i, 1)) % 1; g.globalAlpha = a * (1 - q) * 0.9; R(g, '#BFEAF0', x + (rnd(i, 2) - 0.5) * B * 1.9, y + 50 + q * 190, 3, 10); } // Wasser, das über den Rand fällt
+  g.globalAlpha = 1; return true;
+}
 export function maleDunkel(g, F, W, view, t) {
-  const soll = F.stand === 'steg' ? 0 : DUNKEL[F.b.x]?.[F.szene] || 0, dt = Math.min(200, t - (F.dunkelT ?? t)); F.dunkelT = t; F.dunkel = (F.dunkel || 0) + (soll - (F.dunkel || 0)) * Math.min(1, dt / 420); const d = F.dunkel, w = W[0]; if (d < 0.02 || !w) return d;
+  const soll = F.stand === 'steg' ? 0 : DUNKEL[F.b.x]?.[F.szene] || 0, dt = Math.min(200, t - (F.dunkelT ?? t)); F.dunkelT = t; F.dunkel = (F.dunkel || 0) + (soll - (F.dunkel || 0)) * Math.min(1, dt / 420); const d = F.dunkel * (1 - schacht(F)), w = W[0]; if (d < 0.02 || !w) return d;
   const X0 = view.x0 * T, Y0 = view.y0 * T, B = (view.x1 - view.x0) * T, H = (view.y1 - view.y0) * T, x = (w.x + w.rx) * T, y = (w.y + w.ry) * T, r = 7 * T;
   const G = g.createRadialGradient(x, y, 1.6 * T, x, y, r); G?.addColorStop(0, 'rgba(6,10,18,0)'); G?.addColorStop(1, `rgba(6,10,18,${d.toFixed(3)})`); g.fillStyle = G; g.fillRect(X0, Y0, B, H);
   if (F.b.x === 'rafting') { g.strokeStyle = '#CFE6F2'; g.lineWidth = 2; g.globalAlpha = d; g.beginPath(); for (let i = 0; i < 70; i++) { const s = Math.floor(t / 70) + i * 13, a = X0 + rnd(s, i, 1) * B, c = Y0 + rnd(s, i, 2) * H; g.moveTo(a, c); g.lineTo(a - 7, c + 22); } g.stroke(); g.globalAlpha = 1; }
