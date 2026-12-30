@@ -145,16 +145,15 @@ function kesselzeiger(g, c) {
   g.fillStyle = '#FFF6E0'; g.beginPath(); g.arc(...KESSEL, 5, 0, TAU); g.fill(); g.strokeStyle = '#D8402E'; g.lineWidth = 1.5; g.beginPath(); g.arc(...KESSEL, 4.2, Math.PI * 1.79, Math.PI * 2.22); g.stroke(); g.strokeStyle = '#28201E'; g.beginPath(); g.moveTo(...KESSEL); g.lineTo(KESSEL[0] + 4.4 * Math.cos(w), KESSEL[1] + 4.4 * Math.sin(w)); g.stroke();
 }
 
-// ---------- Leuchttafel am Verteilerplatz: Farbe der Welt, Balken und Minuten, fünf Bahnen je Seite; dieselben Zahlen wie in der Park-App. Im Dunkeln malt sie sich noch einmal
-// über die Nacht (kronen), sonst leuchten dort die gemalten Balken der Karte ----------
-const ZX = 9203, ZY = 12038, ZIFFER = ['75557', '26227', '71747', '71717', '55711', '74717', '74757', '71222', '75757', '75717']; // je Ziffer fünf Zeilen zu drei Punkten
-const AMPEL = { gruen: '#5BE08A', gelb: '#FFC23A', rot: '#FF6A4A', zu: '#4A4650' };
-function ziffern(g, n, x, y) { const s = String(n); for (let i = 0; i < s.length; i++) for (let r = 0; r < 5; r++) for (let b = 0; b < 3; b++) if (+ZIFFER[+s[i]][r] >> (2 - b) & 1) g.fillRect(x - 4 * (s.length - i) + b, y + r, 1, 1); }
-function leuchttafel(g, c) {
-  if (!da(c.view, 286, 373, 290, 377)) return; const m = Math.floor(c.L.min); if (Z.tafel?.m !== m) { const k = c.kx?.(); if (!k) return; Z.tafel = { m, l: zeiten(k) }; }
-  const l = Z.tafel.l, n = Math.floor(c.t / WECHSEL) % Math.ceil(l.length / SEITE); g.fillStyle = '#16151C'; g.fillRect(ZX - 36, ZY - 76, 73, 49);
-  l.slice(n * SEITE, (n + 1) * SEITE).forEach((b, i) => { const y = ZY - 73 + i * 9, f = AMPEL[ampel(b.min)]; g.fillStyle = WELTEN[b.welt][1]; g.fillRect(ZX - 33, y, 5, 6); g.fillStyle = '#2B2933'; g.fillRect(ZX - 25, y, 42, 6); g.fillStyle = f;
-    if (b.min == null) { g.fillRect(ZX + 24, y + 2, 8, 2); return; } const w = Math.max(2, Math.round(42 * Math.min(1, b.min / 60))); g.fillRect(ZX - 25, y, w, 6); g.fillStyle = 'rgba(255,255,255,0.35)'; g.fillRect(ZX - 25, y, w, 1); g.fillStyle = f; ziffern(g, b.min, ZX + 35, y); });
+// ---------- Leuchttafel am Verteilerplatz: Farbe der Welt, Name und Minuten (oder „zu“), fünf Bahnen je Seite; dieselben Zahlen und Farben wie in der Park-App. Im Dunkeln malt sie
+// sich noch einmal über die Nacht (kronen), sonst leuchten dort die gemalten Zeilen der Karte ----------
+const ZX = 9203, ZY = 12038, AMPEL = { kurz: '#5BE08A', mittel: '#FFC23A', lang: '#FF6A4A', zu: '#9A94A6' };
+export function leuchttafel(g, c) {
+  if (!da(c.view, 285, 373, 290, 377)) return; const m = Math.floor(c.L.min); if (Z.tafel?.m !== m) { const k = c.kx?.(); if (!k) return; Z.tafel = { m, l: zeiten(k) }; }
+  const l = Z.tafel.l, n = Math.floor(c.t / WECHSEL) % Math.ceil(l.length / SEITE); g.save(); g.fillStyle = '#16151C'; g.fillRect(ZX - 45, ZY - 76, 91, 49); g.font = '700 9px "Pixelify Sans", ui-monospace, monospace'; g.textBaseline = 'middle';
+  l.slice(n * SEITE, (n + 1) * SEITE).forEach((b, i) => { const y = ZY - 70 + i * 9.4, zu = b.min == null; g.fillStyle = WELTEN[b.welt][1]; g.fillRect(ZX - 43, y - 3, 3, 6);
+    g.fillStyle = zu ? AMPEL.zu : '#F4EFDF'; g.textAlign = 'left'; g.fillText?.(b.kurz, ZX - 37, y, 62); g.fillStyle = AMPEL[ampel(b.min)]; g.textAlign = 'right'; g.fillText?.(zu ? 'zu' : String(b.min), ZX + 44, y); });
+  g.restore();
 }
 
 // ---------- Kohlen-Lore ----------

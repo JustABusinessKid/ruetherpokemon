@@ -42,6 +42,8 @@ export const BAHNEN = [
 ];
 export const bahn = id => BAHNEN.find(b => b.id === id);
 const fahrt = (k, b) => Object.values(sim(k, 'bahnen')?.fahrgeschaefte ?? {}).find(f => f.name === b.name) ?? null, gast = (k, b) => sim(k, 'gaeste')?.orte.find(o => o.name === b.name) ?? null;
+/** Wie lang ist eine Schlange? Eine Grenze für App und Leuchttafel (maschinen/tafeln.js): bis 10 Minuten kurz, bis 25 mittel */
+export const stufe = min => (min <= 10 ? 'kurz' : min <= 25 ? 'mittel' : 'lang');
 /** Öffnungszeit des Parks heute: [von, bis] */
 export const parkzeiten = k => { const o = sim(k, 'leitung')?.oeffnung; return o ? [o.von, o.bis] : [AUFTRAG.auf, AUFTRAG.zu]; };
 /** Was die App über eine Bahn weiß: { offen, grund, min (Wartezeit, null ohne Zahl), app (Gäste mit Zeitfenster), groesse, rein (Minuten bis zum ersten freien Zeitfenster) } */

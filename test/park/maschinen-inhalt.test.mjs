@@ -6,11 +6,12 @@ import { EINTRAEGE, MOTIVE } from '../../js/park/maschinen/sammeln.js';
 import { VERSTECKE, versteck } from '../../js/park/maschinen/wagen.js';
 import { rauschen } from '../../js/park/maschinen/klang.js';
 import { LORE } from '../../js/park/maschinen/gleise.gen.js';
-import bild from '../../js/park/bild/maschinen.js';
+import bild, { leuchttafel } from '../../js/park/bild/maschinen.js';
 import * as leben from '../../js/park/bild/leben.js';
 import { summe, zeilen } from '../../js/park/kueche/zettel.js';
-import { zeiten, ampel } from '../../js/park/maschinen/tafeln.js';
+import { zeiten, ampel, SEITE, WECHSEL } from '../../js/park/maschinen/tafeln.js';
 import { BAHNEN, bahnLage } from '../../js/park/parkapp/daten.js';
+import { baue, html } from '../../js/park/parkapp/app.js';
 import { turbo } from '../../js/park/bild/maschinen-innen.js';
 
 const S = T => T.welt.stand, L = T => T.welt.lage, vor = (T, min) => { for (let i = 0; i < min; i++) T.vor(1); };
@@ -180,7 +181,15 @@ test('Tafeln am Verteilerplatz: der Plan führt in jede Welt, die Leuchttafel ze
   tippe(T, 'parkplan'); waehle(T, 'Den roten Punkt abkratzen'); assert.ok(hat(T, 'punkt'));
   const l = zeiten(T.welt.kontext()); assert.equal(l.length, 14); for (const b of l) { const q = bahnLage(T.welt.kontext(), BAHNEN.find(x => x.id === b.id)); assert.equal(b.min, q.offen ? Math.round(q.min ?? 0) : null, b.name); assert.ok(ORTE[`park.${b.haus}`], b.haus); }
   const frei = l.filter(b => b.min != null).sort((a, b) => a.min - b.min); assert.ok(frei.length > 8, 'mittags fahren die Bahnen'); tippe(T, 'wartetafel'); waehle(T, /^Am kürzesten: /); assert.equal(S(T).flags['ziel-ort'], `park.${frei[0].haus}`);
-  assert.deepEqual([null, 5, 30, 70].map(ampel), ['zu', 'gruen', 'gelb', 'rot']); uhr(T, '22:30'); assert.match(tippe(T, 'wartetafel').text, /Vierzehnmal „zu“/);
+  tippe(T, 'wartetafel'); waehle(T, 'Alle vierzehn lesen'); for (const b of l) assert.ok(T.welt.blatt.text.includes(`${b.name} ${b.min ?? 'zu'}`), b.name);
+  uhr(T, '22:30'); assert.match(tippe(T, 'wartetafel').text, /Vierzehnmal „zu“/);
+});
+
+test('Leuchttafel: Jede Zeile nennt ihre Bahn, die Farbe ist die der App, nach Schluss steht vierzehnmal „zu“ da', () => {
+  const T = frisch(), gemalt = () => { const l = []; for (let s = 0; s * SEITE < 14; s++) { const t = [], g = new Proxy({}, { get: (q, k) => (k === 'fillText' ? (w, x, y) => t.push([w, y, q.fillStyle]) : k in q ? q[k] : () => {}), set: (q, k, v) => { q[k] = v; return true; } }); leuchttafel(g, { view: { x0: 270, y0: 360, x1: 300, y1: 390 }, L: L(T), t: s * WECHSEL + 5, kx: () => T.welt.kontext() }); for (let i = 0; i < t.length; i += 2) { assert.equal(t[i][1], t[i + 1][1], 'Name und Zahl stehen in einer Zeile'); l.push({ name: t[i][0], zahl: t[i + 1][0], farbe: t[i + 1][2] }); } } return l; };
+  uhr(T, '11:03'); const k = T.welt.kontext(), l = zeiten(k), z = gemalt(), app = html(baue(k, { seite: 'zeiten' }), { esc: String, fmt: String }); assert.equal(z.length, 14); assert.equal(new Set(z.map(q => q.name)).size, 14); assert.ok(z.every(q => q.name.length > 3 && q.name.length < 12), z.map(q => q.name).join(' '));
+  const farben = {}; l.forEach((b, i) => { assert.equal(z[i].zahl, b.min == null ? 'zu' : String(b.min)); const [, stufe] = app.slice(app.indexOf(`<b>${b.name}</b>`)).match(/<em class="(\w+)">/); assert.equal(ampel(b.min), stufe, `${b.name}, ${b.min} Minuten: Tafel und App`); farben[stufe] ??= z[i].farbe; assert.equal(z[i].farbe, farben[stufe]); }); assert.ok(Object.keys(farben).length > 1, JSON.stringify(farben));
+  assert.deepEqual([null, 0, 10, 11, 25, 26, 90].map(ampel), ['zu', 'kurz', 'kurz', 'mittel', 'mittel', 'lang', 'lang']); uhr(T, '22:31'); assert.deepEqual(gemalt().map(q => q.zahl), Array(14).fill('zu'));
 });
 
 test('Kessel an der Turbinenhalle: Der Zeiger springt beim nächsten Abschuss von Volldampf, nur für den, der stehen bleibt', () => {
