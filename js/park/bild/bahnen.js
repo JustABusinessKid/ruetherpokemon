@@ -11,6 +11,8 @@ import { FALL, PRESSE, SPRUCH, STRECKE, TON } from '../bahnen/szenen.js';
 import { schlange } from '../simwelt.js';
 import { reihe } from '../besucher/bild.js';
 import { sanft } from './leben.js';
+import { stuecke, stufeFuer } from '../../quest/boden.js';
+import { KARTEN } from '../karten/index.js';
 
 const T = 32, GEMALT = new Set(['inka', 'familie', 'schweber', 'rafting', 'rundfahrt', 'grabkammern', 'wildwasser']); // dort steht schon ein Fahrzeug im gebackenen Bild
 let Z = [], minute = -1, karteVor = null, vorher = new Map(), schutz = 0; // Z: was auf dieser Karte zu sehen ist [{ b, z, W: Wagen, leer, eigen }]
@@ -115,10 +117,16 @@ function takt(c, dt) {
   if (F && !F.fertig) {
     const { b } = F, W = wagenBei(b, F.sek), m = b.art === 'turm' ? F.sek : F.z.meter, w = W[Math.floor(W.length / 2)]; if (F.m0 != null) strecke(c, b, F.m0, m, w, true); F.m0 = m;
     if (F.karte === c.karte) Z.push({ b, z: { nr: F.nr, tempo: F.tempo, meter: m, faehrt: F.stand === 'faehrt' }, W, saat: 7000 + F.saat, eigen: F, arme: (b.art === 'schiene' || b.x === 'wildwasser') && F.tempo > 38 });
-    kamera = blickpunkt(c, F, W);
+    kamera = blickpunkt(c, F, W); voraus(c, F);
   } else kamera = null;
   for (let i = spaeter.length - 1; i >= 0; i--) if (spaeter[i].ab <= jetzt) spaeter.splice(i, 1)[0].f();
   rufe = rufe.filter(r => r.bis > jetzt); M.teilchenTakt(dt); dampfe(c, dt);
+}
+// Bei 90 km/h kommt jede Sekunde ein neues Kartenstück ins Bild: Die der nächsten Sekunden werden vorher geholt, sonst fährt man kurz durch grobe Klötze
+export function voraus(c, F, lade = url => { if (globalThis.Image) new Image().src = url; }) {
+  if (jetzt < (F.holtAb || 0) || F.stand !== 'faehrt') return; F.holtAb = jetzt + 350; const geholt = F.geholt ||= new Set(), b = KARTEN.park.bake, z = c.v.zoom || 1, L = stufeFuer(b, z * (globalThis.devicePixelRatio || 1)), g = 560 * T, w = 7 / z, h = 13 / z;
+  for (const s of [1, 2, 3, 4.5]) { const p = wagenBei(F.b, F.sek + s)[0]; if (p?.karte !== 'park') continue; const v = { x0: (p.x - w) * T, x1: (p.x + w) * T, y0: (p.y - h) * T, y1: (p.y + h) * T };
+    for (const e of ['base', 'top']) for (const [x, y] of stuecke(b, e, L, { w: g, h: g }, v)) { const url = `${b.dir}/${e}-${L}-${x}-${y}.webp?v=${b.v}`; if (!geholt.has(url)) { geholt.add(url); lade(url); } } }
 }
 const blickfeld = c => { const { cam, zoom = 1 } = c.v, w = 7 / zoom, h = 13 / zoom, x = (cam?.x ?? c.u?.x * T) / T, y = (cam?.y ?? c.u?.y * T) / T; return { x0: x - w, x1: x + w, y0: y - h, y1: y + h }; };
 let dampfAb = 0;

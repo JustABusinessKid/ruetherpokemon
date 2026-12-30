@@ -8,8 +8,8 @@ import { PARK } from '../../js/park/daten.gen.js';
 import { fahrt } from '../../js/park/sim/bahnen/index.js';
 import { park, schlange } from '../../js/park/simwelt.js';
 import * as P from '../../js/park/bahnen/plan.js';
-import { vergiss } from '../../js/park/bahnen/lauf.js';
-import { zustand } from '../../js/park/bild/bahnen.js';
+import { neueFahrt, vergiss } from '../../js/park/bahnen/lauf.js';
+import { voraus, zustand } from '../../js/park/bild/bahnen.js';
 import { LATTEN, gemessen, maleWartende, platz, warteplaetze, wegPunkt } from '../../js/park/bahnen/kulisse.js';
 import { ANSAGE, FALL, STRECKE } from '../../js/park/bahnen/szenen.js';
 import { GAST, RAUS } from '../../js/park/bahnen/worte.js';
@@ -134,3 +134,7 @@ test('Messlatten: Jede Bahn mit Mindestgröße hat eine neben der Schlange, geme
     else assert.ok(warteplaetze(ORTE, b.x).filter(p => p.karte === b.halle).every(p => weitVon(p, { x, y }) > 0.9), `${b.x}: Die Latte steht in der Schlange`);
   }
 }));
+test('Vorladen: Auf der Fahrt wird das Kartenstück des Wagens geholt, bevor er dort ist, und jedes nur einmal', () => {
+  const b = ALLE.find(q => q.x === 'mlc'), F = neueFahrt(b, ['christian']), url = [], S = KARTEN.park.bake.chunk / 32; F.sek = 60; voraus({ v: { zoom: 1 } }, F, u => url.push(u));
+  const w = P.wagenBei(b, 63)[0]; assert.equal(w.karte, 'park'); assert.ok(url.some(u => u.includes(`/base-0-${Math.floor(w.x / S)}-${Math.floor(w.y / S)}.webp`)), url.join(' ')); assert.equal(new Set(url).size, url.length); assert.ok(url.length < 40, `${url.length} Stücke auf einmal`);
+});
