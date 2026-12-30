@@ -90,7 +90,7 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | P60 | `pk-bau-bild`: Auf den beiden Dachkarten liegt ringsum die Stadt aus der Außenkarte, unscharf und dunkler, weil sie tiefer liegt | `tools/park/wetterkarte.py` `daecher()` |
 | `leitstand` 1 | Der Leitstand ist ein Gegenstand (`leitstand-tafel`), den Herr Klemm oder das Pult im Büro ausgibt; danach öffnet ihn auch ein Knopf im Kopf | `js/park/leitstand/index.js` |
 | `leitstand` 2 | Alle Knöpfe gehen auch in Casual; nur Entscheidungen legt dort der Betriebsleiter selbst ab | `js/park/leitstand/seiten.js` |
-| `leitstand` 3 | Werte von `eigentuemer-jahreszeit`: fehlt = Wintertraum, `fruehling`, `sommer` (Nachtpark), `halloween`; `eigentuemer-phase2`: `an`. Ein Schalter erscheint nur, wenn ein Paket ihn zeigt | `js/park/leitstand/seiten.js` |
+| `leitstand` 3 | Werte von `eigentuemer-jahreszeit`: fehlt = Februar, `fruehling`, `sommer` (Nachtpark), `halloween`, `winter` (Wintertraum); `eigentuemer-phase2`: `an`. Ein Schalter erscheint nur, wenn ein Paket ihn zeigt | `js/park/leitstand/seiten.js` |
 | `leitstand` 4 | Vorrang 1 lässt sich im Leitstand nicht abschalten, obwohl der Rechenkern den Befehl annähme; Vorrang 2 (Medizin) nur nach Rückfrage | `js/park/leitstand/seiten.js` `verbraucher` |
 | `leitstand` 5 | Das Lager ist gelb, wenn etwas unter dem Meldebestand liegt und noch nicht bestellt ist; bestellt ist grün, steht aber dabei. „Zufriedenheit“ ist die des Tages aus der Leitung, nicht die der Gästezählung | `js/park/leitstand/seiten.js` `stand` |
 | `eigentuemer` 1 | Der Stellvertreter heißt Herr Klemm, ist Betriebsleiter und erfunden | `js/park/eigentuemer/klemm.js` |
@@ -301,6 +301,14 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | rest 5 | Der Park darf erst um 14 Uhr öffnen (vorher höchstens 11 Uhr), damit der Wintertraum wie bestellt läuft; Personal, Bahnen und Tore folgen | `js/park/sim/leitung/modell.js` `GRENZE.von` |
 | rest 6 | Phase 2: Höhlenfahrt und Achterbahn fahren als Probestück auf der Baustelle: 18 Sekunden Boot im abgedunkelten Becken; Planfahrt auf dem Umriss in wahrer Größe, Höhenverlauf erfunden (75, 52, 35, 21 m), Tempo aus der Energie mit 30 % Verlust | `js/park/phase2/bild.js` |
 | rest 7 | Das Leuchtfeuer reicht 80 Felder weit und endet am Dschungeltor; in der Draufsicht ist es das, was man vom Turm zuletzt sieht | `js/park/bild/leben.js` |
+| rest 8 | Alle Tagespläne sind für den Februar geschrieben (9 bis 20 Uhr) und werden auf die eingestellte Öffnungszeit gestreckt: Personal, Gäste, Läden, Lokale, Termine und die Uhrzeiten in ihren Sätzen. Die Abendshow (19:30) und der Weihnachtsmarkt stehen fest | `js/park/oeffnung.js` |
+| rest 9 | Familie und Krämers behalten ihren eigenen Tag: Eigentümer und Hotelgäste richten sich nicht nach dem Tor | `js/park/bekannte/` |
+| rest 10 | Die mobilen Stände stehen zwei Stunden, ab drei Stunden nach dem Öffnen. Der Rechenkern besetzt sie immer von 12 bis 14 Uhr; im Wintertraum weicht die Welt darin von ihm ab, ebenso die Kohlen-Lore (täglich 10 bis 18) | `js/park/oeffnung.js` `STANDTAG`, `js/park/maschinen/takt.js` |
+| rest 11 | „Uhrzeit frei wählbar“ heißt vorspulen: Die Uhr gilt für Simulation, Rechnung und Tagebuch und läuft darum nur vorwärts, eine Stunde in fünf Sekunden. Neuer Hunger hält sie an | `js/park/leitstand/seiten.js` `uhrSeite` |
+| rest 12 | Das Wetter aus dem Planspiel gilt im ganzen Park bis zum Ende des Urlaubstags, danach wieder der Plan. Es steht im Spielstand; wer zu zweit spielt, hat jeder seines | `js/park/wetter.js` `bestelle` |
+| rest 13 | „Hoch“ und „Mobil“: Mobil zeichnet Figuren und Wetter mit einem statt zwei Punkten je Bildpunkt, Flammen, Dampf und Möwen stehen. Die Wahl gehört dem Gerät, nicht dem Spielstand; vorgegeben ist Hoch | `js/park/ansicht.js` |
+| rest 14 | Das Bildschirmfoto zeigt die Welt ohne Knöpfe und Blätter und geht über den Teilen-Dialog des Geräts, sonst als Datei | `js/park/ansicht.js` |
+| rest 15 | „Alle fünf Jahre eine neue Attraktion“: vier Baufelder für 2032, 2037, 2042 und 2047 auf dem Parkplan, das größte zuerst; Waldstücke ohne Weg, Bahn, Haus und Notausgang (1.189, 413, 216 und 213 m²). Zu sehen mit Generalschlüssel | `js/park/leitstand/plan.js` `BAUFELDER` |
 
 ## Offene Punkte, die im Auftrag fehlen
 

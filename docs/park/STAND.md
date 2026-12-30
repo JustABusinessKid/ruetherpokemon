@@ -20,9 +20,11 @@ Stand 29.12.2026, die drei Stränge `pk-bau`, `pk-bau-sim` und `pk-bau-bild` sin
 - **Rechenkerne** der Simulation: `bahnen`, `gaeste`, `betrieb`, `netze`, `sicherheit`, `leitung`, dazu der Verbund `js/park/sim/bund.js`. 10.000 Gäste um 12 Uhr am Spitzentag. Der Verbund läuft im Spiel (`js/park/simwelt.js`); was die Welt daraus zeigt: `docs/park/welt.md`, „Was die Welt von der Simulation zeigt“.
 - **Bild:** Nachtlicht der vier Welten, Kunst- und Notlicht unter der Erde, Wald und Felder rings um die Karte, Rauch, Dampf, Feuer, Wasser, Februarwetter mit Schauern, liegendem Schnee, Frostnebel und dem Gewitter in fünf Akten (`docs/park/bild.md`).
   Nach jeder Änderung an der Karte `park` die Lagen neu backen (`tools/park/wetterkarte.py`), sonst liegt der Schnee auf dem alten Stand.
-- **Bildrate** (30.12.2026, 412 × 780, zweifache Pixeldichte, Rechner zu 85 bis 100 % fremd ausgelastet): Firefox 17 bis 18 ms Bildabstand im Median in allen vier Welten, in den Gängen und in fünf Innenräumen, stehend und beim Laufen; Schneesturm und Gewitter 26 bis 31 ms. Chromium vierfach gedrosselt ohne Grafikkarte: 18 bis 31 Bilder je Sekunde im Stehen, 6 bis 28 beim Laufen, der Pool auf Ibiza mit derselben Messung 21 und 15.
+- **Bildrate** (30.12.2026, 412 × 780, zweifache Pixeldichte, Rechner zu 85 bis 100 % fremd ausgelastet): Firefox 17 bis 18 ms Bildabstand im Median in allen vier Welten, in den Gängen und in fünf Innenräumen, stehend und beim Laufen; Schneesturm und Gewitter 26 bis 31 ms. Chromium vierfach gedrosselt ohne Grafikkarte schwankt mit der Fremdlast, drei Messungen: 18 bis 31, 11 bis 24 und 23 bis 56 Bilder je Sekunde im Stehen, 6 bis 28, 4 bis 22 und 16 bis 42 beim Laufen (die dritte bei 6 bis 60 % Last, ihr Gewitter 11 und 8), der Pool auf Ibiza in der ersten 21 und 15. Bildstufe „Mobil“ im Wechsel mit „Hoch“ gemessen: Gewitter 34 statt 25, sonst meist 50 bis 60 statt 19 bis 58, ein Ausreißer mit 13.
 
-**Nächster Schritt:** die 22 Inhalts-Pakete (`docs/park/welt.md`, „Pakete“). Bis dahin sind die Räume eingerichtet und begehbar, zu tun gibt es darin noch nichts.
+- **Inhalt:** die 22 Pakete (`docs/park/welt.md`, „Pakete“) sind eingebaut und gemischt.
+
+**Nächster Schritt:** die offenen Kästchen unten, jedes mit „fehlt“ und Grund; danach der zweite Durchgang und die Abnahmeliste in Stufe 13.
 
 **Bekannte Fehler und Lücken**
 
@@ -648,7 +650,10 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 
 ## Stufe 12: Licht, Wetter, Klang, Jahreszeiten, Phase 2, Flughafen-Lounge
 
-- [x] Uhrzeit und Wetter: Sonne, Regen, Gewitter, Schnee; nasses Pflaster spiegelt (`wetter.test.mjs`; Laternen spiegeln sich in `bild/leben.js`, sechs Lagen im Firefox angesehen)
+- [x] Uhrzeit und Wetter: Sonne, Regen, Gewitter, Schnee; nasses Pflaster spiegelt (`wetter.test.mjs`; Laternen spiegeln sich in `bild/leben.js`, sechs Lagen im Firefox angesehen). Frei wählbar im Leitstand, „Park und Tag“, „Planspiel“: Wetter bis zum Ende des Tages, Uhr nur vorwärts (`leitstand-befehle.test.mjs` „Planspiel“, im Firefox gespielt)
+- [x] Öffnungszeiten der Jahreszeit gelten für alle: Personal, Gäste, Läden, Lokale, Termine und ihre Sätze (`oeffnung.test.mjs`; Wintertraum im Firefox: Laden 10:03 zu, 20:33 offen)
+- [x] Oberfläche ausblendbar, Bildstufen „Hoch“ und „Mobil“, Bildschirmfoto: Blatt „Mehr“ (Auftrag Kapitel 1 und 17; `ansicht.test.mjs`, im Firefox bedient)
+- [x] Flächen für neue Attraktionen auf dem Parkplan, alle fünf Jahre eine (Detailbuch J; `leitstand-plan.test.mjs` „Baufelder“)
 - [x] Nach Parkschluss: Laternen niedrig, schwarzes Kanalwasser, Leuchtturm dreht (`bild-licht.test.mjs` „Nach Parkschluss“, `hafenstadt-rahmen.test.mjs` „Leuchtfeuer“)
 - [x] Klang je Welt mit weichen Übergängen, Fahrgeräusche, Stimmen, Funk in den Gängen, Stummschalter (`jahreszeit-klang.test.mjs`, `jahr-naht.test.mjs` „Klang“; Pegel im Firefox je Ort gemessen, aus = 0,01 statt 19)
 - [x] Halloween: bis 23 Uhr, Reich der Maschinen als Horrorzone, Nebel, Darsteller, 40 Zusatzkräfte (`jahreszeit-jahr.test.mjs` und `maschinen-inhalt.test.mjs` „Halloween“, Nebel in `bild/maschinen.js`)
@@ -711,4 +716,4 @@ Wortlaut des Auftrags, dahinter in Klammern, wie der Punkt in dieser Welt gemess
 - [ ] 21 Alle acht Ereignisse laufen bis zum Ende (jedes Ereignis im Test vom Auslöser bis zum Abschluss)
 - [x] 22 Vier Jahreszeiten, Phase 2 und Flughafen-Lounge umschaltbar (Schalter im Leitstand, Bildschichten je Jahreszeit) (`jahr-naht.test.mjs` „Leitstand, Umbauten“, `lounge-betrieb.test.mjs` „Leitstand“)
 - [x] 23 Alle acht Ansichten funktionieren, auch am Smartphone (Durchlauf im Firefox in Handygröße) (alle acht mit echtem Tippen bei 412 × 780, keine Fehler; am echten Gerät ungeprüft)
-- [ ] 24 Bildrate erreicht, keine Fehler in der Konsole (Messung im Firefox) (fehlt: 30 Bilder am Smartphone. Firefox am Rechner 60 im Median, Konsole leer; Chromium vierfach gedrosselt ohne Grafikkarte 18 bis 31 im Stehen, 6 bis 28 im Gehen)
+- [ ] 24 Bildrate erreicht, keine Fehler in der Konsole (Messung im Firefox) (fehlt: 30 Bilder am Smartphone. Firefox am Rechner 60 im Median, Konsole leer; Chromium vierfach gedrosselt ohne Grafikkarte je nach Fremdlast 11 bis 56 im Stehen, 4 bis 42 im Gehen, siehe „Lage“)

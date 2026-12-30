@@ -31,7 +31,7 @@ Wo Laub steht, sagt `kronen.gen.js` (`python tools/park/saison.py`, 20 Sekunden,
 
 ## Für andere Pakete
 
-- Merker **`eigentuemer-jahreszeit`**: `fruehling`, `sommer`, `halloween`, `winter`; fehlt er, ist Februar. Ausgeschrieben gilt auch (`fruehlingserwachen`, `nachtpark`, `wintertraum`): `jahr(s)` in `jahr.js` liest beides. Setzen darf ihn jeder; die Öffnungszeit zieht binnen einer Urlaubsminute nach.
+- Merker **`eigentuemer-jahreszeit`**: `fruehling`, `sommer`, `halloween`, `winter`; fehlt er, ist Februar. Ausgeschrieben gilt auch (`fruehlingserwachen`, `nachtpark`, `wintertraum`): `jahr(s)` in `jahr.js` liest beides. Setzen darf ihn jeder; die Öffnungszeit zieht binnen einer Urlaubsminute nach, mit ihr alle Tagespläne, Läden und Termine (`js/park/oeffnung.js`, `docs/park/welt.md` „Andere Öffnungszeiten“).
 - Ereignisse `jahreszeit-<wert>` laufen den ganzen Tag, solange der Merker steht (Bedingung `{ ereignis: 'jahreszeit-winter' }`).
 - Weihnachtsmarkt (Hafenstadt), Horrorzone mit Nebel (Reich der Maschinen) und Blüten (Dschungel) zeigen die Welten selbst.
 - `klang.js` (Schicht `jahreszeit-klang`): Stimmengewirr nach den Gästen im Bild (`ton({ stimmen: 0..1 })`), Einzeltöne je Jahreszeit (`TOENE`), Funk in den Servicegängen (`funkspruch(k, n)`: laufender Störfall zuerst).

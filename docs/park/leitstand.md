@@ -54,6 +54,11 @@ Die Höhe misst nur der Browser. Firefox, 412 × 780, jede Seite und jeder Knopf
 
 ## Fehlt
 
-- Schalter für die Flughafen-Lounge (Paket `lounge` ist leer).
-- „Nachtpark“ (Sommer) und Phase 2 erscheinen erst mit den Paketen `jahreszeit` und `phase2`.
-- Die Seite „Planspiel“ setzt Wetter für Leitung und Wärmenetz; nach fünf Minuten gilt wieder das Wetter der Welt. So steht es auf der Seite.
+- Die Uhr läuft nur vorwärts (`docs/park/ANNAHMEN.md`, rest 11).
+
+## Planspiel
+
+- **Uhrzeit:** Seite `uhr`. Jede Zeile gibt den Auftrag `warte: { bis }` und macht die Tafel zu; der Rahmen spult vor (`js/ibiza/welt.js` `warteBis`), alle Rechenkerne rechnen jede Minute mit.
+- **Wetter über dem Park:** Merker `leitstand-wetter` = `'<Urlaubstag>:<Lage>'`, Lagen `schoen`, `regen`, `schnee`, `frost`, `gewitter`. `on.minute` reicht ihn an `bestelle(tag, name)` (`js/park/wetter.js`) weiter und nimmt ihn
+  am nächsten Tag weg. Das gilt nur für den Wetterplan des Parks; `setWetter` (Vorschau, Tests) geht vor. Die Leitung bekommt denselben Befehl `wetter`.
+- **Frost** und **milder Tag** für das Wärmenetz gelten weiter fünf Minuten.
