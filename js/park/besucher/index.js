@@ -7,6 +7,7 @@ import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import bild, { M } from './bild.js';
 import { clean, sammlungen, stand, parkName } from './reden.js';
 import { busWo, klasseWo, BUS } from './leben.js';
+import * as Info from './info.js';
 
 const G = k => park(k)?.lies('gaeste'), o = (text, sagt, wirkung = null, x = {}) => ({ text, sagt, wirkung, ...x }), ade = (text = 'Weiter so.') => ({ text });
 const uhr = m => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`, TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
@@ -47,7 +48,7 @@ const kassen = [
 ];
 
 const fahrer = (id, von, bis, feld, tut, x) => ({ id, name: 'Herr Lüders', zeigName: true, look: FAHRER, tags: ['reisebus'], versatz: 0, text: 'Fährt Reisebus. Sagt nie, wie lange schon.', tag: [{ von: '05:30', weg: true }, { von, ort: 'park.tor', platz: 'treff', tut }, { von: bis, weg: true }, { von, ort: 'park.tor', vorrang: true, at: [feld], tut }], ...x });
-export const figuren = [...kassen,
+export const figuren = [...kassen, ...Info.figuren,
   { id: 'besucher-einlass', name: 'Herr Dornbusch', zeigName: true, look: MANTEL, tags: ['personal', 'einlass'], nachts: true, versatz: 0, text: 'Steht am Stahltor, seit es das Stahltor gibt.',
     tag: [{ von: '05:30', ort: 'park.tor', platz: 'treff', tut: 'zählt die Gäste' }, { von: '21:30', weg: true }, { von: '05:30', ort: 'park.tor', vorrang: true, at: [[278, 390]] /* vor dem Tor: Darunter sähe man ihn nicht */, tut: 'zählt die Gäste' }],
     nah: [{ r: 4, wenn: { zeit: ['08:00', '09:00'] }, sagt: ['Um neun, Herrschaften. Um neun.', 'Nicht drücken. Das Tor ist aus Stahl.'] }, { r: 4, wenn: { zeit: ['09:00', '09:30'] }, sagt: k => `Willkommen ${parkName(k) === 'Rütherland' ? 'im Rütherland' : 'in Imaginelane'}. Langsam!` }, { r: 4, wenn: { zeit: ['19:00', '21:30'] }, sagt: ['Kommen Sie gut heim.', 'Tschüss. Das Auto steht da, wo es stand.', 'Bis zum nächsten Mal. Der Kleine schläft ja schon.'] }],
@@ -77,6 +78,6 @@ export const punkte = [{ id: 'besucher-gaesteservice', ort: 'park-kassen.gaestes
   { sagt: k => `Keine Post. ${stand(k).treue ? `Dafür eine Liste: ${stand(k).treue} Leute, die wiederkommen wollen.` : 'Wer sich im Park beschwert und keine Antwort bekommt, schreibt hierher.'}`, wahl: [ade('Gut so.')] }] }];
 
 export default {
-  id: 'besucher', schichten: [bild], figuren, punkte, sammlungen, clean,
+  id: 'besucher', schichten: [bild], figuren, punkte: [...punkte, ...Info.punkte], dinge: Info.dinge, sammlungen, clean,
   zustaende: { 'besucher-gedraenge': { name: 'Im Gedränge', art: 'schlecht', wenn: k => k.karte === 'park' && !!M.eng, wirkt: { laune: -4 }, tempo: 0.72, erklaert: 'Hier stehen so viele, dass man nur schiebt. Nebenan ist Platz.', sprueche: { alle: ['Wer schiebt?', 'Ich sehe nur Mützen.', 'Nicht stehen bleiben.'] } } },
 };

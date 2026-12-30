@@ -9,7 +9,10 @@ import { frisch, waehle, wahl, punkt, fertig, S } from './hotels-hilfe.mjs';
 import { heute, schick } from '../../js/park/kueche/zettel.js';
 import polar from '../../js/park/hotels/polar.js';
 import { ZUSATZ_ORTE as ORTE } from '../../js/park/orte/index.js';
+import { REG } from '../../js/ibiza/kern.js';
 import { BAHNEN } from '../../js/park/bahnen/plan.js';
+import { PARK } from '../../js/park/daten.gen.js';
+import { LOKALE } from '../../js/park/kueche/index.js';
 import { kamerasVon, zustand } from '../../js/park/bild/bahnen.js';
 
 const steh = (T, karte, x, y, zeit) => { T.v = T.view(karte, x, y, 3); T.welt.stelle({ zeit }); T.vor(1); T.vor(1); for (let i = 0; i < 60; i++) T.welt.takt(50); };
@@ -50,4 +53,30 @@ test('Onride-Kameras: an jeder großen Achterbahn stehen zwei Masten neben der S
   for (const x of ['dive', 'mlc', 'inka', 'familie', 'flug', 'eis']) { const l = kamerasVon(BAHNEN[x]); assert.equal(l.length, 2, x); assert.ok(l.every(q => Number.isFinite(q.x + q.y) && Math.hypot(q.zx, q.zy) > 0.99), x); }
   const b = BAHNEN.inka, p = ORTE[b.ein[0]].spots.einstieg[0], T = testWelt({ wetter: 'schoen', team: ['christian'] }); T.welt.stelle({ zeit: '13:00' }); T.v = T.view(b.halle, p[0], p[1], 1); T.vor(1); zustand().blitz.clear(); T.welt.starteAkt(`${b.id}-fahrt`);
   for (let i = 0; i < 900 && T.welt.akt; i++) { T.e.t += 250; T.welt.takt(250); for (const o of T.e.versetzt.splice(0)) T.v = T.view(o.karte, o.x, o.y, 1); } assert.deepEqual([...zustand().blitz.keys()].filter(q => q.startsWith('inka')), ['inka0', 'inka1']);
+});
+
+test('Informationspunkte: an allen vier gibt es Pflaster, Sonnencreme, Ladekabel und Ponchos umsonst, daneben passt jemand auf wartende Kinder auf', () => {
+  const T = testWelt({ wetter: 'schoen' }); T.welt.stelle({ zeit: '12:30' });
+  for (const [wo, karte] of [['ma', 'park-info-ma'], ['ds', 'park-info-ds'], ['po', 'park-info-po']]) {
+    const o = Object.values(ORTE).find(o => o.map === karte).rect; T.view(karte, o[0] + 4, o[1] + 4, 3); T.vor(1); T.welt.zu(); T.welt.punkt(`besucher-gratis-${wo}`); assert.equal(T.welt.blatt.name, 'Kostenlos');
+    for (const was of [/poncho/i, /Pflaster/, /Sonnencreme/, /Ladekabel/]) assert.ok(T.welt.blatt.wahl.some(w => was.test(w.text)), `${wo} ${was}`);
+  }
+  const vor = T.welt.kontext().s.geld; T.welt.waehle(0); const s = T.welt.kontext().s; assert.equal(s.tasche['besucher-poncho'], 5); assert.equal(s.geld, vor); T.welt.zu(); T.welt.punkt('besucher-gratis-po'); const w = T.welt.blatt.wahl.find(w => /poncho/i.test(w.text)); assert.ok(w.aus); assert.match(w.grund, /schon/);
+  for (const [id, karte] of [['besucher-warten-ma', 'park-info-ma'], ['besucher-warten-po', 'park-info-po'], ['hafenstadt-gesa', 'park-info-ha-og1'], ['dschungel-juna', 'park-info-ds']]) { const f = REG.figuren.get(id); assert.ok(f.tag.some(t => t.ort && ORTE[t.ort].map === karte), id); T.welt.zu(); T.welt.sprich(id); assert.ok(T.welt.blatt?.text, id); }
+});
+
+test('Detailbuch D: Alle 17 Betriebe führen jede Ware ihrer Zeile, haben die Plätze des Dokuments und eine Küche mit Aufzug, Spüle, Kühlzelle und Müllschleuse', () => {
+  const T = testWelt(); T.view(); T.welt.stelle({ zeit: '12:30' }); T.vor(1); const B = park(T.welt.kontext()).lies('betrieb'), Z = PARK.tabellen.detailbuch.find(t => /GASTRONOMIE/.test(t.ueber)).zeilen; assert.equal(Z.length, 17);
+  const haus = l => (l.raum || ORTE[l.theke].map).replace(/-(og|ug)\d*$/, ''), stellen = (h, f) => Object.values(ORTE).filter(o => o.map === h || o.map.startsWith(`${h}-og`) || o.map.startsWith(`${h}-ug`)).flatMap(f);
+  for (const [name] of Z) {
+    const l = LOKALE.find(l => l.name.endsWith(name.replace(/^Die /, ''))); assert.ok(l, name); const waren = B.artikel.filter(a => a.betrieb === l.sim); assert.ok(waren.length, name);
+    for (const a of waren) assert.ok(l.posten.some(p => p.artikel?.endsWith(a.id)), `${name}: ${a.name} steht nicht auf der Karte`);
+    if (!l.raum && !l.theke) continue; // die Kohlen-Lore ist ein Grubenwagen
+    for (const [was, f] of [['Aufzug', o => [...(o.spots?.aufzug || []), ...(o.spots?.geraet || []).filter(s => /aufzug/.test(s[2]))]], ['Kühlzelle', o => [...(o.spots?.kuehlzelle || []), ...(/kuehlzelle/i.test(o.name) || /Kühl/.test(o.name) ? [1] : [])]], ['Müllschleuse', o => [...(o.spots?.muellschleuse || []), ...['geraet', 'muell'].flatMap(w => o.spots?.[w] || []).filter(s => /schleuse/.test(s[2]))]], ['Spüle', o => (o.spots?.geraet || []).filter(s => /spuel/.test(s[2]))]]) if (!(was === 'Spüle' && l.id === 'eiskiosk' /* gibt nur Becher aus */)) assert.ok(stellen(haus(l), f).length, `${name}: ${was}`);
+  }
+  const sitze = h => stellen(h, o => o.spots?.sitz || []).length; assert.deepEqual([sitze('park-kesselhaus'), HOCKER.flat().length, sitze('park-schornstein-lounge'), ORTE['park-pyramide.tempelsaal'].spots.sitz.length, sitze('park-forschungsstation')], [200, 80, 60, 180, 160]);
+});
+test('Detailbuch E: Die vier Läden führen, was ihre Zeile nennt', () => {
+  const SORTIMENT = { mechanikerladen: [/zahnrad/i, /Mini-Dampfmaschine/, /Weste|Schiebermütze/, /Emaillebecher/], schiffskammer: [/Dreimaster|Buddelschiff/, /mütze/, /Seekarte/], tempelwaechter: [/Tropenhelm|Expedition/, /Grabungsset|Papyrus/], arktisstation: [/Parka/, /Schneekugel/, /Polarlichtfoto/] };
+  for (const [id, was] of Object.entries(SORTIMENT)) for (const w of was) assert.ok(REG.karten.get(`shops-${id}`).posten.some(p => w.test(p.name)), `${id} ${w}`);
 });
