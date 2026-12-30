@@ -8,14 +8,15 @@ Stand 29.12.2026, Branch `pk-x-maschinen`. Fahrten (Sturz der Maschine, Volldamp
 |---|---|
 | `js/park/maschinen/takt.js` | das Uhrwerk, reine Funktionen aus Lage und Stand: Schwungrad, Kurbel, Kolben, Kesseldruck, Dampfstoß, Räder der Mini-Fabrik, Fahrplan der Kohlen-Lore, Stahltor, Abstich, Wagen in den Buchten, Halloween. Bild, Klang und Handlung rechnen alle damit |
 | `js/park/maschinen/platz.js` | Kesselplatz: Schaltpult mit Hebel, warme Mauer, Rohrpost, Kreuzkopf, vier Ölstellen, Kohlen schippen; Herr Bolzenthal, Frau Glutmann, Herr Fettig, Herr Docht, Kater Kolben |
-| `js/park/maschinen/fabrik.js` | Mini-Fabrik: drei Räder (Pumpe, Karussell, Blasebalg), jedes läuft sechs Minuten nach; laufen alle drei, prägt sie eine Marke. Das Karussell fährt vier Minuten und hält vier zum Einsteigen; die vier Kinder sitzen drin oder stehen davor, nie beides. Rutsche, Wasserbecken, Schiebermütze; Frau Zahn, Emil, Frieda, sechs Kinder, vier Eltern |
+| `js/park/maschinen/fabrik.js` | Mini-Fabrik: drei Räder (Pumpe, Karussell, Blasebalg), jedes läuft sechs Minuten nach; laufen alle drei, prägt sie eine Marke. Das Karussell fährt vier Minuten und hält vier zum Einsteigen; die vier Kinder sitzen drin oder stehen davor, nie beides. drei Rutschen (`RUTSCHEN` in `takt.js`), Wasserbecken, Schiebermütze; Frau Zahn, Emil, Frieda, sechs Kinder, vier Eltern |
 | `js/park/maschinen/lore.js` | Kohlen-Lore, 10 bis 18 Uhr im Stundentakt, zu Halloween bis 23 Uhr: Kesselplatz :00, Drehscheibe :18, Stahltor :30, zurück :46. An den Endhalten wendet sie im Dampf. Karte auf den Eigentümerzettel; Frau Brikett, sie zeigt mittags zu den Grubenwagen in den Gassen (`kueche`). Kohlenaugen gibt es nur in der Nachtschicht |
 | `js/park/maschinen/wagen.js` | Kinderwagenparkplatz vor der Information Maschinen, sechs Buchten; an gut jedem zweiten Tag fehlt der blaue Wagen und will zurückgeschoben werden, in Bucht eins; 45 Minuten später gehen Mutter und Wagen. Nach 20 Uhr steht nur noch der vergessene da. Herr Bremser |
 | `js/park/maschinen/giesserei.js` | Gießhalle: Abstich :15 und :45, die Gruppe darf die Pfanne kippen; Meister Schmelz |
 | `js/park/maschinen/nacht.js` | Halloween: Nachtschicht 18 bis 23 Uhr, vier Darsteller mit Stechuhr, Stempelkarte |
-| `js/park/maschinen/sammeln.js` | 29 Entdeckungen, 14 Fotomotive, Herr Blende, Ventilorgel, Spind 482, Schneekessel, Eisblume |
+| `js/park/maschinen/tafeln.js` | Verteilerplatz: Parkplan mit Wegen in jede Welt und Leuchttafel mit den Wartezeiten der App, je Seite fünf Bahnen, sieben Sekunden |
+| `js/park/maschinen/sammeln.js` | 32 Entdeckungen, 14 Fotomotive, Herr Blende, Ventilorgel, Spind 482, Schneekessel, Eisblume, Kessel ohne Anschluss |
 | `js/park/maschinen/klang.js` | Klang je Gegend und Tageszeit, eine einzige Funktion `rauschen` für das Reich und seine drei Wege: Sie rechnet mit dem Abstand zur Maschine und kennt darum an Ortsgrenzen keine Sprünge. In der Schmugglertorgasse lösen Möwen den Lärm ab, in der Nordlichtgasse nimmt die Kälte ihn weg |
-| `js/park/bild/maschinen.js`, `maschinen-innen.js` | Bildschichten draußen und in der Gießhalle, dazu Nachtlicht und Horrorzone |
+| `js/park/bild/maschinen.js`, `maschinen-innen.js` | Bildschichten draußen, in der Gießhalle und in der Turbinenhalle (Kupplungen, Wicklungen, Zeiger, 11 Lichttore laufen mit dem Abschuss), dazu Nachtlicht und Horrorzone |
 | `art/park/maschinen/bau.py` | zeichnet alle Bilder des Pakets mit den Werkzeugen der Karte |
 
 ## Verlässlich für andere
@@ -51,7 +52,5 @@ Nachtschicht 18,2 ms (95. Perzentil 31 ms). Eigene Bilder: 114 KB PNG. Nach dem 
 ## Fehlt
 
 - Die 40 Zusatzkräfte zu Halloween: Sie gehören in die Simulation. Hier stehen nur die vier Darsteller.
-- Turbinenhalle innen: nur Klang, keine bewegten Turbinen.
-- Das Paket liest keine Zahlen der Simulation: Schlange vor der Lore, Personalstand und Störfälle ändern hier nichts.
-- Der Kinderwagenparkplatz der Information Hafen.
+- Von der Simulation liest nur die Leuchttafel (Wartezeiten, über `parkapp`): Schlange vor der Lore, Personalstand und Störfälle ändern hier nichts.
 - Am Handy hat es noch niemand gespielt, den Klang hat noch niemand gehört.

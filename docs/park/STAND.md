@@ -302,74 +302,75 @@ beschreibt ein Three.js-Modell; gebaut wird dieselbe Anlage als gebackene Pixel-
 
 ## Stufe 4: Reich der Maschinen fertig gestaltet
 
-- [ ] Fabrikstadt um 1880: Backstein, Gusseisen, Messing, Kupfer, Ruß, Glut; die sechs Farben des Auftrags
-- [ ] Rohrbrücken über den Gassen, Ventile zischen alle 20 Sekunden, alle 5 Minuten großer Dampfstoß am Kesselplatz mit Pfeife
-- [ ] Kesselplatz mit Fotopunkt „Die Schaltzentrale“: Schwungrad 12 m, Kolben und Pleuel gekoppelt
-- [ ] Der Sturz der Maschine: acht Stationen der Fahrt (Wartebereich, Schmelzöfen, Presshammer, Lift durchs Dach, Halt, Sturz, Figuren, Einfahrt)
-- [ ] Volldampf: sieben Stationen der Fahrt (Turbinen, erster Launch im Dunkeln, Ausbruch, Schornsteine, zweiter Launch, Hügel, Korkenzieher)
-- [ ] Mini-Fabrik: Kletterfabrik, drei Rutschen, drehbare Zahnräder, Wasserspiel, Lorenkarussell, Sitzplätze für Eltern
-- [ ] Stahltor: zwei Backsteintürme, sieben Zahnräder, Flügel öffnen in 6 Sekunden mit Dampf; drei Einlassachsen mit doppelt so vielen Spuren (zusammen 3.600 je Stunde, 24 Leute am Morgen), Wartezone für 800
-- [ ] Die Kohlen-Lore: mobile Grubenwagen
-- [ ] Klang und Nachtlicht der Welt (orange-gelb, Feuerschalen, glühende Fenster)
+- [x] Fabrikstadt um 1880: Backstein, Gusseisen, Messing, Kupfer, Ruß, Glut; die sechs Farben des Auftrags (gemessen: 55 % der Pixel am Kesselplatz liegen bei den fünf Bauteilfarben, im Hafen 22 %; Glut brennt in Fenstern und Feuerschalen; Zahnradgruppen an den Wänden drehen, `bild/maschinen.js` GRUPPEN)
+- [x] Rohrbrücken über den Gassen, Ventile zischen alle 20 Sekunden, alle 5 Minuten großer Dampfstoß am Kesselplatz mit Pfeife (Test „Quellen aus der Karte … der Dampfstoß kommt alle fünf Parkminuten“, Ventile ZISCHT 20 s und Pfeife in `bild/leben.js`)
+- [x] Kesselplatz mit Fotopunkt „Die Schaltzentrale“: Schwungrad 12 m, Kolben und Pleuel gekoppelt (Schwungrad im Bild 300 Punkte = 12,0 m, Kurbel und Pleuel aus einem Winkel in `maschinen/takt.js`; Test „Dampfstoß und Kreuzkopf …“)
+- [x] Der Sturz der Maschine: acht Stationen der Fahrt (Wartebereich, Schmelzöfen, Presshammer, Lift durchs Dach, Halt, Sturz, Figuren, Einfahrt) (zehn Szenen decken alle acht; Tests „Fahrt: Jede Bahn kommt an, jede Szene …“ und „Sturz: „Drei Sekunden“ und Pfiff …“)
+- [x] Volldampf: sieben Stationen der Fahrt (Turbinen, erster Launch im Dunkeln, Ausbruch, Schornsteine, zweiter Launch, Hügel, Korkenzieher) (acht Szenen decken alle sieben; Test „Fahrt: Jede Bahn kommt an …“; Turbinen und 11 Lichttore der Abschussgasse laufen mit dem Zug, `bild/maschinen-innen.js`)
+- [x] Mini-Fabrik: Kletterfabrik, drei Rutschen, drehbare Zahnräder, Wasserspiel, Lorenkarussell, Sitzplätze für Eltern (drei Türme, sechs Bänke; Tests „Mini-Fabrik: drei Räder zugleich …“, „Mini-Fabrik, Kinder …“, „Drei Rutschen …“)
+- [x] Stahltor: zwei Backsteintürme, sieben Zahnräder, Flügel öffnen in 6 Sekunden mit Dampf; drei Einlassachsen mit doppelt so vielen Spuren (zusammen 3.600 je Stunde, 24 Leute am Morgen), Wartezone für 800 (TOR.sek 6, sieben Räder ZAHN; Tests „3.600 je Stunde auf drei Achsen“, „Morgens am Tor: 12 Helfer …“, „Spitzentag …“)
+- [x] Die Kohlen-Lore: mobile Grubenwagen (Tests „Kohlen-Lore: fährt nach Fahrplan …“ und „… am gemalten Stand vorbei …“)
+- [x] Klang und Nachtlicht der Welt (orange-gelb, Feuerschalen, glühende Fenster) (Tests „Klang: Vom Schwungrad weg …“, „Uhr der Lichter …“, „Feuer: Schalen und Fackeln brennen von 18 Uhr …“)
 
 **Bauten gestaltet (Fassade, Licht, Detail auf Augenhöhe)**
-- [ ] Gießhalle · Der Sturz der Maschine (196/379, 67 × 45 m, 22.0 m hoch)
-- [ ] Turbinenhalle · Multi-Launch Coaster (412/473, 64 × 40 m, 18.0 m hoch)
-- [ ] Mechanikerladen (300/461, 15 × 15 m, 6.9 m hoch)
-- [ ] Schornstein-Lounge (335/433, 14 × 13 m, 12.0 m hoch)
-- [ ] Der Dampfkessel (300/412, 15 × 13 m, 9.0 m hoch)
-- [ ] Kesselhaus (356/409, 23 × 19 m, 8.5 m hoch)
-- [ ] Walzwerk (262/379, 22 × 17 m, 8.5 m hoch)
-- [ ] Toiletten Maschinen (290/453, 10 × 9 m, 6.9 m hoch)
-- [ ] Wartebereich Der Sturz der Maschine (227/382, 20 × 20 m, 12.0 m hoch)
-- [ ] Wartebereich Volldampf (379/434, 17 × 16 m, 9.0 m hoch)
-- [ ] Premium-Lounge (345/367, 15 × 12 m, 9.0 m hoch)
-- [ ] Information Maschinen · Kinderwarteraum (319/441, 13 × 10 m, 8.0 m hoch)
-- [ ] Toiletten Schlackengasse (250/396, 10 × 9 m, 7.0 m hoch)
-- [ ] Toiletten Kohlengasse (391/383, 10 × 9 m, 6.0 m hoch)
-- [ ] Toiletten Verteilerplatz (303/475, 11 × 10 m, 7.0 m hoch)
-- [ ] Toiletten Ventilgasse (321/348, 10 × 9 m, 6.0 m hoch)
-- [ ] Toiletten Hinterhof (278/443, 10 × 9 m, 6.0 m hoch)
-- [ ] Stahltor (358/494, 27 × 8 m, 14.0 m hoch)
-- [ ] Kühlhaustor (427/372, 19 × 9 m, 6.5 m hoch)
-- [ ] Mini-Fabrik (258/450, 48 × 34 m)
-- [ ] Die Schaltzentrale (327/395, 22 × 18 m)
-- [ ] Kesselplatz (325/394, 46 × 41 m)
+Fassaden und Nachtlicht: alle 43 Bauten der Stufen 4 und 5 am 30.12.2026 in Firefox bei 412 × 780 um 12:00 und 18:40 Uhr angesehen, ohne Seitenfehler; Zahlen je Bau aus `test/park/west-bauten.test.mjs`.
+- [x] Gießhalle · Der Sturz der Maschine (196/379, 67 × 45 m, 22.0 m hoch) (`west-bauten`: 0,2 m neben dem Soll, Licht nach 1,1 m, Tür offen, 2 Stellen und Leute draußen)
+- [x] Turbinenhalle · Multi-Launch Coaster (412/473, 64 × 40 m, 18.0 m hoch) (`west-bauten`: 0,5 m neben dem Soll, Licht nach 1,1 m, Tür offen, eine Stelle draußen)
+- [x] Mechanikerladen (300/461, 15 × 15 m, 6.9 m hoch) (`west-bauten`: 0,5 m neben dem Soll, Licht nach 1,1 m, Tür offen, 2 Stellen und Leute draußen)
+- [x] Schornstein-Lounge (335/433, 14 × 13 m, 12.0 m hoch) (`west-bauten`: 1 m neben dem Soll, Licht nach 1,1 m, Tür offen, 3 Stellen und Leute draußen)
+- [x] Der Dampfkessel (300/412, 15 × 13 m, 9.0 m hoch) (`west-bauten`: 0,8 m neben dem Soll, Licht nach 1,1 m, Tür offen, eine Stelle draußen)
+- [x] Kesselhaus (356/409, 23 × 19 m, 8.5 m hoch) (`west-bauten`: 0,5 m neben dem Soll, Licht nach 1,1 m, Tür offen, eine Stelle draußen)
+- [x] Walzwerk (262/379, 22 × 17 m, 8.5 m hoch) (`west-bauten`: 0,4 m neben dem Soll, Licht nach 3,1 m, begehbar, 5 Stellen und Leute draußen)
+- [x] Toiletten Maschinen (290/453, 10 × 9 m, 6.9 m hoch) (`west-bauten`: 0,8 m neben dem Soll, Licht nach 1,1 m, Tür offen, eine Stelle draußen)
+- [x] Wartebereich Der Sturz der Maschine (227/382, 20 × 20 m, 12.0 m hoch) (`west-bauten`: 1,6 m neben dem Soll, Licht nach 1,1 m, Tür offen, 3 Stellen und Leute draußen)
+- [x] Wartebereich Volldampf (379/434, 17 × 16 m, 9.0 m hoch) (`west-bauten`: 0,5 m neben dem Soll, Licht nach 1,1 m, Tür offen, eine Stelle draußen)
+- [x] Premium-Lounge (345/367, 15 × 12 m, 9.0 m hoch) (`west-bauten`: 0,3 m neben dem Soll, Licht nach 1,1 m, Tür offen, 6 Stellen und Leute draußen)
+- [x] Information Maschinen · Kinderwarteraum (319/441, 13 × 10 m, 8.0 m hoch) (`west-bauten`: 0,8 m neben dem Soll, Licht nach 0,5 m, Tür offen, 12 Stellen und Leute draußen)
+- [x] Toiletten Schlackengasse (250/396, 10 × 9 m, 7.0 m hoch) (`west-bauten`: 0,9 m neben dem Soll, Licht nach 1,1 m, Tür offen, 3 Stellen und Leute draußen)
+- [x] Toiletten Kohlengasse (391/383, 10 × 9 m, 6.0 m hoch) (`west-bauten`: 0,3 m neben dem Soll, Licht nach 0,5 m, Tür offen, draußen nichts Eigenes)
+- [x] Toiletten Verteilerplatz (303/475, 11 × 10 m, 7.0 m hoch) (`west-bauten`: 0,4 m neben dem Soll, Licht nach 1,1 m, Tür offen, 2 Stellen und Leute draußen)
+- [x] Toiletten Ventilgasse (321/348, 10 × 9 m, 6.0 m hoch) (`west-bauten`: 0,4 m neben dem Soll, Licht nach 1,1 m, Tür offen, 6 Stellen und Leute draußen)
+- [x] Toiletten Hinterhof (278/443, 10 × 9 m, 6.0 m hoch) (`west-bauten`: 0,4 m neben dem Soll, Licht nach 1,1 m, Tür offen, 2 Stellen und Leute draußen)
+- [x] Stahltor (358/494, 27 × 8 m, 14.0 m hoch) (`west-bauten`: 0,7 m neben dem Soll, Licht nach 2,3 m, begehbar, 8 Stellen und Leute draußen)
+- [x] Kühlhaustor (427/372, 19 × 9 m, 6.5 m hoch) (`west-bauten`: 0,2 m neben dem Soll, Licht nach 4,5 m, begehbar, 4 Stellen und Leute draußen)
+- [x] Mini-Fabrik (258/450, 48 × 34 m) (`west-bauten`: 1,2 m neben dem Soll, Licht nach 8,7 m, begehbar, 32 Stellen und Leute draußen)
+- [x] Die Schaltzentrale (327/395, 22 × 18 m) (`west-bauten`: 0,1 m neben dem Soll, Licht nach 6,7 m, begehbar, 18 Stellen und Leute draußen)
+- [x] Kesselplatz (325/394, 46 × 41 m) (`west-bauten`: 0,8 m neben dem Soll, Licht nach 6,7 m, begehbar, 28 Stellen und Leute draußen)
 
 ## Stufe 5: Hafenstadt mit Hotel
 
 - [x] Nordeuropäischer Hafen: Holz, Backstein, Laternen, Netze, Taue, Masten über den Gassen; Kanäle direkt an den Hauswänden mit Brücken
-- [ ] Leuchtturm der Winde: Gondel dreht beim Aufstieg, Kapitän Sturmwind, nachts Lichtkegel, außerplanmäßig für Hotelgäste
-- [ ] Sturmbucht: fünf Stationen (Bootshaus, Piraten mit Wasserkanonen und Mitspritzen vom Rand, Strudel, Sturm, Trockner), 30 Boote
-- [ ] Die Schmugglergrotte: sieben Szenen bis zum Showdown Schiff gegen Zollboot
-- [ ] Hafenrundfahrt: sechs Szenen an den Ufern (Werft, Fischmarkt, Seemannsbraut, Kartograf, Walbeobachter, Heimkehr)
-- [ ] Abendshow 19:30 Uhr, 15 Minuten, danach alle 15 Minuten eine kurze Projektion
-- [ ] Schatzsuche: Start am Infopunkt Hafen, Hinweise, Rätsel, Belohnung am Hafenbecken
+- [x] Leuchtturm der Winde: Gondel dreht beim Aufstieg, Kapitän Sturmwind, nachts Lichtkegel, außerplanmäßig für Hotelgäste (Tests „Leuchtturm: Der Anker geht hoch …“ und „Leuchtturm: nach Parkschluss für Hotelgäste eine Nachtfahrt …“, Lichtkegel in `bild/leben.js`)
+- [x] Sturmbucht: fünf Stationen (Bootshaus, Piraten mit Wasserkanonen und Mitspritzen vom Rand, Strudel, Sturm, Trockner), 30 Boote (sieben Szenen, 17 Holzkanonen; Tests „Fotodruck, Trockner, Wasserkanone …“ und `sim-bahnen.test.mjs` (30 Boote))
+- [x] Die Schmugglergrotte: sieben Szenen bis zum Showdown Schiff gegen Zollboot (Test „Schmugglergrotte: … Rundkurs auf dem Wasser, an dem die sieben Szenen der Reihe nach liegen“)
+- [x] Hafenrundfahrt: sechs Szenen an den Ufern (Werft, Fischmarkt, Seemannsbraut, Kartograf, Walbeobachter, Heimkehr) (alle sechs als Figuren am Ufer in `bahnen/kulisse.js`; Test „Fahrt: Jede Bahn kommt an, jede Szene …“)
+- [x] Abendshow 19:30 Uhr, 15 Minuten, danach alle 15 Minuten eine kurze Projektion (Tests „Akte: lückenlos 15 Minuten …“ und „Der Abend …“; Lichtbilder 20:00 bis 22:45 alle 15 Minuten; zwei Rollstuhlplätze am Westkai)
+- [x] Schatzsuche: Start am Infopunkt Hafen, Hinweise, Rätsel, Belohnung am Hafenbecken (Test „Schatzsuche: von der Information über fünf Seiten zur Truhe und zum Kapitän …“)
 - [x] Hafenhotel als Häuserfront des Hafens
-- [ ] Klang, Salzluft am Übergang, warme Laternen, Spiegelungen
+- [x] Klang, Salzluft am Übergang, warme Laternen, Spiegelungen (Tests „Übergang Maschinen → Hafen …“ und „Klang: Wellen am Becken …“ (Möwen, knarrendes Holz); Spiegelbilder in `bild/hafenstadt.js`)
 
 **Bauten gestaltet (Fassade, Licht, Detail auf Augenhöhe)**
-- [ ] Die Schmugglergrotte (289/299, 81 × 46 m, 15.0 m hoch)
-- [ ] Hafenhotel (161/187, 222 × 53 m, 19.0 m hoch)
-- [ ] Kapitänskajüte (213/215, 17 × 13 m, 13.0 m hoch)
-- [ ] Markthalle am Kai (275/267, 16 × 13 m, 10.0 m hoch)
-- [ ] Hafenkneipe (189/234, 15 × 13 m, 11.0 m hoch)
-- [ ] Die Schiffskammer (218/298, 14 × 12 m, 10.0 m hoch)
-- [ ] Kontorhaus · Anleger Hafenrundfahrt (261/221, 14 × 13 m, 13.0 m hoch)
-- [ ] Station Sturmbucht (197/300, 12 × 10 m, 9.0 m hoch)
-- [ ] Eiskiosk am Leuchtturm (237/295, 8 × 7 m, 6.0 m hoch)
-- [ ] Toiletten Hafen (253/196, 10 × 9 m, 7.0 m hoch)
-- [ ] Information Hafen · Kinderwarteraum (189/280, 10 × 8 m, 9.0 m hoch)
-- [ ] Toiletten Teergasse (177/231, 9 × 9 m, 7.0 m hoch)
-- [ ] Toiletten Hansaplatz (239/154, 9 × 7 m, 7.0 m hoch)
-- [ ] Toiletten Netzmachergasse (298/208, 10 × 9 m, 7.0 m hoch)
-- [ ] Toiletten Hafenbecken (254/290, 10 × 9 m, 7.0 m hoch)
-- [ ] Schmugglertor (217/336, 17 × 9 m, 11.0 m hoch)
-- [ ] Leuchtturm der Winde (233/262, 17 × 17 m, 65.0 m hoch)
-- [ ] Hafenbecken (230/256, 64 × 57 m)
-- [ ] Sturmbucht · Der Zorn der See (170/308, 59 × 54 m)
-- [ ] Hafenrundfahrt (159/212, 121 × 52 m)
-- [ ] Hansaplatz (225/143, 31 × 25 m)
+- [x] Die Schmugglergrotte (289/299, 81 × 46 m, 15.0 m hoch) (`west-bauten`: 2,6 m neben dem Soll, Licht nach 1,1 m, Tür offen, 14 Stellen und Leute draußen)
+- [x] Hafenhotel (161/187, 222 × 53 m, 19.0 m hoch) (`west-bauten`: Mitte im Umriss, Licht nach 1,2 m, Tür offen, 70 Stellen und Leute draußen)
+- [x] Kapitänskajüte (213/215, 17 × 13 m, 13.0 m hoch) (`west-bauten`: 0,8 m neben dem Soll, Licht nach 0,6 m, Tür offen, 3 Stellen und Leute draußen)
+- [x] Markthalle am Kai (275/267, 16 × 13 m, 10.0 m hoch) (`west-bauten`: 0,5 m neben dem Soll, Licht nach 1,1 m, Tür offen, 7 Stellen und Leute draußen)
+- [x] Hafenkneipe (189/234, 15 × 13 m, 11.0 m hoch) (`west-bauten`: 0,6 m neben dem Soll, Licht nach 1,1 m, Tür offen, eine Stelle draußen)
+- [x] Die Schiffskammer (218/298, 14 × 12 m, 10.0 m hoch) (`west-bauten`: 0,3 m neben dem Soll, Licht nach 0,9 m, Tür offen, 4 Stellen und Leute draußen)
+- [x] Kontorhaus · Anleger Hafenrundfahrt (261/221, 14 × 13 m, 13.0 m hoch) (`west-bauten`: 0,5 m neben dem Soll, Licht nach 1,1 m, Tür offen, 3 Stellen und Leute draußen)
+- [x] Station Sturmbucht (197/300, 12 × 10 m, 9.0 m hoch) (`west-bauten`: 0,9 m neben dem Soll, Licht nach 1,1 m, Tür offen, 3 Stellen und Leute draußen)
+- [x] Eiskiosk am Leuchtturm (237/295, 8 × 7 m, 6.0 m hoch) (`west-bauten`: 0,6 m neben dem Soll, Licht nach 1,1 m, Tür offen, 3 Stellen und Leute draußen)
+- [x] Toiletten Hafen (253/196, 10 × 9 m, 7.0 m hoch) (`west-bauten`: 0,5 m neben dem Soll, Licht nach 1,1 m, Tür offen, draußen nichts Eigenes)
+- [x] Information Hafen · Kinderwarteraum (189/280, 10 × 8 m, 9.0 m hoch) (`west-bauten`: 0,5 m neben dem Soll, Licht nach 0,9 m, Tür offen, 2 Stellen und Leute draußen)
+- [x] Toiletten Teergasse (177/231, 9 × 9 m, 7.0 m hoch) (`west-bauten`: 0,7 m neben dem Soll, Licht nach 1,1 m, Tür offen, draußen nichts Eigenes)
+- [x] Toiletten Hansaplatz (239/154, 9 × 7 m, 7.0 m hoch) (`west-bauten`: 0,5 m neben dem Soll, Licht nach 1,1 m, Tür offen, 5 Stellen und Leute draußen)
+- [x] Toiletten Netzmachergasse (298/208, 10 × 9 m, 7.0 m hoch) (`west-bauten`: 0,2 m neben dem Soll, Licht nach 0,5 m, Tür offen, 4 Stellen und Leute draußen)
+- [x] Toiletten Hafenbecken (254/290, 10 × 9 m, 7.0 m hoch) (`west-bauten`: 0,6 m neben dem Soll, Licht nach 1,1 m, Tür offen, 2 Stellen und Leute draußen)
+- [x] Schmugglertor (217/336, 17 × 9 m, 11.0 m hoch) (`west-bauten`: 0 m neben dem Soll, Licht nach 3,8 m, begehbar, 4 Stellen und Leute draußen)
+- [x] Leuchtturm der Winde (233/262, 17 × 17 m, 65.0 m hoch) (`west-bauten`: 0,4 m neben dem Soll, Licht nach 4,2 m, begehbar, 4 Stellen und Leute draußen)
+- [x] Hafenbecken (230/256, 64 × 57 m) (`west-bauten`: 1,2 m neben dem Soll, Licht nach 7,5 m, begehbar, 49 Stellen und Leute draußen)
+- [x] Sturmbucht · Der Zorn der See (170/308, 59 × 54 m) (`west-bauten`: 1,7 m neben dem Soll, Licht nach 0 m, begehbar, 4 Stellen und Leute draußen)
+- [x] Hafenrundfahrt (159/212, 121 × 52 m) (`west-bauten`: Mitte im Umriss, Licht nach 6,8 m, begehbar, 10 Stellen und Leute draußen)
+- [x] Hansaplatz (225/143, 31 × 25 m) (`west-bauten`: 1,6 m neben dem Soll, Licht nach 5,9 m, begehbar, 12 Stellen und Leute draußen)
 
 ## Stufe 6: Dschungel mit Pyramide
 
@@ -658,8 +659,8 @@ Alle Räume dieser Stufe sind gebaut, eingerichtet und durch ihre Türen erreich
 - [ ] Flughafen-Lounge Frankfurt: eigene Szene, 300 m², Vorschau aller Welten, Buchung, Check-in, Transfer (Raum gebaut, der Transfer führt in den Park; Buchung und Check-in tun nichts)
 
 **Übergänge zwischen den Welten (Detailbuch B), Klang und Licht blenden über die Weglänge**
-- [ ] Eingang → Maschinen: Die Wartezone ist schon Teil der Industriestadt. Tor, Dampf, Zahnräder. Der Verteilerplatz dient nur der Orientierung.
-- [ ] Maschinen → Hafen: Industrielärm wird leiser, Möwen und Salzgeruch werden stärker. Der Weg folgt dem Wasser.
+- [x] Eingang → Maschinen: Die Wartezone ist schon Teil der Industriestadt. Tor, Dampf, Zahnräder. Der Verteilerplatz dient nur der Orientierung. (Tor, sieben Räder, Dampf; am Platz Parkplan und Leuchttafel mit echten Wartezeiten, Test „Tafeln am Verteilerplatz …“)
+- [x] Maschinen → Hafen: Industrielärm wird leiser, Möwen und Salzgeruch werden stärker. Der Weg folgt dem Wasser. (gemessen auf dem Weg: Maschinen 0,38 → 0,15, am Becken Wasser 0,44; Fässer mit Salzluft, Möwen; Test „Übergang Maschinen → Hafen …“)
 - [ ] Hafen → Dschungel: Pflanzen werden dichter, die Luft feuchter. Der Leuchtturm ist das Letzte, was man vom Hafen sieht.
 - [ ] Dschungel → Polar: Klimaschleuse, 30 m lang: warm zu kühl, hell zu dunkel, Trommeln zu Windstille.
 - [ ] Polar → Maschinen: Kühlhaustor: Kälte und Stille kippen zurück in Dampf und Glut.

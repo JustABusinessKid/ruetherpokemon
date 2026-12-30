@@ -294,6 +294,12 @@ Stand der Arbeit: `docs/park/STAND.md`.
 | essen 4 | `betriebshof`: Eine Kantine, eine Karte. Brömmes Currywurst und Oksanas Suppe stehen darauf, sobald sie entschieden sind (Ort zu belegschaft-4 geändert) | `js/park/betriebshof/arbeit.js` |
 | essen 5 | `kueche`: An Hildegards langen Tisch kommt um sechs ohne Buch und Sakko, wem sie selbst Bescheid gesagt hat; alle anderen bringt Madame Zineb im Leihsakko hin | `js/park/kueche/lokale/dschungel.js` `geladen` |
 | essen 6 | Privat und in Sats bleibt, was kein Lokal verkauft: Moshes und Ramonas Straßenhandel, Forderungen der Rubberts, Opfergabe, Münzen | jeweiliges Paket |
+| west 1 | `maschinen`: Die Leuchttafel am Verteilerplatz zeigt je Bahn die Wartezeit der Park-App (`parkapp/daten.js`), nicht eine eigene Zahl. Nach Schluss steht „geschlossen“ darauf | `js/park/maschinen/tafeln.js` |
+| west 2 | `maschinen`: Alle drei gemalten Rutschen der Kletterfabrik sind zum Rutschen da; der Fund zählt erst, wenn die Gruppe alle drei hatte | `takt.js` `RUTSCHEN`, `fabrik.js` |
+| west 3 | `maschinen`: Turbinen, Lichttore der Abschussgasse und der Zeiger am Kupferkessel hängen am Fahrplan von Volldampf (`bahnen/lauf.js`): Steht die Bahn, stehen sie auch | `js/park/bild/maschinen-innen.js` `abschuss` |
+| west 4 | `maschinen`: Die 21 Zahnradgruppen an den Wänden liegen auf den gemalten Rädern der Karte; ihre Stellen kommen aus `tools/park/v_maschinen_gassen.py` `dinge()`. Ändert sich dort etwas, ziehen sie um | `js/park/bild/maschinen.js` `GRUPPEN` |
+| west 5 | `hafenstadt`: Die Duftdüsen am Übergang sind fünf Fässer. Der Regler am ersten kennt Meer, Fisch, Sturm; die Stellung gilt bis zum Ende des Urlaubstags | `js/park/hafenstadt/hilfe.js` `FAESSER`, `duft` |
+| west 6 | `hafenstadt`: Zwei Rollstuhlplätze für die Abendshow liegen am Westkai in der ersten Reihe. Damit stehen 35 statt 36 Zuschauer, zwei sitzen | `hilfe.js` `ROLLPLATZ`, `show.js` `rollis` |
 
 ## Offene Punkte, die im Auftrag fehlen
 
