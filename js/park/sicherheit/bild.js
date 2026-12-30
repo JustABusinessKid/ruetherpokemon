@@ -7,7 +7,7 @@ import { sanft } from '../bild/leben.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { licht as strom, imAmt } from '../simwelt.js';
 import * as B from './buehne.js';
-import { frageZu, faelle, FELD } from './lage.js';
+import { frageZu, faelle, fach, FELD } from './lage.js';
 import { PARK } from '../daten.gen.js';
 import { drohnen, takt as fliege } from './drohnen.js';
 import { wand, maleWand } from './zentrale.js';
@@ -120,7 +120,7 @@ function maleStrom(g, c) {
 export default {
   id: 'sicherheit', hell,
   takt(c, dt) {
-    B.takt(c); schaue(c); const neu = fliege(dt, c.L, liste, c.t, dach); if (!neu.length) return;
+    B.takt(c); schaue(c); const neu = fliege(dt, c.L, liste.filter(f => fach(c.s).laufend[f.id]) /* erst meldet sich der Funk, dann die Drohne */, c.t, dach); if (!neu.length) return;
     const k = c.kx(); if (imAmt(k)) for (const text of neu) k.meld.push({ art: 'text', text: `Funk: ${text}` }); c.fertig(k);
   },
   geht() { B.raeume(); geschaut = -1e9; raum = null; andere = []; flur = true; haeuser = []; schirme = []; },

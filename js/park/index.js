@@ -50,7 +50,7 @@ export const WELT = {
   // Zweiundzwanzig Pakete, eine Handyseite (docs/park/welt.md „Was gleichzeitig zu sehen ist“). Knöpfe im Kopf neben den festen: höchstens zwei, das Dringende zuerst.
   // Was dahinter zurücksteht, geht auch anders: App, Leitstand und Röntgenblick liegen in der Tasche
   knoepfe: { hoechstens: 2, reihe: ['gaenge-lift', 'gaenge-wohin', 'sicherheit-entscheiden', 'einzug-weiter', 'leitstand-dringend', 'sicherheit-funk', 'parkapp-neu', 'leitstand-offen', 'parkapp-knopf', 'gaenge-roentgen'] },
-  heute: { zeilen: 25, breite: 33, vorn: ['einzug'] },
+  heute: { zeilen: 23, breite: 33, vorn: ['einzug'] },
   ruhe: 180, // derselbe Satz kommt frühestens nach drei Parkstunden wieder
   stumm: s => !!s.flags['ankunft-schritt'], // in der Lounge am Flughafen hört man die Durchsagen des Parks nicht
   worte: {

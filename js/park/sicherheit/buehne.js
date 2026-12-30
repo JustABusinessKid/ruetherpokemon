@@ -5,7 +5,7 @@ import { rnd, hashStr, wirke } from '../../ibiza/kern.js';
 import { EINTREFF } from '../sim/sicherheit/eintreff.gen.js';
 import { faelle, fach, jetzt, eben, gestern, letzte, FELD } from './lage.js';
 import { szene, nachtag, GEHT, TORE, quer } from './szene.js';
-import { rolle } from './funk.js';
+import { rolle, kart } from './funk.js';
 import { park } from '../simwelt.js';
 import { VORRAT } from './figuren.js';
 
@@ -60,6 +60,7 @@ export function spiel(k, l, s) {
     dazu.leute.push({ rolle: 'dienst', key, fall: key, ...o, y: o.y + 1.1, tut: 'lässt hinaus, wer hinaus will, und keinen hinein' });
   }
   for (const g of P.geschickt) { const T = L?.teams.find(t => t.id === g.team), o = { karte: 'park', x: g.x, y: g.y }; if (T) for (const i of [0, 1]) dazu.leute.push({ rolle: T.zivil ? 'zivil' : 'dienst', key: `team-${g.team}:${i}`, fall: `team-${g.team}`, ...o, x: o.x + i * 1.4, y: o.y + 1 + i * 0.4, tut: i ? 'hört zu, was die Leute sagen' : 'ist da, weil ihr es gesagt habt', satz: 'Die Zentrale sagt, ihr wolltet uns hier. Dann sind wir hier. Sechzig Minuten.' }); }
+  if (kart.o && um < kart.bis && kart.bis - um < 20) dazu.fahrten.push({ form: 'kart', key: 'abgeholt', steht: true, ...kart.o }); // womit die Familie gebracht wurde (funk.js)
   nimm(dazu, 'sonst');
   if (l.min >= 540 && l.min < 1080) for (const a of gestern(l, s)) nimm(nachtag(a), a.art);
   out.dinge = out.dinge.map(o => (o.karte !== 'park-gaenge' || SCHWEBT.has(o.form) ? o : o.richtung ? laengs(o) : freiBei(o, 4) ?? o)); // unten ist der Boden schmal: Was steht oder liegt, liegt nie in der Wand
