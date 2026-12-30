@@ -94,7 +94,7 @@
 .iw-lohn.da::before { content: '✓ '; }
 
 /* Fahrzeug: Aussteigen (oben links unter dem Ort) */
-.iw-hud .iw-raus { pointer-events: auto; background: var(--gold); }
+.iw-hud .iw-raus { pointer-events: auto; background: var(--gold); min-height: 44px; }
 /* Unterwegs (Aktivität „weg“) bleibt die Karte bedienbar: schmales Blatt */
 .iw-blatt.iw-f-weg { max-height: 28%; padding: 6px 10px; }
 .iw-blatt.iw-f-weg .iw-kopfzeile { margin-bottom: 4px; }
@@ -179,7 +179,7 @@ body:has(.q-screen.q-welt.active) .toasts { top: 34%; bottom: auto; }
 .iw-weit i { display: block; height: 3px; margin: 1px 0 0 1px; background: var(--teal); }
 .iw-leute button:has(u) .iw-weit { left: 16px; } /* der Balken läuft zwischen den Zeichen, nicht darunter */
 .iw-leute button:has(.schl) .iw-weit { right: 15px; }
-.iw-leute .iw-alle { height: 34px; font-size: 12px; }
+.iw-leute .iw-alle { height: 44px; font-size: 12px; }
 /* Eigenleben: unten links das Ding, mit dem er gerade beschäftigt ist; zwei Balken = er bleibt, wo er ist */
 .iw-leute u { position: absolute; left: -7px; bottom: -4px; width: 20px; height: 20px; background: var(--paper); border: 2px solid var(--ink); pointer-events: none; }
 .iw-leute u img { width: 16px; height: 16px; margin: 0; border: 0; filter: none !important; }
