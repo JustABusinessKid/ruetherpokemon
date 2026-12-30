@@ -83,7 +83,7 @@ for (const [id, r] of [['an-1', LOS], ['an-2', FEE], ['an-7', ROST], ['an-8', FE
 export const auftritt = (szene /* oder mehrere: [...] */, ort, at, tut, mehr = {}) => [{ von: '05:30', weg: true }, { von: '05:31', wenn: { ereignis: szene }, ort, at, tut, ...mehr }];
 const BAR = 'park-lounge.parkmodell', TOR = 'park.tor', PLATZ = 'park.kesselplatz';
 // Wer auf einen wartet, ruft, wenn man in die Nähe kommt, und das Gespräch geht auf
-export const ruft = (id, sagt, r = 4) => [{ r, einmal: 'besuch', wenn: k => aktuell(k)?.id === id, sagt, wirkung: k => oeffne(aktuell(k).rede, k) }];
+export const ruft = (id, sagt, r = 4) => [{ r, einmal: 'besuch', wenn: k => aktuell(k)?.id === id && !k.s.flags['einzug-faehrt'] /* wer gerade aussteigt, wird verabschiedet, nicht noch einmal begrüßt */, sagt, wirkung: k => oeffne(aktuell(k).rede, k) }];
 // Eberhard von Rost, je Auftritt eine Figur: So steht er da, bevor man selbst da ist
 export const rost = (id, szene, ort, at, tut, schrittId, sagt, r, rede) => ({ id, name: 'Eberhard von Rost', zeigName: true, nachts: true, bild: B('rost'), tag: auftritt(szene, ort, at, tut), nah: ruft(schrittId, sagt, r),
   rede: [{ wenn: k => aktuell(k)?.id === schrittId, sagt: 'Von Rost räuspert sich.', wahl: [{ text: 'Es kann losgehen.', tun: { rede } }, { text: 'Gleich' }] }, { sagt: '„Gehen Sie nur. Ich schaue noch einen Moment.“' }] });
