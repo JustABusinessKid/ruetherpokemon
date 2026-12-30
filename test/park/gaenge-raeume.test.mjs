@@ -7,7 +7,7 @@ import { REG, wirke, nimm, hhmm } from '../../js/ibiza/kern.js';
 import G from '../../js/park/gaenge/index.js';
 import B from '../../js/park/betriebshof/index.js';
 import { FAHRER } from '../../js/park/gaenge/kart.js';
-import { clean, lies, torGrund, fach, stelleVon } from '../../js/park/gaenge/stand.js';
+import { clean, buche, protokollVon, lies, torGrund, fach, stelleVon } from '../../js/park/gaenge/stand.js';
 import { TORE } from '../../js/park/gaenge/netz.js';
 import { akteVon, schirm } from '../../js/park/gaenge/raeume.js';
 import * as Fig from '../../js/ibiza/figuren.js';
@@ -111,6 +111,22 @@ test('6:45 Uhr: Aus jedem Teillager holen zwei Leute die Ware für die Küchen, 
   const steht = () => { for (const f of l) { const p = Fig.stand(F0, f, T.welt.lage, { n: 0 }); if (p) wege.get(f.id).push([p.x, p.y]); } }; for (let i = 0; i < 28; i++) { steht(); T.sek(5, 250); }
   for (const [id, w] of wege) { const weit = Math.max(...w.map(p => Math.hypot(p[0] - w[0][0], p[1] - w[0][1]))); assert.ok(w.length > 15 && weit > 6, `${id}: ${w.length} mal da, ${weit.toFixed(0)} Felder unterwegs`); }
   T.welt.stelle({ zeit: '07:40' }); T.sek(0.2); assert.ok(l.every(f => !Fig.stand(F0, f, T.welt.lage, { n: 0 })));
+});
+
+test('Prüfbuch: Alle dreißig Anlagen lassen sich aufschlagen, auch Fahrgeschäfte und Notstrom', () => {
+  const T = gang(), alle = Object.values(lage(T, 'netze').anlagen).map(a => a.name), gesehen = new Set(); assert.equal(alle.length, 30); zu(T, 'gaenge-kaeltebuch'); T.wahl('Akte aufschlagen'); const erste = T.welt.blatt.wahl[0].text;
+  for (let s = 1; s <= 6; s++) { assert.match(T.welt.blatt.text, new RegExp(`Seite ${s} von 6`)); const n = T.welt.blatt.wahl.length - 2; for (let i = 0; i < n; i++) { const name = T.welt.blatt.wahl[i].text; T.welt.waehle(i); assert.ok(T.welt.blatt.text.startsWith(`${name}. Verschleiß`), T.welt.blatt.text); gesehen.add(name); if (!T.welt.blatt.wahl.some(w => /Weiterblättern/.test(w.text))) T.welt.waehle(0); } T.wahl('Weiterblättern'); }
+  assert.deepEqual([...gesehen].sort(), [...alle].sort()); assert.equal(T.welt.blatt.wahl[0].text, erste, 'nach der letzten Seite wieder die erste');
+});
+test('Protokoll: Dreißig Türen an einem Tag bleiben alle stehen, nach neunzig Tagen ist jede weg, auch ohne neuen Durchgang', () => {
+  const T = gang(), s = T.s(), am = tag => ({ tag, min: 600 }); for (let i = 0; i < 30; i++) buche(s, { tag: 3, min: 600 + i }, `Tür ${i}`); assert.equal(fach(s).log.length, 30); assert.equal(clean(JSON.parse(JSON.stringify(fach(s)))).log.length, 30, 'auch nach dem Laden');
+  buche(s, am(50), 'Verwaltung'); assert.equal(fach(s).log.length, 31); assert.equal(protokollVon(s, am(92)).length, 31); assert.equal(protokollVon(s, am(93)).length, 1); assert.equal(protokollVon(s, am(140)).length, 0);
+});
+test('Leser: An allen 27 Zugängen kann einer ausfallen, auch an den vier Fahrzeugliften; davor ist Platz für Technik und Familie', async () => {
+  const L = await import('../../js/park/gaenge/leser.js'), T = gang(), Net = T.welt.figuren.N.G['park-gaenge'], dran = new Map(); assert.equal(L.punkte.length, 27); assert.equal(new Set(L.punkte.map(p => p.id)).size, 27);
+  for (let tag = 0; tag < 2000; tag++) { const d = L.heute({ tag }); dran.set(d.id, d); } assert.equal(dran.size, 27); assert.equal([...dran.keys()].filter(id => id.includes('.lift-')).length, 4);
+  for (const d of dran.values()) { const p = L.punkte.find(q => q.ort === d.id); assert.ok(ORTE[d.id].spots[p.platz]?.[0], d.id); const q = L.davor(d, Net); assert.ok(Net.frei(...q) && Math.hypot(q[0] - d.x, q[1] - d.y) > 0.8, `${d.id}: Frau Orlowski steht in der Wand oder auf dem Leser`); }
+  assert.ok(!/achthundert/.test(JSON.stringify(L.protokoll)));
 });
 
 test('Prüfbuch: Jede Anlage hat eine Akte; eine beauftragte Wartung steht danach mit Uhrzeit darin', () => {

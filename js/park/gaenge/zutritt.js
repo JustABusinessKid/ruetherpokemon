@@ -1,7 +1,7 @@
 // Servicegänge: Zutritt nur mit Generalschlüssel (Kartenleser an jeder Kulissentür), Streifen unten, Buch der Durchgänge, offene Türen
 import { hat, hhmm, wirke } from '../../ibiza/kern.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
-import { buche, fach, lies, jetzt } from './stand.js';
+import { buche, protokollVon, fach, lies, jetzt } from './stand.js';
 import { UNTEN } from './kart.js';
 import * as Leser from './leser.js';
 
@@ -22,7 +22,7 @@ const streife = ([w, name, runde], i, nachts) => ({ id: `gaenge-streife-${w}${na
 export const figuren = [...STREIFE.flatMap((s, i) => [streife(s, i, false), streife(s, i, true)]), ...Leser.figuren];
 export const wachen = [{ id: 'gaenge-streife', name: 'Streife', tags: ['gaenge-streife'], orte: [UNTEN], ausser: KEY, r: 9, frist: 1, pause: 5, ruft: 'Halt. Hier ist kein Gästebereich.', folge: { rede: [{ sagt: 'Servicegang. Ohne Karte kommt hier keiner durch, und ihr habt keine. Ich bringe euch hinauf.', wahl: [{ text: 'Schon gut.', wirkung: { versetze: { karte: 'park', at: [367, 368] }, laune: -3 } }, { text: 'Wir haben uns verlaufen.', wirkung: { versetze: { karte: 'park', at: [367, 368] } }, sagt: 'Durch eine Tür, die aussieht wie ein Fels. Passiert.' }] }] } }];
 
-const buch = k => { const l = fach(k.s).log; return l.length ? l.slice(-6).reverse().map(x => `${hhmm(x.min)} ${x.wo}`).join(' · ') + '. Alles von euch.' : 'Heute noch keine Buchung von euch.'; };
+const wann = n => (n < 1 ? '' : n === 1 ? 'gestern ' : `vor ${n} Tagen `), buch = k => { const l = protokollVon(k.s, k.l); return l.length ? `${l.slice(-6).reverse().map(x => `${wann(k.l.tag - x.tag)}${hhmm(x.min)} ${x.wo}`).join(' · ')}. Alles von euch${l.length > 6 ? `, dazu ${l.length - 6} ältere` : ''}.` : 'Noch keine Buchung von euch.'; };
 /** on.ort: Wer an einem Zugang oder Lift steht, ist am Leser vorbei und steht im Buch der Zentrale */
 export function amLeser(k, ort) { if (!ort.startsWith(`${UNTEN}.zugang-`) && !ort.startsWith(`${UNTEN}.lift-`)) return; if (hat(k.s, 'generalschluessel')) buche(k.s, k.l, ORTE[ort].name.replace(/^Zugang /, ''), Leser.womit(k)); }
 

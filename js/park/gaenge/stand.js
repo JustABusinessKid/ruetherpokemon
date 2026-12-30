@@ -4,7 +4,7 @@ import { park } from '../simwelt.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
 import { TORE, FELD } from './netz.js';
 
-const LOG = 12;
+const TAGE = 90, LOG = 1000; // ponytail: Obergrenze nur, damit ein kaputter Spielstand nicht wächst (rund 70 kB); im Urlaub von 28 Tagen wären das 35 Türen am Tag
 export const leer = () => ({ log: [], tore: {}, akku: {}, rempler: { tag: 0, n: 0 }, sperre: false, unten: false, fahrschule: false, schnell: 0, zu: {}, leser: -1 });
 export const fach = s => (s.pakete.gaenge ||= leer());
 export const jetzt = l => l.tag * 1440 + Math.floor(l.min); // Urlaubsminuten, fortlaufend
@@ -15,8 +15,10 @@ export function clean(raw) {
     tore: paare(r.tore, v => (Number.isFinite(v) && v > 0 && v < 1e9 ? v : null)), akku: paare(r.akku, v => (v && typeof v === 'object' ? { p: zahl(v.p, 0, 100, 100), ab: zahl(v.ab, 0, 1e9) } : null)),
     rempler: { tag: zahl(e.tag, 0, 1e6), n: zahl(e.n, 0, 99) }, sperre: r.sperre === true, unten: r.unten === true, fahrschule: r.fahrschule === true, schnell: zahl(r.schnell, 0, 1e6), leser: zahl(r.leser, 0, 1e6, -1), /* Tag, an dem ihr den kaputten Leser selbst wieder hinbekommen habt */ zu: paare(r.zu, v => (Number.isFinite(v) && v > 0 && v < 1e9 ? v : null)) };
 }
-/** Durchgang am Kartenleser: Die Zentrale sieht die letzten zwölf */
-export function buche(s, l, wo, womit = 'Karte 0001') { const z = fach(s), a = z.log.at(-1); if (a?.wo === wo && a.tag === l.tag && l.min - a.min < 3) return; z.log.push({ tag: l.tag, min: Math.floor(l.min), wo, wer: `${womit}, Eigentümer` }); z.log = z.log.filter(x => l.tag - x.tag < 90).slice(-LOG); /* neunzig Tage, länger hebt keiner etwas auf */ }
+/** Das Protokoll der letzten neunzig Tage; was älter ist, löscht sich dabei */
+export const protokollVon = (s, l) => { const z = fach(s); return (z.log = z.log.filter(x => l.tag - x.tag < TAGE)); };
+/** Durchgang am Kartenleser */
+export function buche(s, l, wo, womit = 'Karte 0001') { const z = fach(s), a = z.log.at(-1); if (a?.wo === wo && a.tag === l.tag && l.min - a.min < 3) return; z.log.push({ tag: l.tag, min: Math.floor(l.min), wo, wer: `${womit}, Eigentümer` }); z.log = protokollVon(s, l).slice(-LOG); }
 
 // Röntgenblick: durch den Boden in die Gänge sehen, für den, der schon unten war und den Generalschlüssel hat
 const ROENTGEN = 'eigentuemer-roentgen';
