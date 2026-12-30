@@ -10,14 +10,14 @@ const H = hashStr('besucher-reden');
 export const FRIST = 15;                    // so viele Parkminuten hat man für eine Beschwerde (Vorgabe des Auftrags)
 export const parkName = k => (k.s.flags['eigentuemer-umbenannt'] ? 'Rütherland' : 'Imaginelane');
 const tagLeer = tag => ({ tag, geholfen: 0, murren: 0, umfrage: [] });
-/** Merkzettel: { heute, gestern: { tag, geholfen, murren, umfrage: [{ warten, preis, wieder }] }, treue (Leute, denen geholfen wurde und die wiederkommen), poncho (Tag), klasse (Tag, an dem sie untergebracht wurde), bus: { tag, was: 'sucht' | 'da' | 'weg' }, offen (laufende Beschwerde: Art, Karte, Feld, Frist, Grund), gasse (Störfall, den der Ordner schon über Funk gemeldet hat), ab (frühestens die nächste), post: [{ tag, art, wo }] } */
+/** Merkzettel: { heute, gestern: { tag, geholfen, murren, umfrage: [{ warten, preis, wieder }] }, treue (Leute, denen geholfen wurde und die wiederkommen), poncho (Tag), klasse (Tag, an dem sie untergebracht wurde), bus: { tag, was: 'sucht' | 'da' | 'weg' }, offen (laufende Beschwerde: Art, Karte, Feld, Frist, Grund), gasse (Störfall, den der Ordner schon über Funk gemeldet hat), ab (frühestens die nächste), post: [{ tag, um (Parkminute), art, wo }] } */
 export function stand(k) { const p = (k.s.pakete.besucher ||= clean()), tag = parkuhr(k)?.tag ?? p.heute.tag; if (p.heute.tag !== tag) { p.gestern = p.heute; p.heute = tagLeer(tag); } return p; }
 const zahl = (v, d = 0) => (Number.isFinite(v) ? Math.max(0, Math.floor(v)) : d), ARTEN = ['warten', 'steht', 'preis', 'hunger', 'gedraenge'];
 const tagClean = t => ({ tag: zahl(t?.tag), geholfen: zahl(t?.geholfen), murren: zahl(t?.murren), umfrage: (Array.isArray(t?.umfrage) ? t.umfrage : []).filter(u => u && typeof u === 'object').slice(0, 20).map(u => ({ warten: zahl(u.warten), preis: !!u.preis, wieder: !!u.wieder })) });
 export function clean(raw) {
   raw = raw && typeof raw === 'object' ? raw : {}; const o = raw.offen;
   return { v: 1, heute: tagClean(raw.heute), gestern: tagClean(raw.gestern), treue: zahl(raw.treue), poncho: zahl(raw.poncho), klasse: zahl(raw.klasse), bus: { tag: zahl(raw.bus?.tag), was: ['sucht', 'da', 'weg'].includes(raw.bus?.was) ? raw.bus.was : '' }, ab: zahl(raw.ab), offen: o && ARTEN.includes(o.art) && [o.x, o.y, o.bis].every(Number.isFinite) ? { art: o.art, x: o.x, y: o.y, bis: o.bis, wo: String(o.wo || '').slice(0, 60), karte: String(o.karte || '').slice(0, 60) } : null,
-    post: (Array.isArray(raw.post) ? raw.post : []).filter(q => q && ARTEN.includes(q.art)).slice(-8).map(q => ({ tag: zahl(q.tag), art: q.art, wo: String(q.wo || '').slice(0, 60) })) };
+    post: (Array.isArray(raw.post) ? raw.post : []).filter(q => q && ARTEN.includes(q.art)).slice(-8).map(q => ({ tag: zahl(q.tag), um: zahl(q.um), art: q.art, wo: String(q.wo || '').slice(0, 60) })) };
 }
 
 // ---------- Was die Leute wissen wollen, aus der Lage ----------

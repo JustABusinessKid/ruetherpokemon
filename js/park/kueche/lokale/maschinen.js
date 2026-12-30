@@ -28,7 +28,7 @@ export default [
     ] },
 
   { id: 'dampfkessel', name: 'Der Dampfkessel', raum: 'park-dampfkessel', theke: 'park-dampfkessel.gastraum', wo: 'park-dampfkessel', sim: 'dampfkessel', zeiten: [['10:00', '22:00']], text: 'Sandwiches unter Druck: vier Minuten in der Presse, dann ein Pfiff.', klang: [{ rauschen: { laut: 0.3, tief: 1800 } }],
-    warte: 2, stellen: [{ ort: 'park-dampfkessel.gastraum', platz: 'kasse', i: 0, name: 'Bestelltheke' }, { ort: 'park-dampfkessel.gastraum', platz: 'theke', i: 0 }],
+    warte: 2, stellen: [{ ort: 'park-dampfkessel.gastraum', platz: 'kasse', i: 0, name: 'Bestelltheke' }, { ort: 'park-dampfkessel.gastraum', platz: 'theke', i: 0 }, { karte: 'park', at: [247, 316], name: 'Terrasse, 80 Plätze' }],
     posten: [
       po('dk-iberico', 'Iberico, gereift', 13, 'sandwich-schinken', 'Schinken vom Bock, Tomate, Öl. Mehr wäre weniger.', { satt: 26, laune: 8 }, { artikel: 'dampfkessel:premium-sandwiches-mit-iberico', drin: 'Gluten', sagt: 'Der Schinken wird von Hand geschnitten. Die Hand ist versichert.' }),
       po('dk-steak', 'Steak, rosa', 13, 'sandwich-steak', 'Rosa gebraten, Zwiebelmarmelade, Kresse.', { satt: 32, laune: 6, zustand: { 'kueche-haelt': 180 } }, { artikel: 'dampfkessel:steak', drin: 'Gluten, Senf', sagt: 'Beim Zubeißen zischt es. Das war die Presse, nicht das Steak.' }),
@@ -47,6 +47,7 @@ export default [
     personal: [
       { k: 'theke', name: 'Marek', ort: 'park-dampfkessel.kueche', was: 'bestellung', tut: 'belegt Brote', look: { hemd: '#A8492A', hose: '#28282F', hut: 'kappe' }, als: { hand: 'broetchen' }, nah: 'Presse ist heiß, Chef. Die Laune auch.', sagt: ['Unten Brot, oben Brot. Dazwischen liegt mein Beruf.', 'Der Schinkenbock ist älter als der Park. Ich habe ihn mitgebracht.'],
         wahl: [{ text: 'Was macht der Wagen im Lager?', sagt: 'Der Zusatzbestand. Wenn eine Bahn steht und die Leute murren, schickt man ihn hin. Hinten im Lager, der mit dem Schirm.' }] },
+      { k: 'terrasse', name: 'Birte, Terrasse', ort: 'park.dampfkessel', platz: null, felder: [[247, 314]], tut: 'zählt Hocker', look: { hemd: '#A8492A', hose: '#28282F' }, als: { hand: 'tablett' }, sagt: ['Achtzig Hocker, acht Tische. Bei Regen vierzig Mutige.', 'Draußen isst man schneller. Drinnen gibt es dafür keine Hocker.'] },
       { k: 'presse', name: 'Presser', dienst: 'kueche', ort: 'park-dampfkessel.kueche', was: 'abholung', tut: 'steht an der Presse', look: { hemd: '#FFFFFF', hose: '#3A3A44', hut: 'kappe' }, als: { hand: 'teller', bewegt: 'wippt' }, sagt: ['Vier Minuten, drei Bar. Danach ist es ein Sandwich.', 'Ich höre am Pfeifen, was darin liegt. Käse pfeift höher.'] },
     ] },
 

@@ -126,7 +126,7 @@ function wieder(M, q, frei) {
   return naechste(M.gruppen.filter(g => !g.sonder && !g.fest && !g.folgt && !g.dann && !g.draussen)) || null;
 }
 function klagen(M, k, G, e, p, um) {
-  if (p.offen && (um > p.offen.bis || um < p.offen.bis - FRIST - 1)) { const da = M.klage; p.heute.murren++; p.post = [...p.post, { tag: p.heute.tag, art: p.offen.art, wo: p.offen.wo }].slice(-8); p.offen = null; if (da) Object.assign(da, { beschwerde: null, murrt: true, thema: 'lob', S: null, reihe: null, fest: null, bis: 0 }); }
+  if (p.offen && (um > p.offen.bis || um < p.offen.bis - FRIST - 1)) { const da = M.klage; p.heute.murren++; p.post = [...p.post, { tag: p.heute.tag, um: um % 1440, art: p.offen.art, wo: p.offen.wo }].slice(-8); p.offen = null; if (da) Object.assign(da, { beschwerde: null, murrt: true, thema: 'lob', S: null, reihe: null, fest: null, bis: 0 }); }
   if (M.klage && !M.klage.beschwerde) M.klage = null;
   for (const g of M.gruppen) if (!g.beschwerde && g.bis === Infinity && !g.sonder && !g.folgt) { g.spricht = 0; /* sonst stünden sie da, solange die Gruppe danebensteht */ if (g.halt > M.takt) continue; if (g.S) zurueck(M, g); else { g.fest = null; g.bis = 0; } } // Beschwerde beantwortet
   if (p.offen && !M.klage && !M.raus) { const g = wieder(M, p.offen, e.frei); if (g) { steht(M, g, p.offen.art); p.offen.x = g.x; p.offen.y = g.y; } return; }
