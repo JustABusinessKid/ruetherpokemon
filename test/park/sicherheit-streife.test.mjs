@@ -15,6 +15,9 @@ test('Streife: Der Ring liegt auf der Straße, hat rund 1,8 km und kommt an neun
   RING.forEach((a, i) => { const b = RING[(i + 1) % RING.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0; s < l; s += 0.5) { n++; const x = a[0] + (b[0] - a[0]) * s / l, y = a[1] + (b[1] - a[1]) * s / l; assert.ok(!'#TW'.includes(was(x, y)), `${x.toFixed(1)}/${y.toFixed(1)} ist ${was(x, y)}`); if (was(x, y) !== '_') neben++; } });
   assert.ok(neben / n < 0.01, `${neben} von ${n} Stellen neben dem Asphalt`);
   assert.equal(St.TORE.length, 9); for (const T of St.TORE) assert.ok(T.weit < 16, `${T.name}: ${T.weit.toFixed(1)} Felder vom Ring`);
+  // Breite quer zur Fahrt: 6,7 m verlangt der Auftrag
+  const breit = RING.flatMap((a, i) => { const b = RING[(i + 1) % RING.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, m = []; for (let s = 0; s < l; s += 2) { let n = 0; for (const v of [1, -1]) for (let r = 0; r < 12 && was(a[0] + (b[0] - a[0]) * s / l + nx * r * v, a[1] + (b[1] - a[1]) * s / l + ny * r * v) === '_'; r += 0.1) n += 0.1; m.push(n * 1.28); } return m; }).sort((a, b) => a - b), mitte = breit[breit.length >> 1];
+  assert.ok(mitte > 6.2 && mitte < 7.4 && breit[Math.ceil(breit.length * 0.05)] > 5.5, `${mitte.toFixed(1)} m, ${breit.slice(0, 9).map(b => b.toFixed(1))}`); t.diagnostic(`Ringstraße: ${mitte.toFixed(1)} m breit (Median aus ${breit.length} Schnitten)`);
   t.diagnostic(`Ringstraße ${St.laenge} m, ${neben} von ${n} Stellen auf Pflaster statt Asphalt, Notausgänge höchstens ${(Math.max(...St.TORE.map(T => T.weit)) * 1.28).toFixed(0)} m vom Ring`);
 });
 const da = (T, v) => ms => { for (let r = ms; r > 0; r -= 100) { T.e.t += 100; const u = v.u, r0 = { x0: u.x - 9, y0: u.y - 14, x1: u.x + 9, y1: u.y + 14 }; for (const e of ['boden', 'figuren']) v.ebene.male(e, fakeG(), r0, T.e.t); T.welt.takt(100); } };

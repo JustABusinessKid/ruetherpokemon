@@ -9,7 +9,7 @@ import B from '../../js/park/betriebshof/index.js';
 import { FAHRER } from '../../js/park/gaenge/kart.js';
 import { clean, lies, torGrund, fach, stelleVon } from '../../js/park/gaenge/stand.js';
 import { TORE } from '../../js/park/gaenge/netz.js';
-import { akteVon } from '../../js/park/gaenge/raeume.js';
+import { akteVon, schirm } from '../../js/park/gaenge/raeume.js';
 import * as Fig from '../../js/ibiza/figuren.js';
 
 const zu = (T, p) => { T.welt.zu(); T.welt.punkt(p); assert.equal(T.welt.blatt?.art, 'rede', p); return T.welt.blatt; };
@@ -116,4 +116,9 @@ test('6:45 Uhr: Aus jedem Teillager holen zwei Leute die Ware für die Küchen, 
 test('Prüfbuch: Jede Anlage hat eine Akte; eine beauftragte Wartung steht danach mit Uhrzeit darin', () => {
   const T = gang(); zu(T, 'gaenge-kaeltebuch'); T.wahl('Akte aufschlagen'); const name = T.welt.blatt.wahl[0].text; T.welt.waehle(0); assert.match(T.welt.blatt.text, new RegExp(`${name.slice(0, 8)}.*Verschleiß \\d+ %`));
   const id = lage(T, 'netze').wartung.plan.find(a => a.name === name).anlage; park(T.k()).befehl('netze', { art: 'wartung', anlage: id }); for (let i = 0; i < 200 && !/(Heute|Gestern) \d+:\d+: /.test(akteVon(T.k(), id)); i++) T.vor(2); assert.match(akteVon(T.k(), id), /(Heute|Gestern) \d+:\d+: \S+/);
+});
+
+test('Wasseraufbereitung: Der Schirm an der Wand zeigt pH, Chlor, Druck und Pegel aus der Simulation', () => {
+  const T = gang('12:00'), w = lage(T, 'netze').wasserwerte, l = [], c = { s: T.welt.kontext().s, L: T.welt.lage, view: { x0: 168, y0: 230, x1: 184, y1: 250 } }; schirm.boden({ fillRect() {}, fillText: t => l.push(t) }, c);
+  assert.deepEqual(l.filter((_, i) => i % 2 === 0), ['pH', 'Chlor', 'Druck', 'Pegel']); assert.equal(l[1], w.ph.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 });

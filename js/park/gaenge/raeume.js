@@ -36,6 +36,11 @@ const server = k => { const d = netz(k)?.daten; if (!d) return TOT; if (d.gesper
 const kalt = k => { const a = netz(k)?.kaelte; return a ? `Anlage A ${a.anlagen.A}, Anlage B ${a.anlagen.B}. ${z(a.leistung)} Kilowatt, in der Polarhalle sind es ${z(a.halle, 1)} Grad, Soll ${z(a.soll)}. Jede trägt allein die volle Last.${leckText(k, ['kaelte'])}` : TOT; };
 const werte = k => { const w = netz(k)?.wasserwerte; return w ? `pH ${z(w.ph, 1)} · Chlor ${z(w.chlor, 2)} mg/l · Trübung ${z(w.truebung, 1)} · Druck ${z(w.druck, 1)} bar · ${z(w.durchfluss)} m³ je Stunde · Pegel ${z(w.pegel)} % · Zisterne ${z(w.zisterne)} m³.${w.leck && schaeden(k, ['wasser']).some(s => !s.dicht) ? ` Es fehlen ${z(w.leck)} m³ je Stunde: Da ist ein Leck.` : ''}` : TOT; };
 export const wasserGut = k => { const w = netz(k)?.wasserwerte; return !!w && w.ph >= 6.8 && w.ph <= 7.6 && w.chlor >= 0.3 && w.chlor <= 0.8 && w.truebung <= 0.5 && !w.leck; };
+// Der Schirm über den Filtern zeigt dieselben Werte wie das Blatt; die vier gemalten Bilder liegen darunter
+export const schirm = { id: 'gaenge-wasserschirm', karten: [UNTEN], boden(g, c) {
+  if (174 < c.view.x0 - 3 || 174 > c.view.x1 + 3 || 236.7 < c.view.y0 - 2 || 236.7 > c.view.y1 + 2 || !c.s) return; const k = { s: c.s, l: c.L }, w = netz(k)?.wasserwerte;
+  [['pH', w && z(w.ph, 1), w && w.ph >= 6.8 && w.ph <= 7.6], ['Chlor', w && z(w.chlor, 2), w && w.chlor >= 0.3 && w.chlor <= 0.8], ['Druck', w && z(w.druck, 1), w && !w.leck], ['Pegel', w && `${z(w.pegel)} %`, w && w.pegel >= 90]].forEach(([n, wert, gut], i) => { const x = 5540 + i * 27, y = 7561;
+    g.fillStyle = w ? '#17213A' : '#0C1016'; g.fillRect(x, y, 24, 24); if (!w) return; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#9FB4D8'; g.font = '600 6px sans-serif'; g.fillText(n, x + 12, y + 6); g.fillStyle = gut ? '#7CFFB0' : '#FFC04A'; g.font = '700 9px sans-serif'; g.fillText(wert, x + 12, y + 16); }); } };
 
 const RAEUME = [
   geraet('server', 'serverraum', 'geraet', 'serverschrank', 'Server im Park', tafel(server, [
