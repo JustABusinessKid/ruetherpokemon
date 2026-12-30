@@ -46,7 +46,7 @@ export function thema(M, g, k, f = fakten(M, g, k)) {
   if (g.dank) return 'danke';
   if (g.reihe?.typ === 'einlass' || g.reihe?.id === 'kassen' || g.reihe?.typ === 'kasse') return 'einlass';
   if (g.reihe && f.bahn) return !f.bahn.offen || f.bahn.steht ? 'steht' : f.bahn.wartezeit >= 6 || r(1) < 0.4 ? 'warten' : 'gleich';
-  if (draussen && (g.draussen || g.ziel?.aus)) return 'abschied';
+  if (draussen && (g.draussen || g.ziel?.aus) && f.G.imPark > f.G.hotelgaeste) return 'abschied'; // sind nur noch Hotelgäste da, sucht keiner mehr sein Auto
   if (g.thema === 'lob' || g.thema === 'stamm' || GILT[g.thema]?.(f)) return g.thema;
   const l = [['lob', 0.6], ['stamm', Math.min(3, stand(k).treue / 10)]], dazu = (t, n) => { if (n > 0 && GILT[t](f)) l.push([t, n]); };
   if (M.haus) { dazu('teller', 4); dazu('laden', 4); }
