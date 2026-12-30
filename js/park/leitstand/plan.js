@@ -2,6 +2,7 @@
 // texte stehen nach Wichtigkeit: Was keinen Platz hat, erscheint erst mit „Näher heran“ (js/ibiza/ui.js maleTexte)
 import { PARK } from '../daten.gen.js';
 import { ZUSATZ_ORTE as ORTE } from '../orte/index.js';
+import { hat } from '../../ibiza/kern.js';
 
 const f = p => [p[0] / PARK.karte.feld, p[1] / PARK.karte.feld], zahl = (n, k = 0) => n.toFixed(k).replace('.', ',').replace(/\B(?=(\d{3})+$)/g, '.');
 const mitte = o => [(o.rect[0] + o.rect[2] + 1) / 2, (o.rect[1] + o.rect[3] + 1) / 2], kurz = n => n.split(' · ')[0].replace(' des 19. Jahrhunderts', '');
@@ -15,4 +16,9 @@ const EBENEN = [
   { id: 'leitstand-masse', name: 'Maße', farbe: '#FFD24A', linien, texte: [...PARK.bereiche.map(b => [...f(schwer(b.umriss)), `${zahl(b.flaeche / 1e4, 1)} Hektar`]), ...PLAETZE.map(p => [...mitte(platz(p.name)), `${zahl(p.flaeche)} m²`, true]), ...PARK.bahnen.map(b => [...f(halb(b.linie)), `${zahl(b.hoehe)} m hoch, ${zahl(b.laenge)} m lang`, true]), ...WEGE.map(w => [...halb(w.linie), `${zahl(w.breite, 1)} m breit`, true])] },
   { id: 'leitstand-wege', name: 'Wege', farbe: '#7FE0B0', linien, texte: WEGE.map(w => [...halb(w.linie), w.name, w.breite < 8]) },
 ];
-export const planEbenen = karte => (karte === 'park' ? EBENEN : []);
+// Alle fünf Jahre eine neue Attraktion (Auftrag, Detailbuch J): die größten Waldstücke im Park, über die kein Weg, keine Bahn und kein Haus geht. [x, y, breit, tief] in Feldern,
+// das größte zuerst dran. Die Westwiese gehört Phase 2 und steht dort (phase2 planEbenen). Zu sehen für den, der den Park führt: Gäste sehen auf dem Plan keine Baustelle von übermorgen
+export const BAUFELDER = [[227, 63, 33, 22], [434, 202, 21, 12], [273, 52, 12, 11], [308, 230, 13, 10]], ERSTES = 2032, TAKT = 5;
+const BAU = { id: 'leitstand-baufelder', name: 'Neue Attraktionen', farbe: '#FF9F5A', linien: BAUFELDER.map(([x, y, b, t]) => [[x, y], [x + b, y], [x + b, y + t], [x, y + t], [x, y]]),
+  texte: [...BAUFELDER.map(([x, y, b, t], i) => [x + b / 2, y + t / 2 - 5, `Baufeld ${ERSTES + TAKT * i}`]), ...BAUFELDER.map(([x, y, b, t]) => [x + b / 2, y + t / 2 + 5, `${zahl(b * t * PARK.karte.feld ** 2)} m² Wald`, true])] };
+export const planEbenen = (karte, k) => (karte !== 'park' ? [] : hat(k?.s, 'generalschluessel') ? [...EBENEN, BAU] : EBENEN);
