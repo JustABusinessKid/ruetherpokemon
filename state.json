@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1798705633,
+ "lastMsgTime": 1798706923,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -22,7 +22,7 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 290716,
+   "sats": 290748,
    "dex": 20,
    "trophies": 108,
    "mastered": 6,
@@ -34,7 +34,7 @@
     "level": 20
    },
    "pulli": true,
-   "t": 1798705632346
+   "t": 1798706687449
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -128,6 +128,13 @@
   }
  },
  "events": [
+  {
+   "at": 1798706922169,
+   "nickname": "BTC",
+   "kind": "quest",
+   "text": "hat „Der neue Wagen“ geschafft!",
+   "m": "4QRZrW2kpC5Q-ypO"
+  },
   {
    "at": 1798620682414,
    "nickname": "BTC",
@@ -470,13 +477,6 @@
    "kind": "arena",
    "text": "hat Kieser Training Lindenthal erobert (Lv. 5) und Adolf rausgeworfen.",
    "m": "K2_hO5BK_If7OerR"
-  },
-  {
-   "at": 1797345066971,
-   "nickname": "Adolf",
-   "kind": "quest",
-   "text": "hat Tür 15 im Adventskalender geschafft!",
-   "m": "1ztQnS2OYzkzZACa"
   }
  ],
  "wichtel": {
