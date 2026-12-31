@@ -1,11 +1,11 @@
 {
  "v": 1,
- "lastMsgTime": 1798729050,
+ "lastMsgTime": 1798760516,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 57135,
+   "sats": 57455,
    "dex": 20,
    "trophies": 59,
    "mastered": 6,
@@ -17,7 +17,7 @@
     "level": 20
    },
    "pulli": true,
-   "t": 1798716116499
+   "t": 1798760516733
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -128,6 +128,13 @@
   }
  },
  "events": [
+  {
+   "at": 1798760516120,
+   "nickname": "Adolf",
+   "kind": "achievement",
+   "text": "ist reingerutscht!",
+   "m": "bqrsn86S1LTY13eL"
+  },
   {
    "at": 1798722179312,
    "nickname": "BTC",
@@ -470,13 +477,6 @@
    "kind": "arena",
    "text": "hat Kieser Training Lindenthal erobert (Lv. 5) und BTC rausgeworfen.",
    "m": "q1oMOSub4by6Z4P0"
-  },
-  {
-   "at": 1797402134259,
-   "nickname": "Adolf",
-   "kind": "quest",
-   "text": "hat Tür 16 im Adventskalender geschafft!",
-   "m": "uExAfwjkZPQ5D-QB"
   }
  ],
  "wichtel": {
