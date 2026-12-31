@@ -1,23 +1,23 @@
 {
  "v": 1,
- "lastMsgTime": 1798708216,
+ "lastMsgTime": 1798708568,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 41284,
+   "sats": 56947,
    "dex": 20,
    "trophies": 59,
    "mastered": 6,
    "level": 31,
-   "xp": 1580,
+   "xp": 2240,
    "leader": {
     "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
    "pulli": true,
-   "t": 1798708215643
+   "t": 1798708568637
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -128,6 +128,13 @@
   }
  },
  "events": [
+  {
+   "at": 1798708539534,
+   "nickname": "Adolf",
+   "kind": "quest",
+   "text": "hat „To the Moon“ geschafft!",
+   "m": "uDq2HBEnNUNH05NE"
+  },
   {
    "at": 1798706922169,
    "nickname": "BTC",
@@ -470,13 +477,6 @@
    "kind": "quest",
    "text": "hat Tür 16 im Adventskalender geschafft!",
    "m": "Co2ldHMXYJmXO4gz"
-  },
-  {
-   "at": 1797362683285,
-   "nickname": "BTC",
-   "kind": "arena",
-   "text": "hat Kieser Training Lindenthal erobert (Lv. 5) und Adolf rausgeworfen.",
-   "m": "K2_hO5BK_If7OerR"
   }
  ],
  "wichtel": {
