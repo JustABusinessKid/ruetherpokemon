@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1798721800,
+ "lastMsgTime": 1798722193,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -22,19 +22,19 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 297697,
+   "sats": 303913,
    "dex": 20,
    "trophies": 108,
    "mastered": 6,
    "level": 43,
-   "xp": 3460,
+   "xp": 3880,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
    "pulli": true,
-   "t": 1798721798671
+   "t": 1798722191665
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -128,6 +128,13 @@
   }
  },
  "events": [
+  {
+   "at": 1798722179312,
+   "nickname": "BTC",
+   "kind": "quest",
+   "text": "hat „Das Wellness-Wochenende“ geschafft!",
+   "m": "QMUhwqU_iqE9NjBv"
+  },
   {
    "at": 1798708539534,
    "nickname": "Adolf",
@@ -470,13 +477,6 @@
    "kind": "quest",
    "text": "hat Tür 16 im Adventskalender geschafft!",
    "m": "uExAfwjkZPQ5D-QB"
-  },
-  {
-   "at": 1797398975787,
-   "nickname": "BTC",
-   "kind": "quest",
-   "text": "hat Tür 16 im Adventskalender geschafft!",
-   "m": "Co2ldHMXYJmXO4gz"
   }
  ],
  "wichtel": {
