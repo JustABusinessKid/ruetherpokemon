@@ -1,23 +1,23 @@
 {
  "v": 1,
- "lastMsgTime": 1798760516,
+ "lastMsgTime": 1798760689,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 57455,
+   "sats": 61705,
    "dex": 20,
    "trophies": 59,
    "mastered": 6,
    "level": 31,
-   "xp": 2240,
+   "xp": 2410,
    "leader": {
     "id": "micha",
     "rarity": "legendaer",
     "level": 20
    },
    "pulli": true,
-   "t": 1798760516733
+   "t": 1798760689435
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
