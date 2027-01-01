@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1798764423,
+ "lastMsgTime": 1798764701,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -22,19 +22,19 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 306864,
+   "sats": 311108,
    "dex": 20,
    "trophies": 108,
    "mastered": 6,
    "level": 43,
-   "xp": 4080,
+   "xp": 4100,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
    "pulli": true,
-   "t": 1798764422065
+   "t": 1798764598187
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -128,6 +128,27 @@
   }
  },
  "events": [
+  {
+   "at": 1798764699576,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Ramona Rüther erschaffen!",
+   "m": "dPn-hdDah23QZLhq"
+  },
+  {
+   "at": 1798764696447,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen epischen Viktor erschaffen!",
+   "m": "KcDglLEt3SqEFXNc"
+  },
+  {
+   "at": 1798764690666,
+   "nickname": "BTC",
+   "kind": "fusion",
+   "text": "hat per Fusion einen legendären Onkel Micha erschaffen!",
+   "m": "daREDDs3ussPTd30"
+  },
   {
    "at": 1798764421449,
    "nickname": "BTC",
@@ -456,27 +477,6 @@
    "kind": "quest",
    "text": "hat Tür 20 im Adventskalender geschafft!",
    "m": "y55N_T8JddG5_Gbm"
-  },
-  {
-   "at": 1797688054404,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Viktor erschaffen!",
-   "m": "Uew06h64_ACaKhle"
-  },
-  {
-   "at": 1797688049355,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Christian erschaffen!",
-   "m": "shzNiw5kWBzO287T"
-  },
-  {
-   "at": 1797402561514,
-   "nickname": "BTC",
-   "kind": "arena",
-   "text": "hat Kieser Training Lindenthal erobert (Lv. 5) und Adolf rausgeworfen.",
-   "m": "H7y3ipVMivXmefib"
   }
  ],
  "wichtel": {
