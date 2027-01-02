@@ -1,6 +1,6 @@
 {
  "v": 1,
- "lastMsgTime": 1798876352,
+ "lastMsgTime": 1798876462,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
@@ -22,19 +22,19 @@
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
    "avatar": "christian",
-   "sats": 313783,
+   "sats": 324783,
    "dex": 20,
    "trophies": 108,
    "mastered": 6,
    "level": 44,
-   "xp": 20,
+   "xp": 420,
    "leader": {
     "id": "christian",
     "rarity": "legendaer",
     "level": 20
    },
    "pulli": true,
-   "t": 1798876350268
+   "t": 1798876461315
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
@@ -128,6 +128,13 @@
   }
  },
  "events": [
+  {
+   "at": 1798876438047,
+   "nickname": "BTC",
+   "kind": "quest",
+   "text": "hat „Kieser-Neujahrsansturm“ geschafft!",
+   "m": "Dn5xKA5iIXtfuW_L"
+  },
   {
    "at": 1798876046802,
    "nickname": "BTC",
@@ -470,13 +477,6 @@
    "kind": "quest",
    "text": "hat Tür 20 im Adventskalender geschafft!",
    "m": "btcwqJlQX7BYny6j"
-  },
-  {
-   "at": 1797749876725,
-   "nickname": "BTC",
-   "kind": "fusion",
-   "text": "hat per Fusion einen epischen Ramona Rüther erschaffen!",
-   "m": "pBGAWQtfH-ew5NlM"
   }
  ],
  "wichtel": {
