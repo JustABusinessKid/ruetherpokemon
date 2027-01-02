@@ -1,11 +1,11 @@
 {
  "v": 1,
- "lastMsgTime": 1798876462,
+ "lastMsgTime": 1798892685,
  "players": {
   "C-w_CUaEP-FRT271jxj2J9Fpmi7nZRiJBkW7o1pXg3I": {
    "nickname": "Adolf",
    "avatar": "micha",
-   "sats": 61905,
+   "sats": 62080,
    "dex": 20,
    "trophies": 59,
    "mastered": 6,
@@ -17,7 +17,7 @@
     "level": 20
    },
    "pulli": true,
-   "t": 1798762129497
+   "t": 1798892684094
   },
   "EEncJMJWY39dk2CYwQT_T-oEQwxYGuaNzPmndgaIb5k": {
    "nickname": "BTC",
@@ -34,7 +34,7 @@
     "level": 20
    },
    "pulli": true,
-   "t": 1798876461315
+   "t": 1798892683659
   },
   "99CVQ1hInLLkgU9JuMNb6_a9_NtrRJ2ts_MMU0DEh2o": {
    "nickname": "Hagen",
